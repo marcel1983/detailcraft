@@ -23,6 +23,14 @@ export function paperOf(key) {
   const p = PAPERS[key] || PAPERS[DEFAULT_PAPER];
   return { ...p, k: Math.max(0.6, p.h / 297) };
 }
+/**
+ * The sheet with room on its right for a title block down the side (sideblock.js): `w` is what is left for the drawing, `strip`
+ * the width taken. `block` 'corner' (or a sheet under 400 mm wide, which has no room for it) leaves the sheet as it is.
+ */
+export function withStrip(p, block) {
+  const strip = block === 'side' && p.w >= 400 ? (p.w > 500 ? 80 : 62) : 0;
+  return strip ? { ...p, w: p.w - strip, strip } : { ...p, strip: 0 };
+}
 /** "A1 (841 × 594 mm)", "ANSI D (22 × 34 in)" — names for lists and title blocks (not translated: standard names). */
 export function paperLabel(key) {
   const p = paperOf(key);
