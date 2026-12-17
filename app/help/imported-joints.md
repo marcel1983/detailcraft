@@ -42,6 +42,8 @@ What can differ:
 
 Select a connection and change its settings as usual. {{ui:Same settings for all like it}} gives its sizes to every connection of the same kind between the same two sections, in one step; each plate stays on its own side.
 
+A bolt joins the parts that have a hole for it. Steel it only runs into is left out of the joint, and the [clash check](topic:clash-check) tells you about it.
+
 ## What stays loose
 
 Joints with several plates other than these, other braces, joints of more than two members, a plate that has something else welded to it, and plates shaped in a way the connections here do not make. They are drawn and listed as before: see [Single bolts and welds](topic:single-bolts-and-welds).

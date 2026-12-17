@@ -52,10 +52,11 @@ export const ENDPLATE_DEFAULTS = Object.freeze({
 });
 export const SHEARTAB_DEFAULTS = Object.freeze({
   tp: 10, width: 115, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 13, eh: 65, allowance: 30,
-  weld: 6, plateGrade: 'A36', lift: 0, girder: 0, full: 0, clipA: 0, clipB: 0, neckR: 10, flip: 0, boltL: 0, out: 0, baseH: 0, baseW: 0, plumb: 0, slot: 0,   // slot: overall length of the plate's holes when they are slotted along the beam; 0 = round
+  weld: 6, plateGrade: 'A36', lift: 0, girder: 0, full: 0, clipA: 0, clipB: 0, neckR: 10, flip: 0, boltL: 0, out: 0, baseH: 0, baseW: 0, plumb: 0, pad: 0, slot: 0,   // slot: overall length of the plate's holes when they are slotted along the beam; 0 = round
   // lift: the plate's bolted part set higher (or lower, under 0) than the middle of its bolts
   // at a girder's web: girder 0 the plate reaches past the flange, 1 the beam is coped; full 1 the plate fills the girder between its flanges, its corners at
   // the web clipped clipA up the web and clipB along the flange (0 = past the fillet), with inside corners of radius neckR; flip 1: on the other side of the beam's web
+  // pad: the thickness of a plate on the column's web or flange (a doubler) that the plates are welded to instead
   // plumb 1: at a sloped beam the plate's edges and its bolts stay plumb and its top and bottom follow the slope (0: square to the beam)
   // at a column's web: out 1 the beam stops clear of the column's flanges and the plate reaches out to it, 2 the same for the far corner
   // of a sloped beam's end only, the near one goes in; baseH how tall the plate is in
@@ -67,7 +68,7 @@ export const MOMENT_DEFAULTS = Object.freeze({
   // the two flange plates. The welds start at 0, not decided: the drawings say PENDING until someone gives their sizes
   fpT: 20, fpW: 150, fpD: 20, fpHole: 22, fpGrade: 'A325', fpRows: 3, fpPitch: 75, fpGauge: 90, fpFirst: 50, fpEdge: 40, fpClip: 0, fpJoint: 0, fpWeld: 0, fpBevel: 0, fpRoot: 0, fpBack: 0, fpL: 0,   // fpW their width at the bolts; fpFirst from the beam's end to the first bolts, fpEdge from the last to the plate's end; fpClip at a column's web, 0 = past the fillet
   // the plate on the web: a shear tab's settings
-  tp: 10, width: 100, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, lift: 0, gap: 13, eh: 55, flip: 0, out: 1, baseH: 0, baseW: 0, plumb: 1, neckR: 10,
+  tp: 10, width: 100, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, lift: 0, gap: 13, eh: 55, flip: 0, out: 1, baseH: 0, baseW: 0, plumb: 1, pad: 0, neckR: 10,
   weld: 0, allowance: 30, boltL: 0, plateGrade: 'A36',
 });
 export const CLIPANGLE_DEFAULTS = Object.freeze({
@@ -167,7 +168,7 @@ export const PARAM_LABELS = byKey({
   ...PARAM_LABEL_KEYS,
   fpT: 'conn.param.fp-t', fpW: 'conn.param.fp-w', fpD: 'conn.param.fp-d', fpHole: 'conn.param.fp-hole', fpGrade: 'conn.param.fp-grade', fpRows: 'conn.param.fp-rows', fpPitch: 'conn.param.fp-pitch', fpGauge: 'conn.param.fp-gauge', fpFirst: 'conn.param.fp-first', fpEdge: 'conn.param.fp-edge', fpClip: 'conn.param.fp-clip', fpWeld: 'conn.param.fp-weld', fpJoint: 'conn.param.fp-joint', fpBevel: 'conn.param.fp-bevel', fpRoot: 'conn.param.fp-root', fpBack: 'conn.param.fp-back', fpL: 'conn.param.fp-l',
   tube: 'conn.param.tube', tubeT: 'conn.param.tube-t', tubeW: 'conn.param.tube-w', tubeCols: 'conn.param.tube-cols', tubeGauge: 'conn.param.tube-gauge', tubeEnd: 'conn.param.tube-end', tubeWeld: 'conn.param.tube-weld', tubeSide: 'conn.param.tube-side',
-  plumb: 'conn.param.plumb', out: 'conn.param.out', baseH: 'conn.param.base-h', baseW: 'conn.param.base-w', boltL: 'conn.param.bolt-l', lift: 'conn.param.lift', mid: 'conn.param.mid', clipA: 'conn.param.clip-a', clipB: 'conn.param.clip-b', neckR: 'conn.param.neck-r', flip: 'conn.param.flip',
+  pad: 'conn.param.pad', plumb: 'conn.param.plumb', out: 'conn.param.out', baseH: 'conn.param.base-h', baseW: 'conn.param.base-w', boltL: 'conn.param.bolt-l', lift: 'conn.param.lift', mid: 'conn.param.mid', clipA: 'conn.param.clip-a', clipB: 'conn.param.clip-b', neckR: 'conn.param.neck-r', flip: 'conn.param.flip',
   height: 'conn.param.height', cols: 'conn.param.cols', walls: 'conn.param.walls', side: 'conn.param.side',
   girder: 'conn.param.girder', full: 'conn.param.full',
   angle: 'conn.param.angle', sides: 'conn.param.sides', legs: 'conn.param.legs', gWeb: 'conn.param.g-web', gCol: 'conn.param.g-col', webWeld: 'conn.param.web-weld',
@@ -182,6 +183,7 @@ export const PARAM_LABELS = byKey({
   boltClass: 'conn.param.bolt-class', anchorFuk: 'conn.param.anchor-fuk', concrete: 'conn.param.concrete', concMargin: 'conn.param.conc-margin', concDepth: 'conn.param.conc-depth',
 });
 export const PARAM_HELP = byKey({
+  pad: 'conn.help.pad',
   tube: 'conn.help.tube', tubeW: 'conn.help.tube-w', tubeEnd: 'conn.help.tube-end', tubeWeld: 'conn.help.weld',
   weld: 'conn.help.weld', fpWeld: 'conn.help.weld', fpJoint: 'conn.help.fp-joint', fpBevel: 'conn.help.fp-bevel', fpRoot: 'conn.help.fp-root', fpBack: 'conn.help.fp-back',
   fpFirst: 'conn.help.fp-first', fpEdge: 'conn.help.fp-edge', fpClip: 'conn.help.fp-clip', fpL: 'conn.help.bolt-l', plumb: 'conn.help.plumb', out: 'conn.help.out', baseH: 'conn.help.base-h', baseW: 'conn.help.base-w',
@@ -423,8 +425,9 @@ export function buildEndPlate(conn, ctx) {
   const N = B.m[conn.end], O = conn.end === 'start' ? B.m.end : B.m.start;
   const z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]);
   if (Math.abs(N[0] - C.m.start[0]) > TOL || Math.abs(N[1] - C.m.start[1]) > TOL || N[2] < z0 - TOL || N[2] > z1 + TOL) return { problems: [t('conn.err.beam-off-column')] };
-  if (Math.abs(N[2] - O[2]) > TOL) return { problems: [t('conn.err.ep-level-only')] };
-  if (Math.abs(B.frame.v[2] - 1) > 1e-6) return { problems: [t('conn.err.ep-upright')] };
+  const level = Math.abs(N[2] - O[2]) <= TOL, run = Math.hypot(O[0] - N[0], O[1] - N[1]), rise = level ? 0 : (O[2] - N[2]) / run;   // up for every mm away from the column
+  if (Math.abs(rise) > 0.5774) return { problems: [t('conn.err.ep-level-only')] };
+  if (Math.abs(B.frame.u[2]) > 1e-6 || B.frame.v[2] < 0) return { problems: [t('conn.err.ep-upright')] };
   const beamAway = norm([O[0] - N[0], O[1] - N[1], 0]);
   const fc = C.frame;
   // FX.1100: the plate lies on the column face the beam points at (flange outside, or web), square to the COLUMN; a beam that meets it at an angle
@@ -435,13 +438,15 @@ export function buildEndPlate(conn, ctx) {
   const dv = dot(away, fc.v);
   const cosA = dot(beamAway, away);
   if (cosA < 0.5) return { problems: [t('conn.err.st-too-skewed')] };
+  if (!level && cosA < 0.9999) return { problems: [t('conn.err.ep-both-ways')] };
   const square = cosA > 0.9999;
   const problems = [];
   const bp = B.profile, cp = C.profile;
   const faceOff = onWeb ? cp.tw / 2 : cp.d / 2;            // column axis → the face the plate bears on (flange outside, or web)
-  const beamTop = N[2] + B.voff + bp.d / 2;
-  const hp = bp.d + p.extTop + p.extBottom;
-  const zBot = beamTop - bp.d - p.extBottom, zTop = beamTop + p.extTop;
+  // a sloped beam is cut plumb on the plate: its depth there is its depth over the cosine, and its top is where its line meets the plate
+  const tilt = Math.hypot(1, rise), D = bp.d * tilt, tfV = bp.tf * tilt, beamTop = N[2] + B.voff * tilt + (faceOff + p.tp) * rise + D / 2;
+  const hp = D + p.extTop + p.extBottom;
+  const zBot = beamTop - D - p.extBottom, zTop = beamTop + p.extTop;
   const ctr = add(N, mul(away, faceOff + p.tp / 2));
   const rot = Math.atan2(away[1], away[0]) * 180 / Math.PI;
   const plate = { key: conn.id + '.plate', role: t('conn.role.endplate'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
@@ -486,14 +491,14 @@ export function buildEndPlate(conn, ctx) {
   }
   for (let i = 0; i < rows; i++) {
     const z = zc + high(i);
-    const inBeam = z > beamTop - bp.d && z < beamTop;
-    if (inBeam && (Math.abs(z - (beamTop - bp.d / 2)) + d0 / 2 > bp.d / 2 - bp.tf - p.weld)) problems.push(t('conn.warn.row-near-flange', { row: i + 1 }));
+    const inBeam = z > beamTop - D && z < beamTop;
+    if (inBeam && (Math.abs(z - (beamTop - D / 2)) + d0 / 2 > D / 2 - tfV - p.weld)) problems.push(t('conn.warn.row-near-flange', { row: i + 1 }));
     if (inBeam && p.gauge / 2 - d0 / 2 < bp.tw / 2 + p.weld) problems.push(t('conn.warn.gauge-tight'));
   }
   const plates = [plate], welds = [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, plate.key], length: bp.perimeter, where: t('conn.weld.beam-end'), allRound: true }];
   if (p.cstSides) {
     if (onWeb) problems.push(t('conn.warn.cst-web'));
-    else { const cs = columnStiffeners(conn, p, B, C, beamTop, problems); plates.push(...cs.plates); welds.push(...cs.welds); }
+    else { const cs = columnStiffeners(conn, p, { ...B, profile: { ...bp, d: D } }, C, beamTop, problems); plates.push(...cs.plates); welds.push(...cs.welds); }
   }
   if (!square) {
     // the beam's end section, seen on the plate, is wider by 1 / cos of the angle; its web and bolts keep their centerline on the column axis
@@ -504,11 +509,11 @@ export function buildEndPlate(conn, ctx) {
   const skewDeg = Math.acos(Math.min(1, cosA)) * 180 / Math.PI;
   // square: the beam stops square at the plate; at an angle: its end is cut on the plate's outer face (a plane cut, as a mitre is)
   return {
-    setbacks: square ? [{ member: conn.beam, end: conn.end, by: faceOff + p.tp }] : [],
-    ...(square ? {} : { planes: [{ member: conn.beam, end: conn.end, n: mul(away, -1), p: add(N, mul(away, faceOff + p.tp)) }] }),
+    setbacks: square && level ? [{ member: conn.beam, end: conn.end, by: faceOff + p.tp }] : [],
+    ...(square && level ? {} : { planes: [{ member: conn.beam, end: conn.end, n: mul(away, -1), p: add(N, mul(away, faceOff + p.tp)) }] }),
     plates, holes, bolts, welds,
     problems: [...new Set(problems)],
-    info: { face: onWeb ? 'web' : 'flange', skew: skewDeg },
+    info: { face: onWeb ? 'web' : 'flange', skew: skewDeg, ...(level ? {} : { slope: Math.atan(Math.abs(rise)) * 180 / Math.PI }) },
   };
 }
 
@@ -586,7 +591,7 @@ function supportFace(conn, B, C, dir) {
   const z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]);
   if (Math.abs(N[0] - C.m.start[0]) > TOL || Math.abs(N[1] - C.m.start[1]) > TOL || N[2] < z0 - TOL || N[2] > z1 + TOL) return { error: 'conn.err.beam-off-column' };
   const dv = dot(awayH, fc.v), du = dot(awayH, fc.u), onWeb = Math.abs(du) > Math.abs(dv);
-  return { n: onWeb ? mul(fc.u, Math.sign(du)) : mul(fc.v, Math.sign(dv)), off: onWeb ? cp.tw / 2 : cp.d / 2, onWeb, girder: null };
+  return { n: onWeb ? mul(fc.u, Math.sign(du)) : mul(fc.v, Math.sign(dv)), off: (onWeb ? cp.tw / 2 : cp.d / 2) + (conn.params?.pad > 0 ? conn.params.pad : 0), onWeb, girder: null };
 }
 /** The copes that let a beam past its girder's flanges: { cuts, lo, hi } with what is left of its web, from its center line. `stop`: where the beam ends, along it. */
 function copesAt(conn, B, S, dir, stop, gap) {
@@ -741,11 +746,11 @@ export function buildMoment(conn, ctx) {
   const U = B.frame.u, V = B.frame.v, at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff))));
     // a beveled edge stands off the column by its root opening
   const cjp = p.fpJoint === 1, bevel = cjp && p.fpBevel > 0 ? Math.min(Math.max(p.fpBevel, ANGLE_RANGE[0]), ANGLE_RANGE[1]) : 0, root = bevel ? Math.min(p.fpRoot, GAP_MAX) : 0;
-  const tips = (cp.bf - cp.tw) / 2, clear = cp.d - 2 * cp.tf, W = S.onWeb ? Math.round((clear - 2 * root) * 100) / 100 : p.fpW, clip = S.onWeb ? Math.min(p.fpClip || Math.ceil((cp.r || 0) + 5), tips - 1) : 0;
+  const tips = cp.bf / 2 - S.off, clear = cp.d - 2 * cp.tf, W = S.onWeb ? Math.round((clear - 2 * root) * 100) / 100 : p.fpW, clip = S.onWeb ? Math.min(p.fpClip || Math.ceil((cp.r || 0) + 5), tips - 1) : 0;
   // At a sloped beam the plates turn with it: each is cut square and its nearest corner touches the column. The two stay one piece, so the
-  // bolts are as far from the start of one as of the other; fpFirst is kept at the flange whose plate starts farther from the beam's end.
+  // bolts are as far from the start of one as of the other; fpFirst is kept at the flange whose bolts come nearer to its end.
   const lean = dot(V, S.n), starts = (sg) => (S.off + root + p.fpT / 2 * Math.abs(lean) - (sg * (bp.d + p.fpT) / 2 + B.voff) * lean) / cos;
-  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), plumbEnd = Math.abs(lean) > 1e-6 && B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end), first = (plumbEnd ? stop + (Math.abs(lean) * bp.d / 2 + Math.abs(dot(U, S.n)) * bp.bf / 2 - bp.d / 2 * lean) / cos - starts(1) : stop - Math.min(starts(1), starts(-1))) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
+  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), plumbEnd = Math.abs(lean) > 1e-6 && B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end), first = (plumbEnd ? stop + (Math.abs(lean) * bp.d / 2 + Math.abs(dot(U, S.n)) * bp.bf / 2 - bp.d / 2 * lean) / cos - starts(1) + (lean < 0 ? p.fpT * -lean / cos : 0) : stop - Math.min(starts(1), starts(-1))) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
   const problems = [...tab.problems], plates = [...tab.plates], holes = [...tab.holes], bolts = [...tab.bolts], welds = [...tab.welds];
   if (S.onWeb && L < tips + 1) return { problems: [t('conn.err.mo-short')] };
   const grip = p.fpT + bp.tf, length = p.fpL || ceil5(grip + p.allowance), d2 = bp.d / 2;
@@ -753,7 +758,7 @@ export function buildMoment(conn, ctx) {
     const key = conn.id + (sg > 0 ? '.top' : '.bottom'), v = sg * (d2 + p.fpT / 2), s0 = starts(sg), c0 = at(s0, 0, v), c1 = at(s0 + L - root, 0, v), f0 = frame(c0, c1, 0);
     const plate = { key, role: t(sg > 0 ? 'conn.role.mo-top' : 'conn.role.mo-bottom'), profileName: plateName(p.fpT, W), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: Math.atan2(-dot(V, f0.u), dot(V, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.column };
     if (S.onWeb) {
-      const h = W / 2, w = Math.min(p.fpW, W) / 2, pts = [[0, -h + clip], [clip, -h], [tips, -h], [L, -w], [L, w], [tips, h], [clip, h], [0, h - clip]];
+      const h = W / 2, w = Math.min(p.fpW, W) / 2, cx = Math.max(clip - (p.pad || 0), 0.1), pts = [[0, -h + clip], [cx, -h], [tips, -h], [L, -w], [L, w], [tips, h], [cx, h], [0, h - clip]];   // on a doubler the fillet is that much behind it
       plate.outline = { pts: pts.map(([x, y], i) => [i > 1 && i < 6 ? x - root : x, y, 0]) };
     }
     if (bevel) plate.preps = (S.onWeb ? [1, 5, 7] : [3]).map((edge, i) => ({ id: 'g' + (i + 1), edge, type: 'bevel', angle: bevel, land: 0, gap: root, side: sg > 0 ? 'near' : 'far' }));   // the outer faces are cut, so the two plates are one piece

@@ -10,7 +10,7 @@
  *
  * Anchor rods are on the anchor bolt plan, and bolts that stay within one assembly are put in at the shop: neither is here.
  */
-import { add, sub, mul, dot, norm } from './geom.js';
+import { add, sub, mul, dot, norm, toWorld } from './geom.js';
 import { partSolid } from './solidview.js';
 
 const REACH = 350;   // farther apart than this, two bolts are two joints
@@ -33,6 +33,15 @@ function runs(solid, p, z, max) {
   return out;
 }
 
+/** Does a part have a hole on the bolt's line? */
+function holeAt(p, head, z) {
+  return p.holes.some((h) => {
+    const c = toWorld(p.frame, h.x, h.face === 'web' ? 0 : h.y, h.face === 'web' ? h.y : h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0, p.voff || 0), n = h.face === 'web' ? p.frame.u : p.frame.v;
+    if (Math.abs(dot(n, z)) < 0.98) return false;
+    const q = sub(c, head); return Math.hypot(...sub(q, mul(z, dot(q, z)))) < h.d / 2 + (h.slot ? h.slot.run : 0);
+  });
+}
+
 export function looseJoints(built, marks) {
   const loose = built.bolts.filter((b) => b.loose && b.kind !== 'ANCHORBOLT');
   if (!loose.length) return [];
@@ -53,6 +62,9 @@ export function looseJoints(built, marks) {
   for (const b of loose) {
     const z = norm(b.axis), through = [];
     for (const p of near(b.head, add(b.head, mul(z, b.length)))) { const r = runs(solidOf(p), b.head, z, b.length); if (r.length) through.push({ p, r }); }
+    // what has a hole for it is what it joins; steel it only runs into (a clash) is not part of the joint. Without holes to tell, all of it is
+    const drilled = through.filter((q) => holeAt(q.p, b.head, z));
+    if (drilled.length < through.length && new Set(drilled.map((q) => marks.asmOf.get(q.p.id) || q.p.id)).size > 1) through.splice(0, through.length, ...drilled);
     const asm = [...new Set(through.map((q) => marks.asmOf.get(q.p.id) || q.p.id))].sort();
     if (asm.length < 2) continue;
     const far = through.flatMap((q) => q.r.map((r) => r[1])), key = asm.join('|');

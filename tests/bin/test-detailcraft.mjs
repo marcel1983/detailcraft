@@ -1445,6 +1445,45 @@ section('Purlin cleats (purlin.js)');
   ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
 }
 
+section('End plates on sloped beams, plates on a doubler, and bolts that run into something else');
+{
+  const Cl = await load('clash.js'), Re = await load('recognize.js'), Lj = await load('loose-joints.js'), Pt = await load('plate.js'), Gm = await load('geom.js'), Cn = await load('connections.js'), W12 = Pr.getProfile('W12x26'), W14 = Pr.getProfile('W14x68');
+  const make = (rotation, rise, type, params = {}, o = {}) => {
+    const m = new Md.Model(Md.starterState('Slope')), id = {};
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation }); const e = [[0, 0, 4000], [5000, 0, 4000 + rise]]; id.b = tx.addMember({ type: 'beam', profile: 'W12x26', start: e[o.flip ? 1 : 0], end: e[o.flip ? 0 : 1], position: 'top' }); if (o.pad) { id.p = tx.addMember({ type: 'plate', profile: 'PL12x250', start: [W14.tw / 2 + 6, 0, 3500], end: [W14.tw / 2 + 6, 0, 4100], position: 'middle' }); tx.setAttach([id.p], id.c, 5); } id.j = tx.addConnection({ type, beam: id.b, end: o.flip ? 'end' : 'start', column: id.c, params }); });
+    const b = build(m.state); return { m, id, b, beam: b.byId.get(id.b), P: (k) => b.byId.get(id.j + '.' + k), text: b.problems.map((x) => x.text).join('|') };
+  };
+  /** The same steel as a file brings it: loose plates, holes and bolts, the ends where they are and cut as they are. */
+  const loosen = (q) => { const m = new Md.Model(Md.starterState('Loose')), map = new Map(); m.change('copy', (tx) => {
+    for (const x of q.b.parts.filter((p) => p.profile.kind !== 'PL')) { const s = q.m.state.members.find((y) => y.id === x.id), off = (v) => v, n = tx.addMember({ type: s.type, profile: s.profile, start: off(x.start), end: off(x.end), rotation: s.rotation, position: s.position }); map.set(x.id, n); for (const e of ['start', 'end']) if (x.endCuts?.[e]) tx.addCut(n, { kind: 'plumb', end: e }); for (const h of x.holes) tx.addHole(n, { face: h.face, x: h.x, y: h.y, d: h.d }); }
+    for (const x of q.b.parts.filter((p) => p.profile.kind === 'PL')) { const n = tx.addMember({ type: 'plate', profile: x.profileName, start: x.start, end: x.end, rotation: x.rotation, position: 'middle', ...(x.outline ? { outline: x.outline } : {}) }); map.set(x.id, n); for (const h of x.holes) tx.addHole(n, { face: 'plate', x: h.x, y: h.y, d: h.d }); }
+    for (const x of q.b.parts.filter((p) => p.profile.kind === 'PL')) tx.setAttach([map.get(x.id)], map.get(x.attachTo), 6);
+    for (const x of q.b.bolts) tx.addBolt({ d: x.d, length: x.length, grade: x.grade, head: x.head, axis: x.axis });
+  }); return { m, map }; };
+  for (const rotation of [0, 90]) for (const rise of [700, -700]) for (const flip of [0, 1]) {
+    const face = rotation ? W14.tw / 2 : W14.d / 2, EP = { width: 180, extTop: 80, extBottom: 80, rows: 4, pitch: 80, mid: 260, gauge: 110, boltD: 20, hole: 22, tp: 20 }, q = make(rotation, rise, 'endplate', EP, { flip }), pl = q.P('plate'), end = flip ? 'end' : 'start', tag = 'end plate, rise ' + rise + (rotation ? ', web' : ', flange') + (flip ? ', other end' : '');
+    const cut = [[-1, -1], [1, 1], [-1, 1], [1, -1]].map(([u, v]) => Gm.toWorld(q.beam.frame, Gm.endX(q.beam, end, u * W12.bf / 2, v * W12.d / 2), u * W12.bf / 2, v * W12.d / 2, q.beam.voff)), zs = cut.map((w) => w[2]), tilt = Math.hypot(1, rise / 5000);
+    ok(pl && !Cl.clashCheck(q.m.state, q.b).clashes.length && cut.every((w) => near(w[0], face + 20, 0.01)), tag + ': the beam is cut plumb on the plate, no clash', q.text);
+    ok(near(Math.abs(pl.frame.x[2]), 1, 1e-9) && near(pl.length, W12.d * tilt + 160, 0.01) && near(Math.max(pl.start[2], pl.end[2]) - Math.max(...zs), 80, 0.01) && near(Math.min(...zs) - Math.min(pl.start[2], pl.end[2]), 80, 0.01), tag + ': the plate stands plumb, past the beam by its extensions');
+    ok(q.b.bolts.length === 8 && q.b.bolts.every((x) => near(Math.abs(x.axis[0]), 1, 1e-9)), tag + ': its bolts are level');
+    const l = loosen(q), lb = build(l.m.state), f = Re.recognizeJoints(l.m.state, lb, Mk.markParts(lb)), g = f.found[0]?.conn; ok(f.found.length === 1 && g.type === 'endplate' && ['width', 'extTop', 'extBottom', 'rows', 'pitch', 'mid', 'gauge', 'tp'].every((k) => near(g.params[k], EP[k], 0.011)), tag + ': found again in a file', JSON.stringify([f.left, g]));
+  }
+  ok(/30°/.test(make(0, 3200, 'endplate').text), 'steeper than 30°: refused');
+  {   // a doubler on the web: the plates start on it
+    const K = { pad: 12, out: 1, baseH: 260, neckR: 12 }, q = make(90, 0, 'sheartab', { ...K, eh: 50, width: 90 }, { pad: 1 }), q0 = make(90, 0, 'sheartab', { ...K, pad: 0, eh: 50, width: 90 }, { pad: 1 }), lo = (p) => Math.min(...Pt.worldCorners(p).map((w) => w[0]));
+    ok(near(lo(q.P('plate')), W14.tw / 2 + 12, 0.01) && !Cl.clashCheck(q.m.state, q.b).clashes.length && Cl.clashCheck(q0.m.state, q0.b).clashes.length > 0, 'a tab on a doubler starts on its face; without saying so it runs into it', q.text);
+    ok(near(q.beam.length, q0.beam.length, 0.01) && near(q.P('plate').profile.b, q0.P('plate').profile.b - 12, 0.02), 'the beam and the bolts stay, the plate is that much shorter');
+    const l = loosen(q), lb = build(l.m.state), f = Re.recognizeJoints(l.m.state, lb, Mk.markParts(lb)); ok(f.found.length === 1 && f.found[0].conn.params.pad === 12, 'found again, with the doubler', JSON.stringify(f));
+    const Fd = await load('field-details.js'); ok(Fd.fieldTypes(q.m.state, q.b, Mk.markParts(q.b))[0].plates.some((p) => p.id === q.id.p), 'and the doubler is on the site detail');
+    const mo = make(90, 0, 'moment', { ...K, weld: 5, fpWeld: 6 }, { pad: 1 }); ok(['top', 'bottom', 'plate'].every((k) => near(lo(mo.P(k)), W14.tw / 2 + 12, 0.01)) && !Cl.clashCheck(mo.m.state, mo.b).clashes.length, 'flange plates on it too');
+    ok(Cn.MOMENT_DEFAULTS.pad === 0 && Cn.SHEARTAB_DEFAULTS.pad === 0, 'none to start with');
+  }
+  {   // a purlin set down on an end plate's bolts: it is in their way, not in the joint
+    const q = make(0, 0, 'endplate', { tp: 20, boltD: 20, hole: 22 }), l = loosen(q), x = q.b.bolts[0].head; l.m.change('p', (tx) => tx.addMember({ type: 'beam', profile: 'HSS4x4x1/4', start: [x[0] - 5 - 50.8, -1500, x[2]], end: [x[0] - 5 - 50.8, 1500, x[2]] }));
+    const lb = build(l.m.state), k = Mk.markParts(lb), js = Lj.looseJoints(lb, k); ok(js.length === 1 && js[0].parts.length === 2 && js[0].bolts.length === q.b.bolts.length && Re.recognizeJoints(l.m.state, lb, k).found.length === 1, 'one joint of two members, and it is found', JSON.stringify(js.map((j) => [j.parts.map((p) => p.profileName), j.bolts.length])));
+  }
+}
+
 section('Ends cut plumb and at an angle both ways');
 {
   const Gm = await load('geom.js'), Tr = await load('transform.js'), Nc = await load('nc1.js'), Sh = await load('shop.js'), W12 = Pr.getProfile('W12x26');
