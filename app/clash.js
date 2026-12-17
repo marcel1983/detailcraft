@@ -223,7 +223,7 @@ function reach(A, B) {
 }
 
 /** The pairs a connection means to meet: Set of "idA|idB" (part ids, both ways). */
-function intended(state, built) {
+export function intended(state, built) {
   const ok = new Set();
   const pair = (a, b) => { ok.add(a + '|' + b); ok.add(b + '|' + a); };
   // 0.11 PERF.36: the parts of each connection grouped once (it was a filter over every part per connection: connections x parts, 8 s at 28,500)
@@ -241,6 +241,21 @@ function intended(state, built) {
   return ok;
 }
 
+/** How far two solids are in each other: { depth, at } at the deepest point found, or null when it is no more than tol. stop(point): enough, when it is true. */
+export function overlapOf(A, B, tol = 1, stop = null) {
+  let best = null;
+  for (const [P, Q] of [[A, B], [B, A]]) {
+    const r = reach(P, Q);
+    if (!r) continue;
+    for (const w of samples(P, r[0], r[1], tol)) {
+      const d = depthIn(Q, w);
+      if (d > tol && (!best || d > best.depth)) best = { depth: d, at: w };
+      if (stop && d > tol && stop(w)) return { depth: d, at: w };
+    }
+  }
+  return stop ? null : best;
+}
+
 export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const t0 = Date.now();
   const S = solids(state, built, phases);
@@ -256,15 +271,7 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
     if ((A.kind === 'concrete' && B.lug) || (B.kind === 'concrete' && A.lug)) continue;
     if (!obbOverlap(A.box, B.box, tol)) continue;
     pairs++;
-    let best = null;
-    for (const [P, Q] of [[A, B], [B, A]]) {
-      const r = reach(P, Q);
-      if (!r) continue;
-      for (const w of samples(P, r[0], r[1], tol)) {
-        const d = depthIn(Q, w);
-        if (d > tol && (!best || d > best.depth)) best = { depth: d, at: w };
-      }
-    }
+    const best = overlapOf(A, B, tol);
     if (best) clashes.push({ a: A.ref, b: B.ref, aPart: A.id, bPart: B.id, depth: Math.round(best.depth * 10) / 10, at: best.at.map((v) => Math.round(v * 10) / 10), kind: A.kind === 'concrete' || B.kind === 'concrete' ? 'concrete' : 'steel' });
   }
   clashes.sort((a, b) => b.depth - a.depth);
