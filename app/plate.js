@@ -347,7 +347,7 @@ export function mirrorOutline(o) {
  * points start at: the same piece of steel gives the same text within `tol`. → { sig, maps }; each map takes plate
  * coordinates to the canonical ones: { at(x, y) → [x, y], flip (the plate was turned over) } (several when symmetric).
  */
-export function canonicalPlate(outline, holes = [], tol = 1) {
+export function canonicalPlate(outline, holes = [], tol = 1, edges = []) {   // edges: prepared edges, { at: their middle, text, side 1 near · -1 far · 0 both }
   outline = tidyOutline(outline);
   const q = (v, g = tol) => Math.round(v / g) + 0;
   let longest = 0;
@@ -367,7 +367,8 @@ export function canonicalPlate(outline, holes = [], tol = 1) {
       const turned = [...outer.slice(i), ...outer.slice(0, i)].map(pt).join(';');
       const ins = inner.map((l) => { const rows = l.map(pt); let m = null; for (let k = 0; k < rows.length; k++) { const t = [...rows.slice(k), ...rows.slice(0, k)].join(';'); if (m === null || t < m) m = t; } return m; }).sort().join('|');
       const hs = holes.map((h) => { const m = mir([h.x, h.y]); const r = at(m[0], m[1]); const e = slotEnds(h).map((c) => { const k = mir(c); return at(k[0], k[1]).map((v) => q(v)).join(','); }).sort(); return [q(r[0]), q(r[1]), q(h.d, 0.1), ...(h.slot ? e : [])].join(); }).sort().join(';');
-      const text = turned + '#' + ins + '#' + hs;
+      const es = edges.map((e) => { const m = mir(e.at), r = at(m[0], m[1]); return [q(r[0]), q(r[1]), e.text, (flip ? -e.side : e.side) + 0].join(); }).sort().join(';');
+      const text = turned + '#' + ins + '#' + hs + (es ? '#' + es : '');
       const map = { flip, at: (x, y) => { const m = mir([x, y]); return at(m[0], m[1]); } };
       if (sig === null || text < sig) { sig = text; maps = [map]; } else if (text === sig) maps.push(map);
     }

@@ -3,10 +3,11 @@
  * solidview.js — a close view of a few parts with hidden lines removed, for detail drawings. No DOM. Millimeters.
  *
  *   partSolid(part) / boltSolids(bolt) → solids      from the built model (build.js)
- *   viewOf(solids, { o, R, U, N, win, near }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]] }
+ *   viewOf(solids, { o, R, U, N, win, near }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]], hidden: [[a, b]] }
  *     o        the point of the model at (0, 0) of the view; R right, U up, N toward the eye (R × U = N)
  *     win      [x0, x1, y0, y1], what the view shows, mm from o
  *     near     cutting plane, mm from o along N: what stands in front is taken away, and what it cuts goes in `cut`
+ *     behind   id of a part that hides what is wanted (a column's near flange): the edges it covers, its own among them, go in `hidden`
  *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
  *     lines    the edges that can be seen, [x, y] in the view; breaks: where the window cuts a member short
  *
@@ -34,9 +35,9 @@ export function extrude(a, b, { round = false, ...info } = {}) {
     const sides = ring.map((p, i) => face([[p, ring[(i + 1) % n], to[(i + 1) % n], to[i]]]));
     faces.push(...sides);
     for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, before = sides[(i + n - 1) % n], after = sides[i];
-      edges.push({ a: ring[i], b: ring[j], f: [ends[0], after], sharp: true }, { a: to[i], b: to[j], f: [ends[1], after], sharp: true },
-        { a: ring[i], b: to[i], f: [before, after], sharp: !round && Math.abs(dot(before.n, after.n)) < 0.9 });
+      const j = (i + 1) % n, hole = k > 0, before = sides[(i + n - 1) % n], after = sides[i];
+      edges.push({ a: ring[i], b: ring[j], f: [ends[0], after], sharp: true, hole }, { a: to[i], b: to[j], f: [ends[1], after], sharp: true, hole },
+        { a: ring[i], b: to[i], f: [before, after], sharp: !round && Math.abs(dot(before.n, after.n)) < 0.9, hole });
     }
   });
   return { faces, edges, ends, ...info };
@@ -144,9 +145,21 @@ function merge(lines) {
   return out;
 }
 
-export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
+/** What is left of a line where none of the others lies on it. */
+function without([p, q], others) {
+  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], s = (c) => (c[0] - p[0]) * d[0] + (c[1] - p[1]) * d[1], off = (c) => Math.abs((c[0] - p[0]) * d[1] - (c[1] - p[1]) * d[0]);
+  let left = [[0, L]];
+  for (const [a, b] of others) {
+    if (off(a) > 1 || off(b) > 1) continue;
+    const [lo, hi] = [s(a), s(b)].sort((x, y) => x - y);
+    left = left.flatMap(([x, y]) => [[x, Math.min(y, lo)], [Math.max(x, hi), y]].filter(([u, v]) => v - u > 0.5));
+  }
+  return left.map((r) => r.map((k) => [p[0] + d[0] * k, p[1] + d[1] * k]));
+}
+
+export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, behind = null }) {
   const P = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
-  const lines = [], cut = [], breaks = [];
+  const lines = [], cut = [], breaks = [], under = [];
   const list = solids.map((s) => {
     const faces = new Map(s.faces.map((f) => {
       const loops = f.loops.map((l) => l.map(P)), n = [dot(f.n, R), dot(f.n, U), dot(f.n, N)], c = (k) => loops[0].map((p) => p[k]);
@@ -155,12 +168,13 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
     return { s, faces };
   });
   const covers = list.flatMap((q) => [...q.faces.values()]).filter((f) => Math.abs(f.n[2]) > 0.02 && f.x1 > win[0] && f.x0 < win[1] && f.y1 > win[2] && f.y0 < win[3]);
-  const covered = (x, y, z) => covers.some((f) => {
+  const own = behind ? new Set(list.filter((q) => q.s.part?.id === behind).flatMap((q) => [...q.faces.values()])) : null, fronts = own ? covers.filter((f) => own.has(f)) : [];
+  const covered = (x, y, z, by = covers) => by.some((f) => {
     if (f.z1 < z || x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) return false;
     const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];
     return d > z + 0.5 && d < near - 1e-6 && inside(x, y, f.loops);
   });
-  const trace = (a, b, out) => {
+  const trace = (a, b, out, by = null) => {   // by: the faces that must hide it, for a hidden line
     const t = within(a, b, win);
     if (!t) return;
     let [s0, s1] = t;
@@ -169,7 +183,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), long = L * (s1 - s0);
     if (long < 0.5) return;
     const nx = -(b[1] - a[1]) / L * 0.25, ny = (b[0] - a[0]) / L * 0.25;   // seen when either side of the line is
-    const seen = (k) => { const q = at(a, b, k); return !covered(q[0] + nx, q[1] + ny, q[2]) || !covered(q[0] - nx, q[1] - ny, q[2]); };
+    const seen = (k) => { const q = at(a, b, k); if (by) return covered(q[0] + nx, q[1] + ny, q[2], by) && covered(q[0] - nx, q[1] - ny, q[2], by); return !covered(q[0] + nx, q[1] + ny, q[2]) || !covered(q[0] - nx, q[1] - ny, q[2]); };
     const n = Math.max(2, Math.ceil(long / step));
     let from = null, was = null, k0 = s0;
     for (let i = 0; i < n; i++) {
@@ -190,6 +204,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
       const [f, g] = e.f.map((q) => faces.get(q).n[2]);
       if (!e.sharp && (f > 1e-6) === (g > 1e-6)) continue;   // a smooth edge shows only as an outline
       trace(P(e.a), P(e.b), own);
+      if (fronts.length && s.part && !e.hole) trace(P(e.a), P(e.b), under, fronts);
     }
     const fs = [...faces.values()];
     if (fs.some((f) => f.z1 > near) && fs.some((f) => f.z0 < near)) for (const f of fs) {
@@ -210,5 +225,6 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
       if (hi - lo > 8) breaks.push(k ? [[lo, win[i]], [hi, win[i]]] : [[win[i], lo], [win[i], hi]]);
     });
   }
-  return { lines: merge(lines), cut: merge(cut), breaks };
+  const shown = merge(lines);
+  return { lines: shown, cut: merge(cut), breaks, hidden: merge(under).flatMap((l) => without(l, shown)) };
 }

@@ -27,14 +27,25 @@ Flange plates carry the beam's bending into the column: one plate lies on the to
 The numbers it starts with are a place to begin, not a design.
 
 - **Welds:** they start at 0, not decided. Until you enter the engineer's sizes, the drawings show them as PENDING and the Problems panel says so.
+- **Flange plates: weld:** fillets, or a complete joint penetration weld (CJP) along the whole edge at the column: its flange, or its web and both flanges. See below.
 - **Flange plates:** thickness, width at the bolts, fillet weld, and the corner clip at a column's web (0 clears the fillet).
 - **Flange bolts:** diameter, hole, grade, rows, row pitch, gauge and length. The plates end at the set distance past the last bolts.
 - **The plate on the web** has the settings of a [shear tab](topic:shear-tabs). At a column's web it can be taller between the column's flanges than at the bolts.
 - **At the column's flanges:** the beam stops clear of them, or goes in between.
 
+## Complete joint penetration welds
+
+Choose {{ui:Complete penetration (CJP)}} under {{ui:Flange plates: weld}}.
+
+- With {{ui:CJP: bevel angle (°)}} at 0, the joint preparation is left to the shop's WPS: the symbol says CJP and nothing more, and the plate is cut square.
+- With an angle, the plates are beveled at the column on their outer faces and cut short by the {{ui:CJP: root opening}}. The bevel is on the plate's shop drawing, in the [preparation list](topic:weld-preparation) and in the NC file.
+- {{ui:CJP: back of the weld}}: back gouged and welded from the other side, or on a steel backing bar. The bar is on the symbol and in the notes, but it is not a part of the model or of the material list.
+
+The numbers must come from a qualified or prequalified procedure: DetailCraft does not check them.
+
 ## On the drawings
 
-The site detail of a moment connection shows its shop welds too, with their symbols on both sides of the plates; TYP. stands for the two flange plates alike. A weld with no size has PENDING in the tail of its symbol, and the notes say its type and size are still to be decided. The symbols are fillets: a full penetration weld has to be noted by hand.
+The site detail of a moment connection shows its shop welds too, with their symbols on both sides of the plates; TYP. stands for the two flange plates alike. A weld with no size has PENDING in the tail of its symbol, and the notes say its type and size are still to be decided.
 
 ## Good to know
 

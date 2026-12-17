@@ -1447,7 +1447,7 @@ section('Purlin cleats (purlin.js)');
 
 section('Flange plates: a moment connection');
 {
-  const Cl = await load('clash.js'), Nc = await load('nc1.js'), An = await load('analysis.js'), W14 = Pr.getProfile('W14x68'), W16 = Pr.getProfile('W16x36'), DEF = Cn.MOMENT_DEFAULTS;
+  const Cl = await load('clash.js'), Nc = await load('nc1.js'), An = await load('analysis.js'), Pp = await load('prep.js'), Fd = await load('field-details.js'), Sv = await load('solidview.js'), W14 = Pr.getProfile('W14x68'), W16 = Pr.getProfile('W16x36'), DEF = Cn.MOMENT_DEFAULTS;
   const make = (rotation = 0, params = {}, o = {}) => {
     const m = new Md.Model(Md.starterState('Moment')), id = {};
     m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation }); const e = [[0, 0, 4000], [5000 * Math.cos(o.skew || 0), 5000 * Math.sin(o.skew || 0), 4000 + (o.rise || 0)]]; id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: e[o.flip ? 1 : 0], end: e[o.flip ? 0 : 1], position: 'top' }); id.j = tx.addConnection({ type: 'moment', beam: id.b, end: o.flip ? 'end' : 'start', column: id.c, params: { fpWeld: 8, weld: 6, ...params } }); });
@@ -1464,7 +1464,30 @@ section('Flange plates: a moment connection');
   }
   ok([{ rise: 300 }, { skew: 0.4 }].every((o) => { const q = make(0, {}, o); return !q.top && /level, upright and square/.test(q.text); }), 'sloped or skewed: refused with the reason');
   ok(/nut does not clear/.test(make(0, { fpGauge: 45 }).text), 'warning: the gauge'); ok(/runs into the flange plates/.test(make(90, { baseH: 402 }).text), 'warning: the web plate\'s height', make(90, { baseH: 402 }).text); ok(/beam's end/.test(make(0, { fpFirst: 20 }).text), 'warning: the first bolts');
-  ok(DEF.fpWeld === 0 && DEF.weld === 0, 'the welds start undecided');
+  ok(DEF.fpWeld === 0 && DEF.weld === 0 && DEF.fpJoint === 0, 'the welds start undecided');
+  for (const rotation of [0, 90]) for (const how of ['wps', 'bar', 'gouge']) {   // complete joint penetration
+    const root = how === 'wps' ? 0 : 6, q = make(rotation, { fpJoint: 1, fpWeld: 0, fpBevel: how === 'wps' ? 0 : 45, fpRoot: 6, fpBack: how === 'bar' ? 1 : 0 }), f0 = make(rotation), onWeb = rotation === 90, tag = 'CJP ' + how + (onWeb ? ' at the web' : ' at the flange');
+    const cjp = q.b.welds.filter((w) => w.kind === 'cjp'); ok(cjp.length === 2 && q.b.welds.length === 3 && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, tag + ': two groove welds, nothing pending, no clash', q.text);
+    ok(near(q.top.length, f0.top.length - root, 0.01) && near(q.top.profile.b, f0.top.profile.b - (onWeb ? 2 * root : 0), 0.01) && JSON.stringify(q.b.bolts) === JSON.stringify(f0.b.bolts), tag + ': the plate stands off by the root opening, the bolts stay');
+    const edges = Pp.partPreps(q.top), k0 = Mk.markParts({ ...f0.b }); ok(edges.length === (root ? (onWeb ? 3 : 1) : 0) && edges.every((g) => g.angle === 45 && g.gap === 6 && (near(g.a[0], 0) && near(g.b[0], 0) || near(Math.abs(g.a[1]), q.top.profile.b / 2) && near(g.a[1], g.b[1]) && Math.max(g.a[0], g.b[0]) < (W14.bf - W14.tw) / 2)), tag + ': the edges at the column are beveled', JSON.stringify(edges));
+    ok(q.k.partMark.get(q.top.id) === q.k.partMark.get(q.bottom.id) && q.k.parts.length === k0.parts.length, tag + ': top and bottom are one piece, turned over');
+    const set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, f = set.find((s) => s.kind === 'field'), a = set.find((s) => s.kind === 'assembly' && s.welds.length), say = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
+    ok(f.welds.some((w) => w.note === 'CJP TYP.' && (root ? w.cjp.angle === 45 && w.cjp.root === 6 && w.cjp.bar === (how === 'bar') : !w.cjp.angle)) && a.welds.filter((w) => w.cjp && /CJP/.test(w.note)).length === 2, tag + ': the symbols', JSON.stringify(f.welds));
+    ok(say(f).some((s) => s.startsWith('Shop: Complete joint penetration weld (CJP), ') && s.includes({ wps: 'WPS', bar: 'backing bar', gouge: 'back gouged' }[how])) && !say(f).concat(say(a)).some((s) => /PENDING/.test(s)), tag + ': the notes');
+    if (onWeb) {   // the plates go on behind the column's flange, in hidden lines, to its web
+      const g = Fd.fieldTypes(q.m.state, q.b, q.k)[0], v = Sv.viewOf(g.solids, { o: g.o, ...g.main }), web = W14.tw / 2 - g.o[0], tip = W14.bf / 2 - g.o[0], z = q.top.start[2] + DEF.fpT / 2 - g.o[2], on = (l) => l.every((c) => near(c[1], z, 0.5));
+      const x = (ls) => { const c = ls.filter(on).flat().map((p) => p[0] * g.main.R[0]); return [Math.min(...c), Math.max(...c)]; }, [h0, h1] = x(v.hidden), [s0] = x(v.lines);
+      ok(near(h0, web + root, 0.6) && near(h1, tip, 0.6) && near(s0, tip, 0.6), tag + ': hidden lines from the column\'s web to its flange tip, then full ones', [h0, h1, s0, web, tip].join());
+      ok(f.items.some((i) => i.dash?.length === 2), tag + ': dashed on the sheet');
+    }
+    ok(new Set(say(a).filter((s) => /-G\d/.test(s))).size === say(a).filter((s) => /-G\d/.test(s)).length, tag + ': each beveled edge is noted once');
+    if (root) ok(Nc.readNc1(Nc.writeNc1(q.top, { mark: 'p1' })).blocks.length > 0 && /45\.00/.test(Nc.writeNc1(q.top, { mark: 'p1' })), tag + ': the bevel is in the NC file');
+  }
+  ok(/needs a root opening/.test(make(0, { fpJoint: 1, fpBevel: 45, fpRoot: 0, fpBack: 1 }).text) && /Bevel angles/.test(make(0, { fpJoint: 1, fpBevel: 80, fpRoot: 6 }).text), 'CJP warnings: a bar with no opening, a bevel out of range');
+  {
+    const m = new Md.Model(Md.starterState('Bevels')), id = []; m.change('set', (tx) => { for (let i = 0; i < 5; i++) id.push(tx.addMember({ type: 'plate', profile: 'PL20x200', start: [0, i * 500, 0], end: [400, i * 500, 0] })); const g = { type: 'bevel', angle: 45, land: 0, gap: 6 }; tx.addPrep(id[1], { ...g, edge: 3, side: 'near' }); tx.addPrep(id[2], { ...g, edge: 3, side: 'far' }); tx.addPrep(id[3], { ...g, edge: 1, side: 'near' }); tx.addPrep(id[4], { ...g, edge: 0, side: 'near' }); });
+    const k = Mk.markParts(build(m.state)), mk = id.map((i) => k.partMark.get(i)); ok(mk[0] !== mk[1] && mk[1] === mk[2] && mk[1] === mk[3] && mk[4] !== mk[1] && mk[4] !== mk[0], 'a beveled plate has its own mark; turned over or end for end it is the same piece', mk.join());
+  }
   for (const pending of [false, true]) {
     const q = make(90, pending ? { fpWeld: 0, weld: 0 } : {}), set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, f = set.find((s) => s.kind === 'field'), a = set.find((s) => s.kind === 'assembly' && s.welds.length), say = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
     ok(/weld size is not set/.test(q.text) === pending, (pending ? 'no size' : 'sizes') + ': the warning list ' + (pending ? 'says so' : 'is empty'), q.text);

@@ -82,7 +82,7 @@ export function fieldTypes(state, built, marks) {
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type, parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
-      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => w.size)]);
+      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' ? ['cjp', w.groove || 0] : w.size))]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
     if (!by.has(key)) by.set(key, { type: c.type, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, shopWelds, loc });
     const g = by.get(key);
@@ -115,9 +115,11 @@ function finish(g, built) {
     else if (Math.abs(dot(a, U)) > 0.7) side = { R, U: mul(N, -1), N: U, near: along(U) + 25, cut: false };
     else side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)), cut: true };
   }
-  // a beam on a column's web: the column's near flange would hide the joint, so it is cut away
+  // a beam on a column's web: the column's near flange would hide the joint, so it is cut away; where the bolts are all clear of the
+  // flange it stays, and what is behind it is drawn with hidden lines
   const col = isBeamEnd(conn) ? built.byId.get(conn.column) : conn.type === 'bolted' && parts.length > 1 && parts[0].type === 'column' ? parts[0] : null;
   const faced = conn.type === 'bolted' && parts.every((p) => p.type !== 'brace') && Math.abs(dot(mostly(bolts), N)) > 0.9;   // whatever stands in front of the bolts
-  const front = faced || col && Math.abs(dot(col.frame.u, R)) > 0.7 ? Math.max(...joint.map((p) => dot(sub(p, o), N))) + 10 : Infinity;
-  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, win: win(main) }, side: side && { ...side, win: win(side) } };
+  const atWeb = col && Math.abs(dot(col.frame.u, R)) > 0.7, behind = atWeb && isBeamEnd(conn) && bolts.length && bolts.every((b) => dot(sub(b.head, col.frame.o), R) > col.profile.bf / 2 + b.d / 2) ? col.id : null;
+  const front = !behind && (faced || atWeb) ? Math.max(...joint.map((p) => dot(sub(p, o), N))) + 10 : Infinity;
+  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind, win: win(main) }, side: side && { ...side, win: win(side) } };
 }
