@@ -1176,6 +1176,18 @@ section('Cut-list nesting into stock lengths with kerf (D24)');
 }
 
 // ---------------------------------------------------------------------------
+section('Cut list: stock lengths by profile');
+{
+  const N = await load('nest.js');
+  const { by, bad } = N.readStockBy('W* c*: 12000; W16x26: 9000 ;HSS6x6x1/4: 6000, 9000');
+  ok(!bad.length && JSON.stringify(by) === JSON.stringify({ 'W*': [12000], 'C*': [12000], W16X26: [9000], 'HSS6X6X1/4': [6000, 9000] }), 'rules read: several profiles to a rule, commas or spaces', JSON.stringify(by));
+  ok(N.readStockBy('W* 12000; L*: 50; : 6000; HSS*: 6000: 9000; C*: six').bad.length === 5 && !N.readStockBy('').bad.length, 'a rule without a colon, names or a length in range is reported, not guessed');
+  const stock = { ...by, '*': [6000] }, of = (p) => N.stockFor(stock, p).join();
+  ok(of('W16x26') === '9000' && of('W 12 x 50') === '12000' && of('HSS6x6x1/4') === '6000,9000' && of('L3x3x1/4') === '6000', 'the exact name first, then the longest name with *, then every other profile');
+  const pc = (profile) => ({ mark: profile, profile, material: 'A992', length: 5000, count: 1 }), r = N.nestBars([pc('W12x50'), pc('L3x3x1/4')], { stock, kerf: 3 });
+  ok(r.groups.map((g) => g.profile + ':' + g.bars[0].stock).join() === 'L3x3x1/4:6000,W12x50:12000', 'each profile is cut from its own bars', JSON.stringify(r.groups.map((g) => g.bars)));
+}
+
 section('Cut list with shop splices (nest-splice.js)');
 {
   const N = await load('nest.js'), Sp = await load('nest-splice.js');
