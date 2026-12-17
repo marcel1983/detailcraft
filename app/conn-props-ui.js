@@ -37,6 +37,7 @@ export function mountConnProps(ctx) {
     const p = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.conn.params')));
     for (const [k, v] of Object.entries({ ...EN_EXTRA[c.type], ...c.params })) {
       if ((GIRDER_KEYS.has(k) && !girder) || (COLWEB_KEYS.has(k) && (girder || ST.built.infos.get(c.id)?.face === 'flange'))) continue;
+      if (k === 'plumb' && !(ST.built.infos.get(c.id)?.slope > 0.06)) continue;   // a level beam's tab is plumb either way
       if (c.type === 'moment' && weldHides(c.params, k)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
       const set = (val) => edit(tr('app.undo.change', { what: (PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));

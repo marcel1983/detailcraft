@@ -10,7 +10,7 @@ Flange plates carry the beam's bending into the column: one plate lies on the to
 
 ## Where it works
 
-- An I-shape beam that is **level, upright and square** to a vertical I-shape column.
+- An I-shape beam that is upright and, in plan, **square** to a vertical I-shape column. It can be level or slope up to 30°.
 - At the column's **flange**: the plates are straight, as wide as you set them.
 - At the column's **web**: the plates are as wide as the column is clear between its flanges, with the corners at the web clipped for its fillets. From the tips of the column's flanges they narrow out to the width at the bolts. The beam stops clear of the column, so it can be swung in.
 
@@ -33,6 +33,14 @@ The numbers it starts with are a place to begin, not a design.
 - **The plate on the web** has the settings of a [shear tab](topic:shear-tabs). At a column's web it can be taller between the column's flanges than at the bolts.
 - **At the column's flanges:** the beam stops clear of them, or goes in between.
 
+## Sloped beams
+
+- The flange plates turn with the beam. They are cut square, so each touches the column with one corner; the two are one piece, and their bolts start at different places along the beam.
+- The plate on the web is plumb: its sides and its bolts are vertical, its top and bottom follow the slope. {{ui:Web plate at a sloped beam}} can make it square to the beam instead.
+- The beam's end is cut square too. At a column's web all of it stops clear of the column's flanges, or only its far corner does: {{ui:Only a sloped beam's far corner is clear}}.
+- A warning says when the slope leaves more than 5 mm between a plate's square end and the column.
+- The site detail gives the slope and looks at the flange plates squarely; the column's drawing gives the angle the plates are welded on at.
+
 ## Complete joint penetration welds
 
 Choose {{ui:Complete penetration (CJP)}} under {{ui:Flange plates: weld}}.
@@ -54,4 +62,4 @@ The site detail of a moment connection shows its shop welds too, with their symb
 - In the [frame analysis](topic:frame-analysis) the beam end is rigid.
 - DetailCraft does not check strength: not the plates, the bolts, the welds, nor the column. At a column's flange, stiffeners in line with the plates are often needed and are not added. Have the engineer design the joint.
 - Warnings use EN 1993-1-8 Table 3.3 minimums for edge distances and pitch, and say when a nut does not clear the beam's web or the web plate runs into the flange plates. Run [Constructability](topic:constructability) for the wrench.
-- Sloped and skewed beams are refused.
+- Beams skewed in plan are refused.
