@@ -1,0 +1,52 @@
+---
+title: Ángulos de alma
+summary: Conecte el alma de una viga a una columna o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados al soporte en obra.
+section: tasks
+order: 31
+keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
+from: 40506468
+---
+
+Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
+
+## Dónde funciona
+
+- Una viga de perfil en I que está **a nivel, derecha y a escuadra** con una columna vertical de perfil en I, en su **patín** o en su **alma**.
+- La misma viga en el alma de **otra viga** (la viga principal), entre sus extremos. Donde su patín chocaría con el de la viga principal se le hace un despatín, como con una [placa de cortante](topic:shear-tabs#at-a-girder), y los ángulos se centran en el alma que queda.
+- Una viga sesgada o inclinada se rechaza: use una [placa de cortante](topic:shear-tabs).
+
+## Agregar ángulos de alma
+
+1. Seleccione la viga.
+2. En el grupo {{ui:Conectar}}, abra {{ui:Más}} y elija {{ui:Ángulos de alma}} (o elija {{ui:Agregar ángulos de alma}} en el panel {{ui:Propiedades}}).
+3. Cada extremo libre de la viga que llega así a una columna o a una viga principal recibe sus ángulos. Cada extremo de viga recibe una conexión.
+
+Seleccione un ángulo o un perno para ver y cambiar los ajustes. {{ui:Aplicar a similares}} los copia a cada unión parecida que aún no tenga conexión.
+
+## Ajustes
+
+Los números con los que empieza son un punto de partida, no un diseño.
+
+| Ajuste | Empieza en | Significado |
+|---|---|---|
+| Ángulo | L4x4x3/8 | Cualquier ángulo del catálogo, por ejemplo L100x100x10 |
+| Ángulos | Ambos lados del alma | Un ángulo o dos |
+| Ala larga de un ángulo desigual | En la viga | Hacia qué lado va un ángulo como L6x4x1/2 |
+| Diámetro de perno, Diámetro de agujero, Grado del perno | 20, 22, A325 | Los mismos para los pernos de taller y de obra |
+| Filas de pernos, Paso entre filas | 3, 75 | En las dos alas, a las mismas alturas |
+| Distancia al borde (pernos superior e inferior) | 32 | El ángulo mide filas × paso + 2 × esta distancia |
+| Grupo de pernos elevado | 0 | 0 centra los ángulos en el peralte de la viga |
+| Holgura hasta la columna | 13 | Cuánto se queda corta la viga antes de la columna |
+| Línea de pernos en la viga, desde la columna | 60 | Desde el talón del ángulo |
+| Línea de pernos en la columna, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los pernos quedan a 2 × esto + el alma de separación |
+| Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces ese ala no lleva agujeros |
+| Tamaño de la soldadura de filete | 6 | Cuando se suelda |
+
+## Conviene saber
+
+- Los ángulos se envían con la viga: están en su ensamblaje, su plano y su peso. Sus marcas de parte empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de varillas o barras.
+- Los pernos de la viga se marcan como colocados en el taller en el plano de ensamblaje y se dejan fuera de los pernos de obra en las [hojas de conexiones de campo](topic:drawings).
+- En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es articulado, como con una placa de cortante.
+- DetailCraft no revisa la resistencia, y la revisión EN de conexiones no cubre los ángulos de alma. Las advertencias usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y dicen cuándo una línea de pernos está demasiado cerca del talón del ángulo o cuándo los ángulos no caben en la viga o en la columna.
+- Los pernos de las dos alas están a las mismas alturas. Ejecute [Constructabilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de pernos si no llega.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de pernos comparten sus pernos: un perno más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de pernos distinta de la de la otra. Los pernos que no coinciden por poco son un problema en la lista.

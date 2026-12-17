@@ -1,0 +1,52 @@
+---
+title: Ángulos de alma
+summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados al apoyo en obra.
+section: tasks
+order: 31
+keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
+from: 40506468
+---
+
+Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
+
+## Dónde funciona
+
+- Una viga de perfil en I que está **a nivel, derecha y a escuadra** con un pilar vertical de perfil en I, en su **ala** o en su **alma**.
+- La misma viga en el alma de **otra viga** (la viga principal), entre sus extremos. Donde su ala chocaría con la de la viga principal se le hace un corte, como con una [cartela de cortante](topic:shear-tabs#at-a-girder), y los ángulos se centran en el alma que queda.
+- Una viga sesgada o con pendiente se rechaza: use una [cartela de cortante](topic:shear-tabs).
+
+## Añadir ángulos de alma
+
+1. Seleccione la viga.
+2. En el grupo {{ui:Conectar}}, abra {{ui:Más}} y elija {{ui:Ángulos de alma}} (o elija {{ui:Añadir ángulos de alma}} en el panel {{ui:Propiedades}}).
+3. Cada extremo libre de la viga que llega así a un pilar o a una viga principal recibe sus ángulos. Cada extremo de viga recibe una conexión.
+
+Seleccione un ángulo o un tornillo para ver y cambiar los ajustes. {{ui:Aplicar a similares}} los copia a cada unión parecida que aún no tenga conexión.
+
+## Ajustes
+
+Los números con los que empieza son un punto de partida, no un cálculo.
+
+| Ajuste | Empieza en | Significado |
+|---|---|---|
+| Ángulo | L4x4x3/8 | Cualquier ángulo del catálogo, por ejemplo L100x100x10 |
+| Ángulos | Ambos lados del alma | Un ángulo o dos |
+| Ala larga de un ángulo desigual | En la viga | Hacia qué lado va un ángulo como L6x4x1/2 |
+| Diámetro de tornillo, Diámetro de agujero, Calidad del tornillo | 20, 22, A325 | Los mismos para los tornillos de taller y de obra |
+| Filas de tornillos, Paso entre filas | 3, 75 | En las dos alas, a las mismas alturas |
+| Distancia al borde (tornillos superior e inferior) | 32 | El ángulo mide filas × paso + 2 × esta distancia |
+| Grupo de tornillos elevado | 0 | 0 centra los ángulos en el canto de la viga |
+| Holgura hasta el pilar | 13 | Cuánto se queda corta la viga antes del pilar |
+| Línea de tornillos en la viga, desde el pilar | 60 | Desde el talón del ángulo |
+| Línea de tornillos en el pilar, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los tornillos quedan a 2 × esto + el alma de separación |
+| Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces esa ala no lleva agujeros |
+| Tamaño de la soldadura en ángulo | 6 | Cuando se suelda |
+
+## Conviene saber
+
+- Los ángulos se envían con la viga: están en su conjunto, su plano y su peso. Sus marcas de pieza empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de barras.
+- Los tornillos de la viga se marcan como montados en el taller en el plano de conjunto y se dejan fuera de los tornillos de obra en las [hojas de uniones en obra](topic:drawings).
+- En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga está articulado, como con una cartela de cortante.
+- DetailCraft no comprueba la resistencia, y la comprobación EN de conexiones no cubre los ángulos de alma. Los avisos usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y dicen cuándo una línea de tornillos está demasiado cerca del talón del ángulo o cuándo los ángulos no encajan en la viga o en el pilar.
+- Los tornillos de las dos alas están a las mismas alturas. Ejecute [Constructibilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de tornillos si no llega.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de tornillos comparten sus tornillos: un tornillo más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de tornillos distinta de la de la otra. Los tornillos que no coinciden por poco son un problema en la lista.
