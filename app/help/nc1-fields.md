@@ -63,6 +63,8 @@ Each profile is placed as the standard's figure of profile positions draws it (D
 - **Angles:** y on each leg from the heel.
 - **Plates:** y from the plate's −u edge.
 
+**Rectangular HSS:** a hole in the side is written on both faces, v and h, unless it goes through one wall only (a [purlin cleat](topic:purlin-cleats) on the near wall): then on that wall's face.
+
 **Slotted holes** are BO rows with the letter l after the depth, then three numbers: the run along x, the run along y and an angle, counter-clockwise. x and y of the row are the center of the slot's first round end, not its middle, and the diameter is its width. Not every machine cuts slots: check with your shop before you send the file.
 
 Check how your machine software reads channel faces before cutting: some programs turn channels the other way up.

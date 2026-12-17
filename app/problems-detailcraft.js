@@ -125,6 +125,7 @@ export function anchorOf(state, ref) {
     if (!c) return null;
     if (c.beam) return endOf(mem(c.beam), c.end) ? [...endOf(mem(c.beam), c.end)] : null;
     if (c.brace) return endOf(mem(c.brace), c.end) ? [...endOf(mem(c.brace), c.end)] : null;
+    if (c.purlin) { const m = mem(c.purlin); return m ? mid(m.start, m.end) : null; }
     if (c.a) return endOf(mem(c.a), c.aEnd) ? [...endOf(mem(c.a), c.aEnd)] : null;
     if (c.column) { const m = mem(c.column); return m ? [...(m.start[2] <= m.end[2] ? m.start : m.end)] : null; }
   }

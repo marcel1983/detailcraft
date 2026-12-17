@@ -92,7 +92,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   const labor = (part) => {
     const holes = new Map();
     for (const h of part.holes) {
-      const t = part.profile.kind === 'PL' ? part.profile.t : h.face === 'web' ? (part.profile.kind === 'RHS' ? part.profile.t * 2 : part.profile.tw) : (part.profile.kind === 'RHS' ? part.profile.t : part.profile.tf);
+      const t = part.profile.kind === 'PL' ? part.profile.t : h.face === 'web' ? (part.profile.kind === 'RHS' ? part.profile.t * (h.wall ? 1 : 2) : part.profile.tw) : (part.profile.kind === 'RHS' ? part.profile.t : part.profile.tf);
       const k = f2(h.d) + '|' + f2(t) + (h.slot ? '|Slotted ' + f2(h.slot.run + h.d) : '|Round');
       holes.set(k, (holes.get(k) || 0) + 1);
     }

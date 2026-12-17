@@ -53,7 +53,7 @@ import { worldCorners, worldLoops } from './plate.js';   // FX.852
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
-import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
+import { holeSize, slotDir, slotForm, slotRing, wallOf } from './slot.js';
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -370,10 +370,10 @@ function boxCorners(part, t0 = 0, t1 = part.length) {
 export function holeGeom(part, h) {
   const p = part.profile, f = part.frame;
   let u = 0, v = 0, axis;
-  if (h.face === 'web') { v = h.y; if (p.kind === 'C') u = -p.bf / 2 + p.tw / 2; if (p.kind === 'L') u = -p.b / 2 + p.t / 2; axis = f.u; }   // a channel's web is at −u; an angle's leg along v too
+  if (h.face === 'web') { v = h.y; if (p.kind === 'C') u = -p.bf / 2 + p.tw / 2; if (p.kind === 'L') u = -p.b / 2 + p.t / 2; axis = f.u; if (wallOf(p, h)) u = wallOf(p, h).u; }   // a channel's web is at −u; an angle's leg along v too
   else if (h.face === 'plate') { u = h.y; axis = f.v; }
   else { u = h.y; const t = faceThickness(p, h.face); v = (h.face === 'top' ? 1 : -1) * (p.depth / 2 - t / 2); axis = f.v; }
-  return { c: toWorld(f, h.x, u, v, part.voff), axis, t: faceThickness(p, h.face === 'plate' ? 'web' : h.face), d: h.d, ...(h.slot ? { run: h.slot.run, along: (([c, s]) => add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)))(slotDir(h)) } : {}) };
+  return { c: toWorld(f, h.x, u, v, part.voff), axis, t: wallOf(p, h)?.t || faceThickness(p, h.face === 'plate' ? 'web' : h.face), d: h.d, ...(h.slot ? { run: h.slot.run, along: (([c, s]) => add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)))(slotDir(h)) } : {}) };
 }
 
 function frameOfSheet(S) { S.rect(10, 10, SHEET.w - 10, SHEET.h - 10, STYLE.thick); }
@@ -1082,7 +1082,11 @@ function detailView(S, g, v, cx, cy, n, marks, main) {
   }
   if (main) for (const p of g.parts) {   // each member's mark and section where the window cuts it
     const a = loc(toWorld(p.frame, 0, 0, 0, p.voff)), b = loc(toWorld(p.frame, p.length, 0, 0, p.voff)), d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d);
-    if (L < 1) continue;
+    if (L < 1) {   // seen end on (a girder, a purlin): its name over its section, or under it
+      const up = Math.abs(dot(p.frame.u, v.U)) * p.profile.width / 2 + Math.abs(dot(p.frame.v, v.U)) * p.profile.depth / 2, c = a, name = (marks.partMark.get(p.id) || '') + ' ' + p.profileName;
+      if (c[0] > v.win[0] && c[0] < v.win[1]) S.labelFree(name, [[X(c[0]), Y(c[1] + up) + 2, { align: 'center' }], [X(c[0]), Y(c[1] - up) - 4, { align: 'center' }], [X(c[0]), Y(v.win[3]) + 2, { align: 'center' }]]);
+      continue;
+    }
     const ks = [0, 1].flatMap((i) => [v.win[2 * i], v.win[2 * i + 1]].map((w) => (Math.abs(d[i]) > 1e-6 ? (w - a[i]) / d[i] : null))).filter((k) => k !== null && k > 0 && k < 1).map((k) => [a[0] + d[0] * k, a[1] + d[1] * k]).filter((q) => q[0] > v.win[0] - 1 && q[0] < v.win[1] + 1 && q[1] > v.win[2] - 1 && q[1] < v.win[3] + 1);
     if (!ks.length) continue;
     // beyond the cut: over it at the top, beside it on the right; on the left, over the member, clear of the dimensions

@@ -597,10 +597,11 @@ function convert(W, api, mid, fallbackName) {
         else if (Math.abs(av) > 0.98) { if (k === 'PL') face = 'plate'; else if (k === 'L') face = 'bottom'; else face = l.v > 0 ? 'top' : 'bottom'; y = l.u; }
         if (!face) { skip(cls, t('ifcimp.why.hole-face')); continue; }
         if (l.x < -0.5 || l.x > f.len + 0.5) { skip(cls, t('ifcimp.why.hole-off')); continue; }
+        const wall = k === 'RHS' && face === 'web' && e.depth < pr.b / 2 && Math.abs(l.u) > pr.b / 4 ? Math.sign(l.u) : 0;   // an opening in one wall of a tube
         const d = Math.round(2 * e.prof.r * 10) / 10, x = round3(l.x), yy = round3(y);
-        if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05)) {
+        if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05 && (h.wall || 0) === wall)) {
           const sd = e.prof.dir, slot = sd ? { run: Math.round(e.prof.run * 10) / 10, a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
-          try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}) }); } catch (err) { skip(cls, err.message); continue; }
+          try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}), ...(wall ? { wall } : {}) }); } catch (err) { skip(cls, err.message); continue; }
         }
         got(cls);
         continue;

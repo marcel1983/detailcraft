@@ -27,13 +27,14 @@ import { rowH, rowV } from './dimrows.js';
 import { endX } from './geom.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
-import { holeSize, slotDir, slotReach, slotRing } from './slot.js';
+import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
 const fmtLen = (v) => String(Math.round(v));
 const ratio = (n) => '1:' + String(n);
 const HOLES_IN = { plate: 'shopdwg.holes.plate', web: 'shopdwg.holes.web', top: 'shopdwg.holes.top', bottom: 'shopdwg.holes.bottom' };
+const HOLES_IN_TUBE = { 'web-1': 'shopdwg.holes.wall-near', web1: 'shopdwg.holes.wall-far' };   // a tube drilled through one wall only
 const HOLES_IN_LEG = { web: 'shopdwg.holes.leg-up', bottom: 'shopdwg.holes.leg-flat' };   // an angle: the leg the elevation shows, and the other one
 
 export function shopRefusal(part) {
@@ -131,7 +132,7 @@ export function shopDrawing(part, info = {}) {
   // holes
   for (const h of faceHoles) {
     const r = Math.max(0.6, h.d / 2 * sy);
-    const x = hole([ex(h.x), ey(h.y)], h, r, sy)[0];
+    const x = hole([ex(h.x), ey(h.y)], h, r, sy, h.wall === 1 ? hidden : { w: 0.3 })[0];
     P([[ex(h.x) - x - 1, ey(h.y)], [ex(h.x) + x + 1, ey(h.y)]], center);
   }
   if (isPlate) { coneMarks({ part, mark: info.mark, ex, ey, rs: sy, C, T }); edgeMarks({ part, mark: info.mark, ex, ey, T, P }); }   // FX.1153 / FX.1154
@@ -203,7 +204,10 @@ export function shopDrawing(part, info = {}) {
       // the web's middle and half its thickness (a tube's hole goes through both walls)
       const wu = p.kind === 'C' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0;
       const wh = p.kind === 'I' || p.kind === 'C' ? p.tw / 2 : p.kind === 'L' ? p.t / 2 : W / 2;
-      for (const y of uniq(faceHoles.map((h) => h.y))) P([[CX + (wu - wh) * ss - 3, CY + y * ss], [CX + (wu + wh) * ss + 3, CY + y * ss]], center);
+      for (const y of uniq(faceHoles.map((h) => h.y))) {
+        const at = faceHoles.filter((h) => Math.abs(h.y - y) < 0.5), one = at.every((h) => h.wall === at[0].wall) ? wallOf(p, at[0]) : null, u0 = one ? one.u : wu, half = one ? one.t / 2 : wh;   // through one wall of a tube, or through it all
+        P([[CX + (u0 - half) * ss - 3, CY + y * ss], [CX + (u0 + half) * ss + 3, CY + y * ss]], center);
+      }
       for (const h of flangeHoles) { const v = h.face === 'top' ? D / 2 : -D / 2; P([[CX + h.y * ss, CY + v * ss + (h.face === 'top' ? 2 : -2)], [CX + h.y * ss, CY + (v - Math.sign(v) * wall) * ss + (h.face === 'top' ? -2 : 2)]], center); }
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       dimV(CY - D / 2 * ss, CY + D / 2 * ss, CX - W / 2 * ss - 6, CX - W / 2 * ss - 1, D);
@@ -213,11 +217,11 @@ export function shopDrawing(part, info = {}) {
 
   // hole schedule
   const groups = new Map();
-  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' : h.face) + '|' + holeSize(h); groups.set(k, (groups.get(k) || 0) + 1); }
+  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h); groups.set(k, (groups.get(k) || 0) + 1); }
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
-  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = p.kind === 'L' ? HOLES_IN_LEG[where] : HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
+  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = p.kind === 'L' ? HOLES_IN_LEG[where] : HOLES_IN_TUBE[where] || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
