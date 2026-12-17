@@ -22,7 +22,7 @@ It is one undo step.
 |---|---|
 | [End plate](topic:end-plates) | A plate on the beam's end, bolted to a column: rows evenly spaced, or in two like halves |
 | [Shear tab](topic:shear-tabs) | One plate on a column's or a girder's web or a column's flange, one row of bolts through the beam's web |
-| [Flange plates](topic:flange-plates) | A plate on each flange and one on the web, all on the column, the beam level and square |
+| [Flange plates](topic:flange-plates) | A plate on each flange and one on the web, all on the column, the beam square in plan, level or sloped |
 | [Purlin cleat](topic:purlin-cleats) | A plate on a beam's top, bolted to the side of a tube or channel |
 
 ## How sure it is
@@ -43,4 +43,4 @@ Select a connection and change its settings as usual. {{ui:Same settings for all
 
 ## What stays loose
 
-Joints with several plates other than these (and flange plates of a sloped beam), braces, joints of more than two members, a plate that has something else welded to it, and plates shaped in a way the connections here do not make. They are drawn and listed as before: see [Single bolts and welds](topic:single-bolts-and-welds).
+Joints with several plates other than these, braces, joints of more than two members, a plate that has something else welded to it, and plates shaped in a way the connections here do not make. They are drawn and listed as before: see [Single bolts and welds](topic:single-bolts-and-welds).

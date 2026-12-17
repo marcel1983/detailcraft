@@ -13,7 +13,7 @@
  *               shop, bolted on site to the column through their other legs. They ship with the beam
  * A shear tab or clip angles can also hold a beam at another beam's web (a girder): `column` then names the girder. Where the beam's
  * flanges would run into the girder's, the beam is coped, or (shear tab) it stops clear of the flange and the plate reaches out to it.
- *   moment    — beam to column flange or web, square and level: a plate on each beam flange, shop-welded to the column and bolted to
+ *   moment    — beam to column flange or web, square in plan, level or sloped: a plate on each beam flange, shop-welded to the column and bolted to
  *               the flange on site, and a shear tab for the web. At a column's web the flange plates fill the column between its flanges
  *               and narrow out to the beam
  *   purlin    — a tube or channel running over a beam, bolted to a plate that stands on the beam's top (purlin.js)
@@ -50,11 +50,13 @@ export const ENDPLATE_DEFAULTS = Object.freeze({
 });
 export const SHEARTAB_DEFAULTS = Object.freeze({
   tp: 10, width: 115, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 13, eh: 65, allowance: 30,
-  weld: 6, plateGrade: 'A36', lift: 0, girder: 0, full: 0, clipA: 0, clipB: 0, neckR: 10, flip: 0, boltL: 0, out: 0, baseH: 0, baseW: 0, slot: 0,   // slot: overall length of the plate's holes when they are slotted along the beam; 0 = round
+  weld: 6, plateGrade: 'A36', lift: 0, girder: 0, full: 0, clipA: 0, clipB: 0, neckR: 10, flip: 0, boltL: 0, out: 0, baseH: 0, baseW: 0, plumb: 0, slot: 0,   // slot: overall length of the plate's holes when they are slotted along the beam; 0 = round
   // lift: the plate's bolted part set higher (or lower, under 0) than the middle of its bolts
   // at a girder's web: girder 0 the plate reaches past the flange, 1 the beam is coped; full 1 the plate fills the girder between its flanges, its corners at
   // the web clipped clipA up the web and clipB along the flange (0 = past the fillet), with inside corners of radius neckR; flip 1: on the other side of the beam's web
-  // at a column's web: out 1 the beam stops clear of the column's flanges and the plate reaches out to it; baseH how tall the plate is in
+  // plumb 1: at a sloped beam the plate's edges and its bolts stay plumb and its top and bottom follow the slope (0: square to the beam)
+  // at a column's web: out 1 the beam stops clear of the column's flanges and the plate reaches out to it, 2 the same for the far corner
+  // of a sloped beam's end only, the near one goes in; baseH how tall the plate is in
   // between them (0 = as at the bolts), baseW how far (0 = to the flange tips)
 });
 export const MOMENT_DEFAULTS = Object.freeze({
@@ -63,7 +65,7 @@ export const MOMENT_DEFAULTS = Object.freeze({
   // the two flange plates. The welds start at 0, not decided: the drawings say PENDING until someone gives their sizes
   fpT: 20, fpW: 150, fpD: 20, fpHole: 22, fpGrade: 'A325', fpRows: 3, fpPitch: 75, fpGauge: 90, fpFirst: 50, fpEdge: 40, fpClip: 0, fpJoint: 0, fpWeld: 0, fpBevel: 0, fpRoot: 0, fpBack: 0, fpL: 0,   // fpW their width at the bolts; fpFirst from the beam's end to the first bolts, fpEdge from the last to the plate's end; fpClip at a column's web, 0 = past the fillet
   // the plate on the web: a shear tab's settings
-  tp: 10, width: 100, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, lift: 0, gap: 13, eh: 55, flip: 0, out: 1, baseH: 0, baseW: 0, neckR: 10,
+  tp: 10, width: 100, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, lift: 0, gap: 13, eh: 55, flip: 0, out: 1, baseH: 0, baseW: 0, plumb: 1, neckR: 10,
   weld: 0, allowance: 30, boltL: 0, plateGrade: 'A36',
 });
 export const CLIPANGLE_DEFAULTS = Object.freeze({
@@ -126,7 +128,7 @@ export const EN_EXTRA = Object.freeze({
 });
 /** The typed forces of the EN check: kept in the connection's params (undoable, saved) but shown by the check block, not in the parameter list. */
 export const CHECK_KEYS = new Set(['forceV', 'forceN', 'forceNc', 'forceM']);
-export const PARAM_CHOICES = { cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1], fpJoint: [0, 1], fpBack: [0, 1] };
+export const PARAM_CHOICES = { cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1], fpBack: [0, 1] };
 /** Numbers that may be under 0. */
 export const SIGNED_KEYS = new Set(['ev', 'lift']);
 /** Settings that mean something only where the support is a girder. */
@@ -150,7 +152,7 @@ const PARAM_LABEL_KEYS = {
 export const PARAM_LABELS = byKey({
   ...PARAM_LABEL_KEYS,
   fpT: 'conn.param.fp-t', fpW: 'conn.param.fp-w', fpD: 'conn.param.fp-d', fpHole: 'conn.param.fp-hole', fpGrade: 'conn.param.fp-grade', fpRows: 'conn.param.fp-rows', fpPitch: 'conn.param.fp-pitch', fpGauge: 'conn.param.fp-gauge', fpFirst: 'conn.param.fp-first', fpEdge: 'conn.param.fp-edge', fpClip: 'conn.param.fp-clip', fpWeld: 'conn.param.fp-weld', fpJoint: 'conn.param.fp-joint', fpBevel: 'conn.param.fp-bevel', fpRoot: 'conn.param.fp-root', fpBack: 'conn.param.fp-back', fpL: 'conn.param.fp-l',
-  out: 'conn.param.out', baseH: 'conn.param.base-h', baseW: 'conn.param.base-w', boltL: 'conn.param.bolt-l', lift: 'conn.param.lift', mid: 'conn.param.mid', clipA: 'conn.param.clip-a', clipB: 'conn.param.clip-b', neckR: 'conn.param.neck-r', flip: 'conn.param.flip',
+  plumb: 'conn.param.plumb', out: 'conn.param.out', baseH: 'conn.param.base-h', baseW: 'conn.param.base-w', boltL: 'conn.param.bolt-l', lift: 'conn.param.lift', mid: 'conn.param.mid', clipA: 'conn.param.clip-a', clipB: 'conn.param.clip-b', neckR: 'conn.param.neck-r', flip: 'conn.param.flip',
   height: 'conn.param.height', cols: 'conn.param.cols', walls: 'conn.param.walls', side: 'conn.param.side',
   girder: 'conn.param.girder', full: 'conn.param.full',
   angle: 'conn.param.angle', sides: 'conn.param.sides', legs: 'conn.param.legs', gWeb: 'conn.param.g-web', gCol: 'conn.param.g-col', webWeld: 'conn.param.web-weld',
@@ -166,7 +168,7 @@ export const PARAM_LABELS = byKey({
 });
 export const PARAM_HELP = byKey({
   weld: 'conn.help.weld', fpWeld: 'conn.help.weld', fpJoint: 'conn.help.fp-joint', fpBevel: 'conn.help.fp-bevel', fpRoot: 'conn.help.fp-root', fpBack: 'conn.help.fp-back',
-  fpFirst: 'conn.help.fp-first', fpEdge: 'conn.help.fp-edge', fpClip: 'conn.help.fp-clip', fpL: 'conn.help.bolt-l', out: 'conn.help.out', baseH: 'conn.help.base-h', baseW: 'conn.help.base-w',
+  fpFirst: 'conn.help.fp-first', fpEdge: 'conn.help.fp-edge', fpClip: 'conn.help.fp-clip', fpL: 'conn.help.bolt-l', plumb: 'conn.help.plumb', out: 'conn.help.out', baseH: 'conn.help.base-h', baseW: 'conn.help.base-w',
   boltL: 'conn.help.bolt-l', mid: 'conn.help.mid', clipA: 'conn.help.clip-a', clipB: 'conn.help.clip-a', neckR: 'conn.help.neck-r',
   walls: 'conn.help.walls', side: 'conn.help.side',
   girder: 'conn.help.girder', full: 'conn.help.full',
@@ -601,26 +603,32 @@ export function buildShearTab(conn, ctx) {
   if (cosA < 0.5) return { problems: [t('conn.err.st-too-skewed')] };
   const problems = [], level = Math.abs(dir[2]) < 1e-3 && B.frame.v[2] > 0.9998;
   // a girder whose flange is in the way: the beam stops clear of it and the plate reaches out, or the beam is coped
-  const inWay = gd && (gd.hitTop || gd.hitBottom), coped = inWay && p.girder === 1, colOut = !gd && onWeb && p.out === 1, reach = (inWay && !coped) || colOut, half = gd ? gd.half : cp.bf / 2;   // half: how far the support's flanges stand out
+  const inWay = gd && (gd.hitTop || gd.hitBottom), coped = inWay && p.girder === 1, colOut = !gd && onWeb && p.out > 0, reach = (inWay && !coped) || colOut, half = gd ? gd.half : cp.bf / 2;   // half: how far the support's flanges stand out
   if (coped && !level) return { problems: [t('conn.err.gd-cope-level')] };
   const stopOff = reach ? half : faceOff;
+  // a sloped beam that is square in plan and upright can have its tab plumb
+  const plan = dot(awayH, n) > 0.9999, plumb = p.plumb === 1 && !level && plan && Math.abs(B.frame.u[2]) < 1e-3, rise = dir[2] / cosA;
   // the beam's own axes at this end (its frame), pointing away from the column
   const bf = B.frame;
   const U = bf.u, V = bf.v;                                  // the beam's own section axes (a channel's web stays on −u)
   // cut-back: every corner of the beam's end section clear of the face by gap
   const w2 = bp.width / 2, d2 = bp.depth / 2;
-  let setback = 0;
+  let setback = 0, far = Infinity;
   for (const [u, v] of [[-w2, -d2], [w2, -d2], [w2, d2], [-w2, d2]]) {
     const off = dot(add(mul(U, u), mul(V, v + B.voff)), n);
-    setback = Math.max(setback, (stopOff + p.gap - off) / cosA);
+    setback = Math.max(setback, ((colOut && p.out === 2 ? faceOff : stopOff) + p.gap - off) / cosA);
+    far = Math.min(far, (stopOff + p.gap - off) / cosA);
   }
+  if (colOut && p.out === 2) setback = Math.max(setback, far);   // the corner that is farthest out
   const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff))));
+  // plumb: h out from the support's middle, z up from the beam's center line there
+  const up = (h, u, z) => { const q = add(N, add(mul(n, h), mul(U, u))); return [q[0], q[1], N[2] + B.voff * V[2] + (h - B.voff * dot(V, n)) * rise + z]; };
   // the tab: against the web on +u, from the face (its nearest corner) out by width, centered on the bolt group
   const sd = p.flip && bp.kind !== 'C' ? -1 : 1, uWeb = bp.kind === 'C' ? -bp.bf / 2 + bp.tw : sd * bp.tw / 2;   // the web face the tab bears on (a channel's inside); sd: its side
   const uMid = uWeb + sd * p.tp / 2;
   let sFace = 0;
   for (const u of [uWeb, uWeb + sd * p.tp]) sFace = Math.max(sFace, (faceOff - dot(mul(U, u), n)) / cosA);
-  const cp_ = coped ? copesAt(conn, B, S, dir, setback, p.gap) : null, ext = reach ? (half - faceOff) / cosA : 0, W = Math.round((p.width + ext) * 100) / 100;   // ext: how much longer the plate is to reach past the flange
+  const cp_ = coped ? copesAt(conn, B, S, dir, setback, p.gap) : null, ext = reach ? (half - faceOff) / (plumb ? 1 : cosA) : 0, W = Math.round((p.width + ext) * 100) / 100;   // ext: how much longer the plate is to reach past the flange
   const rows = Math.max(1, Math.round(p.rows));
   const vc = p.ev + (cp_ ? (cp_.lo + cp_.hi) / 2 : 0), len_ = (rows - 1) * p.pitch + 2 * p.edge, vt = vc + (p.lift || 0);   // vc the middle of the bolts, vt of the plate there
   const sMid = sFace + W / 2, sBolt = sFace + ext + p.eh;
@@ -628,16 +636,16 @@ export function buildShearTab(conn, ctx) {
   const full = gd && p.full === 1 && level && cosA > 0.9999, gLo = gd ? gd.lo - gd.r : 0, gHi = gd ? gd.hi + gd.r : 0;
   if (gd && p.full === 1 && !full) problems.push(t('conn.warn.gd-full-square'));
   // at a column's web it can be taller between the column's flanges than at the bolts
-  const tall = colOut && p.baseH > 0 && level && cosA > 0.9999 && p.baseH > 2 * Math.abs(vt) + len_, shaped = full || tall;
+  const tall = colOut && p.baseH > 0 && (level || plumb) && plan && p.baseH > 2 * Math.abs(vt) + len_, shaped = full || tall || plumb;
   if (colOut && p.baseH > 0 && !tall) problems.push(t('conn.warn.st-base'));
   const pLo = full ? gLo : tall ? -p.baseH / 2 : vt - len_ / 2, pHi = full ? gHi : tall ? p.baseH / 2 : vt + len_ / 2;
-  const c0 = at(sMid, uMid, pLo), c1 = at(sMid, uMid, pHi);
+  let c0 = plumb ? up(faceOff + W / 2, uMid, pLo) : at(sMid, uMid, pLo), c1 = plumb ? up(faceOff + W / 2, uMid, pHi) : at(sMid, uMid, pHi);
   // plate frame: length along the beam's v; its thickness (the plate section's v) along the beam's u
   const f0 = frame(c0, c1, 0);
   const rot = Math.atan2(-dot(U, f0.u), dot(U, f0.v)) * 180 / Math.PI;
   const plate = { key: conn.id + '.plate', role: t('conn.role.sheartab'), profileName: plateName(p.tp, W), material: p.plateGrade || 'A36',
     start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.column };
-  const base = shaped ? Math.min(W, p.baseW || half - faceOff) : 0, past = full ? Math.min(Math.ceil(gd.r + 5), base / 2) : 0, clipA = full ? Math.min(p.clipA || past, (pHi - pLo) / 2 - 1) : 0, clipB = full ? Math.min(p.clipB || past, base) : 0;
+  const base = full || tall ? Math.min(W, p.baseW || half - faceOff) : plumb ? W : 0, past = full ? Math.min(Math.ceil(gd.r + 5), base / 2) : 0, clipA = full ? Math.min(p.clipA || past, (pHi - pLo) / 2 - 1) : 0, clipB = full ? Math.min(p.clipB || past, base) : 0;
   if (shaped) {
     const sg = Math.sign(dot(frame(c0, c1, rot).u, dir)) || 1, R = Math.max(0, p.neckR ?? 10), H = pHi - pLo, a = vt - len_ / 2 - pLo, z = a + len_, B1 = Math.round(base * 100) / 100;
     const pts = [[clipA, 0], [H - clipA, 0], [H, clipB], [H, B1]];   // from the web (0) out to the bolts (W), bottom to top
@@ -648,16 +656,24 @@ export function buildShearTab(conn, ctx) {
       if (R && a > R + 1) pts.push([a, B1 + R, -q], [a - R, B1]); else pts.push([a, B1]);
     }
     pts.push([0, B1], [0, clipB]);
+    if (plumb) {   // every plumb line of it slides up or down with the slope, and the plate is as long as that makes it
+      const xs = pts.map((q) => { q[0] += rise * (q[1] - W / 2); return q[0]; }), lo = Math.min(...xs), hi = Math.max(...xs);
+      for (const q of pts) q[0] -= lo;
+      plate.end = c1 = add(c0, [0, 0, hi]); plate.start = c0 = add(c0, [0, 0, lo]);
+    }
     const uniq = pts.filter((c, i) => { const d = pts[(i + 1) % pts.length]; return Math.hypot(c[0] - d[0], c[1] - d[1]) > 0.05; }).map(([x, y, g]) => [x, sg * (y - W / 2), sg * (g || 0)]);
     plate.outline = { pts: sg > 0 ? uniq : reverseLoop(uniq) };
   }
+  let nearest = Infinity;   // the bolts' way from the support, along the beam
   const holes = [], bolts = [], run = Math.max(0, (p.slot || 0) - p.hole);
   const grip = p.tp + bp.tw, boltLen = p.boltL || ceil5(grip + p.allowance);
   for (let i = 0; i < rows; i++) {
     const v = vc + ((rows - 1) / 2 - i) * p.pitch;
-    holes.push({ target: conn.beam, world: at(sBolt, uWeb - sd * bp.tw / 2, v), face: 'web', d: p.hole });
-    holes.push({ target: plate.key, world: at(sBolt, uMid, v), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir } } : {}) });
-    bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: at(sBolt, uWeb + sd * p.tp, v), axis: mul(U, -sd), kind: 'BOLT' });
+    const on = (u) => (plumb ? up(faceOff + ext + p.eh, u, v) : at(sBolt, u, v));
+    nearest = Math.min(nearest, dot(sub(on(0), N), dir) - B.voff * dot(V, dir));
+    holes.push({ target: conn.beam, world: on(uWeb - sd * bp.tw / 2), face: 'web', d: p.hole });
+    holes.push({ target: plate.key, world: on(uMid), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir } } : {}) });
+    bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: on(uWeb + sd * p.tp), axis: mul(U, -sd), kind: 'BOLT' });
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
   const d0 = p.hole;
@@ -674,7 +690,9 @@ export function buildShearTab(conn, ctx) {
   if (gd && !full && (vt + len_ / 2 > gd.hi + 1e-6 || vt - len_ / 2 < gd.lo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(len_), clear: num(gd.hi - gd.lo) }));
   if (full && (vt + len_ / 2 > gHi + 1e-6 || vt - len_ / 2 < gLo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(len_), clear: num(gHi - gLo) }));
   if (vt + len_ / 2 > wHi + 1e-6 || vt - len_ / 2 < wLo - 1e-6) problems.push(t('conn.warn.st-tab-deep', { l: num(len_), clear: num(clearDepth) }));
-  if (sBolt - setback < 1.5 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(sBolt - setback) }));
+  // the near corner of a sloped beam's end is in among the column's flanges, where the plate is tall: it must miss the beam's fillets
+  if (colOut && p.out === 2 && tall && plumb && p.baseH / 2 * cosA > clearDepth / 2) problems.push(t('conn.warn.st-base-fillet', { h: num(p.baseH), max: num(Math.floor(clearDepth / cosA)) }));
+  if (nearest - setback < 1.5 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(nearest - setback) }));
   if (onWeb && !gd && !colOut && bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
   if (!onWeb && p.tp > cp.bf) problems.push(t('conn.warn.plate-wide'));
   const skew = Math.acos(Math.min(1, dot(awayH, n))) * 180 / Math.PI, slope = Math.asin(Math.min(1, Math.abs(dir[2]))) * 180 / Math.PI;
@@ -690,7 +708,7 @@ export function buildShearTab(conn, ctx) {
 
 /**
  * Flange plates: the beam's two flanges bolted to plates that are shop-welded to the column, its web to a shear tab (buildShearTab).
- * The plates lie on the outside of the flanges. At a column's flange they are straight, as wide as at the bolts; at its web they are as
+ * The beam can slope; in plan it is square to the column. The plates lie on the outside of the flanges. At a column's flange they are straight, as wide as at the bolts; at its web they are as
  * wide as the column is clear between its flanges, with the corners at the web clipped for the fillets, and narrow from the flange
  * tips out to the beam.
  */
@@ -701,17 +719,21 @@ export function buildMoment(conn, ctx) {
   const tab = buildShearTab(conn, ctx);
   if (!tab.plates) return tab;
   const N = B.m[conn.end], O = conn.end === 'start' ? B.m.end : B.m.start, dir = norm(sub(O, N)), S = supportFace(conn, B, C, dir), bp = B.profile, cp = C.profile;
-  if (Math.abs(dir[2]) > 1e-3 || B.frame.v[2] < 0.9998 || dot(dir, S.n) < 0.9999) return { problems: [t('conn.err.mo-square')] };
+  const cos = dot(dir, S.n);
+  if (cos < 0.866 || dot(norm([dir[0], dir[1], 0]), S.n) < 0.9999 || Math.abs(B.frame.u[2]) > 1e-3 || B.frame.v[2] < 0) return { problems: [t('conn.err.mo-square')] };
   const U = B.frame.u, V = B.frame.v, at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff))));
-  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), first = stop + p.fpFirst, L = first + (rows - 1) * p.fpPitch + p.fpEdge - S.off;   // L from the column's face
-  // a beveled edge stands off the column by its root opening
+    // a beveled edge stands off the column by its root opening
   const cjp = p.fpJoint === 1, bevel = cjp && p.fpBevel > 0 ? Math.min(Math.max(p.fpBevel, ANGLE_RANGE[0]), ANGLE_RANGE[1]) : 0, root = bevel ? Math.min(p.fpRoot, GAP_MAX) : 0;
   const tips = (cp.bf - cp.tw) / 2, clear = cp.d - 2 * cp.tf, W = S.onWeb ? Math.round((clear - 2 * root) * 100) / 100 : p.fpW, clip = S.onWeb ? Math.min(p.fpClip || Math.ceil((cp.r || 0) + 5), tips - 1) : 0;
+  // At a sloped beam the plates turn with it: each is cut square and its nearest corner touches the column. The two stay one piece, so the
+  // bolts are as far from the start of one as of the other; fpFirst is kept at the flange whose plate starts farther from the beam's end.
+  const lean = dot(V, S.n), starts = (sg) => (S.off + root + p.fpT / 2 * Math.abs(lean) - (sg * (bp.d + p.fpT) / 2 + B.voff) * lean) / cos;
+  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), first = stop - Math.min(starts(1), starts(-1)) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
   const problems = [...tab.problems], plates = [...tab.plates], holes = [...tab.holes], bolts = [...tab.bolts], welds = [...tab.welds];
   if (S.onWeb && L < tips + 1) return { problems: [t('conn.err.mo-short')] };
   const grip = p.fpT + bp.tf, length = p.fpL || ceil5(grip + p.allowance), d2 = bp.d / 2;
   for (const sg of [1, -1]) {
-    const key = conn.id + (sg > 0 ? '.top' : '.bottom'), v = sg * (d2 + p.fpT / 2), c0 = at(S.off + root, 0, v), c1 = at(S.off + L, 0, v), f0 = frame(c0, c1, 0);
+    const key = conn.id + (sg > 0 ? '.top' : '.bottom'), v = sg * (d2 + p.fpT / 2), s0 = starts(sg), c0 = at(s0, 0, v), c1 = at(s0 + L - root, 0, v), f0 = frame(c0, c1, 0);
     const plate = { key, role: t(sg > 0 ? 'conn.role.mo-top' : 'conn.role.mo-bottom'), profileName: plateName(p.fpT, W), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: Math.atan2(-dot(V, f0.u), dot(V, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.column };
     if (S.onWeb) {
       const h = W / 2, w = Math.min(p.fpW, W) / 2, pts = [[0, -h + clip], [clip, -h], [tips, -h], [L, -w], [L, w], [tips, h], [clip, h], [0, h - clip]];
@@ -720,7 +742,7 @@ export function buildMoment(conn, ctx) {
     if (bevel) plate.preps = (S.onWeb ? [1, 5, 7] : [3]).map((edge, i) => ({ id: 'g' + (i + 1), edge, type: 'bevel', angle: bevel, land: 0, gap: root, side: sg > 0 ? 'near' : 'far' }));   // the outer faces are cut, so the two plates are one piece
     plates.push(plate);
     for (let i = 0; i < rows; i++) for (const e of [1, -1]) {
-      const s = first + i * p.fpPitch, u = e * p.fpGauge / 2;
+      const s = s0 + first + i * p.fpPitch, u = e * p.fpGauge / 2;
       holes.push({ target: key, world: at(s, u, v), face: 'plate', d: p.fpHole }, { target: conn.beam, world: at(s, u, sg * (d2 - bp.tf / 2)), face: sg > 0 ? 'top' : 'bottom', d: p.fpHole });
       bolts.push({ conn: conn.id, d: p.fpD, length, grip, grade: p.fpGrade, head: at(s, u, sg * (d2 + p.fpT)), axis: mul(V, -sg), kind: 'BOLT' });
     }
@@ -736,8 +758,9 @@ export function buildMoment(conn, ctx) {
   if (cjp && p.fpBevel > 0 && p.fpBevel !== bevel) problems.push(t('conn.warn.mo-bevel', { a: ANGLE_RANGE[0], b: ANGLE_RANGE[1] }));
   if (bevel && p.fpBack === 1 && !(root > 0)) problems.push(t('conn.warn.mo-root'));
   // the plate on the web stands between the two flange plates
-  const tabHigh = Math.max(...[tab.plates[0].start, tab.plates[0].end].map((q) => Math.abs(q[2] - N[2] - B.voff)));
-  if (tabHigh > d2 - 1) problems.push(t('conn.warn.mo-tab'));
+  const tabHigh = Math.max((Math.max(1, Math.round(p.rows)) - 1) * p.pitch / 2 + p.edge + Math.abs(p.ev) + Math.abs(p.lift || 0), p.out > 0 && S.onWeb ? p.baseH / 2 : 0);
+  if (p.fpT * Math.abs(lean) / cos > 5) problems.push(t('conn.warn.mo-wedge', { gap: num(p.fpT * Math.abs(lean) / cos) }));
+  if (tabHigh > (d2 - 1) / cos) problems.push(t('conn.warn.mo-tab'));
   return { ...tab, plates, holes, bolts, welds, problems: [...new Set(problems)] };
 }
 

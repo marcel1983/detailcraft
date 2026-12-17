@@ -4,7 +4,8 @@
  * mountConnAdd(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { findBeamEnds, findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { getProfile } from './profiles.js';
+import { DEFAULTS_OF, findBeamEnds, findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
 import { freeCrossings, similarCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
@@ -60,10 +61,12 @@ export function mountConnAdd(ctx) {
   function addMoments() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.moment.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column })));
+    // a sloped beam's square end leans over: the bolts of the plate on its web go that much farther out
+    const lean = Math.ceil(getProfile(m.profile, s.profiles).depth * Math.abs(m.start[2] - m.end[2]) / Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]) / 5) * 5, params = lean ? { eh: DEFAULTS_OF.moment.eh + lean, width: DEFAULTS_OF.moment.width + lean } : {};
+    const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.moment.added', { n: fit.length })); }
   }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
