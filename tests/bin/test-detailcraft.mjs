@@ -1445,6 +1445,38 @@ section('Purlin cleats (purlin.js)');
   ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
 }
 
+section('Flange plates: a moment connection');
+{
+  const Cl = await load('clash.js'), Nc = await load('nc1.js'), An = await load('analysis.js'), W14 = Pr.getProfile('W14x68'), W16 = Pr.getProfile('W16x36'), DEF = Cn.MOMENT_DEFAULTS;
+  const make = (rotation = 0, params = {}, o = {}) => {
+    const m = new Md.Model(Md.starterState('Moment')), id = {};
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation }); const e = [[0, 0, 4000], [5000 * Math.cos(o.skew || 0), 5000 * Math.sin(o.skew || 0), 4000 + (o.rise || 0)]]; id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: e[o.flip ? 1 : 0], end: e[o.flip ? 0 : 1], position: 'top' }); id.j = tx.addConnection({ type: 'moment', beam: id.b, end: o.flip ? 'end' : 'start', column: id.c, params: { fpWeld: 8, weld: 6, ...params } }); });
+    const b = build(m.state), P = (k) => b.byId.get(id.j + '.' + k); return { m, id, b, k: Mk.markParts(b), beam: b.byId.get(id.b), top: P('top'), bottom: P('bottom'), web: P('plate'), text: b.problems.map((x) => x.text).join('|') };
+  };
+  for (const rotation of [0, 90]) for (const flip of [0, 1]) {
+    const q = make(rotation, {}, { flip }), onWeb = q.b.infos.get(q.id.j).face === 'web', tag = (onWeb ? 'web' : 'flange') + (flip ? ', other end' : ''), off = onWeb ? W14.tw / 2 : W14.d / 2, tips = (W14.bf - W14.tw) / 2, stop = onWeb ? W14.bf / 2 + DEF.gap : W14.d / 2 + DEF.gap;
+    ok(q.top && q.bottom && q.web && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, tag + ': three plates, no clash, no warning', q.text);
+    ok(near(q.beam.length, 5000 - stop, 0.01) && [q.top, q.bottom, q.web].every((x) => q.k.asmOf.get(x.id) === q.id.c) && q.k.partMark.get(q.top.id) === q.k.partMark.get(q.bottom.id), tag + ': the beam stops at the gap, the plates are the column\'s, top and bottom one mark');
+    const L = stop - off + DEF.fpFirst + (DEF.fpRows - 1) * DEF.fpPitch + DEF.fpEdge, z = 4000 - W16.d / 2; ok(near(q.top.length, L, 0.01) && near(q.top.start[2] - z, W16.d / 2 + DEF.fpT / 2, 0.01) && near(z - q.bottom.start[2], W16.d / 2 + DEF.fpT / 2, 0.01) && near(Math.abs(q.top.frame.v[2]), 1, 1e-9), tag + ': flat on the outside of the two flanges');
+    ok(onWeb ? q.top.outline?.pts.length === 8 && near(q.top.profile.b, W14.d - 2 * W14.tf, 0.01) && near(q.top.outline.pts.filter((p) => near(Math.abs(p[1]), q.top.profile.b / 2, 0.01)).reduce((s, p) => Math.max(s, p[0]), 0), tips, 0.01) : !q.top.outline && near(q.top.profile.b, DEF.fpW, 0.01), tag + ': ' + (onWeb ? 'between the column\'s flanges, narrower from their tips' : 'straight'));
+    const holes = q.b.parts.flatMap((p) => p.holes.map((h) => Dw.holeGeom(p, h).c)); ok(q.b.bolts.length === 4 * DEF.fpRows + DEF.rows && q.b.bolts.every((x) => holes.filter((h) => { const d = [0, 1, 2].map((i) => h[i] - x.head[i]), s = d.reduce((t, v, i) => t + v * x.axis[i], 0); return s > 0 && s < x.grip && Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.02; }).length === 2), tag + ': every bolt through a plate and the beam');
+    ok(q.beam.holes.filter((h) => h.face === 'top').length === 2 * DEF.fpRows && q.beam.holes.filter((h) => h.face === 'bottom').length === 2 * DEF.fpRows, tag + ': both flanges drilled');
+  }
+  ok([{ rise: 300 }, { skew: 0.4 }].every((o) => { const q = make(0, {}, o); return !q.top && /level, upright and square/.test(q.text); }), 'sloped or skewed: refused with the reason');
+  ok(/nut does not clear/.test(make(0, { fpGauge: 45 }).text), 'warning: the gauge'); ok(/runs into the flange plates/.test(make(90, { baseH: 402 }).text), 'warning: the web plate\'s height', make(90, { baseH: 402 }).text); ok(/beam's end/.test(make(0, { fpFirst: 20 }).text), 'warning: the first bolts');
+  ok(DEF.fpWeld === 0 && DEF.weld === 0, 'the welds start undecided');
+  for (const pending of [false, true]) {
+    const q = make(90, pending ? { fpWeld: 0, weld: 0 } : {}), set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, f = set.find((s) => s.kind === 'field'), a = set.find((s) => s.kind === 'assembly' && s.welds.length), say = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
+    ok(/weld size is not set/.test(q.text) === pending, (pending ? 'no size' : 'sizes') + ': the warning list ' + (pending ? 'says so' : 'is empty'), q.text);
+    ok(f.welds.length === 2 && f.welds.every((w) => w.both && /PENDING/.test(w.note || '') === pending) && f.welds.filter((w) => /TYP\./.test(w.note || '')).length === 1, (pending ? 'no size' : 'sizes') + ': the site detail has the weld symbols of the flange plates and the web plate', JSON.stringify(f.welds));
+    ok(pending ? say(f).filter((s) => /^Shop: Weld PENDING/.test(s)).length === 2 && !say(f).includes('0') : say(f).some((s) => /^Shop: 8 mm fillet/.test(s)) && say(f).some((s) => /^Shop: 6 mm fillet/.test(s)), (pending ? 'no size' : 'sizes') + ': and says them in its notes', say(f).join('|').slice(0, 400));
+    ok(a.welds.length === 3 && say(a).some((s) => /PENDING/.test(s)) === pending && !say(a).some((s) => /(^| )0 mm fillet/.test(s)), (pending ? 'no size' : 'sizes') + ': the same on the column\'s assembly drawing', JSON.stringify(a.welds));
+  }
+  const tall = make(90, { baseH: 378.5, neckR: 19.05 }); ok(tall.web.outline.pts.length === 10 && near(tall.web.length, 378.5) && !tall.text && !Cl.clashCheck(tall.m.state, tall.b).clashes.length, 'the web plate can be taller between the column\'s flanges');
+  const nc = Nc.readNc1(Nc.writeNc1(tall.top, { mark: 'p1' })).blocks; ok(nc.find((x) => x.type === 'AK').rows.length === 9 && nc.find((x) => x.type === 'BO').rows.length === 2 * DEF.fpRows, 'NC: the plate\'s true contour and its holes');
+  const det = Dw.drawingSet(tall.m.state, tall.b, tall.k, {}).sheets.filter((s) => s.kind === 'field').flatMap((s) => s.items).filter((i) => i.k === 'text').map((i) => i.s); ok(det.some((s) => /^Flange plates \(moment\)/.test(s)) && det.some((s) => s === 'Top view') && det.some((s) => new RegExp('^' + 4 * DEF.fpRows + ' x bolt').test(s)), 'a site detail with its top view', det.join('|').slice(0, 250));
+}
+
 section('Loose joints made into connections (recognize.js)');
 {
   const R = await load('recognize.js'), Cl = await load('clash.js');
@@ -1457,6 +1489,10 @@ section('Loose joints made into connections (recognize.js)');
       const c1 = col(0, 0, 90), c2 = col(8000, 0, 90), c3 = col(0, 6000), g = bm([0, 0, 5000], [8000, 0, 5000]), g2 = bm([0, 0, 5000], [0, 6000, 5000]);
       for (const [end, column] of [['start', c1], ['end', c2]]) tx.addConnection({ type: 'endplate', beam: g, end, column, params: { tp: 25.4, width: 209.55, extTop: 88.6, extBottom: 88.6, boltD: 25.4, hole: 28.6, grade: 'A325-SC', rows: 4, pitch: 85.725, mid: 307.975, gauge: 133.35, boltL: 89, weld: 4.8 } });
       tx.addConnection({ type: 'endplate', beam: g2, end: 'start', column: c1, params: { rows: 3 } }); tx.addConnection({ type: 'sheartab', beam: g2, end: 'end', column: c3, params: { ...IN, tp: 9.525, rows: 3 } });
+      // flange plates at a column's flange and at another's web, and a lone shear tab that reaches out of a column's web
+      const c4 = col(0, 12000), c5 = col(8000, 12000, 90), g3 = bm([0, 12000, 5000], [8000, 12000, 5000]), FP = { fpT: 19.05, fpW: 209.55, fpD: 19.05, fpHole: 20.6, fpGrade: 'A325-SC', fpRows: 4, fpPitch: 63.5, fpGauge: 69.85, fpFirst: 50.8, fpEdge: 50.8, fpWeld: 6.4, fpL: 64, ...IN, tp: 12.7, width: 89, eh: 51, gap: 12.7, rows: 4, pitch: 76.2, edge: 38.1, boltL: 45 };
+      tx.addConnection({ type: 'moment', beam: g3, end: 'start', column: c4, params: { ...FP, out: 0 } }); tx.addConnection({ type: 'moment', beam: g3, end: 'end', column: c5, params: { ...FP, fpClip: 31.75, baseH: 378.5, neckR: 19.05 } });
+      const c6 = col(0, 18000, 90), c7 = col(8000, 18000, 90), g4 = bm([0, 18000, 5000], [8000, 18000, 5000]); for (const [end, column] of [['start', c6], ['end', c7]]) tx.addConnection({ type: 'sheartab', beam: g4, end, column, params: { ...IN, tp: 12.7, width: 89, eh: 51, gap: 12.7, rows: 4, pitch: 76.2, edge: 38.1, out: 1, ...(end === 'end' ? { baseH: 378.5, neckR: 19.05 } : {}) } });
       const tab = (b, end, o) => tx.addConnection({ type: 'sheartab', beam: b, end, column: g, params: { ...IN, tp: 6.35, width: 114.3, eh: 63.5, gap: 12.7, edge: 38.1, ...o } });
       tab(bm([1500, 0, 5000], [1500, 3000, 5000], 'W12x14'), 'start', { rows: 3, pitch: 63.5, full: 1, clipA: 21.08, clipB: 31, neckR: 8.89 }); tab(bm([3000, -3000, 5000], [3000, 0, 5000], 'W12x14'), 'end', { rows: 3, pitch: 63.5, flip: 1 });
       tab(bm([4500, 0, 5000], [4500, 3000, 5000], 'W8x13'), 'start', { rows: 2, pitch: 50.8, edge: 50.8, ev: -13.5, lift: 6.35, full: 1 }); tab(bm([6000, 0, 5000], [6000, 3000, 5000], 'W12x14'), 'start', { rows: 2, pitch: 76.2, girder: 1 });
@@ -1485,8 +1521,8 @@ section('Loose joints made into connections (recognize.js)');
   loose.change('make', (tx) => R.applyJoints(tx, r)); const b2 = build(loose.state);
   ok(steel(b2).join() === steel(bs).join() && bolts(b2).join() === bolts(bs).join() && !loose.state.bolts.length, 'the steel and the bolts are what they were', steel(b2).filter((x) => !steel(bs).includes(x)).slice(0, 3).join(' | '));
   ok(Mk.markParts(b2).parts.length === Mk.markParts(bs).parts.length && Cl.clashCheck(loose.state, b2).clashes.length === Cl.clashCheck(src.state, bs).clashes.length, 'as many marks and clashes as the model it came from');
-  const want = src.state.connections.map((c) => [c.type, c.params]), got = loose.state.connections.map((c) => [c.type, c.params]), keys = ['tp', 'boltD', 'hole', 'rows', 'pitch', 'edge', 'full', 'clipA', 'neckR', 'mid', 'walls', 'boltL'];
-  ok(got.every(([k, p]) => want.some(([k2, q]) => k === k2 && keys.every((x) => p[x] === undefined || (x === 'boltL' && !q.boltL) || (['clipA', 'neckR'].includes(x) && !p.full) || (x === 'clipA' && !q.clipA) || (x === 'pitch' && q.rows < 2) || Math.abs(p[x] - q[x]) < 0.011))), 'with the sizes it was made with', JSON.stringify(got.map(([k, p]) => [k, ...keys.map((x) => p[x])])));
+  const want = src.state.connections.map((c) => [c.type, c.params]), got = loose.state.connections.map((c) => [c.type, c.params]), keys = ['tp', 'boltD', 'hole', 'rows', 'pitch', 'edge', 'full', 'clipA', 'neckR', 'mid', 'walls', 'boltL', 'fpT', 'fpRows', 'fpPitch', 'fpGauge', 'fpW', 'baseH', 'out'];
+  ok(got.every(([k, p]) => want.some(([k2, q]) => k === k2 && keys.every((x) => p[x] === undefined || (x === 'boltL' && !q.boltL) || (['clipA', 'neckR'].includes(x) && !p.full && !p.baseH) || (x === 'clipA' && !q.clipA) || (x === 'pitch' && q.rows < 2) || Math.abs(p[x] - q[x]) < 0.011))), 'with the sizes it was made with', JSON.stringify(got.map(([k, p]) => [k, ...keys.map((x) => p[x])])));
   loose.undo(); ok(steel(build(loose.state)).join() === steel(bl).join() && !loose.state.connections.length, 'one undo step');
   // and changed together: those of the same kind between the same sections
   const pc = src.state.connections.filter((c) => c.type === 'purlin'); ok(Cn.likeConnections(src.state, pc[0]).map((c) => c.id).join() === pc[1].id && Cn.likeConnections(src.state, src.state.connections.find((c) => c.params.rows === 2 && c.params.lift)).length === 0 && Cn.PLACE_KEYS.has('flip'), 'like connections: the same kind, the same sections');

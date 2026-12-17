@@ -2,7 +2,7 @@
 /**
  * field-details.js — the connections made on site, one of each kind, for the erection drawings. No DOM. Millimeters.
  *
- *   fieldTypes(state, built, marks) → [{ type, conn, count, places: [{ a, b, n }], o, main, side, solids, bolts, plates, fieldWelds }]
+ *   fieldTypes(state, built, marks) → [{ type, conn, count, places: [{ a, b, n }], o, main, side, solids, bolts, plates, fieldWelds, shopWelds }]
  *     like connections are one type: the same parts, bolts and plates in the same places seen from the joint
  *     main, side  the two views { R, U, N, near, win } for solidview.js; side is null when one view says it all
  *     places      which marks they join and how many times
@@ -76,18 +76,19 @@ export function fieldTypes(state, built, marks) {
     if (parts.some((p) => !p) || (!bolts.length && !plates.length)) continue;
     // a weld between two assemblies is made on site
     const fieldWelds = built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
+    const shopWelds = c.type === 'moment' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w)) : [];   // a moment connection hangs on them: they are shown with it
     if (!bolts.length && !fieldWelds.length) continue;
     const o = middle(bolts, plates), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type, parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
-      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), fieldWelds.map((w) => w.size)]);
+      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => w.size)]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
-    if (!by.has(key)) by.set(key, { type: c.type, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, loc });
+    if (!by.has(key)) by.set(key, { type: c.type, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, shopWelds, loc });
     const g = by.get(key);
     g.count++; g.at.set(place, (g.at.get(place) || 0) + 1);
   }
-  const order = ['endplate', 'sheartab', 'clipangle', 'purlin', 'splice', 'mitre', 'gusset', 'bolted'];
+  const order = ['moment', 'endplate', 'sheartab', 'clipangle', 'purlin', 'splice', 'mitre', 'gusset', 'bolted'];
   return [...by.values()].sort((p, q) => order.indexOf(p.type) - order.indexOf(q.type) || q.count - p.count).map((g) => finish(g, built));
 }
 
@@ -108,7 +109,7 @@ function finish(g, built) {
     if (conn.type === 'endplate') side = { R: mul(N, -1), U, N: R, near: out + 25, cut: true };
   } else if (conn.type === 'sheartab' || conn.type === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
   else if (conn.type === 'splice') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
-  else if (conn.type === 'bolted' || conn.type === 'purlin') {
+  else if (conn.type === 'bolted' || conn.type === 'purlin' || conn.type === 'moment') {
     const a = mostly(bolts), along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
     if (Math.abs(dot(a, R)) > 0.7) side = { R: mul(N, -1), U, N: R, near: along(R) + 25, cut: true };
     else if (Math.abs(dot(a, U)) > 0.7) side = { R, U: mul(N, -1), N: U, near: along(U) + 25, cut: false };

@@ -24,7 +24,7 @@
  */
 import { getProfile } from './profiles.js';
 import { frame, voffFor, toLocal, add, mul, sub, dot } from './geom.js';
-import { buildEndPlate, buildBasePlate, buildShearTab, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
+import { buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
@@ -41,6 +41,7 @@ const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'bui
 const CONN_BUILDERS = {
   endplate: (c, parts) => buildEndPlate(c, { parts }),
   sheartab: (c, parts) => buildShearTab(c, { parts }),
+  moment: (c, parts) => buildMoment(c, { parts }),
   clipangle: (c, parts) => buildClipAngles(c, { parts }),
   purlin: (c, parts) => buildPurlinCleat(c, { parts }),
   baseplate: (c, parts) => buildBasePlate(c, { parts }),
@@ -146,6 +147,7 @@ export function build(state, opts = {}) {
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
+    if (r.welds.some((w) => !w.size)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) d.setback[s.end] = Math.max(d.setback[s.end], s.by); }
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
