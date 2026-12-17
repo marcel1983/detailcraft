@@ -7,6 +7,7 @@
  *     o        the point of the model at (0, 0) of the view; R right, U up, N toward the eye (R × U = N)
  *     win      [x0, x1, y0, y1], what the view shows, mm from o
  *     near     cutting plane, mm from o along N: what stands in front is taken away, and what it cuts goes in `cut`
+ *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
  *     lines    the edges that can be seen, [x, y] in the view; breaks: where the window cuts a member short
  *
  * A solid is an extrusion: a ring (and its holes) at one end, the same ring at the other, joined by plane faces. An edge is
@@ -104,7 +105,7 @@ function merge(lines) {
   return out;
 }
 
-export function viewOf(solids, { o, R, U, N, win, near = Infinity }) {
+export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5 }) {
   const P = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
   const lines = [], cut = [], breaks = [];
   const list = solids.map((s) => {
@@ -130,7 +131,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity }) {
     if (long < 0.5) return;
     const nx = -(b[1] - a[1]) / L * 0.25, ny = (b[0] - a[0]) / L * 0.25;   // seen when either side of the line is
     const seen = (k) => { const q = at(a, b, k); return !covered(q[0] + nx, q[1] + ny, q[2]) || !covered(q[0] - nx, q[1] - ny, q[2]); };
-    const n = Math.max(2, Math.ceil(long / 5));
+    const n = Math.max(2, Math.ceil(long / step));
     let from = null, was = null, k0 = s0;
     for (let i = 0; i < n; i++) {
       const k = s0 + (s1 - s0) * (i + 0.5) / n, now = seen(k);

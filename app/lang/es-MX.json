@@ -841,6 +841,7 @@
   "sheet.view.two-scales": "longitud {length}, peralte {depth} (no a una sola escala; rigen las cotas)",
   "sheet.view.front": "Vista frontal",
   "sheet.view.top": "Vista superior",
+  "sheet.view.3d": "Vista 3D (sin escala)",
   "sheet.view.width": "ancho {scale}",
   "sheet.view.section": "Sección",
   "sheet.view.end-start": "Vista del extremo inicial (x = 0), desde afuera",

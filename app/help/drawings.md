@@ -42,6 +42,10 @@ Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {
 - Text stays the same size on every sheet, so it stays readable when printed.
 - On a small sheet a long, thin assembly can get a larger scale across its depth than along its length. The view title then says both scales, and the dimensions govern.
 
+## The 3D view
+
+An assembly with welded parts also gets a 3D view of it lying as in the front view, seen from its start, front and top. It goes in the largest room left on the sheet and is left out when that room is too small. It is a help to read the sheet, not to measure: the other views have the dimensions. Copes are not cut out in it.
+
 ## Weight and paint area
 
 The part list of an assembly drawing gives the weight and the surface to paint of each part, and their totals for one assembly. Both are gross, as in the phase report: holes, copes and the faces that touch in a joint are not taken off, and a tube counts its outside only.

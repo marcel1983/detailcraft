@@ -1884,6 +1884,30 @@ section('Field connection details (field-details.js, solidview.js)');
   ok(Dw.drawingSet(none.state, build(none.state), Mk.markParts(build(none.state)), {}).sheets.every((x) => x.kind !== 'field'), 'no connections, no sheet');
 }
 
+section('Assembly drawings: the 3D view goes in the room that is left (freeroom.js)');
+{
+  const { freeRoom } = await load('freeroom.js'), area = { x0: 0, y0: 0, x1: 300, y1: 150 }, size = (w, h) => w * h;
+  const r = freeRoom([{ x0: 0, y0: 0, x1: 100, y1: 150 }, { x0: 101, y0: 0, x1: 300, y1: 60 }], area, size);
+  ok(r.x0 >= 100 && r.x0 <= 106 && r.x1 === 300 && r.y0 >= 60 && r.y0 <= 66 && r.y1 === 150, 'the largest empty rectangle', JSON.stringify(r));
+  ok(JSON.stringify(freeRoom([], area, size)) === JSON.stringify(area) && freeRoom([area], area, size) === null && freeRoom([], area, () => 0) === null, 'an empty sheet, a full one, and no room good enough');
+  const m = new Md.Model(Md.starterState('View')); let a;
+  m.change('set', (tx) => {
+    a = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000] });
+    tx.setAttach([1000, 3000, 5000].map((x) => tx.addMember({ type: 'plate', profile: 'PL10x60', start: [x, 40, 3640], end: [x, 40, 3960], position: 'middle' })), a, 5);
+    tx.addMember({ type: 'beam', profile: 'W12x26', start: [0, 3000, 4000], end: [6000, 3000, 4000] });
+  });
+  const b = build(m.state), mk = Mk.markParts(b), name = '3D view (not to scale)', has = (s) => s.items.some((i) => i.k === 'text' && i.s === name);
+  for (const paper of ['A3', 'A1']) {
+    const of = (o) => Dw.drawingSet(m.state, b, mk, { paper, ...o }).sheets.filter((s) => s.kind === 'assembly');
+    const on = of({}), off = of({ asm3d: false }), i = on.findIndex((s) => s.asm.subs.length);
+    ok(has(on[i]) && !off.some(has) && on.filter(has).length === 1, paper + ': on the assembly with welded plates, not on a plain beam');
+    const P = (it) => (it.k === 'text' ? [[it.x, it.y]] : it.k === 'circle' ? [it.c] : it.pts), extra = on[i].items.filter((it) => !off[i].items.some((o) => JSON.stringify(o) === JSON.stringify(it)));
+    const q = extra.filter((it) => it.k === 'path').flatMap(P), box = [Math.min(...q.map((p) => p[0])), Math.max(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[1]))];
+    const inside = off[i].items.filter((it) => P(it).some((p) => p[0] > box[0] && p[0] < box[1] && p[1] > box[2] && p[1] < box[3]));
+    ok(q.length > 60 && !inside.length && box[0] > 10 && box[1] < on[i].w - 10, paper + ': drawn clear of everything else', JSON.stringify(box) + ' ' + inside.length);
+  }
+}
+
 // ---------------------------------------------------------------------------
 section('General-arrangement and assembly drawings');
 {
