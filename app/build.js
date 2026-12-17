@@ -47,6 +47,33 @@ const CONN_BUILDERS = {
   mitre: (c, parts) => buildMitre(c, { parts }),
 };
 
+const SAME = 0.5;
+/**
+ * Two joints on the two sides of one web (clip angles, end plates) that drill the same holes have one bolt through both, not two in
+ * one hole: the first one stays, long enough for everything between the two heads, and says whose it is as well (`also`). Bolts of two
+ * joints that miss each other by little cannot both go in: that is a problem to solve by moving a bolt line.
+ */
+function shareBolts(bolts, problems) {
+  const CELL = 100, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();
+  bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
+  for (const [i, b] of bolts.entries()) {
+    if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
+    const [x, y, z] = key(b.head);
+    for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (const j of cells.get([x + a, y + c, z + e].join()) || []) {
+      const q = bolts[j];
+      if (j <= i || gone.has(j) || gone.has(i) || q.conn === b.conn || dot(b.axis, q.axis) > -0.999) continue;
+      const d = sub(q.head, b.head), s = dot(d, b.axis), off = Math.hypot(...sub(d, mul(b.axis, s)));
+      if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
+      if (off <= SAME && Math.abs(b.d - q.d) < 0.05) {
+        bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
+        gone.add(j); break;
+      }
+      if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) }); }
+    }
+  }
+  if (gone.size) { const left = bolts.filter((b, i) => !gone.has(i)); bolts.length = 0; bolts.push(...left); }
+}
+
 /**
  * build(state, { cache }) (0.11 PERF.36): `cache` is any object the caller keeps between calls. A connection's generator result is a pure function
  * of the connection and the members it names (the gusset also reads the other members near its node, so it is never kept), so it is kept under
@@ -90,7 +117,7 @@ export function build(state, opts = {}) {
       if (cache) cache.base.set(m.id, base);
     }
     if (!base.profile) { problems.push({ ref: m.id, text: t('build.err.profile', { name: m.profile }) }); continue; }
-    drafts.set(m.id, { m, profile: base.profile, frame: base.frame, voff: base.voff, setback: { start: 0, end: 0 }, plane: { start: null, end: null }, extraHoles: [] });
+    drafts.set(m.id, { m, profile: base.profile, frame: base.frame, voff: base.voff, setback: { start: 0, end: 0 }, plane: { start: null, end: null }, cuts: [], extraHoles: [] });
   }
   if (cache && !fast && (cache.mver.size > state.members.length || cache.cver.size > state.connections.length)) {   // a member or connection went: let its entries go
     const ids = new Set(state.members.map((m) => m.id));
@@ -117,6 +144,7 @@ export function build(state, opts = {}) {
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) d.setback[s.end] = Math.max(d.setback[s.end], s.by); }
+    for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
     r.plates.forEach((p, i) => plates.push({ ...p, conn: c.id, r, i }));   // r, i: where a kept plate part is found again (0.11 PERF.36)
     for (const h of r.holes) { worldHoles.push(h); holeConn.push(c.id); }   // 0.11 PERF.36: no copy of every hole per build; read below for the parts made fresh
@@ -133,6 +161,8 @@ export function build(state, opts = {}) {
     welds.push(...r.welds);
   }
 
+  shareBolts(bolts, problems);
+
   const parts = [];
   const byId = new Map();
   const fresh = new Set();   // parts made by this call (a part kept from the last call is finished already: holes sorted, weight set)
@@ -147,7 +177,7 @@ export function build(state, opts = {}) {
     // a member's part is a function of the member, its section, the cuts connections made on it and the holes they drilled (0.11 PERF.36)
     let pk = null;
     if (cache) {
-      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '');
+      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '');
       const had = cache.parts.get(id);
       if (had && had.pk === pk) { keep(had.part); seenParts.set(id, had); continue; }
     }
@@ -175,7 +205,7 @@ export function build(state, opts = {}) {
       id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
       profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,
       start: o, end: add(o, mul(f.x, f.len)), position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
-      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}) })), cuts: d.m.cuts.map((c) => ({ ...c })),
+      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}) })), cuts: [...d.m.cuts.map((c) => ({ ...c })), ...d.cuts],
       setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
       ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
     };
@@ -271,6 +301,8 @@ export function build(state, opts = {}) {
     const h = worldHoles[k], part = byId.get(h.target);
     if (!part || !fresh.has(part)) continue;
     const l = toLocal(part.frame, h.world, part.voff);
+    const y0 = h.face === 'web' ? l.v : l.u;
+    if (part.holes.some((x) => x.conn && x.conn !== holeConn[k] && x.face === h.face && Math.abs(x.x - l.x) < 0.5 && Math.abs(x.y - y0) < 0.5 && Math.abs(x.d - h.d) < 0.05)) continue;   // the joint on the other side drilled it already (shareBolts)
     const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
     part.holes.push({ face: h.face, x: l.x, y: h.face === 'web' ? l.v : l.u, d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}) });
   }

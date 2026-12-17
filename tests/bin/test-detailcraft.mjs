@@ -1306,6 +1306,85 @@ section('Clip angles');
   ok(Cn.similarJoints({ ...q.m.state, connections: q.m.state.connections.slice(0, 1) }, q.m.state.connections[0]).length === 1 && Md.readModel(JSON.stringify(q.m.state)).state.connections[0].params.angle === 'L4x4x3/8', 'copied to similar joints, kept in the file');
 }
 
+section('Beam to beam: shear tabs and clip angles at a girder\'s web');
+{
+  const Cl = await load('clash.js'), Sv = await load('solidview.js'), Nc = await load('nc1.js'), G = Pr.getProfile('W16x36'), W12 = Pr.getProfile('W12x14');
+  const make = (type, params = {}, o = {}) => {
+    const m = new Md.Model(Md.starterState('Girder')), id = {};
+    m.change('set', (tx) => {
+      id.g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [8000, 0, 4000], position: 'top' });
+      const z = 4000 - (o.down || 0), y = 3000 * (o.side || 1), pts = [[4000, 0, z], [4000 + (o.skew || 0), y, z + (o.rise || 0)]];
+      id.b = tx.addMember({ type: 'beam', profile: o.beam || 'W12x14', start: o.flip ? pts[1] : pts[0], end: o.flip ? pts[0] : pts[1], position: 'top' });
+      if (o.cut) tx.addCut(id.b, o.cut);
+      id.j = tx.addConnection({ type, beam: id.b, end: o.flip ? 'end' : 'start', column: id.g, params });
+    });
+    const b = build(m.state); return { m, id, b, beam: b.byId.get(id.b), plate: b.byId.get(id.j + '.plate'), girder: b.byId.get(id.g), k: Mk.markParts(b), text: b.problems.map((x) => x.text).join('|') };
+  };
+  const S = { boltD: 16, hole: 17.5, edge: 38, rows: 3, tp: 8, width: 115, eh: 65 };
+  // where beams frame in
+  const f = new Md.Model(Md.starterState('Find')), n = {};
+  f.change('set', (tx) => {
+    const bm = (k, a, b, p = 'W12x14', position = 'top') => { n[k] = tx.addMember({ type: 'beam', profile: p, start: a, end: b, position }); };
+    tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 0, 0], end: [0, 0, 5000] });
+    bm('g', [0, 0, 4000], [8000, 0, 4000], 'W16x36'); bm('mid', [4000, 0, 4000], [4000, 3000, 4000]); bm('corner', [8000, 0, 4000], [8000, 3000, 4000]); bm('atcol', [0, 0, 4000], [0, 3000, 4000]);
+    bm('above', [2000, 0, 5000], [2000, 3000, 5000]); bm('along', [5000, 0, 4000], [7000, 300, 4000]); bm('tube', [6000, 3000, 4000], [6000, 0, 4000]); bm('skew', [3000, 0, 4000], [4500, 3000, 4000]);
+  });
+  const js = Cn.findGirderJoints(f.state).filter((j) => j.column === n.g).map((j) => Object.keys(n).find((k) => n[k] === j.beam) + ' ' + j.end + ' ' + j.face).sort();
+  ok(js.join() === 'mid start web,skew start skew,tube end web', 'a beam end on a girder, between its ends and near its height; not at a column, a corner, over it, or along it', js.join());
+  ok(Cn.findJoints(f.state).length === 2 && Cn.findBeamEnds(f.state, [n.mid]).length === 1, 'the column joints are found as before');
+  // the plate reaches past the flange: the beam is not coped
+  for (const o of [{}, { flip: 1 }, { side: -1 }, { side: -1, flip: 1 }]) {
+    const a = make('sheartab', S, o), stop = G.bf / 2 + 13, tag = JSON.stringify(o);
+    ok(near(a.beam.length, 3000 - stop, 0.01) && !a.beam.cuts.length && near(a.plate.profile.b, 115 + (G.bf - G.tw) / 2, 0.06) && a.k.asmOf.get(a.plate.id) === a.id.g, 'longer plate ' + tag + ': the beam stops clear of the flange, the plate is the girder\'s', a.beam.length + ' ' + a.plate.profile.b);
+    ok(!Cl.clashCheck(a.m.state, a.b).clashes.length && !a.text, 'no clash, no warning ' + tag, a.text);
+    const full = make('sheartab', { ...S, full: 1 }, o), w = full.plate, out = w.outline;
+    ok(out && near(w.length, G.d - 2 * G.tf, 0.1) && out.pts.length === 12 && !Cl.clashCheck(full.m.state, full.b).clashes.length && !full.text, 'full depth ' + tag + ': from flange to flange', w.length + ' ' + full.text);
+    const { outlineArea } = await load('plate.js'), B1 = (G.bf - G.tw) / 2, clip = Math.ceil((G.r || 10) + 5), neck = 2 * 75 + 2 * 38, want = B1 * w.length - clip * clip + neck * 115 + 2 * (1 - Math.PI / 4) * 100;
+    ok(near(outlineArea(out), want, 40), 'its area: the part in the girder, two clips off, the neck, two round inside corners ' + tag, outlineArea(out).toFixed(0) + ' ' + want.toFixed(0));
+    // the bolts are in the neck, and the clips are at the girder's web
+    const { toWorld } = await load('geom.js'), far = (p) => Math.abs(toWorld(w.frame, p[0], p[1], 0, 0)[1]), ys = out.pts.map(far);
+    ok(out.pts.filter((p) => near(far(p), G.tw / 2, 0.1)).length === 2 && out.pts.filter((p) => near(far(p), Math.max(...ys), 0.01)).length === 2 && w.holes.every((h) => near(far([h.x, h.y]), G.bf / 2 + 65, 0.1)), 'clipped side at the web, holes out in the neck ' + tag);
+  }
+  ok(new Set([{}, { flip: 1 }, { side: -1 }].map((o) => make('sheartab', { ...S, full: 1 }, o)).map((a) => JSON.stringify([a.k.partMark.get(a.plate.id), a.plate.holes.length]))).size === 1, 'one mark whichever side it is on');
+  // coped
+  for (const type of ['sheartab', 'clipangle']) {
+    const a = make(type, type === 'sheartab' ? { ...S, girder: 1 } : { boltD: 16, hole: 17.5, edge: 30, pitch: 70 }), c = a.beam.cuts;
+    const under = 4000 - G.tf, left = 4000 - c[0].depth, flangeEdge = G.bf / 2;
+    ok(c.length === 1 && c[0].side === 'top' && c[0].end === 'start' && near(a.beam.length, 3000 - G.tw / 2 - 13, 0.01) && left < under - 5 && c[0].length + G.tw / 2 + 13 >= flangeEdge + 13 && c[0].length % 5 === 0, type + ': coped at the top, clear of the girder\'s flange', JSON.stringify(c));
+    ok(!Cl.clashCheck(a.m.state, a.b).clashes.length && !a.text, type + ': no clash, no warning', a.text);
+    const ys = a.beam.holes.map((h) => h.y), mid = (Math.min(...ys) + Math.max(...ys)) / 2; ok(mid < -3, type + ': the bolts are centered on the web that is left', String(mid));
+  }
+  const both = make('clipangle', {}, { beam: 'W16x36' }); ok(both.beam.cuts.length === 2 && near(both.beam.cuts[0].depth, both.beam.cuts[1].depth) && !Cl.clashCheck(both.m.state, both.b).clashes.length, 'as deep as the girder: coped top and bottom');
+  const low = make('sheartab', S, { beam: 'W8x13', down: 60 }); ok(!low.beam.cuts.length && near(low.beam.length, 3000 - G.tw / 2 - 13, 0.01) && low.b.infos.get(low.id.j).girder === 'clear', 'a small beam between the flanges goes up to the web, not coped');
+  const typed = make('sheartab', { ...S, girder: 1 }, { cut: { kind: 'cope', end: 'start', side: 'top', length: 120, depth: 40 } }); ok(typed.beam.cuts.length === 1 && typed.beam.cuts[0].length === 120, 'a cope typed there stays as typed');
+  const sk = make('sheartab', S, { skew: 1200 }), sl = make('sheartab', S, { rise: 300 });
+  ok(!sk.text && !Cl.clashCheck(sk.m.state, sk.b).clashes.length && !sl.b.problems.some((x) => x.hard) && sl.plate, 'skewed and sloped beams: with the longer plate', sk.text + ' ' + sl.text);
+  ok(/level, upright/.test(make('sheartab', { ...S, girder: 1 }, { rise: 300 }).text) && /over or under/.test(make('sheartab', S, { down: 900 }).text) && /square and level|square to the column|square/.test(make('clipangle', {}, { skew: 1200 }).text) && /does not fit the girder/.test(make('sheartab', { ...S, rows: 5 }).text), 'what cannot be built says why');
+  // moved with the girder, an edit keeps the cope right, and the cache agrees with a fresh build
+  const mv = make('sheartab', { ...S, girder: 1 }), cache = {}; build(mv.m.state, { cache }); mv.m.change('p', (tx) => tx.updateMember(mv.id.g, { profile: 'W16x57' })); const b1 = build(mv.m.state, { cache }), b2 = build(mv.m.state);
+  ok(JSON.stringify(b1.byId.get(mv.id.b).cuts) === JSON.stringify(b2.byId.get(mv.id.b).cuts) && b1.byId.get(mv.id.b).cuts[0].depth > mv.beam.cuts[0].depth, 'a heavier girder: a deeper cope, in the kept build too');
+  mv.m.change('u', (tx) => tx.removeConnections([mv.id.j])); ok(!build(mv.m.state, { cache }).byId.get(mv.id.b).cuts.length && !mv.m.member(mv.id.b).cuts.length, 'the connection gone, the cope is gone');
+  // files and drawings
+  const a = make('sheartab', { ...S, girder: 1 }), nc = Nc.readNc1(Nc.writeNc1(a.beam, { mark: 'b1' })).blocks.filter((x) => x.type === 'AK' && x.rows[0].face === 'v')[0].rows;
+  ok(nc.length === 7, 'NC: the web\'s contour has the notch', String(nc.length));
+  const sheet = Dw.drawingSet(a.m.state, a.b, a.k, {}).sheets, txt = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s).join('|'), own = sheet.find((s) => s.id === 'assembly:' + a.k.asmMark.get(a.id.b));
+  ok(new RegExp('cope ' + a.beam.cuts[0].length + ' x ' + a.beam.cuts[0].depth + ', top at the start').test(txt(own)) && sheet.some((s) => s.kind === 'field'), 'the sheet gives the cope\'s size', txt(own).slice(-200));
+  // the solid with its cope: as much steel as it should have, seen from the side
+  const so = Sv.partSolid(a.beam), vol = so.faces.reduce((t, q) => t + q.d * q.loops.reduce((s, l, i) => { let x = [0, 0, 0]; for (let j = 1; j + 1 < l.length; j++) { const u = [0, 1, 2].map((m) => l[j][m] - l[0][m]), v = [0, 1, 2].map((m) => l[j + 1][m] - l[0][m]); x = [x[0] + u[1] * v[2] - u[2] * v[1], x[1] + u[2] * v[0] - u[0] * v[2], x[2] + u[0] * v[1] - u[1] * v[0]]; } return s + Math.hypot(...x) / 2; }, 0) / 3, 0);
+  ok(so.faces.length > 40 && so.ends.length === 4, 'the coped beam as a solid: two steps', so.faces.length + ' ' + vol);
+  const side = Sv.viewOf([so], { o: [4000, 0, 4000 - W12.d / 2], R: [0, 1, 0], U: [0, 0, 1], N: [1, 0, 0], win: [-50, 400, -200, 200] }), c0 = a.beam.cuts[0], x0 = G.tw / 2 + 13, at = (x, y) => side.lines.some(([p, q]) => Math.min(p[0], q[0]) - 0.1 < x && Math.max(p[0], q[0]) + 0.1 > x && Math.min(p[1], q[1]) - 0.1 < y && Math.max(p[1], q[1]) + 0.1 > y && Math.abs((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) < 0.2 * Math.hypot(q[0] - p[0], q[1] - p[1]));
+  ok(at(x0 + c0.length / 2, W12.d / 2 - c0.depth) && !at(x0 + c0.length / 2, W12.d / 2) && at(x0 + c0.length + 50, W12.d / 2) && !at(x0 + c0.length, 0), 'drawn with its notch, and no line down the web where the steps meet');
+  // a beam on each side of the web: one bolt through both
+  const two = (p2 = {}, type = 'clipangle') => { const m = new Md.Model(Md.starterState('Two')), j = []; m.change('s', (tx) => { const g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [8000, 0, 4000], position: 'top' }); for (const s of [1, -1]) { const b = tx.addMember({ type: 'beam', profile: 'W12x14', start: [4000, 0, 4000], end: [4000, 3000 * s, 4000], position: 'top' }); j.push(tx.addConnection({ type, beam: b, end: 'start', column: g, params: { boltD: 16, hole: 17.5, edge: 30, pitch: 70, ...(s < 0 ? p2 : {}) } })); } j.g = g; }); return { m, j, b: build(m.state), kept: (c) => build(m.state, { cache: c }) }; };
+  const t2 = two(), L4 = Pr.getProfile('L4x4x3/8'), site = t2.b.bolts.filter((x) => !x.shop);
+  ok(site.length === 6 && site.every((x) => near(x.grip, G.tw + 2 * L4.t, 0.01) && x.length >= x.grip + 25 && x.also === t2.j[1]) && t2.b.byId.get(t2.j.g).holes.length === 6 && !t2.b.problems.length, 'six shared bolts, six holes in the web, the grip through both pairs of angles', site.length + ' ' + site[0].grip);
+  const c2 = {}; t2.kept(c2); ok(JSON.stringify(t2.kept(c2).bolts) === JSON.stringify(t2.b.bolts) && t2.kept(c2).byId.get(t2.j.g).holes.length === 6, 'the kept build says the same');
+  ok(Dw.drawingSet(t2.m.state, t2.b, Mk.markParts(t2.b), {}).sheets.filter((s) => s.kind === 'field').flatMap((s) => s.items).filter((i) => i.k === 'text' && /^6 x bolt/.test(i.s)).length >= 1, 'the site detail has them');
+  const t3 = two({ gCol: 75 }); ok(t3.b.problems.some((x) => /10 mm apart/.test(x.text)) && t3.b.bolts.filter((x) => !x.shop).length === 12, 'bolt lines 10 mm apart: said, not merged', t3.b.problems.map((x) => x.text).join('|'));
+  const sim = make('sheartab', S); sim.m.change('more', (tx) => { tx.addMember({ type: 'beam', profile: 'W12x14', start: [2000, 0, 4000], end: [2000, 3000, 4000], position: 'top' }); tx.addMember({ type: 'beam', profile: 'W12x14', start: [3000, 0, 3900], end: [3000, 3000, 3900], position: 'top' }); });
+  ok(Cn.similarJoints(sim.m.state, sim.m.state.connections[0]).length === 1, 'copied to beams at the same height on the same girder size, not to the one set lower');
+}
+
 section('Cut-list nesting into stock lengths with kerf (D24)');
 {
   const N = await load('nest.js');

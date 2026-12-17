@@ -1,9 +1,9 @@
 ---
 title: Clip angles
-summary: Join a beam's web to a column with one or two angles, bolted or welded to the beam in the shop and bolted to the column on site.
+summary: Join a beam's web to a column or to another beam's web with one or two angles, bolted or welded to the beam in the shop and bolted to the support on site.
 section: tasks
 order: 31
-keywords: clip angle, clip angles, double angle, single angle, web cleat, cleat, angle cleat, framing angle, simple connection, web connection, shear connection, bolted, welded, connect
+keywords: beam to beam, girder, cope, clip angle, clip angles, double angle, single angle, web cleat, cleat, angle cleat, framing angle, simple connection, web connection, shear connection, bolted, welded, connect
 ---
 
 Clip angles (web cleats) are short angles on a beam's web: one leg lies on the web, the other on the column. They are fixed to the beam in the shop, with bolts or a weld, and bolted to the column on site. DetailCraft places the angles, cuts the beam back, drills every hole, adds the bolts and the weld, and warns about edge distances and fit.
@@ -11,13 +11,14 @@ Clip angles (web cleats) are short angles on a beam's web: one leg lies on the w
 ## Where it works
 
 - An I-shape beam that is **level, upright and square** to a vertical I-shape column, at its **flange** or its **web**.
-- A skewed or sloped beam is refused: use a [shear tab](topic:shear-tabs). Beams that frame into another beam are not built yet.
+- The same beam at the web of **another beam** (the girder), between its ends. Where its flange would run into the girder's it is coped, as with a [shear tab](topic:shear-tabs#at-a-girder), and the angles are centered on the web that is left.
+- A skewed or sloped beam is refused: use a [shear tab](topic:shear-tabs).
 
 ## Add clip angles
 
 1. Select the beam.
 2. In the {{ui:Connect}} group, open {{ui:More}} and choose {{ui:Clip angles}} (or choose {{ui:Add clip angles}} in the {{ui:Properties}} panel).
-3. Every free end of the beam that meets a column that way gets its angles. Each beam end takes one connection.
+3. Every free end of the beam that meets a column or a girder that way gets its angles. Each beam end takes one connection.
 
 Select an angle or a bolt to see and change the settings. {{ui:Apply to similar}} copies them to every joint like it that has no connection yet.
 
@@ -47,4 +48,4 @@ The numbers it starts with are a place to begin, not a design.
 - In the [frame analysis](topic:frame-analysis) the beam end is pinned, as with a shear tab.
 - DetailCraft does not check strength, and the EN connection check does not cover clip angles. Warnings use EN 1993-1-8 Table 3.3 minimums for edge distances and pitch, and say when a bolt line is too near the angle's heel, or the angles do not fit the beam or the column.
 - Bolts on both legs sit at the same heights. Run [Constructability](topic:constructability) to see whether a wrench reaches them, and move a bolt line if it does not.
-- Two beams on opposite sides of a column web each get their own bolts: shared bolts are not made.
+- Two beams on opposite sides of a web with the same bolt lines share their bolts: one longer bolt goes through both, and it is listed once. The first beam must stay safely held while the second one is set: agree with the erector how, for example with one bolt line apart from the other's. Bolts that miss each other by little are a problem in the list.

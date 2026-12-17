@@ -41,7 +41,7 @@ export function looseJoints(built, marks) {
   const whole = (p) => ({ ...p, holes: [] });   // the bolt's own hole would let it pass without touching
   const solids = new Map(), solidOf = (p) => solids.get(p.id) || solids.set(p.id, partSolid(whole(p))).get(p.id);
   for (const p of built.parts) {
-    const c = solidOf(p).faces.slice(0, 2).flatMap((f) => f.loops[0]), lo = [0, 1, 2].map((k) => Math.min(...c.map((q) => q[k])) - 2), hi = [0, 1, 2].map((k) => Math.max(...c.map((q) => q[k])) + 2), e = { p, lo, hi };
+    const c = solidOf(p).ends.flatMap((f) => f.loops[0]), lo = [0, 1, 2].map((k) => Math.min(...c.map((q) => q[k])) - 2), hi = [0, 1, 2].map((k) => Math.max(...c.map((q) => q[k])) + 2), e = { p, lo, hi };
     for (let x = cell(lo[0]); x <= cell(hi[0]); x++) for (let y = cell(lo[1]); y <= cell(hi[1]); y++) for (let z = cell(lo[2]); z <= cell(hi[2]); z++) { const k = x + ',' + y + ',' + z; (cells.get(k) || cells.set(k, []).get(k)).push(e); }
   }
   const near = (a, b) => {

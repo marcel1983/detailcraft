@@ -4,7 +4,7 @@
  * mountConnAdd(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { findBeamEnds, findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -23,25 +23,25 @@ export function mountConnAdd(ctx) {
     const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection({ type: 'endplate', beam: j.beam, end: j.end, column: j.column })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.endplate.added', { n: flange.length })); }
   }
-  /** Shear tabs (D5, D7) at every end of the selected beam that meets a column, square or not. */
+  /** Shear tabs (D5, D7) at every end of the selected beam that meets a column or a girder, square or not. */
   function addShearTabs() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id;
-    const joints = findJoints(ST.model.state).filter((j) => j.beam === id);
+    const joints = findBeamEnds(ST.model.state, [id]);
     const taken = new Set(ST.model.state.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
-    if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
+    if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!free.length) { print(tr('app.endplate.both')); return; }
     const ids = edit(tr('app.undo.sheartabs'), (tx) => free.map((j) => tx.addConnection({ type: 'sheartab', beam: j.beam, end: j.end, column: j.column })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.sheartab.added', { n: free.length })); }
   }
-  /** Clip angles at every end of the selected beam that meets a column square and level. */
+  /** Clip angles at every end of the selected beam that meets a column or a girder square and level. */
   function addClipAngles() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id);
-    const joints = findJoints(s).filter((j) => j.beam === id), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const joints = findBeamEnds(s, [id]), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
-    if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
+    if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.clipangle.skew' : 'app.endplate.both')); return; }
     const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection({ type: 'clipangle', beam: j.beam, end: j.end, column: j.column })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.clipangle.added', { n: fit.length })); }
