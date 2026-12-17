@@ -39,7 +39,7 @@ export function extrude(a, b, { round = false, ...info } = {}) {
         { a: ring[i], b: to[i], f: [before, after], sharp: !round && Math.abs(dot(before.n, after.n)) < 0.9 });
     }
   });
-  return { faces, edges, ...info };
+  return { faces, edges, ends, ...info };
 }
 
 function prism(c, axis, h, r, n, info) {
@@ -48,15 +48,53 @@ function prism(c, axis, h, r, n, info) {
   return extrude([ring(c)], [ring(add(c, mul(z, h)))], { round: n > 8, ...info });
 }
 
-/** A part as a solid: a plate with its outline and holes, a member with its section and cut ends (copes are not cut out). */
+/** A part as a solid: a plate with its outline and holes, a member with its section, its cut ends and its copes. */
 export function partSolid(part) {
   if (part.profile.kind === 'PL') {
     const t = part.profile.t / 2;
     const holes = part.holes.filter((h) => h.face === 'plate').map((h) => (v) => (h.slot ? slotRing([h.x, h.y], h.d / 2, h.slot.run / 2, slotDir(h)) : Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return [h.x + h.d / 2 * Math.cos(a), h.y + h.d / 2 * Math.sin(a)]; })).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
     return extrude([...worldLoops(part, -t), ...holes.map((h) => h(-t))], [...worldLoops(part, t), ...holes.map((h) => h(t))], { part, plate: true });
   }
+  const copes = (part.cuts || []).filter((c) => c.kind === 'cope' && c.length > 0);
+  if (copes.length && part.profile.loops.length === 1 && !part.endCuts) return copedSolid(part, copes);
   const end = (e) => part.profile.loops.map((l) => l.map(([u, v]) => toWorld(part.frame, endX(part, e, u, v), u, v, part.voff || 0)));
   return extrude(end('start'), end('end'), { part });
+}
+
+/** A ring cut by a level line: what is under v = at (keep -1) or over it (keep 1). */
+function keepSide(ring, at, keep) {
+  const out = [], inn = (p) => (p[1] - at) * keep >= 0;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    if (inn(a)) out.push(a);
+    if (inn(a) !== inn(b)) out.push([a[0] + (b[0] - a[0]) * (at - a[1]) / (b[1] - a[1]), at]);
+  });
+  return out;
+}
+/** A member with copes: its whole section between them, and what each cope leaves of it out to the end. */
+function copedSolid(part, copes) {
+  const L = part.length, h = part.profile.depth / 2, ring = part.profile.loops[0], at = (x, r) => [r.map(([u, v]) => toWorld(part.frame, x, u, v, part.voff || 0))];
+  const faces = [], edges = [], ends = [];
+  const stops = (end) => [...new Set(copes.filter((c) => c.end === end).map((c) => Math.min(c.length, L / 2)))].sort((a, b) => a - b);
+  // pieces from the start to the end: [x0, x1, ring]; copes of two lengths at one end make two steps
+  const left = stops('start'), right = stops('end'), xs = [0, ...left, ...right.map((l) => L - l).reverse(), L];
+  const rings = xs.slice(1).map((x1, i) => {
+    const mid = (xs[i] + x1) / 2;
+    return copes.reduce((r, c) => ((c.end === 'start' ? mid < c.length : mid > L - c.length) ? keepSide(r, c.side === 'top' ? h - c.depth : -h + c.depth, c.side === 'top' ? -1 : 1) : r), ring);
+  });
+  const onRing = (p, r) => r.some((a, i) => { const b = r[(i + 1) % r.length], d = [b[0] - a[0], b[1] - a[1]], q = Math.hypot(...d) || 1, k = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / q; return k > -0.01 && k < q + 0.01 && Math.abs((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) / q < 0.01; });
+  rings.forEach((r, i) => {
+    if (r.length < 3) return;
+    const s = extrude(at(xs[i], r), at(xs[i + 1], r)), n = r.length;
+    faces.push(...s.faces);
+    ends.push(...s.ends);   // every step: its farthest points are among them
+    s.edges.forEach((e, k) => {   // three edges a side: at its start, at its end, along it; where two pieces meet, a side that goes on has no edge
+      const j = k % 3, side = Math.floor(k / 3), next = j === 0 ? rings[i - 1] : j === 1 ? rings[i + 1] : null, a = r[side], b = r[(side + 1) % n];
+      if (next && onRing([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], next)) return;
+      edges.push(e);
+    });
+  });
+  return { faces, edges, ends, part };
 }
 
 /** A bolt through its grip: head, shank and nut (a hexagon 1.6 d across its flats), drawn at their usual size, not a standard's. */

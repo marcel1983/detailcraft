@@ -51,6 +51,8 @@ Copes are for I-shapes: they cut away the top or bottom flange (and that depth o
 
 The view shows the cope cut out of the steel. The list reads, for example, "Top at the start: 100 x 40". Remove it with its ×.
 
+A connection at another beam's web can cope the beam for you: see [Shear tabs](topic:shear-tabs#at-a-girder). Those copes belong to the connection and are not in this list.
+
 Copes are square: there is no radius at the inside corner yet.
 
 ## How holes and copes affect marks
