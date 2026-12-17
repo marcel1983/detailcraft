@@ -7,7 +7,7 @@
  *     o        the point of the model at (0, 0) of the view; R right, U up, N toward the eye (R × U = N)
  *     win      [x0, x1, y0, y1], what the view shows, mm from o
  *     near     cutting plane, mm from o along N: what stands in front is taken away, and what it cuts goes in `cut`
- *     behind   id of a part that hides what is wanted (a column's near flange): the edges it covers, its own among them, go in `hidden`
+ *     behind   id of a part that hides what is wanted (a column's near flange), or a list of them: the edges it covers, its own among them, go in `hidden`
  *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
  *     lines    the edges that can be seen, [x, y] in the view; breaks: where the window cuts a member short
  *
@@ -168,7 +168,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, beh
     return { s, faces };
   });
   const covers = list.flatMap((q) => [...q.faces.values()]).filter((f) => Math.abs(f.n[2]) > 0.02 && f.x1 > win[0] && f.x0 < win[1] && f.y1 > win[2] && f.y0 < win[3]);
-  const own = behind ? new Set(list.filter((q) => q.s.part?.id === behind).flatMap((q) => [...q.faces.values()])) : null, fronts = own ? covers.filter((f) => own.has(f)) : [];
+  const own = behind ? new Set(list.filter((q) => q.s.part && [].concat(behind).includes(q.s.part.id)).flatMap((q) => [...q.faces.values()])) : null, fronts = own ? covers.filter((f) => own.has(f)) : [];
   const covered = (x, y, z, by = covers) => by.some((f) => {
     if (f.z1 < z || x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) return false;
     const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];

@@ -1445,6 +1445,48 @@ section('Purlin cleats (purlin.js)');
   ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
 }
 
+section('A brace tube with a bolted plate in its end');
+{
+  const Cl = await load('clash.js'), Cn = await load('connections.js'), Re = await load('recognize.js'), Sv = await load('solidview.js'), Fd = await load('field-details.js'), Pt = await load('plate.js'), D = Cn.GUSSET_DEFAULTS, K = { tube: 1, bolts: 3, tubeCols: 3, boltD: 16, hole: 18, tubeWeld: 6 };
+  const along = (p, o, d) => Pt.worldCorners(p).map((c) => c.reduce((s, v, i) => s + (v - o[i]) * d[i], 0)), say = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
+  for (const profile of ['HSS6x6x1/4', 'HSS5.000x0.250']) for (const tubeSide of [0, 1]) {
+    const m = new Md.Model(Md.starterState('Brace')), id = {};
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 5000], rotation: 0 }); id.b = tx.addMember({ type: 'brace', profile, start: [0, 0, 500], end: [4000, 0, 3500] }); id.bp = tx.addConnection({ type: 'baseplate', column: id.c }); id.j = tx.addConnection({ type: 'gusset', brace: id.b, end: 'start', support: id.c, params: { ...K, tubeSide } }); });
+    const b = build(m.state), k = Mk.markParts(b), g = b.byId.get(id.j + '.gusset'), t = b.byId.get(id.j + '.plate'), br = b.byId.get(id.b), d = [0.8, 0, 0.6], tag = profile + (tubeSide ? ', other side' : ''), mine = b.problems.filter((x) => x.ref === id.j).map((x) => x.text);
+    ok(g && t && !mine.length && !Cl.clashCheck(m.state, b).clashes.length, tag + ': a gusset and a plate, no clash, no warning', mine.join());
+    ok(k.asmOf.get(g.id) === id.c && k.asmOf.get(t.id) === id.b && near(Math.abs(g.start[1] - t.start[1]), (D.tp + D.tubeT) / 2, 1e-6) && Math.sign(g.start[1]) !== 0 && near(t.start[1], 0, 1e-6), tag + ': the gusset is the column\'s, the plate the brace\'s, one against the other');
+    const e = br.length, end = Math.min(...along({ ...t, outline: null }, br.start, d)); ok(near(end, -(D.braceEdge + 2 * D.bracePitch + D.tubeEnd), 0.02) && near(t.length, D.braceEdge + 2 * D.bracePitch + D.tubeEnd + D.lap, 0.02) && e > 0, tag + ': it stands out of the tube by its bolts and goes lap deep into it');
+    const far = Math.max(...along(g, br.start, d)); ok(far <= 0.01 && g.outline.pts.length === 5, tag + ': the gusset is cut square to the brace and stops at the tube', far);
+    const holes = b.parts.flatMap((p) => p.holes.map((h) => Dw.holeGeom(p, h).c)); ok(b.bolts.filter((x) => x.conn === id.j).length === 9 && b.bolts.filter((x) => x.conn === id.j).every((x) => holes.filter((h) => { const q = [0, 1, 2].map((i) => h[i] - x.head[i]), s = q.reduce((w, v, i) => w + v * x.axis[i], 0); return s > 0 && s < x.grip && Math.hypot(...q.map((v, i) => v - s * x.axis[i])) < 0.02; }).length === 2), tag + ': nine bolts, each through two holes');
+    const set = Dw.drawingSet(m.state, b, k, {}).sheets, asm = set.find((s) => s.id === 'assembly:' + k.asmMark.get(id.b)); ok(say(asm).some((s) => /both walls slotted for the 12 mm plate p\d+, 200 mm deep/.test(s)) && asm.welds.some((w) => w.size === 6 && w.both), tag + ': the brace\'s drawing has the slot and the weld');
+    const ft = Fd.fieldTypes(m.state, b, k).find((x) => x.type === 'gusset'); ok(Sv.viewOf(ft.solids, { o: ft.o, ...ft.main }).hidden.length > 3, tag + ': what the gusset and the tube cover is in hidden lines');
+  }
+  // two braces on one gusset that is a plate of the model; taken apart as a file would bring it, and found again
+  const m = new Md.Model(Md.starterState('Chevron')), id = { br: [], j: [] }, zt = 4000 - Pr.getProfile('W16x31').d, y = (D.tubeT + 10) / 2;
+  m.change('set', (tx) => {
+    id.g = tx.addMember({ type: 'beam', profile: 'W16x31', start: [0, 0, 4000], end: [8000, 0, 4000], position: 'top' });
+    id.p = tx.addMember({ type: 'plate', profile: 'PL10x600', start: [2400, 0, zt - 300], end: [5600, 0, zt - 300], rotation: 90, position: 'middle' }); tx.setAttach([id.p], id.g, 6);
+    for (const s of [-1, 1]) { const b = tx.addMember({ type: 'brace', profile: 'HSS6x6x1/4', start: [4000 + s * 3000, y, 800], end: [4000 + s * 3000 - s * 0.6 * 2800, y, 800 + 0.8 * 2800] }); id.br.push(b); }
+  });
+  const pl = build(m.state).byId.get(id.p); ok(near(Math.abs(pl.frame.v[1]), 1, 1e-6), 'the gusset stands in the braces\' plane');
+  m.change('join', (tx) => { for (const b of id.br) id.j.push(tx.addConnection({ type: 'gusset', brace: b, end: 'end', support: id.p, params: { ...K, braceEdge: 40, tubeEnd: 40 } })); });
+  const b = build(m.state), k = Mk.markParts(b), warn = b.problems.map((x) => x.text).join('|');
+  ok(b.byId.get(id.p).holes.length === 18 && b.parts.filter((p) => p.conn).length === 2 && id.br.every((x) => near(b.byId.get(x).length, 2800, 0.01)), 'the gusset is drilled for both, nothing is made twice, the braces keep their length');
+  ok(/runs into the tube's wall/.test(warn), 'a gusset that goes past the tube\'s end is told', warn);
+  ok(!b.problems.some((x) => x.hard), 'both are built');
+  const at = k.asmOf.get(id.p); ok(at === id.g && Fd.fieldTypes(m.state, b, k).filter((x) => x.type === 'gusset').every((x) => x.places[0].a === k.asmMark.get(id.g) && x.plates.length === 2), 'the site detail is between the beam and the brace');
+  const loose = new Md.Model(Md.starterState('Loose')), map = new Map();
+  loose.change('copy', (tx) => {
+    for (const x of b.parts.filter((p) => p.type !== 'plate')) { const s = m.state.members.find((q) => q.id === x.id); map.set(x.id, tx.addMember({ type: s.type, profile: s.profile, start: s.start, end: s.end, rotation: s.rotation, position: s.position })); }
+    for (const x of b.parts.filter((p) => p.type === 'plate')) { const i = tx.addMember({ type: 'plate', profile: x.profileName, start: x.start, end: x.end, rotation: x.rotation, position: 'middle' }); map.set(x.id, i); tx.setAttach([i], map.get(x.attachTo), 6); for (const h of x.holes) tx.addHole(i, { face: 'plate', x: h.x, y: h.y, d: h.d }); }
+    for (const x of b.bolts) tx.addBolt({ d: x.d, length: x.length, grade: x.grade, head: x.head, axis: x.axis });
+  });
+  const lb = build(loose.state), found = Re.recognizeJoints(loose.state, lb, Mk.markParts(lb)); ok(found.found.length === 2 && found.found.every((s) => s.conn.type === 'gusset' && s.conn.support === map.get(id.p) && ['tubeT', 'bolts', 'bracePitch', 'tubeCols', 'tubeGauge', 'braceEdge', 'tubeEnd', 'lap', 'tubeWeld', 'boltD', 'hole'].every((x) => near(s.conn.params[x], { ...D, ...K, braceEdge: 40, tubeEnd: 40 }[x], 0.011))), 'both are found again, with their sizes', JSON.stringify(found));
+  loose.change('join', (tx) => Re.applyJoints(tx, found)); const after = build(loose.state); ok(after.parts.length === lb.parts.length && after.bolts.length === lb.bolts.length && after.parts.reduce((n, p) => n + p.holes.length, 0) === lb.parts.reduce((n, p) => n + p.holes.length, 0) && !Cl.clashCheck(loose.state, after).clashes.length, 'and the steel is what it was');
+  const J = (o) => { const q = new Md.Model(JSON.parse(JSON.stringify(m.state))); q.change('x', (tx) => o(tx)); return build(q.state).problems.map((x) => x.text).join('|'); };
+  ok(/no longer lies against/.test(J((tx) => tx.updateConnection(id.j[0], { tubeT: 20 }))) && /Only a tube with a plate/.test(J((tx) => tx.updateConnection(id.j[0], { tube: 0 }))) && /from a bolt to its edge/.test(J((tx) => tx.updateConnection(id.j[0], { tubeGauge: 260 }))), 'refused or told: not against the plate, a slotted tube, bolts off its edge');
+}
+
 section('Flange plates: a moment connection');
 {
   const Cl = await load('clash.js'), Nc = await load('nc1.js'), An = await load('analysis.js'), Pp = await load('prep.js'), Pt = await load('plate.js'), Gm = await load('geom.js'), Fd = await load('field-details.js'), Sv = await load('solidview.js'), W14 = Pr.getProfile('W14x68'), W16 = Pr.getProfile('W16x36'), DEF = Cn.MOMENT_DEFAULTS;

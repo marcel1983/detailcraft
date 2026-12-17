@@ -115,6 +115,7 @@ export function jointDesc(state, conn, built = null) {
   if (!bp) return geom('braceSection');
   const tube = bp.kind === 'RHS' || bp.kind === 'CHS';
   if (!tube && bp.kind !== 'L' && bp.kind !== 'PL') return { desc: { type: 'gusset', ...common, n: 0, brace: {}, gusset: {} }, note };
+  if (tube && p.tube === 1) return { desc: { type: 'gusset', ...common, n: 0, brace: {}, gusset: {} }, note };   // a plate in the tube, bolted: not checked
   if (!isEN(g.grade)) return need('memberGrade');
   if (g.from !== 'member') note.push('memberGradeFromProject');
   const wSup = built?.welds?.find?.((x) => x.conn === conn.id && x.between?.[0] === conn.support);
