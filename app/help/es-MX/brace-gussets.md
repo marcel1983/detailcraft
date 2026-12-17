@@ -1,11 +1,11 @@
 ---
 title: Placas de nudo para contraventeos
-summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados.
+summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: 22f6598d
+from: dc6fa2d2
 ---
 
-Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado.
+Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
 
 ## Dónde funciona
 
@@ -28,6 +28,17 @@ Seleccione una placa de nudo (haga clic en la placa) para cambiar sus ajustes. {
 - **La placa de nudo.** Un rectángulo: desde la cara del apoyo hacia afuera, más allá del último perno la distancia al extremo, y a lo largo del apoyo lo que requieran los pernos. Queda contra la cara posterior del ala del ángulo (o contra la cara de la solera). En un tubo, corre por la parte media del tubo, bajo el {{ui:Traslape del tubo sobre la placa de nudo}} (200) del tubo, con espacio para las soldaduras.
 - **Juntas.** En la base de una columna, la placa de nudo baja hasta la placa base. Donde una viga cruza la junta (un contraviento que sube a una esquina viga-columna), la placa de nudo queda por debajo o por encima de la viga. Si con eso los pernos o el traslape quedan sin su distancia al extremo, DetailCraft advierte.
 - **Soldaduras.** La placa de nudo a su apoyo, por ambos lados. El tubo a la placa de nudo, con cuatro líneas a lo largo del traslape.
+
+## Un tubo atornillado a su placa de nudo
+
+Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la placa de nudo}}. Entonces no queda soldadura para la obra:
+
+- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Traslape del tubo sobre la placa de nudo}}, y se suelda allí. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
+- Sobresale del tubo por sus pernos: {{ui:Pernos}} filas a lo largo del contraviento, {{ui:Pernos a lo ancho del contraviento}} en cada una, y {{ui:De los últimos pernos al extremo del tubo}} detrás de ellos.
+- La placa de nudo queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con el contraviento para que termine en el tubo.
+- La placa pertenece al ensamble del contraviento. El plano del contraviento dice cómo ranurar el tubo.
+
+Una placa de nudo importada, o una que comparten dos contravientos, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla el contraviento a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un perno está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.
 
 ## Conviene saber
 

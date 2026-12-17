@@ -2,7 +2,7 @@
 title: Organizar los paneles y usar un segundo monitor
 summary: Acople los paneles laterales a la izquierda, a la derecha o abajo, apílelos, agrúpelos como pestañas, ancle u oculte, flótelos sobre el dibujo, haga la disposición más densa, elija cuántas líneas usa la barra de herramientas o muévalos a su propia ventana en otra pantalla.
 keywords: paneles, acoplar, flotar, mover panel, arrastrar, disposición, pestañas, grupo de pestañas, apilar, anclar, ocultación automática, ocultar panel, cerrar panel, compacta, densidad de la disposición, densa, filas de la barra de herramientas, ajustar, 1 fila, 2 filas, líneas de la barra de herramientas, segundo monitor, dos pantallas, monitor dual, varios monitores, ventana, emergente, restablecer disposición
-from: 49530239
+from: c059cb20
 ---
 
 Los paneles junto al dibujo se pueden mover. Colóquelos donde mejor le convengan, o dé a cada uno una ventana propia en un segundo monitor para que el dibujo ocupe todo el primero.
@@ -42,7 +42,7 @@ Para sacar un panel del grupo, elija {{ui:Sacar del grupo de pestañas}} en su m
 
 ## Elegir cuántas líneas usa la barra de herramientas
 
-{{ui:Ajustes}} › {{ui:General}} › {{ui:Filas de la barra de herramientas}} tiene tres opciones. {{ui:Ajustar}} es la predeterminada: se muestran todos los grupos de herramientas, en tantas líneas como haga falta. {{ui:2 filas}} mantiene la barra en dos líneas y {{ui:1 fila}} en una, para dejar más altura al dibujo; los grupos que no caben se desplazan lateralmente dentro de la barra (use la rueda del ratón, un deslizamiento con dos dedos o {{key:Tab}} hasta una herramienta). Una barra que ya cabe en dos líneas se mantiene igual con {{ui:2 filas}}, porque una cuadrícula solo la haría más alta. La opción se guarda para cada aplicación. Una pantalla táctil y un teléfono mantienen su propia disposición. CadCraft tiene su propio ajuste para su barra de herramientas, en {{ui:Ajustes}} › {{ui:CadCraft}}.
+{{ui:Ajustes}} › {{ui:General}} › {{ui:Filas de la barra de herramientas}} tiene tres opciones. {{ui:Ajustar}} es la predeterminada: se muestran todos los grupos de herramientas, en tantas líneas como haga falta. {{ui:2 filas}} mantiene la barra en dos líneas y {{ui:1 fila}} en una, para dejar más altura al dibujo; los grupos que no caben se desplazan lateralmente dentro de la barra (use la rueda del ratón, un deslizamiento con dos dedos o {{key:Tab}} hasta una herramienta). Una barra que ya cabe en dos líneas se mantiene igual con {{ui:2 filas}}, porque una cuadrícula solo la haría más alta. En el laboratorio hay una cuarta opción, {{ui:Automático}}: la barra se queda como está mientras cabe en una o dos líneas y se pliega a una fila que se desplaza lateralmente cuando ocuparía tres, por ejemplo cuando un diseño la pone junto a la caja de herramientas en la pantalla de un portátil. Es el valor inicial de TakeoffCraft. La opción se guarda para cada aplicación. Una pantalla táctil y un teléfono mantienen su propia disposición. CadCraft tiene su propio ajuste para su barra de herramientas, en {{ui:Ajustes}} › {{ui:CadCraft}}.
 
 ## Usar el teclado
 

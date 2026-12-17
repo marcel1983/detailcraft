@@ -1,16 +1,16 @@
 ---
 title: Trabajar en el diseño de cinta y navegador de proyecto
 summary: Cambie la aplicación a una cinta de pestañas sobre el dibujo, con Propiedades y un navegador de proyecto a la izquierda y una pestaña por cada vista abierta, y vuelva al diseño clásico cuando quiera.
-keywords: diseño, espacio de trabajo, cinta, pestañas de la cinta, navegador de proyecto, navegador, paletas, paleta de propiedades, pestañas de vista, barra de estado, acceso rápido, contraer cinta, minimizar cinta, ventana de la cinta, diseño clásico, cambiar diseño, cambiar de diseño, acoplado
-from: 93700102
+keywords: estilo de interfaz, diseño, espacio de trabajo, cinta, pestañas de la cinta, navegador de proyecto, navegador, paletas, paleta de propiedades, pestañas de vista, barra de estado, acceso rápido, contraer cinta, minimizar cinta, ventana de la cinta, diseño clásico, cambiar diseño, cambiar de diseño, acoplado
+from: b2410f4c
 ---
 
-**Cinta y navegador de proyecto** es uno de los tres diseños de espacio de trabajo de la aplicación. Una cinta de pestañas recorre la parte superior, Propiedades y un navegador de proyecto comparten el panel izquierdo, cada vista que abre obtiene una pestaña sobre el dibujo, y una barra de estado queda en la parte inferior. Las herramientas son de la propia aplicación: todo lo que puede hacer en el diseño clásico funciona aquí también, y su dibujo, su estilo de menú y sus teclas se mantienen igual.
+**Cinta y navegador de proyecto** es uno de los estilos de interfaz de la aplicación. Una cinta de pestañas recorre la parte superior, Propiedades y un navegador de proyecto comparten el panel izquierdo, cada vista que abre obtiene una pestaña sobre el dibujo, y una barra de estado queda en la parte inferior. Las herramientas son de la propia aplicación: todo lo que puede hacer en el diseño clásico funciona aquí también, y su dibujo, su estilo de menú y sus teclas se mantienen igual.
 
 ## Elegirlo
 
 1. Abra {{ui:Configuración}} (el engrane, o {{key:Mod+,}}).
-2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Diseño}} › {{ui:Espacio de trabajo}}.
+2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}}.
 3. Elija {{ui:Cinta y navegador de proyecto}}.
 
 El diseño cambia de inmediato. La elección es una sola para todas las aplicaciones de este navegador: cada aplicación se abre en él desde ese momento, y queda listo antes de que se dibuje la página, así que nunca ve primero el diseño clásico.
@@ -43,7 +43,7 @@ Los paneles izquierdo y derecho conservan todo lo descrito en [Organizar los pan
 
 ## Volver al diseño clásico
 
-Abra {{ui:Configuración}} › {{ui:Global}} › {{ui:Diseño}} › {{ui:Espacio de trabajo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel regresa a donde estaba.
+Abra {{ui:Configuración}} › {{ui:Global}} › {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel regresa a donde estaba.
 
 :::note
 En un teléfono, o en una ventana de 760 píxeles de ancho o menos, la aplicación usa su diseño para teléfono sin importar lo que haya elegido. Una ventana más ancha vuelve a mostrar su diseño.

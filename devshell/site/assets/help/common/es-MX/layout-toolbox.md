@@ -1,16 +1,16 @@
 ---
 title: Trabajar en el diseño de caja de herramientas y cuadro de información
 summary: Cambie la aplicación a una columna de herramientas a la izquierda con espacios para las suyas, un cuadro de información en la parte superior que sigue a la herramienta en uso o a lo que eligió, un navegador a la derecha, una pestaña por cada vista, opciones rápidas y una paleta de edición, y vuelva al diseño clásico cuando quiera.
-keywords: diseño, espacio de trabajo, caja de herramientas, columna de herramientas, cuadro de información, barra de información, navegador, mapa de proyecto, barra rápida, opciones rápidas, paleta de edición, paleta de mascota, mis herramientas, herramientas favoritas, pestañas de vista, ventana de la caja de herramientas, diseño clásico, cambiar diseño, cambiar de diseño
-from: ec341666
+keywords: estilo de interfaz, diseño, espacio de trabajo, caja de herramientas, columna de herramientas, cuadro de información, barra de información, navegador, mapa de proyecto, barra rápida, opciones rápidas, paleta de edición, paleta de mascota, mis herramientas, herramientas favoritas, pestañas de vista, ventana de la caja de herramientas, diseño clásico, cambiar diseño, cambiar de diseño
+from: 0d11b511
 ---
 
-**Caja de herramientas y cuadro de información** es uno de los tres diseños de espacio de trabajo de la aplicación. Las herramientas de dibujo están en una columna a la izquierda, un cuadro de información en la parte superior muestra lo que necesita la herramienta en uso o lo que tiene seleccionado, cada vista tiene una pestaña, y una barra rápida debajo del dibujo tiene algunas opciones de uso frecuente. Las herramientas son de la propia aplicación: todo lo que puede hacer en el diseño clásico funciona aquí también, y su dibujo, su estilo de menú y sus teclas se mantienen igual.
+**Caja de herramientas y cuadro de información** es uno de los estilos de interfaz de la aplicación. Las herramientas de dibujo están en una columna a la izquierda, un cuadro de información en la parte superior muestra lo que necesita la herramienta en uso o lo que tiene seleccionado, cada vista tiene una pestaña, y una barra rápida debajo del dibujo tiene algunas opciones de uso frecuente. Las herramientas son de la propia aplicación: todo lo que puede hacer en el diseño clásico funciona aquí también, y su dibujo, su estilo de menú y sus teclas se mantienen igual.
 
 ## Elegirlo
 
 1. Abra {{ui:Configuración}} (el engrane, o {{key:Mod+,}}).
-2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Diseño}} › {{ui:Espacio de trabajo}}.
+2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}}.
 3. Elija {{ui:Caja de herramientas y cuadro de información}}.
 
 El diseño cambia de inmediato. La elección es una sola para todas las aplicaciones de este navegador: cada aplicación se abre en él desde ese momento, y queda listo antes de que se dibuje la página, así que nunca ve primero el diseño clásico.
@@ -42,7 +42,7 @@ Los paneles izquierdo y derecho conservan todo lo descrito en [Organizar los pan
 
 ## Volver al diseño clásico
 
-Abra {{ui:Configuración}} › {{ui:Global}} › {{ui:Diseño}} › {{ui:Espacio de trabajo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel regresa a donde estaba.
+Abra {{ui:Configuración}} › {{ui:Global}} › {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel regresa a donde estaba.
 
 :::note
 En un teléfono, o en una ventana de 760 píxeles de ancho o menos, la aplicación usa su diseño para teléfono sin importar lo que haya elegido. Una ventana más ancha vuelve a mostrar su diseño.

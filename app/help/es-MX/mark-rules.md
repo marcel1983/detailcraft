@@ -2,10 +2,10 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: ce02c98e
+from: fd9b99db
 ---
 
-DetailCraft recalcula cada marca después de cada cambio. No se guarda nada, así que las marcas siempre describen el modelo tal como está ahora. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
+DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
 
 ## Marcas de pieza
 
@@ -40,10 +40,11 @@ Así, una viga con un agujero cerca de su extremo izquierdo coincide con una vig
 | Viga | b | B |
 | Contraviento | br | BR |
 | Placa (colocada, placa de extremo o placa base) | p | P |
+| Ángulo de alma de una conexión | a | |
 
 Las marcas se numeran desde 1 dentro de cada prefijo. El orden es: columnas, luego vigas, contravientos y placas; dentro de cada tipo, por nombre de perfil en orden natural (W8x10 antes que W12x26); después, las piezas más largas primero.
 
-Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar los números de otras.
+Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar los números de otras. Las marcas que se conservan porque se emitió un plano con ellas no se mueven: las demás se numeran alrededor de ellas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 
 ## Marcas de ensamblaje
 

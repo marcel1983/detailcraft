@@ -1,16 +1,16 @@
 ---
 title: Trabajar con la disposición de cinta y explorador de proyectos
 summary: Cambie la aplicación a una cinta de pestañas sobre el dibujo, con Propiedades y un explorador de proyectos a la izquierda y una pestaña para cada vista abierta, y vuelva a la disposición clásica cuando quiera.
-keywords: disposición, espacio de trabajo, cinta, pestañas de la cinta, explorador de proyectos, explorador, paletas, paleta de propiedades, pestañas de vista, barra de estado, acceso rápido, contraer cinta, minimizar cinta, ventana de la cinta, disposición clásica, cambiar disposición, cambiar de disposición, acoplada
-from: 93700102
+keywords: estilo de interfaz, disposición, espacio de trabajo, cinta, pestañas de la cinta, explorador de proyectos, explorador, paletas, paleta de propiedades, pestañas de vista, barra de estado, acceso rápido, contraer cinta, minimizar cinta, ventana de la cinta, disposición clásica, cambiar disposición, cambiar de disposición, acoplada
+from: b2410f4c
 ---
 
-**Cinta y explorador de proyectos** es una de las tres disposiciones de espacio de trabajo de la aplicación. Una cinta de pestañas recorre la parte superior, Propiedades y un explorador de proyectos comparten el panel izquierdo, cada vista que abra tiene una pestaña sobre el dibujo, y una barra de estado queda en la parte inferior. Las herramientas son las propias de la aplicación: todo lo que puede hacer en la disposición clásica funciona también aquí, y su dibujo, su estilo de menús y sus atajos siguen igual.
+**Cinta y explorador de proyectos** es uno de los estilos de interfaz de la aplicación. Una cinta de pestañas recorre la parte superior, Propiedades y un explorador de proyectos comparten el panel izquierdo, cada vista que abra tiene una pestaña sobre el dibujo, y una barra de estado queda en la parte inferior. Las herramientas son las propias de la aplicación: todo lo que puede hacer en la disposición clásica funciona también aquí, y su dibujo, su estilo de menús y sus atajos siguen igual.
 
 ## Elegirla
 
 1. Abra {{ui:Ajustes}} (el engranaje, o {{key:Mod+,}}).
-2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Disposición}} › {{ui:Espacio de trabajo}}.
+2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}}.
 3. Elija {{ui:Cinta y explorador de proyectos}}.
 
 La disposición cambia al momento. La elección es una sola para todas las aplicaciones de este navegador: cada aplicación se abre en ella a partir de entonces, y está lista antes de que se dibuje la página, así que nunca verá antes la disposición clásica.
@@ -43,7 +43,7 @@ Los paneles izquierdo y derecho conservan todo lo descrito en [Organizar los pan
 
 ## Volver a la disposición clásica
 
-Abra {{ui:Ajustes}} › {{ui:Global}} › {{ui:Disposición}} › {{ui:Espacio de trabajo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel vuelve a donde estaba.
+Abra {{ui:Ajustes}} › {{ui:Global}} › {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel vuelve a donde estaba.
 
 :::note
 En un teléfono, o en una ventana de 760 píxeles de ancho o menos, la aplicación usa su disposición de teléfono sea cual sea la que haya elegido. Una ventana más ancha devuelve su disposición.

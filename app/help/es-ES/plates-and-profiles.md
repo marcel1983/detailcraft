@@ -2,7 +2,7 @@
 title: Colocar placas y añadir perfiles a medida
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, tubo o pletina.
 keywords: placa, plana, perfil a medida, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: c24c3b51
+from: da76484e
 ---
 
 ## Colocar una placa
@@ -16,7 +16,7 @@ Una placa se coloca como una viga: va entre dos intersecciones, con su ancho tra
 
 El nombre de perfil de la placa se escribe `PL<espesor>x<ancho>`, por ejemplo PL20x200. Su longitud es la distancia entre los dos puntos.
 
-Para cambiar el tamaño de una placa colocada, selecciónela y cambie {{ui:Espesor (mm)}} o {{ui:Ancho (mm)}}.
+Para cambiar el tamaño de una placa colocada, selecciónela y cambie {{ui:Espesor (mm)}} o {{ui:Ancho (mm)}}. Para cualquier otra forma, véase [Chapas de cualquier forma](topic:shaped-plates).
 
 Las placas que usted coloca son piezas independientes (marca p, conjunto P). Las placas de extremo y las placas base que crean las conexiones también son placas, pero se cambian a través de su conexión; consulte [Placas de extremo](topic:end-plates).
 

@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 39639a5d
+from: f8ccabe2
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -33,14 +33,14 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, solo perfiles I y placas, comprimido en ZIP |
 | Exportación IFC | {{ui:IFC}}: IFC4 de todo el modelo, con varillas |
 | Varillas en cualquier pieza de concreto | Varillas solo en zapatas rectangulares, con tamaños de barra estadounidenses, con malla inferior y varillas de arranque |
-| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft.json` que usted descarga. Un solo usuario, en su computadora |
+| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` que usted descarga. Un solo usuario, en su computadora |
 | Historial de deshacer | {{key:Mod+Z}} y {{key:Mod+Y}}, hasta 200 pasos, que se conservan hasta que abre o inicia otro modelo |
 
 ## Diferencias que confunden a la gente
 
 ### Las marcas cambian solas
 
-No hay paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. No hay "historial de numeración" que conserve marcas antiguas. Termine el modelo y luego emita la lista de materiales, los archivos NC y los planos de taller juntos, desde un solo archivo guardado.
+No hay paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
 
 ### El botón central del ratón hace zoom; no hace encuadre
 

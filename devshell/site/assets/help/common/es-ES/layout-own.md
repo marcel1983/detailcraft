@@ -2,7 +2,7 @@
 title: Organizar su propia disposición y guardar sus configuraciones
 summary: Elija qué panel muestra el explorador de proyectos, Propiedades o el contenido propio del panel, dónde va la caja de herramientas y qué contienen las barras; guárdela como disposición propia y conserve configuraciones completas con nombre para cambiar entre ellas.
 keywords: disposición, espacio de trabajo, organizar, personalizar, mi disposición, disposición propia, paneles, editores, explorador de proyectos, propiedades, caja de herramientas, barra rápida, cuadro de información, entorno de trabajo, configuración, perfil, guardar configuración, cambiar configuración, exportar configuración, importar configuración, ccenv
-from: 6af528e0
+from: 53e820be
 ---
 
 Además de las tres disposiciones integradas, puede organizar una propia y guardar toda su configuración con un nombre para volver a ella en un solo paso.
@@ -20,12 +20,25 @@ Además de las tres disposiciones integradas, puede organizar una propia y guard
 
 Solo se ofrece lo que tiene esta aplicación. Su disposición aparece en {{ui:De complementos y archivos}}; {{ui:Exportar esta disposición}} la guarda como un archivo que puede dar a un colaborador, y el botón {{ui:Quitar}} la elimina. Los paneles que ocupa siguen acoplándose, flotando y moviéndose a sus propias ventanas, como en [Organizar los paneles](common:arrange-panels).
 
+## La línea de comandos solo bajo el dibujo
+
+Una línea de comandos acoplada normalmente ocupa todo el ancho de la ventana. Un archivo de disposición (`.ccworkspace.json`) puede fijar hasta dónde llega con `span` en el bloque de la línea de comandos:
+
+```json
+{ "block": "commandline", "place": "bottom", "span": "drawing" }
+```
+
+- `"drawing"` pone la línea acoplada (entrada e historial) en una franja solo bajo el dibujo. Los paneles laterales, como Capas y Propiedades, bajan a su lado hasta la barra de estado.
+- `"window"` es el valor por defecto: la línea ocupa todo el ancho de la ventana.
+
+El valor pertenece a la disposición, así que se mantiene al reiniciar la aplicación, abrir otro archivo o actualizar, y sigue a los paneles que cambia de tamaño, oculta o agrupa. Una línea de comandos flotante u oculta no se ve afectada. En CadCraft, un ancho de línea de comandos que elija en Ajustes gana sobre el ancho que da la disposición. Los otros valores de línea de comandos del archivo de disposición (`history`, `log`, `width`, `mode`) están en la guía del archivo de disposición.
+
 ## Guardar su configuración como entorno de trabajo
 
 Un entorno de trabajo es toda su configuración para cada aplicación de este navegador: la disposición, el estilo de los menús y sus atajos, el estilo de la barra de herramientas, los paneles y sus tamaños, y {{ui:Mis herramientas}}. El tema y el idioma no forman parte de él.
 
 - **Guardar:** escriba un nombre en {{ui:Entornos de trabajo}} y elija {{ui:Guardar mi configuración}}. Si guarda con un nombre que ya existe, esa configuración se reemplaza.
-- **Cambiar:** seleccione una configuración en la lista y elija {{ui:Cambiar a ella}}. La aplicación se recarga con esa configuración; si tiene trabajo sin guardar, la aplicación lo pregunta antes, como en cualquier recarga.
+- **Cambiar:** seleccione una configuración en la lista y elija {{ui:Cambiar a ella}}. La aplicación se recarga con esa configuración; si tiene trabajo sin guardar, la aplicación lo pregunta antes, como en cualquier recarga. En el laboratorio, una configuración que solo difiere de la suya en sus disposiciones cambia al instante, sin recargar, y una configuración conserva también el estilo propio de cada aplicación.
 - **Compartir:** {{ui:Exportar}} guarda la configuración seleccionada como un archivo `.ccenv.json`; {{ui:Importar una configuración…}} añade una desde un archivo. Un archivo solo establece estas opciones, y nada más.
 - **Quitar:** seleccione una configuración y elija {{ui:Quitar}}.
 

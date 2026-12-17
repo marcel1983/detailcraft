@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 07d38491
+from: 8d88d30b
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -21,6 +21,21 @@ La tabla enumera para cada miembro la fuerza axial N mayor, los cortantes Vz y V
 
 Cada carga, caso y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
+## Una fuerza total sobre varios miembros
+
+Esto está en la compilación de laboratorio.
+
+Un tanque, un equipo o una pila de material que se apoya en varios miembros se puede escribir como un solo número. En el bloque Cargas elija la {{ui:Carga}} {{ui:Fuerza total sobre miembros}}, seleccione los miembros, escriba la {{ui:Fuerza total (kN)}}, elija una {{ui:Dirección}} (hacia abajo, o según X, Y o Z del modelo) y cómo se {{ui:Reparto}}:
+
+- {{ui:Por longitud}}: una carga lineal, el total dividido por las longitudes sumadas, en cada miembro. Un miembro más largo recibe más.
+- {{ui:Por igual}}: cada miembro recibe la misma fuerza, repartida en su propio largo.
+
+Por ejemplo, 24 kN en vigas de 3, 4 y 5 m: por longitud reciben 6, 8 y 10 kN (2 kN/m cada una); por igual reciben 8 kN cada una (2.667, 2 y 1.6 kN/m). La tabla bajo el formulario muestra el largo, el reparto y la carga lineal de cada miembro, y la suma; presione {{ui:Agregar carga}}.
+
+La carga sigue siendo una línea en la lista, con {{ui:Editar}} y {{ui:Eliminar}}: cambie el número y los repartos siguen. Mientras edita puede quitar un miembro en la tabla, o seleccionar miembros y presionar {{ui:Agregar los miembros seleccionados}}, y después {{ui:Guardar carga}}. Los repartos se calculan a partir de los miembros tal como están cada vez: si cambia el largo de un miembro, cambian, y si se elimina un miembro, los demás llevan el total entero, lo que dicen la lista y el informe. {{key:Mod+Z}} lo devuelve. Si no queda ninguno de los miembros, la carga no se aplica.
+
+Esto es estática por una regla simple, **no por rigidez**: un miembro más rígido no recibe más, y no se mira dónde se apoya realmente la cosa. Cada reparto se distribuye por igual en todo el largo del miembro, a lo largo del largo real de un miembro inclinado. Si eso no describe su caso, dé a cada miembro su propia carga. El informe lista el total, la regla, el reparto de cada miembro y una verificación de que los repartos suman el total. Una edición de la aplicación anterior a esta función abre el archivo sin la carga total y no da ningún mensaje: revise las cargas allí antes de confiar en sus resultados. Si guarda el modelo allí, la carga total ya no está en el archivo.
+
 ## Casos de carga y combinaciones
 
 El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a partir de sus secciones dibujadas y 7850 kg/m³), **Viva** (vacía) y **Muerta + viva**. Agregue casos propios (viento, nieve …) y combinaciones: una combinación suma los casos con los factores que escriba. El análisis es lineal, así que cada caso se resuelve una vez y las combinaciones son sumas. Escriba los factores usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Revisar miembros de acero según un código de diseño](topic:design-checks)).
@@ -31,7 +46,8 @@ El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a par
 - Un miembro se divide donde termina en él el extremo de otro miembro, así que una viga que llega a una columna a media altura se une allí.
 - **Bases de columna**: empotradas (el inicio) o articuladas (sujetas en su lugar y contra la torsión, libres de girar). Una placa base siempre hace un apoyo.
 - **Extremos de viga**: una placa de extremo es rígida; una placa de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Los **contraventeos** están articulados en ambos extremos.
-- Seleccione un miembro para darle a sus extremos, o a la base de una columna, una regla propia.
+- Seleccione uno o varios miembros (todo un piso de vigas) para dar a sus extremos, o a las bases de las columnas, una regla propia. Un campo muestra **Mixto** cuando los miembros seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada miembro seleccionado en un paso de deshacer (en la compilación de laboratorio).
+- La distancia de una carga puntual desde el inicio de su miembro se puede escribir: seleccione el miembro y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).
 - Acero en todo: E = 200 GPa, G = 77 GPa.
 
 Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articuladas sin contraventeo en una dirección), la ejecución se detiene y dice dónde y en qué dirección; sujételo ahí con un apoyo, una unión rígida o un contraventeo.

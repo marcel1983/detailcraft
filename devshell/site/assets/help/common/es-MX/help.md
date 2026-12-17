@@ -2,7 +2,7 @@
 title: Usar esta ayuda
 summary: Abra la ayuda, búsquela y vea los pasos para su computadora.
 keywords: ayuda, f1, búsqueda, tutoriales, manual
-from: aedc8cd6
+from: a72c9576
 ---
 
 Cada aplicación lleva su propia ayuda. Es parte de la aplicación, así que se abre sin conexión y siempre describe la versión que usted ejecuta.
@@ -21,6 +21,14 @@ En la mayoría de los teclados de Mac, la fila superior controla el brillo y el 
 - Escriba en el cuadro de búsqueda de la parte superior de la ayuda. Los resultados se actualizan al escribir e incluyen nombres de comandos de otros programas, así que escribir lo que habría escrito en otro lugar suele llevar a la página correcta.
 - Los temas se agrupan igual en todas las aplicaciones: primeros pasos, recorridos, si viene de otro software, referencia y solución de problemas.
 - Los vínculos dentro de un tema abren el siguiente tema en el mismo panel. {{ui:Atrás}} regresa adonde estaba.
+
+## Novedades
+
+Elija {{ui:Novedades}} en la ayuda para ver qué cambió. Pregunta a getcadcraft.com y muestra las notas de cada versión publicada más nueva que la suya, de la más reciente a la más antigua, hasta las últimas 12 versiones. En la versión más nueva muestra las notas de esa versión. Necesita conexión; cuando está sin conexión muestra la última respuesta que recibió, si la tiene.
+
+- Las notas de versión empiezan en la versión 0.12.
+- La aplicación guarda la respuesta hasta 18 horas. Elija {{ui:Volver a revisar}} al final para preguntar de inmediato.
+- Para mostrar las notas, la aplicación envía su nombre, su versión y su sistema a getcadcraft.com. Si inició sesión, su cuenta se usa para agregar una lista {{ui:Para usted}}.
 
 ## Pasos para su computadora
 

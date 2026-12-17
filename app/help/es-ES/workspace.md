@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 94f81073
+from: 089a1f5b
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -17,11 +17,11 @@ La barra fina de la parte superior pertenece al sitio de CadCraft, no al modelo.
 
 ## La barra de herramientas
 
-La barra de herramientas tiene cinco grupos. Pase el ratón sobre un botón para ver qué hace y su tecla.
+La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Editar}} van primero. En un diseño con filas de herramientas, una caja de herramientas o conjuntos de herramientas, les sigue un grupo {{ui:Vista}}. Pase el ratón sobre un botón para ver qué hace y su tecla.
 
 | Grupo | Botones | Qué hacen |
 |---|---|---|
-| {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Ejemplo}} | Crean un modelo, abren un `.detailcraft.json` guardado o un archivo IFC, guardan uno o abren el marco de ejemplo |
+| {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` más antiguo) o un archivo IFC, guardan uno o abren el marco de ejemplo |
 | {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Viga}}, {{ui:Pilar}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Zapata}}, {{ui:Escalera}} | La herramienta que usa el siguiente clic en la vista |
 | {{ui:Conectar}} | {{ui:Chapas de testa}}, {{ui:Placa de base}}, y en {{ui:Más}}: {{ui:Cartelas de cortante}}, {{ui:Empalme}}, {{ui:Cartela}}, {{ui:Similares}} | Añaden una conexión a la viga, pilar o diagonal seleccionada, o copian la conexión seleccionada a cada unión similar |
 | {{ui:Editar}} | {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Más}} | Retroceden y avanzan por las ediciones; copian la selección y la pegan. {{ui:Más}} abre un menú con {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla |
@@ -45,7 +45,7 @@ La vista muestra el modelo en 3D. Encima, la barra de vista tiene tres botones y
 
 - {{ui:3D}}: gire libremente alrededor del modelo.
 - {{ui:Planta}}: mire directamente hacia abajo a un nivel. Junto a los botones aparece una lista de niveles. Todo lo que esté a más de 1,5 m por encima del nivel se oculta, para que pueda ver y seleccionar bien el nivel.
-- {{ui:Alzado}}: mire de frente a una línea de rejilla con letra (Rejilla A, Rejilla B …). Aparece una lista de rejillas con letra. Solo se muestra el acero a menos de 1 m de esa línea.
+- {{ui:Alzado}}: mire de frente a una línea de rejilla con letra (Rejilla A, Rejilla B …). Aparece una lista de rejillas con letra. Solo se muestra el acero dentro de su profundidad respecto a esa línea (1 m por cada lado salvo que la ajuste: {{ui:Profundidad}} en la barra de vista). Véase [Definir hasta dónde mira un alzado](topic:elevation-depth).
 - El botón de ajustar en el extremo derecho de la barra de vista amplía para mostrar todo el modelo.
 
 Pequeños puntos marcan cada intersección de rejillas en cada nivel. Mientras una herramienta de colocación está activa, el punto más cercano al puntero se ilumina y la barra de estado lo nombra, por ejemplo «A/2 en Nivel 1». Los colores distinguen los tipos de elemento: pilares, vigas, diagonales y placas tienen cada uno su color; los tornillos y las barras de anclaje, otro; las zapatas son translúcidas y la armadura se dibuja como tubos. Los agujeros se ven como tapones oscuros; los recortes, cortados.
@@ -84,4 +84,4 @@ El título de la pestaña del navegador empieza con un punto (•) mientras el m
 
 ## En una pantalla estrecha
 
-Por debajo de unos 760 píxeles de ancho, las columnas se apilan: barra de herramientas, vista, barra de estado, {{ui:Propiedades}}, pestañas de informes y, al final, el panel {{ui:Modelo}}. Desplácese por la página para llegar a ellos. DetailCraft está diseñado para una pantalla de escritorio o portátil; un teléfono sirve para consultar, no para detallar.
+Por debajo de unos 760 píxeles de ancho, la vista 3D ocupa toda la pantalla y la página no se desplaza. La barra de herramientas es una sola fila que se desliza lateralmente. Una barra en la parte inferior tiene {{ui:Modelo}}, {{ui:Propiedades}} e {{ui:Informes}} (las pestañas de informes); toque una y ese panel se abre como una hoja sobre la vista. Solo hay una hoja abierta a la vez, así que tocar otro botón la cambia. Cierre una hoja con la X en su esquina, tocando su botón otra vez o tocando la vista. DetailCraft está diseñado para una pantalla de escritorio o portátil; un teléfono sirve para mirar, no para detallar.

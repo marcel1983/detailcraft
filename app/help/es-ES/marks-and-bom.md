@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: caa2ee80
+from: 098ff3ad
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -15,7 +15,7 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 
 ## Cómo se marcan las piezas
 
-- **Marcas de pieza:** c para pilares, b para vigas, br para diagonales, st para zancas de escalera, p para placas (incluidas las placas de testa y las placas de base). Después, un número: c1, c2, b1, p1… Cuando las piezas están en más de una fase, el número de fase va delante, por ejemplo 2-b1.
+- **Marcas de pieza:** c para pilares, b para vigas, br para diagonales, st para zancas de escalera, p para placas (incluidas las placas de testa y las placas de base), a para ángulos de alma. Después, un número: c1, c2, b1, p1… Cuando las piezas están en más de una fase, el número de fase va delante, por ejemplo 2-b1.
 - **Marcas de conjunto:** C, B, BR o P. Un conjunto es un elemento principal y las placas soldadas a él, como una viga con sus dos placas de testa, o un pilar con su placa de base.
 - Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros y rebajes, todo ello dentro de 1 mm, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
 - La numeración va primero con los pilares, y después con vigas, diagonales y placas; dentro de cada grupo, por nombre de perfil, primero la más larga.
@@ -23,8 +23,20 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 Las reglas completas, incluidos los giros que cuentan en perfiles en U y angulares: [Reglas de marcado](topic:mark-rules).
 
 :::warning
-Las marcas se recalculan desde cero tras cada cambio, así que pueden renumerarse. Añadir una pieza, cambiar un perfil o añadir un agujero puede pasar b3 a b4. Considere las marcas definitivas solo cuando el modelo esté terminado, y genere la lista de materiales, los archivos NC y los planos de taller a partir del mismo modelo guardado.
+Hasta que una marca se fija, puede cambiar: añadir una pieza, cambiar un perfil o añadir un agujero puede pasar b3 a b4. Las marcas se fijan cuando emite un plano que las muestra. Si la lista de materiales, los archivos NC o los planos de taller salen de su oficina antes de eso, elija {{ui:Fijar todas las marcas}} primero.
 :::
+
+## Conservar las marcas de lo que emitió
+
+Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-revisions)) conserva las marcas de los conjuntos, piezas y zapatas que muestra. {{ui:Fijar todas las marcas}}, en la parte superior de la pestaña {{ui:Lista de materiales}}, conserva todas las marcas del modelo a la vez. La línea junto a él dice cuántas están fijadas.
+
+- Una marca fijada permanece con su pieza pase lo que pase. Las piezas nuevas y cambiadas toman números que nadie ha tenido.
+- Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y un plano de conjunto emitido dice que cambió desde su última emisión. Los planos de pieza no se emiten, así que no lo dicen: envíe de nuevo los cambiados al taller.
+- Cuando solo se cambian algunas, esas toman una marca nueva y las demás conservan la suya.
+- El número de una pieza eliminada no se vuelve a usar.
+- {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
+
+Las hojas emitidas en una versión de DetailCraft sin marcas fijadas conservan las suyas desde su próxima emisión, o con {{ui:Fijar todas las marcas}}.
 
 ## Leer la lista de materiales
 

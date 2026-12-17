@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje
-from: 50b16f9a
+from: 3898a008
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -13,7 +13,7 @@ Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:
 - Arrastre **hacia la derecha** para una ventana: toma lo que queda completamente dentro, dibujada con borde continuo.
 - Arrastre **hacia la izquierda** para una ventana de cruce: toma todo lo que toca, dibujada con trazos.
 - Mantenga pulsado {{key:Shift}} al empezar el arrastre para añadir a la selección en lugar de reemplazarla.
-- Una planta o un alzado solo ofrece lo que muestra: las piezas cortadas por encima de la planta, o a más de 1 m de la línea de eje del alzado, no se seleccionan.
+- Una planta o un alzado solo ofrece lo que muestra: las piezas cortadas por encima de la planta, o más lejos de la línea de rejilla del alzado que su [profundidad](topic:elevation-depth) (1 m salvo que la ajuste), no se seleccionan.
 - {{key:Esc}} durante el arrastre suelta la ventana.
 
 ### Lazo

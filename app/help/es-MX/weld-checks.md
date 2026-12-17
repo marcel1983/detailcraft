@@ -2,8 +2,10 @@
 title: Revisar las soldaduras donde se unen los miembros
 summary: Después de la revisión de diseño, pruebe las soldaduras de filete y a tope en todo el perímetro de cada miembro donde se une con otro miembro o con un apoyo, según AISC 360-16 Capítulo J o EN 1993-1-8, y vea qué grupo de soldadura está más utilizado y bajo qué combinación. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: soldadura, soldaduras, revisión de soldaduras, soldadura de filete, soldadura a tope, penetración completa, AISC 360, EN 1993-1-8, grupo de soldadura, utilización, capacidad, unión, conexión, estructural, ingeniero
-from: ac05a949
+from: 7c1888b3
 ---
+
+Para listar las soldaduras, darles una clase de ejecución o leer soldaduras de punto, véase [Lista de soldaduras](topic:weld-list).
 
 El bloque {{ui:Revisión de soldaduras}} de la pestaña {{ui:Análisis}}, bajo {{ui:Revisiones de diseño}}, toma las fuerzas del último marco resuelto y las combinaciones de resistencia que generó, y prueba la soldadura en todo el perímetro de cada miembro en cada unión: donde un miembro se encuentra con otro miembro o se apoya sobre un soporte.
 

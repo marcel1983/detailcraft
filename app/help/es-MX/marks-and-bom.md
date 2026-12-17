@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: caa2ee80
+from: 098ff3ad
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -15,7 +15,7 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 
 ## Cómo se marcan las piezas
 
-- **Marcas de pieza:** c para columnas, b para vigas, br para contraventeos, st para zancas de escalera, p para placas (incluidas las placas de extremo y las placas base). Después, un número: c1, c2, b1, p1 … Cuando las piezas están en más de una fase, primero va el número de fase, por ejemplo 2-b1.
+- **Marcas de pieza:** c para columnas, b para vigas, br para contraventeos, st para zancas de escalera, p para placas (incluidas las placas de extremo y las placas base), a para ángulos de alma. Después, un número: c1, c2, b1, p1 … Cuando las piezas están en más de una fase, primero va el número de fase, por ejemplo 2-b1.
 - **Marcas de ensamble:** C, B, BR o P. Un ensamble es un miembro principal y las placas soldadas a él, como una viga con sus dos placas de extremo, o una columna con su placa base.
 - Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros y recortes, todo dentro de 1 mm, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
 - La numeración sigue este orden: primero columnas, después vigas, contraventeos y placas; dentro de cada grupo, por nombre de perfil y luego de mayor a menor longitud.
@@ -23,8 +23,20 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 Las reglas completas, incluido qué giros cuentan para canales y ángulos, están en [Reglas de marcado](topic:mark-rules).
 
 :::warning
-Las marcas se recalculan después de cada cambio, así que pueden renumerarse. Agregar una pieza, cambiar un perfil o agregar un agujero puede cambiar b3 a b4. Considere las marcas definitivas solo cuando el modelo esté terminado, y genere la lista de materiales, los archivos NC y los planos de taller a partir del mismo modelo guardado.
+Hasta que una marca se fija, puede cambiar: agregar una pieza, cambiar un perfil o agregar un agujero puede cambiar b3 a b4. Las marcas se fijan cuando emite un plano que las muestra. Si la lista de materiales, los archivos NC o los planos de taller salen de su oficina antes de eso, elija {{ui:Fijar todas las marcas}} primero.
 :::
+
+## Conservar las marcas de lo que emitió
+
+Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-revisions)) conserva las marcas de los ensamblajes, piezas y zapatas que muestra. {{ui:Fijar todas las marcas}}, en la parte superior de la pestaña {{ui:Lista de materiales}}, conserva todas las marcas del modelo a la vez. La línea junto a él dice cuántas están fijadas.
+
+- Una marca fijada permanece con su pieza pase lo que pase. Las piezas nuevas y cambiadas toman números que nadie ha tenido.
+- Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y un plano de ensamblaje emitido dice que cambió desde su última emisión. Los planos de pieza no se emiten, así que no lo dicen: envíe de nuevo los cambiados al taller.
+- Cuando solo se cambian algunas, esas toman una marca nueva y las demás conservan la suya.
+- El número de una pieza eliminada no se vuelve a usar.
+- {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
+
+Las hojas emitidas en una versión de DetailCraft sin marcas fijadas conservan las suyas desde su próxima emisión, o con {{ui:Fijar todas las marcas}}.
 
 ## Lea la lista de materiales
 

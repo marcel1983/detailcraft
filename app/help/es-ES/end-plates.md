@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 21e028b2
+from: 82394403
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -13,11 +13,11 @@ DetailCraft no calcula uniones. Los ajustes son valores de partida para que los 
 
 ## Qué puede unir
 
-- Una viga **horizontal** (ambos extremos a la misma altura), vertical (rotación 0), con perfil doble T.
+- Una viga de perfil doble T **en posición vertical** (rotación 0), horizontal o con pendiente de hasta 30°. La placa queda a plomo sobre el pilar, sus tornillos son horizontales y una viga con pendiente se corta a plomo contra ella.
 - Al **ala** o al **alma** de un pilar de perfil doble T **vertical**, a escuadra.
 - El extremo de la viga debe situarse sobre la línea del pilar, entre la base y la cabeza del pilar.
 
-Las vigas oblicuas o inclinadas y las secciones que no son doble T se rechazan con un motivo: use [chapas de cortante](topic:shear-tabs) para esos casos. En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
+Una viga que tiene pendiente y además llega al pilar con un ángulo en planta, y las secciones que no son doble T, se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
 
 :::tip
 Con rotación 0, las alas de un pilar miran en la dirección numerada de la rejilla (x). Una viga que va de A a B llega al alma y recibe una chapa de testa en el alma.
@@ -33,7 +33,6 @@ Con rotación 0, las alas de un pilar miran en la dirección numerada de la reji
 Si no ocurre nada, lea la barra de estado:
 
 - "Esta viga no termina sobre una línea de pilar. Las chapas de testa van donde el extremo de una viga llega a un pilar vertical."
-- "Esta viga llega a un pilar en ángulo o tiene pendiente: las chapas de testa se construyen para uniones a escuadra y horizontales. Use Chapas de cortante."
 - "Ambos extremos ya tienen uniones."
 
 ## Cambiar la placa, los tornillos y la soldadura
@@ -52,6 +51,8 @@ Haga clic en la chapa de testa (o en uno de sus tornillos) para seleccionar la u
 | Filas de tornillos | 4 | Filas de dos tornillos, centradas en la altura de la placa |
 | Paso entre filas | 75 | Separación vertical entre filas |
 | Gramil | 100 | Separación horizontal entre los dos tornillos de una fila |
+| Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de las dos alas de una chapa de testa a momento |
+| Longitud del tornillo | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
 | Holgura de longitud del tornillo | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; véase abajo |
 | Tamaño del cordón de filete | 8 | En todo el contorno del extremo de la viga |
 | Material de la placa | A36 | Texto |
@@ -80,6 +81,32 @@ La unión se construye igualmente, pero estos avisos aparecen bajo ella y en la 
 - Agujeros que entran en el alma del pilar o en su acuerdo, o fuera del ala del pilar.
 - Una placa más ancha que el ala del pilar o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de tornillos demasiado cerca de un ala de viga, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
+
+## Rigidizadores en el pilar, alineados con las alas de la viga
+
+Una chapa de testa sobre un ala del pilar puede añadir rigidizadores dentro del pilar, entre sus alas, a la altura de las alas superior e inferior de la viga. En el panel Detalles ponga **Rigidizadores del pilar** en un lado o en ambos lados del alma.
+
+| Ajuste | Valor inicial | Qué hace |
+|---|---|---|
+| Rigidizadores del pilar | Ninguno | Ninguno, un lado del alma o ambos lados |
+| Espesor del rigidizador del pilar | 12 | Espesor de la placa, centrada en el ala de la viga |
+| Ancho del rigidizador del pilar | 0 (completo) | Hasta dónde llega cada placa desde el alma, en mm. 0 = hasta la punta del ala |
+| Recorte de esquina del rigidizador del pilar | 20 | Esquinas recortadas donde la placa se encuentra con el alma y el acuerdo del ala |
+| Soldadura del rigidizador del pilar | 6 | Tamaño del filete, a ambos lados de la placa |
+
+Un rigidizador mide tanto como la distancia libre entre las alas del pilar. Pertenece al conjunto del pilar, así que figura en la lista de piezas, las soldaduras, los planos, el plano de taller del pilar, los archivos IFC y NC y la comprobación de interferencias. Un número que no encaja se cambia al más cercano que sí encaja y se lista en la pestaña {{ui:Problemas}}: un ancho más allá de la punta del ala se recorta hasta ella, un recorte menor que el acuerdo del pilar se sube hasta el acuerdo, y un recorte mayor que la mitad del ancho o que un cuarto de la longitud se recorta.
+
+Los rigidizadores son para una viga que llega al ala de un pilar. En una unión al alma de un pilar no se añade ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan al pilar a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no comprueba la resistencia del pilar rigidizado.
+
+## Guardar los ajustes de una unión como plantilla
+
+Seleccione una unión y use el bloque **Plantillas** del panel Detalles. Los pasos completos están en [Plantillas de unión](topic:connection-templates).
+
+1. Escriba un nombre, elija dónde guardarla y seleccione {{ui:Guardar como plantilla}}. **Este proyecto** la guarda con el archivo y se puede deshacer. **Mi lista en este equipo** se queda en este navegador, para todos los proyectos. Una plantilla del mismo tipo y nombre se sustituye.
+2. Para usar una, elígala en **Usar una plantilla** y seleccione {{ui:Usar en esta unión}}. Para ponerla en varias uniones, selecciónelas todas (deben ser del mismo tipo de conexión) y use el bloque Plantillas que aparece para la selección.
+3. {{ui:Guardar plantillas en un archivo}} escribe la lista del proyecto y su propia lista en un archivo; {{ui:Cargar plantillas desde un archivo}} añade las plantillas del archivo al proyecto.
+
+Una plantilla guarda todos los números y elecciones de su tipo de conexión. En cada junta los números se ajustan a los elementos que hay allí. Un número que no encaja (una placa más ancha que el ala, un gramil de tornillos que saca los agujeros del ala) se cambia al más cercano que encaja y se lista bajo el bloque. Si ningún valor encaja, esa junta se omite y se nombra. Para las chapas de testa el ajuste cubre el ancho de la placa, el gramil de tornillos y los rigidizadores; los demás tipos de conexión toman los números tal como están.
 
 ## Copiar a cada junta similar
 

@@ -1,16 +1,16 @@
 ---
 title: Trabajar con la disposición de caja de herramientas y cuadro de información
 summary: Cambie la aplicación a una columna de herramientas a la izquierda con huecos para las suyas, un cuadro de información a lo ancho de la parte superior que sigue a la herramienta en curso o a lo que haya seleccionado, un navegador a la derecha, una pestaña para cada vista, opciones rápidas y una paleta de edición, y vuelva a la disposición clásica cuando quiera.
-keywords: disposición, espacio de trabajo, caja de herramientas, columna de herramientas, cuadro de información, barra de información, navegador, mapa del proyecto, barra rápida, opciones rápidas, paleta de edición, paleta contextual, mis herramientas, herramientas favoritas, pestañas de vista, ventana de la caja de herramientas, disposición clásica, cambiar disposición, cambiar de disposición
-from: ec341666
+keywords: estilo de interfaz, disposición, espacio de trabajo, caja de herramientas, columna de herramientas, cuadro de información, barra de información, navegador, mapa del proyecto, barra rápida, opciones rápidas, paleta de edición, paleta contextual, mis herramientas, herramientas favoritas, pestañas de vista, ventana de la caja de herramientas, disposición clásica, cambiar disposición, cambiar de disposición
+from: 0d11b511
 ---
 
-**Caja de herramientas y cuadro de información** es una de las tres disposiciones de espacio de trabajo de la aplicación. Las herramientas de dibujo se colocan en una columna a la izquierda, un cuadro de información recorre la parte superior y muestra lo que necesita la herramienta en curso o lo que ha seleccionado, cada vista tiene una pestaña, y una barra rápida bajo el dibujo reúne unas pocas opciones habituales. Las herramientas son las propias de la aplicación: todo lo que puede hacer en la disposición clásica funciona también aquí, y su dibujo, su estilo de menús y sus atajos siguen igual.
+**Caja de herramientas y cuadro de información** es uno de los estilos de interfaz de la aplicación. Las herramientas de dibujo se colocan en una columna a la izquierda, un cuadro de información recorre la parte superior y muestra lo que necesita la herramienta en curso o lo que ha seleccionado, cada vista tiene una pestaña, y una barra rápida bajo el dibujo reúne unas pocas opciones habituales. Las herramientas son las propias de la aplicación: todo lo que puede hacer en la disposición clásica funciona también aquí, y su dibujo, su estilo de menús y sus atajos siguen igual.
 
 ## Elegirla
 
 1. Abra {{ui:Ajustes}} (el engranaje, o {{key:Mod+,}}).
-2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Disposición}} › {{ui:Espacio de trabajo}}.
+2. Elija la pestaña {{ui:Global}} y vaya a {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}}.
 3. Elija {{ui:Caja de herramientas y cuadro de información}}.
 
 La disposición cambia al momento. La elección es una sola para todas las aplicaciones de este navegador: cada aplicación se abre en ella a partir de entonces, y está lista antes de que se dibuje la página, así que nunca verá antes la disposición clásica.
@@ -42,7 +42,7 @@ Los paneles izquierdo y derecho conservan todo lo descrito en [Organizar los pan
 
 ## Volver a la disposición clásica
 
-Abra {{ui:Ajustes}} › {{ui:Global}} › {{ui:Disposición}} › {{ui:Espacio de trabajo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel vuelve a donde estaba.
+Abra {{ui:Ajustes}} › {{ui:Global}} › {{ui:Estilo de interfaz}} › {{ui:Elija un estilo}} y elija {{ui:CadCraft clásico}}. Cada barra de herramientas, pestaña y panel vuelve a donde estaba.
 
 :::note
 En un teléfono, o en una ventana de 760 píxeles de ancho o menos, la aplicación usa su disposición de teléfono sea cual sea la que haya elegido. Una ventana más ancha devuelve su disposición.

@@ -2,7 +2,7 @@
 title: Colocar placas y agregar perfiles personalizados
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: c24c3b51
+from: da76484e
 ---
 
 ## Colocar una placa
@@ -16,7 +16,7 @@ Una placa se coloca como una viga: va entre dos intersecciones, con su ancho a l
 
 El nombre de perfil de la placa se escribe `PL<espesor>x<ancho>`, por ejemplo PL20x200. Su longitud es la distancia entre los dos puntos.
 
-Para cambiar el tamaño de una placa colocada, selecciónela y cambie {{ui:Espesor (mm)}} o {{ui:Ancho (mm)}}.
+Para cambiar el tamaño de una placa colocada, selecciónela y cambie {{ui:Espesor (mm)}} o {{ui:Ancho (mm)}}. Para cualquier otra forma, véase [Placas de cualquier forma](topic:shaped-plates).
 
 Las placas que usted coloca son piezas propias (marca p, ensamble P). Las placas de extremo y las placas base que hacen las conexiones también son placas, pero se cambian a través de su conexión; vea [Placas de extremo](topic:end-plates).
 

@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 598b6091
+from: d85a61a4
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -30,7 +30,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 
 - Ángulos y tubos redondos con un recorte: no hay archivo NC. Sus marcas aparecen en la barra de estado.
 - Perforaciones en tubos redondos (DetailCraft no las hace).
-- Biseles, contornos interiores, marcado de piezas (trazado) y ángulos de corte distintos de la escuadra.
+- Contornos interiores, marcado de piezas (trazado) y ángulos de corte distintos de la escuadra. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - Perforaciones alargadas (DetailCraft solo tiene perforaciones redondas).
 
 ## Revise antes de maquinar

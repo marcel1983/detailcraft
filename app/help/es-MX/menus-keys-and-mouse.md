@@ -2,7 +2,7 @@
 title: Menús, teclas y ratón
 summary: Elija un estilo de menú que coincida con su forma de trabajar, asigne su propia tecla a cualquier comando, mueva comandos entre pestañas de la cinta y configure qué hacen la rueda y los botones del ratón.
 keywords: estilo de menú, menús, cinta, barra de herramientas, línea de comandos, atajos de teclado, teclas de acceso rápido, teclas, personalizar, reasignar, ratón, rueda, invertir, dirección del zoom, botón central, botón derecho, encuadrar, orbitar, exportar, importar, cambiar, familiar, dibujo clásico, cinta de acero
-from: 4132c6e5
+from: b388f564
 ---
 
 Los comandos de DetailCraft son los mismos sin importar cómo llegue a ellos. Un **estilo de menú** solo decide dónde aparecen en pantalla, cómo se llaman allí y con qué teclas se ejecutan. Elija uno en {{ui:Configuración}} ({{key:Mod+,}}) › {{ui:DetailCraft}} › {{ui:Menús, teclas y ratón}}; el cambio se aplica de inmediato, y este navegador lo recuerda.
@@ -11,14 +11,22 @@ Los comandos de DetailCraft son los mismos sin importar cómo llegue a ellos. Un
 
 | Estilo | Qué obtiene |
 |---|---|
-| {{ui:DetailCraft}} | La barra de herramientas propia de DetailCraft ({{ui:Archivo}}, Colocar, {{ui:Conectar}}, {{ui:Edición}}, {{ui:Salida}}) y sus teclas de una sola letra: {{key:V}} seleccionar, {{key:B}} viga, {{key:C}} columna, {{key:R}} contraviento, {{key:P}} placa, {{key:F}} zapata, {{key:S}} escalera. El inicial. |
-| {{ui:Dibujo clásico}} | Para quienes escriben comandos: una pequeña cinta ({{ui:Inicio}}, {{ui:Vista}}, {{ui:Salida}}) y una línea de comandos. Escriba BEAM, COLUMN, BRACE, PLATE, FOOTING, STAIR, ENDPLATE, BASEPLATE, SHEARTAB, SPLICE, GUSSET, U (deshacer), ZOOM, PLAN, 3D, DRAWINGS, NC o HELP y pulse {{key:Enter}}; {{key:Enter}} sin nada repite el último comando, y {{key:Esc}} lo borra. Comience a escribir en cualquier parte y las letras van a la línea de comandos. El botón central encuadra; en 3D, {{key:Shift}} y el botón central orbitan. |
+| {{ui:DetailCraft}} | La barra de herramientas propia de DetailCraft ({{ui:Archivo}}, {{ui:Edición}}, Colocar, {{ui:Conectar}}, {{ui:Salida}}) y sus teclas de una sola letra: {{key:V}} seleccionar, {{key:B}} viga, {{key:C}} columna, {{key:R}} contraviento, {{key:P}} placa, {{key:F}} zapata, {{key:S}} escalera. El inicial. |
+| {{ui:Dibujo clásico}} | Para quienes escriben comandos: una pequeña cinta ({{ui:Inicio}}, {{ui:Vista}}, {{ui:Salida}}) y una línea de comandos. Escriba BEAM, COLUMN, BRACE, PLATE, FOOTING, STAIR, ENDPLATE, BASEPLATE, SHEARTAB, SPLICE, GUSSET, U (deshacer), ZOOM, PLAN, 3D, DRAWINGS, NC o HELP y pulse {{key:Enter}}; {{key:Enter}} sin nada repite el último comando, y {{key:Esc}} lo borra. Comience a escribir en cualquier parte y las letras van a la línea de comandos. El botón central encuadra; en 3D, {{key:Shift}} y el botón central orbitan, y arrastrar con el botón izquierdo o derecho no hace nada. |
 | {{ui:Cinta de acero}} | Pestañas como las de los programas de detallado de acero: {{ui:Modelado}} (miembros, concreto, escaleras), {{ui:Detallado}} (conexiones), {{ui:Edición}}, {{ui:Planos}} (planos e informes), {{ui:Fabricación}} (archivos NC, IFC) y {{ui:Vista}}, con un menú {{ui:Archivo}} y botones rápidos a la derecha. Las teclas de una sola letra se mantienen. El botón central encuadra; en 3D, el botón izquierdo orbita. |
 
 Todos los estilos conservan {{key:Mod+Z}}, {{key:Mod+Y}}, {{key:Mod+S}}, {{key:Mod+O}}, {{key:Mod+C}}, {{key:Mod+X}}, {{key:Mod+V}}, {{key:Mod+Shift+V}}, {{key:Mod+D}} y {{key:Mod+A}}. Las cintas también contienen los botones de la barra de vista {{ui:3D}}, {{ui:Planta}}, {{ui:Elevación}} y {{ui:Ajustar}}.
 
 :::tip
 Una tecla que pertenece al diseño propio de DetailCraft, pero que su estilo asignó a otro comando, no hace nada, y la línea de estado indica adónde fue ese comando ("En Mi cinta de acero, Columna es Ctrl+Alt+C"). {{key:Delete}}, {{key:Esc}}, {{key:Enter}}, {{key:Tab}}, {{key:Space}} y las flechas siempre conservan su función, y mientras una pieza se está colocando a medias o una copia sigue al puntero, las letras pertenecen a DetailCraft.
+:::
+
+## Qué cambia al cambiar el estilo
+
+Un estilo cambia más que el sitio de los botones. También puede cambiar los atajos de teclado y lo que hacen los botones del mouse. Bajo las tarjetas de estilo, {{ui:Configuración}} lista lo que hace el estilo que eligió: qué está en pantalla, qué hace un arrastre en 3D, qué botones desplazan, la rueda y el teclado. La disposición de pantalla en {{ui:Configuración}} › {{ui:Global}} › {{ui:Diseño}} es una elección aparte: una disposición con «Cinta» en su nombre no es lo mismo que un estilo de menú de cinta.
+
+:::tip
+**¿Arrastrar con el botón izquierdo ya no gira el modelo 3D?** {{ui:Dibujo clásico}} lo hace a propósito, como los programas que sigue. En ese estilo, mantenga {{key:Shift}} y arrastre con el botón central para orbitar, o use el cubo de vista. Para recuperar la órbita con el arrastre izquierdo, elija el estilo propio de la aplicación (la primera tarjeta), o haga clic en {{ui:Personalizar…}}, abra {{ui:Ratón}} y fije el botón izquierdo en {{ui:Arrastrar en las vistas 3D}} en orbitar.
 :::
 
 ## Hágalo suyo

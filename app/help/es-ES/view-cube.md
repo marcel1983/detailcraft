@@ -2,7 +2,7 @@
 title: El cubo de vista
 summary: Haga clic en una cara, arista o esquina del cubo de la esquina de la vista para mirar desde allí, arrástrelo para orbitar, gire el anillo de la brújula, avance por las vistas de cara y vuelva a la vista inicial.
 keywords: cubo de vista, viewcube, cubo, brújula, norte, vista inicial, vistas estándar, superior, frontal, derecha, iso, esquina, arista, orbitar, girar vista, icono de ejes, indicador de esquina, navegación
-from: 3666ea8a
+from: 69e915e2
 ---
 
 El cubo de vista está en la esquina superior derecha de la vista 3D, bajo la barra de vista (solo en {{ui:3D}}: {{ui:Plan}} y {{ui:Elevation}} ya miran de frente al modelo). Gira con la vista, así que siempre indica hacia dónde mira: {{ui:Top}} queda arriba, {{ui:Front}} mira hacia el sur (el lado desde el que se ven las rejillas con letras en {{ui:Elevation}}), {{ui:Right}} mira hacia el este, a lo largo de las rejillas numeradas. Permanece translúcido hasta que apunte hacia él.
@@ -52,6 +52,16 @@ El botón con forma de casa, arriba a la izquierda del cubo, vuelve a la vista i
 | {{key:Esc}} | sale del cubo |
 
 Las teclas pulsadas en el cubo se quedan en el cubo: no activan herramientas de DetailCraft.
+
+## Coloque el cubo donde quiera
+
+Descanse el puntero sobre el cubo: aparece un pequeño agarre de puntos en su borde superior. Arrastre el agarre para mover el cubo a cualquier parte de la vista. Cerca de una esquina, del centro de una arista o de una arista (a unos 24 px) se ajusta allí con el margen habitual; en cualquier otro sitio queda libre. Arrastrar el cubo en sí sigue girando la vista, y un clic sigue eligiendo un lado. El icono de ejes se queda donde está; suelte el cubo sobre él y los dos cambian de lado.
+
+El sitio se guarda como una fracción de la vista, así que se mantiene cuando la ventana cambia de tamaño y el cubo nunca sale de la vista. Cada vista de una ventana dividida usa el mismo sitio, y este navegador lo recuerda.
+
+Con el teclado: vaya con Tab al agarre, pulse {{key:Enter}} para empezar a moverlo, use las flechas ({{key:Shift}} para pasos mayores) y después {{key:Enter}} para soltar el cubo o {{key:Esc}} para cancelar.
+
+Para devolverlo, haga doble clic en el agarre o pulse **Restablecer posición** (se muestra mientras el cubo está fuera de su esquina). Elegir el cubo arriba o abajo en {{ui:Ajustes}} también lo pone en esa esquina y borra el sitio libre.
 
 ## Icono de ejes o nada en su lugar
 

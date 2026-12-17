@@ -2,7 +2,7 @@
 title: Desplácese por la vista 3D
 summary: Gire, encuadre y haga zoom con ratón, trackpad o pantalla táctil, y cuándo usar Planta y Elevación en su lugar.
 keywords: orbitar, girar, encuadrar, zoom, navegar, vista, cámara, trackpad, táctil, planta, elevación, ajustar, ratón
-from: 02c9c7b9
+from: f3734c22
 ---
 
 La vista tiene tres modos, elegidos en la barra de vista de arriba: {{ui:3D}}, {{ui:Planta}} y {{ui:Elevación}}. Los botones del ratón hacen cosas distintas en 3D que en Planta y Elevación, así que lea ambas tablas.
@@ -70,7 +70,7 @@ Más sobre el clic derecho y el encuadre sin ratón: [Teclas, ratones y trackpad
 En {{ui:3D}}, las intersecciones de niveles distintos pueden quedar una sobre otra en pantalla, y un clic va al punto más cercano. En {{ui:Planta}} y {{ui:Elevación}} solo se pueden elegir los puntos del nivel o de la línea de ejes que está viendo.
 
 1. Elija {{ui:Planta}}, luego seleccione un nivel en la lista junto a los botones. La vista mira hacia abajo a ese nivel; todo lo que esté a más de 1.5 m por encima se recorta.
-2. O elija {{ui:Elevación}}, luego seleccione una línea de ejes con letra ("Eje A", "Eje B" …). La vista mira de frente a esa línea; solo se muestra el acero a menos de 1 m de ella.
+2. O elija {{ui:Elevación}}, luego seleccione una línea de ejes con letra ("Eje A", "Eje B" …). La vista mira de frente a esa línea; solo se muestra el acero dentro de su profundidad (1 m por cada lado salvo que [ajuste otra profundidad](topic:elevation-depth)). Aparece una casilla {{ui:Profundidad}} en la barra de vista.
 
 Las elevaciones solo existen en líneas de ejes con letra. Para trabajar en una línea de ejes numerados (un marco que va de A a B), use {{ui:3D}}, o coloque escribiendo en el formulario {{ui:Agregar por ejes}}. Vea [Colocar columnas, vigas y contravientos](topic:place-members#place-by-grid-without-clicking).
 

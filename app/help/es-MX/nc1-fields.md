@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Qué escribe DetailCraft en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, encabezado, caras, coordenadas, cnc, formato
-from: 1b676fc1
+from: 80ca28a6
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan con CR LF. Los campos de texto llevan ASCII simple; los demás caracteres se convierten en "?". La segunda línea es un comentario, `** DetailCraft <marca>.nc1`.
@@ -62,8 +62,12 @@ Cada perfil se coloca como lo dibuja la figura de posiciones de perfiles de la n
 - **Ángulos:** y en cada ala desde el talón.
 - **Placas:** y desde el borde −u de la placa.
 
+**Tubos HSS rectangulares:** una perforación en el costado se escribe en ambas caras, v y h, salvo que pase por una sola pared (una [placa de larguero](topic:purlin-cleats) en la pared cercana): entonces va en la cara de esa pared.
+
+**Perforaciones alargadas** son filas BO con la letra l después de la profundidad, y luego tres números: el recorrido a lo largo de x, el recorrido a lo largo de y y un ángulo, en sentido antihorario. x e y de la fila son el centro del primer extremo redondo de la ranura, no su centro, y el diámetro es su ancho. No todas las máquinas cortan ranuras: consúltelo con su taller antes de enviar el archivo.
+
 Revise cómo su software de máquina interpreta las caras de los canales antes de cortar: algunos programas los voltean al revés.
 
 ## No se escribe
 
-Biseles, contornos interiores, marcado (SI), ángulos de corte distintos de la escuadra, perforaciones alargadas, perforaciones en tubos redondos (DetailCraft no tiene ninguna), y recortes en ángulos y tubos redondos.
+Contornos interiores, marcado (SI), ángulos de corte distintos de la escuadra, el diámetro grande y el ángulo de un avellanado (escritos como texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation)), perforaciones en tubos redondos (DetailCraft no tiene ninguna) y recortes en ángulos y tubos redondos.

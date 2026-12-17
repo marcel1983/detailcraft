@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 07d38491
+from: 8d88d30b
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -21,6 +21,21 @@ La tabla enumera para cada barra el mayor esfuerzo axil N, los cortantes Vz y Vy
 
 Cada carga, hipótesis y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
+## Una fuerza total sobre varios elementos
+
+Esto está en la compilación de laboratorio.
+
+Una tubería, un equipo o una pila de material que se apoya en varios elementos se puede escribir como un solo número. En el bloque Cargas elija la {{ui:Carga}} {{ui:Fuerza total sobre barras}}, seleccione los elementos, escriba la {{ui:Fuerza total (kN)}}, elija una {{ui:Dirección}} (hacia abajo, o según X, Y o Z del modelo) y cómo se {{ui:Reparto}}:
+
+- {{ui:Por longitud}}: una carga lineal, el total dividido por las longitudes sumadas, en cada elemento. Un elemento más largo recibe más.
+- {{ui:A partes iguales}}: cada elemento recibe la misma fuerza, repartida en su propia longitud.
+
+Por ejemplo, 24 kN en vigas de 3, 4 y 5 m: por longitud reciben 6, 8 y 10 kN (2 kN/m cada una); a partes iguales reciben 8 kN cada una (2.667, 2 y 1.6 kN/m). La tabla bajo el formulario muestra la longitud, el reparto y la carga lineal de cada elemento, y la suma; pulse {{ui:Añadir carga}}.
+
+La carga sigue siendo una línea en la lista, con {{ui:Editar}} y {{ui:Eliminar}}: cambie el número y los repartos siguen. Mientras edita puede quitar un elemento en la tabla, o seleccionar elementos y pulsar {{ui:Añadir las barras seleccionadas}}, y después {{ui:Guardar carga}}. Los repartos se calculan a partir de los elementos tal como están cada vez: si cambia la longitud de un elemento, cambian, y si se elimina un elemento, los demás llevan el total entero, lo que dicen la lista y el informe. {{key:Mod+Z}} lo devuelve. Si no queda ninguno de los elementos, la carga no se aplica.
+
+Esto es estática por una regla simple, **no por rigidez**: un elemento más rígido no recibe más, y no se mira dónde se apoya realmente la cosa. Cada reparto se distribuye por igual en toda la longitud del elemento, a lo largo de la longitud real de un elemento con pendiente. Si eso no describe su caso, dé a cada elemento su propia carga. El informe lista el total, la regla, el reparto de cada elemento y una comprobación de que los repartos suman el total. Una edición de la aplicación anterior a esta función abre el archivo sin la carga total y no da ningún mensaje: compruebe las cargas allí antes de fiarse de sus resultados. Si guarda el modelo allí, la carga total ya no está en el archivo.
+
 ## Hipótesis y combinaciones
 
 El análisis empieza con tres: **Permanente** (el peso propio de las barras, según sus secciones dibujadas y 7850 kg/m³), **Sobrecarga** (vacía) y **Permanente + sobrecarga**. Añada hipótesis propias (viento, nieve…) y combinaciones: una combinación suma las hipótesis con los coeficientes que escriba. El análisis es lineal, así que cada hipótesis se resuelve una vez y las combinaciones son sumas. Escriba los coeficientes usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Comprobar barras de acero según un código de diseño](topic:design-checks)).
@@ -31,7 +46,8 @@ El análisis empieza con tres: **Permanente** (el peso propio de las barras, seg
 - Una barra se divide donde el extremo de otra barra cae sobre ella, de modo que una viga que llega a un pilar a media altura se une allí.
 - **Bases de pilares**: empotradas (en el inicio) o articuladas (sujetas en su posición y contra el giro, libres para girar). Una placa de base siempre forma un apoyo.
 - **Extremos de vigas**: una placa de testa es rígida, una cartela de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Las **riostras** están articuladas en ambos extremos.
-- Seleccione una barra para dar a sus extremos, o a la base de un pilar, una regla propia.
+- Seleccione uno o varios elementos (toda una planta de vigas) para dar a sus extremos, o a las bases de los pilares, una regla propia. Un campo muestra **Mixto** cuando los elementos seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada elemento seleccionado en un paso de deshacer (en la compilación de laboratorio).
+- La distancia de una carga puntual desde el inicio de su elemento se puede escribir: seleccione el elemento y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).
 - Acero en todos los elementos: E = 200 GPa, G = 77 GPa.
 
 Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articuladas sin arriostramiento en una dirección), el cálculo se detiene e indica dónde y en qué dirección; sujételo con un apoyo, un nudo rígido o una riostra.

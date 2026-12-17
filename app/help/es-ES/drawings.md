@@ -2,17 +2,23 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 709f8604
+from: 2230d729
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
 
 ## Qué contiene el conjunto
 
-- **Plantas**, una por cada nivel que tenga algo, vistas desde arriba.
-- **Alzados**, uno por cada línea de rejilla con miembros a menos de 1 m de ella.
-- **La planta de pernos de anclaje**, cuando el modelo tiene placas base: cada placa base vista desde arriba con su pilar y sus pernos de anclaje, las rejillas con sus cotas, un detalle tipo de cada patrón de pernos (BP1, BP2 …) con la separación de pernos y las distancias al borde, y dos tablas: los pernos de anclaje por marca (R1, R2 …: cantidad, diámetro, longitud, resalte sobre la placa, empotramiento, calidad) y las placas base por rejilla (pilar, patrón, placa, pernos, cota superior de la placa). Un pilar fuera de la rejilla se sitúa por sus coordenadas.
+- **Plantas**, una por cada nivel que tenga algo, vistas desde arriba. Las marcas aquí y en los alzados quedan libres entre sí y del acero que las rodea; donde no hay sitio junto a un elemento, su marca se sitúa un poco aparte con una línea de referencia hacia él. En una hoja muy llena, elija un tamaño mayor.
+- **Alzados**, uno por cada línea de rejilla con los elementos dentro de su profundidad: 1 m a cada lado, salvo que [fije otra profundidad](topic:elevation-depth). La hoja indica la profundidad bajo su título.
+- **La planta de pernos de anclaje**, cuando el modelo tiene placas base: cada placa base vista desde arriba con su pilar y sus pernos de anclaje, las rejillas con sus cotas, un detalle tipo de cada patrón de pernos (BP1, BP2 …) con la separación de pernos y las distancias al borde, y dos tablas: los pernos de anclaje por marca (R1, R2 …: cantidad, diámetro, longitud, resalte sobre la placa, empotramiento, calidad) y las placas base por rejilla (pilar, patrón, placa, pernos, cota superior de la placa). Un pilar fuera de la rejilla se sitúa por sus coordenadas. Cuando hay dos o más rejillas en cada sentido, cada crujía muestra sus dos diagonales y su longitud donde la hoja tenga sitio para ellas, y una nota da la diagonal de esquina a esquina: mida en obra en ambos sentidos; cifras iguales indican que el replanteo está en escuadra.
 - **Planos de conjunto**, uno por cada marca de conjunto: vistas de alzado, planta y extremo, cotas encadenadas a agujeros y bordes de placa, la lista de piezas, tornillos y pernos sueltos, y notas de soldadura y agujeros. Cada placa soldada lleva un símbolo de soldadura de filete en la vista de alzado (AWS A2.4): la flecha apunta a la unión, el triángulo bajo la línea de referencia indica el lado de la flecha, la cifra a su izquierda es el tamaño de soldadura en mm, y un círculo donde la flecha toca la línea indica soldadura en todo el perímetro.
+
+**Conexiones de obra.** Cuando el modelo tiene conexiones de viga, empalme, inglete o cartela, el conjunto tiene una o varias hojas con un detalle de cada tipo (D1, D2 …): la unión vista de lado y una sección o una vista desde arriba donde una vista no lo dice todo. Junto a su número cada detalle indica cuántas uniones representa y las marcas que unen; bajo él, los tornillos de obra con diámetro, longitud y calidad, la soldadura de obra si la hay, y las chapas. Una bandera en un símbolo de soldadura indica que se hace en obra; las soldaduras de taller están en los planos de conjunto. Las uniones parecidas comparten un detalle cuando sus piezas, tornillos y chapas son iguales. Las placas base están en la planta de pernos de anclaje.
+
+Los tornillos colocados uno a uno, o leídos de un archivo IFC, también tienen un detalle ({{ui:Unión atornillada}}) cuando unen dos conjuntos entre sí; los tornillos que quedan dentro de un conjunto se colocan en el taller y no tienen ninguno. Esos tornillos rara vez están en el mismo sitio al milímetro, así que las uniones que difieren hasta 6 mm y 2°, y una unión y su imagen especular, comparten un detalle: lea el plano propio de cada pieza para conocer sus agujeros exactos.
+
+**Una etiqueta para un par.** En un plano de conjunto, las chapas que están en el mismo sitio, como un rigidizador a cada lado del alma, comparten una etiqueta y un símbolo de soldadura; las notas cuentan los sitios.
 
 **Líneas ocultas.** Las plantas y alzados omiten las líneas de una pieza cuando otra pieza situada totalmente delante la tapa (una viga vista de frente detrás de un pilar). Los planos de conjunto dibujan una placa en discontinuo donde la tapa la pieza principal: detrás del alma en la vista de alzado (vista desde el lado −u de la pieza), bajo el ala superior en la vista de planta. Las piezas que están a la misma profundidad, o que se solapan en profundidad, se dibujan ambas completas.
 
@@ -26,6 +32,33 @@ Elija el tamaño en la lista de la parte superior de la ventana {{ui:Planos}}: {
 - El texto mantiene el mismo tamaño en todas las hojas, para que se lea bien al imprimir.
 - En una hoja pequeña, un conjunto largo y delgado puede tener una escala mayor en su canto que a lo largo de su longitud. El título de la vista indica entonces ambas escalas, y prevalecen las cotas.
 
+## Cómo se escriben las cotas
+
+Los planos de conjunto y de pieza dan la longitud en filas bajo la vista:
+
+- Tres o más espacios iguales son una sola cifra: 3 @ 75 = 225. Un espacio que no es un número entero conserva un decimal: 3 @ 63.5 = 190.5.
+- Una cifra que no cabe entre sus marcas se omite en la fila, no se imprime encima de la siguiente. Las posiciones corridas bajo la fila, medidas desde el extremo izquierdo, la dan.
+- En un conjunto con muchas piezas, los bordes de sus chapas y los agujeros de la pieza principal tienen una fila cada uno, llamadas {{ui:Chapas}} y {{ui:Taladros}}. Los agujeros de una chapa soldada están en el plano de esa chapa, y también sus alturas cuando la vista no tiene sitio para ellas.
+- En un plano de pieza, los agujeros del alma se acotan bajo el alzado y los de las alas bajo la planta de ala. Si el ala inferior tiene sus agujeros en otro sitio, recibe su propia fila.
+
+Las cifras de una fila suman la longitud total indicada debajo.
+
+Si su taller taladra cada pieza con su propio plano, elija {{ui:Dónde van las chapas}} en {{ui:Cotas en los planos de conjunto}} en los [ajustes de DetailCraft](topic:settings#drawings). Los planos de conjunto acotan entonces la posición de cada pieza soldada y las medidas totales; los agujeros siguen dibujados y una nota remite al lector a los planos de pieza. La elección cambia todas las hojas de conjunto, así que las hojas ya emitidas aparecen como cambiadas.
+
+## La vista 3D
+
+Un conjunto con piezas soldadas recibe también una vista 3D de él acostado como en la vista de alzado, visto desde su inicio, de frente y desde arriba. Ocupa el mayor hueco libre que queda en la hoja y se omite cuando ese hueco es demasiado pequeño. Es una ayuda para leer la hoja, no para medir: las demás vistas llevan las cotas.
+
+## Peso y superficie de pintura
+
+La lista de piezas de un plano de conjunto da el peso y la superficie a pintar de cada pieza, y sus totales para un conjunto. Ambas son brutas, como en el informe de fase: no se descuentan agujeros, recortes ni las caras que se tocan en una unión, y un tubo solo cuenta su cara exterior.
+
+## Colocar el cajetín en el lateral
+
+En {{ui:Cajetín}} de los [ajustes de DetailCraft](topic:settings#drawings), elija {{ui:A lo largo del lado derecho}} para la disposición del U.S. National CAD Standard. La franja tiene, de arriba abajo: el proyecto, el título de la hoja, su estado, sus revisiones, casillas para firmar quién la dibujó, la revisó y la aprobó, y el número de plano. Las casillas de quién revisó y aprobó siempre se dejan en blanco para que firmen las personas.
+
+El estado es la descripción de la última emisión de la hoja, por ejemplo "Para aprobación" o "Emitido para fabricación". Una hoja que nunca se emitió lo dice, y también una que ha cambiado desde entonces. Los planos de pieza no tienen emisiones, así que su franja no lleva estado ni revisiones. Las hojas de menos de 400 mm de ancho (A4) no tienen sitio para la franja y conservan el cajetín en la esquina. El dibujo dispone de menos ancho, así que un conjunto largo puede recibir una escala menor, y las hojas ya emitidas aparecen como cambiadas.
+
 ## Emitir planos y revisiones
 
 La línea sobre la vista previa indica la situación de la hoja mostrada: **Sin emitir todavía**, **Rev B, emitida … ; sin cambios desde entonces**, o, en rojo, **Cambiada desde la rev B: requiere reemisión**. La lista de hojas marca las hojas emitidas con su revisión y las que requieren reemisión.
@@ -34,6 +67,7 @@ La línea sobre la vista previa indica la situación de la hoja mostrada: **Sin 
 - La primera emisión de una hoja es la revisión A, después B, C y así sucesivamente (se omiten I y O).
 - El cajetín muestra el número de plano con su revisión ("A-B1  rev B"), y junto a él una tabla de revisiones enumera las últimas emisiones: revisión, fecha y descripción. En una hoja pequeña muestra las que quepan.
 - Una hoja "cambia" cuando cambia lo que se dibuja en ella: una pieza movida, un agujero nuevo, una marca renumerada. La fecha, el número de hojas y la propia tabla de revisiones no cuentan. Cambiar el tamaño de hoja cambia todas las hojas.
+- Emitir una hoja también conserva las marcas que muestra: dejan de cambiar cuando cambia el modelo ([Conservar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 - El registro de emisiones se guarda en el archivo del modelo, y emitir es un solo paso de deshacer. El [archivo KISS](topic:kiss-export) lleva la última revisión de cada plano.
 
 ### Nubes de revisión
@@ -56,7 +90,7 @@ Elija el formato en la lista junto a los botones, y luego {{ui:Esta hoja}} para 
 - **DWG**, en el formato 2018, 2013, 2010, 2007, 2004 o 2000: para abrir las hojas en un programa CAD. Elija un formato anterior para un programa anterior.
 - **DXF (R12)**: la versión que casi todos los programas CAD abren.
 
-Una hoja DWG o DXF se dibuja a tamaño real: una unidad de dibujo es un milímetro en el papel, de modo que se imprime a 1:1 y cada vista conserva la escala que indica su título. Cada plumilla es su propia capa: DC-OUTLINE, DC-THICK, DC-THIN, DC-HIDDEN, DC-CENTER, DC-GRID y así sucesivamente, con su grosor de línea (DWG) y sus trazos. Las palabras son texto en el estilo de texto de DetailCraft (Arial). Las cotas son las líneas y cifras que ve, no objetos de cota. {{ui:Todas las hojas}} pone los archivos DWG o DXF en un único zip, un archivo por hoja.
+Una hoja DWG o DXF se dibuja a tamaño real: una unidad de dibujo es un milímetro en el papel, de modo que se imprime a 1:1 y cada vista conserva la escala que indica su título. Cada plumilla es su propia capa: DC-OUTLINE, DC-THICK, DC-THIN, DC-HIDDEN, DC-CENTER, DC-GRID y así sucesivamente, con su grosor de línea (DWG) y sus trazos. La lista junto al formato las nombra según el U.S. National CAD Standard en su lugar, si su oficina lo usa: S-METL, S-DETL-MCUT, S-ANNO-DIMS, S-DETL-HIDD, S-ANNO-CNTR, S-GRID, S-ANNO-TEXT y así sucesivamente, una por una. La elección se conserva en este navegador. Las palabras son texto en el estilo de texto de DetailCraft (Arial). Las cotas son las líneas y cifras que ve, no objetos de cota. {{ui:Todas las hojas}} pone los archivos DWG o DXF en un único zip, un archivo por hoja.
 
 :::note
 DXF R12 no tiene grosores de línea ni rellenos: las capas conservan sus nombres, así que defina las plumillas por capa al trazar, y las formas rellenas se omiten (la barra de estado indica cuántas).

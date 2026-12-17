@@ -2,7 +2,7 @@
 title: Primeros pasos con DetailCraft
 summary: Qué hace DetailCraft hoy, cómo abrirlo y un primer modelo, desde los ejes hasta un plano de taller, en diez minutos.
 keywords: inicio, primer modelo, introducción, detallado de acero, varilla, inicio rápido, tutorial, panorama general
-from: e4f16bbe
+from: 80cdebaf
 ---
 
 DetailCraft es la aplicación de detallado de acero y de varilla de la familia CadCraft. Usted construye un modelo 3D de una estructura de acero sobre ejes y niveles, la conecta y obtiene lo que necesita el taller: marcas de pieza y de ensamblaje, una lista de materiales, planos de taller de una pieza, archivos NC DSTV, un modelo IFC y una tabla de doblado para las zapatas.
@@ -33,6 +33,8 @@ Sus modelos se quedan en su computadora. Al abrir un modelo, el navegador lo lee
 :::offline
 Está sin conexión. DetailCraft funciona sin conexión solo si antes se guardó para uso sin conexión: el botón {{ui:Guardar para usar sin conexión}} de la barra de la aplicación debe mostrar {{ui:Lista sin conexión}}. Vea [Trabajar sin conexión](common:offline).
 :::
+
+**Archivos recientes en la pantalla de inicio** aparecen como mosaicos con una pequeña imagen de cada archivo tal como se veía en su último guardado; los dos botones junto a {{ui:Archivos recientes}} cambian a una lista simple y vuelven. Las imágenes se quedan en esta computadora, nunca se envían a ninguna parte y desaparecen cuando quita un archivo de la lista. {{ui:Agregar una descripción}} bajo un mosaico o fila toma una línea con sus propias palabras (hasta 200 caracteres); se guarda con la entrada de ese archivo solo en esta computadora, no se escribe en el archivo. Los archivos se listan en Chrome, Edge y CadCraft Studio; donde guardar es una descarga, la imagen va al archivo que abrió. Presione Enter para conservar una descripción, o Esc para dejarla como estaba. La pantalla de inicio muestra los seis archivos más recientes y recuerda para cada aplicación si eligió mosaicos o la lista. Un archivo no guardado desde que llegaron las imágenes muestra un icono simple hasta su siguiente guardado.
 
 ## Vea primero el ejemplo
 

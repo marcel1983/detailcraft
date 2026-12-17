@@ -1,11 +1,11 @@
 ---
 title: Cartelas de diagonal
-summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados.
+summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 22f6598d
+from: dc6fa2d2
 ---
 
-Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado.
+Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
 
 ## Dónde funciona
 
@@ -28,6 +28,17 @@ Seleccione una cartela (haga clic en la placa) para cambiar sus ajustes. {{ui:Ap
 - **La cartela.** Un rectángulo: desde la cara del apoyo hacia fuera, más allá del último tornillo la distancia al extremo, y a lo largo del apoyo lo que necesiten los tornillos. Se apoya en el dorso del ala del angular (o en la cara de la pletina). En un tubo atraviesa el centro del tubo, con el {{ui:Solape del tubo sobre la cartela}} (200) del tubo, dejando espacio para las soldaduras.
 - **Uniones.** En la base de un pilar, la cartela baja hasta la placa de base. Cuando una viga cruza la unión (una diagonal que sube hasta una esquina viga-pilar), la cartela queda por debajo o por encima de la viga. Si con eso los tornillos o el solape no tienen su distancia al extremo, DetailCraft avisa.
 - **Soldaduras.** La cartela con su apoyo, por ambos lados. Un tubo con la cartela, en cuatro líneas a lo largo del solape.
+
+## Un tubo atornillado a su cartela
+
+Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la cartela}}. Entonces no queda soldadura para la obra:
+
+- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Solape del tubo sobre la cartela}}, y se suelda allí. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
+- Sobresale del tubo por sus tornillos: {{ui:Tornillos}} filas a lo largo de la diagonal, {{ui:Tornillos a lo ancho del arriostramiento}} en cada una, y {{ui:De los últimos tornillos al extremo del tubo}} detrás de ellos.
+- La cartela queda junto a la placa, en uno u otro {{ui:Lado de la cartela}}, y su esquina se corta a escuadra con la diagonal para que termine en el tubo.
+- La placa pertenece al conjunto de la diagonal. El plano de la diagonal dice cómo ranurar el tubo.
+
+Una cartela importada, o una que comparten dos diagonales, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla la diagonal a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un tornillo está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.
 
 ## Conviene saber
 

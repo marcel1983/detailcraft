@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: 50b16f9a
+from: 3898a008
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -13,7 +13,7 @@ Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo
 - Arrastre **hacia la derecha** para una ventana: toma lo que queda completamente dentro, dibujada con borde continuo.
 - Arrastre **hacia la izquierda** para una captura: toma todo lo que toque, dibujada con línea discontinua.
 - Mantenga presionado {{key:Shift}} al iniciar el arrastre para agregar a la selección en lugar de reemplazarla.
-- Una planta o una elevación solo ofrece lo que muestra: las piezas recortadas por encima de la planta, o a más de 1 m de la línea de rejilla de la elevación, no se seleccionan.
+- Una planta o una elevación solo ofrece lo que muestra: las piezas recortadas por encima de la planta, o más lejos de la línea de rejilla de la elevación que su [profundidad](topic:elevation-depth) (1 m salvo que la ajuste), no se seleccionan.
 - {{key:Esc}} durante el arrastre cancela la ventana.
 
 ### Lazo

@@ -1,16 +1,19 @@
 ---
 title: Exportar IFC para la coordinación
-summary: Escriba un archivo IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
-keywords: ifc, ifc4, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: cfcb0cd6
+summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
+keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
+from: 2341b346
 ---
 
-La exportación IFC escribe todo el modelo como un único archivo IFC4 que pueden abrir el software BIM y los visores de IFC.
+La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
 
 ## Exportar
 
 1. Elija {{ui:IFC}} en el grupo {{ui:Salida}}.
-2. El navegador descarga `<name>.ifc`. La barra de estado indica lo que se incluyó, por ejemplo "IFC4 exportado: 25 piezas, 88 fijaciones, 7 zapatas, 132 barras."
+2. Elija la {{ui:Versión IFC}}: {{ui:IFC 4.3 (ADD2)}} o {{ui:IFC4 (ADD2 TC1)}}. La última que eligió aparece resaltada.
+3. El navegador descarga `<name>.ifc`. En IFC4 la barra de estado indica lo que se incluyó, por ejemplo "IFC4 exportado: 25 piezas, 88 fijaciones, 7 zapatas, 132 barras."
+
+IFC 4.3 se escribe primero como IFC4 y después se pasa a 4.3 comprobando cada valor contra el esquema 4.3. Nada se omite sin una nota: cuando el paso tiene algo que decir, la barra de estado indica cuántas notas hay y las primeras.
 
 Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Todavía no hay nada que exportar."
 
@@ -44,7 +47,7 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 
 ## Pendiente
 
-- Traer al modelo uniones, zapatas y armadura desde un archivo IFC. {{ui:Importar IFC}} trae vigas, pilares, diagonales, placas, ejes, niveles, agujeros, rebajes y tornillos, y enumera lo que deja fuera.
+- Traer al modelo uniones y zapatas desde un archivo IFC (véase Qué conserva y qué omite una ida y vuelta IFC, más abajo). {{ui:Importar IFC}} trae vigas, pilares, diagonales, placas, ejes, niveles, agujeros, rebajes y tornillos, y enumera lo que deja fuera.
 - Datos analíticos o de cálculo estructural.
 - Cualquier cosa distinta de la vista de referencia IFC4.
 
@@ -53,8 +56,35 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 {{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrar un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3 o IFC4:
 
 - **Vigas, pilares, diagonales y placas** cuyo cuerpo sea una extrusión de un perfil que DetailCraft conoce, asociados al catálogo o conservados como perfil personalizado; **ejes** y **niveles** a partir de la malla y las plantas del archivo.
-- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Un agujero que atraviesa ambas paredes de un tubo se importa una sola vez.
+- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Los huecos ranurados con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa ambas paredes de un tubo se importa una sola vez.
+- **Placas de cualquier contorno:** bordes rectos, arcos, círculos y huecos, en cualquier posición; véase [Chapas de cualquier forma](topic:shaped-plates).
+- **Conjuntos:** las piezas de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Rebajes:** un hueco rectangular que ocupa todo el ancho de un perfil en I o en U desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
 - **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
 
-El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas y barras, agujeros ranurados, agujeros en tubos redondos, uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó).
+El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas y barras, agujeros rectangulares, agujeros en tubos redondos y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó).
+
+## Qué conserva y qué omite una ida y vuelta IFC
+
+Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importar IFC}} en ese archivo. Cada línea de abajo se comprueba en la batería de pruebas con una exportación e importación reales.
+
+**Se conserva**
+
+- Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes.
+- Agujeros circulares y ranurados, y rebajes rectangulares en el extremo de un perfil en I.
+- Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.
+- Conjuntos: las piezas se mantienen juntas, con las mismas marcas de conjunto.
+- Una viga armada (viga soldada de canto variable) vuelve como **un elemento controlado**: el canto del alma al inicio y al final, el ancho y el espesor del ala y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar un canto de extremo reconstruye las tres placas. Véase [Viga de canto variable soldada](topic:tapered-beam).
+- El tamaño de soldadura (por ejemplo 6 mm) de una placa soldada a un elemento, y su tipo y longitud: el archivo lleva los tres en el conjunto de propiedades "DetailCraft" de cada placa (y los tamaños en el conjunto de la viga), donde otro software puede leerlos. Al importar, DetailCraft lee el tamaño y vuelve a calcular la longitud a partir de las placas.
+
+**Se omite a propósito**
+
+- Las uniones como uniones. Un archivo IFC contiene las placas y tornillos de una unión, no la regla que las generó, así que las placas vuelven como placas simples y los tornillos como tornillos sueltos. Muchas pueden convertirse de nuevo en uniones: véase [Uniones de un modelo importado](topic:imported-joints). Cambie la unión antes de exportar, o añada una nueva después de importar.
+- Las soldaduras de las placas de unión. Pertenecen a la unión, así que no están en el archivo.
+- Las zapatas. Se enumeran en el informe de importación y no se traen.
+
+**Archivos de otros programas**
+
+Un archivo hecho por otro software no tiene propiedades de DetailCraft. Las placas que estaban agrupadas como un conjunto entran como placas separadas soldadas a la más pesada, y el informe de importación indica que los tamaños de soldadura y los controles de la viga no se restauran. Vuelva a fijarlos en la placa del alma.
+
+Los archivos antiguos hechos por esta aplicación se importan como antes. Exportar el mismo modelo dos veces sigue dando los mismos identificadores.

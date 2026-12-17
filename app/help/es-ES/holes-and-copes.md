@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 33d12398
+from: d874c285
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -22,9 +22,12 @@ Los taladros hechos por las uniones (placas de testa, placas de base) se añaden
 1. Seleccione la barra.
 2. En el cuadro {{ui:Taladros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Ala superior}} o {{ui:Ala inferior}} (para perfil en I, en U o tubo rectangular), o {{ui:Cara de la placa}} (para una placa).
 3. Escriba {{ui:x a lo largo (mm)}}, {{ui:y transversal (mm)}} y {{ui:Diámetro (mm)}}. El formulario empieza con x 100, y 0, diámetro 22.
-4. Elija {{ui:Añadir taladro}}.
+4. Para un taladro alargado, escriba su longitud total en {{ui:Longitud de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Una longitud que no supera el diámetro deja el taladro redondo.
+5. Elija {{ui:Añadir taladro}}.
 
 La barra de estado indica "Taladro añadido. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, ala/placa: a lo ancho)." El taladro aparece en la lista, y en la vista como un tapón oscuro a través de la cara.
+
+Una ranura se escribe como ancho x longitud total, por ejemplo Ø22x55. Se dibuja y se lista en los planos de conjunto y de pieza, cuenta en la marca de pieza y va a los archivos NC, DXF, IFC y KISS.
 
 Para eliminar un taladro, elija la × junto a él en la lista.
 
@@ -46,6 +49,8 @@ Los cortes son para perfiles en I: recortan el ala superior o inferior (y esa pr
 4. Elija {{ui:Añadir corte}}.
 
 La vista muestra el corte recortado en el acero. La lista dice, por ejemplo, "Superior en el inicio: 100 x 40". Elimínelo con su ×.
+
+Una conexión en el alma de otra viga puede cortar la viga por usted: véase [Cartelas de cortante](topic:shear-tabs#at-a-girder). Esos cortes pertenecen a la conexión y no están en esta lista.
 
 Los cortes son cuadrados: todavía no tienen radio en la esquina interior.
 

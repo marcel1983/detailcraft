@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 21e028b2
+from: 82394403
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -13,11 +13,11 @@ DetailCraft no diseña conexiones. La configuración son valores iniciales para 
 
 ## Qué puede conectar
 
-- Una viga **a nivel** (ambos extremos a la misma altura), vertical (rotación 0), con perfil en I.
+- Una viga de perfil en I en posición vertical (rotación 0), a nivel o con pendiente de hasta 30°. La placa queda a plomo sobre la columna, sus pernos son horizontales y una viga con pendiente se corta a plomo contra ella.
 - Hacia el **ala** o el **alma** de una columna en I **vertical**, a escuadra.
 - El extremo de la viga debe estar sobre la línea de la columna, entre la base y la parte superior de la columna.
 
-Las vigas sesgadas o inclinadas y las secciones que no son en I se rechazan con un motivo: para ellas use [placas de cortante](topic:shear-tabs). En un alma, la placa y las alas de la viga deben caber entre las alas de la columna; DetailCraft advierte cuando no caben.
+Una viga que tiene pendiente y además llega a la columna con un ángulo en planta, y las secciones que no son en I, se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.
 
 :::tip
 Con rotación 0, las alas de una columna miran en la dirección de los ejes numerados (x). Una viga que va de A a B llega al alma y recibe una placa de extremo en el alma.
@@ -33,7 +33,6 @@ Con rotación 0, las alas de una columna miran en la dirección de los ejes nume
 Si no pasa nada, lea la barra de estado:
 
 - "Esta viga no termina en una línea de columna. Las placas de extremo van donde el extremo de una viga llega a una columna vertical."
-- "Esta viga llega a una columna en ángulo o tiene pendiente: las placas de extremo se construyen para uniones a escuadra y a nivel. Use Placas de cortante."
 - "Ambos extremos ya tienen conexiones."
 
 ## Cambiar la placa, los pernos y la soldadura
@@ -52,6 +51,8 @@ Haga clic en la placa de extremo (o en uno de sus pernos) para seleccionar la co
 | Filas de pernos | 4 | Filas de dos pernos, centradas en la altura de la placa |
 | Paso entre filas | 75 | Separación vertical entre filas |
 | Gramil | 100 | Separación horizontal entre los dos pernos de una fila |
+| Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de los dos patines de una placa de extremo a momento |
+| Longitud del perno | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
 | Holgura de longitud del perno | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; vea abajo |
 | Tamaño de soldadura de filete | 8 | En todo el perímetro del extremo de la viga |
 | Material de la placa | A36 | Texto |
@@ -80,6 +81,32 @@ La conexión se construye igual, pero estas aparecen debajo de ella y en la pest
 - Agujeros que entran en el alma de la columna o en su filete, o que salen del ala de la columna.
 - Una placa más ancha que el ala de la columna, o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de pernos demasiado cerca de un ala de viga, o un gramil demasiado cerrado para el alma de la viga y su soldadura.
+
+## Rigidizadores en la columna, alineados con los patines de la viga
+
+Una placa de extremo sobre un patín de la columna puede agregar rigidizadores dentro de la columna, entre sus patines, a las alturas de los patines superior e inferior de la viga. En el panel Detalles ponga **Rigidizadores de columna** en un lado o en ambos lados del alma.
+
+| Configuración | Valor predeterminado | Qué hace |
+|---|---|---|
+| Rigidizadores de columna | Ninguno | Ninguno, un lado del alma o ambos lados |
+| Espesor del rigidizador de columna | 12 | Espesor de la placa, centrada en el patín de la viga |
+| Ancho del rigidizador de columna | 0 (completo) | Hasta dónde llega cada placa desde el alma, en mm. 0 = hasta la punta del patín |
+| Recorte de esquina del rigidizador de columna | 20 | Esquinas recortadas donde la placa se encuentra con el alma y el filete del patín |
+| Soldadura del rigidizador de columna | 6 | Tamaño del filete, a ambos lados de la placa |
+
+Un rigidizador mide lo mismo que la distancia libre entre los patines de la columna. Pertenece al ensamble de la columna, así que aparece en la lista de partes, las soldaduras, los planos, el plano de taller de la columna, los archivos IFC y NC, y la verificación de interferencias. Un número que no encaja se cambia al más cercano que sí encaja y se lista en la pestaña {{ui:Problemas}}: un ancho más allá de la punta del patín se recorta hasta ella, un recorte menor que el filete de la columna se sube hasta el filete, y un recorte mayor que la mitad del ancho o que un cuarto de la longitud se recorta.
+
+Los rigidizadores son para una viga que llega al patín de una columna. En una unión al alma de una columna no se agrega ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan a la columna a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no verifica la resistencia de la columna rigidizada.
+
+## Guardar la configuración de una conexión como plantilla
+
+Seleccione una conexión y use el bloque **Plantillas** del panel Detalles. Los pasos completos están en [Plantillas de conexión](topic:connection-templates).
+
+1. Escriba un nombre, elija dónde guardarla y seleccione {{ui:Guardar como plantilla}}. **Este proyecto** la guarda con el archivo y se puede deshacer. **Mi lista en esta computadora** se queda en este navegador, para todos los proyectos. Una plantilla del mismo tipo y nombre se reemplaza.
+2. Para usar una, elígala en **Usar una plantilla** y seleccione {{ui:Usar en esta unión}}. Para ponerla en varias uniones, selecciónelas todas (deben ser del mismo tipo de conexión) y use el bloque Plantillas que aparece para la selección.
+3. {{ui:Guardar plantillas en un archivo}} escribe la lista del proyecto y su propia lista en un archivo; {{ui:Cargar plantillas desde un archivo}} agrega las plantillas del archivo al proyecto.
+
+Una plantilla guarda todos los números y elecciones de su tipo de conexión. En cada unión los números se ajustan a los miembros que hay allí. Un número que no encaja (una placa más ancha que el patín, un gramil de pernos que saca los agujeros del patín) se cambia al más cercano que encaja y se lista debajo del bloque. Si ningún valor encaja, esa unión se omite y se nombra. Para las placas de extremo el ajuste cubre el ancho de la placa, el gramil de pernos y los rigidizadores; los demás tipos de conexión toman los números tal como están.
 
 ## Copiar a cada unión similar
 

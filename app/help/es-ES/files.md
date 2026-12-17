@@ -2,14 +2,16 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 6fbc8e8f
+from: e69e90f1
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y cinco exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
 
 ## El archivo de modelo
 
-Un modelo de DetailCraft se guarda como `<nombre>.detailcraft.json`, donde `<nombre>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene las rejillas, los niveles, las barras (con sus agujeros y recortes), las conexiones y sus ajustes, las zapatas y sus perfiles a medida.
+{{ui:Cerrar}} en el grupo {{ui:Archivo}} cierra el modelo abierto, preguntando primero cuando hay cambios sin guardar; un modelo nuevo (rejillas 1–3 × A–B, dos niveles) ocupa su lugar.
+
+Un modelo de DetailCraft se guarda como `<nombre>.detailcraft` (las versiones anteriores guardaban `<nombre>.detailcraft.json`; esos archivos se abren igual y contienen lo mismo), donde `<nombre>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene las rejillas, los niveles, las barras (con sus agujeros y recortes), las conexiones y sus ajustes, las zapatas, sus perfiles a medida, las clases y tratamientos de ejecución de soldaduras y las soldaduras puntuales leídas de un archivo CSV (véase [Lista de soldaduras](topic:weld-list)).
 
 Las piezas, las marcas, los tornillos, las soldaduras y las barras de armadura no se guardan: DetailCraft los vuelve a calcular a partir del modelo cada vez que se abre. Por eso un archivo de modelo es pequeño.
 
@@ -17,9 +19,9 @@ Las piezas, las marcas, los tornillos, las soldaduras y las barras de armadura n
 
 1. Escriba un nombre en el campo {{ui:Nombre}} de la parte superior del panel {{ui:Modelo}}.
 2. Elija {{ui:Guardar}} en el grupo {{ui:Archivo}}, o pulse {{key:Mod+S}}.
-3. El navegador descarga `<nombre>.detailcraft.json`. La barra de estado muestra «Guardado … (descargado)», y el punto al inicio del título de la pestaña del navegador desaparece.
+3. El navegador descarga `<nombre>.detailcraft`. La barra de estado muestra «Guardado … (descargado)», y el punto al inicio del título de la pestaña del navegador desaparece.
 
-Cada guardado es una descarga nueva. El navegador no sobrescribe el archivo que abrió; según sus ajustes, añade un número al nombre, como `Marco (1).detailcraft.json`, o le pregunta dónde guardarlo. Para conservar sus versiones, cambie el nombre de las descargas.
+Cada guardado es una descarga nueva. El navegador no sobrescribe el archivo que abrió; según sus ajustes, añade un número al nombre, como `Marco (1).detailcraft`, o le pregunta dónde guardarlo. Para conservar sus versiones, cambie el nombre de las descargas.
 
 :::chromium
 Chrome y Edge guardan en su carpeta de Descargas, a menos que **Preguntar dónde guardar cada archivo antes de descargarlo** esté activado en los ajustes de descargas del navegador. Actívelo si quiere elegir carpeta y nombre de archivo cada vez.
@@ -36,7 +38,7 @@ Safari guarda en su carpeta de Descargas. Para cambiar la carpeta, abra **Safari
 ### Abrir
 
 1. Elija {{ui:Abrir}} en el grupo {{ui:Archivo}}, o pulse {{key:Mod+O}}.
-2. Seleccione un archivo `.detailcraft.json`.
+2. Seleccione un archivo `.detailcraft` (o un `.detailcraft.json` más antiguo).
 
 También puede arrastrar el archivo desde {{pick:mac=Finder|windows=Explorador de archivos|linux=su gestor de archivos}} y soltarlo en la vista. La vista muestra «Suelte un modelo de DetailCraft para abrirlo» mientras arrastra.
 
@@ -46,7 +48,7 @@ DetailCraft comprueba cada campo de un archivo antes de usarlo. Lo que no puede 
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.json`, hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3 o IFC4, hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, pilares, barras, placas, rejillas y niveles, con los agujeros y recortes practicados y sus tornillos como tornillos sueltos; un informe indica lo que se omitió. Consulte [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otros programas de detallado: al intentarlo aparece «DetailCraft abre sus propios modelos (.detailcraft.json) y archivos IFC (.ifc).».
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3 o IFC4, hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, pilares, barras, placas, rejillas y niveles, con los agujeros y recortes practicados y sus tornillos como tornillos sueltos; un informe indica lo que se omitió. Consulte [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otros programas de detallado: al intentarlo aparece «DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json más antiguo) y archivos IFC (.ifc).».
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 
@@ -91,7 +93,7 @@ Para usar DetailCraft más adelante sin conexión, elija {{ui:Guardar para uso s
 Está sin conexión. Si la barra de aplicación muestra {{ui:Listo sin conexión}}, abrir, guardar y exportar funcionan como de costumbre. Si no lo muestra, mantenga esta pestaña abierta, no la recargue hasta que vuelva a tener conexión y guarde su modelo ahora.
 :::
 
-El guardado en la nube todavía no está disponible, y tampoco hay versiones de escritorio. Haga copias de seguridad de sus archivos `.detailcraft.json` como haría con cualquier otro archivo de trabajo. Más información en [Dónde se guardan sus archivos](common:your-files).
+El guardado en la nube todavía no está disponible, y tampoco hay versiones de escritorio. Haga copias de seguridad de sus archivos `.detailcraft` como haría con cualquier otro archivo de trabajo. Más información en [Dónde se guardan sus archivos](common:your-files).
 
 ## Trabajo sin guardar
 

@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Lo que DetailCraft escribe en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, cabecera, caras, coordenadas, cnc, formato
-from: 1b676fc1
+from: 80ca28a6
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
@@ -62,8 +62,12 @@ Cada perfil se coloca como lo dibuja la figura de posiciones de perfiles de la n
 - **Cantoneras:** y en cada ala, desde el talón.
 - **Placas:** y desde el borde −u de la placa.
 
+**Tubos HSS rectangulares:** un agujero en el lateral se escribe en las dos caras, v y h, salvo que atraviese una sola pared (una [placa de correa](topic:purlin-cleats) en la pared cercana): entonces va en la cara de esa pared.
+
+**Agujeros alargados** son filas BO con la letra l después de la profundidad, y luego tres números: el recorrido a lo largo de x, el recorrido a lo largo de y y un ángulo, en sentido antihorario. x e y de la fila son el centro del primer extremo redondo de la ranura, no su centro, y el diámetro es su ancho. No todas las máquinas cortan ranuras: consúltelo con su taller antes de enviar el archivo.
+
 Compruebe cómo su software de máquina interpreta las caras de los perfiles en U antes de cortar: algunos programas los invierten.
 
 ## No se escribe
 
-Biseles, contornos interiores, marcado (SI), ángulos de sierra distintos de a escuadra, agujeros alargados, agujeros en tubos redondos (DetailCraft no tiene ninguno) y recortes en cantoneras y tubos redondos.
+Contornos interiores, marcado (SI), ángulos de sierra distintos de a escuadra, el diámetro grande y el ángulo de un avellanado (escritos como texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation)), agujeros en tubos redondos (DetailCraft no tiene ninguno) y recortes en cantoneras y tubos redondos.

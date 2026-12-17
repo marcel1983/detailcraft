@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 33d12398
+from: d874c285
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -22,9 +22,12 @@ Los agujeros hechos por conexiones (placas de extremo, placas base) se agregan p
 1. Seleccione el miembro.
 2. En el cuadro {{ui:Agujeros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Patín superior}} o {{ui:Patín inferior}} (para una sección I, canal o tubo rectangular), o {{ui:Cara de placa}} (para una placa).
 3. Escriba {{ui:x a lo largo (mm)}}, {{ui:y transversal (mm)}} y {{ui:Diámetro (mm)}}. El formulario empieza con x 100, y 0, diámetro 22.
-4. Elija {{ui:Agregar agujero}}.
+4. Para un agujero alargado, escriba su largo total en {{ui:Largo de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Un largo que no supera el diámetro deja el agujero redondo.
+5. Elija {{ui:Agregar agujero}}.
 
 La barra de estado dice "Agujero agregado. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, patín/placa: a lo ancho)." El agujero aparece en la lista, y en la vista como un tapón oscuro a través de la cara.
+
+Una ranura se escribe como ancho x largo total, por ejemplo Ø22x55. Se dibuja y se lista en los planos de ensamblaje y de pieza, cuenta en la marca de pieza y va a los archivos NC, DXF, IFC y KISS.
 
 Para quitar un agujero, elija la × junto a él en la lista.
 
@@ -46,6 +49,8 @@ Los despatines son para secciones I: cortan el patín superior o inferior (y esa
 4. Elija {{ui:Agregar despatín}}.
 
 La vista muestra el despatín recortado en el acero. La lista dice, por ejemplo, "Superior en el inicio: 100 x 40". Quítelo con su ×.
+
+Una conexión en el alma de otra viga puede hacer el despatín por usted: véase [Placas de cortante](topic:shear-tabs#at-a-girder). Esos despatines pertenecen a la conexión y no están en esta lista.
 
 Los despatines son cuadrados: todavía no hay radio en la esquina interior.
 

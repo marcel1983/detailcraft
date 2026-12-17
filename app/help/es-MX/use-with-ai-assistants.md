@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Deje que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, agregue miembros y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer
-from: d624c9a0
+from: 6d916978
 ---
 
 ## Qué aprenderá
@@ -48,10 +48,22 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `selection_set` | Editar | Selecciona miembros, conexiones, zapatas o escaleras (por id o marca de pieza) para mostrárselos; no cambia nada |
 | `member_add` | Editar | Una viga, columna, contraventeo o placa entre dos puntos |
 | `connection_add` | Editar | Placas de extremo, placas de cortante, placas base, empalmes o cartelas donde se encuentran los miembros dados, como lo hacen los botones de {{ui:Conectar}} |
+| `connection_get` | Leer | Una conexión por id: su tipo, los miembros que une y cada parámetro como lo muestra el panel de la derecha (milímetros, grados); use estos nombres con `connection_set` |
+| `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como lo hace el panel de la derecha. Los nombres que no conoce para esa conexión se listan como ignorados, y regresan los problemas encontrados en las conexiones cambiadas |
+| `connection_delete` | Editar | Elimina conexiones por id; los miembros permanecen |
+| `member_set` | Editar | Cambia un miembro: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre o fase. Los campos omitidos se conservan |
+| `member_delete` | Editar | Elimina miembros por id; sus conexiones se van con ellos |
+| `footing_add` | Editar | Una zapata aislada de concreto reforzado, como la genera la herramienta {{ui:Zapata}}: punto medio, parte superior, longitud, ancho, profundidad, rotación, concreto, barras de malla y arranques |
+| `footing_set` | Editar | Cambia una zapata (los campos de `footing_add`; la malla y los arranques se combinan con lo que ya tiene) |
+| `bolt_add` | Editar | Pernos sueltos o varillas de anclaje: para cada uno, su diámetro, longitud, grado, tipo (perno o varilla de anclaje), punto de cabeza y eje (la dirección desde la cabeza hasta la punta) |
 | `undo` | Editar | Revierte los últimos pasos del asistente |
-| `model_save` | Guardar | El Guardar propio de DetailCraft |
+| `model_save` | Guardar | El {{ui:Guardar}} propio de DetailCraft. Con un `path` (un archivo `.detailcraft` en una carpeta permitida) es Guardar como, y los guardados posteriores van allí; un modelo que aún no tiene archivo necesita un path |
 | `model_export` | Exportar | IFC, archivos NC, BOM, programa de doblado, archivo KISS o lista de corte, como lo hacen los botones de {{ui:Salida}} |
 | `usd_export` | Exportar | El modelo de acero como USD (.usda, .usdc o .usdz), como lo escribe {{ui:Salida}} › {{ui:USD}} (vea [Exportar el modelo de acero como USD](topic:usd)); en Studio puede escribir el archivo en una carpeta que usted permitió |
+
+## En un servidor sin pantalla
+
+Studio puede ejecutarse en una computadora Linux sin pantalla: `cadcraft-studio --headless --root ~/jobs --allow read,edit,save,export`. No hace falta abrir Configuración ni elegir ninguna carpeta: las aplicaciones se activan solas. Su asistente abre DetailCraft con `studio_apps_open`, lee el modelo (`model_describe`, `parts_list`), agrega miembros y conexiones, y escribe OpenUSD (`usd_export`) en la carpeta de `--root`. Solo puede acceder a esa carpeta, y solo a lo que nombra `--allow`. Los pasos completos, la línea de comandos y cómo se conecta un asistente están en la ayuda de Studio: **Ejecutar Studio en un servidor sin pantalla** (en la ventana principal de Studio, presione {{key:F1}}).
 
 ## Si algo no funciona
 
@@ -59,6 +71,77 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 - **"necesita el permiso de edición"** (o de guardar, o de exportar): márquelo en {{ui:Asistentes}} y luego vuelva a pedirlo.
 - **"La persona está colocando un miembro":** termine lo que está haciendo (o pulse {{key:Esc}}) y luego deje que el asistente lo intente de nuevo.
 - **Errores "401" o "token":** el token cambió (Studio se reinició, o usó {{ui:Nuevo token}}). Copie el nuevo token en la configuración del asistente.
+
+## Empiece por lo que puede hacer, y trabajos largos
+
+Antes de comenzar, un asistente conectado mediante Studio puede pedir una descripción general: qué aplicaciones están abiertas y aceptan asistentes, qué permitió en cada una, qué pueden leer, cambiar, guardar o exportar las herramientas de cada aplicación (una línea por cada una), cuáles solo verifican, las unidades en que trabaja la aplicación, los flujos de trabajo ya preparados que la acompañan y qué herramientas van juntas (por ejemplo: probar un cambio con una vista previa primero y después ejecutar una verificación). Se construye con lo que las aplicaciones y sus complementos permitidos ofrecen ahora mismo, así que nunca está desactualizada.
+
+El asistente también se entera cuando cambia esa lista. Cuando abre una aplicación, activa o desactiva asistentes, cambia lo permitido, o permite o retira las herramientas de un complemento, un asistente conectado con el comando de conexión de Studio lo sabe en pocos segundos y pide la nueva lista por sí mismo. Uno que se conecta por dirección y token ve el cambio la próxima vez que pregunta.
+
+Los trabajos largos indican cuánto avanzan y se pueden detener. Cuando un asistente deja de esperar una llamada larga, Studio deja de esperar también y le dice a la aplicación que se detenga. Un cambio que ya se está haciendo se termina, nunca se deja a medias, así que sigue siendo un paso que puede deshacer. Las notas de progreso llegan a los asistentes que ejecutan el servidor de línea de comandos; a través de Studio todavía no.
+
+## Para programadores: la dirección, el token y los mensajes
+
+Un programa propio puede conectarse a DetailCraft mediante **CadCraft Studio** en la misma computadora, con HTTP simple. No hace falta ninguna ventana de DetailCraft más allá de tenerla abierta en Studio con los asistentes activados.
+
+- **La dirección y el token.** Abra la ventana principal de Studio y vaya a **Conecte su IA**: muestra la dirección (como `http://127.0.0.1:47615/mcp`, solo accesible desde su propia computadora) y el token, con un botón Copiar. **Nuevo token** crea otro y desconecta todos los programas. Envíe el token en cada solicitud como `Authorization: Bearer <token>`; no lo ponga nunca en la dirección.
+- **Preguntar: POST.** Envíe mensajes JSON-RPC (el Model Context Protocol) a la dirección con POST. Primero `initialize`: la respuesta lleva el encabezado `Mcp-Session-Id`; envíelo en cada solicitud posterior. Después `tools/list` y `tools/call`, como haría un asistente.
+- **Escuchar: GET.** Un GET a la misma dirección con `Accept: text/event-stream` y su `Mcp-Session-Id` abre un flujo que permanece abierto. Studio envía una línea de comentario cada 15 segundos para que sepa que está vivo. El flujo termina cuando envía DELETE para la sesión, cuando presiona **Nuevo token** o cuando Studio se detiene. Abrir un segundo flujo para la misma sesión cierra el primero. Sin sesión, la respuesta es 405.
+- **Los mensajes.** Cada cambio es un evento cuya línea `data:` es una notificación JSON-RPC, método `notifications/cadcraft/changed`, con estos `params`:
+
+| Campo | Qué es |
+|---|---|
+| `seq` | Un número que solo sube. Guarde el último que vio. |
+| `app`, `file` | La aplicación (`detailcraft`) y el archivo que muestra. |
+| `kind` | `added`, `changed`, `deleted`, `drag`, `selection`, `opened`, `saved`, `closed`, `undo` o `redo`. |
+| `ids` | Los id de lo que cambió, cuando la aplicación puede decirlo (hasta 50). |
+| `step` | El nombre del paso de deshacer, cuando lo hay. |
+| `final` | `true` en el último aviso `drag` de un arrastre. Mientras un arrastre continúa hay como máximo un aviso cada 250 ms. |
+| `at` | Cuándo ocurrió (fecha y hora, UTC). |
+
+- **Lo que hace a mano.** Hacer clic o elegir algo envía un aviso `selection` con sus id. Arrastrar algo de modo que el archivo cambie envía un aviso `drag` con `final: true` al soltar. Mover o girar la vista, o una selección por recuadro, no envía ningún `drag`.
+- **Elegir lo que recibe.** Llame a la herramienta `changes_watch` con `kinds` o `apps` para oír solo esos; llámela sin nada para oírlo todo otra vez.
+- **Después de una interrupción.** Llame a `changes_since` con el último `seq` que vio. Devuelve los avisos de los últimos cinco minutos posteriores a ese número, con `missed: true` cuando los anteriores ya se habían descartado: entonces vuelva a leer el archivo con las herramientas de lectura de la aplicación.
+
+Python (no hay que instalar paquetes):
+
+```python
+import json, urllib.request
+URL, TOKEN = "http://127.0.0.1:47615/mcp", "paste-the-token-here"
+def call(body, sid=None, accept="application/json"):
+    h = {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "Accept": accept}
+    if sid: h["Mcp-Session-Id"] = sid
+    return urllib.request.urlopen(urllib.request.Request(URL, json.dumps(body).encode(), h))
+hello = {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "my-script", "version": "1"}}
+sid = call({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": hello}).headers["Mcp-Session-Id"]
+call({"jsonrpc": "2.0", "method": "notifications/initialized"}, sid)
+req = urllib.request.Request(URL, headers={"Authorization": "Bearer " + TOKEN,
+                                           "Mcp-Session-Id": sid, "Accept": "text/event-stream"})
+for line in urllib.request.urlopen(req):              # sigue abierto: una línea por cada trozo del flujo
+    if line.startswith(b"data:"):
+        p = json.loads(line[5:])["params"]
+        print(p["seq"], p["app"], p["kind"], p.get("ids"))
+```
+
+JavaScript (Node 18 o posterior):
+
+```js
+const URL = "http://127.0.0.1:47615/mcp", TOKEN = "paste-the-token-here";
+const head = { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json", Accept: "application/json" };
+const post = (body, sid) => fetch(URL, { method: "POST", headers: sid ? { ...head, "Mcp-Session-Id": sid } : head, body: JSON.stringify(body) });
+const hello = { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "my-script", version: "1" } };
+const sid = (await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: hello })).headers.get("mcp-session-id");
+await post({ jsonrpc: "2.0", method: "notifications/initialized" }, sid);
+const stream = await fetch(URL, { headers: { Authorization: "Bearer " + TOKEN, "Mcp-Session-Id": sid, Accept: "text/event-stream" } });
+const text = new TextDecoder();
+for await (const piece of stream.body) {               // sigue abierto: llegan trozos a medida que cambian las cosas
+  for (const line of text.decode(piece).split("\n")) {
+    if (line.startsWith("data:")) { const p = JSON.parse(line.slice(5)).params; console.log(p.seq, p.app, p.kind, p.ids); }
+  }
+}
+```
+
+Los avisos de cambio vienen de las herramientas de DetailCraft (una edición del asistente) y de los pasos de deshacer que usted hace a mano. El flujo necesita Studio 0.14 o posterior.
 
 ## Vea también
 

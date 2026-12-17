@@ -2,7 +2,7 @@
 title: Teclas y acciones del ratón
 summary: Cada atajo de teclado y cada acción del ratón, trackpad y pantalla táctil en DetailCraft, según el código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 05a2dea0
+from: 49a5bca7
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Command; en los demás equipos es Ctrl.
@@ -84,7 +84,7 @@ Ninguna de estas teclas hace nada mientras esté abierto un cuadro de diálogo (
 | Arrastre con el botón derecho | Encuadra | Encuadra |
 | Rueda | Zoom hacia el centro de la vista | Zoom |
 | Arrastre con el botón central | Zoom | Con {{ui:Seleccionar}}: encuadra. De otro modo, zoom |
-| Suelte un archivo `.detailcraft.json` sobre la app | Lo abre | Lo abre |
+| Suelte un archivo `.detailcraft` sobre la app | Lo abre | Lo abre |
 
 Un clic solo cuenta si el puntero se mueve menos de unos 5 píxeles entre que se presiona y se suelta; un movimiento mayor es un arrastre.
 
@@ -120,3 +120,9 @@ Los atajos llegan a DetailCraft solo cuando la página tiene el teclado. Si una 
 ## Dónde está Desplazar
 
 No hay comando Desplazar: seleccione una pieza y arrástrela por el nivel (mantenga {{key:Mod}} presionada para arrastrar hacia arriba y abajo), o edite su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
+
+## Cuando aparece la tarjeta de trabajo
+
+Mientras la tarjeta de trabajo está en pantalla, {{key:Esc}} hace lo mismo que su botón Detener: detiene ese trabajo (la tarjeta más nueva, si hay varias). No hace nada con una tarjeta que no tiene botón Detener, y un cuadro de texto o un diálogo que tiene el foco conserva su propio {{key:Esc}}. El trabajo que nunca abre la tarjeta no está cubierto.
+
+Algunos trabajos largos que se ejecutan en segundo plano, como leer un archivo de Revit o STEP con su complemento, también tienen un botón {{ui:Ocultar}} en la tarjeta. Presiónelo para seguir trabajando: la tarjeta se convierte en una pequeña píldora en la parte inferior derecha que dice cuántos trabajos se ejecutan, con el nombre y el progreso del más nuevo. Presione la píldora (o llegue a ella con {{key:Tab}} y presione {{key:Enter}}) para listar los trabajos, cada uno con {{ui:Detener}} donde se puede detener, y {{ui:Mostrar}} para devolver su tarjeta. {{key:Esc}} cierra la lista y nunca detiene un trabajo oculto. Cuando un trabajo oculto termina, se detiene o falla, una nota breve lo dice, y suena el sonido para trabajos largos si lo activó en Configuración. Un trabajo que necesita toda la ventana no tiene {{ui:Ocultar}}.

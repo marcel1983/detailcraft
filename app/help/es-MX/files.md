@@ -2,14 +2,16 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 6fbc8e8f
+from: e69e90f1
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y cinco exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
 
 ## El archivo de modelo
 
-Un modelo de DetailCraft se guarda como `<name>.detailcraft.json`, donde `<name>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene los {{ui:Ejes}}, los {{ui:Niveles}}, los miembros (con sus agujeros y recortes), las conexiones y su configuración, las zapatas y sus perfiles personalizados.
+{{ui:Cerrar}} en el grupo {{ui:Archivo}} cierra el modelo abierto, preguntando primero cuando hay cambios sin guardar; un modelo nuevo (ejes 1–3 × A–B, dos niveles) ocupa su lugar.
+
+Un modelo de DetailCraft se guarda como `<name>.detailcraft` (las versiones anteriores guardaban `<name>.detailcraft.json`; esos archivos se abren igual y contienen lo mismo), donde `<name>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene los {{ui:Ejes}}, los {{ui:Niveles}}, los miembros (con sus agujeros y recortes), las conexiones y su configuración, las zapatas, sus perfiles personalizados, las clases y tratamientos de ejecución de soldaduras y las soldaduras de punto leídas de un archivo CSV (vea [Lista de soldaduras](topic:weld-list)).
 
 Las piezas, las marcas, los pernos, las soldaduras y las varillas no se guardan: DetailCraft los calcula de nuevo a partir del modelo cada vez que lo abre. Por eso un archivo de modelo es pequeño.
 
@@ -17,9 +19,9 @@ Las piezas, las marcas, los pernos, las soldaduras y las varillas no se guardan:
 
 1. Escriba un nombre en el campo {{ui:Nombre}} en la parte superior del panel {{ui:Modelo}}.
 2. Elija {{ui:Guardar}} en el grupo {{ui:Archivo}}, o pulse {{key:Mod+S}}.
-3. El navegador descarga `<name>.detailcraft.json`. La barra de estado dice "Guardado … (descargado)", y el punto al inicio del título de la pestaña del navegador desaparece.
+3. El navegador descarga `<name>.detailcraft`. La barra de estado dice "Guardado … (descargado)", y el punto al inicio del título de la pestaña del navegador desaparece.
 
-Cada guardado es una descarga nueva. El navegador no sobrescribe el archivo que abrió; según su configuración, agrega un número al nombre, como `Frame (1).detailcraft.json`, o le pregunta dónde guardarlo. Conserve sus propias versiones renombrando las descargas.
+Cada guardado es una descarga nueva. El navegador no sobrescribe el archivo que abrió; según su configuración, agrega un número al nombre, como `Frame (1).detailcraft`, o le pregunta dónde guardarlo. Conserve sus propias versiones renombrando las descargas.
 
 :::chromium
 Chrome y Edge guardan en su carpeta Descargas, a menos que **Preguntar dónde guardar cada archivo antes de descargarlo** esté activado en la configuración de descargas del navegador. Actívelo si quiere elegir una carpeta y un nombre de archivo cada vez.
@@ -36,7 +38,7 @@ Safari guarda en su carpeta Descargas. Para cambiar la carpeta, abra **Safari, C
 ### Abrir
 
 1. Elija {{ui:Abrir}} en el grupo {{ui:Archivo}}, o pulse {{key:Mod+O}}.
-2. Seleccione un archivo `.detailcraft.json`.
+2. Seleccione un archivo `.detailcraft` (o un `.detailcraft` anterior).
 
 O arrastre el archivo desde {{pick:mac=Finder|windows=Explorador de archivos|linux=su administrador de archivos}} y suéltelo en la vista. La vista dice "Suelte un modelo de DetailCraft para abrirlo" mientras arrastra.
 
@@ -46,7 +48,7 @@ DetailCraft revisa cada campo de un archivo antes de usarlo. Lo que no puede usa
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.json`, de hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3 o IFC4, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft.json) y archivos IFC (.ifc)."
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3 o IFC4, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 
@@ -91,7 +93,7 @@ Para usar DetailCraft sin conexión más adelante, elija {{ui:Guardar para usar 
 Está sin conexión. Si la barra de la aplicación muestra {{ui:Lista sin conexión}}, abrir, guardar y exportar funcionan como siempre. Si no lo muestra, mantenga esta pestaña abierta, no la recargue hasta que vuelva a estar en línea, y guarde su modelo ahora.
 :::
 
-El guardado en la nube todavía no está disponible, y aún no hay versiones de escritorio. Respalde sus archivos `.detailcraft.json` como respalda cualquier otro archivo de trabajo. Más en [Dónde están sus archivos](common:your-files).
+El guardado en la nube todavía no está disponible, y aún no hay versiones de escritorio. Respalde sus archivos `.detailcraft` como respalda cualquier otro archivo de trabajo. Más en [Dónde están sus archivos](common:your-files).
 
 ## Trabajo sin guardar
 
