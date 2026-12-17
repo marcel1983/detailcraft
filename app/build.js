@@ -24,7 +24,7 @@
  */
 import { getProfile } from './profiles.js';
 import { frame, voffFor, toLocal, add, mul, sub, dot } from './geom.js';
-import { buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
+import { weldPending, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
@@ -147,7 +147,7 @@ export function build(state, opts = {}) {
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
-    if (r.welds.some((w) => !w.size)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
+    if (r.welds.some(weldPending)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) d.setback[s.end] = Math.max(d.setback[s.end], s.by); }
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
@@ -234,7 +234,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.attachTo)?.m.phase || 1,
     };
     finish(madeP);

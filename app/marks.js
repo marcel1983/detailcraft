@@ -24,6 +24,7 @@ import { canonicalPlate, centroid } from './plate.js';
 import { claimKept, printOf, footingForm } from './kept-marks.js';
 import { t } from './i18n.js';
 import { slotForm } from './slot.js';
+import { edgesOf, isDouble } from './prep.js';
 
 const PART_PREFIX = { beam: 'b', column: 'c', brace: 'br', stringer: 'st', plate: 'p', angle: 'a', hr: 'hr', ld: 'ld' };   // 0.13 FX.745: hr guard rails, ld ladders (a part's `markAs`)
 const ASM_PREFIX = { beam: 'B', column: 'C', brace: 'BR', stringer: 'ST', plate: 'P', angle: 'A', hr: 'HR', ld: 'LD' };
@@ -89,11 +90,22 @@ function endTrims(p, v, tol) {
     });
   });
 }
+/** A plate's prepared edges (a beveled plate is not the piece a square one is): each with its numbers and the face cut away. */
+function prepsOf(p) {
+  if (!p.preps?.length || p.profile.kind !== 'PL') return [];
+  const edges = edgesOf(p);
+  return p.preps.filter((g) => g.edge < edges.length).map((g) => { const { a, b } = edges[g.edge]; return { edge: g.edge, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: [g.type, g.angle, g.land, g.gap].join('/'), side: isDouble(g.type) ? 0 : g.side === 'far' ? -1 : 1 }; });
+}
+/** The prepared edges of a rectangular plate seen after turning by variant v: its ends trade, its long edges trade, its faces trade. */
+function turnPreps(p, v) {
+  const [rev, fu, fv] = { rv: [true, true, false], ru: [true, false, true], rx: [false, true, true] }[v] || [];
+  return prepsOf(p).map((g) => [(g.edge % 2 ? rev : fu) ? (g.edge + 2) % 4 : g.edge, g.text, (fv ? -g.side : g.side) + 0]).sort(cmpArr);
+}
 /** A shaped plate's form: the same whichever way it was drawn. Kept per part object. */
 const SHAPE = new WeakMap();
 function shapeOf(p, tol) {
   let c = SHAPE.get(p);
-  if (!c || c.tol !== tol) { c = { tol, ...canonicalPlate(p.outline, p.holes, tol) }; SHAPE.set(p, c); }
+  if (!c || c.tol !== tol) { c = { tol, ...canonicalPlate(p.outline, p.holes, tol, prepsOf(p)) }; SHAPE.set(p, c); }
   return c;
 }
 /** The part's own signature in variant v. */
@@ -102,8 +114,8 @@ function partSig(p, v, tol) {
   const L = p.length;
   const holes = p.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol))]).sort(cmpArr);
   const cuts = p.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol)]).sort(cmpArr);
-  const ends = endTrims(p, v, tol);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(mt(p) !== p.type ? [mt(p)] : [])]);
+  const ends = endTrims(p, v, tol), preps = turnPreps(p, v);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(mt(p) !== p.type ? [mt(p)] : [])]);
 }
 function cmpArr(a, b) { for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; }
 
@@ -127,7 +139,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [] } = {}) 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) { ownSig.set(p.id, had.best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + had.best : had.best); continue; }
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h)]), p.cuts, p.endCuts || 0, tol, mt(p), ...(p.outline ? [p.outline] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h)]), p.cuts, p.endCuts || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;

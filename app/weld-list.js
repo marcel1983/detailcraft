@@ -139,7 +139,7 @@ export function weldRows(state, built, marks) {
 
 /** Numbers to a thousandth of a millimeter, as written in the files and the table. */
 export const fmt = (v) => (typeof v === 'number' ? String(Number(v.toFixed(3))) : String(v ?? ''));
-export const kindText = (k) => (k === 'spot' ? t('weld.kind.spot') : k === 'fillet' ? t('weld.kind.fillet') : k);
+export const kindText = (k) => (k === 'spot' ? t('weld.kind.spot') : k === 'fillet' ? t('weld.kind.fillet') : k === 'cjp' ? t('weld.kind.cjp') : k);
 /** The weld list as CSV: a header line, then one line per weld. */
 export function weldCsv(rows) {
   const head = COLUMNS.map((c) => t('weld.col.' + c));
