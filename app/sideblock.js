@@ -30,9 +30,10 @@ export function sideBlock({ P, T }, sheet, o) {
   const line = (y, st = thin) => P([[x0, y], [x1, y]], st), label = (s, x, y) => T(s, x + 1.5, y - 2.8, 1.8);
   const fitted = (s, x, y, room, h, bold = false) => { let k = h; while (k > 1.5 && textWidth(s, k, bold) > room) k -= 0.1; T(s, x, y, k, { bold }); };   // a long value is written smaller, not over its neighbor
   P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { w: 0.5, closed: true });
-  fitted(t('sheet.tb.footer'), x0 + 1.5, y0 + 1.2, w - 3, 1.7);
   // from the bottom
-  let y = y0 + 4;
+  const foot = wrapText(t('sheet.tb.footer'), 1.6, w - 3);   // as many lines as the language needs
+  foot.forEach((l, i) => T(l, x0 + 1.5, y0 + 1.2 + 2.1 * (foot.length - 1 - i), 1.6));
+  let y = y0 + 1.9 + 2.1 * foot.length;
   line(y);
   label(o.number[0], x0, y + 13); fitted(o.number[1], x0 + 1.5, y + 2.8, w - 3, 5.5, true);
   y += 13; line(y, { w: 0.35 });

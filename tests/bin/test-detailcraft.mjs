@@ -2021,6 +2021,14 @@ section('Title block down the right side (sideblock.js)');
     const over = set.flatMap((s) => s.items.filter((it) => { const [x0, x1] = box(it); return x0 < at - 0.5 && x1 > at + 0.5 || x1 > p.w - 9.9; }).map((it) => s.number + ' ' + (it.s || it.k)));
     ok(set.every((s) => s.w === p.w && s.h === p.h) && !over.length, paper + ': the sheet keeps its size and the drawing stays out of the strip', over.slice(0, 5).join('; '));
   }
+  {   // the same in Spanish, whose words are longer
+    const I18 = await load('i18n.js'), words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), en = words('en');
+    I18.init({ locale: 'es-MX', chain: ['es-MX', 'en'], strings: { ...en, ...words('es-MX') } });
+    const set = Dw.drawingSet(m.state, b, mk, { ...o, paper: 'A3' }).sheets;
+    I18.init({ strings: en });
+    const over = set.flatMap((s) => s.items.filter((it) => box(it)[0] > 347 && box(it)[1] > 420 - 9.9).map((it) => it.s || it.k));
+    ok(!over.length, 'in Spanish nothing runs out of the strip', over.slice(0, 3).join('; '));
+  }
   const a4 = (block) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-17', paper: 'A4', block }).sheets.map((s) => JSON.stringify(s.items)).join();
   ok(a4('side') === a4('corner'), 'A4 has no room for it: the block stays in the corner');
   const set = Dw.drawingSet(m.state, b, mk, o), s0 = set.sheets[0];
