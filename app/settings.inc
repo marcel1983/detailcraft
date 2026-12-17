@@ -73,6 +73,14 @@
     <select id="dc-set-paper" class="select-cc" name="dcPaper"></select>
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.paper.hint') ?></p>
+  <div class="shell-row">
+    <label for="dc-set-asm-dims"><?= Lang::e('set.asm-dims.label') ?></label>
+    <select id="dc-set-asm-dims" class="select-cc" name="dcAsmDims">
+      <option value="all"><?= Lang::e('set.asm-dims.all') ?></option>
+      <option value="plates"><?= Lang::e('set.asm-dims.plates') ?></option>
+    </select>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="output" class="shell-set">
   <legend><?= Lang::e('set.rebar.legend') ?></legend>

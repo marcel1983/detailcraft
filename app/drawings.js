@@ -343,6 +343,7 @@ function edgeDist(p, poly) {
   }
   return best;
 }
+let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all', or 'plates' = where the attached parts go, the holes being on each part's drawing
 let HIDDEN = true;                // hidden-line removal on (drawingSet's hiddenLines; off only to compare in tests)
 /** Draws a polyline with its runs behind occluders left out (hidden = null) or in the hidden style. */
 function drawHidden(S, pts, style, closed, occluders, hidden) {
@@ -684,10 +685,10 @@ export function assemblySheet(built, marks, row, i) {
   const yb = k > 1 ? Hs - 50 - (ev[1] - ev[0]) / nv : Hs - 105 * k, Yf = (v) => yb + (v - ev[0]) / nv;
   // dimensions along the length: the plates' edges and the holes in one row while every figure has room, else a row each
   const few = (list) => (list.length <= 12 ? list : []);   // a many-cornered outline is dimensioned on its own part drawing
-  const tol = face ? 2 : 0.5, across = holes.filter((h) => Math.abs(h.a[0]) < 0.5);
+  const tol = face ? 2 : 0.5, drilled = ASM_DIMS === 'plates' ? [] : holes, across = drilled.filter((h) => Math.abs(h.a[0]) < 0.5);
   const span = (b) => { const v = b.pts.map((q) => q[0]); return [Math.min(...v), Math.max(...v)]; };
   const edge = ([a, b]) => (b - a < 30 && a > 0.5 && b < L - 0.5 ? [a] : [a, b]);   // a thin plate between the ends: its near face only
-  const all = uniq([ex[0], ex[1], ...boxes.flatMap(span), ...across.map((h) => h.c[0]), ...few(corners.map((q) => q[0]))], tol);
+  const all = uniq([ex[0], ex[1], ...boxes.flatMap((b) => (ASM_DIMS === 'plates' ? edge(span(b)) : span(b))), ...across.map((h) => h.c[0]), ...few(corners.map((q) => q[0]))], tol);
   const tight = spacings(all).slice(1, -1).some((s) => (s.b - s.a) / nx < textWidth(s.label, 2.2) + 1);
   const rowsX = !tight ? [{ vals: all }] : [
     { name: 'plates', vals: uniq([ex[0], ex[1], ...boxes.flatMap((b) => edge(span(b))), ...few(corners.map((q) => q[0]))], tol) },
@@ -786,8 +787,8 @@ export function assemblySheet(built, marks, row, i) {
     const thick = (b) => { const v = b.pts.map((q) => q[2]), a = Math.min(...v), z = Math.max(...v); return z - a < 30 && a > ev[0] + 0.5 && z < ev[1] - 0.5 ? [a] : [a, z]; };
     const heights = (hs) => uniq([ev[0], ev[1], ...hs.filter((h) => Math.abs(h.a[1]) > 0.99).map((h) => h.c[2]), ...boxes.flatMap(thick)]);
     // too many to read: the holes of the attached plates are left to each plate's own drawing
-    let vsFront = heights(holes);
-    if (vsFront.length * 2.7 > (ev[1] - ev[0]) / nv + 12) vsFront = heights(holes.filter((h) => h.part === main));
+    let vsFront = heights(drilled);
+    if (vsFront.length * 2.7 > (ev[1] - ev[0]) / nv + 12) vsFront = heights(drilled.filter((h) => h.part === main));
     sideRow(S, vsFront, Yf, X(ex[1]) + 8, X(ex[1]) + 1, 'front');
   }
   const fTitle = t('sheet.view.front') + '  ' + (nx === nv ? ratio(nx) : t('sheet.view.two-scales', { length: ratio(nx), depth: ratio(nv) }));
@@ -805,7 +806,7 @@ export function assemblySheet(built, marks, row, i) {
   const underFlange = (b) => flangeUnder !== null && Math.max(...b.pts.map((q) => q[2])) <= flangeUnder + 0.01;
   for (const b of boxes) { const q = projBox(b, 0, 1, X, Yt); drawHidden(S, q, STYLE.outline, true, underFlange(b) ? topOcc : [], STYLE.hidden); S.region('part:' + b.part.id, q); }
   drawHoles(S, holes, 0, 1, 2, X, Yt, 1 / nu);
-  const usTop = uniq([eu[0], eu[1], ...holes.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1])]);
+  const usTop = uniq([eu[0], eu[1], ...drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1])]);
   sideRow(S, usTop, Yt, X(ex[1]) + 8, X(ex[1]) + 1, 'top');
   S.T(t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })), X0, Yt(eu[1]) + 2, 2.4, { bold: true });
 
@@ -838,7 +839,7 @@ export function assemblySheet(built, marks, row, i) {
       S.P(q, { ...STYLE.thick, closed: true });
     }
     drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]] })), 1, 2, 0, U, V, 1 / ne);
-    const seen = hs.filter((h) => Math.abs(h.a[0]) > 0.99);
+    const seen = ASM_DIMS === 'plates' ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99);
     const us = uniq([ux0, ux1, ...seen.map((h) => mir * h.c[1])]);
     const under = us.length > 2 ? rowH(S.row('h', 'end'), { vals: us, at: U, line: V(vy0) - 7, from: V(vy0) - 1, ord: 'need', hi: W - 12 }) : V(vy0) - 3.5;
     S.dimH(U(ux0), U(ux1), under - (us.length > 2 ? 5 : 3.5), us.length > 2 ? under - 0.5 : V(vy0) - 1, ux1 - ux0, 'end');
@@ -893,7 +894,8 @@ export function assemblySheet(built, marks, row, i) {
   const perPart = new Map();
   for (const h of holes) { const k = h.part.id + '|' + h.d; perPart.set(k, (perPart.get(k) || 0) + 1); }
   for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
-  if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
+  if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
+  else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   notes.push(...assemblyNotes([main, ...G.subs].map((q) => ({ part: q, mark: marks.partMark.get(q.id) }))));   // FX.1153 / FX.1154
   notes.push(t('sheet.dims-from'));
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list
@@ -1270,10 +1272,10 @@ export function modelRef(state) {
 }
 
 /** Every GA plan and elevation, then every assembly drawing, with title blocks. */
-export function drawingSet(state, built, marks, { date = '', paper = DEFAULT_PAPER, hiddenLines = true, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+export function drawingSet(state, built, marks, { date = '', paper = DEFAULT_PAPER, hiddenLines = true, asmDims = 'all', titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   usePaper(paper);
-  HIDDEN = hiddenLines;
-  try { return makeSet(state, built, marks, date, ptb); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; }
+  HIDDEN = hiddenLines; ASM_DIMS = asmDims;
+  try { return makeSet(state, built, marks, date, ptb); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_DIMS = 'all'; }
 }
 /** The sheet's content hash (issues.js): CRC-32 of what is drawn, before the title block and revision table. */
 function contentHash(items) {
