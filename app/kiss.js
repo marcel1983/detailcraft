@@ -93,10 +93,10 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     const holes = new Map();
     for (const h of part.holes) {
       const t = part.profile.kind === 'PL' ? part.profile.t : h.face === 'web' ? (part.profile.kind === 'RHS' ? part.profile.t * 2 : part.profile.tw) : (part.profile.kind === 'RHS' ? part.profile.t : part.profile.tf);
-      const k = f2(h.d) + '|' + f2(t);
+      const k = f2(h.d) + '|' + f2(t) + (h.slot ? '|Slotted ' + f2(h.slot.run + h.d) : '|Round');
       holes.set(k, (holes.get(k) || 0) + 1);
     }
-    for (const [k, n] of holes) { const [dd, t] = k.split('|'); put('L', 'Holes', n, dd, t, 'Round'); }
+    for (const [k, n] of holes) { const [dd, t, form] = k.split('|'); put('L', 'Holes', n, dd, t, form); }
     for (const c of part.cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(c.depth), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
   };
   const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));

@@ -33,6 +33,7 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 | Bolt group raised by | 0 | 0 centers the bolts on the beam depth |
 | Gap to the column | 13 | Clear gap between the column and the beam's nearest corner |
 | Bolt line from the column face | 65 | Along the beam, from the column face to the bolts |
+| Slotted holes in the plate, length | 0 | Overall length of the tab's holes, slotted along the beam so it can be moved on site; the hole diameter is their width. 0 = round. The beam's holes stay round |
 | Bolt length allowance | 30 | Added to the grip (tab + beam web), rounded up to 5 mm |
 | Fillet weld size | 6 | Both sides of the tab to the column |
 
@@ -41,4 +42,5 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 - The tab is part of the column's assembly (welded in the shop); the beam's assembly has its holes only.
 - A skewed or sloped beam is cut further back than a square one so its nearest corner keeps the gap. DetailCraft cuts beams square: the fabricator cuts the end to suit. The tab's edge at the column is drawn square too.
 - DetailCraft does not check strength. Warnings use EN 1993-1-8 Table 3.3 minimums for edge distances and pitch, and say when the tab is deeper than the beam web between its fillets, or the bolts sit too close to the beam's cut end.
+- With slotted holes the edge distances are checked against 1.5 hole diameters (Table 3.3, e3 and e4), a slot over 2.5 bolt diameters is pointed out, and the EN connection check does not run. Plate washers over slots are not added: ask for them in your notes when the connection needs them.
 - The [clash check](topic:clash-check) leaves a tab and the members it joins out: they are meant to meet.

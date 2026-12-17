@@ -32,7 +32,7 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 
 - An end plate that carries moment (it needs the component method). It says "not checked".
 - Splices and miters. They say "not checked".
-- Preloaded bolts, long joints, packing, oversized and slotted holes, prying, and the column or beam the connection is made to.
+- Preloaded bolts, long joints, packing, oversized holes, slotted holes (a shear tab with them is not checked), prying, and the column or beam the connection is made to.
 - A single angle bolted through one leg loses strength by its eccentricity; that reduction is not built.
 - A tube slotted over a gusset.
 

@@ -47,6 +47,14 @@ import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { snapOffset } from './transform.js';
 import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu style's wheel and buttons (input-detailcraft.js)
+import { slotDir } from './slot.js';
+
+/** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
+function slotPlugs(h) {
+  if (!h.slot) return [new THREE.Matrix4()];
+  const [c, s] = slotDir(h), n = Math.max(1, Math.ceil(h.slot.run / (h.d / 3)));
+  return Array.from({ length: n + 1 }, (_, i) => { const k = (i / n - 0.5) * h.slot.run; return h.face === 'web' ? new THREE.Matrix4().makeTranslation(0, s * k, c * k) : new THREE.Matrix4().makeTranslation(s * k, 0, c * k); });
+}
 
 const MM = 0.001;
 const SNAP_PX = 18, SNAP_TOUCH = 34, TAP_PX = 5, TAP_TOUCH = 12, LONG_MS = 550;
@@ -314,9 +322,11 @@ export class View3D {
         else if (h.face === 'plate') { c = [h.y, 0, h.x]; axis = [0, 1, 0]; len = pr.t + 2; }
         else { const s = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, s * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
         const local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
-        const hm = basis.clone().multiply(local);
-        holes.push(hm);
-        if (rec) rec.holes.push(hm);
+        for (const off of slotPlugs(h)) {
+          const hm = basis.clone().multiply(off.multiply(local));
+          holes.push(hm);
+          if (rec) rec.holes.push(hm);
+        }
       }
     }
     // the holes: room for more (an edit that adds parts draws their holes in it; PERF.36)
@@ -497,7 +507,7 @@ export class View3D {
       if (!bm.userData.gids.has(ent.geo) && !nb.geos.has(ent.geo)) { nb.geos.add(ent.geo); nb.v += ent.geo.attributes.position.count; nb.i += ent.geo.index ? ent.geo.index.count : 0; }
       needBy.set(bm, nb);
       edgeNeed += ent.edges.length;
-      holeNeed += p.holes.length;
+      holeNeed += p.holes.reduce((n, h) => n + slotPlugs(h).length, 0);
       prepared.push({ p, ent, matKey, bm });
     }
     for (const [bm, nb] of needBy) {
@@ -552,10 +562,12 @@ export class View3D {
         else if (h.face === 'plate') { c = [h.y, 0, h.x]; axis = [0, 1, 0]; len = pr.t + 2; }
         else { const sg = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, sg * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
         const local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
-        const hm = basis.clone().multiply(local);
-        r.holes.push(hm);
-        inc.holeMesh.setMatrixAt(inc.holeUsed, hm);
-        inc.holeUsed++;
+        for (const off of slotPlugs(h)) {
+          const hm = basis.clone().multiply(off.multiply(local));
+          r.holes.push(hm);
+          inc.holeMesh.setMatrixAt(inc.holeUsed, hm);
+          inc.holeUsed++;
+        }
       }
       if (r.holes.length) touchH(r.holeOff, inc.holeUsed);
       inc.parts.set(p, r);

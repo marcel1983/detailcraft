@@ -31,6 +31,7 @@ import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.7
 import { t } from './i18n.js';
 import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
+import { cleanSlot } from './slot.js';
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
@@ -173,7 +174,7 @@ export function build(state, opts = {}) {
       id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
       profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,
       start: o, end: add(o, mul(f.x, f.len)), position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
-      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}) })), cuts: d.m.cuts.map((c) => ({ ...c })),
+      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}) })), cuts: d.m.cuts.map((c) => ({ ...c })),
       setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
       ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
     };
@@ -269,7 +270,8 @@ export function build(state, opts = {}) {
     const h = worldHoles[k], part = byId.get(h.target);
     if (!part || !fresh.has(part)) continue;
     const l = toLocal(part.frame, h.world, part.voff);
-    part.holes.push({ face: h.face, x: l.x, y: h.face === 'web' ? l.v : l.u, d: h.d, conn: holeConn[k] });
+    const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
+    part.holes.push({ face: h.face, x: l.x, y: h.face === 'web' ? l.v : l.u, d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}) });
   }
   for (const p of parts) {
     if (fresh.has(p)) {

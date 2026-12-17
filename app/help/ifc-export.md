@@ -57,13 +57,13 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 {{ui:Import IFC}} in the {{ui:File}} group (or dropping an `.ifc` file on the view) makes a new model from an IFC2X3 or IFC4 file:
 
 - **Beams, columns, members (braces) and plates** whose body is one extruded profile DetailCraft knows, matched to the catalog or kept as a custom profile; **grids** and **levels** from the file's grid and storeys.
-- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. A hole through both walls of a tube comes in once.
+- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both walls of a tube comes in once.
 - **Plates of any outline:** straight edges, arcs, circles and voids, in any placement; see [Plates of any shape](topic:shaped-plates).
 - **Assemblies:** the parts of an IfcElementAssembly stay together, led by the heaviest.
 - **Copes:** a rectangular opening that takes the full width of an I-shape or channel from one end, down from the top or up from the bottom.
 - **Bolts:** every IfcMechanicalFastener or IfcFastener, with its diameter, length, grade and kind (bolt or anchor rod), as a **loose bolt**. Loose bolts show in the view, the bill of materials and the IFC export, and stay where they are when you move members. The {{ui:Properties}} panel, with nothing selected, counts them and has {{ui:Remove loose bolts}} for when you add connections instead.
 
-The report lists everything else by class with the reason it was left out: walls and slabs, footings and bars, slotted holes, holes in round tubes, connections (an IFC file carries their plates and bolts, not the rule that made them).
+The report lists everything else by class with the reason it was left out: walls and slabs, footings and bars, rectangular holes, holes in round tubes, connections (an IFC file carries their plates and bolts, not the rule that made them).
 
 ## What an IFC round trip keeps and what it leaves out
 
@@ -72,7 +72,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 **Kept**
 
 - Every part: members and plates (plates of any outline), their profiles, levels and grids.
-- Round holes and rectangular copes at the end of an I-shape.
+- Round and slotted holes, and rectangular copes at the end of an I-shape.
 - Bolts, as loose bolts with their diameter, length and grade.
 - Assemblies: the parts stay together, with the same assembly marks.
 - A built-up (tapered welded) beam comes back as **one controlled member**: the web depth at the start and at the end, the flange width and thickness and the web thickness are in the file, so {{ui:Properties}} offers the beam's controls again and changing an end depth rebuilds all three plates. See [Tapered welded beam](topic:tapered-beam).

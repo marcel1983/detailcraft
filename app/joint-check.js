@@ -62,6 +62,7 @@ export function jointDesc(state, conn, built = null) {
     if (!bp || bp.kind !== 'I') return geom('beamSection');
     if (!isEN(g.grade)) return need('memberGrade');
     if (g.from !== 'member') note.push('memberGradeFromProject');
+    if (p.slot > p.hole) return geom('slots');   // the check is for round holes
     const n = Math.max(1, Math.round(p.rows)), h = (n - 1) * p.pitch + 2 * p.edge;
     const clearHalf = bp.d / 2 - bp.tf;
     const e1w = clearHalf - (Math.abs(p.ev) + (n - 1) * p.pitch / 2);

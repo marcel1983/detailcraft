@@ -82,7 +82,7 @@ github.com/DraftCraft-DEV/nc1-import-plugin). Invented parts and jobs; no real o
 |---|---|---|---|
 | `ST` header, 24 lines | all 24 (p. 9); plates as "for the sheets" | positional; spaces kept; blank = empty; ≥ 9 lines (short: note); `length,saw` | name, profile (catalog or custom), material, length |
 | `BO` round holes | v, o, u, h per profile (two rows for an RHS web hole) | face (alone, stuck, or none), numbers, flags | web, top, bottom, plate by profile kind; others named as lost |
-| `BO` slots (`l` flag) | not written (no slots in the model) | `slotOf(row)`: run dx, dy, angle | kept as a round hole, named (`hole-slot`) |
+| `BO` slots (`l` flag) | written from the first round end's center, with the run and an angle | `slotOf(row)`: run dx, dy, angle | kept as a round hole, named (`hole-slot`) |
 | `BO` punch marks (Ø 0) | never written | kept | named (`hole-mark`) |
 | `AK` outer contours | closed, counter-clockwise; copes and I-shape mitres notched in | rows with radius and bevel values | — (plates are rectangles; copes come from the importer) |
 | `AK` / `IK` arcs, `IK` cut-outs | not written | radius kept | — |

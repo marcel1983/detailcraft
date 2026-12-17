@@ -16,6 +16,7 @@
  */
 import { add, sub, mul, dot, cross, norm, toWorld, endX } from './geom.js';
 import { worldLoops } from './plate.js';
+import { slotDir, slotRing } from './slot.js';
 
 const face = (loops) => {
   const l = loops[0];
@@ -51,7 +52,7 @@ function prism(c, axis, h, r, n, info) {
 export function partSolid(part) {
   if (part.profile.kind === 'PL') {
     const t = part.profile.t / 2;
-    const holes = part.holes.filter((h) => h.face === 'plate').map((h) => (v) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return toWorld(part.frame, h.x + h.d / 2 * Math.cos(a), h.y + h.d / 2 * Math.sin(a), v, part.voff || 0); }));
+    const holes = part.holes.filter((h) => h.face === 'plate').map((h) => (v) => (h.slot ? slotRing([h.x, h.y], h.d / 2, h.slot.run / 2, slotDir(h)) : Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return [h.x + h.d / 2 * Math.cos(a), h.y + h.d / 2 * Math.sin(a)]; })).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
     return extrude([...worldLoops(part, -t), ...holes.map((h) => h(-t))], [...worldLoops(part, t), ...holes.map((h) => h(t))], { part, plate: true });
   }
   const end = (e) => part.profile.loops.map((l) => l.map(([u, v]) => toWorld(part.frame, endX(part, e, u, v), u, v, part.voff || 0)));

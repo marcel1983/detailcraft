@@ -47,6 +47,8 @@
  * the other side) follow the radius of the edge's first AK point (prep.js ncPrepValues), and each preparation is also written as a plain text line in the
  * header's four free lines. A countersunk hole (FX.1154) is written as a PLAIN hole in BO: the standard's p. 11 countersink flag carries one diameter and
  * a depth only (no large diameter, no angle), so the cone is written as text in the header lines instead.
+ * A slotted hole (slot.js) is a BO row with the flag l after the depth, then the run along x and y and an angle, counter-clockwise; its x, y is the
+ * center of its first round end.
  * Not written: markings (SI), saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
@@ -55,6 +57,7 @@ import { t } from './i18n.js';
 import { endX } from './geom.js';
 import { radiusOf, reverseLoop, rectOutline } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
+import { slotEnds } from './slot.js';
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const pad = (s, n = 12) => String(s).padStart(n);
@@ -173,7 +176,7 @@ export function writeNc1(part, info) {
   }
 
   // holes
-  const holes = part.holes.flatMap((hh) => {
+  const at = (hh) => {
     if (isPlate) return [['v', hh.x, hh.y + p.b / 2, hh.d]];
     if (k === 'C') {
       if (hh.face === 'web') return [['v', hh.x, p.d / 2 - hh.y, hh.d]];
@@ -186,10 +189,20 @@ export function writeNc1(part, info) {
     if (k === 'L') return [hh.face === 'web' ? ['u', hh.x, hh.y + (p.h ?? p.b) / 2, hh.d] : ['v', hh.x, hh.y + p.b / 2, hh.d]];
     if (hh.face === 'web') return [['v', hh.x, hh.y + p.d / 2, hh.d]];
     return [[hh.face === 'top' ? 'o' : 'u', hh.x, p.bf / 2 - hh.y, hh.d]];          // from the behind (+u) edge
+  };
+  // a slot (flag l): from the center of its first round end, the run to the other one, and an angle that turns it counter-clockwise
+  const holes = part.holes.flatMap((hh) => {
+    if (!hh.slot) return at(hh);
+    const [p1, p2] = slotEnds(hh).map(([x, y]) => at({ ...hh, x, y }));
+    return p1.map((q, i) => {
+      const [s, e] = q[1] < p2[i][1] - 0.005 || (Math.abs(q[1] - p2[i][1]) <= 0.005 && q[2] <= p2[i][2]) ? [q, p2[i]] : [p2[i], q], ang = Math.atan2(e[2] - s[2], e[1] - s[1]) * 180 / Math.PI;
+      const up = Math.abs(ang - 90) < 0.01;
+      return [...s, up ? 0 : hh.slot.run, up ? hh.slot.run : 0, up || Math.abs(ang) < 0.01 ? 0 : ang];
+    });
   });
   if (holes.length) {
     lines.push('BO');
-    for (const [face, x, y, d] of holes) lines.push('  ' + face + pad(f2(x)) + pad(f2(y)) + pad(f2(d)) + pad(f2(0)));
+    for (const [face, x, y, d, ...slot] of holes) lines.push('  ' + face + pad(f2(x)) + pad(f2(y)) + pad(f2(d)) + pad(f2(0)) + (slot.length ? 'l' + slot.map((v) => pad(f2(v))).join('') : ''));
   }
   lines.push('EN');
   return lines.join('\r\n') + '\r\n';

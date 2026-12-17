@@ -9,6 +9,7 @@ import { t as tr } from './i18n.js';
 import { getProfile, plateName, holeFaces } from './profiles.js';
 import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
+import { holeSize } from './slot.js';
 
 export function mountMemberProps(ctx) {
   const { ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock } = ctx;
@@ -82,24 +83,26 @@ export function mountMemberProps(ctx) {
     const faces = holeFaces(prof);
     const box = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.holes.title')));
     const list = el('ul', { className: 'dc-list' });
-    for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: FACE_NAME[h.face], d: ctx.r1(h.d), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
+    for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: FACE_NAME[h.face], d: holeSize(h, ctx.r1), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.holes.remove'), 'aria-label': tr('app.holes.remove'), onclick: () => edit(tr('app.undo.remove-hole'), (tx) => tx.removeHole(m.id, h.id)) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     const fromConn = part ? part.holes.filter((h) => h.conn) : [];
     if (fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.from-conn', { n: fromConn.length })));
     if (!m.holes.length && !fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.none')));
     box.append(list);
     if (!faces.length) { box.append(el('p', { className: 'dc-note' }, tr('app.holes.where'))); return [box]; }
-    const f = { face: faces[0], x: 100, y: 0, d: 22 };
+    const f = { face: faces[0], x: 100, y: 0, d: 22, l: 0, a: 0 };
     const form = el('form', { className: 'dc-props' },
       ...field(tr('app.holes.face'), selectIn(faces.map((x) => [x, FACE_NAME[x]]), f.face, (v) => { f.face = v; })),
       ...field(tr('app.holes.x'), numIn(f.x, (v) => { f.x = v; })),
       ...field(tr('app.holes.y'), numIn(f.y, (v) => { f.y = v; })),
       ...field(tr('app.holes.d'), numIn(f.d, (v) => { f.d = v; }, { min: 1 })),
+      ...field(tr('app.holes.l'), numIn(f.l, (v) => { f.l = v; }, { min: 0 })),
+      ...field(tr('app.holes.a'), selectIn([['0', tr('app.holes.a.along')], ['90', tr('app.holes.a.across')]], '0', (v) => { f.a = Number(v); })),
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.holes.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
-      if (edit(tr('app.undo.add-hole'), (tx) => tx.addHole(m.id, f))) print(tr('app.holes.added'));
+      if (edit(tr('app.undo.add-hole'), (tx) => tx.addHole(m.id, { face: f.face, x: f.x, y: f.y, d: f.d, ...(f.l > f.d ? { slot: { run: f.l - f.d, a: f.a } } : {}) }))) print(tr('app.holes.added'));
     });
     box.append(form);
     return [box];

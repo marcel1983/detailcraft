@@ -334,6 +334,64 @@ const marks = Mk.markParts(built);
 }
 
 // ---------------------------------------------------------------------------
+section('Slotted holes (slot.js)');
+{
+  const Sl = await load('slot.js'), Nc = await load('nc1.js'), Cf = await load('cutfile.js'), Kiss = await load('kiss.js');
+  ok(JSON.stringify(Sl.cleanSlot({ run: 33, a: -30 })) === '{"run":33,"a":150}' && JSON.stringify(Sl.cleanSlot({ run: 5, a: 180 })) === '{"run":5,"a":0}' && !Sl.cleanSlot({ dx: 60, dy: 0 }) && !Sl.cleanSlot(null) && !Sl.cleanSlot({ run: 0 }), 'a slot from a file: its angle from 0 to 180; anything else is no slot');
+  const h0 = { x: 100, y: 10, d: 22, slot: { run: 30, a: 90 } };
+  ok(JSON.stringify(Sl.slotEnds(h0).map((p) => p.map((v) => Math.round(v * 1e6) / 1e6))) === '[[100,-5],[100,25]]' && Sl.holeSize(h0) === '22x52 slotted' && near(Sl.slotReach(h0), 0), 'its round ends, its size as width x overall length');
+  const { outlineArea } = await load('plate.js');
+  ok(near(outlineArea({ pts: Sl.slotLoop(h0) }), 30 * 22 + Math.PI * 121, 0.01), 'its outline: a rectangle and two half circles');
+  const back1 = Sl.slotOfLoop(Sl.slotLoop({ ...h0, slot: { run: 30, a: 35 } }));
+  ok(back1 && near(back1.run, 30) && near(back1.r, 11) && near(Math.atan2(back1.dir[1], back1.dir[0]) * 180 / Math.PI % 180, 35) && near(back1.c[0], 100) && !Sl.slotOfLoop([[0, 0], [9, 0], [9, 5], [0, 5]]), 'read back from its outline');
+  const m = new Md.Model(Md.starterState('Slots')); const id = {};
+  m.change('set', (tx) => {
+    const bm = (y) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, y, 4000], end: [6000, y, 4000] });
+    id.a = bm(0); id.b = bm(3000); id.c = bm(6000); id.d = bm(9000);
+    tx.addHole(id.a, { face: 'web', x: 100, y: 50, d: 22, slot: { run: 30, a: 30 } });
+    tx.addHole(id.b, { face: 'web', x: 5900, y: 50, d: 22, slot: { run: 30, a: 150 } });    // the same beam end for end
+    tx.addHole(id.c, { face: 'web', x: 100, y: 50, d: 22, slot: { run: 30, a: 150 } });     // another piece
+    tx.addHole(id.d, { face: 'web', x: 100, y: 50, d: 22 });                                  // round
+    tx.addHole(id.d, { face: 'top', x: 300, y: 35, d: 18, slot: { run: 12, a: 90 } });
+    id.p = tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, 12000, 0], end: [400, 12000, 0] });
+    tx.addHole(id.p, { face: 'plate', x: 100, y: -20, d: 22, slot: { run: 40, a: 0 } }); tx.addHole(id.p, { face: 'plate', x: 200, y: 0, d: 22, slot: { run: 40, a: 90 } }); tx.addHole(id.p, { face: 'plate', x: 300, y: 0, d: 22, slot: { run: 40, a: 20 } });
+  });
+  const b = build(m.state), mk = Mk.markParts(b), pm = (k) => mk.partMark.get(id[k]);
+  ok(pm('a') === pm('b') && pm('a') !== pm('c') && pm('a') !== pm('d') && pm('c') !== pm('d'), 'marks: turned end for end it is the same beam; sloped the other way, or round, it is not', ['a', 'b', 'c', 'd'].map(pm).join());
+  const rows = (k) => Nc.readNc1(Nc.writeNc1(b.byId.get(id[k]), { mark: 'x' })).blocks.find((q) => q.type === 'BO').rows, sp = rows('p').map((q) => [q.nums.slice(0, 3), Nc.slotOf(q)]);
+  ok(JSON.stringify(sp[0]) === '[[80,80,22],{"dx":40,"dy":0,"angle":0}]' && JSON.stringify(sp[1]) === '[[200,80,22],{"dx":0,"dy":40,"angle":0}]' && near(sp[2][1].angle, 20) && near(sp[2][0][0], 300 - 20 * Math.cos(Math.PI / 9), 0.01), 'NC: from the center of the first round end, the run and its angle', JSON.stringify(sp));
+  const top = rows('d').find((q) => q.face === 'o'), bf = b.byId.get(id.d).profile.bf;
+  ok(Nc.slotOf(top).dy === 12 && near(top.nums[1], bf / 2 - 41, 0.01) && !rows('d').find((q) => q.face === 'v').flags, 'on a flange, and a round hole stays a plain row', JSON.stringify(top));
+  const k1 = Kiss.kissFile(m.state, b, mk, { metric: true }), ks = typeof k1 === 'string' ? k1 : k1.text;
+  ok(/L,Holes,1,22\.00,[\d.]+,Slotted 52\.00/.test(ks) && /L,Holes,1,22\.00,[\d.]+,Round/.test(ks), 'KISS names the slots');
+  // a shaped plate: its cutting file has the slot as a closed line with two half circles, and it is the same plate however drawn
+  const q = new Md.Model(Md.starterState('Plate')); let s1, s2;
+  q.change('set', (tx) => {
+    const o = { pts: [[0, -100], [400, -100], [400, 60], [360, 100], [0, 100]] }, mir = { pts: [[0, -100], [360, -100], [400, -60], [400, 100], [0, 100]] };
+    s1 = tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, 0, 0], end: [400, 0, 0], outline: o }); tx.addHole(s1, { face: 'plate', x: 100, y: 30, d: 22, slot: { run: 40, a: 30 } });
+    s2 = tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, 900, 0], end: [400, 900, 0], outline: mir }); tx.addHole(s2, { face: 'plate', x: 100, y: -30, d: 22, slot: { run: 40, a: 150 } });
+  });
+  const bq = build(q.state), kq = Mk.markParts(bq), dxf = Cf.plateDxf(bq.byId.get(s1), 'p1');
+  ok(kq.partMark.get(s1) === kq.partMark.get(s2), 'a shaped plate flipped over, slot and all, has one mark');
+  ok(dxf.split('HOLES').length > 5 && !dxf.includes('CIRCLE'), 'the cutting file draws it as a closed line');
+  // the drawings say it, and the sheet's parts list changes when a slot does
+  const set = Dw.drawingSet(m.state, b, mk, {}), asm = set.sheets.find((s) => s.id === 'assembly:' + mk.asmMark.get(id.a)), tx1 = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  ok(/1 holes? Ø22x52 slotted in /.test(tx1(asm)), 'assembly drawing: the size of the slot', tx1(asm).slice(-300));
+  const sd = shopDrawing(b.byId.get(id.p), { mark: 'p1', count: 1 });
+  ok(/Ø22x62 slotted in the plate/.test(sd.items.map((i) => i.s || '').join('|')) && sd.items.filter((i) => i.k === 'path' && i.closed && i.pts.length === 18).length === 3 && !sd.items.some((i) => i.k === 'circle'), 'part drawing: three slots drawn and listed');
+  const was = Dw.partPrints(b, mk).detail.get('part:' + id.a); m.change('x', (tx) => { tx.removeHole(id.a, m.member(id.a).holes[0].id); tx.addHole(id.a, { face: 'web', x: 100, y: 50, d: 22, slot: { run: 33, a: 30 } }); });
+  const b2 = build(m.state); ok(Dw.partPrints(b2, Mk.markParts(b2)).detail.get('part:' + id.a) !== was, 'a longer slot is a change that gets a cloud');
+  const re = Md.readModel(JSON.stringify(m.state)).state; ok(JSON.stringify(re.members.map((x) => x.holes)) === JSON.stringify(m.state.members.map((x) => x.holes)), 'kept in the file');
+  // the shear tab's plate with slots along the beam; the beam's holes stay round
+  const j = new Md.Model(Md.starterState('Tab')); let bm1, cid;
+  j.change('set', (tx) => { const c = tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 0, 0], end: [0, 0, 6000] }); bm1 = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000], position: 'top' }); cid = tx.addConnection({ type: 'sheartab', beam: bm1, end: 'start', column: c, params: { slot: 45 } }); });
+  const bj = build(j.state), pl = bj.byId.get(cid + '.plate');
+  ok(pl.holes.length === 3 && pl.holes.every((x) => x.slot && x.slot.run === 23 && near(x.slot.a, 90)) && bj.byId.get(bm1).holes.every((x) => !x.slot), 'shear tab: the plate is slotted along the beam, across the plate; the beam is not', JSON.stringify(pl.holes[0]));
+  ok(bj.problems.some((x) => /1\.5 d0 = 33/.test(x.text)) === (Math.min(115 - 65 - 11.5, 38) < 33), 'the edge check is the one for slots');
+  j.change('short', (tx) => tx.updateConnection(cid, { slot: 20 })); const bs = build(j.state);
+  ok(bs.byId.get(cid + '.plate').holes.every((x) => !x.slot) && bs.problems.some((x) => /stay round/.test(x.text)), 'a slot shorter than the hole is said, not drawn');
+}
+
 section('Marks that stay once issued (kept-marks.js)');
 {
   const K = await load('kept-marks.js'), Dr = await load('drawings.js'), Is = await load('issues.js');
@@ -2362,6 +2420,13 @@ section('IFC import (cc-ifc)');
     let cid;
     mc.change('c', (tx) => { cid = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 3000], end: [5000, 0, 3000] }); tx.addCut(cid, { kind: 'cope', end: 'start', side: 'top', length: 120, depth: 40 }); tx.addCut(cid, { kind: 'cope', end: 'end', side: 'bottom', length: 95.5, depth: 30 }); tx.addHole(cid, { face: 'web', x: 60, y: 50, d: 22 }); });
     const bc = build(mc.state), mkc = Mk.markParts(bc);
+    {   // slots, out and back in
+      const ms = new Md.Model(Md.starterState('Slots')); let bm;
+      ms.change('x', (tx) => { bm = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 2000, 4000], position: 'top' }); tx.addHole(bm, { face: 'web', x: 100, y: 50, d: 22, slot: { run: 30, a: 30 } }); tx.addHole(bm, { face: 'top', x: 300, y: 35, d: 18, slot: { run: 12, a: 90 } }); tx.addHole(bm, { face: 'web', x: 500, y: 0, d: 22 }); });
+      const bs = build(ms.state), ks = Mk.markParts(bs), got = await importIfc(W, api, new TextEncoder().encode(writeIfc(ms.state, bs, Object.assign(ks, { footingMark: new Map() }), Rb.bendingSchedule([]), {})));
+      const hs = got.state.members[0].holes.map((h) => [h.face, Math.round(h.x), Math.round(h.y), h.d, h.slot ? h.slot.run + '@' + Math.round(h.slot.a) : '-'].join(' ')).sort();
+      ok(hs.join('|') === 'top 300 35 18 12@90|web 100 50 22 30@30|web 500 0 22 -', 'IFC: slotted holes go out and come back as they were', hs.join('|'));
+    }
     const { state: sc } = await importIfc(W, api, new TextEncoder().encode(writeIfc(mc.state, bc, Object.assign(mkc, { footingMark: new Map() }), Rb.bendingSchedule([]), {})));
     const cm = sc.members[0];
     ok(JSON.stringify(cm.cuts.map(({ id, ...c }) => c)) === JSON.stringify([{ kind: 'cope', end: 'start', side: 'top', length: 120, depth: 40 }, { kind: 'cope', end: 'end', side: 'bottom', length: 95.5, depth: 30 }]) && cm.holes.length === 1, 'copes come back as copes (top at the start 120 × 40, bottom at the end 95.5 × 30), the hole as a hole', JSON.stringify(cm.cuts));

@@ -63,8 +63,10 @@ Each profile is placed as the standard's figure of profile positions draws it (D
 - **Angles:** y on each leg from the heel.
 - **Plates:** y from the plate's −u edge.
 
+**Slotted holes** are BO rows with the letter l after the depth, then three numbers: the run along x, the run along y and an angle, counter-clockwise. x and y of the row are the center of the slot's first round end, not its middle, and the diameter is its width. Not every machine cuts slots: check with your shop before you send the file.
+
 Check how your machine software reads channel faces before cutting: some programs turn channels the other way up.
 
 ## Not written
 
-Inner contours, markings (SI), saw angles other than square, a countersink's large diameter and angle (written as header text; see [Weld edge preparation](topic:weld-preparation)), slotted holes, holes in round tubes (DetailCraft has none), and copes on angles and round tubes.
+Inner contours, markings (SI), saw angles other than square, a countersink's large diameter and angle (written as header text; see [Weld edge preparation](topic:weld-preparation)), holes in round tubes (DetailCraft has none), and copes on angles and round tubes.
