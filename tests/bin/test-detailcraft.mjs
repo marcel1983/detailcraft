@@ -1445,6 +1445,44 @@ section('Purlin cleats (purlin.js)');
   ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
 }
 
+section('Clashes assembly by assembly, with proposals that were tried');
+{
+  const Cl = await load('clash.js'), Fx = await load('clash-fix.js');
+  const look = (m) => { const b = build(m.state), k = Mk.markParts(b), l = [...Cl.clashCheck(m.state, b).clashes, ...Fx.boltClashes(m.state, b)]; return { b, k, l, r: Fx.reviewClashes(m.state, b, k, l) }; };
+  const make = (f) => { const m = new Md.Model(Md.starterState('Clash')), id = {}; m.change('set', (tx) => { tx.addProfile({ name: 'ROD 20', kind: 'CHS', D: 20, t: 9.9 }); f(tx, id); }); return { m, id }; };
+  const col = (tx, x, y = 0) => tx.addMember({ type: 'column', profile: 'W14x68', start: [x, y, 0], end: [x, y, 5000], rotation: 0 });
+  const settle = (m, q) => { const fixes = Fx.fixesOf(q.r, q.r.flatMap((g) => g.places)); m.change('fix', (tx) => Fx.applyFixes(tx, fixes)); return { fixes, after: look(m) }; };
+  {   // an X of solid rods between two columns
+    const { m } = make((tx, id) => { id.a = col(tx, 0); id.b = col(tx, 6000); for (const [z0, z1] of [[500, 4500], [4500, 500]]) tx.addMember({ type: 'brace', profile: 'ROD 20', start: [0, 0, z0], end: [6000, 0, z1] }); });
+    const q = look(m), by = (c) => q.r.filter((g) => g.cause === c); ok(by('cross').length === 1 && by('end').length && by('end').reduce((n, g) => n + g.places.length, 0) === 4 && q.r.reduce((n, g) => n + g.count, 0) === q.l.length, 'an X of rods: one crossing and four ends, every clash in a group', JSON.stringify(q.r.map((g) => [g.cause, g.places.length, g.count])));
+    ok(q.r[q.r.length - 1].cause === 'cross', 'the gravest first: the crossing is last');
+    const s = settle(m, q); ok(s.fixes.filter((f) => f.kind === 'shorten').length === 4 && s.fixes.filter((f) => f.kind === 'shift').length === 1 && s.fixes.every((f) => f.by % (f.kind === 'shift' ? 1 : 5) === 0) && !s.after.l.length, 'ends cut back, one rod moved past the other, and nothing clashes', JSON.stringify([s.fixes, s.after.l]));
+    m.undo(); ok(look(m).l.length === q.l.length, 'one undo step');
+  }
+  {   // joints with no connection: the one that is missing
+    const { m, id } = make((tx, i) => { i.a = col(tx, 0); i.b = col(tx, 6000); i.g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4500], end: [6000, 0, 4500], position: 'top' }); i.br = tx.addMember({ type: 'brace', profile: 'L4X4X3/8', start: [0, 0, 500], end: [6000, 0, 3000] }); });
+    const q = look(m), s = settle(m, q); ok(s.fixes.length === 4 && s.fixes.every((f) => f.kind === 'connect') && s.fixes.filter((f) => f.conn.type === 'sheartab' && f.conn.beam === id.g).length === 2 && s.fixes.filter((f) => f.conn.type === 'gusset' && f.conn.brace === id.br).length === 2 && !s.after.l.length && !s.after.b.problems.some((p) => p.hard), 'a beam and a brace with nothing at their ends: shear tabs and gussets, and it is clear', JSON.stringify([s.fixes, s.after.l.map((c) => [c.aPart, c.bPart, c.depth])]));
+  }
+  {   // a sloped beam cut square with an end plate on it: no proposal, the reason
+    const { m } = make((tx, i) => { i.a = col(tx, 0); i.g = tx.addMember({ type: 'beam', profile: 'W12x26', start: [177.8 + 20, 0, 4000], end: [6000, 0, 3194], position: 'top' }); const p = tx.addMember({ type: 'plate', profile: 'PL20x200', start: [177.8 + 10, 0, 3650], end: [177.8 + 10, 0, 4050], position: 'middle' }); tx.setAttach([p], i.g, 6); });
+    const q = look(m), n = build(m.state).parts.find((p) => p.type === 'plate'); ok(Math.abs(n.frame.v[0]) > 0.99, 'the plate stands on the column');
+    ok(q.l.length === 1 && q.r[0].cause === 'square' && Fx.fixOf(q.r, q.r[0].places[0]) === null && q.r[0].advice === 'clash.do.square', 'a square end on a slope is told as that', JSON.stringify(q.r.map((g) => [g.cause, g.depth])));
+  }
+  {   // bolts
+    const { m } = make((tx, i) => { i.a = col(tx, 0); i.g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4500], end: [6000, 0, 4500], position: 'top' }); tx.addConnection({ type: 'endplate', beam: i.g, end: 'start', column: i.a }); i.p = tx.addMember({ type: 'plate', profile: 'PL12x200', start: [3000, 0, 4600], end: [3400, 0, 4600], position: 'middle' }); });
+    ok(!look(m).l.length, 'bolts in their own holes: nothing');
+    m.change('b', (tx) => tx.addBolt({ d: 20, length: 60, grade: 'A325', head: [3200, 0, 4620], axis: [0, 0, -1] }));
+    const q = look(m); ok(q.l.length === 1 && q.l[0].kind === 'bolt' && q.l[0].how === 'hole' && q.r[0].cause === 'bolt', 'a bolt through a plate with no hole', JSON.stringify(q.l));
+    const p = m.state.members.find((x) => x.type === 'plate').id; m.change('h', (tx) => tx.addHole(p, { face: 'plate', x: 200, y: 0, d: 22 })); ok(!look(m).l.length, 'with its hole: nothing');
+    const b0 = build(m.state), e = b0.bolts.find((x) => x.conn); m.change('w', (tx) => { const at = [0, 1, 2].map((i) => e.head[i] + e.axis[i] * (e.grip + 10)); tx.addMember({ type: 'plate', profile: 'PL10x300', start: [at[0] - 60, at[1], at[2] + 8], end: [at[0] + 60 - 60, at[1], at[2] + 8], position: 'middle' }); });
+    const w = look(m).l.filter((c) => c.kind === 'bolt'); ok(w.length >= 1 && w.every((c) => c.bPart !== c.aPart), 'a plate where an end plate\'s nut goes', JSON.stringify(look(m).l.map((c) => [c.kind, c.how, c.depth])));
+  }
+  {   // what has something made at its end is left alone
+    const { m, id } = make((tx, i) => { i.a = col(tx, 0); i.r = tx.addMember({ type: 'brace', profile: 'ROD 20', start: [0, 0, 500], end: [4000, 0, 3000] }); i.p = tx.addMember({ type: 'plate', profile: 'PL10x100', start: [200, 0, 625], end: [300, 0, 687.5], position: 'middle', rotation: 90 }); tx.setAttach([i.p], i.r, 5); });
+    const q = look(m); ok(q.l.length && q.r.every((g) => g.places.every((p) => Fx.fixOf(q.r, p) === null)), 'a rod with a plate near its end: no proposal to cut it', JSON.stringify(q.r.map((g) => g.cause)));
+  }
+}
+
 section('A brace tube with a bolted plate in its end');
 {
   const Cl = await load('clash.js'), Cn = await load('connections.js'), Re = await load('recognize.js'), Sv = await load('solidview.js'), Fd = await load('field-details.js'), Pt = await load('plate.js'), D = Cn.GUSSET_DEFAULTS, K = { tube: 1, bolts: 3, tubeCols: 3, boltD: 16, hole: 18, tubeWeld: 6 };
@@ -2918,7 +2956,7 @@ section('Assistants and scripts: DetailCraft\'s live tools (X.12)');
   x = await call('parts_list', { limit: 5000 });
   ok(x.r.isError && /Invalid arguments/.test(x.text), 'a limit over 1000 is refused by the schema');
   x = await call('clash_check');
-  ok(x.v.total === 6 && x.v.clashes.every((c) => c.a.part && c.b.part), 'clash_check: the sample brace\'s 6 clashes, with part marks');
+  ok(x.v.clashes.filter((c) => c.kind !== 'bolt').length === 6 && x.v.clashes.every((c) => c.a.part && c.b.part) && x.v.clashes.filter((c) => c.kind === 'bolt').every((c) => /^br/.test(c.b.part) || /^br/.test(c.a.part)) && x.v.groups.some((g) => g.fix?.kind === 'connect' && g.fix.conn.type === 'gusset'), 'clash_check: the sample brace\'s 6 clashes and the bolts it runs into, with part marks, and a gusset proposed', JSON.stringify(x.v).slice(0, 1500));
   allowed = ['read', 'edit'];
   x = await call('selection_set', { marks: [cur().k.parts.find((p) => p.type === 'beam').mark] });
   ok(!x.r.isError && x.v.selected >= 1 && sel.every((r) => r.kind === 'member'), 'selection_set by part mark selects its members (' + x.v.selected + ')');

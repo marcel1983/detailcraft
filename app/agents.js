@@ -47,6 +47,7 @@ import { getHost, stackRollback, peekUndo, ToolError } from './host.js';
 import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
+import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
@@ -142,12 +143,14 @@ export function detailTools(app) {
     },
     {
       name: 'clash_check', group: 'read', title: 'Check clashes',
-      description: 'The clash check: steel parts and footings that reach into each other by more than the tolerance (mm), leaving out what a connection means to meet. Optionally only some phases.',
+      description: 'The clash check: steel parts and footings that reach into each other by more than the tolerance (mm), leaving out what a connection means to meet, and bolts in steel they have no hole in or whose head or nut is in the steel. groups has them assembly against assembly with the cause and, where a copy of the model showed that it works, what would clear them (cut a member back, move a crossing brace, add a connection); nothing is changed. Optionally only some phases.',
       inputSchema: obj({ tolerance: { description: 'Overlap smaller than this (millimeters) is not a clash.', type: 'number', minimum: 0, maximum: 50 }, phases: { description: 'Only check parts of these phase numbers.', type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 999 } }),
       run: (a) => {
-        const r = clashCheck(M().state, app.built(), { tol: a.tolerance ?? 1, phases: a.phases ? new Set(a.phases) : null });
-        const mk = app.marks();
-        return { checked: r.checked, clashes: r.clashes.slice(0, LIMIT).map((c) => ({ a: { ...c.a, part: mk.partMark.get(c.aPart) || c.aPart }, b: { ...c.b, part: mk.partMark.get(c.bPart) || c.bPart }, depth: c.depth, at: c.at, kind: c.kind })), total: r.clashes.length };
+        const o = { tol: a.tolerance ?? 1, phases: a.phases ? new Set(a.phases) : null }, r = clashCheck(M().state, app.built(), o), mk = app.marks();
+        r.clashes = [...r.clashes, ...boltClashes(M().state, app.built(), o)];
+        const groups = reviewClashes(M().state, app.built(), mk, r.clashes, o);
+        return { checked: r.checked, clashes: r.clashes.slice(0, LIMIT).map((c) => ({ a: { ...c.a, part: mk.partMark.get(c.aPart) || c.aPart }, b: { ...c.b, part: mk.partMark.get(c.bPart) || c.bPart }, depth: c.depth, at: c.at, kind: c.kind })), total: r.clashes.length,
+          groups: groups.slice(0, 40).map((g) => ({ assemblies: g.marks, places: g.places.length, cause: g.cause, depth: g.depth, parts: g.parts, at: g.at, fix: fixOf(groups, g.places[0]) })), groupsTotal: groups.length };
       },
     },
     {
