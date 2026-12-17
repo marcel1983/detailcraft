@@ -1892,6 +1892,29 @@ section('Field connection details (field-details.js, solidview.js)');
   const txt = sets.A1[0].items.filter((i) => i.k === 'text').map((i) => i.s);
   ok(['D1', 'D9', 'Section', '8 x bolt Ø20 x 60 A325', '36 x bolt Ø20 x 55 A325'].every((q) => txt.includes(q)) && txt.filter((q) => q.startsWith('Site weld: 6 mm')).length === 2, 'numbers, sections, bolts and site welds are written');
   ok(sets.A1[0].dims.filter((d) => d.view === 'field' && d.value === 75).length >= 10, 'the bolts\' pitch is dimensioned');
+  // bolts put in one by one: two beams on a column, each on a plate welded to it, the second one 3 mm higher and facing the other way
+  {
+    const Lj = await load('loose-joints.js'), q = new Md.Model(Md.starterState('Loose'));
+    const put = (higher, kind = 'BOLT') => q.change('set', (tx) => {
+      const col = tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 0, 0], end: [0, 0, 8000] });
+      for (const [sg, z] of [[1, 4000], [-1, 4000 + higher]]) {
+        tx.addMember({ type: 'beam', profile: 'W16x26', start: [sg * 170, 0, z], end: [sg * 5000, 0, z], position: 'middle' });
+        const p = tx.addMember({ type: 'plate', profile: 'PL10x225', start: [sg * 155, 8.2, z], end: [sg * 265, 8.2, z], position: 'middle', rotation: 90 });
+        tx.setAttach([p], col, 6);
+        for (const dz of [-75, 0, 75]) tx.addBolt({ kind, d: 20, length: 55, grade: 'A325', head: [sg * 220, -3.2, z + dz], axis: [0, 1, 0] });
+      }
+      tx.addBolt({ kind, d: 20, length: 55, grade: 'A325', head: [0, 160, 1000], axis: [0, -1, 0] });   // through the column alone
+    });
+    put(3);
+    const bl = build(q.state), km = Mk.markParts(bl), js = Lj.looseJoints(bl, km);
+    ok(js.length === 2 && js.every((j) => j.bolts.length === 3 && j.parts.map((p) => p.type).join() === 'column,beam' && j.plates.length === 1), 'loose bolts: each beam\'s three make a joint with the plate, the column carries it, the bolt in the column alone is left out', JSON.stringify(js.map((j) => [j.parts.map((p) => p.type), j.plates.length, j.bolts.length])));
+    ok(js.every((j) => j.bolts.every((x) => x.grip > 10 && x.grip < 30)), 'the grip is what the bolt goes through', js.map((j) => j.bolts[0].grip).join());
+    const ty = Fd.fieldTypes(q.state, bl, km), sh = Dw.drawingSet(q.state, bl, km, { paper: 'A3' }).sheets.filter((x) => x.kind === 'field');
+    ok(ty.length === 1 && ty[0].count === 2 && ty[0].type === 'bolted', '3 mm apart and facing the other way: one detail for the two');
+    ok(sh.length === 1 && sh[0].dims.filter((d) => d.view === 'field' && d.value === 75).length >= 2 && sh[0].items.some((i) => i.k === 'text' && i.s === '3 x bolt Ø20 x 55 A325'), 'drawn with its pitch and its bolts');
+    q.undo(); put(0, 'ANCHORBOLT'); const b5 = build(q.state);
+    ok(!Lj.looseJoints(b5, Mk.markParts(b5)).length, 'anchor rods are on the anchor bolt plan, not here');
+  }
   const none = new Md.Model(Md.starterState('None')); none.change('b', (tx) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000] }));
   ok(Dw.drawingSet(none.state, build(none.state), Mk.markParts(build(none.state)), {}).sheets.every((x) => x.kind !== 'field'), 'no connections, no sheet');
 }
