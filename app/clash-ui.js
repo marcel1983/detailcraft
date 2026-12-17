@@ -12,7 +12,7 @@ import { nodeName } from './model.js';
 
 export function mountClash(ctx) {
   const { hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit } = ctx;
-  const ROWS = 10, FIXABLE = new Set(['end', 'cross', 'member']), open = new Set();   // rows of a cause shown at first; causes with fixes to try; those opened
+  const ROWS = 10, FIXABLE = new Set(['end', 'cross', 'member', 'square']), open = new Set();   // rows of a cause shown at first; causes with fixes to try; those opened
 
   function runClashes() {
     const phases = new Set(ctx.model.state.phases.map((p) => p.n).filter((n) => !hiddenPhases.has(n)));
@@ -38,7 +38,7 @@ export function mountClash(ctx) {
   }
   const fixText = (f) => {
     const id = f.member || f.conn.beam || f.conn.brace, mark = ctx.marks.partMark.get(id) || '';
-    return f.kind === 'connect' ? tr('clash.fix.connect.' + f.conn.type, { mark }) : f.kind === 'shift' ? tr('clash.fix.shift', { mark, by: f.by }) : tr('clash.fix.shorten', { mark, by: f.by, end: tr('app.word.' + f.end) });
+    return f.kind === 'connect' ? tr('clash.fix.connect.' + f.conn.type, { mark }) : f.kind === 'plumb' ? tr('clash.fix.plumb', { mark, end: tr('app.word.' + f.end) }) : f.kind === 'shift' ? tr('clash.fix.shift', { mark, by: f.by }) : tr('clash.fix.shorten', { mark, by: f.by, end: tr('app.word.' + f.end) });
   };
   function section(cause, groups) {
     const places = groups.flatMap((g) => g.places), n = groups.reduce((s, g) => s + g.count, 0), stale = ctx.clashRes.version !== ctx.model.version, shown = open.has(cause) ? groups : groups.slice(0, ROWS);
