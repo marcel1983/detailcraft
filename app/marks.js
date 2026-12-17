@@ -23,6 +23,7 @@ import { toLocal, endX, toWorld } from './geom.js';
 import { canonicalPlate, centroid } from './plate.js';
 import { claimKept, printOf, footingForm } from './kept-marks.js';
 import { t } from './i18n.js';
+import { slotForm } from './slot.js';
 
 const PART_PREFIX = { beam: 'b', column: 'c', brace: 'br', stringer: 'st', plate: 'p', hr: 'hr', ld: 'ld' };   // 0.13 FX.745: hr guard rails, ld ladders (a part's `markAs`)
 const ASM_PREFIX = { beam: 'B', column: 'C', brace: 'BR', stringer: 'ST', plate: 'P', hr: 'HR', ld: 'LD' };
@@ -45,13 +46,14 @@ function variantsFor(profile) {
 function turnHole(h, v, L) {
   let { face, x, y } = h;
   const flips = { rv: [true, true, false], ru: [true, false, true], rx: [false, true, true] }[v];
-  if (!flips) return { face, x, y, d: h.d };
+  if (!flips) return { face, x, y, d: h.d, slot: h.slot };
   const [rev, fu, fv] = flips;
   if (rev) x = L - x;
   if (face === 'web') { if (fv) y = -y; }
   else if (face === 'plate') { if (fu) y = -y; }
   else { if (fu) y = -y; if (fv) face = face === 'top' ? 'bottom' : 'top'; }
-  return { face, x, y, d: h.d };
+  const mirrored = rev !== (face === 'web' ? fv : fu);   // turned in its own face a slot keeps its slope; seen from behind the slope is the other way
+  return { face, x, y, d: h.d, slot: h.slot && mirrored ? { run: h.slot.run, a: (180 - h.slot.a) % 180 } : h.slot };
 }
 function turnCut(c, v) {
   const flips = { rv: [true, false], ru: [true, true], rx: [false, true] }[v];
@@ -98,7 +100,7 @@ function shapeOf(p, tol) {
 function partSig(p, v, tol) {
   if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig]);
   const L = p.length;
-  const holes = p.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1)]).sort(cmpArr);
+  const holes = p.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol))]).sort(cmpArr);
   const cuts = p.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol)]).sort(cmpArr);
   const ends = endTrims(p, v, tol);
   return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(mt(p) !== p.type ? [mt(p)] : [])]);
@@ -125,7 +127,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [] } = {}) 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) { ownSig.set(p.id, had.best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + had.best : had.best); continue; }
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d]), p.cuts, p.endCuts || 0, tol, mt(p), ...(p.outline ? [p.outline] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h)]), p.cuts, p.endCuts || 0, tol, mt(p), ...(p.outline ? [p.outline] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;

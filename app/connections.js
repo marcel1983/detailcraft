@@ -39,7 +39,7 @@ export const ENDPLATE_DEFAULTS = Object.freeze({
 });
 export const SHEARTAB_DEFAULTS = Object.freeze({
   tp: 10, width: 115, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 13, eh: 65, allowance: 30,
-  weld: 6, plateGrade: 'A36'
+  weld: 6, plateGrade: 'A36', slot: 0,   // slot: overall length of the plate's holes when they are slotted along the beam; 0 = round
 });
 export const BASEPLATE_DEFAULTS = Object.freeze({
   tp: 25, length: 450, width: 400, rodD: 20, hole: 33, grade: 'F1554 Gr 36', sx: 350, sy: 300,
@@ -113,7 +113,7 @@ export const PARAM_LABELS = byKey({
   cstSides: 'conn.param.cst-sides', cstT: 'conn.param.cst-t', cstWidth: 'conn.param.cst-width', cstClip: 'conn.param.cst-clip', cstWeld: 'conn.param.cst-weld',
   grout: 'conn.param.grout', stiffeners: 'conn.param.stiffeners', stiffT: 'conn.param.stiff-t', stiffH: 'conn.param.stiff-h',
   lugD: 'conn.param.lug-d', lugT: 'conn.param.lug-t', lugW: 'conn.param.lug-w', washers: 'conn.param.washers', washerSize: 'conn.param.washer-size', washerT: 'conn.param.washer-t',
-  edge: 'conn.param.edge', ev: 'conn.param.ev', gap: 'conn.param.gap', eh: 'conn.param.eh',
+  edge: 'conn.param.edge', slot: 'conn.param.slot', ev: 'conn.param.ev', gap: 'conn.param.gap', eh: 'conn.param.eh',
   boltClass: 'conn.param.bolt-class', anchorFuk: 'conn.param.anchor-fuk', concrete: 'conn.param.concrete', concMargin: 'conn.param.conc-margin', concDepth: 'conn.param.conc-depth',
 });
 export const PARAM_HELP = byKey({
@@ -121,7 +121,7 @@ export const PARAM_HELP = byKey({
   hole: 'conn.help.hole',
   cstSides: 'conn.help.cst-sides', cstWidth: 'conn.help.cst-width', cstClip: 'conn.help.cst-clip',
   grout: 'conn.help.grout', stiffeners: 'conn.help.stiffeners', lugD: 'conn.help.lug-d', washers: 'conn.help.washers', washerSize: 'conn.help.washer-size', washerT: 'conn.help.washer-size',
-  ev: 'conn.help.ev', gap: 'conn.help.gap', eh: 'conn.help.eh',
+  slot: 'conn.help.slot', ev: 'conn.help.ev', gap: 'conn.help.gap', eh: 'conn.help.eh',
   boltClass: 'conn.help.bolt-class', anchorFuk: 'conn.help.anchor-fuk', concrete: 'conn.help.concrete', concMargin: 'conn.help.conc-margin', concDepth: 'conn.help.conc-depth',
   lap: 'conn.help.lap', bolts: 'conn.help.gu-bolts', braceGap: 'conn.help.brace-gap', braceGauge: 'conn.help.brace-gauge',
   mGap: 'conn.help.m-gap', mWidth: 'conn.help.m-width', mPitch: 'conn.help.m-pitch', mGauge: 'conn.help.m-gauge', outRow: 'conn.help.out-row', stiffDist: 'conn.help.stiff-dist',
@@ -497,18 +497,23 @@ export function buildShearTab(conn, ctx) {
   const rot = Math.atan2(-dot(U, f0.u), dot(U, f0.v)) * 180 / Math.PI;
   const plate = { key: conn.id + '.plate', role: t('conn.role.sheartab'), profileName: 'PL' + num(p.tp) + 'x' + num(p.width), material: p.plateGrade || 'A36',
     start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.column };
-  const holes = [], bolts = [];
+  const holes = [], bolts = [], run = Math.max(0, (p.slot || 0) - p.hole);
   const grip = p.tp + bp.tw, boltLen = ceil5(grip + p.allowance);
   for (let i = 0; i < rows; i++) {
     const v = vc + ((rows - 1) / 2 - i) * p.pitch;
     holes.push({ target: conn.beam, world: at(sBolt, uWeb - bp.tw / 2, v), face: 'web', d: p.hole });
-    holes.push({ target: plate.key, world: at(sBolt, uMid, v), face: 'plate', d: p.hole });
+    holes.push({ target: plate.key, world: at(sBolt, uMid, v), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir } } : {}) });
     bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: at(sBolt, uWeb + p.tp, v), axis: mul(U, -1), kind: 'BOLT' });
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
   const d0 = p.hole;
   if (p.edge < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(p.edge), min: num(1.2 * d0) }));
   if (p.width - p.eh < 1.2 * d0) problems.push(t('conn.warn.st-e2', { e: num(p.width - p.eh), min: num(1.2 * d0) }));
+  if (run) {   // slotted: 1.5 d0 from the slot's axis and from the middle of its round ends (e3, e4)
+    const e4 = p.width - p.eh - run / 2;
+    if (Math.min(e4, p.edge) < 1.5 * d0) problems.push(t('conn.warn.slot-edge', { e: num(Math.min(e4, p.edge)), min: num(1.5 * d0) }));
+    if (p.slot > 2.5 * p.boltD + 1e-6) problems.push(t('conn.warn.slot-long', { l: num(p.slot), max: num(2.5 * p.boltD) }));
+  } else if (p.slot) problems.push(t('conn.warn.slot-short', { l: num(p.slot), d: num(p.hole) }));
   if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
   const clearDepth = bp.depth - 2 * (bp.tf + (bp.r || 0));
   if (Math.abs(vc) + len_ / 2 > clearDepth / 2 + 1e-6) problems.push(t('conn.warn.st-tab-deep', { l: num(len_), clear: num(clearDepth) }));

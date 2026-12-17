@@ -53,6 +53,7 @@ import { worldCorners, worldLoops } from './plate.js';   // FX.852
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
+import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -372,7 +373,7 @@ export function holeGeom(part, h) {
   if (h.face === 'web') { v = h.y; if (p.kind === 'C') u = -p.bf / 2 + p.tw / 2; if (p.kind === 'L') u = -p.b / 2 + p.t / 2; axis = f.u; }   // a channel's web is at −u; an angle's leg along v too
   else if (h.face === 'plate') { u = h.y; axis = f.v; }
   else { u = h.y; const t = faceThickness(p, h.face); v = (h.face === 'top' ? 1 : -1) * (p.depth / 2 - t / 2); axis = f.v; }
-  return { c: toWorld(f, h.x, u, v, part.voff), axis, t: faceThickness(p, h.face === 'plate' ? 'web' : h.face), d: h.d };
+  return { c: toWorld(f, h.x, u, v, part.voff), axis, t: faceThickness(p, h.face === 'plate' ? 'web' : h.face), d: h.d, ...(h.slot ? { run: h.slot.run, along: (([c, s]) => add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)))(slotDir(h)) } : {}) };
 }
 
 function frameOfSheet(S) { S.rect(10, 10, SHEET.w - 10, SHEET.h - 10, STYLE.thick); }
@@ -649,7 +650,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const dir = (a) => (face ? [dot(a, f.x), -dot(a, f.v), dot(a, f.u)] : [dot(a, f.x), dot(a, f.u), dot(a, f.v)]);
   const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map(loc), mark: marks.partMark.get(p.id), center: loc(toWorld(p.frame, p.length / 2, 0, 0, p.voff)) }));
   const holes = [];
-  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, c: loc(g.c), a: dir(g.axis), t: g.t, d: g.d }); }
+  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, c: loc(g.c), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
   const bolts = built.bolts.filter((b) => conns.has(b.conn));
   const ids = new Set([mainId, ...subs.map((p) => p.id)]);
@@ -870,7 +871,7 @@ export function assemblySheet(built, marks, row, i) {
       const q = hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]));
       S.P(q, { ...STYLE.thick, closed: true });
     }
-    drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]] })), 1, 2, 0, U, V, 1 / ne);
+    drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]], ...(h.run ? { along: [h.along[0], mir * h.along[1], h.along[2]] } : {}) })), 1, 2, 0, U, V, 1 / ne);
     const seen = ASM_DIMS === 'plates' ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99);
     const us = uniq([ux0, ux1, ...seen.map((h) => mir * h.c[1])]);
     const under = us.length > 2 ? rowH(S.row('h', 'end'), { vals: us, at: U, line: V(vy0) - 7, from: V(vy0) - 1, ord: 'need', hi: W - 12 }) : V(vy0) - 3.5;
@@ -924,7 +925,7 @@ export function assemblySheet(built, marks, row, i) {
     notes.push(t('sheet.weld.note', { weld, n }));
   // holes per part, said once per part mark
   const perPart = new Map();
-  for (const h of holes) { const k = h.part.id + '|' + h.d; perPart.set(k, (perPart.get(k) || 0) + 1); }
+  for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
   for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
@@ -1020,13 +1021,14 @@ function drawHoles(S, holes, i, j, k, Fi, Fj, r) {
     const c = [Fi(h.c[i]), Fj(h.c[j])];
     if (Math.abs(a[k]) > 0.99) {
       const rr = Math.max(0.5, h.d / 2 * r);
-      S.C(c, rr, { w: 0.3 });
-      S.P([[c[0] - rr - 1, c[1]], [c[0] + rr + 1, c[1]]], STYLE.center);
-      S.P([[c[0], c[1] - rr - 1], [c[0], c[1] + rr + 1]], STYLE.center);
+      const half = h.run ? h.run / 2 * r : 0, e = h.run ? [h.along[i], h.along[j]] : [0, 0], rx = rr + 1 + half * Math.abs(e[0]), ry = rr + 1 + half * Math.abs(e[1]);
+      if (h.run) S.P(slotRing(c, rr, half, e), { w: 0.3, closed: true }); else S.C(c, rr, { w: 0.3 });
+      S.P([[c[0] - rx, c[1]], [c[0] + rx, c[1]]], STYLE.center);
+      S.P([[c[0], c[1] - ry], [c[0], c[1] + ry]], STYLE.center);
     } else if (Math.abs(a[k]) < 0.01) {
       // axis direction on paper, and the hole's sides either side of it
       const ai = a[i], aj = a[j];
-      const half = h.t / 2, rad = h.d / 2;
+      const half = h.t / 2, rad = h.d / 2 + (h.run ? h.run / 2 * Math.abs(h.along[j] * ai - h.along[i] * aj) : 0);   // a slot seen edge on is as wide as it looks from here
       const P = (s, n) => [Fi(h.c[i] + ai * s - aj * n), Fj(h.c[j] + aj * s + ai * n)];
       for (const n of [-rad, rad]) S.P([P(-half, n), P(half, n)], STYLE.hidden);
       S.P([P(-half - 2 / r * 0.5, 0), P(half + 2 / r * 0.5, 0)], STYLE.center);
@@ -1331,7 +1333,7 @@ export function partPrints(built, marks) {
   const detail = new Map(), ga = new Map();
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
-    detail.set('part:' + p.id, crc([...body, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth)])]));
+    detail.set('part:' + p.id, crc([...body, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth)])]));
     ga.set('part:' + p.id, crc([...body, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
   for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); }

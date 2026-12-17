@@ -11,6 +11,7 @@
  */
 import { outlineOf } from './plate.js';
 import { dxfNotes } from './prep.js';   // FX.1153/FX.1154: edge preparation and cone notes
+import { slotLoop } from './slot.js';
 
 const num = (v) => { const n = Math.round(v * 1e6) / 1e6 + 0; return Number.isInteger(n) ? n.toFixed(1) : String(n); };
 
@@ -40,7 +41,7 @@ export function plateDxf(part, mark = '') {
   };
   poly('OUTLINE', o.pts);
   for (const l of o.inner || []) poly('CUTOUTS', l);
-  for (const h of part.holes) { g(0, 'CIRCLE'); g(8, 'HOLES'); g(10, num(h.x)); g(20, num(h.y + half)); g(30, '0.0'); g(40, num(h.d / 2)); }
+  for (const h of part.holes) if (h.slot) poly('HOLES', slotLoop(h)); else { g(0, 'CIRCLE'); g(8, 'HOLES'); g(10, num(h.x)); g(20, num(h.y + half)); g(30, '0.0'); g(40, num(h.d / 2)); }
   // FX.1153: layer PREP holds TEXT notes only (nothing to cut): a cutting program skips the layer
   for (const n of notes) { g(0, 'TEXT'); g(8, 'PREP'); g(10, num(n.x)); g(20, num(n.y)); g(30, '0.0'); g(40, '3.0'); g(1, n.text.replace(/[^\x20-\x7e]/g, '?')); }
   g(0, 'ENDSEC');

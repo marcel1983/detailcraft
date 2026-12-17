@@ -84,6 +84,7 @@ import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
+import { cleanSlot } from './slot.js';
 
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
@@ -1025,7 +1026,7 @@ export function modelFromImport(got) {
       const faces = pr?.kind === 'L' ? ['web', 'bottom'] : holeFaces(pr);   // an angle's legs take holes from files and connections, not from the hole tool
       for (const h of p.holes || []) {
         if (h && !faces.includes(h.face)) { dropped++; lose('hole-face'); continue; }   // e.g. a flange (u, o) hole on a plate: kept, it drew nowhere
-        try { tx.addHole(id, { ...h, x: Number(h.x) - off[0], y: Number(h.y) - off[1] }); if (h && (h.slot || h.run)) lose('hole-slot'); } catch { dropped++; lose(importLossCode('hole', h)); }
+        try { tx.addHole(id, { ...h, x: Number(h.x) - off[0], y: Number(h.y) - off[1] }); if (h && (h.slot || h.run) && !cleanSlot(h.slot)) lose('hole-slot'); } catch { dropped++; lose(importLossCode('hole', h)); }
       }
       for (const c of p.cuts || []) { try { tx.addCut(id, c); } catch { dropped++; lose(importLossCode('cut', c)); } }
       x0 += length + 1000;
@@ -1038,7 +1039,7 @@ export function modelFromImport(got) {
 }
 /**
  * Why an imported hole or cut was not kept (cleanHole / cleanCut said no): the code of its message, 'import.loss.<code>' in the language
- * files. A hole with a slot run is kept as a round hole and reported as 'hole-slot' by modelFromImport (the model has no slots yet).
+ * files. A hole with a slot run is kept as a round hole and reported as 'hole-slot' by modelFromImport, unless it is a slot as slot.js has it.
  */
 export function importLossCode(what, v) {
   if (what === 'cut') return v && v.kind && v.kind !== 'cope' ? 'cut-kind' : 'cut-other';
@@ -1057,7 +1058,8 @@ function cleanHole(h) {
   if (![x, y, d].every(Number.isFinite) || d <= 0 || d > 200 || Math.abs(x) > 1e6 || Math.abs(y) > 1e4) return null;
   const out = { face: h.face, x, y, d };
   const cone = cleanCone(h.cone);   // FX.1154: optional; a cone that does not fit this hole is dropped, never kept
-  if (cone && cone.D > d) out.cone = cone;
+  const slot = cleanSlot(h.slot);
+  if (slot) out.slot = slot; else if (cone && cone.D > d) out.cone = cone;   // a slot takes no countersink
   return out;
 }
 /** FX.1153: a plate's edge preparations from an untrusted file: only on plates, one per edge, ids made unique. */

@@ -54,6 +54,7 @@ import { barFor } from './rc/loose.js';
 import { centerLength } from './rc/bars.js';
 import { plateFromWorld, tessellate, outlineArea, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
+import { slotOfLoop } from './slot.js';
 import { cleanBuiltup } from './builtup.js';
 
 const MAX_MEMBERS = 20000;
@@ -482,6 +483,13 @@ function convert(W, api, mid, fallbackName) {
     const O = mul(apply(Ms, pos.O), toMm), ext = norm(applyDir(Ms, dirOf(ref(b.solid.ExtrudedDirection)))), depth = Number(val(b.solid.Depth)) * toMm;
     if (c === 'IfcCircleProfileDef') return { O, ext, depth, prof: { kind: 'circle', r: n(pd.Radius) } };
     if (c === 'IfcRectangleProfileDef') return { O, ext, depth, prof: { kind: 'rect', x: n(pd.XDim), y: n(pd.YDim), X: norm(applyDir(Ms, pos.X)), Y: norm(applyDir(Ms, pos.Y)) } };
+    // a slot: a rounded rectangle with half circles for ends, or the same drawn as a curve
+    if (c === 'IfcRoundedRectangleProfileDef') {
+      const x = n(pd.XDim), y = n(pd.YDim);
+      if (Math.abs(n(pd.RoundingRadius) - Math.min(x, y) / 2) < 0.1 && Math.abs(x - y) > 0.1) return { O, ext, depth, prof: { kind: 'slot', r: Math.min(x, y) / 2, run: Math.abs(x - y), dir: norm(applyDir(Ms, x > y ? pos.X : pos.Y)) } };
+    }
+    const slot = c === 'IfcArbitraryClosedProfileDef' ? slotOfLoop(readCurve(ref(pd.OuterCurve))?.loop) : null;
+    if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
     return { why: t('ifcimp.why.opening-shape', { cls: c }) };
   };
 
@@ -579,7 +587,7 @@ function convert(W, api, mid, fallbackName) {
       const pr = getProfile(m.profile, tx.s.profiles);
       const f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, pr.depth);
       const ax = dot(e.ext, f.x), au = dot(e.ext, f.u), av = dot(e.ext, f.v);
-      if (e.prof.kind === 'circle') {
+      if (e.prof.kind === 'circle' || e.prof.kind === 'slot') {
         const mid = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, mid, voff);
         const k = pr.kind;
         let face = null, y = 0;
@@ -591,7 +599,8 @@ function convert(W, api, mid, fallbackName) {
         if (l.x < -0.5 || l.x > f.len + 0.5) { skip(cls, t('ifcimp.why.hole-off')); continue; }
         const d = Math.round(2 * e.prof.r * 10) / 10, x = round3(l.x), yy = round3(y);
         if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05)) {
-          try { tx.addHole(mid2, { face, x, y: yy, d }); } catch (err) { skip(cls, err.message); continue; }
+          const sd = e.prof.dir, slot = sd ? { run: Math.round(e.prof.run * 10) / 10, a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
+          try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}) }); } catch (err) { skip(cls, err.message); continue; }
         }
         got(cls);
         continue;

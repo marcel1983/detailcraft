@@ -41,7 +41,7 @@ DetailCraft builds six connections: a brace gusset (see [Brace gussets](topic:br
 | Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
 | Haunches; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
 | Connection design checks (strength) | Check connections with your engineer's calculations; DetailCraft only warns about edge distance and spacing |
-| Slotted holes | Round holes only |
+| Slotted holes in connections other than the shear tab | Add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
 
 ## Analysis
 
@@ -76,7 +76,7 @@ DetailCraft builds six connections: a brace gusset (see [Brace gussets](topic:br
 | NC holes in round tubes, copes on angles and round tubes in NC files | Not written; see [NC file fields](topic:nc1-fields) |
 | Markings and inner contours in NC files | None today. Weld edge preparations on plates are written as the standard's angle and distance and as header text, and countersunk holes as plain holes with header text; see [Weld edge preparation](topic:weld-preparation) |
 | Bolt holes, bolts, welds and footings in the USD export | They are in the IFC, NC and BOM outputs; see [Export the steel model as USD](topic:usd) |
-| Bringing connections, footings, slotted or rectangular holes and holes in round tubes in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round holes, copes, bolts and reinforcing bars, and its report lists what it left out |
+| Bringing connections, footings, rectangular holes and holes in round tubes in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round and slotted holes, copes, bolts and reinforcing bars, and its report lists what it left out |
 | Custom report layouts | The three CSV files |
 
 ## Panels

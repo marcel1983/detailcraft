@@ -27,6 +27,7 @@ import { rowH, rowV } from './dimrows.js';
 import { endX } from './geom.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
+import { holeSize, slotDir, slotReach, slotRing } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
@@ -48,6 +49,13 @@ export function shopDrawing(part, info = {}) {
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
   const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
   const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
+  /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
+  const hole = (c, h, r, s, st = { w: 0.3 }) => {
+    if (!h.slot) { C(c, r, st); return [r, r]; }
+    const d = slotDir(h), half = h.slot.run / 2 * s;
+    P(slotRing(c, r, half, d), { ...st, closed: true });
+    return [r + half * Math.abs(d[0]), r + half * Math.abs(d[1])];
+  };
   const draw = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }) });   // a row of dimrows.js
   const thin = { w: 0.18 }, hidden = { w: 0.18, dash: [1.5, 1] }, center = { w: 0.13, dash: [4, 1, 0.6, 1] };
 
@@ -92,7 +100,7 @@ export function shopDrawing(part, info = {}) {
   // a shaped plate (FX.852) is drawn at one scale, to its true outline
   if (part.outline) {
     const n = Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH));
-    return shapedDrawing(part, info, { SHEET, k, items, dims, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
+    return shapedDrawing(part, info, { hole, SHEET, k, items, dims, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
   }
   const viewName = isPlate ? t('shopdwg.view.plate') : t('shopdwg.view.elevation');
   T(viewName + (nx === ny ? ' ' + ratio(nx) : ' — ' + t('shopdwg.view.two-scales', { length: ratio(nx), depth: ratio(ny) })), X0, Math.min(ey(H / 2) + 14, SHEET.h - 37), 3, { bold: true });
@@ -122,13 +130,13 @@ export function shopDrawing(part, info = {}) {
   // holes
   for (const h of faceHoles) {
     const r = Math.max(0.6, h.d / 2 * sy);
-    C([ex(h.x), ey(h.y)], r, { w: 0.3 });
-    P([[ex(h.x) - r - 1, ey(h.y)], [ex(h.x) + r + 1, ey(h.y)]], center);
+    const x = hole([ex(h.x), ey(h.y)], h, r, sy)[0];
+    P([[ex(h.x) - x - 1, ey(h.y)], [ex(h.x) + x + 1, ey(h.y)]], center);
   }
   if (isPlate) { coneMarks({ part, mark: info.mark, ex, ey, rs: sy, C, T }); edgeMarks({ part, mark: info.mark, ex, ey, T, P }); }   // FX.1153 / FX.1154
   for (const h of flangeHoles) {
     const yA = h.face === 'top' ? h2 : -h2, yB = h.face === 'top' ? h2 - wall : -h2 + wall;
-    for (const dx of [-h.d / 2, h.d / 2]) P([[ex(h.x + dx), ey(yA)], [ex(h.x + dx), ey(yB)]], hidden);
+    for (const dx of [-h.d / 2 - slotReach(h), h.d / 2 + slotReach(h)]) P([[ex(h.x + dx), ey(yA)], [ex(h.x + dx), ey(yB)]], hidden);
     P([[ex(h.x), ey(yA) + (h.face === 'top' ? 1.5 : -1.5)], [ex(h.x), ey(yB) + (h.face === 'top' ? -1.5 : 1.5)]], center);
   }
 
@@ -161,7 +169,7 @@ export function shopDrawing(part, info = {}) {
     const x0 = a && a.depth > wall ? a.length : 0, x1 = b && b.depth > wall ? L - b.length : L;
     P([[ex(x0), fy(-bf / 2)], [ex(x1), fy(-bf / 2)], [ex(x1), fy(bf / 2)], [ex(x0), fy(bf / 2)]], { w: 0.5, closed: true });
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
-    for (const h of flangeHoles) C([ex(h.x), fy(h.y)], Math.max(0.6, h.d / 2 * Math.min(sx, sf)), h.face === 'top' ? { w: 0.3 } : hidden);
+    for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' ? { w: 0.3 } : hidden);
     const us = uniq(flangeHoles.map((h) => h.y));
     rowV(draw('v'), { vals: [-bf / 2, ...us, bf / 2], at: fy, line: ex(L) + 10, from: ex(L) + 1, ord: 'need' });
     // the flange's own stations, not mixed with the web's; the bottom flange gets a row of its own when its holes are elsewhere
@@ -204,7 +212,7 @@ export function shopDrawing(part, info = {}) {
 
   // hole schedule
   const groups = new Map();
-  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' : h.face) + '|' + h.d; groups.set(k, (groups.get(k) || 0) + 1); }
+  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' : h.face) + '|' + holeSize(h); groups.set(k, (groups.get(k) || 0) + 1); }
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
@@ -283,9 +291,9 @@ function shapedDrawing(part, info, g) {
   }));
   for (const h of part.holes) {
     const r = Math.max(0.6, h.d / 2 * s);
-    C([ex(h.x), ey(h.y)], r, { w: 0.3 });
-    P([[ex(h.x) - r - 1, ey(h.y)], [ex(h.x) + r + 1, ey(h.y)]], center);
-    P([[ex(h.x), ey(h.y) - r - 1], [ex(h.x), ey(h.y) + r + 1]], center);
+    const [x, y] = g.hole([ex(h.x), ey(h.y)], h, r, s);
+    P([[ex(h.x) - x - 1, ey(h.y)], [ex(h.x) + x + 1, ey(h.y)]], center);
+    P([[ex(h.x), ey(h.y) - y - 1], [ex(h.x), ey(h.y) + y + 1]], center);
   }
   coneMarks({ part, mark: info.mark, ex, ey, rs: s, C, T });   // FX.1154
   edgeMarks({ part, mark: info.mark, ex, ey, T, P });   // FX.1153
@@ -331,10 +339,10 @@ function shapedDrawing(part, info, g) {
   const nx0 = Math.max(30 + cols * block + 8, SHEET.w - 185);
   T(t('shopdwg.holes'), nx0, ny, 2.8, { bold: true });
   const groups = new Map();
-  for (const h of part.holes) groups.set(h.d, (groups.get(h.d) || 0) + 1);
+  for (const h of part.holes) groups.set(holeSize(h), (groups.get(holeSize(h)) || 0) + 1);
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
-  for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: fmt1(h.d), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
+  for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: Math.round(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);

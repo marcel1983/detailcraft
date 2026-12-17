@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * slot.js — slotted holes: a round hole drawn out along a line. No DOM. Millimeters, degrees.
+ *
+ * A hole is { face, x, y, d }; a slotted one also has slot: { run, a }
+ *   run  from the center of one round end to the other's, so the slot is run + d long and d wide; x, y is its middle
+ *   a    the way it runs on its face: 0 along the part, 90 across it (counter-clockwise from x toward y, 0 to 180)
+ */
+import { t } from './i18n.js';
+
+const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
+
+/** { run, a } from a file or a form, or null (no slot). */
+export function cleanSlot(s) {
+  const run = Number(s?.run), a = Number(s?.a ?? 0);
+  if (!s || typeof s !== 'object' || !(run > 0 && run <= 500) || !Number.isFinite(a)) return null;
+  return { run: Math.round(run * 1000) / 1000, a: Math.round((((a % 180) + 180) % 180) * 1000) / 1000 % 180 };
+}
+/** The unit vector it runs along, on its face. */
+export const slotDir = (h) => { const a = h.slot.a * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; };
+/** The centers of its two round ends (a round hole: its center twice). */
+export function slotEnds(h) {
+  if (!h.slot) return [[h.x, h.y], [h.x, h.y]];
+  const [c, s] = slotDir(h), k = h.slot.run / 2;
+  return [[h.x - c * k, h.y - s * k], [h.x + c * k, h.y + s * k]];
+}
+/** The slot's outline as a plate loop (plate.js): [x, y, bulge of the edge that follows]. */
+export function slotLoop(h) {
+  const [a, b] = slotEnds(h), [c, s] = slotDir(h), r = h.d / 2, n = [-s * r, c * r];
+  return [[a[0] - n[0], a[1] - n[1], 0], [b[0] - n[0], b[1] - n[1], 1], [b[0] + n[0], b[1] + n[1], 0], [a[0] + n[0], a[1] + n[1], 1]];
+}
+/** Points round a slot (or a circle) about c: half its length between centers along dir (a unit vector), radius r. */
+export function slotRing(c, r, half, dir, n = 8) {
+  const a0 = Math.atan2(dir[1], dir[0]), out = [];
+  for (const sg of [1, -1]) for (let i = 0; i <= n; i++) {
+    const a = a0 + (sg > 0 ? -Math.PI / 2 : Math.PI / 2) + i * Math.PI / n;
+    out.push([c[0] + sg * half * dir[0] + r * Math.cos(a), c[1] + sg * half * dir[1] + r * Math.sin(a)]);
+  }
+  return out;
+}
+/** Its size as drawings write it after Ø: "22", or width and overall length for a slot. */
+export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slotted', { d: round(h.d), l: r1(h.slot.run + h.d) }) : round(h.d));
+/** What a slot adds to a list that names a hole's form; nothing for a round hole, so what was written before stays as it was. */
+export const slotForm = (h, round = (v) => v) => (h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []);
+/** Half of what a slot adds to the hole's reach along x on its face. */
+export const slotReach = (h) => (h.slot ? h.slot.run / 2 * Math.abs(slotDir(h)[0]) : 0);
+/** A loop [[x, y, bulge]] that is a slot: { c, r, run, dir } in the loop's units, or null. */
+export function slotOfLoop(loop) {
+  if (!loop || loop.length !== 4) return null;
+  const i = loop.findIndex((p, k) => Math.abs(p[2] || 0) < 1e-6 && Math.abs(Math.abs(loop[(k + 1) % 4][2] || 0) - 1) < 1e-3);
+  if (i < 0) return null;
+  const [a, b, c, d] = [0, 1, 2, 3].map((k) => loop[(i + k) % 4]), run = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.hypot(c[0] - b[0], c[1] - b[1]);
+  if (!(run > 0) || !(w > 0) || Math.abs(c[2] || 0) > 1e-6 || Math.abs((d[2] || 0) - b[2]) > 1e-3 || Math.hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) > 1e-3 * w) return null;
+  return { c: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], r: w / 2, run, dir: [(b[0] - a[0]) / run, (b[1] - a[1]) / run] };
+}
