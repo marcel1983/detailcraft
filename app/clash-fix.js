@@ -13,7 +13,7 @@
  *            'square'   a sloped member's square end with a plate on it: its corner goes past the plate
  *            'cross'    two braces that cross away from their ends
  *            'member'   two members, 'plate' a plate is in it, 'concrete' a footing, 'bolt' a bolt
- *     fix    null, or what clears it: { kind: 'connect', conn } · { kind: 'shorten', member, end, by } · { kind: 'shift', member, by, vec }
+ *     fix    null, or what clears it: { kind: 'connect', conn } · { kind: 'shorten', member, end, by } · { kind: 'shift', member, by, vec } · { kind: 'plumb', member, end }
  *     advice the key of what to do by hand when there is no fix
  *   fixOf(review, place) → fix or null      tried when it is asked for, and kept with the place
  *   applyFixes(tx, fixes)                   in one edit
@@ -25,7 +25,7 @@
 import { solids, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashCheck } from './clash.js';
 import { DEFAULTS_OF, findJoints, findBeamEnds, freeBraceEnds, isBeamEnd, membersOf } from './connections.js';
 import { build } from './build.js';
-import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld } from './geom.js';
+import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 
 const END = 600;   // mm: what happens this near a member's end is about its end (at most a quarter of its length)
 const MOST = 300;  // mm: an end cut back by more than this is another design, not a clash settled
@@ -140,12 +140,20 @@ const solidOf = (p) => solids({ footings: [] }, { parts: [p] }, null)[0];
 /** The same solid with another stretch or place: its section's test points are worked once. */
 function like(q, p) { const n = solidOf(p); if (q._sec) { n._sec = q._sec; n._secTol = q._secTol; } return n; }
 /** A part cut back by `by` at one end, or moved by vec. */
-const cut = (p, end, by) => ({ ...p, length: p.length - by, frame: end === 'start' ? { ...p.frame, o: add(p.frame.o, mul(p.frame.x, by)) } : p.frame });
+const cut = (p, end, by) => ({ ...p, endCuts: null, length: p.length - by, frame: end === 'start' ? { ...p.frame, o: add(p.frame.o, mul(p.frame.x, by)) } : p.frame });
 const moved = (p, vec) => ({ ...p, frame: { ...p.frame, o: add(p.frame.o, vec) } });
 
 function fixFor(ctx, place) {
   const { hit } = place;
-  return hit.cause === 'end' ? connect(ctx, place) || shorten(ctx, place) : hit.cause === 'cross' ? shift(ctx, place) : hit.cause === 'member' ? connect(ctx, place) : null;
+  return hit.cause === 'square' ? plumb(ctx, place) : hit.cause === 'end' ? connect(ctx, place) || shorten(ctx, place) : hit.cause === 'cross' ? shift(ctx, place) : hit.cause === 'member' ? connect(ctx, place) : null;
+}
+
+/** A sloped member's square end cut plumb, if that is all it takes. */
+function plumb(ctx, place) {
+  const { p, end } = place.hit.ends[0], F = cutFace({ kind: 'plumb', end }, p.frame, p.profile.width, p.profile.depth, end === 'start' ? 0 : p.length);
+  if (!F || p.endCuts?.[end] || place.all.some((x) => x.cause !== 'square' || x.ends[0].p !== p || x.ends[0].end !== end)) return null;
+  const here = new Set(place.asm.filter((a) => a !== ctx.marks.asmOf.get(p.id))), q = solidOf({ ...p, endCuts: { start: null, end: null, ...p.endCuts, [end]: { x0: F.c, ku: F.ku, kv: F.kv } } });
+  return [...meets(ctx, q, p.id)].some(([id, d]) => here.has(ctx.marks.asmOf.get(id)) && endAt(p, d.at) === end) ? null : { kind: 'plumb', member: p.member, end };
 }
 
 /** The end cut back until it is clear of everything there, if that settles the place. */
@@ -214,7 +222,8 @@ export function applyFixes(tx, fixes) {
   for (const f of fixes) {
     if (f.kind === 'connect') { tx.addConnection(f.conn); continue; }
     const m = tx.s.members.find((x) => x.id === f.member); if (!m) continue;
-    if (f.kind === 'shift') tx.updateMember(f.member, { start: add(m.start, f.vec), end: add(m.end, f.vec) });
+    if (f.kind === 'plumb') tx.addCut(f.member, { kind: 'plumb', end: f.end });
+    else if (f.kind === 'shift') tx.updateMember(f.member, { start: add(m.start, f.vec), end: add(m.end, f.vec) });
     else { const o = f.end === 'start' ? 'end' : 'start', d = norm(sub(m[o], m[f.end])); tx.updateMember(f.member, { [f.end]: add(m[f.end], mul(d, f.by)) }); }
   }
 }

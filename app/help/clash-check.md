@@ -22,7 +22,8 @@ The tab's title shows how many clashes the last check found. The check does not 
 | {{ui:End with no connection}} | Add the shear tab or gusset that is missing, or cut the member back until it is clear |
 | {{ui:Braces that cross}} | Move one of them past the other |
 | {{ui:Member into member}} | Add the missing connection, where that clears it |
-| {{ui:Square end of a sloped beam}}, {{ui:Bolts}}, {{ui:Plates}}, {{ui:Steel in a footing}} | None: the tab says what to do by hand |
+| {{ui:Square end of a sloped beam}} | Cut the end [plumb](topic:end-cuts) |
+| {{ui:Bolts}}, {{ui:Plates}}, {{ui:Steel in a footing}} | None: the tab says what to do by hand |
 
 - A proposal is only shown after it was **tried on a copy**: the two assemblies are clear of each other there, and what was cut or moved meets nothing it did not meet before.
 - {{ui:Apply}} makes it at every like place; {{ui:Apply these proposals}} makes all of a cause. The check then runs again and tells how many clashes there were and are. It is one undo step.
@@ -47,4 +48,4 @@ A brace or beam that runs into a column with no connection between them **is** a
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
-- Parts are checked as they are cut: copes and the cut-back of a beam at its end plates are taken into account. Holes are not.
+- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not.

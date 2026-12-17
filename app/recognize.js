@@ -16,7 +16,7 @@
  * What may differ: a bolt drawn a little off the steel sits against it and its head can be at its other end, and a hole a bolt went through without one is drilled.
  * A beam that stopped short of its column or girder gets its end moved onto that member's line; the connection cuts it back as it was.
  */
-import { add, sub, mul, dot, cross, norm, dist, frame, toLocal, toWorld } from './geom.js';
+import { add, sub, mul, dot, cross, norm, dist, frame, toLocal, toWorld, endX } from './geom.js';
 import { looseJoints } from './loose-joints.js';
 import { worldLoops } from './plate.js';
 import { getProfile } from './profiles.js';
@@ -138,7 +138,7 @@ export function recognizeJoints(state, built, marks) {
   /** Which end of the beam is at the joint, and where its line would reach the support's: { end, N, t (how far), dir } or null. */
   function reach(beam, support, j) {
     const m = by.get(beam.member), x = dot(sub(j.bolts[0].head, beam.frame.o), beam.frame.x), end = x < beam.length / 2 ? 'start' : 'end';
-    if (usedEnds.has(m.id + ':' + end) || beam.setback.start || beam.setback.end || beam.endCuts) return null;
+    if (usedEnds.has(m.id + ':' + end) || beam.setback.start || beam.setback.end || (beam.endCuts && !m.cuts.some((c) => c.kind === 'plumb'))) return null;
     const E = m[end], dir = norm(sub(end === 'start' ? m.end : m.start, E)), So = support.frame.o;
     let t;
     if (support.type === 'column') { const h = [dir[0], dir[1], 0], L = dot(h, h); if (L < 0.25) return null; t = dot(sub(E, So), h) / L; }
@@ -218,12 +218,13 @@ export function recognizeJoints(state, built, marks) {
     const high = (p) => toLocal(beam.frame, p, beam.voff).v, rowsAt = (sg) => steps(fb.filter((b) => high(b.head) * sg > 0).map((b) => from(b.head))), both = [1, -1].map((sg) => ({ sg, ss: rowsAt(sg) })).sort((a, b) => a.ss[0] - b.ss[0]);
     const { sg, ss } = both[0], main = flat.find((p) => high(mul(add(p.start, p.end), 0.5)) * sg > 0);
     if (!main || both[1].ss.length !== ss.length) return null;
+    const C = beam.endCuts?.[r.end], inset = C ? (r.end === 'start' ? endX(beam, 'start', 0, sg * beam.profile.depth / 2) : beam.length - endX(beam, 'end', 0, sg * beam.profile.depth / 2)) : 0;   // cut plumb, the flange starts farther in
     const us = steps(fb.map((b) => toLocal(beam.frame, b.head, beam.voff).u)), pitch = even(ss), pts = worldLoops(main, 0)[0], far = Math.max(...pts.map(from)), tip = pts.filter((p) => from(p) > far - 0.5).map((p) => toLocal(beam.frame, p, beam.voff).u);
     if (pitch === null || us.length !== 2 || ss.length * 4 !== fb.length) return null;
     const { tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb, baseH, baseW, neckR, weld, boltL, plateGrade } = tab.conn.params;
     const o = flat[0].outline?.pts, b2 = flat[0].profile.b / 2, corner = o ? Math.min(...o.filter((q) => Math.abs(Math.abs(q[1]) - b2) < 0.5).map((q) => Math.min(q[0], flat[0].length - q[0]))) : 0;
     const conn = { type: 'moment', beam: beam.member, end: r.end, column: col.member, params: { ...DEFAULTS_OF.moment, tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb: Math.abs(r.dir[2]) > 2e-3 ? plumb : DEFAULTS_OF.moment.plumb, baseH, baseW, neckR, weld, boltL, plateGrade,
-      fpT: base.tp, fpD: base.boltD, fpHole: base.hole, fpGrade: base.grade, fpL: base.boltL, fpWeld: base.weld, fpW: r2(Math.max(...tip) - Math.min(...tip)), fpRows: ss.length, fpPitch: r2(pitch || DEFAULTS_OF.moment.fpPitch), fpGauge: r2(us[1] - us[0]), fpFirst: r2(ss[0]), fpEdge: r2(far - ss[ss.length - 1]), fpClip: r2(corner) } };
+      fpT: base.tp, fpD: base.boltD, fpHole: base.hole, fpGrade: base.grade, fpL: base.boltL, fpWeld: base.weld, fpW: r2(Math.max(...tip) - Math.min(...tip)), fpRows: ss.length, fpPitch: r2(pitch || DEFAULTS_OF.moment.fpPitch), fpGauge: r2(us[1] - us[0]), fpFirst: r2(ss[0] - inset), fpEdge: r2(far - ss[ss.length - 1]), fpClip: r2(corner) } };
     const made = MAKE.moment({ ...conn, id: 'try' }, { parts });
     if (!same(made, j.plates, j.bolts, state.profiles)) return null;
     return replace(j, web, conn, made, [{ member: beam.member, end: r.end, point: r.N }], beam.member + ':' + r.end);

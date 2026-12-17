@@ -635,7 +635,8 @@ export function buildShearTab(conn, ctx) {
     setback = Math.max(setback, ((colOut && p.out === 2 ? faceOff : stopOff) + p.gap - off) / cosA);
     far = Math.min(far, (stopOff + p.gap - off) / cosA);
   }
-  if (colOut && p.out === 2) setback = Math.max(setback, far);   // the corner that is farthest out
+  const plumbEnd = !level && B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end);   // cut plumb, all of its end is as far out as the corner that was farthest out
+  if (plumbEnd) setback = far; else if (colOut && p.out === 2) setback = Math.max(setback, far);   // the corner that is farthest out
   const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff))));
   // plumb: h out from the support's middle, z up from the beam's center line there
   const up = (h, u, z) => { const q = add(N, add(mul(n, h), mul(U, u))); return [q[0], q[1], N[2] + B.voff * V[2] + (h - B.voff * dot(V, n)) * rise + z]; };
@@ -686,7 +687,7 @@ export function buildShearTab(conn, ctx) {
   for (let i = 0; i < rows; i++) {
     const v = vc + ((rows - 1) / 2 - i) * p.pitch;
     const on = (u) => (plumb ? up(faceOff + ext + p.eh, u, v) : at(sBolt, u, v));
-    nearest = Math.min(nearest, dot(sub(on(0), N), dir) - B.voff * dot(V, dir));
+    nearest = Math.min(nearest, plumbEnd ? setback + (dot(sub(on(0), N), n) - stopOff - p.gap) / cosA : dot(sub(on(0), N), dir) - B.voff * dot(V, dir));
     holes.push({ target: conn.beam, world: on(uWeb - sd * bp.tw / 2), face: 'web', d: p.hole });
     holes.push({ target: plate.key, world: on(uMid), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir } } : {}) });
     bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: on(uWeb + sd * p.tp), axis: mul(U, -sd), kind: 'BOLT' });
@@ -707,7 +708,7 @@ export function buildShearTab(conn, ctx) {
   if (full && (vt + len_ / 2 > gHi + 1e-6 || vt - len_ / 2 < gLo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(len_), clear: num(gHi - gLo) }));
   if (vt + len_ / 2 > wHi + 1e-6 || vt - len_ / 2 < wLo - 1e-6) problems.push(t('conn.warn.st-tab-deep', { l: num(len_), clear: num(clearDepth) }));
   // the near corner of a sloped beam's end is in among the column's flanges, where the plate is tall: it must miss the beam's fillets
-  if (colOut && p.out === 2 && tall && plumb && p.baseH / 2 * cosA > clearDepth / 2) problems.push(t('conn.warn.st-base-fillet', { h: num(p.baseH), max: num(Math.floor(clearDepth / cosA)) }));
+  if (colOut && p.out === 2 && tall && plumb && !plumbEnd && p.baseH / 2 * cosA > clearDepth / 2) problems.push(t('conn.warn.st-base-fillet', { h: num(p.baseH), max: num(Math.floor(clearDepth / cosA)) }));
   if (nearest - setback < 1.5 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(nearest - setback) }));
   if (onWeb && !gd && !colOut && bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
   if (!onWeb && p.tp > cp.bf) problems.push(t('conn.warn.plate-wide'));
@@ -744,7 +745,7 @@ export function buildMoment(conn, ctx) {
   // At a sloped beam the plates turn with it: each is cut square and its nearest corner touches the column. The two stay one piece, so the
   // bolts are as far from the start of one as of the other; fpFirst is kept at the flange whose plate starts farther from the beam's end.
   const lean = dot(V, S.n), starts = (sg) => (S.off + root + p.fpT / 2 * Math.abs(lean) - (sg * (bp.d + p.fpT) / 2 + B.voff) * lean) / cos;
-  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), first = stop - Math.min(starts(1), starts(-1)) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
+  const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), plumbEnd = Math.abs(lean) > 1e-6 && B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end), first = (plumbEnd ? stop + (Math.abs(lean) * bp.d / 2 + Math.abs(dot(U, S.n)) * bp.bf / 2 - bp.d / 2 * lean) / cos - starts(1) : stop - Math.min(starts(1), starts(-1))) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
   const problems = [...tab.problems], plates = [...tab.plates], holes = [...tab.holes], bolts = [...tab.bolts], welds = [...tab.welds];
   if (S.onWeb && L < tips + 1) return { problems: [t('conn.err.mo-short')] };
   const grip = p.fpT + bp.tf, length = p.fpL || ceil5(grip + p.allowance), d2 = bp.d / 2;
