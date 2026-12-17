@@ -4,7 +4,8 @@
  *
  *   nestBars(pieces, { stock, kerf, trim, keep }) → { groups: [group], totals }
  *     pieces  [{ mark, profile, material, length, count }]   (the bill of materials' rows; plates are not nested here)
- *     stock   stock lengths to buy, e.g. [6000, 9000, 12000] (per profile you may pass { 'W16X26': [12000, 18000] })
+ *     stock   stock lengths to buy, e.g. [6000, 9000, 12000] (per profile you may pass { 'W16X26': [12000, 18000], 'HSS*': [6000], '*': [12000] };
+ *             the name that says most wins, see stockFor)
  *     kerf    saw blade width taken by each cut (default 3)
  *     trim    end trim on every bar before the first cut (default 0)
  *     keep    a drop at least this long is kept as usable stock (default 500); shorter = scrap
@@ -30,6 +31,30 @@ export function barNeed(cuts, kerf, trim) {
   return trim + sum(cuts) + kerf * cuts.length;
 }
 
+/** The stock lengths of a profile: its own name's, else those of the longest name ending in * that it starts with ('W16*' before 'W*' before '*'). */
+export function stockFor(stock, profile) {
+  if (Array.isArray(stock)) return stock;
+  const p = squeeze(profile), by = new Map(Object.entries(stock).map(([k, v]) => [squeeze(k), v]));
+  if (by.has(p)) return by.get(p);
+  const best = [...by.keys()].filter((k) => k.endsWith('*') && p.startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0];
+  return best ? by.get(best) : [12000];
+}
+const squeeze = (s) => String(s).toUpperCase().replace(/\s+/g, '');
+
+/**
+ * 'W* C*: 12000; HSS6x6x1/4: 6000 9000' → { by: { 'W*': [12000], 'C*': [12000], 'HSS6X6X1/4': [6000, 9000] }, bad: [what could not be read] }.
+ * Lengths 100 to 30000 mm, up to eight a rule, as the stock lengths of every other profile.
+ */
+export function readStockBy(text) {
+  const by = {}, bad = [];
+  for (const rule of String(text || '').split(/[;\n]+/).map((r) => r.trim()).filter(Boolean)) {
+    const [names, lengths, more] = rule.split(':'), ns = (names || '').toUpperCase().split(/[\s,]+/).filter(Boolean), ls = (lengths || '').split(/[\s,]+/).filter(Boolean).map(Number);
+    if (more !== undefined || !ns.length || !ls.length || ls.length > 8 || !ls.every((v) => v >= 100 && v <= 30000)) { bad.push(rule); continue; }
+    for (const n of ns) by[n] = ls;
+  }
+  return { by, bad };
+}
+
 export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, keep = 500, splice = null } = {}) {
   const byProfile = new Map();
   for (const p of pieces) {
@@ -40,7 +65,7 @@ export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, ke
   }
   const groups = [];
   for (const g of byProfile.values()) {
-    const lengths = (Array.isArray(stock) ? stock : stock[g.profile.toUpperCase()] || stock['*'] || [12000]).filter((v) => v > 0).sort((a, b) => a - b);
+    const lengths = stockFor(stock, g.profile).filter((v) => v > 0).sort((a, b) => a - b);
     const max = lengths[lengths.length - 1];
     const items = g.items.sort((a, b) => b.length - a.length || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
     const room = (cuts) => max + kerf - barNeed([...cuts.map((c) => c.length), 0], kerf, trim);
