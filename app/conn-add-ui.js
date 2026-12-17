@@ -56,6 +56,16 @@ export function mountConnAdd(ctx) {
     const cids = edit(tr('app.undo.splice'), (tx) => free.map((j) => tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b })));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.splice.added2', { n: free.length })); }
   }
+  /** Flange plates (a moment connection) at every end of the selected beam that meets a column square and level. */
+  function addMoments() {
+    if (ST.sel?.kind !== 'member') return;
+    const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
+    if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
+    if (!fit.length) { print(tr(free.length ? 'app.moment.skew' : 'app.endplate.both')); return; }
+    const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column })));
+    if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.moment.added', { n: fit.length })); }
+  }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
   function addPurlins() {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
@@ -132,5 +142,5 @@ export function mountConnAdd(ctx) {
     }
   }
 
-  return { addEndPlates, addShearTabs, addClipAngles, addPurlins, addSplices, addGussets, addMitres, addBasePlate, applySimilar };
+  return { addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, applySimilar };
 }

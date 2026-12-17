@@ -52,6 +52,10 @@ A beam small enough to pass between the flanges is neither coped nor kept back. 
 
 {{ui:Plate in the girder}} can be {{ui:As deep as its bolts need}} or {{ui:Full depth, as a stiffener}}: the plate then fills the girder between its flanges, with clipped corners at the web's fillets, and narrows to the bolts. The clips and the radius of its inside corners can be typed. Square, level beams only.
 
+## At a column's web
+
+The beam goes in between the column's flanges, up to the gap from the web. With {{ui:The beam stops clear of them}} under {{ui:At the column's flanges}}, it stops outside their tips and the plate grows to reach it, as at a girder. The plate can then be taller inside the column than at the bolts.
+
 ## Good to know
 
 - The tab is part of the column's assembly (welded in the shop); the beam's assembly has its holes only.

@@ -183,8 +183,10 @@ function sheetBuilder() {
     taken: [],
     welds: [],
     /** An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher where that spot is taken. */
-    weldSymbol(tip, size, { allAround = false, dir: want = 1 } = {}) {
-      const box = (d, up) => ({ x0: tip[0] + Math.min(d * 5, d * 19) - 0.5, x1: tip[0] + Math.max(d * 5, d * 19) + 0.5, y0: tip[1] + up - 3.2, y1: tip[1] + up + 0.5 });
+    weldSymbol(tip, size, { allAround = false, both = false, tail = '', dir: want = 1 } = {}) {
+      // no size yet: no fillet is drawn, the tail says it is pending
+      const note = [size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = size ? 14 : 6, far = 5 + run + (note ? 3.2 + textWidth(note, 2) : 0);
+      const box = (d, up) => ({ x0: tip[0] + Math.min(d * 5, d * far) - 0.5, x1: tip[0] + Math.max(d * 5, d * far) + 0.5, y0: tip[1] + up - 3.2, y1: tip[1] + up + (both && size ? 3.2 : note ? 2 : 0.5) });
       const ways = [6, 9.5, 13, 16.5, 20].flatMap((up) => [[want, up], [-want, up]]);
       const spot = (f, d, u) => ({ x0: tip[0] + d * 5 * f, x1: tip[0] + d * 5 * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
       const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
@@ -194,18 +196,30 @@ function sheetBuilder() {
       S.P([tip, [kx, ky]], { w: 0.18 });
       const a = Math.atan2(ky - tip[1], kx - tip[0]), ah = 1.6, aw = 0.55;   // a filled arrowhead at the joint
       S.P([tip, [tip[0] + ah * Math.cos(a) - aw * Math.sin(a), tip[1] + ah * Math.sin(a) + aw * Math.cos(a)], [tip[0] + ah * Math.cos(a) + aw * Math.sin(a), tip[1] + ah * Math.sin(a) - aw * Math.cos(a)]], { w: 0.18, closed: true, fill: true });
-      const rx = kx + dir * 14;
+      const rx = kx + dir * run;
       S.P([[kx, ky], [rx, ky]], { w: 0.18 });
-      const t0 = Math.min(kx, rx) + 6;                                   // fillet: upright leg on the left, below the line (arrow side)
-      S.P([[t0, ky], [t0, ky - 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
-      S.T(String(size), t0 - 0.8, ky - 2.4, 2, { align: 'right' });
+      const t0 = Math.min(kx, rx) + 6;                                   // fillet: upright leg on the left, below the line (arrow side), and over it when both sides are welded
+      if (size) for (const sg of both ? [-1, 1] : [-1]) {
+        S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
+        S.T(String(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
+      }
+      if (note) weldTail(S, [rx, ky], dir, note);
       S.taken.push(box(dir, up));
       if (allAround) S.C([kx, ky], 1.2, { w: 0.18 });
-      S.welds.push({ x: tip[0], y: tip[1], size, allAround });
+      S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}), ...(note ? { note } : {}) });
     },
   };
   return S;
 }
+
+/** The tail of a weld symbol, at the end of its reference line, with what it says. */
+function weldTail(S, [x, y], dir, text) {
+  S.P([[x + dir * 2, y + 2], [x, y], [x + dir * 2, y - 2]], { w: 0.18 });
+  S.T(text, x + dir * 2.7, y - 0.7, 2, dir < 0 ? { align: 'right' } : {});
+}
+
+/** A weld in words for the notes: its size and place, or that it is still to be decided. */
+const weldWords = (w, marks) => t(w.size ? 'sheet.weld' : 'sheet.weld.pending', { size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' ') });
 
 /** Paper box of a text item (axis-aligned around its turned outline), padded 0.4 mm. */
 function textBox(s, x, y, h, o = {}) {
@@ -797,7 +811,7 @@ export function assemblySheet(built, marks, row, i) {
     }
     // the same weld at the same spot (a plate on each side of the web) is one symbol; the notes count the places
     if (S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound)) continue;
-    S.weldSymbol(tip, w.size, { allAround: !!w.allRound, dir: tip[0] <= xMidPaper ? 1 : -1 });
+    S.weldSymbol(tip, w.size, { allAround: !!w.allRound, both: !!w.both, dir: tip[0] <= xMidPaper ? 1 : -1 });
   }
 
   // dimensions: stations along x (holes seen in this or the top view, plate edges), overall below
@@ -920,8 +934,7 @@ export function assemblySheet(built, marks, row, i) {
   }
   const notes = [];
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
-  const to = ' ' + t('sheet.weld.to') + ' ';
-  for (const [weld, n] of count(G.welds.map((w) => t('sheet.weld', { size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(to) }))))
+  for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
   // holes per part, said once per part mark
   const perPart = new Map();
@@ -1046,7 +1059,8 @@ function fieldWeld(S, tip, size, dir) {
   const k = [tip[0] + dir * 7, tip[1] + 9], x0 = Math.min(k[0], k[0] + dir * 14), a = Math.atan2(9, dir * 7), ca = Math.cos(a), sa = Math.sin(a);
   S.P([tip, k, [k[0] + dir * 14, k[1]]], { w: 0.18 });
   S.P([tip, [tip[0] + 1.6 * ca - 0.55 * sa, tip[1] + 1.6 * sa + 0.55 * ca], [tip[0] + 1.6 * ca + 0.55 * sa, tip[1] + 1.6 * sa - 0.55 * ca]], { w: 0.18, closed: true, fill: true });
-  for (const sg of [1, -1]) {   // both sides of the plate; the upright leg always on the left
+  if (!size) weldTail(S, [k[0] + dir * 14, k[1]], dir, t('sheet.weld.tbd'));
+  else for (const sg of [1, -1]) {   // both sides of the plate; the upright leg always on the left
     S.P([[x0 + 7, k[1]], [x0 + 7, k[1] + sg * 2.6], [x0 + 9.6, k[1]]], { w: 0.18 });
     S.T(String(size), x0 + 6.2, sg > 0 ? k[1] + 0.8 : k[1] - 2.6, 2, { align: 'right' });
   }
@@ -1107,19 +1121,20 @@ export function fieldSheets(state, built, marks) {
     const S = sheetBuilder(), scales = new Set(), title = t('sheet.field.title') + (pages > 1 ? ' ' + (k + 1) + ' / ' + pages : '');
     frameOfSheet(S);
     S.T(title, AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-    S.T(t('sheet.field.sub') + (types.some((g) => g.type === 'bolted') ? ' ' + t('sheet.field.alike') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+    S.T(t(types.some((g) => g.shopWelds.length) ? 'sheet.field.sub.moment' : 'sheet.field.sub') + (types.some((g) => g.type === 'bolted') ? ' ' + t('sheet.field.alike') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
     types.slice(k * per, (k + 1) * per).forEach((g, i) => {
       const x0 = AREA.x0 + (i % cols) * cw, y1 = AREA.y1 - 2 - Math.floor(i / cols) * ch, views = [g.main, g.side].filter(Boolean);
       const notes = [];
       const bolts = new Map();
       for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
       for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d, length, grade })); }
-      for (const size of new Set(g.fieldWelds.map((w) => w.size))) notes.push(t('sheet.field.weld', { size }));
+      for (const size of new Set(g.fieldWelds.map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size }));
+      for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
       const pl = new Map();
       for (const p of g.plates) { const m = marks.partMark.get(p.id) + '  ' + p.profileName + ' x ' + fmt(p.length) + '  ' + p.material; pl.set(m, (pl.get(m) || 0) + 1); }
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
       const wide = views.reduce((w, v) => w + v.win[1] - v.win[0], 0), high = Math.max(...views.map((v) => v.win[3] - v.win[2]));
-      const foot = 3.4 * Math.min(5, notes.length) + 5, n = SCALES.find((q) => wide / q <= cw - 10 - 18 * views.length && high / q <= ch - 26 - foot) || SCALES[SCALES.length - 1];
+      const most = g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = SCALES.find((q) => wide / q <= cw - 10 - 18 * views.length && high / q <= ch - 26 - foot) || SCALES[SCALES.length - 1];
       scales.add(n);
       const name = 'D' + (k * per + i + 1), where = g.places.map((p) => p.a + '–' + p.b + (p.n > 1 ? ' ×' + p.n : ''));
       let list = '', shown = 0;
@@ -1145,10 +1160,18 @@ export function fieldSheets(state, built, marks) {
           const far = len(sub(brace.start, g.o)) < len(sub(brace.end, g.o)) ? 1 : -1, along = [(dir[0] - b0[0]) / L * far * 40, (dir[1] - b0[1]) / L * far * 40];
           fieldWeld(S, [r.X(q[0] + along[0] + sg * nrm[0] * side), r.Y(q[1] + along[1] + sg * nrm[1] * side)], wd.size, nrm[0] * sg <= 0 ? -1 : 1);
         }
+        if (!j) {   // the shop welds that hold a moment connection: at the top flange plate (typical of the two) and at the plate on the web
+          const face = (p) => worldCorners(p).map(r.loc).reduce((m, q) => [Math.min(m[0], q[0]), Math.max(m[1], q[1]), Math.min(m[2], q[1])], [Infinity, -Infinity, Infinity]);
+          for (const wd of g.shopWelds) {
+            const p = g.plates.find((q) => wd.between.includes(q.id)), flat = p && Math.abs(dot(p.frame.v, v.U)) > 0.9, [ex, hi, lo] = p ? face(p) : [];
+            if (!p || flat && hi < 0) continue;
+            if (flat) S.weldSymbol([r.X(ex), r.Y(hi)], wd.size, { both: true, tail: t('sheet.weld.typ'), dir: 1 }); else S.weldSymbol([r.X(ex), r.Y((hi + lo) / 2)], wd.size, { both: true, dir: -1 });
+          }
+        }
         x += w + (j ? 0 : names);
       });
       let y = y1 - ch + 4 + foot - 5;
-      notes.slice(0, 5).forEach((s, j) => { S.T(s, x0 + 4, y, 2.1); y -= 3.4; if (j === 4 && notes.length > 5) S.T('…', x0 + 4, y + 1, 2.1); });
+      notes.slice(0, most).forEach((s, j) => { S.T(s, x0 + 4, y, 2.1); y -= 3.4; if (j === most - 1 && notes.length > most) S.T('…', x0 + 4, y + 1, 2.1); });
     });
     out.push({ id: 'field:' + (k + 1), kind: 'field', title, scale: scales.size === 1 ? ratio([...scales][0]) : t('sheet.field.scales'), S, sortKey: k, field: types.slice(k * per, (k + 1) * per).map((g) => ({ type: g.type, count: g.count, places: g.places })) });
   }

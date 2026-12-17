@@ -264,7 +264,7 @@ export function detailTools(app) {
     {
       name: 'connection_add', group: 'edit', rollbackPreview: true, title: 'Add connections',
       description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column; sheartab and clipangle also where it meets the web of another beam), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
-      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, purlin, baseplate, splice, gusset or mitre.', type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre'] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
+      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.', type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre'] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
       run: (a) => {
         const s = M().state;
         const bad = a.members.filter((id) => !s.members.some((m) => m.id === id));
@@ -272,7 +272,7 @@ export function detailTools(app) {
         let todo = [];
         if (isBeamEnd(a)) {
           const taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
-          todo = (a.type === 'endplate' ? findJoints(s) : findBeamEnds(s, a.members)).filter((j) => a.members.includes(j.beam) && !taken.has(j.beam + ':' + j.end)).map((j) => ({ type: a.type, beam: j.beam, end: j.end, column: j.column }));
+          todo = (a.type === 'endplate' || a.type === 'moment' ? findJoints(s) : findBeamEnds(s, a.members)).filter((j) => a.members.includes(j.beam) && !taken.has(j.beam + ':' + j.end)).map((j) => ({ type: a.type, beam: j.beam, end: j.end, column: j.column }));
         } else if (a.type === 'baseplate') {
           todo = a.members.filter((id) => s.members.find((m) => m.id === id).type === 'column' && !s.connections.some((c) => c.type === 'baseplate' && c.column === id)).map((id) => ({ type: 'baseplate', column: id }));
         } else if (a.type === 'splice') todo = freeSplices(s, a.members).map((j) => ({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b }));
