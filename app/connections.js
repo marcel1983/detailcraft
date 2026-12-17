@@ -25,6 +25,8 @@
  *   splice    — two I-shapes of one profile end to end (beam or column, 0.4 D21): bolted flange cover plates outside both
  *               flanges and web cover plates on both sides of the web; each piece is cut back so the ends are jointGap apart. Stored as
  *               { a, aEnd (a's end at the joint), b }; the plates ship bolted to a (its assembly), not welded.
+ *               With `tube` 1 the tube has a plate slotted into it in the shop, and that plate is bolted to the gusset; the gusset can then
+ *               be a plate that is already in the model (`support` names it), which is only drilled
  *   mitre     — two I-shapes meeting at an angle (0.7.1 71.20, DC-AUTO-CONNECTIONS): both ends cut on the plane that halves the
  *               angle (a plane cut, `planes` below, not a setback), and optionally an end plate welded to each end, the two plates
  *               bolted together, and a pair of web stiffeners in each member. Stored as { a, aEnd, b, bEnd }; each plate and its
@@ -101,6 +103,10 @@ export const MITRE_DEFAULTS = Object.freeze({
 });
 export const GUSSET_DEFAULTS = Object.freeze({
   tp: 12, braceGap: 25, boltD: 20, hole: 22, grade: 'A325', bolts: 3, bracePitch: 75, braceEdge: 40, braceGauge: 0, allowance: 30,
+  // tube 1: not the tube but a plate in it goes on the gusset: the plate (tubeT, tubeW wide, 0 = from its bolts) is slotted lap deep into the
+  // tube and welded in the shop (tubeWeld, 0 = not decided), and bolted to the gusset on site: `bolts` rows along the brace at bracePitch, tubeCols
+  // across at tubeGauge, braceEdge to the plate's edges, tubeEnd from the last row to the tube; tubeSide 1: on the other side of the gusset
+  tube: 0, tubeT: 12, tubeW: 0, tubeCols: 2, tubeGauge: 80, tubeEnd: 40, tubeWeld: 0, tubeSide: 0, boltL: 0,
   lap: 200, weld: 6, plateGrade: 'A36',     // braceGauge 0 = the middle of the leg (angles) or the center (flats); lap = tube over the gusset
 });
 /**
@@ -128,7 +134,7 @@ export const EN_EXTRA = Object.freeze({
 });
 /** The typed forces of the EN check: kept in the connection's params (undoable, saved) but shown by the check block, not in the parameter list. */
 export const CHECK_KEYS = new Set(['forceV', 'forceN', 'forceNc', 'forceM']);
-export const PARAM_CHOICES = { cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1], fpBack: [0, 1] };
+export const PARAM_CHOICES = { cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1], fpBack: [0, 1], tube: [0, 1], tubeSide: [0, 1] };
 /** Numbers that may be under 0. */
 export const SIGNED_KEYS = new Set(['ev', 'lift']);
 /** Settings that mean something only where the support is a girder. */
@@ -137,6 +143,14 @@ export const GIRDER_KEYS = new Set(['girder', 'full', 'clipA', 'clipB']);
 export const weldPending = (w) => w.kind === 'fillet' && !w.size;
 /** Settings that say nothing for the weld chosen: a fillet has no bevel, a complete joint penetration weld no size. */
 export const weldHides = (p, k) => (p.fpJoint === 1 ? k === 'fpWeld' || (!(p.fpBevel > 0) && (k === 'fpRoot' || k === 'fpBack')) : k === 'fpBevel' || k === 'fpRoot' || k === 'fpBack');
+/** A brace gusset's settings that say nothing for this brace: kind its section's, plate true when it goes on a plate that is already there. */
+export const gussetHides = (p, k, kind, plate) => {
+  const tube = kind === 'RHS' || kind === 'CHS', bolted = tube && p.tube === 1;
+  if (k === 'tube') return !tube || plate;
+  if (k.startsWith('tube')) return !bolted || (k === 'tubeSide' && plate);
+  if (plate && (k === 'tp' || k === 'weld' || k === 'braceGap')) return true;
+  return bolted ? k === 'braceGauge' : tube ? ['boltD', 'hole', 'grade', 'bolts', 'bracePitch', 'braceEdge', 'braceGauge', 'allowance', 'boltL'].includes(k) : k === 'lap';
+};
 /** And those that do only at a column's web. */
 export const COLWEB_KEYS = new Set(['out', 'baseH', 'baseW', 'fpClip']);
 // labels and help read the language file when asked (the table is looked up by key on the page)
@@ -152,6 +166,7 @@ const PARAM_LABEL_KEYS = {
 export const PARAM_LABELS = byKey({
   ...PARAM_LABEL_KEYS,
   fpT: 'conn.param.fp-t', fpW: 'conn.param.fp-w', fpD: 'conn.param.fp-d', fpHole: 'conn.param.fp-hole', fpGrade: 'conn.param.fp-grade', fpRows: 'conn.param.fp-rows', fpPitch: 'conn.param.fp-pitch', fpGauge: 'conn.param.fp-gauge', fpFirst: 'conn.param.fp-first', fpEdge: 'conn.param.fp-edge', fpClip: 'conn.param.fp-clip', fpWeld: 'conn.param.fp-weld', fpJoint: 'conn.param.fp-joint', fpBevel: 'conn.param.fp-bevel', fpRoot: 'conn.param.fp-root', fpBack: 'conn.param.fp-back', fpL: 'conn.param.fp-l',
+  tube: 'conn.param.tube', tubeT: 'conn.param.tube-t', tubeW: 'conn.param.tube-w', tubeCols: 'conn.param.tube-cols', tubeGauge: 'conn.param.tube-gauge', tubeEnd: 'conn.param.tube-end', tubeWeld: 'conn.param.tube-weld', tubeSide: 'conn.param.tube-side',
   plumb: 'conn.param.plumb', out: 'conn.param.out', baseH: 'conn.param.base-h', baseW: 'conn.param.base-w', boltL: 'conn.param.bolt-l', lift: 'conn.param.lift', mid: 'conn.param.mid', clipA: 'conn.param.clip-a', clipB: 'conn.param.clip-b', neckR: 'conn.param.neck-r', flip: 'conn.param.flip',
   height: 'conn.param.height', cols: 'conn.param.cols', walls: 'conn.param.walls', side: 'conn.param.side',
   girder: 'conn.param.girder', full: 'conn.param.full',
@@ -167,6 +182,7 @@ export const PARAM_LABELS = byKey({
   boltClass: 'conn.param.bolt-class', anchorFuk: 'conn.param.anchor-fuk', concrete: 'conn.param.concrete', concMargin: 'conn.param.conc-margin', concDepth: 'conn.param.conc-depth',
 });
 export const PARAM_HELP = byKey({
+  tube: 'conn.help.tube', tubeW: 'conn.help.tube-w', tubeEnd: 'conn.help.tube-end', tubeWeld: 'conn.help.weld',
   weld: 'conn.help.weld', fpWeld: 'conn.help.weld', fpJoint: 'conn.help.fp-joint', fpBevel: 'conn.help.fp-bevel', fpRoot: 'conn.help.fp-root', fpBack: 'conn.help.fp-back',
   fpFirst: 'conn.help.fp-first', fpEdge: 'conn.help.fp-edge', fpClip: 'conn.help.fp-clip', fpL: 'conn.help.bolt-l', plumb: 'conn.help.plumb', out: 'conn.help.out', baseH: 'conn.help.base-h', baseW: 'conn.help.base-w',
   boltL: 'conn.help.bolt-l', mid: 'conn.help.mid', clipA: 'conn.help.clip-a', clipB: 'conn.help.clip-a', neckR: 'conn.help.neck-r',
@@ -198,7 +214,7 @@ export function likeConnections(state, conn) {
   return state.connections.filter((c) => c.id !== conn.id && key(c) === k);
 }
 /** Settings that say where a joint's plate is, not how it is made: each joint keeps its own. */
-export const PLACE_KEYS = new Set(['flip', 'side']);
+export const PLACE_KEYS = new Set(['flip', 'side', 'tubeSide']);
 /** Distance from point P to the segment a–b. */
 function segDist(P, a, b) {
   const ab = sub(b, a), L2 = dot(ab, ab);
@@ -977,6 +993,67 @@ export function buildSplice(conn, ctx) {
   return { setbacks, plates, holes, bolts, welds: [], problems: [...new Set(problems)] };
 }
 
+/** A convex ring cut to where side(point) is not negative. */
+function clipHalf(ring, side) {
+  const out = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length], p = side(a), q = side(b);
+    if (p >= 0) out.push(a);
+    if (p * q < 0) out.push([a[0] + (b[0] - a[0]) * p / (p - q), a[1] + (b[1] - a[1]) * p / (p - q)]);
+  });
+  return out;
+}
+/** Is a tube's wall square to the gusset? A round one always is. */
+const square = (B, n) => B.profile.kind === 'CHS' || Math.abs(dot(B.frame.u, n)) > 0.999 || Math.abs(dot(B.frame.v, n)) > 0.999;
+/** The plate in a tube's end: its rows and columns, its width, and how far it stands out of the tube. */
+function tubePlate(p) {
+  const rows = Math.max(1, Math.round(p.bolts)), cols = Math.max(1, Math.round(p.tubeCols));
+  return { rows, cols, w: p.tubeW || (cols - 1) * p.tubeGauge + 2 * p.braceEdge, ahead: p.braceEdge + (rows - 1) * p.bracePitch + p.tubeEnd };
+}
+/**
+ * That plate, its weld and its bolts. at(x): the brace's axis, x from the tube's end into it; d along the brace, across it in the
+ * gusset's plane, n from the plate to the gusset; tg the gusset's thickness, target its id.
+ */
+function boltTubePlate(conn, p, { at, d, across, n, tg, target, tb }) {
+  const key = conn.id + '.plate', c0 = at(-tb.ahead), c1 = at(p.lap), f0 = frame(c0, c1, 0), holes = [], bolts = [], problems = [], grip = tg + p.tubeT, d0 = p.hole;
+  const plate = { key, role: t('conn.role.tube-plate'), profileName: plateName(p.tubeT, Math.round(tb.w * 100) / 100), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: Math.atan2(-dot(n, f0.u), dot(n, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.brace };
+  for (let i = 0; i < tb.rows; i++) for (let k = 0; k < tb.cols; k++) {
+    const q = add(at(-p.tubeEnd - i * p.bracePitch), mul(across, (k - (tb.cols - 1) / 2) * p.tubeGauge)), z = (p.tubeT + tg) / 2;
+    holes.push({ target: key, world: q, face: 'plate', d: p.hole }, { target, world: add(q, mul(n, z)), face: 'plate', d: p.hole });
+    bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: add(q, mul(n, p.tubeT / 2 + tg)), axis: mul(n, -1), kind: 'BOLT' });
+  }
+  const side = (tb.w - (tb.cols - 1) * p.tubeGauge) / 2, e = Math.min(p.braceEdge, side);
+  if (e < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e), min: num(1.2 * d0) }));
+  if (tb.rows > 1 && p.bracePitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.bracePitch), min: num(2.2 * d0) }));
+  if (tb.cols > 1 && p.tubeGauge < 2.4 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.tubeGauge), min: num(2.4 * d0) }));
+  return { plate, holes, bolts, problems, welds: [{ conn: conn.id, kind: 'fillet', size: p.tubeWeld, between: [conn.brace, key], length: 4 * p.lap, where: t('conn.weld.tube-plate'), both: true, slot: { t: p.tubeT, lap: p.lap } }] };
+}
+/** A tube's plate bolted to a plate that is already in the model (a gusset that came with it, or one two braces share). The brace stays as long as it is. */
+function buildOnPlate(conn, B, S) {
+  const p = conn.params, kind = B.profile.kind, nS = S.frame.v, N = B.m[conn.end], d = norm(sub(conn.end === 'start' ? B.m.end : B.m.start, N)), axis = add(N, mul(B.frame.v, B.voff));
+  if (p.tube !== 1 || (kind !== 'RHS' && kind !== 'CHS')) return { problems: [t('conn.err.gu-plate-tube')] };
+  const off = dot(sub(axis, S.frame.o), nS), n = mul(nS, off > 0 ? -1 : 1);
+  if (Math.abs(dot(d, nS)) > 1e-3 || !square(B, nS) || Math.abs(Math.abs(off) - (p.tubeT + S.profile.t) / 2) > 1) return { problems: [t('conn.err.gu-plate-face')] };
+  const made = boltTubePlate(conn, p, { at: (x) => add(axis, mul(d, x)), d, across: cross(nS, d), n, tg: S.profile.t, target: conn.support, tb: tubePlate(p) });
+  const ring = (S.m.outline?.pts || [[0, -S.profile.b / 2], [S.frame.len, -S.profile.b / 2], [S.frame.len, S.profile.b / 2], [0, S.profile.b / 2]]), min = 1.2 * p.hole;
+  const edge = Math.min(...made.holes.filter((h) => h.target === conn.support).map((h) => {
+    const q = sub(h.world, S.frame.o), x = dot(q, S.frame.x), y = dot(q, S.frame.u);
+    let inside = false, near = Infinity;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], e = [b[0] - a[0], b[1] - a[1]], k = Math.max(0, Math.min(1, ((x - a[0]) * e[0] + (y - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
+      near = Math.min(near, Math.hypot(x - a[0] - k * e[0], y - a[1] - k * e[1]));
+      if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) / e[1] * e[0]) inside = !inside;
+    });
+    return inside ? near : -near;
+  }));
+  // the tube starts where the gusset stops: what of it goes on beside the plate runs into the tube's end
+  const half = (Math.abs(dot(B.frame.u, nS)) > 0.7 ? B.profile.depth : B.profile.width) / 2, q = cross(nS, d), to = (c) => { const g = sub(add(S.frame.o, add(mul(S.frame.x, c[0]), mul(S.frame.u, c[1]))), axis); return [dot(g, d), dot(g, q)]; };
+  const past = Math.max(0, ...clipHalf(clipHalf(ring.map(to), (c) => half - c[1]), (c) => half + c[1]).map((c) => c[0]));
+  if (past > 0.9) made.problems.push(t('conn.warn.gu-plate-tube', { e: num(Math.round(past * 10) / 10) }));
+  if (edge < min) made.problems.push(t('conn.warn.gu-plate-edge', { e: num(Math.max(0, edge)), min: num(min) }));
+  return { setbacks: [], plates: [made.plate], holes: made.holes, bolts: made.bolts, welds: made.welds, problems: [...new Set(made.problems)], info: { mode: 'plate', setback: 0, onPlate: true } };
+}
+
 /**
  * Brace gusset (0.4 D22). ctx: { parts (Map member id → draft), conns (the model's connections, for a base plate under
  * the support) }.
@@ -987,6 +1064,7 @@ export function buildGusset(conn, ctx) {
   if (!B || !S) return { problems: [t('conn.err.part-missing')] };
   const bp = B.profile, kind = bp.kind;
   if (!['L', 'PL', 'RHS', 'CHS'].includes(kind)) return { problems: [t('conn.err.gu-brace')] };
+  if (S.profile.kind === 'PL') return buildOnPlate(conn, B, S);
   const N = B.m[conn.end];
   if (segDist(N, S.m.start, S.m.end) > TOL) return { problems: [t('conn.err.gu-off')] };
   const d = norm(sub(conn.end === 'start' ? B.m.end : B.m.start, N));      // from the joint into the brace
@@ -1002,7 +1080,11 @@ export function buildGusset(conn, ctx) {
   // how the brace sits on the gusset: o = the gusset's mid-plane, as an offset along nP from the joint
   let mode, o = 0, hole = null, legT = 0;
   const at = (s_, u, v) => add(N, add(mul(d, s_), add(mul(U, u), mul(V, v + bv))));
-  if (kind === 'RHS' || kind === 'CHS') mode = 'knife';
+  const tb = p.tube === 1 && (kind === 'RHS' || kind === 'CHS') ? tubePlate(p) : null;
+  if (tb) {
+    if (!square(B, nP)) return { problems: [t('conn.err.gu-tube-turn')] };
+    mode = 'plate'; o = dot(V, nP) * bv + (p.tubeSide ? -1 : 1) * (tg + p.tubeT) / 2;
+  } else if (kind === 'RHS' || kind === 'CHS') mode = 'knife';
   else if (kind === 'PL') {
     if (Math.abs(dot(V, nP)) < 0.99) return { problems: [t('conn.err.gu-turn')] };
     mode = 'bolt'; legT = bp.t;
@@ -1022,6 +1104,9 @@ export function buildGusset(conn, ctx) {
   // cut back: the brace's end corners clear of every member at the joint (beside it, or past its end) and of a base plate
   const w2 = bp.width / 2, h2 = bp.depth / 2;
   const corners = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]].map(([u, v]) => add(mul(U, u), mul(V, v + bv)));
+  // a plate in the tube goes nearer the joint than the tube does: its own corners are what must clear, and the tube stops behind its bolts
+  const across = cross(nP, d), ahead = tb ? tb.ahead : 0;
+  if (tb) { const w = tb.w / 2, q = (x) => mul(d, x * ahead).map((v) => -v); corners.push(add(mul(across, w), q(1)), add(mul(across, -w), q(1))); }
   const others = [...ctx.parts.values()].filter((x) => x.m.id !== B.m.id && segDist(N, x.m.start, x.m.end) <= TOL);
   let setback = 0;
   const need = (n, off) => { const dn = dot(d, n); if (dn < 0.05) return Infinity; return Math.max(0, ...corners.map((c) => (off + p.braceGap - dot(c, n)) / dn)); };
@@ -1048,7 +1133,11 @@ export function buildGusset(conn, ctx) {
   const plates = [], holes = [], bolts = [], welds = [];
   const pts = [];
   const gkey = conn.id + '.gusset';
-  if (mode === 'bolt') {
+  if (tb) {
+    const made = boltTubePlate(conn, p, { at: (x) => add(N, add(mul(d, setback + x), mul(V, bv))), d, across, n: mul(nP, (p.tubeSide ? -1 : 1)), tg, target: gkey, tb });
+    plates.push(made.plate); holes.push(...made.holes); bolts.push(...made.bolts); welds.push(...made.welds); problems.push(...made.problems);
+    for (const h of made.holes) if (h.target === gkey) pts.push(G(h.world));
+  } else if (mode === 'bolt') {
     const n = Math.max(1, Math.round(p.bolts));
     const away = Math.sign(o - dot(at(0, hole.u, hole.v), nP)) || 1;     // from the brace toward the gusset
     const grip = legT + tg, bl = ceil5(grip + p.allowance);
@@ -1070,7 +1159,7 @@ export function buildGusset(conn, ctx) {
   const sc = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(mul(S.frame.u, a * S.profile.width / 2), mul(S.frame.v, b * S.profile.depth / 2 + S.voff)));
   const w0 = Math.max(...sc.map((c) => dot(c, wv)));
   // margin round what the gusset carries: the bolts' end distance; for a tube, room for the welds where it leaves the slot
-  const mg = mode === 'bolt' ? p.braceEdge : 2 * p.weld + 10;
+  const mg = mode !== 'knife' ? p.braceEdge : 2 * p.weld + 10;
   let a0 = Math.min(...pts.map((q) => q[0])) - mg, a1 = Math.max(...pts.map((q) => q[0])) + mg;
   const w1 = Math.max(...pts.map((q) => q[1])) + mg;
   const need0 = Math.min(...pts.map((q) => q[0])), need1 = Math.max(...pts.map((q) => q[0]));
@@ -1088,14 +1177,27 @@ export function buildGusset(conn, ctx) {
   if (onBase && sBottom === 'start' && dot(d, sx) > 0) a0 = lo;
   if (onBase && sBottom === 'end' && dot(d, sx) < 0) a1 = hi;
   a0 = Math.max(a0, lo); a1 = Math.min(a1, hi);
-  const room = mode === 'bolt' ? Math.min(p.braceEdge, 1.2 * p.hole) : p.weld;
+  const room = mode !== 'knife' ? Math.min(p.braceEdge, 1.2 * p.hole) : p.weld;
   if (a0 > need0 - room + 1e-6 || a1 < need1 + room - 1e-6 || a1 - a0 < 20) problems.push(t('conn.warn.gu-fit'));
   if (a1 - a0 < 20) return { problems: [...problems, t('conn.err.gu-room')] };
-  const wm = (w0 + w1) / 2, Qa = (a) => add(N, add(mul(nP, o), add(mul(sx, a), mul(wv, wm))));
+  // a tube's plate lies beside the gusset, so the gusset stops short of the tube: its corner is cut square to the brace
+  let outline = null, top = w1, foot = a1 - a0;
+  if (tb) {
+    const da = dot(d, sx), dw = dot(d, wv), lim = setback - p.tubeEnd + Math.min(p.braceEdge, p.tubeEnd);
+    const ring = clipHalf([[a0, w0], [a1, w0], [a1, w1], [a0, w1]], (q) => lim - (q[0] * da + q[1] * dw));
+    if (ring.length < 3) return { problems: [...problems, t('conn.err.gu-room')] };
+    a0 = Math.min(...ring.map((q) => q[0])); a1 = Math.max(...ring.map((q) => q[0])); top = Math.max(...ring.map((q) => q[1]));
+    const on = ring.filter((q) => Math.abs(q[1] - w0) < 0.01).map((q) => q[0]); foot = on.length > 1 ? Math.max(...on) - Math.min(...on) : 0;
+    if (foot < 20) return { problems: [...problems, t('conn.err.gu-room')] };
+    outline = ring;
+  }
+  const wm = (w0 + top) / 2, Qa = (a) => add(N, add(mul(nP, o), add(mul(sx, a), mul(wv, wm))));
   const c0 = Qa(a0), c1 = Qa(a1), f0 = frame(c0, c1, 0);
   const rot = Math.atan2(dot(wv, f0.v), dot(wv, f0.u)) * 180 / Math.PI;
-  plates.push({ key: gkey, role: t('conn.role.gusset'), profileName: 'PL' + num(tg) + 'x' + num(Math.round(w1 - w0)), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.support });
-  welds.unshift({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, gkey], length: 2 * (a1 - a0), where: t('conn.weld.gusset') });
+  const wide = outline ? top - w0 : Math.round(w1 - w0), turn = Math.sign(dot(frame(c0, c1, rot).u, wv)) || 1;
+  if (outline) { const l = outline.map(([a, w]) => [a - a0, turn * (w - wm), 0]); outline = { pts: turn > 0 ? l : reverseLoop(l) }; }
+  plates.push({ ...(outline ? { outline } : {}), key: gkey, role: t('conn.role.gusset'), profileName: outline ? plateName(tg, Math.round(wide * 100) / 100) : 'PL' + num(tg) + 'x' + num(wide), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.support });
+  welds.unshift({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, gkey], length: 2 * foot, where: t('conn.weld.gusset'), ...(tb ? { both: true } : {}) });
   return { setbacks, plates, holes, bolts, welds, problems: [...new Set(problems)], info: { mode, setback } };
 }
 

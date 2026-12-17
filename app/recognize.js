@@ -16,15 +16,15 @@
  * What may differ: a bolt drawn a little off the steel sits against it and its head can be at its other end, and a hole a bolt went through without one is drilled.
  * A beam that stopped short of its column or girder gets its end moved onto that member's line; the connection cuts it back as it was.
  */
-import { add, sub, mul, dot, norm, dist, frame, toLocal, toWorld } from './geom.js';
+import { add, sub, mul, dot, cross, norm, dist, frame, toLocal, toWorld } from './geom.js';
 import { looseJoints } from './loose-joints.js';
 import { worldLoops } from './plate.js';
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, buildEndPlate, buildMoment, buildShearTab } from './connections.js';
+import { DEFAULTS_OF, buildEndPlate, buildGusset, buildMoment, buildShearTab } from './connections.js';
 import { buildPurlinCleat } from './purlin.js';
 
 export const FIT = 1;   // mm
-const MAKE = { endplate: buildEndPlate, sheartab: buildShearTab, moment: buildMoment, purlin: buildPurlinCleat };
+const MAKE = { endplate: buildEndPlate, sheartab: buildShearTab, moment: buildMoment, gusset: buildGusset, purlin: buildPurlinCleat };
 /** A size as it was meant: a sixteenth of an inch or half a millimeter when it is one to 0.06 mm, so like joints get like numbers. */
 const r2 = (v) => { const [q, off] = [25.4 / 16, 0.5].map((u) => Math.round(v / u) * u).map((x) => [x, Math.abs(x - v)]).sort((x, y) => x[1] - y[1])[0]; return Math.round((off <= 0.06 ? q : v) * 1e4) / 1e4 + 0; };
 
@@ -61,18 +61,22 @@ const draft = (m, profiles, line = {}) => { const q = { ...m, ...line }, profile
 export function recognizeJoints(state, built, marks) {
   let tubeList = null;
   const by = new Map(state.members.map((m) => [m.id, m])), why = new Map(), found = [], taken = new Set(), usedEnds = new Set(), used = new Set(), say = (k) => { why.set(k, (why.get(k) || 0) + 1); };
-  for (const c of state.connections) { if (c.beam) usedEnds.add(c.beam + ':' + c.end); if (c.type === 'purlin') taken.add(c.purlin + '|' + c.support); }
+  for (const c of state.connections) { if (c.beam || c.brace) usedEnds.add((c.beam || c.brace) + ':' + c.end); if (c.type === 'purlin') taken.add(c.purlin + '|' + c.support); }
   const carries = new Set(state.members.map((m) => m.attach).filter(Boolean)), bolted = new Map();
   const joints = looseJoints(built, marks);
   for (const j of joints) for (const p of j.plates) bolted.set(p.id, (bolted.get(p.id) || 0) + 1);
   for (const j of joints) {
     if (j.parts.length !== 2) { say('members'); continue; }
-    if (j.parts.some((p) => p.type === 'brace')) { say('brace'); continue; }
     // a bolt of another joint can run through a flange plate that has no hole for it: samePlate counts the holes
     const ready = (p, shared) => { const m = p && by.get(p.member); return m && m.type === 'plate' && !carries.has(m.id) && !m.preps?.length && (shared || bolted.get(p.id) === 1) && !used.has(p.id); };
     if (j.plates.length === 3 && j.plates.every((p) => ready(p, true))) {
       const step = tryMoment(j);
       if (step) { found.push(step); usedEnds.add(step.key); for (const p of j.plates) used.add(p.id); } else say(step === null ? 'fit' : 'plates');
+      continue;
+    }
+    if (j.parts.some((p) => p.type === 'brace')) {
+      const step = tryBrace(j, ready);
+      if (step) { found.push(step); usedEnds.add(step.key); } else say(step === null ? 'fit' : 'brace');
       continue;
     }
     const plate = j.plates[0];
@@ -223,6 +227,23 @@ export function recognizeJoints(state, built, marks) {
     const made = MAKE.moment({ ...conn, id: 'try' }, { parts });
     if (!same(made, j.plates, j.bolts, state.profiles)) return null;
     return replace(j, web, conn, made, [{ member: beam.member, end: r.end, point: r.N }], beam.member + ':' + r.end);
+  }
+
+  /** A tube with a plate slotted into it, bolted to a gusset. The gusset, which two braces can share, stays the plate it is. */
+  function tryBrace(j, ready) {
+    const brace = j.parts.find((p) => p.type === 'brace'), knife = j.plates.find((p) => p.attachTo === brace.id), gusset = j.plates.find((p) => p !== knife);
+    if (j.plates.length !== 2 || !knife || !gusset || !ready(knife) || knife.outline || !['RHS', 'CHS'].includes(brace.profile.kind) || !by.get(brace.member) || by.get(gusset.member)?.type !== 'plate' || Math.abs(dot(knife.frame.x, brace.frame.x)) < 0.9999) return undefined;
+    const base = common(j, knife), X = (p) => toLocal(brace.frame, p, brace.voff).x, end = X(j.bolts[0].head) < brace.length / 2 ? 'start' : 'end';
+    if (!base || usedEnds.has(brace.member + ':' + end)) return null;
+    const out = (p) => (end === 'start' ? -X(p) : X(p) - brace.length), q = norm(cross(knife.frame.v, brace.frame.x)), across = (p) => dot(sub(p, brace.frame.o), q);   // out of the tube's end, and across it
+    const rows = steps(j.bolts.map((b) => out(b.head))), cols = steps(j.bolts.map((b) => across(b.head))), pitch = even(rows), gauge = even(cols), ends = [out(knife.start), out(knife.end)];
+    if (pitch === null || gauge === null || rows.length * cols.length !== j.bolts.length) return null;
+    const D = DEFAULTS_OF.gusset, { tp, weld, ...bolt } = base;
+    const conn = { type: 'gusset', brace: brace.member, end, support: gusset.member, params: { ...D, ...bolt, tp: gusset.profile.t, tube: 1, tubeT: tp, tubeW: r2(knife.profile.b), tubeWeld: weld, bolts: rows.length, bracePitch: r2(pitch || D.bracePitch), tubeCols: cols.length, tubeGauge: r2(gauge || D.tubeGauge),
+      braceEdge: r2(Math.max(...ends) - rows[rows.length - 1]), tubeEnd: r2(rows[0]), lap: r2(-Math.min(...ends)) } };
+    const made = MAKE.gusset({ ...conn, id: 'try' }, { parts: new Map([brace, gusset].map((p) => [p.id, draft(by.get(p.member), state.profiles)])), conns: [] });
+    if (!(conn.params.lap > 0) || !same(made, [knife], j.bolts, state.profiles)) return null;
+    return replace({ ...j, plates: [knife] }, knife, conn, made, [], brace.member + ':' + end);
   }
 
   function tryEnd(j, plate, own, other) {

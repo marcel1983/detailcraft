@@ -958,6 +958,7 @@ export function assemblySheet(built, marks, row, i) {
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
   for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
+  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: String(Math.round(w.slot.t * 10) / 10), lap: fmt(w.slot.lap) })))) notes.push(note);
   // a flange plate of a sloped beam is not square to the column
   for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
   // holes per part, said once per part mark

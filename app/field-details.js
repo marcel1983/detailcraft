@@ -72,7 +72,10 @@ export function fieldTypes(state, built, marks) {
   const by = new Map(), seen = [];
   for (const c of [...state.connections, ...looseJoints(built, marks)]) {
     if (c.type === 'baseplate') continue;
-    const parts = c.parts || membersOf(c).map((id) => built.byId.get(id)), plates = c.plates || built.parts.filter((p) => p.conn === c.id), bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id));
+    let parts = c.parts || membersOf(c).map((id) => built.byId.get(id)), plates = c.plates || built.parts.filter((p) => p.conn === c.id);
+    const host = c.type === 'gusset' && parts[0]?.type === 'plate' && built.byId.get(parts[0].attachTo);   // on a gusset that is a part of its own: shown with what carries it
+    if (host) { plates = [parts[0], ...plates]; parts = [host, parts[1]]; }
+    const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id));
     if (parts.some((p) => !p) || (!bolts.length && !plates.length)) continue;
     // a weld between two assemblies is made on site
     const fieldWelds = built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
@@ -129,6 +132,7 @@ function finish(g, built) {
   const col = isBeamEnd(conn) ? built.byId.get(conn.column) : conn.type === 'bolted' && parts.length > 1 && parts[0].type === 'column' ? parts[0] : null;
   const faced = conn.type === 'bolted' && parts.every((p) => p.type !== 'brace') && Math.abs(dot(mostly(bolts), N)) > 0.9;   // whatever stands in front of the bolts
   const atWeb = col && Math.abs(dot(col.frame.u, R)) > 0.7, behind = atWeb && isBeamEnd(conn) && bolts.length && bolts.every((b) => dot(sub(b.head, col.frame.o), R) > col.profile.bf / 2 + b.d / 2) ? col.id : null;
+  const inTube = conn.type === 'gusset' && conn.params.tube === 1 ? [...plates, parts[1]].map((p) => p.id) : null;   // the plate in a tube: where it goes on behind the gusset and in the tube
   const front = !behind && (faced || atWeb) ? Math.max(...joint.map((p) => dot(sub(p, o), N))) + 10 : Infinity;
-  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind, win: win(main) }, side: side && { ...side, win: win(side) } };
+  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind: inTube || behind, win: win(main) }, side: side && { ...side, win: win(side) } };
 }

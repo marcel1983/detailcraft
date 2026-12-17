@@ -1,12 +1,12 @@
 ---
 title: Brace gussets
-summary: Connect a brace end to a column or beam with a gusset plate: angles and flat bars bolted, tubes slotted and welded.
+summary: Connect a brace end to a column or beam with a gusset plate: angles and flat bars bolted, tubes slotted and welded or bolted through a plate in their end.
 section: tasks
 order: 34
 keywords: gusset, gusset plate, brace, bracing, vertical bracing, angle brace, flat bar, strap, hss brace, knife plate, slotted tube, connect
 ---
 
-A brace gusset is a plate shop-welded to the column (or beam) the brace lands on, in the plane of the brace. DetailCraft cuts the brace back clear of everything at the joint, places and sizes the gusset, and joins the brace to it: an **angle** or a **flat bar** with one line of bolts, a **tube** (square, rectangular or round HSS) slotted over the gusset and welded.
+A brace gusset is a plate shop-welded to the column (or beam) the brace lands on, in the plane of the brace. DetailCraft cuts the brace back clear of everything at the joint, places and sizes the gusset, and joins the brace to it: an **angle** or a **flat bar** with one line of bolts, a **tube** (square, rectangular or round HSS) slotted over the gusset and welded, or with a plate in its end that is bolted to the gusset.
 
 ## Where it works
 
@@ -29,6 +29,17 @@ Select a gusset (click the plate) to change its settings. {{ui:Apply to similar 
 - **The gusset.** A rectangle: from the support's face out past the last bolt by the end distance, and along the support as far as the bolts need. It sits against the back of the angle's leg (or the flat's face). For a tube it runs through the tube's middle, under {{ui:Tube lap on the gusset}} (200) of the tube, with room for the welds.
 - **Joints.** At a column base the gusset is carried down onto the base plate. Where a beam crosses the joint (a brace up into a beam-column corner), the gusset stays under or over the beam. If that leaves the bolts or the lap without their end distance, DetailCraft warns.
 - **Welds.** The gusset to its support, both sides. A tube to the gusset, four lines along the lap.
+
+## A tube bolted to its gusset
+
+Set {{ui:Tube's end}} to {{ui:A plate in the tube, bolted to the gusset}}. Then no weld is left for the site:
+
+- A plate is slotted into the tube's end in the shop, as deep as {{ui:Tube lap on the gusset}}, and welded there. Its weld starts at 0, not decided: the drawings show it as PENDING until you enter the engineer's size.
+- It stands out of the tube by its bolts: {{ui:Bolts}} rows along the brace, {{ui:Bolts across the brace}} in each, and {{ui:Last bolts to the tube's end}} behind them.
+- The gusset lies beside the plate, on either {{ui:Side of the gusset}}, and its corner is cut square to the brace so that it stops at the tube.
+- The plate belongs to the brace's assembly. The brace's drawing says how to slot the tube.
+
+An imported gusset, or one that two braces share, can stay the plate it is: [Connections from imported joints](topic:imported-joints) bolts the brace to it and leaves its shape alone. DetailCraft then tells you when a bolt is too near the plate's edge or the plate runs into the tube.
 
 ## Good to know
 
