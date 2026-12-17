@@ -37,7 +37,7 @@
  * Not drawn: hidden-line removal (outlines overlap), bolts (listed, their holes drawn).
  */
 import { textWidth } from './pdf.js';
-import { toWorld, toLocal, dot, add, sub, mul, len, endX } from './geom.js';
+import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX } from './geom.js';
 import { faceThickness, getProfile } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { crc32 } from './zip.js';
@@ -46,7 +46,8 @@ import { paperOf, DEFAULT_PAPER } from './paper.js';
 import { rowH, rowV, spacings } from './dimrows.js';
 import { t } from './i18n.js';
 import { fieldTypes } from './field-details.js';
-import { viewOf } from './solidview.js';
+import { partSolid, viewOf } from './solidview.js';
+import { freeRoom } from './freeroom.js';
 import { worldCorners, worldLoops } from './plate.js';   // FX.852
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
@@ -344,6 +345,7 @@ function edgeDist(p, poly) {
   return best;
 }
 let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all', or 'plates' = where the attached parts go, the holes being on each part's drawing
+let ASM_3D = true;                // a 3D view on assembly drawings with room for one
 let HIDDEN = true;                // hidden-line removal on (drawingSet's hiddenLines; off only to compare in tests)
 /** Draws a polyline with its runs behind occluders left out (hidden = null) or in the hidden style. */
 function drawHidden(S, pts, style, closed, occluders, hidden) {
@@ -660,6 +662,28 @@ function sideRow(S, vals, at, line, from, view) {
   S.dimV(at(vals[0]), at(vals[vals.length - 1]), end + sg * 5, vals.length > 2 ? end + sg * 0.5 : from, vals[vals.length - 1] - vals[0], view);
 }
 
+/** The whole assembly from its start, front and top, in the largest room left on the sheet; none when it would be too small to help. */
+function view3d(S, G) {
+  const { main, subs, face } = G, f = main.frame, [x, front, up] = face ? [f.x, f.v, f.u] : [f.x, mul(f.u, -1), f.v];
+  const N = norm(add(add(mul(x, -0.55), front), mul(up, 0.6))), U = norm(sub(up, mul(N, dot(up, N)))), R = cross(U, N), o = f.o;
+  const solids = [main, ...subs].map(partSolid);   // as it leaves the shop: its bolts and rods are put in on site
+  const pts = solids.flatMap((s) => s.faces.slice(0, 2).flatMap((q) => q.loops[0])).map((p) => sub(p, o)), at = (d) => { const v = pts.map((p) => dot(p, d)); return [Math.min(...v), Math.max(...v)]; };
+  const [x0, x1] = at(R), [y0, y1] = at(U), w = x1 - x0, h = y1 - y0, scaleFor = (rw, rh) => SCALES.find((n) => w / n <= rw - 8 && h / n <= rh - 13);
+  const boxes = S.items.map((it) => {
+    if (it.k === 'text') return textBox(it.s, it.x, it.y, it.h, it);
+    if (it.k === 'circle') return { x0: it.c[0] - it.r, x1: it.c[0] + it.r, y0: it.c[1] - it.r, y1: it.c[1] + it.r };
+    const xs = it.pts.map((p) => p[0]), ys = it.pts.map((p) => p[1]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);   // not the sheet's own frame
+  if (!SHEET.strip) boxes.push({ x0: SHEET.w - 282, x1: SHEET.w, y0: 0, y1: 54 });   // the title block and the revision table
+  const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 13 }, (rw, rh) => { const n = scaleFor(rw, rh); return n && Math.max(w, h) / n >= 45 ? 1e6 / n + Math.min(rw * rh, 9e4) / 1e5 : 0; });
+  if (!room) return;
+  const n = scaleFor(room.x1 - room.x0, room.y1 - room.y0), cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2 - 2.5, M = (p) => [cx + (p[0] - (x0 + x1) / 2) / n, cy + (p[1] - (y0 + y1) / 2) / n];
+  const { lines } = viewOf(solids, { o, R, U, N, win: [x0 - 50, x1 + 50, y0 - 50, y1 + 50], step: Math.max(5, n) });
+  for (const l of lines) S.P(l.map(M), STYLE.thin);
+  S.T(t('sheet.view.3d'), cx, cy + h / n / 2 + 3, 2.4, { bold: true, align: 'center' });
+}
+
 export function assemblySheet(built, marks, row, i) {
   const G = assemblyGeometry(built, marks, row.ids[0]);
   const { main, boxes, holes, ext, face } = G;
@@ -909,6 +933,7 @@ export function assemblySheet(built, marks, row, i) {
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: fmt(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
+  if (ASM_3D && G.subs.length) view3d(S, G);
   return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
 }
 
@@ -1274,10 +1299,10 @@ export function modelRef(state) {
 }
 
 /** Every GA plan and elevation, then every assembly drawing, with title blocks. */
-export function drawingSet(state, built, marks, { date = '', paper = DEFAULT_PAPER, hiddenLines = true, asmDims = 'all', titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+export function drawingSet(state, built, marks, { date = '', paper = DEFAULT_PAPER, hiddenLines = true, asm3d = true, asmDims = 'all', titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   usePaper(paper);
-  HIDDEN = hiddenLines; ASM_DIMS = asmDims;
-  try { return makeSet(state, built, marks, date, ptb); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_DIMS = 'all'; }
+  HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d;
+  try { return makeSet(state, built, marks, date, ptb); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
 }
 /** The sheet's content hash (issues.js): CRC-32 of what is drawn, before the title block and revision table. */
 function contentHash(items) {

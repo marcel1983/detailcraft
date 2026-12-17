@@ -957,6 +957,7 @@
   "sheet.view.two-scales": "length {length}, depth {depth} (not to one scale; dimensions govern)",
   "sheet.view.front": "Front view",
   "sheet.view.top": "Top view",
+  "sheet.view.3d": "3D view (not to scale)",
   "sheet.view.width": "width {scale}",
   "sheet.view.section": "Section",
   "sheet.view.end-start": "End view at the start (x = 0), from outside",
