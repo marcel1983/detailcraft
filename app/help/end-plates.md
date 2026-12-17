@@ -53,6 +53,8 @@ Click the end plate (or one of its bolts) to select the connection. Under {{ui:P
 | Bolt rows | 4 | Rows of two bolts, centered on the plate height |
 | Row pitch | 75 | Vertical spacing between rows |
 | Gauge | 100 | Horizontal spacing between the two bolts of a row |
+| Space between the two halves of the rows | 0 | 0 spaces the rows evenly. Typed, an even number of rows goes in two halves, for example round the two flanges of a moment end plate |
+| Bolt length | 0 | A length to use as typed, for example 89; 0 works it out |
 | Bolt length allowance | 30 | Added to the grip for the nut, washer and thread; see below |
 | Fillet weld size | 8 | All around the beam end |
 | Plate material | A36 | Text |

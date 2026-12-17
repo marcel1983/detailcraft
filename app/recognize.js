@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * recognize.js — joints that came in as loose plates, holes and bolts (an IFC file has no connections), made into connections
+ * that can be edited. No DOM. Millimeters.
+ *
+ *   recognizeJoints(state, built, marks) → { found: [step], walls: [{ member, id, wall }], left: [{ why, count }] }
+ *     step = { conn (for addConnection), bolts: [loose bolt ids], plate: the plate member it replaces, ends: [{ member, end, point }],
+ *              holes: [{ member, id }] }
+ *     why    'plates' more than one plate, none, or one with something else on it, 'members' not two members, 'brace', 'kind' no connection of that kind,
+ *            'fit' one was tried and does not come out like the joint
+ *     walls  holes of tubes that a loose bolt uses through one wall only (a file's hole goes through both)
+ *   applyJoints(tx, { found, walls })   in one edit: the connections take the place of the loose plates, holes and bolts
+ *
+ * Nothing is guessed: a connection is made with the sizes read off the joint, then its plate, its bolts, and where the member stops are
+ * compared with what the model has. Only when all of it is within FIT does it take the joint's place, so the steel stays what it was.
+ * What may differ: a bolt drawn a little off the steel sits against it and its head can be at its other end, and a hole a bolt went through without one is drilled.
+ * A beam that stopped short of its column or girder gets its end moved onto that member's line; the connection cuts it back as it was.
+ */
+import { add, sub, mul, dot, norm, dist, frame, toLocal, toWorld } from './geom.js';
+import { looseJoints } from './loose-joints.js';
+import { worldLoops } from './plate.js';
+import { getProfile } from './profiles.js';
+import { DEFAULTS_OF, buildEndPlate, buildShearTab } from './connections.js';
+import { buildPurlinCleat } from './purlin.js';
+
+export const FIT = 1;   // mm
+const MAKE = { endplate: buildEndPlate, sheartab: buildShearTab, purlin: buildPurlinCleat };
+/** A size as it was meant: a sixteenth of an inch or half a millimeter when it is one to 0.06 mm, so like joints get like numbers. */
+const r2 = (v) => { const [q, off] = [25.4 / 16, 0.5].map((u) => Math.round(v / u) * u).map((x) => [x, Math.abs(x - v)]).sort((x, y) => x[1] - y[1])[0]; return Math.round((off <= 0.06 ? q : v) * 1e4) / 1e4 + 0; };
+
+/** Values that are the same within 0.5 mm, once each, in order. */
+function steps(list) { const out = []; for (const v of [...list].sort((a, b) => a - b)) if (!out.length || v - out[out.length - 1] > 0.5) out.push(v); return out; }
+const even = (v) => { const p = (v[v.length - 1] - v[0]) / (v.length - 1 || 1); return v.every((x, i) => Math.abs(x - v[0] - i * p) < 0.6) ? p : null; };
+
+/** The made connection against the joint: its plate corner by corner, its bolts, its holes in the plate. */
+function same(made, plate, bolts, profiles) {
+  if (!made.plates || made.plates.length !== 1) return false;
+  const q = made.plates[0], profile = getProfile(q.profileName, profiles), f = frame(q.start, q.end, q.rotation);
+  if (Math.abs(profile.t - plate.profile.t) > 0.02 || Math.abs(f.len - plate.length) > FIT || Math.abs(profile.b - plate.profile.b) > 0.1) return false;
+  const part = { frame: f, length: f.len, profile, voff: 0, outline: q.outline }, has = worldLoops(plate, 0), gets = worldLoops(part, 0);
+  if (has.length !== 1 || gets[0].length !== has[0].length || Math.abs(Math.abs(dot(f.v, plate.frame.v)) - 1) > 1e-4) return false;
+  if (!has[0].every((a) => gets[0].some((b) => dist(a, b) <= FIT))) return false;
+  if (made.bolts.length !== bolts.length || !bolts.every((a) => made.bolts.some((b) => {
+    if (Math.abs(a.d - b.d) > 0.05 || Math.abs(a.length - b.length) > 0.6 || Math.abs(dot(a.axis, b.axis)) < 0.9999) return false;
+    const d = sub(a.head, b.head), s = dot(d, b.axis);
+    if (Math.hypot(...sub(d, mul(b.axis, s))) > FIT) return false;
+    const far = s + Math.sign(dot(a.axis, b.axis)) * a.length;   // from either side, as long as it goes through what it clamps (a head can be drawn sunk into the steel)
+    return Math.min(s, far) <= 5 && Math.max(s, far) >= b.grip - 5;
+  }))) return false;
+  const at = made.holes.filter((h) => h.target === q.key).map((h) => ({ c: h.world, d: h.d }));
+  return plate.holes.length === at.length && plate.holes.every((h) => { const c = toWorld(plate.frame, h.x, h.y, 0, plate.voff || 0); return !h.slot && !h.cone && at.some((g) => dist(g.c, c) <= FIT + 0.5 && Math.abs(g.d - h.d) <= 0.2); });
+}
+
+/** A member as the generators read it. */
+const draft = (m, profiles, line = {}) => { const q = { ...m, ...line }, profile = getProfile(q.profile, profiles), voff = q.position === 'top' ? -profile.depth / 2 : q.position === 'bottom' ? profile.depth / 2 : 0; return { m: q, profile, frame: frame(q.start, q.end, q.rotation), voff }; };
+
+export function recognizeJoints(state, built, marks) {
+  let tubeList = null;
+  const by = new Map(state.members.map((m) => [m.id, m])), why = new Map(), found = [], taken = new Set(), usedEnds = new Set(), say = (k) => { why.set(k, (why.get(k) || 0) + 1); };
+  for (const c of state.connections) { if (c.beam) usedEnds.add(c.beam + ':' + c.end); if (c.type === 'purlin') taken.add(c.purlin + '|' + c.support); }
+  const carries = new Set(state.members.map((m) => m.attach).filter(Boolean)), bolted = new Map();
+  const joints = looseJoints(built, marks);
+  for (const j of joints) for (const p of j.plates) bolted.set(p.id, (bolted.get(p.id) || 0) + 1);
+  for (const j of joints) {
+    if (j.parts.length !== 2) { say('members'); continue; }
+    if (j.parts.some((p) => p.type === 'brace')) { say('brace'); continue; }
+    const plate = j.plates[0], pm = plate && by.get(plate.member);
+    if (j.plates.length !== 1 || !pm || pm.type !== 'plate' || carries.has(pm.id) || pm.preps?.length || bolted.get(plate.id) !== 1) { say('plates'); continue; }
+    const own = built.byId.get(plate.attachTo), other = j.parts.find((p) => p !== own);
+    if (!j.parts.includes(own) || !by.get(other.member) || !by.get(own.member)) { say('plates'); continue; }
+    let step, tried = false;   // a kind that is not for this joint gives undefined, one that was made and does not fit null
+    for (const f of [tryPurlin, tryTab, tryEnd]) { step = f(j, plate, own, other); if (step) break; if (step === null) tried = true; }
+    if (step) { found.push(step); if (step.key) usedEnds.add(step.key); } else say(tried ? 'fit' : 'kind');
+  }
+  // the tubes that get a cleat bolted to one wall: their other holes too are in the wall the bolt is in, when it stays loose
+  const gone = new Set(found.flatMap((s) => s.bolts)), walls = [];
+  if (found.some((s) => s.conn.type === 'purlin' && !s.conn.params.walls)) for (const b of built.bolts) {
+    if (!b.loose || gone.has(b.loose) || b.kind === 'ANCHORBOLT') continue;
+    for (const p of tubes()) {
+      const a = toLocal(p.frame, b.head, p.voff), c = toLocal(p.frame, add(b.head, mul(b.axis, b.length)), p.voff), u0 = Math.min(a.u, c.u), u1 = Math.max(a.u, c.u), in_ = p.profile.b / 2 - p.profile.t;
+      const hit = [-1, 1].filter((w) => (w < 0 ? u0 < -in_ && u1 > -p.profile.b / 2 : u1 > in_ && u0 < p.profile.b / 2));
+      if (hit.length !== 1 || Math.abs(a.v - c.v) > 1) continue;
+      const m = by.get(p.member), h = m.holes.find((q) => q.face === 'web' && !q.wall && !q.slot && Math.abs(q.x - a.x) <= FIT + 0.5 && Math.abs(q.y - a.v) <= FIT + 0.5);
+      if (h && !walls.some((w) => w.id === h.id)) walls.push({ member: m.id, id: h.id, wall: hit[0] });
+    }
+  }
+  return { found, walls, left: [...why].map(([k, count]) => ({ why: k, count })).sort((a, b) => b.count - a.count) };
+
+  function tubes() { return (tubeList ||= built.parts.filter((p) => p.member && p.type === 'beam' && p.profile.kind === 'RHS' && by.get(p.member).holes.some((h) => h.face === 'web' && !h.wall))); }
+  /** The step that puts conn in the joint's place: which typed holes go, since the connection drills them. */
+  function replace(j, plate, conn, made, ends, key) {
+    const holes = [];
+    for (const h of made.holes) {
+      const part = built.byId.get(h.target), m = by.get(h.target);
+      if (!part || !m) continue;
+      const l = toLocal(part.frame, h.world, part.voff), y = h.face === 'web' ? l.v : l.u;
+      const hit = m.holes.find((q) => q.face === h.face && !q.slot && !q.cone && Math.abs(q.x - l.x) <= FIT + 0.5 && Math.abs(q.y - y) <= FIT + 0.5 && Math.abs(q.d - h.d) <= 1);
+      if (hit && !holes.some((q) => q.id === hit.id)) holes.push({ member: m.id, id: hit.id });
+    }
+    return { conn, bolts: j.bolts.map((b) => b.loose), plate: plate.member, ends, holes, key };
+  }
+  function common(j, plate) {
+    const b = j.bolts[0], hole = plate.holes[0]?.d;
+    if (!hole || j.bolts.some((q) => Math.abs(q.d - b.d) > 0.01 || Math.abs(q.length - b.length) > 0.5 || q.grade !== b.grade) || plate.holes.some((h) => Math.abs(h.d - hole) > 0.05)) return null;
+    return { tp: plate.profile.t, boltD: Math.round(b.d * 1000) / 1000, hole: Math.round(hole * 100) / 100, grade: b.grade, boltL: r2(b.length), plateGrade: plate.material, ...(by.get(plate.member).weld > 0 ? { weld: by.get(plate.member).weld } : {}) };
+  }
+
+  function tryPurlin(j, plate, own, other) {
+    if (own.type !== 'beam' || other.type !== 'beam' || !['RHS', 'C'].includes(other.profile.kind) || plate.outline || taken.has(other.member + '|' + own.member)) return undefined;
+    const base = common(j, plate), S = own.frame, up = S.v[2] >= 0 ? S.v : mul(S.v, -1);
+    if (!base || Math.abs(dot(plate.frame.x, up)) < 0.999 || Math.abs(dot(j.bolts[0].axis, other.frame.u)) < 0.999) return undefined;
+    const foot = Math.min(dot(plate.start, up), dot(plate.end, up)), hs = steps(j.bolts.map((b) => dot(b.head, up) - foot)), as = steps(j.bolts.map((b) => dot(b.head, other.frame.x))), pitch = even(hs), gauge = even(as);
+    if (pitch === null || gauge === null || hs.length * as.length !== j.bolts.length) return null;
+    const parts = new Map([own, other].map((p) => [p.id, draft(by.get(p.member), state.profiles)]));
+    for (const side of [0, 1]) for (const walls of other.profile.kind === 'RHS' ? [j.bolts[0].length > other.profile.b ? 1 : 0] : [1]) {
+      const params = { ...DEFAULTS_OF.purlin, ...base, width: r2(plate.profile.b), height: r2(plate.length), rows: hs.length, pitch: r2(pitch || DEFAULTS_OF.purlin.pitch), cols: as.length, gauge: r2(gauge || DEFAULTS_OF.purlin.gauge), edge: r2(hs[0]), walls, side };
+      const conn = { type: 'purlin', purlin: other.member, support: own.member, params }, made = MAKE.purlin({ ...conn, id: 'try' }, { parts });
+      if (same(made, plate, j.bolts, state.profiles)) { taken.add(other.member + '|' + own.member); return replace(j, plate, conn, made, []); }
+    }
+    return null;
+  }
+
+  /** Which end of the beam is at the joint, and where its line would reach the support's: { end, N, t (how far), dir } or null. */
+  function reach(beam, support, j) {
+    const m = by.get(beam.member), x = dot(sub(j.bolts[0].head, beam.frame.o), beam.frame.x), end = x < beam.length / 2 ? 'start' : 'end';
+    if (usedEnds.has(m.id + ':' + end) || beam.setback.start || beam.setback.end || beam.endCuts) return null;
+    const E = m[end], dir = norm(sub(end === 'start' ? m.end : m.start, E)), So = support.frame.o;
+    let t;
+    if (support.type === 'column') { const h = [dir[0], dir[1], 0], L = dot(h, h); if (L < 0.25) return null; t = dot(sub(E, So), h) / L; }
+    else { const u = support.frame.u, c = dot(dir, u); if (Math.abs(c) < 0.5) return null; t = dot(sub(E, So), u) / c; }
+    if (t < -1 || t > 600) return null;
+    return { end, N: sub(E, mul(dir, t)).map((v) => Math.round(v * 1000) / 1000), t, dir };
+  }
+  function moved(beam, r) { return draft(by.get(beam.member), state.profiles, { [r.end]: r.N }); }
+
+  function tryTab(j, plate, own, other) {
+    if (other.type !== 'beam' || !['beam', 'column'].includes(own.type) || own.profile.kind !== 'I' || !['I', 'C'].includes(other.profile.kind) || Math.abs(dot(j.bolts[0].axis, other.frame.u)) < 0.999) return undefined;
+    const base = common(j, plate), r = base && reach(other, own, j);
+    if (!r) return undefined;
+    const L = (p) => toLocal(other.frame, p, other.voff), from = (p) => (r.end === 'start' ? L(p).x : other.length - L(p).x);   // how far into the beam
+    const vs = steps(j.bolts.map((b) => L(b.head).v)), pitch = even(vs), ss = steps(j.bolts.map((b) => from(b.head)));
+    if (pitch === null || ss.length !== 1 || vs.length !== j.bolts.length) return null;
+    const pts = worldLoops(plate, 0)[0], far = Math.max(...pts.map(from)), mid = (vs[0] + vs[vs.length - 1]) / 2, rows = vs.length, span = (rows - 1) * (pitch || 0);
+    const flip = L(mul(add(plate.start, plate.end), 0.5)).u < 0 && other.profile.kind === 'I' ? 1 : 0;
+    const parts = new Map([[own.id, draft(by.get(own.member), state.profiles)], [other.id, moved(other, r)]]);
+    const tries = plate.outline ? [{ full: 1 }] : [{ full: 0 }];
+    for (const o of tries) for (const girder of own.type === 'beam' ? [0, 1] : [0]) {
+      const params = { ...DEFAULTS_OF.sheartab, ...base, rows, pitch: r2(pitch || DEFAULTS_OF.sheartab.pitch), flip, girder, full: o.full, ev: 0, gap: 13, eh: 60, width: 110 };
+      const cut = o.full ? neck(plate, own, span) : { edge: r2((plate.length - span) / 2) };
+      if (!cut || !(cut.edge > 0)) continue;
+      // the plate's bolted part can sit higher than the middle of its bolts
+      const tall = cut.at ? cut.at.map((x) => L(toWorld(plate.frame, x, 0, 0, 0)).v) : [L(plate.start).v, L(plate.end).v];
+      delete cut.at; Object.assign(params, cut, { lift: r2((tall[0] + tall[1]) / 2 - mid) });
+      // the numbers measured from the support are read off what the first tries come out as
+      const conn = { type: 'sheartab', beam: other.member, end: r.end, column: own.member, params };
+      let made = null;
+      for (let k = 0; k < 3; k++) {
+        made = MAKE.sheartab({ ...conn, id: 'try' }, { parts });
+        if (!made.plates) break;
+        const by0 = made.setbacks[0].by, q = made.plates[0], into = (p) => dot(sub(p, r.N), r.dir) - r.t, f = frame(q.start, q.end, q.rotation), w = getProfile(q.profileName, state.profiles).b / 2;
+        const edge = Math.max(...[-1, 1].map((sg) => into(add(q.start, mul(f.u, sg * w))))), bs = made.bolts.map((b) => dot(sub(b.head, r.N), parts.get(other.id).frame.v) - parts.get(other.id).voff);
+        params.gap = r2(params.gap + (r.t - by0) * Math.abs(dot(r.dir, own.type === 'beam' ? own.frame.u : r.dir)));
+        params.eh = r2(params.eh + ss[0] - into(made.bolts[0].head)); params.width = r2(params.width + far - edge); params.ev = r2(params.ev + mid - (Math.min(...bs) + Math.max(...bs)) / 2);
+      }
+      if (!made?.plates || params.gap < 0 || params.width <= 0 || Math.abs(made.setbacks[0].by - r.t) > 0.05) continue;
+      if (!(made.cuts || []).every((c) => by.get(other.member).cuts.some((q) => q.end === c.end && q.side === c.side))) continue;   // a cope it does not have would be new steelwork
+      if (same(made, plate, j.bolts, state.profiles)) return replace(j, plate, conn, made, [{ member: other.member, end: r.end, point: r.N }], other.member + ':' + r.end);
+    }
+    return null;
+  }
+  /** A full-depth plate's clips, neck and inside corners, read off its outline: x along it (up the web), y out from the web. */
+  function neck(plate, own, span) {
+    const o = plate.outline.pts, b = plate.profile.b, S = own.frame, out = dot(sub(mul(add(plate.start, plate.end), 0.5), S.o), S.u), sg = Math.sign(dot(plate.frame.u, S.u) * out) || 1;
+    const p = o.map(([x, y]) => [x, sg * y + b / 2]), web = p.filter((q) => q[1] < 0.5).map((q) => q[0]), edge = p.filter((q) => q[1] > b - 0.5).map((q) => q[0]), side = p.filter((q) => q[0] < 0.5).map((q) => q[1]);
+    if (web.length !== 2 || edge.length !== 2 || !side.length) return null;
+    const bulge = o.find((q) => Math.abs(q[2] || 0) > 0.01), i = o.indexOf(bulge), n = bulge && o[(i + 1) % o.length];
+    return { clipA: r2(Math.min(...web)), clipB: r2(Math.min(...side)), neckR: bulge ? r2(Math.abs(n[0] - bulge[0])) : 0, edge: r2((Math.abs(edge[1] - edge[0]) - span) / 2), at: edge };
+  }
+
+  function tryEnd(j, plate, own, other) {
+    if (own.type !== 'beam' || other.type !== 'column' || own.profile.kind !== 'I' || other.profile.kind !== 'I' || plate.outline || Math.abs(dot(j.bolts[0].axis, own.frame.x)) < 0.98) return undefined;
+    const base = common(j, plate), r = base && reach(own, other, j);
+    if (!r) return undefined;
+    const L = (p) => toLocal(own.frame, p, own.voff), vs = steps(j.bolts.map((b) => L(b.head).v)), us = steps(j.bolts.map((b) => L(b.head).u)), rows = vs.length;
+    if (us.length !== 2 || rows * 2 !== j.bolts.length) return null;
+    let pitch = even(vs), mid = 0;
+    if (pitch === null) {   // two like halves
+      const h = rows / 2, a = vs.slice(0, h), c = vs.slice(h), p = h >= 1 && Number.isInteger(h) ? even(a) : null;
+      if (p === null || even(c) === null || Math.abs(even(c) - p) > 0.6) return null;
+      pitch = p; mid = r2(c[0] - a[h - 1]);
+    }
+    const ends = [L(plate.start).v, L(plate.end).v], d2 = own.profile.depth / 2;
+    const params = { ...DEFAULTS_OF.endplate, ...base, width: r2(plate.profile.b), extTop: r2(Math.max(...ends) - d2), extBottom: r2(-Math.min(...ends) - d2), rows, pitch: r2(pitch || DEFAULTS_OF.endplate.pitch), mid, gauge: r2(us[1] - us[0]) };
+    if (params.extTop < 0 || params.extBottom < 0) return null;
+    const conn = { type: 'endplate', beam: own.member, end: r.end, column: other.member, params }, parts = new Map([[own.id, moved(own, r)], [other.id, draft(by.get(other.member), state.profiles)]]), made = MAKE.endplate({ ...conn, id: 'try' }, { parts });
+    if (!made.plates || !made.setbacks.length || Math.abs(made.setbacks[0].by - r.t) > 0.1 || !same(made, plate, j.bolts, state.profiles)) return null;
+    return replace(j, plate, conn, made, [{ member: own.member, end: r.end, point: r.N }], own.member + ':' + r.end);
+  }
+}
+
+export function applyJoints(tx, { found, walls = [] }) {
+  for (const w of walls) { const h = tx.s.members.find((m) => m.id === w.member).holes.find((q) => q.id === w.id), { id, ...rest } = h; tx.removeHole(w.member, id); tx.addHole(w.member, { ...rest, wall: w.wall }); }
+  tx.removeBolts(found.flatMap((s) => s.bolts));
+  for (const s of found) for (const h of s.holes) tx.removeHole(h.member, h.id);
+  tx.removeMembers(found.map((s) => s.plate));
+  for (const s of found) for (const e of s.ends) tx.updateMember(e.member, { [e.end]: e.point });
+  return found.map((s) => tx.addConnection(s.conn));
+}

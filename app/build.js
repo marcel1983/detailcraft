@@ -49,6 +49,7 @@ const CONN_BUILDERS = {
   mitre: (c, parts) => buildMitre(c, { parts }),
 };
 
+const even7 = (v) => Math.round(v * 1e7) / 1e7 + 0;   // a hole at 444.5 is at 444.5, not at 444.49999999: marks are told apart by whole steps
 const SAME = 0.5;
 /**
  * Two joints on the two sides of one web (clip angles, end plates) that drill the same holes have one bolt through both, not two in
@@ -306,7 +307,7 @@ export function build(state, opts = {}) {
     const y0 = h.face === 'web' ? l.v : l.u;
     if (part.holes.some((x) => x.conn && x.conn !== holeConn[k] && x.face === h.face && Math.abs(x.x - l.x) < 0.5 && Math.abs(x.y - y0) < 0.5 && Math.abs(x.d - h.d) < 0.05 && !x.wall && !h.wall)) continue;   // the joint on the other side drilled it already (shareBolts)
     const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
-    part.holes.push({ face: h.face, x: l.x, y: h.face === 'web' ? l.v : l.u, d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
+    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
   for (const p of parts) {
     if (fresh.has(p)) {
