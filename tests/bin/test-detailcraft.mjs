@@ -2005,6 +2005,18 @@ section('Dimension rows that stay readable (dimrows.js)');
   ok(Math.max(...r0) * 2 * sd.scale.length < 63.5 || Math.max(...r0.slice(6)) * 2 * sd.scale.length < 63.5, 'flange holes 63.5 apart are not drawn into each other');
   const set = Dw.drawingSet(m.state, b, mk, { date: '2026-12-17' }), as = set.sheets.find((x) => x.id === 'assembly:' + mk.asmMark.get(col));
   ok(onEach(figures(as)).length === 0, 'a column with 14 plates: no figure printed over another', onEach(figures(as)).join('; '));
+  // only where the plates go: no figure comes from a hole, the holes are still drawn, and a note says where to look
+  {
+    let bp;
+    m.change('plate', (tx) => { bp = tx.addMember({ type: 'plate', profile: 'PL10x100', start: [2000, 0, 4155], end: [2000, 0, 4400], position: 'middle' }); tx.setAttach([bp], beam, 5); });
+    const b2 = build(m.state), k2 = Mk.markParts(b2), one = (o) => Dw.drawingSet(m.state, b2, k2, { date: '2026-12-17', ...o }).sheets.find((x) => x.id === 'assembly:' + k2.asmMark.get(beam));
+    const all = one({}), only = one({ asmDims: 'plates' }), has = (sh, f) => sh.items.some((i) => i.k === 'text' && f.test(i.s)), vals = (sh) => sh.dims.filter((d) => d.view === 'front' && !d.vertical).map((d) => d.value);
+    ok(has(all, /63\.5/) && !has(only, /63\.5/) && has(only, /^5425$/), 'asmDims plates: the pitch of the holes is not on the sheet, the length is');
+    ok(only.items.filter((i) => i.k === 'circle').length === all.items.filter((i) => i.k === 'circle').length && has(only, /each part's own drawing/), 'the holes are still drawn, and a note says where they are dimensioned');
+    ok(has(only, /^1995$|^2005$|^1950$/), 'the plate on the beam keeps its place', figures(only).map((f) => f[1]).join());
+    ok(one({}).hash === all.hash, 'the choice does not stay on for the next set');
+    m.undo();
+  }
   // a gusset with many rows of holes on a beam: its hole heights do not run past the view
   let host;
   m.change('gusset', (tx) => {

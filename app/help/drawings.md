@@ -34,6 +34,8 @@ Assembly and part drawings give the length in rows under the view:
 
 The figures of a row add up to the overall length below it.
 
+If your shop drills every part from its own drawing, choose {{ui:Where the plates go}} under {{ui:Dimensions on assembly drawings}} in [DetailCraft settings](topic:settings#drawings). Assembly drawings then dimension the place of each welded part and the overall sizes; the holes stay drawn, and a note sends the reader to the part drawings. The choice changes every assembly sheet, so sheets already issued show as changed.
+
 ## Choose the sheet size
 
 Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {{ui:A3}}, {{ui:A2}}, {{ui:A1}}, {{ui:ANSI B}} (11 × 17 in), {{ui:ANSI C}} (17 × 22 in) or {{ui:ANSI D}} (22 × 34 in). Every sheet is landscape. The set is made again on the new size at once, and the same size is used for shop drawings. It is also in [DetailCraft settings](topic:settings#drawings), and this browser remembers it.
