@@ -1038,8 +1038,9 @@ function detailView(S, g, v, cx, cy, n, marks, main) {
     const at = on.map((b) => loc(b.head)), near = faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
     const edge = near.flatMap((p) => worldCorners(p).map(loc));
     const xs = uniq([...at.map((q) => q[0]), ...(edge.length ? [Math.min(...edge.map((q) => q[0])), Math.max(...edge.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
-    if (xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
-    if (ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }
+    const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings
+    if (rows && xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
+    if (rows && ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }
   }
   if (main) for (const p of g.parts) {   // each member's mark and section where the window cuts it
     const a = loc(toWorld(p.frame, 0, 0, 0, p.voff)), b = loc(toWorld(p.frame, p.length, 0, 0, p.voff)), d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d);
@@ -1058,13 +1059,13 @@ function detailView(S, g, v, cx, cy, n, marks, main) {
 export function fieldSheets(state, built, marks) {
   const types = fieldTypes(state, built, marks);
   if (!types.length) return [];
-  const aw = AREA.x1 - AREA.x0, ah = AREA.y1 - AREA.y0, cols = Math.max(1, Math.floor(aw / 180)), rows = Math.max(1, Math.floor(ah / 100)), cw = aw / cols, ch = ah / rows, per = cols * rows;
+  const aw = AREA.x1 - AREA.x0, ah = AREA.y1 - AREA.y0, cols = Math.max(1, Math.floor(aw / 180)), rows = Math.max(1, Math.floor(ah / (ah > 300 ? 120 : 100))), cw = aw / cols, ch = ah / rows, per = cols * rows;
   const pages = Math.ceil(types.length / per), out = [];
   for (let k = 0; k < pages; k++) {
     const S = sheetBuilder(), scales = new Set(), title = t('sheet.field.title') + (pages > 1 ? ' ' + (k + 1) + ' / ' + pages : '');
     frameOfSheet(S);
     S.T(title, AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-    S.T(t('sheet.field.sub'), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+    S.T(t('sheet.field.sub') + (types.some((g) => g.type === 'bolted') ? ' ' + t('sheet.field.alike') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
     types.slice(k * per, (k + 1) * per).forEach((g, i) => {
       const x0 = AREA.x0 + (i % cols) * cw, y1 = AREA.y1 - 2 - Math.floor(i / cols) * ch, views = [g.main, g.side].filter(Boolean);
       const notes = [];
@@ -1087,7 +1088,8 @@ export function fieldSheets(state, built, marks) {
       S.T(t('sheet.field.' + g.type) + '  ' + ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
       S.T(t('sheet.field.places', { n: g.count }) + ': ' + list, x0 + 12, y1 - 8, 2.1);
       let x = x0 + 4;
-      const free = (cw - 8 - 18 * views.length - wide / n) / (views.length + 1), cy = y1 - 13 - (ch - 26 - foot) / 2;
+      const spare = Math.max(0, cw - 8 - 18 * views.length - wide / n), names = views.length > 1 ? Math.min(spare + 9, Math.max(...g.parts.map((p) => textWidth((marks.partMark.get(p.id) || '') + ' ' + p.profileName, 2.2)))) : 0;   // room for the member's name between the views
+      const free = (cw - 8 - 18 * views.length - wide / n - names) / (views.length + 1), cy = y1 - 13 - (ch - 26 - foot) / 2;
       views.forEach((v, j) => {
         x += free + 16;
         const w = (v.win[1] - v.win[0]) / n, r = detailView(S, g, v, x + w / 2, cy, n, marks, j === 0);
@@ -1101,7 +1103,7 @@ export function fieldSheets(state, built, marks) {
           const far = len(sub(brace.start, g.o)) < len(sub(brace.end, g.o)) ? 1 : -1, along = [(dir[0] - b0[0]) / L * far * 40, (dir[1] - b0[1]) / L * far * 40];
           fieldWeld(S, [r.X(q[0] + along[0] + sg * nrm[0] * side), r.Y(q[1] + along[1] + sg * nrm[1] * side)], wd.size, nrm[0] * sg <= 0 ? -1 : 1);
         }
-        x += w;
+        x += w + (j ? 0 : names);
       });
       let y = y1 - ch + 4 + foot - 5;
       notes.slice(0, 5).forEach((s, j) => { S.T(s, x0 + 4, y, 2.1); y -= 3.4; if (j === 4 && notes.length > 5) S.T('…', x0 + 4, y + 1, 2.1); });
