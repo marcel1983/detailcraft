@@ -56,6 +56,10 @@ A beam small enough to pass between the flanges is neither coped nor kept back. 
 
 The beam goes in between the column's flanges, up to the gap from the web. With {{ui:The beam stops clear of them}} under {{ui:At the column's flanges}}, it stops outside their tips and the plate grows to reach it, as at a girder. The plate can then be taller inside the column than at the bolts.
 
+## On a doubler
+
+Where a plate is welded to the column's web or flange, give its thickness in {{ui:Plate on the column's face: thickness}}. The tab, and [flange plates](topic:flange-plates) likewise, then start on the plate's face. The beam and the bolts stay where they were. The doubler is a part of its own: add it as a plate.
+
 ## Good to know
 
 - The tab is part of the column's assembly (welded in the shop); the beam's assembly has its holes only.

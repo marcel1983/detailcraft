@@ -14,11 +14,11 @@ DetailCraft does not design connections. The settings are starting values for yo
 
 ## What it can connect
 
-- A **level** beam (both ends at the same height), upright (rotation 0), with an I-shape profile.
+- An upright I-shape beam (rotation 0), level or sloping up to 30°. The plate stands plumb on the column, its bolts are level, and a sloped beam is cut plumb on it.
 - Into the **flange** or the **web** of a **vertical** I-shape column, square to it.
 - The beam end must sit on the column's line, between the column's bottom and top.
 
-Skewed or sloped beams and non-I sections are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
+A beam that slopes and also meets the column at an angle in plan, and sections other than I-shapes, are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
 
 :::tip
 At rotation 0 a column's flanges face along the numbered grid direction (x). A beam running from A to B meets the web, and gets an end plate on the web.
@@ -34,7 +34,6 @@ At rotation 0 a column's flanges face along the numbered grid direction (x). A b
 If nothing happens, read the status bar:
 
 - "This beam does not end on a column line. End plates go where a beam end meets a vertical column."
-- "This beam meets a column at an angle or slopes: end plates are built for square, level joints. Use Shear tabs."
 - "Both ends already have connections."
 
 ## Change the plate, bolts and weld

@@ -143,7 +143,7 @@ export function recognizeJoints(state, built, marks) {
     let t;
     if (support.type === 'column') { const h = [dir[0], dir[1], 0], L = dot(h, h); if (L < 0.25) return null; t = dot(sub(E, So), h) / L; }
     else { const u = support.frame.u, c = dot(dir, u); if (Math.abs(c) < 0.5) return null; t = dot(sub(E, So), u) / c; }
-    if (t < -1 || t > 600) return null;
+    if (t < (beam.endCuts?.[end] ? -beam.profile.depth : -1) || t > 600) return null;   // cut plumb, the line can start behind the face
     return { end, N: sub(E, mul(dir, t)).map((v) => Math.round(v * 1000) / 1000), t, dir };
   }
   function moved(beam, r) { return draft(by.get(beam.member), state.profiles, { [r.end]: r.N }); }
@@ -163,9 +163,10 @@ export function recognizeJoints(state, built, marks) {
     const flip = L(mul(add(plate.start, plate.end), 0.5)).u < 0 && other.profile.kind === 'I' ? 1 : 0;
     const parts = new Map([[own.id, draft(by.get(own.member), state.profiles)], [other.id, moved(other, r)]]);
     const onWeb = own.type === 'column' && Math.abs(dot(r.dir, own.frame.u)) > 0.7;
+    const pad = own.type === 'column' ? padOf(own, plate, r.dir, onWeb) : 0;
     const tries = plate.outline ? [{ full: 1 }] : [{ full: 0 }];
     for (const o of tries) for (const girder of own.type === 'beam' ? [0, 1] : [0]) for (const out of onWeb ? (Math.abs(r.dir[2]) > 2e-3 ? [2, 1, 0] : [1, 0]) : [0]) {
-      const params = { ...DEFAULTS_OF.sheartab, ...base, rows, pitch: r2(pitch || DEFAULTS_OF.sheartab.pitch), flip, girder, full: own.type === 'beam' ? o.full : 0, out, plumb: plumb ? 1 : 0, ev: 0, gap: 13, eh: 60, width: 110 };
+      const params = { ...DEFAULTS_OF.sheartab, ...base, rows, pitch: r2(pitch || DEFAULTS_OF.sheartab.pitch), flip, girder, full: own.type === 'beam' ? o.full : 0, out, plumb: plumb ? 1 : 0, pad, ev: 0, gap: 13, eh: 60, width: 110 };
       const cut = o.full ? neck(plate, own, span, plumb ? rise * Math.sign(plate.frame.x[2]) : 0) : { edge: r2((plate.length - span) / 2) };
       if (!cut || !(cut.edge > 0)) continue;
       // the plate's bolted part can sit higher than the middle of its bolts
@@ -204,6 +205,14 @@ export function recognizeJoints(state, built, marks) {
     return { clipA: r2(Math.min(...web)), clipB: r2(Math.min(...side)), neckR: bulge ? r2(Math.abs(n[0] - bulge[0])) : 0, edge: r2((Math.abs(edge[1] - edge[0]) - span) / 2), at: o.filter((_, k) => p[k][1] > b - 0.5), web: Math.abs(web[1] - web[0]), side: Math.max(...side) };
   }
 
+  /** The thickness of a plate on the column's face that this one stands on, or 0. */
+  function padOf(own, plate, dir, onWeb) {
+    const a = onWeb ? own.frame.u : own.frame.v, n = mul(a, Math.sign(dot(dir, a)) || 1), out = (q) => dot(sub(q, own.frame.o), n), face = onWeb ? own.profile.tw / 2 : own.profile.d / 2, t = Math.min(...worldLoops(plate, 0)[0].map(out)) - face;
+    if (t < 2) return 0;
+    const mid = mul(add(plate.start, plate.end), 0.5), on = built.parts.find((q) => q.attachTo === own.id && q !== plate && q.profile.kind === 'PL' && Math.abs(q.profile.t - t) < 0.1 && Math.abs(dot(q.frame.v, n)) > 0.999 && Math.abs(out(q.start) - face - t / 2) < 0.5 && Math.abs(toLocal(q.frame, mid, 0).x - q.length / 2) < q.length / 2 + plate.length / 2);
+    return on ? r2(t) : 0;
+  }
+
   /** A plate on each flange and one on the web, all on the column. */
   function tryMoment(j) {
     const beam = j.parts.find((p) => p.type === 'beam'), col = j.parts.find((p) => p.type === 'column');
@@ -221,10 +230,10 @@ export function recognizeJoints(state, built, marks) {
     const C = beam.endCuts?.[r.end], inset = C ? (r.end === 'start' ? endX(beam, 'start', 0, sg * beam.profile.depth / 2) : beam.length - endX(beam, 'end', 0, sg * beam.profile.depth / 2)) : 0;   // cut plumb, the flange starts farther in
     const us = steps(fb.map((b) => toLocal(beam.frame, b.head, beam.voff).u)), pitch = even(ss), pts = worldLoops(main, 0)[0], far = Math.max(...pts.map(from)), tip = pts.filter((p) => from(p) > far - 0.5).map((p) => toLocal(beam.frame, p, beam.voff).u);
     if (pitch === null || us.length !== 2 || ss.length * 4 !== fb.length) return null;
-    const { tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb, baseH, baseW, neckR, weld, boltL, plateGrade } = tab.conn.params;
+    const { tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb, pad, baseH, baseW, neckR, weld, boltL, plateGrade } = tab.conn.params;
     const o = flat[0].outline?.pts, b2 = flat[0].profile.b / 2, corner = o ? Math.min(...o.filter((q) => Math.abs(Math.abs(q[1]) - b2) < 0.5).map((q) => Math.min(q[0], flat[0].length - q[0]))) : 0;
-    const conn = { type: 'moment', beam: beam.member, end: r.end, column: col.member, params: { ...DEFAULTS_OF.moment, tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb: Math.abs(r.dir[2]) > 2e-3 ? plumb : DEFAULTS_OF.moment.plumb, baseH, baseW, neckR, weld, boltL, plateGrade,
-      fpT: base.tp, fpD: base.boltD, fpHole: base.hole, fpGrade: base.grade, fpL: base.boltL, fpWeld: base.weld, fpW: r2(Math.max(...tip) - Math.min(...tip)), fpRows: ss.length, fpPitch: r2(pitch || DEFAULTS_OF.moment.fpPitch), fpGauge: r2(us[1] - us[0]), fpFirst: r2(ss[0] - inset), fpEdge: r2(far - ss[ss.length - 1]), fpClip: r2(corner) } };
+    const conn = { type: 'moment', beam: beam.member, end: r.end, column: col.member, params: { ...DEFAULTS_OF.moment, tp, width, boltD, hole, grade, rows, pitch: wp, edge, ev, lift, gap, eh, flip, out, plumb: Math.abs(r.dir[2]) > 2e-3 ? plumb : DEFAULTS_OF.moment.plumb, pad, baseH, baseW, neckR, weld, boltL, plateGrade,
+      fpT: base.tp, fpD: base.boltD, fpHole: base.hole, fpGrade: base.grade, fpL: base.boltL, fpWeld: base.weld, fpW: r2(Math.max(...tip) - Math.min(...tip)), fpRows: ss.length, fpPitch: r2(pitch || DEFAULTS_OF.moment.fpPitch), fpGauge: r2(us[1] - us[0]), fpFirst: r2(ss[0] - inset), fpEdge: r2(far - ss[ss.length - 1]), fpClip: r2(corner ? corner + pad : 0) } };
     const made = MAKE.moment({ ...conn, id: 'try' }, { parts });
     if (!same(made, j.plates, j.bolts, state.profiles)) return null;
     return replace(j, web, conn, made, [{ member: beam.member, end: r.end, point: r.N }], beam.member + ':' + r.end);
@@ -248,10 +257,14 @@ export function recognizeJoints(state, built, marks) {
   }
 
   function tryEnd(j, plate, own, other) {
-    if (own.type !== 'beam' || other.type !== 'column' || own.profile.kind !== 'I' || other.profile.kind !== 'I' || plate.outline || Math.abs(dot(j.bolts[0].axis, own.frame.x)) < 0.98) return undefined;
+    if (own.type !== 'beam' || other.type !== 'column' || own.profile.kind !== 'I' || other.profile.kind !== 'I' || plate.outline || Math.abs(dot(j.bolts[0].axis, norm([own.frame.x[0], own.frame.x[1], 0]))) < 0.98) return undefined;
     const base = common(j, plate), r = base && reach(own, other, j);
     if (!r) return undefined;
-    const L = (p) => toLocal(own.frame, p, own.voff), vs = steps(j.bolts.map((b) => L(b.head).v)), us = steps(j.bolts.map((b) => L(b.head).u)), rows = vs.length;
+    // a sloped beam is cut plumb on its plate: heights are measured there, from the middle of the beam's depth
+    const sloped = Math.abs(r.dir[2]) > 2e-3, flatDir = norm([r.dir[0], r.dir[1], 0]), tilt = 1 / Math.hypot(r.dir[0], r.dir[1]);
+    const E = toWorld(own.frame, endX(own, r.end, 0, 0), 0, 0, own.voff);   // the middle of its end
+    if (sloped && !own.endCuts?.[r.end]) return null;
+    const L = (p) => (sloped ? { v: p[2] - E[2], u: toLocal(own.frame, p, own.voff).u } : toLocal(own.frame, p, own.voff)), vs = steps(j.bolts.map((b) => L(b.head).v)), us = steps(j.bolts.map((b) => L(b.head).u)), rows = vs.length;
     if (us.length !== 2 || rows * 2 !== j.bolts.length) return null;
     let pitch = even(vs), mid = 0;
     if (pitch === null) {   // two like halves
@@ -259,11 +272,12 @@ export function recognizeJoints(state, built, marks) {
       if (p === null || even(c) === null || Math.abs(even(c) - p) > 0.6) return null;
       pitch = p; mid = r2(c[0] - a[h - 1]);
     }
-    const ends = [L(plate.start).v, L(plate.end).v], d2 = own.profile.depth / 2;
+    const ends = [L(plate.start).v, L(plate.end).v], d2 = own.profile.depth / 2 * (sloped ? tilt : 1);
     const params = { ...DEFAULTS_OF.endplate, ...base, width: r2(plate.profile.b), extTop: r2(Math.max(...ends) - d2), extBottom: r2(-Math.min(...ends) - d2), rows, pitch: r2(pitch || DEFAULTS_OF.endplate.pitch), mid, gauge: r2(us[1] - us[0]) };
     if (params.extTop < 0 || params.extBottom < 0) return null;
     const conn = { type: 'endplate', beam: own.member, end: r.end, column: other.member, params }, parts = new Map([[own.id, moved(own, r)], [other.id, draft(by.get(other.member), state.profiles)]]), made = MAKE.endplate({ ...conn, id: 'try' }, { parts });
-    if (!made.plates || !made.setbacks.length || Math.abs(made.setbacks[0].by - r.t) > 0.1 || !same(made, [plate], j.bolts, state.profiles)) return null;
+    const ends_ = sloped ? made.planes && Math.abs(dot(sub(made.planes[0].p, E), flatDir)) <= 0.1 && [-1, 1].every((q) => Math.abs(dot(sub(toWorld(own.frame, endX(own, r.end, 0, q * own.profile.depth / 2), 0, q * own.profile.depth / 2, own.voff), E), flatDir)) <= 0.1) : made.setbacks?.length && Math.abs(made.setbacks[0].by - r.t) <= 0.1;
+    if (!made.plates || !ends_ || !same(made, [plate], j.bolts, state.profiles)) return null;
     return replace(j, plate, conn, made, [{ member: own.member, end: r.end, point: r.N }], own.member + ':' + r.end);
   }
 }

@@ -78,6 +78,7 @@ export function jointDesc(state, conn, built = null) {
     if (!bp || bp.kind !== 'I' || !cp || cp.kind !== 'I') return geom('beamSection');
     if (!isEN(g.grade) || !isEN(gc.grade)) return need('memberGrade');
     if (g.from !== 'member' || gc.from !== 'member') note.push('memberGradeFromProject');
+    if (built?.infos?.get?.(conn.id)?.slope > 0.06) return geom('slope');
     if (p.mid > 0) return geom('rows');   // the check is for evenly spaced rows
     const rows = Math.max(1, Math.round(p.rows)), n = 2 * rows;
     const plate = built?.byId?.get?.(conn.id + '.plate');

@@ -39,6 +39,7 @@ export function mountConnProps(ctx) {
       if ((GIRDER_KEYS.has(k) && !girder) || (COLWEB_KEYS.has(k) && (girder || ST.built.infos.get(c.id)?.face === 'flange'))) continue;
       if (c.type === 'gusset') { const by = (id) => ST.built.byId.get(id)?.profile.kind; if (gussetHides(c.params, k, by(c.brace), by(c.support) === 'PL')) continue; }
       if (k === 'plumb' && !(ST.built.infos.get(c.id)?.slope > 0.06)) continue;   // a level beam's tab is plumb either way
+      if (k === 'pad' && girder) continue;
       if (c.type === 'moment' && weldHides(c.params, k)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
       const set = (val) => edit(tr('app.undo.change', { what: (PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
