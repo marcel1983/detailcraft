@@ -46,14 +46,14 @@ function variantsFor(profile) {
 function turnHole(h, v, L) {
   let { face, x, y } = h;
   const flips = { rv: [true, true, false], ru: [true, false, true], rx: [false, true, true] }[v];
-  if (!flips) return { face, x, y, d: h.d, slot: h.slot };
+  if (!flips) return { face, x, y, d: h.d, slot: h.slot, wall: h.wall };
   const [rev, fu, fv] = flips;
   if (rev) x = L - x;
   if (face === 'web') { if (fv) y = -y; }
   else if (face === 'plate') { if (fu) y = -y; }
   else { if (fu) y = -y; if (fv) face = face === 'top' ? 'bottom' : 'top'; }
   const mirrored = rev !== (face === 'web' ? fv : fu);   // turned in its own face a slot keeps its slope; seen from behind the slope is the other way
-  return { face, x, y, d: h.d, slot: h.slot && mirrored ? { run: h.slot.run, a: (180 - h.slot.a) % 180 } : h.slot };
+  return { face, x, y, d: h.d, slot: h.slot && mirrored ? { run: h.slot.run, a: (180 - h.slot.a) % 180 } : h.slot, wall: h.wall && fu ? -h.wall : h.wall };
 }
 function turnCut(c, v) {
   const flips = { rv: [true, false], ru: [true, true], rx: [false, true] }[v];

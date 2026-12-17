@@ -5,6 +5,9 @@
  * A hole is { face, x, y, d }; a slotted one also has slot: { run, a }
  *   run  from the center of one round end to the other's, so the slot is run + d long and d wide; x, y is its middle
  *   a    the way it runs on its face: 0 along the part, 90 across it (counter-clockwise from x toward y, 0 to 180)
+ *
+ * A hole in the side (face 'web') of a rectangular tube goes through both its walls; with wall: -1 or 1 only through the one at -u
+ * (the front) or at +u.
  */
 import { t } from './i18n.js';
 
@@ -41,7 +44,7 @@ export function slotRing(c, r, half, dir, n = 8) {
 /** Its size as drawings write it after Ø: "22", or width and overall length for a slot. */
 export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slotted', { d: round(h.d), l: r1(h.slot.run + h.d) }) : round(h.d));
 /** What a slot adds to a list that names a hole's form; nothing for a round hole, so what was written before stays as it was. */
-export const slotForm = (h, round = (v) => v) => (h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []);
+export const slotForm = (h, round = (v) => v) => [...(h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []), ...(h.wall ? ['wall' + h.wall] : [])];
 /** Half of what a slot adds to the hole's reach along x on its face. */
 export const slotReach = (h) => (h.slot ? h.slot.run / 2 * Math.abs(slotDir(h)[0]) : 0);
 /** A loop [[x, y, bulge]] that is a slot: { c, r, run, dir } in the loop's units, or null. */
@@ -53,3 +56,5 @@ export function slotOfLoop(loop) {
   if (!(run > 0) || !(w > 0) || Math.abs(c[2] || 0) > 1e-6 || Math.abs((d[2] || 0) - b[2]) > 1e-3 || Math.hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) > 1e-3 * w) return null;
   return { c: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], r: w / 2, run, dir: [(b[0] - a[0]) / run, (b[1] - a[1]) / run] };
 }
+/** How much of a web hole's host it goes through, and where its middle is across it: a tube's one wall, or everything. */
+export const wallOf = (p, h) => (h.wall && p.kind === 'RHS' ? { u: h.wall * (p.b / 2 - p.t / 2), t: p.t } : null);

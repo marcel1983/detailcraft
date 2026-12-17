@@ -20,6 +20,7 @@
  *   connections: [{ id, type: 'endplate', beam, end: start|end, column, params }
  *                 { id, type: 'baseplate', column, params }
  *                 { id, type: 'splice', a, aEnd: start|end, b, params }   (0.4 D21)
+ *                 { id, type: 'purlin', purlin, support, params }   a purlin over a beam (purlin.js)
  *                 { id, type: 'gusset', brace, end: start|end, support, params }   (0.4 D22)
  *                 { id, type: 'mitre', a, aEnd: start|end, b, bEnd: start|end, params }]   (0.7.1 71.20; same file version: an
  *                 older build drops it as an unknown connection type, with a warning)
@@ -685,6 +686,10 @@ class Tx {
       const end = c.end === 'start' ? 'start' : 'end';
       if (this._s.connections.some((x) => x.type === 'gusset' && x.brace === c.brace && x.end === end)) throw new Error(t('model.err.end-taken'));
       this._s.connections.push({ id, type: 'gusset', brace: c.brace, end, support: c.support, params: { ...DEFAULTS_OF.gusset, ...(c.params || {}) } });
+    } else if (c.type === 'purlin') {
+      if (!this._mem(c.purlin) || !this._mem(c.support) || c.purlin === c.support) throw new Error(t('model.err.conn-gone'));
+      if (this._s.connections.some((x) => x.type === 'purlin' && x.purlin === c.purlin && x.support === c.support)) throw new Error(t('model.err.purlin-taken'));
+      this._s.connections.push({ id, type: 'purlin', purlin: c.purlin, support: c.support, params: { ...DEFAULTS_OF.purlin, ...(c.params || {}) } });
     } else if (c.type === 'mitre') {
       if (!this._s.members.some((m) => m.id === c.a) || !this._s.members.some((m) => m.id === c.b) || c.a === c.b) throw new Error(t('model.err.conn-gone'));
       const aEnd = c.aEnd === 'start' ? 'start' : 'end', bEnd = c.bEnd === 'start' ? 'start' : 'end';
@@ -1059,6 +1064,7 @@ function cleanHole(h) {
   const out = { face: h.face, x, y, d };
   const cone = cleanCone(h.cone);   // FX.1154: optional; a cone that does not fit this hole is dropped, never kept
   const slot = cleanSlot(h.slot);
+  if (h.face === 'web' && (h.wall === 1 || h.wall === -1)) out.wall = h.wall;
   if (slot) out.slot = slot; else if (cone && cone.D > d) out.cone = cone;   // a slot takes no countersink
   return out;
 }
@@ -1137,7 +1143,7 @@ export function readModel(text) {
   let droppedC = 0;
   for (const c of (Array.isArray(j.connections) ? j.connections : []).slice(0, 20000)) {
     const base = DEFAULTS_OF[c?.type] || null;
-    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support)) { droppedC++; continue; }
+    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support) || (c.type === 'purlin' && c.purlin === c.support)) { droppedC++; continue; }
     const params = { ...base };
     for (const k of Object.keys(base)) {
       const v = c.params?.[k];
@@ -1152,6 +1158,7 @@ export function readModel(text) {
     }
     const conn = c.type === 'splice' ? { id: uid(c.id, 'j'), type: 'splice', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, params }
       : c.type === 'gusset' ? { id: uid(c.id, 'j'), type: 'gusset', brace: c.brace, end: c.end === 'start' ? 'start' : 'end', support: c.support, params }
+        : c.type === 'purlin' ? { id: uid(c.id, 'j'), type: 'purlin', purlin: c.purlin, support: c.support, params }
         : c.type === 'mitre' ? { id: uid(c.id, 'j'), type: 'mitre', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, bEnd: c.bEnd === 'start' ? 'start' : 'end', params }
         : { id: uid(c.id, 'j'), type: c.type, column: c.column, params };
     if (isBeamEnd(c)) { conn.beam = c.beam; conn.end = c.end === 'start' ? 'start' : 'end'; }

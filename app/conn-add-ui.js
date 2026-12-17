@@ -5,6 +5,7 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { findBeamEnds, findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { freeCrossings, similarCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -55,6 +56,15 @@ export function mountConnAdd(ctx) {
     const cids = edit(tr('app.undo.splice'), (tx) => free.map((j) => tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b })));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.splice.added2', { n: free.length })); }
   }
+  /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
+  function addPurlins() {
+    const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
+    if (!ids.length) return;
+    const free = freeCrossings(ST.model.state, ids);
+    if (!free.length) { print(tr('app.purlin.none')); return; }
+    const cids = edit(tr('app.undo.purlin'), (tx) => free.map((j) => tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support })));
+    if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.purlin.added', { n: free.length })); }
+  }
   /** Brace gussets (D22) at every end of the selected braces that lands on a column or beam. */
   function addGussets() {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
@@ -94,6 +104,11 @@ export function mountConnAdd(ctx) {
       if (!js.length) { print(tr('app.mitre.none')); return; }
       edit(tr('app.undo.mitre'), (tx) => { for (const j of js) tx.addConnection({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: c.params }); });
       print(tr('app.mitre.added', { n: js.length }));
+    } else if (c.type === 'purlin') {
+      const js = similarCrossings(ST.model.state, c);
+      if (!js.length) { print(tr('app.purlin.none')); return; }
+      edit(tr('app.undo.purlin'), (tx) => { for (const j of js) tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support, params: c.params }); });
+      print(tr('app.purlin.added', { n: js.length }));
     } else if (c.type === 'gusset') {
       const js = similarBraceEnds(ST.model.state, c);
       if (!js.length) { print(tr('app.gusset.none')); return; }
@@ -117,5 +132,5 @@ export function mountConnAdd(ctx) {
     }
   }
 
-  return { addEndPlates, addShearTabs, addClipAngles, addSplices, addGussets, addMitres, addBasePlate, applySimilar };
+  return { addEndPlates, addShearTabs, addClipAngles, addPurlins, addSplices, addGussets, addMitres, addBasePlate, applySimilar };
 }

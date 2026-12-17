@@ -34,7 +34,7 @@ import { segments as rcSegments } from './rc/bars.js';
 import { t } from './i18n.js';
 import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
-import { slotDir, slotLoop } from './slot.js';
+import { slotDir, slotLoop, wallOf } from './slot.js';
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -198,7 +198,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const p = part.profile;
     part.holes.forEach((h, i) => {
       let c, axis, depth;
-      if (h.face === 'web') { c = [0, h.y + part.voff, h.x]; axis = [1, 0, 0]; depth = (p.kind === 'RHS' ? p.b : p.tw) + 2; }
+      if (h.face === 'web') { c = [0, h.y + part.voff, h.x]; axis = [1, 0, 0]; const one = wallOf(p, h); if (one) c[0] = one.u; depth = (one ? one.t : p.kind === 'RHS' ? p.b : p.tw) + 2; }
       else if (h.face === 'plate') { c = [h.y, part.voff, h.x]; axis = [0, 1, 0]; depth = p.t + 2; }
       else { const sg = h.face === 'top' ? 1 : -1, t = p.kind === 'RHS' ? p.t : p.tf; c = [h.y, part.voff + sg * (p.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; depth = t + 2; }
       const start = sub(c, mul(axis, depth / 2));

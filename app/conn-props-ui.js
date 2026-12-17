@@ -9,6 +9,7 @@ import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
 import { isBeamEnd, CHECK_KEYS, GIRDER_KEYS, EN_EXTRA, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP, dg1Row, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { similarCrossings } from './purlin.js';
 import { el, fillDl } from './ui-util.js';
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
@@ -26,6 +27,7 @@ export function mountConnProps(ctx) {
     const girder = isBeamEnd(c) && ST.model.member(c.column)?.type === 'beam';
     const joined = c.type === 'mitre' ? [[tr('app.k.piece-a'), partLabel(c.a)], [tr('app.k.piece-b'), partLabel(c.b)], ...(mInfo ? [[tr('app.k.angle'), tr('app.conn.mitre-angle', { angle: ctx.r1(mInfo.angle), cut: ctx.r1(mInfo.cut) })]] : [])]
       : c.type === 'splice' ? [[tr('app.k.piece-a'), partLabel(c.a)], [tr('app.k.piece-b'), partLabel(c.b)]]
+      : c.type === 'purlin' ? [[tr('app.k.purlin'), partLabel(c.purlin)], [tr('app.k.support'), partLabel(c.support)]]
       : c.type === 'gusset' ? [[tr('app.k.brace'), partLabel(c.brace)], [tr('app.k.end'), hasKey('app.word.' + c.end) ? tr('app.word.' + c.end) : c.end], [tr('app.k.support'), partLabel(c.support)]] : isBeamEnd(c)
       ? [[tr('app.k.beam'), partLabel(c.beam)], [tr('app.k.end'), hasKey('app.word.' + c.end) ? tr('app.word.' + c.end) : c.end], [tr(girder ? 'app.k.girder' : 'app.k.column'), partLabel(c.column)]]
       : [[tr('app.k.column'), partLabel(c.column)]];
@@ -68,7 +70,7 @@ export function mountConnProps(ctx) {
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment
     const probs = ST.built.problems.filter((x) => x.ref === c.id);
     if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, x.text))));
-    const n = c.type === 'mitre' ? similarMitres(ST.model.state, c).length : c.type === 'gusset' ? similarBraceEnds(ST.model.state, c).length : c.type === 'splice' ? similarSplices(ST.model.state, c).length : isBeamEnd(c) ? similarJoints(ST.model.state, c).length : similarColumns(ST.model.state, c).length;
+    const n = c.type === 'mitre' ? similarMitres(ST.model.state, c).length : c.type === 'gusset' ? similarBraceEnds(ST.model.state, c).length : c.type === 'purlin' ? similarCrossings(ST.model.state, c).length : c.type === 'splice' ? similarSplices(ST.model.state, c).length : isBeamEnd(c) ? similarJoints(ST.model.state, c).length : similarColumns(ST.model.state, c).length;
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: applySimilar, disabled: !n }, tr('app.conn.similar', { n })));
     if (c.type === 'mitre') acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mitreOpen: '' }, onclick: () => openMitre({ conn: c }) }, tr('app.conn.mitre-dialog')));

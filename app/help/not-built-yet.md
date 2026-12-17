@@ -32,7 +32,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 
 ## Connections
 
-DetailCraft builds seven connections: a brace gusset (see [Brace gussets](topic:brace-gussets)); a bolted splice between two pieces of one I-shape (see [Splices](topic:splices)); a miter between two I-shapes meeting at an angle, cut only or with bolted end plates (see [Miter joints](topic:mitres)); a flush or extended bolted end plate from a level, upright I-shape beam to an I-shape column flange or web; a [shear tab](topic:shear-tabs) from a beam (square, skewed or sloped) to a column flange or web or to another beam's web; [clip angles](topic:clip-angles) from a square, level beam to a column flange or web or to another beam's web; and a column base plate with four anchor rods.
+DetailCraft builds eight connections: a brace gusset (see [Brace gussets](topic:brace-gussets)); a bolted splice between two pieces of one I-shape (see [Splices](topic:splices)); a miter between two I-shapes meeting at an angle, cut only or with bolted end plates (see [Miter joints](topic:mitres)); a flush or extended bolted end plate from a level, upright I-shape beam to an I-shape column flange or web; a [shear tab](topic:shear-tabs) from a beam (square, skewed or sloped) to a column flange or web or to another beam's web; [clip angles](topic:clip-angles) from a square, level beam to a column flange or web or to another beam's web; a [purlin cleat](topic:purlin-cleats) from a tube or channel to the beam it rests on; and a column base plate with four anchor rods.
 
 | Not yet | Instead, today |
 |---|---|

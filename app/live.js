@@ -177,7 +177,7 @@ export function presenceView(app) {
   const boxOf = (m, r) => {
     if (!r) return null;
     if (r.kind === 'member') { const x = m.member(r.id); return x ? pointsBox({ s: x.start, e: x.end }) : null; }
-    if (r.kind === 'conn') { const x = m.connection(r.id); return x ? pointsBox([x.a, x.b, x.support, x.brace, x.beam, x.column].filter(Boolean).map((id) => { const q = m.member(id); return q ? [q.start, q.end] : null; })) : null; }
+    if (r.kind === 'conn') { const x = m.connection(r.id); return x ? pointsBox([x.a, x.b, x.support, x.brace, x.purlin, x.beam, x.column].filter(Boolean).map((id) => { const q = m.member(id); return q ? [q.start, q.end] : null; })) : null; }
     const x = r.kind === 'footing' ? m.footing(r.id) : r.kind === 'stair' ? m.stair(r.id) : null;
     return x ? pointsBox(x) : null;
   };

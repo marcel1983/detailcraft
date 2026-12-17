@@ -183,7 +183,7 @@ export function writeNc1(part, info) {
       return [[hh.face === 'top' ? 'u' : 'o', hh.x, hh.y + p.bf / 2, hh.d]];      // from the back of the web
     }
     if (k === 'RHS') {
-      if (hh.face === 'web') return [['v', hh.x, hh.y + p.h / 2, hh.d], ['h', hh.x, hh.y + p.h / 2, hh.d]];
+      if (hh.face === 'web') return (hh.wall ? [hh.wall < 0 ? 'v' : 'h'] : ['v', 'h']).map((f) => [f, hh.x, hh.y + p.h / 2, hh.d]);
       return [[hh.face === 'top' ? 'o' : 'u', hh.x, p.b / 2 - hh.y, hh.d]];
     }
     if (k === 'L') return [hh.face === 'web' ? ['u', hh.x, hh.y + (p.h ?? p.b) / 2, hh.d] : ['v', hh.x, hh.y + p.b / 2, hh.d]];

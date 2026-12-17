@@ -1385,6 +1385,58 @@ section('Beam to beam: shear tabs and clip angles at a girder\'s web');
   ok(Cn.similarJoints(sim.m.state, sim.m.state.connections[0]).length === 1, 'copied to beams at the same height on the same girder size, not to the one set lower');
 }
 
+section('Purlin cleats (purlin.js)');
+{
+  const Pu = await load('purlin.js'), Cl = await load('clash.js'), Nc = await load('nc1.js'), { toWorld, dot: dt } = await load('geom.js'), W = Pr.getProfile('W12x26'), H = Pr.getProfile('HSS6x4x1/4'), C6 = Pr.getProfile('C6x8.2'), DEF = Cn.PURLIN_DEFAULTS;
+  // rafters on a slope (deg, the way they fall), purlins square on them; `lift` mm over the flange, `turn` off the slope
+  const roof = (o = {}) => {
+    const m = new Md.Model(Md.starterState('Roof')), a = (o.deg ?? 8) * Math.PI / 180, id = {}, p = o.purlin || 'HSS6x4x1/4', dp = Pr.getProfile(p).depth;
+    m.change('set', (tx) => {
+      for (const x of [0, 5000]) { const e = [[x, 0, 4000], [x, 6000 * Math.cos(a), 4000 + 6000 * Math.sin(a)]]; id['r' + x] = tx.addMember({ type: 'beam', profile: o.rafter || 'W12x26', start: e[o.flip ? 1 : 0], end: e[o.flip ? 0 : 1], position: 'middle' }); }
+      const h = Pr.getProfile(o.rafter || 'W12x26').depth / 2 + dp / 2 + (o.lift || 0), s = 2000, y = s * Math.cos(a) - h * Math.sin(a), z = 4000 + s * Math.sin(a) + h * Math.cos(a), e = [[o.x0 ?? -600, y, z], [5600, y + (o.skew || 0), z]];
+      id.p = tx.addMember({ type: 'beam', profile: p, start: e[o.back ? 1 : 0], end: e[o.back ? 0 : 1], position: 'middle', rotation: (o.back ? -1 : 1) * (o.deg ?? 8) + (o.turn || 0) });
+    });
+    const js = Pu.freeCrossings(m.state, o.ids && [id[o.ids]]);
+    m.change('cleats', (tx) => { id.j = js.map((j) => tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support, params: o.params || {} })); });
+    const b = build(m.state); return { m, id, js, b, plates: id.j.map((j) => b.byId.get(j + '.plate')).filter(Boolean), k: Mk.markParts(b), text: b.problems.map((x) => x.text).join('|') };
+  };
+  const a8 = 8 * Math.PI / 180, up = [0, -Math.sin(a8), Math.cos(a8)], down = [0, -Math.cos(a8), -Math.sin(a8)];
+  for (const o of [{}, { flip: 1 }, { back: 1 }, { flip: 1, back: 1 }]) {
+    const q = roof(o), tag = JSON.stringify(o), ax = q.b.byId.get(q.id.p).frame;
+    ok(q.plates.length === 2 && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length && q.plates.every((x) => q.k.partMark.get(x.id) === 'p1'), 'a cleat on each rafter, one mark, no clash ' + tag, q.text);
+    ok(q.plates.every((x) => { const foot = x.start, d = dt(foot, up) - dt([0, 0, 4000], up); return near(d, W.depth / 2, 0.01) && near(Math.abs(dt(x.frame.x, up)), 1, 1e-6) && q.k.asmOf.get(x.id).startsWith('m'); }), 'stands on the flange, square to the slope ' + tag);
+    const c = toWorld(ax, 0, 0, 0, 0), out = (x) => dt(x, down) - dt(c, down);
+    ok(q.plates.every((x) => near(out(x.start), H.width / 2 + DEF.tp / 2, 0.01)), 'on the downhill side, against the purlin ' + tag, q.plates.map((x) => out(x.start).toFixed(1)).join());
+    ok(q.b.bolts.length === 8 && q.b.bolts.every((x) => near(x.grip, DEF.tp + H.b, 0.01) && near(dt(x.axis, down), -1, 1e-6)) && q.b.byId.get(q.id.p).holes.length === 8 && q.b.byId.get(q.id.p).holes.every((h) => h.face === 'web' && !h.wall), 'bolts through both walls ' + tag);
+    // each bolt passes a hole of the plate and one of the purlin
+    const holes = q.b.parts.flatMap((p) => p.holes.map((h) => Dw.holeGeom(p, h).c));
+    ok(q.b.bolts.every((x) => holes.filter((h) => { const d = [0, 1, 2].map((i) => h[i] - x.head[i]), s = dt(d, x.axis); return s > 0 && s < x.grip && Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.02; }).length === 2), 'the holes line up ' + tag);
+  }
+  const hill = roof({ params: { side: 1 } }); ok(hill.plates.every((x) => dt(x.start, down) < dt(toWorld(hill.b.byId.get(hill.id.p).frame, 0, 0, 0, 0), down)) && !hill.text, 'uphill when asked');
+  // one wall: only the wall the plate is on is drilled, in the model, the marks and the files
+  const one = roof({ params: { walls: 0 } }), two = roof({ params: { walls: 0, side: 1 } }), pu = one.b.byId.get(one.id.p), nc = (p) => Nc.readNc1(Nc.writeNc1(p, { mark: 'x' })).blocks.find((x) => x.type === 'BO').rows;
+  ok(one.b.bolts.every((x) => near(x.grip, DEF.tp + H.t, 0.01)) && pu.holes.length === 8 && new Set(pu.holes.map((h) => h.wall)).size === 1 && two.b.byId.get(two.id.p).holes[0].wall === -pu.holes[0].wall, 'the near wall only: short bolts, the wall the plate is on');
+  ok(nc(pu).length === 8 && nc(pu).every((r) => r.face === (pu.holes[0].wall < 0 ? 'v' : 'h')) && nc(roof().b.byId.get(roof().id.p)).length === 16, 'NC: that wall\'s face only, both for bolts through the tube');
+  ok(one.b.bolts.every((x) => pu.holes.some((h) => { const c = Dw.holeGeom(pu, h).c, d = [0, 1, 2].map((i) => c[i] - x.head[i]); return near(dt(d, x.axis), DEF.tp + H.t / 2, 0.01); })), 'the hole is in the wall the bolt clamps');
+  const turn = new Md.Model(Md.starterState('Turn')), tid = []; turn.change('s', (tx) => { for (const [i, w, x] of [[0, -1, 500], [1, 1, 500], [2, 1, 2500], [3, 0, 500]]) { const id = tx.addMember({ type: 'beam', profile: 'HSS6x4x1/4', start: [0, i * 1000, 0], end: [3000, i * 1000, 0], position: 'middle' }); tx.addHole(id, { face: 'web', x, y: 20, d: 14, ...(w ? { wall: w } : {}) }); tid.push(id); } });
+  const tb = build(turn.state), tm = tid.map((i) => Mk.markParts(tb).partMark.get(i));
+  ok(tm[0] === tm[2] && tm[0] !== tm[1] && tm[3] !== tm[0] && tm[3] !== tm[1], 'turned end for end the near wall is the far one: one mark; drilled in the other wall it is another piece', tm.join());
+  ok(/8 x Ø14 only in the|8 x Ø14 in the (near|far) wall only/.test(shopDrawing(pu, { mark: 'b1', count: 1 }).items.map((i) => i.s || '').join('|')), 'the drawing says which wall');
+  // channels, other supports, and what cannot be
+  const ch = roof({ purlin: 'C6x8.2' }), cb = ch.b.byId.get(ch.id.p); ok(ch.plates.length === 2 && !Cl.clashCheck(ch.m.state, ch.b).clashes.length && !ch.text && near(dt(ch.plates[0].start, cb.frame.u) - dt(toWorld(cb.frame, 0, 0, 0, 0), cb.frame.u), -(C6.width / 2 + DEF.tp / 2), 0.01), 'a channel has it on its back', ch.text);
+  ok(roof({ rafter: 'HSS8x4x1/4' }).plates.length === 2 && roof({ deg: 0 }).plates.length === 2 && roof({ deg: 0, skew: 900 }).plates.length === 2, 'on a tube, on a level beam, and at an angle in plan');
+  const plumb = roof({ turn: -8 }), rot = plumb.text.match(/rotation (-?[\d.]+)°/)?.[1]; ok(plumb.js.length === 2 && !plumb.plates.length && near(Number(rot), 8, 0.05), 'a purlin not turned to the slope is refused, with the rotation it needs', plumb.text);
+  ok(roof({ lift: 30 }).js.length === 0 && roof({ lift: 6 }).text.includes('packer') && roof({ ids: 'r0' }).js.length === 1 && roof({ purlin: 'W8x13' }).js.length === 0, 'held high it is no purlin; a little high it needs a packer; only the members asked for');
+  ok(/too near/.test(roof({ x0: -20 }).text) && /wider than/.test(roof({ params: { width: 200, gauge: 100 } }).text) && /flat of the purlin/.test(roof({ params: { edge: 100, height: 200 } }).text), 'warnings: the purlin\'s end, the flange\'s width, the corner of the tube');
+  // moves with its members, copies, kept in the file, once per crossing
+  const mv = roof(), z0 = mv.plates[0].start[2]; mv.m.change('up', (tx) => { for (const k of ['r0', 'r5000', 'p']) { const x = mv.m.member(mv.id[k]); tx.updateMember(mv.id[k], { start: [x.start[0], x.start[1], x.start[2] + 500], end: [x.end[0], x.end[1], x.end[2] + 500] }); } });
+  ok(near(build(mv.m.state).byId.get(mv.id.j[0] + '.plate').start[2], z0 + 500, 0.01) && JSON.stringify(Md.readModel(JSON.stringify(mv.m.state)).state.connections) === JSON.stringify(mv.m.state.connections), 'moves with the roof, kept in the file');
+  ok(throws(() => mv.m.change('again', (tx) => tx.addConnection({ type: 'purlin', purlin: mv.id.p, support: mv.id.r0 })), /already has a cleat/), 'one cleat at a crossing');
+  mv.m.change('less', (tx) => tx.removeConnections([mv.id.j[1]])); ok(Pu.similarCrossings(mv.m.state, mv.m.state.connections[0]).length === 1, 'Similar finds the other crossing');
+  const det = Dw.drawingSet(one.m.state, one.b, one.k, {}).sheets.filter((s) => s.kind === 'field').flatMap((s) => s.items).filter((i) => i.k === 'text').map((i) => i.s);
+  ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
+}
+
 section('Cut-list nesting into stock lengths with kerf (D24)');
 {
   const N = await load('nest.js');
@@ -2558,6 +2610,9 @@ section('IFC import (cc-ifc)');
       const bs = build(ms.state), ks = Mk.markParts(bs), got = await importIfc(W, api, new TextEncoder().encode(writeIfc(ms.state, bs, Object.assign(ks, { footingMark: new Map() }), Rb.bendingSchedule([]), {})));
       const hs = got.state.members[0].holes.map((h) => [h.face, Math.round(h.x), Math.round(h.y), h.d, h.slot ? h.slot.run + '@' + Math.round(h.slot.a) : '-'].join(' ')).sort();
       ok(hs.join('|') === 'top 300 35 18 12@90|web 100 50 22 30@30|web 500 0 22 -', 'IFC: slotted holes go out and come back as they were', hs.join('|'));
+      const mt = new Md.Model(Md.starterState('Tube')); mt.change('x', (tx) => { const id = tx.addMember({ type: 'beam', profile: 'HSS6x4x1/4', start: [0, 0, 4000], end: [6000, 2000, 4000], position: 'top' }); tx.addHole(id, { face: 'web', x: 100, y: 20, d: 14, wall: -1 }); tx.addHole(id, { face: 'web', x: 300, y: 20, d: 14, wall: 1 }); tx.addHole(id, { face: 'web', x: 500, y: 20, d: 14 }); });
+      const bt = build(mt.state), gt = await importIfc(W, api, new TextEncoder().encode(writeIfc(mt.state, bt, Object.assign(Mk.markParts(bt), { footingMark: new Map() }), Rb.bendingSchedule([]), {})));
+      ok(gt.state.members[0].holes.map((h) => Math.round(h.x) + ':' + (h.wall || 0)).sort().join() === '100:-1,300:1,500:0', 'IFC: a hole in one wall of a tube stays in that wall', JSON.stringify(gt.state.members[0].holes));
     }
     const { state: sc } = await importIfc(W, api, new TextEncoder().encode(writeIfc(mc.state, bc, Object.assign(mkc, { footingMark: new Map() }), Rb.bendingSchedule([]), {})));
     const cm = sc.members[0];
