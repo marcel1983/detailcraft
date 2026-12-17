@@ -35,6 +35,9 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 | Gap to the column | 13 | Clear gap between the column and the beam's nearest corner |
 | Bolt line from the column face | 65 | Along the beam, from the column face to the bolts |
 | Slotted holes in the plate, length | 0 | Overall length of the tab's holes, slotted along the beam so it can be moved on site; the hole diameter is their width. 0 = round. The beam's holes stay round |
+| Plate on the beam web | One side | Or the other side |
+| Plate raised over its bolts by | 0 | When the bolts are not in the middle of the plate; under 0 lowers it |
+| Bolt length | 0 | A length to use as typed, for example 38; 0 works it out |
 | Bolt length allowance | 30 | Added to the grip (tab + beam web), rounded up to 5 mm |
 | Fillet weld size | 6 | Both sides of the tab to the column |
 
@@ -47,7 +50,7 @@ When the beam's flange would run into the girder's, choose what gives way in {{u
 
 A beam small enough to pass between the flanges is neither coped nor kept back. The copes follow the girder when it changes size, show on the drawings and go to the NC file. A cope you typed at that corner stays as you typed it.
 
-{{ui:Plate in the girder}} can be {{ui:As deep as its bolts need}} or {{ui:Full depth, as a stiffener}}: the plate then fills the girder between its flanges, with clipped corners at the web's fillets, and narrows to the bolts. Square, level beams only.
+{{ui:Plate in the girder}} can be {{ui:As deep as its bolts need}} or {{ui:Full depth, as a stiffener}}: the plate then fills the girder between its flanges, with clipped corners at the web's fillets, and narrows to the bolts. The clips and the radius of its inside corners can be typed. Square, level beams only.
 
 ## Good to know
 

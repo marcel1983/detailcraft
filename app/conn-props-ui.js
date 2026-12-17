@@ -8,7 +8,7 @@ import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
-import { isBeamEnd, CHECK_KEYS, GIRDER_KEYS, EN_EXTRA, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP, dg1Row, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { isBeamEnd, CHECK_KEYS, GIRDER_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, EN_EXTRA, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP, dg1Row, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
 import { similarCrossings } from './purlin.js';
 import { el, fillDl } from './ui-util.js';
 import { shopRefusal } from './shop.js';
@@ -43,7 +43,7 @@ export function mountConnProps(ctx) {
       const eff = k === 'boltClass' ? effectiveBoltClass(ST.model.state, { ...c.params, boltClass: '' }) : '';
       const input = k === 'boltClass' ? selectIn([['', eff ? tr('conn.param.bolt-class-project', { cls: eff }) : tr('conn.param.bolt-class-none')], ...BOLT_CLASSES.map((n) => [n, n])], String(v || ''), set)   // FX.1101: never an empty box
         : choices ? selectIn(choices.map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
-        : typeof v === 'number' ? numIn(v, set, { min: 0 }) : textIn(v, set, { max: 30 });
+        : typeof v === 'number' ? numIn(v, set, SIGNED_KEYS.has(k) ? {} : { min: 0 }) : textIn(v, set, { max: 30 });
       if (PARAM_HELP[k]) input.title = PARAM_HELP[k];
       p.append(...field(PARAM_LABELS[k] || k, input));
     }
@@ -73,6 +73,11 @@ export function mountConnProps(ctx) {
     const n = c.type === 'mitre' ? similarMitres(ST.model.state, c).length : c.type === 'gusset' ? similarBraceEnds(ST.model.state, c).length : c.type === 'purlin' ? similarCrossings(ST.model.state, c).length : c.type === 'splice' ? similarSplices(ST.model.state, c).length : isBeamEnd(c) ? similarJoints(ST.model.state, c).length : similarColumns(ST.model.state, c).length;
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: applySimilar, disabled: !n }, tr('app.conn.similar', { n })));
+    const like = likeConnections(ST.model.state, c);
+    if (like.length) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { likeAll: '' }, title: tr('app.conn.like.title'), onclick: () => {
+      const params = Object.fromEntries(Object.entries(c.params).filter(([k]) => !PLACE_KEYS.has(k) && !CHECK_KEYS.has(k)));
+      if (edit(tr('app.undo.conn-like'), (tx) => { for (const x of like) tx.updateConnection(x.id, params); })) print(tr('app.conn.like.done', { n: like.length }));
+    } }, tr('app.conn.like', { n: like.length })));
     if (c.type === 'mitre') acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mitreOpen: '' }, onclick: () => openMitre({ conn: c }) }, tr('app.conn.mitre-dialog')));
     if (plate && !shopRefusal(plate)) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: ctx.openShop }, tr('app.btn.plate-drawing')));
     acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));

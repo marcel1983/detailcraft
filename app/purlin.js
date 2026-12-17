@@ -12,7 +12,7 @@
  * against the purlin's side: the downhill side, where the purlin leans on it, unless told otherwise (a channel: its back).
  */
 import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
-import { getProfile } from './profiles.js';
+import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
@@ -81,9 +81,9 @@ export function buildPurlinCleat(conn, ctx) {
   const at = (along, out, high) => add(base, add(mul(x, along), add(mul(w, out), mul(up, high))));
   const face = pp.width / 2, rows = Math.max(1, Math.round(p.rows)), cols = Math.max(1, Math.round(p.cols));
   const c0 = at(0, face + p.tp / 2, 0), c1 = at(0, face + p.tp / 2, p.height), f0 = frame(c0, c1, 0);
-  const plate = { key: conn.id + '.plate', role: t('conn.role.purlin'), profileName: 'PL' + num(p.tp) + 'x' + num(p.width), material: p.plateGrade || 'A36',
+  const plate = { key: conn.id + '.plate', role: t('conn.role.purlin'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
     start: c0, end: c1, rotation: Math.atan2(-dot(w, f0.u), dot(w, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.support };
-  const wall = tube ? pp.t : pp.tw, through = tube && p.walls !== 0, grip = p.tp + (through ? pp.b : wall), length = ceil5(grip + p.allowance);
+  const wall = tube ? pp.t : pp.tw, through = tube && p.walls !== 0, grip = p.tp + (through ? pp.b : wall), length = p.boltL || ceil5(grip + p.allowance);
   const holes = [], bolts = [], us = Array.from({ length: cols }, (_, i) => ((cols - 1) / 2 - i) * p.gauge);
   for (let i = 0; i < rows; i++) for (const a of us) {
     const high = p.edge + i * p.pitch;

@@ -39,6 +39,7 @@ import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces
 import { build } from './build.js';
 import { markParts, bomTables, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
+import { recognizeJoints, applyJoints } from './recognize.js';
 import { findJoints, similarJoints, similarColumns, freeSplices, similarSplices, freeBraceEnds, similarBraceEnds, freeMitres, similarMitres, PARAM_LABELS, PARAM_HELP, PARAM_CHOICES, dg1Row, isBeamEnd } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
@@ -1122,11 +1123,20 @@ async function start(root) {
     const out = [dl, el('p', { className: 'dc-note' }, tr('app.model.note'))];
     // loose bolts from an IFC import (D11): they stay where they are; one click takes them all out
     const nb = (s.bolts || []).length;
-    if (nb) out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-note' }, tr('app.bolts.loose', { n: nb })),
-      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(null))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
+    if (nb) out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-note' }, tr('app.bolts.loose', { n: nb })), ...(ST.jointsLeft?.model === ST.model ? [el('p', { className: 'dc-note', dataset: { jointsLeft: '' } }, tr('rec.left', { list: ST.jointsLeft.left.map((l) => tr('rec.why.' + l.why, { n: l.count })).join('; ') }))] : []),
+      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(null))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
     return out;
   }
 
+  /** Loose plates, holes and bolts that are exactly what a connection would make become that connection (recognize.js): one undo step. */
+  function makeJoints() {
+    const r = recognizeJoints(ST.model.state, ST.built, ST.marks), n = r.found.length;
+    ST.jointsLeft = r.left.length ? { model: ST.model, left: r.left } : null;
+    if (!n) { print(tr('rec.none')); renderLeft(); return; }
+    const by = new Map();
+    for (const s of r.found) by.set(s.conn.type, (by.get(s.conn.type) || 0) + 1);
+    if (edit(tr('rec.undo'), (tx) => applyJoints(tx, r))) print(tr('rec.done', { n, list: [...by].map(([k, c]) => c + ' × ' + tr('app.props.' + k).toLowerCase()).join(', ') }));
+  }
   const { renderReport, table } = mountReportPanel({
     ST, ui, setTool, select, refForPart, nestPanel, root,
     get exportBom() { return exportBom; },

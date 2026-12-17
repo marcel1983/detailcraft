@@ -1437,6 +1437,62 @@ section('Purlin cleats (purlin.js)');
   ok(det.some((s) => /^Purlin cleat/.test(s)) && det.some((s) => /HSS6x4x1\/4/.test(s)) && det.some((s) => /W12x26/.test(s)) && det.includes('4 x bolt Ø12 x 35 A325'), 'one site detail with both members named', det.join('|').slice(0, 300));
 }
 
+section('Loose joints made into connections (recognize.js)');
+{
+  const R = await load('recognize.js'), Cl = await load('clash.js');
+  const IN = { boltD: 15.875, hole: 17.5, grade: 'A325-N', boltL: 38, weld: 4.8 };
+  // a frame with every kind it knows, made here; then taken apart into loose plates, holes and bolts, as an IFC file brings it in
+  const frameOf = () => {
+    const m = new Md.Model(Md.starterState('Joints'));
+    m.change('set', (tx) => {
+      const col = (x, y, rotation = 0) => tx.addMember({ type: 'column', profile: 'W14x68', start: [x, y, 0], end: [x, y, 6000], rotation }), bm = (a, b, p = 'W16x36', position = 'top') => tx.addMember({ type: 'beam', profile: p, start: a, end: b, position });
+      const c1 = col(0, 0, 90), c2 = col(8000, 0, 90), c3 = col(0, 6000), g = bm([0, 0, 5000], [8000, 0, 5000]), g2 = bm([0, 0, 5000], [0, 6000, 5000]);
+      for (const [end, column] of [['start', c1], ['end', c2]]) tx.addConnection({ type: 'endplate', beam: g, end, column, params: { tp: 25.4, width: 209.55, extTop: 88.6, extBottom: 88.6, boltD: 25.4, hole: 28.6, grade: 'A325-SC', rows: 4, pitch: 85.725, mid: 307.975, gauge: 133.35, boltL: 89, weld: 4.8 } });
+      tx.addConnection({ type: 'endplate', beam: g2, end: 'start', column: c1, params: { rows: 3 } }); tx.addConnection({ type: 'sheartab', beam: g2, end: 'end', column: c3, params: { ...IN, tp: 9.525, rows: 3 } });
+      const tab = (b, end, o) => tx.addConnection({ type: 'sheartab', beam: b, end, column: g, params: { ...IN, tp: 6.35, width: 114.3, eh: 63.5, gap: 12.7, edge: 38.1, ...o } });
+      tab(bm([1500, 0, 5000], [1500, 3000, 5000], 'W12x14'), 'start', { rows: 3, pitch: 63.5, full: 1, clipA: 21.08, clipB: 31, neckR: 8.89 }); tab(bm([3000, -3000, 5000], [3000, 0, 5000], 'W12x14'), 'end', { rows: 3, pitch: 63.5, flip: 1 });
+      tab(bm([4500, 0, 5000], [4500, 3000, 5000], 'W8x13'), 'start', { rows: 2, pitch: 50.8, edge: 50.8, ev: -13.5, lift: 6.35, full: 1 }); tab(bm([6000, 0, 5000], [6000, 3000, 5000], 'W12x14'), 'start', { rows: 2, pitch: 76.2, girder: 1 });
+      const p = bm([-500, 3000, 5000], [1000, 3000, 5000], 'HSS6x4x1/4', 'bottom'), p2 = bm([-500, 4000, 5000], [1000, 4000, 5000], 'HSS6x4x1/4', 'bottom');
+      tx.addConnection({ type: 'purlin', purlin: p, support: g2, params: { tp: 6.35, width: 101.6, height: 127, boltD: 9.525, hole: 11.1, pitch: 50.8, gauge: 50.8, edge: 38.1, walls: 0, boltL: 32 } }); tx.addConnection({ type: 'purlin', purlin: p2, support: g2, params: { side: 1 } });
+    });
+    return m;
+  };
+  const takeApart = (src) => {
+    const b = build(src.state), m = new Md.Model(Md.starterState('Loose')), id = new Map();
+    m.change('loose', (tx) => {
+      const own = b.parts.filter((p) => p.member), plates = b.parts.filter((p) => !p.member);
+      const line = (p, q) => { const E = (x) => { const d = [0, 1, 2].map((i) => p.frame.o[i] + p.frame.x[i] * x); return d; }; return { start: E(0), end: E(p.length), ...q }; };
+      for (const p of own) { const s = src.member(p.member); id.set(p.id, tx.addMember({ type: p.type, profile: p.profileName, material: p.material, position: s.position, rotation: s.rotation, ...line(p) })); }
+      for (const p of plates) { const i = tx.addMember({ type: 'plate', profile: p.profileName, material: p.material, position: 'middle', rotation: p.rotation, start: p.start, end: p.end, ...(p.outline ? { outline: p.outline } : {}) }); id.set(p.id, i); const w = b.welds.find((x) => x.between.includes(p.id)); tx.setAttach([i], id.get(p.attachTo), w.size); }
+      for (const p of b.parts) { for (const h of p.holes) tx.addHole(id.get(p.id), { face: h.face, x: h.x, y: h.y, d: h.d }); for (const c of p.cuts) tx.addCut(id.get(p.id), { kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth }); }
+      for (const x of b.bolts) tx.addBolt({ d: x.d, length: x.length, grade: x.grade, kind: x.kind, head: x.head, axis: x.axis });
+    });
+    return m;
+  };
+  const steel = (b) => b.parts.map((p) => [p.profileName, p.material, p.length.toFixed(1), p.holes.length, p.cuts.length, p.weight.toFixed(1), ...[p.start, p.end].map((e) => e.map((v) => Math.round(v)).join()).sort()].join(' ')).sort(), bolts = (b) => b.bolts.map((x) => [x.d, x.length, x.grade, ...x.head.map((v) => Math.round(v))].join(' ')).sort();
+  const src = frameOf(), loose = takeApart(src), bs = build(src.state), bl = build(loose.state);
+  ok(!bs.problems.some((x) => x.hard) && !loose.state.connections.length && loose.state.bolts.length === bs.bolts.length && steel(bs).join() === steel(bl).join(), 'taken apart: the same steel, no connections');
+  const r = R.recognizeJoints(loose.state, bl, Mk.markParts(bl));
+  ok(r.found.length === src.state.connections.length && !r.left.length, 'every joint is recognized', JSON.stringify([r.found.map((s) => s.conn.type), r.left]));
+  loose.change('make', (tx) => R.applyJoints(tx, r)); const b2 = build(loose.state);
+  ok(steel(b2).join() === steel(bs).join() && bolts(b2).join() === bolts(bs).join() && !loose.state.bolts.length, 'the steel and the bolts are what they were', steel(b2).filter((x) => !steel(bs).includes(x)).slice(0, 3).join(' | '));
+  ok(Mk.markParts(b2).parts.length === Mk.markParts(bs).parts.length && Cl.clashCheck(loose.state, b2).clashes.length === Cl.clashCheck(src.state, bs).clashes.length, 'as many marks and clashes as the model it came from');
+  const want = src.state.connections.map((c) => [c.type, c.params]), got = loose.state.connections.map((c) => [c.type, c.params]), keys = ['tp', 'boltD', 'hole', 'rows', 'pitch', 'edge', 'full', 'clipA', 'neckR', 'mid', 'walls', 'boltL'];
+  ok(got.every(([k, p]) => want.some(([k2, q]) => k === k2 && keys.every((x) => p[x] === undefined || (x === 'boltL' && !q.boltL) || (['clipA', 'neckR'].includes(x) && !p.full) || (x === 'clipA' && !q.clipA) || (x === 'pitch' && q.rows < 2) || Math.abs(p[x] - q[x]) < 0.011))), 'with the sizes it was made with', JSON.stringify(got.map(([k, p]) => [k, ...keys.map((x) => p[x])])));
+  loose.undo(); ok(steel(build(loose.state)).join() === steel(bl).join() && !loose.state.connections.length, 'one undo step');
+  // and changed together: those of the same kind between the same sections
+  const pc = src.state.connections.filter((c) => c.type === 'purlin'); ok(Cn.likeConnections(src.state, pc[0]).map((c) => c.id).join() === pc[1].id && Cn.likeConnections(src.state, src.state.connections.find((c) => c.params.rows === 2 && c.params.lift)).length === 0 && Cn.PLACE_KEYS.has('flip'), 'like connections: the same kind, the same sections');
+  { const m = frameOf(), c = m.state.connections.find((x) => x.params.lift); m.change('ev', (tx) => tx.updateConnection(c.id, { ev: -20, lift: -3 })); const back = Md.readModel(JSON.stringify(m.state)).state.connections.find((x) => x.id === c.id).params; ok(back.ev === -20 && back.lift === -3 && throws(() => m.change('p', (tx) => tx.updateConnection(c.id, { pitch: -5 })), /./), 'a bolt group or a plate can be set lower; a pitch cannot be under 0'); }
+  // a joint that is not exactly one stays as it is
+  const odd = (f) => { const m = takeApart(src); m.change('odd', f); const b = build(m.state), q = R.recognizeJoints(m.state, b, Mk.markParts(b)); return [src.state.connections.length - q.found.length, q.left.map((l) => l.why).join(), m, q]; };
+  const ep = (tx) => tx.s.members.find((x) => x.profile === 'PL25.4x209.55');
+  ok(odd((tx) => { const b = tx.s.bolts.find((x) => x.d === 25.4); b.head = [b.head[0], b.head[1], b.head[2] + 4]; })[0] === 1, 'a bolt 4 mm off: left loose');
+  ok(odd((tx) => { tx.addHole(ep(tx).id, { face: 'plate', x: 290, y: 0, d: 20 }); })[0] === 1, 'a plate with one hole more: left loose');
+  ok(odd((tx) => { const b = tx.s.bolts.find((x) => x.d === 25.4); b.grade = 'A490'; })[0] === 1, 'a bolt of another grade: left loose');
+  const carry = odd((tx) => { const p = ep(tx), i = tx.addMember({ type: 'plate', profile: 'PL6x50', start: p.start, end: [p.start[0], p.start[1], p.start[2] + 80], position: 'middle' }); tx.setAttach([i], p.id, 5); }); ok(carry[0] === 1 && carry[1] === 'plates', 'a plate that carries another: left loose, with the reason', carry.slice(0, 2).join());
+  const none = new Md.Model(Md.starterState('None')); ok(!R.recognizeJoints(none.state, build(none.state), Mk.markParts(build(none.state))).found.length, 'an empty model has none');
+}
+
 section('Cut-list nesting into stock lengths with kerf (D24)');
 {
   const N = await load('nest.js');

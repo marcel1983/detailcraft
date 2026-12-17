@@ -80,7 +80,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 
 **Left out on purpose**
 
-- Connections as connections. An IFC file holds a connection's plates and bolts, not the rule that made them, so the plates come back as plain plates and the bolts as loose bolts. Change the connection before you export, or add a new one after the import.
+- Connections as connections. An IFC file holds a connection's plates and bolts, not the rule that made them, so the plates come back as plain plates and the bolts as loose bolts. Many can be made into connections again: see [Joints from an imported model](topic:imported-joints). Change the connection before you export, or add a new one after the import.
 - The welds on connection plates. They belong to the connection, so they are not in the file.
 - Footings. They are listed in the import report and not brought in.
 
