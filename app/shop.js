@@ -20,7 +20,8 @@
  * otherwise be under 30 mm on paper; the view title then says both scales (dimensions govern).
  */
 import { textWidth } from './pdf.js';
-import { paperOf } from './paper.js';
+import { paperOf, withStrip } from './paper.js';
+import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
 import { endX } from './geom.js';
@@ -42,7 +43,7 @@ export function shopRefusal(part) {
 export function shopDrawing(part, info = {}) {
   const refused = shopRefusal(part);
   if (refused) return { refused };
-  const SHEET = paperOf(info.paper), k = SHEET.k;
+  const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
   const items = [], dims = [];
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
   const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
@@ -221,14 +222,12 @@ export function shopDrawing(part, info = {}) {
   }
 
   titleBlock(part, info, { SHEET, P, T, thin });
-  return { w: SHEET.w, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: nx, depth: ny } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: nx, depth: ny } };
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
 function titleBlock(part, info, { SHEET, P, T, thin }) {
   const L = part.length;
-  const tb = [SHEET.w - 190, 10, SHEET.w - 10, 64];
-  P([[tb[0], tb[1]], [tb[2], tb[1]], [tb[2], tb[3]], [tb[0], tb[3]]], { w: 0.5, closed: true });
   const rows = [
     [t('shopdwg.tb.part-mark'), info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
     [t('shopdwg.tb.profile'), part.profileName, t('shopdwg.tb.material'), part.material],
@@ -236,6 +235,15 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
     [t('shopdwg.tb.weight-each'), part.weight.toFixed(1) + ' kg', t('shopdwg.tb.total'), (part.weight * (info.count || 1)).toFixed(1) + ' kg'],
     [t('shopdwg.tb.model'), info.model || '', t('shopdwg.tb.date'), info.date || ''],
   ];
+  T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
+  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: part.profileName, length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
+  const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + SHEET.key.replace('-', ' ');
+  if (SHEET.strip) {
+    const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
+    return sideBlock({ P, T }, SHEET, { title: t('shopdwg.title', { mark: info.mark || '' }), project: info.model ? [info.model] : [], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });
+  }
+  const tb = [SHEET.w - 190, 10, SHEET.w - 10, 64];
+  P([[tb[0], tb[1]], [tb[2], tb[1]], [tb[2], tb[3]], [tb[0], tb[3]]], { w: 0.5, closed: true });
   rows.forEach((r, i) => {
     const y = tb[3] - 9 - i * 9;
     P([[tb[0], y - 2.2], [tb[2], y - 2.2]], thin);
@@ -244,10 +252,7 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
   });
   P([[tb[0] + 90, tb[1]], [tb[0] + 90, tb[3]]], thin);
   T(t('shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
-  T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
-  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: part.profileName, length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
-
-  T((info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + SHEET.key.replace('-', ' '), tb[2] - 2, tb[1] + 2.5, 1.9, { align: 'right' });
+  T(no, tb[2] - 2, tb[1] + 2.5, 1.9, { align: 'right' });
 }
 
 /** The sheet of a plate with an outline (FX.852). Coordinates are from the lower left corner of its box, as in its NC and DXF. */
@@ -337,7 +342,7 @@ function shapedDrawing(part, info, g) {
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
   titleBlock(part, info, g);
-  return { w: SHEET.w, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: n, depth: n } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: n, depth: n } };
 }
 const fmt1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
@@ -352,7 +357,7 @@ export function shopSet(built, marks, info = {}) {
   const good = rows.filter((r) => !refused.includes(r.mark));
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
-    const sheet = shopDrawing(part, { mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    const sheet = shopDrawing(part, { mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
     return { ...sheet, mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
   });
   return { sheets, refused };

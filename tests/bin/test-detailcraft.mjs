@@ -1851,6 +1851,31 @@ section('UK sections and unequal angles (0.9 SU.1192)');
 }
 
 // ---------------------------------------------------------------------------
+section('Title block down the right side (sideblock.js)');
+{
+  const { wrapText } = await load('sideblock.js'), { textWidth } = await load('pdf.js'), { PAPERS } = await load('paper.js'), Is = await load('issues.js');
+  const w = wrapText('Elevation on grid A at the north side ' + 'x'.repeat(60), 3, 40);
+  ok(w.length > 3 && w.every((s) => textWidth(s, 3) <= 40) && w.join('').replace(/ /g, '') === 'ElevationongridAatthenorthside' + 'x'.repeat(60), 'long text in lines that fit, nothing lost');
+  const { sampleModel } = await load('sample.js'), m = sampleModel(), b = build(m.state), mk = Mk.markParts(b), o = { date: '2026-12-17', block: 'side' };
+  const box = (it) => { if (it.k === 'circle') return [it.c[0] - it.r, it.c[0] + it.r]; if (it.k === 'path') return [Math.min(...it.pts.map((p) => p[0])), Math.max(...it.pts.map((p) => p[0]))]; const l = textWidth(it.s, it.h, it.bold), x = it.rot ? it.x : it.align === 'center' ? it.x - l / 2 : it.align === 'right' ? it.x - l : it.x; return [x, it.rot ? x : x + l]; };
+  const texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
+  for (const paper of ['A3', 'A1', 'ANSI-B']) {
+    const set = Dw.drawingSet(m.state, b, mk, { ...o, paper }).sheets, p = PAPERS[paper], at = p.w - (p.w > 500 ? 80 : 62) - 10;
+    const over = set.flatMap((s) => s.items.filter((it) => { const [x0, x1] = box(it); return x0 < at - 0.5 && x1 > at + 0.5 || x1 > p.w - 9.9; }).map((it) => s.number + ' ' + (it.s || it.k)));
+    ok(set.every((s) => s.w === p.w && s.h === p.h) && !over.length, paper + ': the sheet keeps its size and the drawing stays out of the strip', over.slice(0, 5).join('; '));
+  }
+  const a4 = (block) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-17', paper: 'A4', block }).sheets.map((s) => JSON.stringify(s.items)).join();
+  ok(a4('side') === a4('corner'), 'A4 has no room for it: the block stays in the corner');
+  const set = Dw.drawingSet(m.state, b, mk, o), s0 = set.sheets[0];
+  ok(['Not issued yet.', 'Drawn', 'Checked', 'Approved', s0.number].every((q) => texts(s0).includes(q)), 'a new sheet: not issued, and boxes to sign');
+  const st = { ...m.state, issues: Is.planIssue(set.sheets, [], [s0.id], { date: '2026-12-17', note: 'For approval' }) }, again = Dw.drawingSet(st, b, mk, o).sheets[0];
+  ok(texts(again).filter((q) => q === 'For approval').length === 2 && again.hash === s0.hash, 'issued for approval: the status and the revision say so, and that is no change of the sheet', texts(again).filter((q) => /approval/i.test(q)).join('|'));
+  const old = { ...st, issues: st.issues.map((x) => ({ ...x, hash: '00000000' })) };
+  ok(texts(Dw.drawingSet(old, b, mk, o).sheets[0]).filter((q) => q === 'For approval').length === 1 && texts(Dw.drawingSet(old, b, mk, o).sheets[0]).join(' ').includes('Changed since rev A'), 'changed since: the status says that, not the old approval');
+  const sd = shopDrawing(b.parts[0], { mark: 'c1', count: 4, model: 'Job', date: '2026-12-17', paper: 'A3', block: 'side', sheet: 1, sheets: 9 });
+  ok(sd.w === 420 && ['Job', 'c1', b.parts[0].profileName, 'Approved'].every((q) => texts(sd).includes(q)) && texts(sd).some((q) => /1 of 9/.test(q)), 'part drawings have the same strip');
+}
+
 section('Field connection details (field-details.js, solidview.js)');
 {
   const Sv = await load('solidview.js'), Fd = await load('field-details.js');
