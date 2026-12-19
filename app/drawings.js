@@ -775,6 +775,8 @@ export function assemblySheet(built, marks, row, i) {
     { name: 'holes', vals: uniq([ex[0], ex[1], ...across.filter((h) => h.part === main).map((h) => h.c[0])], tol) },
   ].filter((r) => r.vals.length > 2);
   const yt = yb - (rowsX.some((r) => r.vals.length > 2) ? far(14 + 16 * rowsX.length) : far(24)), Yt = (u) => yt - (eu[1] - u) / nu;                 // top view: x across, u up (its top at yt)
+  S.track.frame('front', (x) => X(x), (v) => Yf(v), [X(ex[0]), Yf(ev[0]), X(ex[1]), Yf(ev[1])]);   // for dimensions added on the sheet (dim-adjust.js)
+  S.track.frame('top', (x) => X(x), (u) => Yt(u), [X(ex[0]), Yt(eu[0]), X(ex[1]), Yt(eu[1])]);
   const band = Math.min(104, yt - roomU - 8);                             // part list and notes start here, going down
   const mainMark = row.main, asmMark = row.mark;
 
@@ -919,6 +921,7 @@ export function assemblySheet(built, marks, row, i) {
     const ne = pickScale(Math.max((ux1 - ux0) / (62 * SHEET.k), (vy1 - vy0) / (56 * SHEET.k)), 1);
     const cx = W - 58 * SHEET.k, cy = slots[k];
     const U = (u) => cx + (u - (ux0 + ux1) / 2) / ne, V = (v) => cy + (v - (vy0 + vy1) / 2) / ne;
+    S.track.frame('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)]);
     for (const loop of sec.loops) S.P(loop.map(([u, v]) => [U(mir * u), V(v)]), { ...STYLE.outline, closed: true });
     for (const b of bx) {
       const q = hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]));
@@ -1498,7 +1501,7 @@ function makeSet(state, built, marks, date, ptb = null) {
   const edits = new Map();   // the dimensions moved or hidden on each sheet (dim-adjust.js)
   for (const e of state.dimEdits || []) { if (!edits.has(e.sheet)) edits.set(e.sheet, []); edits.get(e.sheet).push(e); }
   const sheets = raw.map((r, k) => {
-    const ed = applyEdits(r.S, r.S.track.groups, edits.get(r.id) || []);
+    const ed = applyEdits(r.S, r.S.track.groups, edits.get(r.id) || [], r.S.track.frames);
     if (ed.items !== r.S.items) { r.S.items.splice(0, r.S.items.length, ...ed.items); r.S.dims.splice(0, r.S.dims.length, ...ed.dims); }
     const number = r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : 'GA-' + String(k + 1).padStart(2, '0');
     const hash = contentHash(r.S.items);

@@ -2792,6 +2792,47 @@ section('Dimensions moved or hidden on the sheet, kept in the model (dim-adjust.
 }
 
 // ---------------------------------------------------------------------------
+section('Dimensions added on the sheet between two points of the steel (dim-adjust.js)');
+{
+  const Da = await load('dim-adjust.js'), Da2 = () => Da;
+  const m = new Md.Model(sampleModel().state);
+  const sheetOf = (st = m.state) => { const b = build(st), k = Mk.markParts(b); return Dw.drawingSet(st, b, k, { date: '2026-12-19' }).sheets.find((x) => x.id === 'assembly:C1'); };
+  const a0 = sheetOf(), sn = a0.adjust.snaps.filter((s) => s.view === 'top');
+  const holes = sn.filter((s) => s.kind === 'hole').sort((p, q) => p.m[0] - q.m[0]), corners = sn.filter((s) => s.kind === 'corner');
+  ok(holes.length >= 4 && corners.length >= 4 && ['front', 'end:start'].every((v) => a0.adjust.snaps.some((s) => s.view === v)), 'the sheet offers its holes and corners, view by view, as points to join');
+  const h1 = holes[0], h2 = holes[holes.length - 1], c0 = corners.sort((p, q) => p.m[0] - q.m[0] || p.m[1] - q.m[1])[0];
+  const want = Math.round(Math.abs(h2.m[0] - h1.m[0]));
+  m.change('add', (tx) => {
+    tx.setDimEdit({ sheet: 'assembly:C1', key: '+top|h|x', add: { view: 'top', dir: 'h', a: c0.m, b: h1.m, off: -12 } });
+    tx.setDimEdit({ sheet: 'assembly:C1', key: '+top|h|y', add: { view: 'top', dir: 'h', a: h1.m, b: h2.m, off: 15 } });
+  });
+  const a1 = sheetOf(), added = a1.dims.filter((d) => d.added).map((d) => d.value);
+  ok(added.length === 2 && added.includes(want) && added.includes(Math.round(h1.m[0] - c0.m[0])), 'each added dimension gives the model\'s distance between its two points (' + added.join(', ') + ')');
+  ok(a1.items.some((i) => i.k === 'text' && i.s === String(want)) && a1.hash !== a0.hash && !a1.adjust.lost.length, 'its figure is on the sheet, and the sheet shows as changed');
+  const g = a1.adjust.groups.find((x) => x.key === '+top|h|y');
+  ok(g && g.add && g.box.y1 > Math.max(h1.p[1], h2.p[1]) + 14 && a1.items.some((i) => i.k === 'text' && i.s === String(want) && i.y > Math.max(h1.p[1], h2.p[1]) + 14), 'it is drawn where asked (above, 15 mm off) and can be picked, moved or removed like any dimension');
+  m.change('move', (tx) => tx.setDimEdit({ sheet: 'assembly:C1', key: '+top|h|y', add: g.add, shift: 5 }));
+  ok(Math.abs(sheetOf().adjust.groups.find((x) => x.key === '+top|h|y').box.y1 - g.box.y1 - 5) < 1e-9, 'moved 5 mm, it keeps its two points');
+  const back = Md.readModel(JSON.stringify(m.state)), s2 = (back.model || back).state;
+  ok(sheetOf(s2).hash === sheetOf().hash, 'saved in the file and drawn the same from it');
+  ok(Da2().cleanDimEdit({ sheet: 'a', key: 'k', add: { view: 'front', dir: 'h', a: [0, 0], b: [0.2, 50], off: -10 } }) === null && Da2().cleanDimEdit({ sheet: 'a', key: 'k', add: { view: 'front', dir: 'q', a: [0, 0], b: [10, 0], off: -10 } }) === null, 'an added dimension with no length along its direction, or no direction, is refused');
+  // the hole the dimension ended at goes away: the dimension is not drawn, and is listed as lost
+  const c1 = m.state.members.find((x) => x.type === 'column');
+  const hid = m.state.members.find((x) => x.id === c1.id).holes?.slice(-1)[0];
+  m.change('remove', (tx) => tx.setDimEdit({ sheet: 'assembly:C1', key: '+top|h|x' }));
+  ok(sheetOf().dims.filter((d) => d.added).length === 1, 'removed: it is gone');
+  m.undo(); ok(sheetOf().dims.filter((d) => d.added).length === 2, 'and undo brings it back');
+  const moved = JSON.parse(JSON.stringify(m.state));
+  for (const e of moved.dimEdits) if (e.add) e.add.b = [e.add.b[0] + 37, e.add.b[1]];   // as if the model had moved those points
+  ok(sheetOf(moved).adjust.lost.length === 2 && !sheetOf(moved).dims.some((d) => d.added), 'a point no longer drawn there: the added dimension is not drawn and is listed as lost', String(hid));
+  // on a part drawing too
+  const b = build(m.state), k = Mk.markParts(b), sh = shopSet(b, k, {}).sheets.find((s) => s.adjust.snaps.filter((x) => x.kind === 'hole').length >= 2);
+  const ph = sh.adjust.snaps.filter((x) => x.kind === 'hole').sort((p, q) => p.m[0] - q.m[0] || p.m[1] - q.m[1]), pa = ph[0], pb = ph.find((x) => Math.abs(x.m[0] - pa.m[0]) > 1 && x.view === pa.view);
+  const sh1 = shopSet(b, k, { edits: [{ sheet: sh.id, key: '+p', add: { view: pa.view, dir: 'h', a: pa.m, b: pb.m, off: -10 } }] }).sheets.find((s) => s.id === sh.id);
+  ok(sh1.dims.some((d) => d.added && d.value === Math.round(Math.abs(pb.m[0] - pa.m[0]))), 'a part drawing takes an added dimension between two of its holes');
+}
+
+// ---------------------------------------------------------------------------
 section('Sheet sizes: A4–A1, ANSI B–D (D3)');
 {
   const Pa = await load('paper.js');
