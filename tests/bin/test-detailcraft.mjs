@@ -2740,6 +2740,58 @@ section('How a set is dimensioned: chained, from one end, figure height, which g
 }
 
 // ---------------------------------------------------------------------------
+section('Dimensions moved or hidden on the sheet, kept in the model (dim-adjust.js)');
+{
+  const Da = await load('dim-adjust.js');
+  ok(Da.cleanDimEdit({ sheet: 'assembly:C1', key: 'front|h|d4000', shift: 3.3, hide: 'yes' })?.shift === 3.5 && Da.cleanDimEdit({ sheet: 'assembly:C1', key: 'k', shift: 999 }).shift === Da.MAX_SHIFT && Da.cleanDimEdit({ sheet: 'x', key: 'k' }) === null && Da.cleanDimEdit({ key: 'k', hide: true }) === null, 'an edit is cleaned: half millimetres, at most MAX_SHIFT, nothing to do or no sheet = none');
+  const m = new Md.Model(sampleModel().state), b = build(m.state), mk = Mk.markParts(b);
+  const asmOf = (st = m.state) => Dw.drawingSet(st, b, mk, { date: '2026-12-19' }).sheets.find((x) => x.id === 'assembly:C1');
+  const a0 = asmOf(), keys = a0.adjust.groups.map((g) => g.key);
+  ok(keys.length >= 8 && new Set(keys).size === keys.length, 'every dimension, chain and row of the sheet has its own key (' + keys.length + ')');
+  ok(asmOf().hash === a0.hash && JSON.stringify(asmOf().items) === JSON.stringify(a0.items), 'with no edit the sheet is the same, every time');
+  const row = a0.adjust.groups.find((g) => /^front\|h\|r/.test(g.key) && / @ /.test(g.label)), tot = a0.adjust.groups.find((g) => g.key === 'front|h|d4000'), top = a0.adjust.groups.find((g) => /^top\|v\|r/.test(g.key));
+  ok(row && tot && top, 'the hole row, the overall length and the top view row are found by what they measure');
+  m.change('adj', (tx) => {
+    tx.setDimEdit({ sheet: 'assembly:C1', key: row.key, shift: -12 });
+    tx.setDimEdit({ sheet: 'assembly:C1', key: tot.key, hide: true });
+    tx.setDimEdit({ sheet: 'assembly:C1', key: top.key, shift: 15 });
+    tx.setDimEdit({ sheet: 'assembly:C1', key: 'front|h|d9999', hide: true });
+  });
+  const a1 = asmOf(), txt = (sh) => sh.items.filter((i) => i.k === 'text');
+  ok(a1.hash !== a0.hash && !a1.dims.some((d) => d.value === 4000 && d.view === 'front') && a0.dims.some((d) => d.value === 4000 && d.view === 'front'), 'a hidden dimension is gone from the sheet and its list of dimensions; the sheet shows as changed');
+  const y0 = txt(a0).find((i) => i.s === '3 @ 75 = 225').y, y1 = txt(a1).find((i) => i.s === '3 @ 75 = 225').y;
+  const figs = (sh) => txt(sh).filter((i) => /^\d+$|@/.test(i.s)).map((i) => i.s).sort().join();
+  ok(Math.abs(y1 - y0 + 12) < 1e-9 && figs(a1) === figs({ items: a0.items.filter((i) => !(i.k === 'text' && i.s === '4000' && Math.abs(i.y - txt(a0).filter((q) => q.s === '4000').sort((p, q) => p.y - q.y)[0].y) < 1e-9)) }), 'a moved row keeps its figures, 12 mm lower; only the hidden 4000 is gone');
+  const gRow = a1.adjust.groups.find((g) => g.key === row.key);
+  const ext = a1.items.slice(0).filter((i) => i.k === 'path' && i.pts.length === 2 && Math.abs(i.pts[0][0] - i.pts[1][0]) < 1e-9 && i.pts.some((p) => Math.abs(p[1] - gRow.box.y1) < 0.6));
+  ok(gRow.shift === -12 && ext.length > 0, 'its extension lines still start where they did, at the steel or the row above, and reach its new place');
+  const label = (sh) => txt(sh).find((i) => /^Holes$/.test(i.s));
+  ok(label(a1) && Math.abs(label(a1).y - label(a0).y + 12) < 1e-9, 'the row\'s name moves with it');
+  ok(JSON.stringify(a1.adjust.lost) === JSON.stringify(['front|h|d9999']), 'an edit with nothing to apply to is listed as lost, not put on another dimension');
+  const back = Md.readModel(JSON.stringify(m.state)), st2 = (back.model || back).state;
+  ok(JSON.stringify(st2.dimEdits) === JSON.stringify(m.state.dimEdits) && asmOf(st2).hash === a1.hash, 'the edits are saved in the file and come back with it');
+  const bad = Md.readModel(JSON.stringify({ ...m.state, dimEdits: [null, { sheet: 'a', key: 'k' }, { sheet: 'a', key: 'k', shift: 1e9 }, 5] })), bs = (bad.model || bad).state;
+  ok(bs.dimEdits.length === 1 && bs.dimEdits[0].shift === Da.MAX_SHIFT, 'a tampered list is cleaned on reading');
+  m.change('back', (tx) => tx.setDimEdit({ sheet: 'assembly:C1', key: tot.key }));
+  ok(asmOf().dims.some((d) => d.value === 4000 && d.view === 'front'), 'put back: the dimension is drawn again');
+  m.undo(); ok(!asmOf().dims.some((d) => d.value === 4000 && d.view === 'front'), 'and undo hides it again');
+  m.change('clear', (tx) => tx.clearDimEdits('assembly:C1', ['front|h|d9999']));
+  ok(m.state.dimEdits.length === 3 && !asmOf().adjust.lost.length, 'the lost edits can be dropped on their own');
+  m.change('all', (tx) => tx.clearDimEdits('assembly:C1'));
+  ok(!m.state.dimEdits && asmOf().hash === a0.hash, 'every edit of the sheet dropped: the sheet is as made');
+  // the model changes what a row measured: its edit is lost, the new row is drawn as made
+  m.change('move', (tx) => tx.setDimEdit({ sheet: 'assembly:C1', key: row.key, shift: -12 }));
+  const c1 = m.state.members.find((x) => mk.asmMark.get(x.id) === 'C1') || m.state.members.find((x) => x.type === 'column');
+  m.change('hole', (tx) => tx.addHole(c1.id, { face: 'web', x: 1500, y: 0, d: 17.5 }));
+  const b2 = build(m.state), mk2 = Mk.markParts(b2), a2 = Dw.drawingSet(m.state, b2, mk2, { date: '2026-12-19' }).sheets.find((x) => x.id === 'assembly:' + mk2.asmMark.get(c1.id));
+  ok(a2.id === 'assembly:C1' && a2.adjust.lost.includes(row.key) && !a2.adjust.groups.some((g) => g.shift), 'a hole added to the row: the moved row is drawn as made and its edit is lost');
+  // part drawings: the same, keyed by part mark
+  const sh0 = shopSet(b, mk, {}).sheets[0], g0 = sh0.adjust.groups.find((g) => g.dir === 'h');
+  const sh1 = shopSet(b, mk, { edits: [{ sheet: sh0.id, key: g0.key, hide: true }, { sheet: 'shop:zz', key: g0.key, hide: true }] }).sheets;
+  ok(sh0.id === 'shop:' + sh0.mark && sh1[0].items.length < sh0.items.length && sh1.slice(1).every((s, i) => JSON.stringify(s.items) === JSON.stringify(shopSet(b, mk, {}).sheets[i + 1].items)), 'a part drawing\'s edit applies to its own sheet only');
+}
+
+// ---------------------------------------------------------------------------
 section('Sheet sizes: A4–A1, ANSI B–D (D3)');
 {
   const Pa = await load('paper.js');

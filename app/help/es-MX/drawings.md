@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: 498da1c3
+from: 151b5c35
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -55,6 +55,16 @@ En {{ui:Cómo se acotan los planos de pieza y de ensamble}}, en la [configuraci�
 - Qué grupos se acotan: agujeros; bordes de las piezas soldadas y esquinas de las placas; alturas a lo ancho de la pieza; largo y alto totales. Los agujeros que no se acotan siguen dibujados, y una hoja que deja fuera un grupo lo dice en una nota, para que una cifra que falta nunca se tome por un olvido.
 
 Las cifras siempre salen del modelo: estos ajustes solo eligen cuáles se muestran y cómo. Las plantas y elevaciones conservan sus propias cotas, con la altura de cifra elegida aquí. Un cambio vuelve a dibujar todas las hojas, así que las hojas ya emitidas aparecen como cambiadas. Los ajustes se guardan en este navegador, como el tamaño de hoja.
+
+## Mover u ocultar una cota
+
+En la ventana {{ui:Planos}} y en la de plano de taller, haga clic en una cota de la hoja: un recuadro muestra lo elegido y la barra bajo la hoja lo nombra. Luego:
+
+- **Moverla**: arrástrela a través de su línea, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Una cadena o una fila se mueve entera, con su nombre; las líneas de referencia siguen saliendo del acero.
+- **Ocultarla**: {{ui:Ocultar}}, o {{key:Delete}}. {{ui:Mostrar las ocultas}} devuelve todas las ocultas de la hoja.
+- **Devolverla**: {{ui:Devolver a su lugar}}.
+
+Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide. Si el modelo cambia eso (un agujero más en una fila, otro largo), la cota se dibuja como sale y la barra ofrece quitar los ajustes que ya no aplican; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
 
 ## La vista 3D
 

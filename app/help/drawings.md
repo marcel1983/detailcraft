@@ -49,6 +49,16 @@ Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft sett
 
 The figures always come from the model: these settings only choose which are shown and how. Plans and elevations keep their own dimensions, in the figure height chosen here. A change redraws every sheet, so sheets already issued show as changed. The settings are kept in this browser, like the sheet size.
 
+## Move or hide a dimension
+
+In the {{ui:Drawings}} window and the shop drawing window, click a dimension on the sheet: a box shows what you picked, and the bar under the sheet names it. Then:
+
+- **Move it**: drag it across its line, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). A chain or a row moves as one, its name with it; the extension lines still start at the steel.
+- **Hide it**: {{ui:Hide}}, or {{key:Delete}}. {{ui:Show the hidden ones}} brings back every one hidden on the sheet.
+- **Put it back**: {{ui:Back to its place}}.
+
+Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures. When the model changes that (a hole added to a row, a length changed), the dimension is drawn as made and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
+
 ## Choose the sheet size
 
 Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {{ui:A3}}, {{ui:A2}}, {{ui:A1}}, {{ui:ANSI B}} (11 × 17 in), {{ui:ANSI C}} (17 × 22 in) or {{ui:ANSI D}} (22 × 34 in). Every sheet is landscape. The set is made again on the new size at once, and the same size is used for shop drawings. It is also in [DetailCraft settings](topic:settings#drawings), and this browser remembers it.

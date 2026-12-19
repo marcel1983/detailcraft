@@ -16,6 +16,7 @@
  */
 import { textWidth } from './pdf.js';
 import { dimStyle, rowOrd, spread as far } from './dim-style.js';
+import { sigOf } from './dim-adjust.js';
 
 const THIN = { w: 0.18 }, TICK = { w: 0.35 };
 const fig = () => dimStyle().h, gapOf = () => fig() + 0.5;
@@ -82,8 +83,16 @@ const record = (draw, s) => { for (let i = 0; i < s.n; i++) draw.rec(s.n > 1 ? M
 /** Where a figure's middle goes along the line; null = no room for it. */
 const place = (s) => (s.fits ? (s.p + s.q) / 2 : s.out || s.beside ? ((s.out || s.beside) < 0 ? s.p - s.tw / 2 - 1.2 : s.q + s.tw / 2 + 1.2) : null);
 
-/** A row under a view: `line` and `from` are paper y, line below from. */
-export function rowH(draw, o) {
+/** A row under a view: `line` and `from` are paper y, line below from. A draw with begin/end (dim-adjust.js) is told where it starts and ends. */
+export function rowH(draw, o) { return tracked(draw, 'h', o, rowH0); }
+/** A row beside a view: `line` and `from` are paper x; it grows away from the view, to either side. */
+export function rowV(draw, o) { return tracked(draw, 'v', o, rowV0); }
+function tracked(draw, dir, o, fn) {
+  draw.begin?.(dir, o.from, 'r' + sigOf(o.vals));
+  try { return fn(draw, o); } finally { draw.end?.(); }
+}
+
+function rowH0(draw, o) {
   const { vals, at, line: y, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o);
   for (const v of vals) { P([[at(v), from], [at(v), y - 1.5]], THIN); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], TICK); }
   P([[at(vals[0]), y], [at(vals[vals.length - 1]), y]], THIN);
@@ -100,8 +109,7 @@ export function rowH(draw, o) {
   return y - b - Math.max(...text.map((s) => textWidth(s, H)));
 }
 
-/** A row beside a view: `line` and `from` are paper x; it grows away from the view, to either side. */
-export function rowV(draw, o) {
+function rowV0(draw, o) {
   const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1;
   for (const v of vals) { P([[from, at(v)], [x + sg * 1.5, at(v)]], THIN); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], TICK); }
   P([[x, at(vals[0])], [x, at(vals[vals.length - 1])]], THIN);
