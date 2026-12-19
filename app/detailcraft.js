@@ -52,6 +52,7 @@ import { shopRefusal } from './shop.js';
 import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER } from './paper.js';
+import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings are dimensioned
 import { phaseReport, reportTables } from './report.js';
 import { getHost } from "./host.js";
 import { Autosave } from "./app-autosave.js";
@@ -366,12 +367,13 @@ async function start(root) {
 
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
-  const SET_DEFAULTS = { steel: 'us', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
+  const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
+  const SET_DEFAULTS = { steel: 'us', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
   };
-  const freshSettings = () => ({ ...SET_DEFAULTS, offset: [...SET_DEFAULTS.offset] });
+  const freshSettings = () => ({ ...SET_DEFAULTS, offset: [...SET_DEFAULTS.offset], dims: { ...DIM_DEFAULTS } });
   function readSettings() {
     const out = freshSettings();
     try {
@@ -385,6 +387,7 @@ async function start(root) {
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (PAPER_KEYS.includes(v.paper)) out.paper = v.paper;
         if (['all', 'plates'].includes(v.asmDims)) out.asmDims = v.asmDims;
+        out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
         if (['corner', 'side'].includes(v.block)) out.block = v.block;
@@ -436,6 +439,10 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcBarNames"]').forEach((r) => { r.checked = r.value === ST.settings.barNames; });
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
     if (q('dcAsmDims')) q('dcAsmDims').value = ST.settings.asmDims;
+    const dm = ST.settings.dims;
+    if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
+    if (q('dcDimH')) q('dcDimH').value = String(dm.h);
+    for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
     if (q('dcBlock')) q('dcBlock').value = ST.settings.block;
     if (pp) { fillPaper(pp); pp.value = ST.settings.paper; }
@@ -483,6 +490,9 @@ async function start(root) {
       else if (t.name === 'dcBlock') setSetting('block', t.value === 'side' ? 'side' : 'corner');
       else if (t.name === 'dcPaper') setSetting('paper', PAPER_KEYS.includes(t.value) ? t.value : DEFAULT_PAPER, tr('dwg.paper.set', { paper: paperLabel(t.value) }));
       else if (t.name === 'dcAsmDims') setSetting('asmDims', t.value === 'plates' ? 'plates' : 'all');
+      else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
+      else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
+      else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.settings.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
       else if (t.name === 'dcBolts') setSetting('bolts', t.checked, tr(t.checked ? 'app.set.bolts.on' : 'app.set.bolts.off'));
     });

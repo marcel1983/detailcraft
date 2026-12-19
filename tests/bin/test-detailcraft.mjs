@@ -2688,6 +2688,58 @@ section('Dimension rows that stay readable (dimrows.js)');
 }
 
 // ---------------------------------------------------------------------------
+section('How a set is dimensioned: chained, from one end, figure height, which groups (dim-style.js)');
+{
+  const Ds = await load('dim-style.js'), R = await load('dimrows.js');
+  const { textWidth } = await load('pdf.js');
+  const c0 = Ds.cleanDims({ style: 'sideways', h: 9, holes: 'no', group: false, extra: 1 });
+  ok(JSON.stringify(c0) === JSON.stringify({ ...Ds.DIM_DEFAULTS, group: false }) && JSON.stringify(Ds.cleanDims(null)) === JSON.stringify(Ds.DIM_DEFAULTS), 'a stored style is cleaned: unknown values fall back, other keys are dropped');
+  ok(R.spacings([0, 50, 125, 200, 275, 400], false).every((x) => x.n === 1) && R.spacings([0, 50, 125, 200, 275, 400]).some((x) => x.n === 3), 'equal spaces are grouped only while the set groups them');
+  const m = new Md.Model(Md.starterState('Dims'));
+  let beam;
+  m.change('set', (tx) => {
+    beam = tx.addMember({ type: 'beam', profile: 'W12x26', start: [0, 0, 4000], end: [5425, 0, 4000] });
+    for (const o of [0, 5303]) for (const i of [0, 1, 2]) tx.addHole(beam, { face: 'web', x: 50.8 + 10 * i + o, y: 80 - 80 * i, d: 17.5 });
+    for (const o of [0, 5100]) for (const i of [0, 1, 2, 3]) for (const y of [-41, 41]) for (const face of ['top', 'bottom']) tx.addHole(beam, { face, x: 50 + 63.5 * i + o, y, d: 20.6 });
+    const p = tx.addMember({ type: 'plate', profile: 'PL10x100', start: [2000, 0, 4155], end: [2000, 0, 4400], position: 'middle' }); tx.setAttach([p], beam, 5);
+  });
+  const b = build(m.state), mk = Mk.markParts(b), part = b.byId.get(beam);
+  const asm = (d) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-19', ...(d ? { dims: d } : {}) }).sheets.find((x) => x.id === 'assembly:' + mk.asmMark.get(beam));
+  const shop = (d) => shopDrawing(part, { mark: 'b1', count: 1, ...(d ? { dims: d } : {}) });
+  const texts = (sh) => sh.items.filter((i) => i.k === 'text').map((i) => i.s);
+  const box = (it) => { const w = textWidth(it.s, it.h, it.bold), dx = it.align === 'center' ? -w / 2 : it.align === 'right' ? -w : 0; return it.rot ? [it.x - 0.75 * it.h, it.y + dx, it.x, it.y + dx + w] : [it.x + dx, it.y, it.x + dx + w, it.y + 0.75 * it.h]; };
+  const figures = (sh) => sh.items.filter((i) => i.k === 'text' && /^\d+( @ [\d.]+ = [\d.]+)?$/.test(i.s)).map((i) => [box(i), i.s, i.h]);
+  const onEach = (list) => list.flatMap(([p, s], i) => list.slice(i + 1).filter(([q]) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0.2 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0.2).map(([, s2]) => s + ' / ' + s2));
+  ok(asm(Ds.DIM_DEFAULTS).hash === asm().hash && JSON.stringify(shop(Ds.DIM_DEFAULTS).items) === JSON.stringify(shop().items), 'the default style draws exactly what was drawn before');
+  const styles = [{ style: 'chain' }, { style: 'running' }, { style: 'both', group: false }, { h: 3.5 }, { style: 'running', h: 3 }];
+  for (const d of styles) {
+    const a = asm(d), s = shop(d), bad = [...onEach(figures(a)), ...onEach(figures(s))];
+    ok(bad.length === 0, 'no figure printed over another: ' + JSON.stringify(d), bad.slice(0, 4).join('; '));
+  }
+  const run = shop({ style: 'running' }), runT = texts(run);
+  ok(!runT.some((s) => / @ /.test(s)) && ['50', '114', '241', '5150', '5341'].every((v) => runT.includes(v)) && runT.includes('5425'), 'from one end: positions from the end, no chain figure, the overall still there');
+  const ch = texts(shop({ style: 'chain' }));
+  ok(ch.includes('3 @ 63.5 = 190.5') && !ch.includes('5341'), 'chained: the spaces, without the positions when every figure has room');
+  const big = shop({ h: 3.5 });
+  const hs = (sh, h) => figures(sh).filter(([, , x]) => x === h).length;   // the title block's figures are 3 mm and stay
+  ok(hs(big, 2.2) === 0 && hs(big, 3.5) === hs(shop(), 2.2) && hs(shop(), 3.5) === 0, 'the figure height is the one chosen, for every dimension');
+  const noHoles = shop({ holes: false }), nh = texts(noHoles);
+  ok(!nh.includes('114') && !nh.some((s) => / @ /.test(s)) && nh.includes('5425') && nh.some((s) => /not dimensioned on this drawing/.test(s)), 'holes left out: no hole figure, the length stays, and a note says where to take them from');
+  ok(noHoles.items.filter((i) => i.k === 'circle').length === shop().items.filter((i) => i.k === 'circle').length, 'the holes are still drawn');
+  const na = asm({ holes: false, overall: false }), nat = texts(na);
+  ok(!na.dims.some((d) => d.value === 5425) && asm().dims.some((d) => d.value === 5425) && !nat.some((s) => /63\.5/.test(s)) && nat.includes('1995') && nat.some((s) => /Overall dimensions are not shown/.test(s)), 'assembly, holes and overall left out: the plate keeps its place, a note says what is missing');
+  const nhts = texts(shop({ heights: false }));
+  ok(!nhts.includes('80') && nhts.some((s) => /Heights across the member are not dimensioned/.test(s)), 'heights left out: no hole height, and a note');
+  ok(asm().hash === asm(Ds.DIM_DEFAULTS).hash && Ds.dimStyle() === Ds.DIM_DEFAULTS, 'a set made with a style does not leave it on for the next');
+  const sample2 = build(sample.state), mk2 = Mk.markParts(sample2);
+  const plates = sample2.parts.filter((p) => p.outline);
+  for (const d of [{ style: 'running' }, { style: 'both' }]) {
+    const sh = shopSet(sample2, mk2, { dims: d }).sheets, bad = sh.flatMap((x) => onEach(figures(x)));
+    ok(sh.length > 0 && bad.length === 0, 'the sample\'s part drawings, ' + d.style + ': no figure printed over another' + (plates.length ? ' (shaped plates too)' : ''), bad.slice(0, 3).join('; '));
+  }
+}
+
+// ---------------------------------------------------------------------------
 section('Sheet sizes: A4–A1, ANSI B–D (D3)');
 {
   const Pa = await load('paper.js');

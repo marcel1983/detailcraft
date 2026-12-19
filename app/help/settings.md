@@ -44,6 +44,8 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 
 **Sheet size**: the sheet drawings and shop drawings are made on, landscape: A4, A3 (the start), A2, A1, ANSI B, ANSI C or ANSI D. The {{ui:Drawings}} and shop drawing windows have the same list. See [General-arrangement and assembly drawings](topic:drawings).
 
+**How shop and assembly drawings are dimensioned**: chained, from one end or both, the figure height, equal spaces as one figure, and which groups are dimensioned (holes, edges of the welded parts, heights, overall). See [Choose how dimensions are made](topic:drawings#choose-how-dimensions-are-made).
+
 ## Rebar
 
 - **ASTM bar names**: #3 to #11, or the soft-metric #10 to #36 for the same bars.

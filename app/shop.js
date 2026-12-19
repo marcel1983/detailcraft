@@ -24,6 +24,7 @@ import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
+import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
 import { endX } from './geom.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
@@ -45,6 +46,7 @@ export function shopRefusal(part) {
 }
 
 export function shopDrawing(part, info = {}) {
+  if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
   const refused = shopRefusal(part);
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
@@ -67,16 +69,16 @@ export function shopDrawing(part, info = {}) {
     P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin);
     P([[x1, y], [x2, y]], thin);
     for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
-    const tw = textWidth(label, 2.2);
+    const H = dimStyle().h, tw = textWidth(label, H);
     const above = Math.abs(x2 - x1) >= tw + 1;
-    T(label, (x1 + x2) / 2, y + (above ? 0.8 : -3.2), 2.2, { align: 'center' });
+    T(label, (x1 + x2) / 2, y + (above ? far(0.8) : -far(3.2)), H, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
   };
   const dimV = (y1, y2, x, from, value, label = fmtLen(value)) => {
     P([[from, y1], [x + 1.5, y1]], thin); P([[from, y2], [x + 1.5, y2]], thin);
     P([[x, y1], [x, y2]], thin);
     for (const y of [y1, y2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
-    T(label, x - 0.8, (y1 + y2) / 2, 2.2, { align: 'center', rot: Math.PI / 2 });
+    T(label, x - far(0.8), (y1 + y2) / 2, dimStyle().h, { align: 'center', rot: Math.PI / 2 });
     dims.push({ dir: 'v', value: Math.round(value), label });
   };
   /** Unique sorted positions (within 0.5 mm). */
@@ -144,18 +146,19 @@ export function shopDrawing(part, info = {}) {
   }
 
   // dimensions: the stations of the holes seen in this view along the bottom (a flange's under the flange plan), overall length below that
+  const DS = dimStyle(), seenHoles = DS.holes ? faceHoles : [];   // the set's dimension style: which groups are dimensioned
   const endsX = { lo: ex(0) - 8, hi: ex(L) + 8 };
-  const stations = uniq([0, ...faceHoles.map((h) => h.x), L]);
-  const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - 8, from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - 5;
-  dimH(ex(0), ex(L), Math.min(low - 3.5, ey(-h2) - (part.endCuts && !isPlate ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
+  const stations = uniq([0, ...seenHoles.map((h) => h.x), L]);
+  const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
+  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts && !isPlate ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
-  const ys = uniq(faceHoles.map((h) => h.y));
-  let right = ex(L) + 18, after = ex(L) + 1;
+  const ys = DS.heights ? uniq(seenHoles.map((h) => h.y)) : [];
+  let right = ex(L) + far(18), after = ex(L) + 1;
   if (ys.length && !part.outline) {
-    const end = rowV(draw('v'), { vals: [-h2, ...ys, h2], at: ey, line: ex(L) + 10, from: ex(L) + 1, ord: 'need' });
-    right = Math.max(right, end + 4); after = end + 0.5;
+    const end = rowV(draw('v'), { vals: [-h2, ...ys, h2], at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
+    right = Math.max(right, end + far(4)); after = end + 0.5;
   }
-  dimV(ey(-h2), ey(h2), right, after, H);
+  if (DS.overall) dimV(ey(-h2), ey(h2), right, after, H);
   copes.forEach((c, i) => {
     const x = c.end === 'start' ? ex(c.length / 2) : ex(L - c.length / 2);
     T(t('shopdwg.cope', { length: fmtLen(c.length), depth: fmtLen(c.depth) }), x, c.side === 'top' ? ey(h2) + 3 + i * 3 : ey(-h2) - 4 - i * 3, 2.2, { align: 'center' });
@@ -182,16 +185,16 @@ export function shopDrawing(part, info = {}) {
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
     for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : hidden);
-    const us = uniq(flangeHoles.map((h) => h.y));
-    rowV(draw('v'), { vals: us.length ? [-bf / 2, ...us, bf / 2] : [-bf / 2, bf / 2], at: fy, line: ex(L) + 10, from: ex(L) + 1, ord: 'need' });
+    const seenF = DS.holes ? flangeHoles : [], us = DS.heights ? uniq(seenF.map((h) => h.y)) : [];
+    if (us.length || DS.overall) rowV(draw('v'), { vals: us.length ? [-bf / 2, ...us, bf / 2] : [-bf / 2, bf / 2], at: fy, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
     // the flange's own stations, not mixed with the web's; the bottom flange gets a row of its own when its holes are elsewhere
-    const along = (face) => uniq([0, ...flangeHoles.filter((h) => h.face === face).map((h) => h.x), L]);
+    const along = (face) => uniq([0, ...seenF.filter((h) => h.face === face).map((h) => h.x), L]);
     const top = along('top'), bottom = along('bottom');
     const same = top.length === bottom.length && top.every((v, i) => Math.abs(v - bottom[i]) <= 0.5);
     under = fy(-bf / 2);
     for (const [face, vals] of same ? [['both', top]] : [['top', top], ['bottom', bottom]]) {
       if (vals.length < 3) continue;
-      const line = under - (under === fy(-bf / 2) ? 7 : 5);
+      const line = under - far(under === fy(-bf / 2) ? 7 : 5);
       under = rowH(draw('h'), { vals, at: ex, line, from: under === fy(-bf / 2) ? under - 1 : line + 1.5, ord: 'always', ...endsX });
       if (!same && p.kind !== 'L') T(t('shopdwg.row.' + face), ex(0) - 3, line - 4, 1.9, { align: 'right' });
     }
@@ -233,6 +236,7 @@ export function shopDrawing(part, info = {}) {
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
   for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = p.kind === 'L' ? HOLES_IN_LEG[where] : HOLES_IN_TUBE[where] || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
+  for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
@@ -310,16 +314,22 @@ function shapedDrawing(part, info, g) {
   // positions closer than their figures are left to the point and hole lists; too many: the overall only
   const spaced = (vals) => { const out = [vals[0]], end = vals[vals.length - 1]; for (const v of vals.slice(1, -1)) if ((v - out[out.length - 1]) * s >= 4 && (end - v) * s >= 4) out.push(v); out.push(end); return out; };
   const thinOut = (all, room) => { const vals = spaced(all); return vals.length > 2 && vals.length <= room ? vals : [vals[0], vals[vals.length - 1]]; };
-  const xs = thinOut(uniq([0, L, ...pts.map((p) => p[0]), ...part.holes.map((h) => h.x)]), 24);
-  const ys = thinOut(uniq([-w / 2, w / 2, ...pts.map((p) => p[1]), ...part.holes.map((h) => h.y)]), 16);
-  const yChain = ey(-w / 2) - 9;
-  if (xs.length > 2) for (let i = 1; i < xs.length; i++) dimH(ex(xs[i - 1]), ex(xs[i]), yChain, ey(-w / 2) - 1, xs[i] - xs[i - 1]);
-  dimH(ex(0), ex(L), yChain - 8, ey(-w / 2) - 1, L);
-  if (ys.length > 2) for (let i = 1; i < ys.length; i++) dimV(ey(ys[i - 1]), ey(ys[i]), ex(L) + 10, ex(L) + 1, ys[i] - ys[i - 1]);
-  dimV(ey(-w / 2), ey(w / 2), ex(L) + (ys.length > 2 ? 19 : 10), ex(L) + 1, w);
+  // the set's dimension style: which groups; any style but 'auto' draws them as the other drawings' rows
+  const DS = dimStyle(), corners = DS.edges ? pts : [], holesAt = DS.holes ? part.holes : [], rowsOf = DS.style !== 'auto';
+  const xs = thinOut(uniq([0, L, ...corners.map((p) => p[0]), ...holesAt.map((h) => h.x)]), 24);
+  const ys = DS.heights ? thinOut(uniq([-w / 2, w / 2, ...corners.map((p) => p[1]), ...holesAt.map((h) => h.y)]), 16) : [-w / 2, w / 2];
+  let yChain = ey(-w / 2) - far(9), xEnd = ex(L) + far(ys.length > 2 ? 19 : 10);
+  const rec = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }) });
+  // along, then its overall; up the side, then its overall (in this order: the sheet's content hash is made from it)
+  if (xs.length > 2 && rowsOf) yChain = rowH(rec('h'), { vals: xs, at: ex, line: ey(-w / 2) - far(8), from: ey(-w / 2) - 1, ord: 'always', lo: ex(0) - 8, hi: ex(L) + 8 }) + far(8) - 0.5;
+  else if (xs.length > 2) for (let i = 1; i < xs.length; i++) dimH(ex(xs[i - 1]), ex(xs[i]), yChain, ey(-w / 2) - 1, xs[i] - xs[i - 1]);
+  if (DS.overall) dimH(ex(0), ex(L), yChain - far(8), ey(-w / 2) - 1, L);
+  if (ys.length > 2 && rowsOf) xEnd = rowV(rec('v'), { vals: ys, at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' }) + far(5);
+  else if (ys.length > 2) for (let i = 1; i < ys.length; i++) dimV(ey(ys[i - 1]), ey(ys[i]), ex(L) + far(10), ex(L) + 1, ys[i] - ys[i - 1]);
+  if (DS.overall) dimV(ey(-w / 2), ey(w / 2), xEnd, ex(L) + 1, w);
   // the height of the left end too when it differs from the width (a tapered web: its two depths)
   const left = uniq(pts.filter((p) => p[0] < 0.5).map((p) => p[1]));
-  if (left.length >= 2 && Math.abs(left[left.length - 1] - left[0] - w) > 0.5) dimV(ey(left[0]), ey(left[left.length - 1]), X0 - 8, ex(0) - 1, left[left.length - 1] - left[0]);
+  if (DS.overall && left.length >= 2 && Math.abs(left[left.length - 1] - left[0] - w) > 0.5) dimV(ey(left[0]), ey(left[left.length - 1]), X0 - 8, ex(0) - 1, left[left.length - 1] - left[0]);
 
   // point table, in columns under the face
   let ly = yChain - 20;
@@ -355,6 +365,7 @@ function shapedDrawing(part, info, g) {
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: Math.round(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
+  for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
   titleBlock(part, info, g);
@@ -373,7 +384,7 @@ export function shopSet(built, marks, info = {}) {
   const good = rows.filter((r) => !refused.includes(r.mark));
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
-    const sheet = shopDrawing(part, { mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    const sheet = shopDrawing(part, { dims: info.dims || null, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
     return { ...sheet, mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
   });
   return { sheets, refused };
