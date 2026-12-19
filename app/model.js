@@ -37,6 +37,7 @@
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
  *   issues: [{ sheet, number, rev, date, note, hash, parts? }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19)
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
+ *   dimEdits: [{ id, sheet, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   numbering: { perPhase }          marks counted per phase ("2-b1") when more than one phase is used
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
  *           optional (absent = none; an older build drops the key, same file version)
@@ -61,6 +62,7 @@
  */
 import { getProfile, cleanCustom, plateName, holeFaces } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
+import { cleanDimEdit } from './dim-adjust.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
@@ -98,7 +100,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'S235', 'S27
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id' } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id' } });
 
 export function emptyState(name = t('model.name.untitled')) {
   return {
@@ -503,6 +505,17 @@ class Tx {
   }
   /** Lets every kept mark go: the model is numbered afresh. */
   releaseMarks() { delete this._s.keptMarks; }
+  /** Moves or hides one dimension of a drawing ({ sheet, key, hide?, shift? }, dim-adjust.js); neither = back as made. */
+  setDimEdit(x) {
+    const list = (this._s.dimEdits || []).filter((e) => !(e.sheet === x?.sheet && e.key === x?.key)), c = cleanDimEdit(x);
+    if (c) list.push(c);
+    if (list.length) this._s.dimEdits = list; else delete this._s.dimEdits;
+  }
+  /** Puts back as made every dimension of a sheet (null: of every sheet), or only the keys listed. */
+  clearDimEdits(sheet = null, keys = null) {
+    const list = (this._s.dimEdits || []).filter((e) => (sheet !== null && e.sheet !== sheet) || (keys && !keys.includes(e.key)));
+    if (list.length) this._s.dimEdits = list; else delete this._s.dimEdits;
+  }
   /** Adds drawing issues (issues.js planIssue records). */
   addIssues(list) {
     if (!Array.isArray(this._s.issues)) this._s.issues = [];
@@ -1203,6 +1216,8 @@ export function readModel(text) {
   s.numbering = { perPhase: j.numbering?.perPhase !== false };
   const keep = new Map((Array.isArray(j.keptMarks) ? j.keptMarks : []).slice(0, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
+  const dimEd = new Map((Array.isArray(j.dimEdits) ? j.dimEdits : []).slice(0, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
+  if (dimEd.size) s.dimEdits = [...dimEd.values()];
   s.connTemplates = [];   // 0.14 MW.502
   for (const x of (Array.isArray(j.connTemplates) ? j.connTemplates : []).slice(0, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
   if (!s.connTemplates.length) delete s.connTemplates;

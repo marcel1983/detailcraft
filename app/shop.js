@@ -25,6 +25,7 @@ import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
+import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { endX } from './geom.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
@@ -47,10 +48,16 @@ export function shopRefusal(part) {
 
 export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
+  const r = drawPart(part, info);
+  if (r.refused) return r;
+  const { groups, ...sheet } = r, ed = applyEdits(sheet, groups, info.edits || []);   // dimensions moved or hidden on the sheet (dim-adjust.js)
+  return { ...sheet, items: ed.items, dims: ed.dims, adjust: ed.adjust };
+}
+function drawPart(part, info) {
   const refused = shopRefusal(part);
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
-  const items = [], dims = [];
+  const items = [], dims = [], track = tracker(items, dims);
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
   const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
   const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
@@ -61,11 +68,12 @@ export function shopDrawing(part, info = {}) {
     P(slotRing(c, r, half, d), { ...st, closed: true });
     return [r + half * Math.abs(d[0]), r + half * Math.abs(d[1])];
   };
-  const draw = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }) });   // a row of dimrows.js
+  const draw = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });   // a row of dimrows.js
   const thin = { w: 0.18 }, hidden = { w: 0.18, dash: [1.5, 1] }, center = { w: 0.13, dash: [4, 1, 0.6, 1] };
 
   /** Horizontal dimension between paper x1 and x2 at paper y; value in model mm. */
   const dimH = (x1, x2, y, from, value, label = fmtLen(value)) => {
+    track.begin('part', 'h', from, 'd' + sigOf([value]));
     P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin);
     P([[x1, y], [x2, y]], thin);
     for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
@@ -73,13 +81,16 @@ export function shopDrawing(part, info = {}) {
     const above = Math.abs(x2 - x1) >= tw + 1;
     T(label, (x1 + x2) / 2, y + (above ? far(0.8) : -far(3.2)), H, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
+    track.end();
   };
   const dimV = (y1, y2, x, from, value, label = fmtLen(value)) => {
+    track.begin('part', 'v', from, 'd' + sigOf([value]));
     P([[from, y1], [x + 1.5, y1]], thin); P([[from, y2], [x + 1.5, y2]], thin);
     P([[x, y1], [x, y2]], thin);
     for (const y of [y1, y2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
     T(label, x - far(0.8), (y1 + y2) / 2, dimStyle().h, { align: 'center', rot: Math.PI / 2 });
     dims.push({ dir: 'v', value: Math.round(value), label });
+    track.end();
   };
   /** Unique sorted positions (within 0.5 mm). */
   const uniq = (vals) => { const s = [...vals].sort((a, b) => a - b), o = []; for (const v of s) if (!o.length || v - o[o.length - 1] > 0.5) o.push(v); return o; };
@@ -105,7 +116,7 @@ export function shopDrawing(part, info = {}) {
   // a shaped plate (FX.852) is drawn at one scale, to its true outline
   if (part.outline) {
     const n = Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH));
-    return shapedDrawing(part, info, { hole, SHEET, k, items, dims, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
+    return shapedDrawing(part, info, { hole, SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
   }
   const viewName = isPlate ? t('shopdwg.view.plate') : t('shopdwg.view.elevation');
   T(viewName + (nx === ny ? ' ' + ratio(nx) : ' — ' + t('shopdwg.view.two-scales', { length: ratio(nx), depth: ratio(ny) })), X0, Math.min(ey(H / 2) + 14, SHEET.h - 37), 3, { bold: true });
@@ -194,9 +205,11 @@ export function shopDrawing(part, info = {}) {
     under = fy(-bf / 2);
     for (const [face, vals] of same ? [['both', top]] : [['top', top], ['bottom', bottom]]) {
       if (vals.length < 3) continue;
-      const line = under - far(under === fy(-bf / 2) ? 7 : 5);
-      under = rowH(draw('h'), { vals, at: ex, line, from: under === fy(-bf / 2) ? under - 1 : line + 1.5, ord: 'always', ...endsX });
+      const line = under - far(under === fy(-bf / 2) ? 7 : 5), from = under === fy(-bf / 2) ? under - 1 : line + 1.5;
+      track.begin('part', 'h', from, 'r' + sigOf(vals));   // the row's name moves with it
+      under = rowH(draw('h'), { vals, at: ex, line, from, ord: 'always', ...endsX });
       if (!same && p.kind !== 'L') T(t('shopdwg.row.' + face), ex(0) - 3, line - 4, 1.9, { align: 'right' });
+      track.end();
     }
   }
 
@@ -242,7 +255,7 @@ export function shopDrawing(part, info = {}) {
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
 
   titleBlock(part, info, { SHEET, P, T, thin });
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: nx, depth: ny } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, scale: { length: nx, depth: ny } };
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
@@ -277,7 +290,7 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
 
 /** The sheet of a plate with an outline (FX.852). Coordinates are from the lower left corner of its box, as in its NC and DXF. */
 function shapedDrawing(part, info, g) {
-  const { SHEET, k, items, dims, P, T, C, dimH, dimV, uniq, X0, n, thin, center } = g;
+  const { SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center } = g;
   const o = part.outline, L = part.length, w = part.profile.b, tk = part.profile.t, s = 1 / n;
   const top = SHEET.h - 52, Y0 = top - Math.max(w * s, 20) - 4;       // the face hangs under its heading
   const ex = (x) => X0 + x * s, ey = (y) => Y0 + (y + w / 2) * s;
@@ -319,7 +332,7 @@ function shapedDrawing(part, info, g) {
   const xs = thinOut(uniq([0, L, ...corners.map((p) => p[0]), ...holesAt.map((h) => h.x)]), 24);
   const ys = DS.heights ? thinOut(uniq([-w / 2, w / 2, ...corners.map((p) => p[1]), ...holesAt.map((h) => h.y)]), 16) : [-w / 2, w / 2];
   let yChain = ey(-w / 2) - far(9), xEnd = ex(L) + far(ys.length > 2 ? 19 : 10);
-  const rec = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }) });
+  const rec = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });
   // along, then its overall; up the side, then its overall (in this order: the sheet's content hash is made from it)
   if (xs.length > 2 && rowsOf) yChain = rowH(rec('h'), { vals: xs, at: ex, line: ey(-w / 2) - far(8), from: ey(-w / 2) - 1, ord: 'always', lo: ex(0) - 8, hi: ex(L) + 8 }) + far(8) - 0.5;
   else if (xs.length > 2) for (let i = 1; i < xs.length; i++) dimH(ex(xs[i - 1]), ex(xs[i]), yChain, ey(-w / 2) - 1, xs[i] - xs[i - 1]);
@@ -369,7 +382,7 @@ function shapedDrawing(part, info, g) {
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
   titleBlock(part, info, g);
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, scale: { length: n, depth: n } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, scale: { length: n, depth: n } };
 }
 const fmt1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
@@ -384,8 +397,8 @@ export function shopSet(built, marks, info = {}) {
   const good = rows.filter((r) => !refused.includes(r.mark));
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
-    const sheet = shopDrawing(part, { dims: info.dims || null, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
-    return { ...sheet, mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
+    const id = 'shop:' + r.mark, sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    return { ...sheet, id, mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
   });
   return { sheets, refused };
 }

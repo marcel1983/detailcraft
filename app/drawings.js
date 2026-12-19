@@ -46,6 +46,7 @@ import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
+import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { t } from './i18n.js';
 import { fieldTypes } from './field-details.js';
 import { endCutNotes } from './end-cut.js';
@@ -81,8 +82,9 @@ const STYLE = {
 /** A display-list builder with dimensions. */
 function sheetBuilder() {
   const items = [], dims = [], labels = [], regions = [];
+  const track = tracker(items, dims);   // which items make each dimension (dim-adjust.js): it can be moved or hidden
   const S = {
-    items, dims, labels, regions,
+    items, dims, labels, regions, track,
     /** Where a part or footing is drawn (paper points), for revision clouds (0.4 D19). key 'part:<id>' / 'footing:<id>'. */
     region(key, pts) {
       if (!pts.length) return;
@@ -95,6 +97,7 @@ function sheetBuilder() {
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
     dimH(x1, x2, y, from, value, view, out = 0, avoid = null) {
+      track.begin(view, 'h', from, 'd' + sigOf([value]));
       const sg = y < from ? -1 : 1;
       S.P([[x1, from], [x1, y + sg * 1.5]], STYLE.thin); S.P([[x2, from], [x2, y + sg * 1.5]], STYLE.thin);
       S.P([[x1, y], [x2, y]], STYLE.thin);
@@ -107,8 +110,10 @@ function sheetBuilder() {
       if (avoid) { for (let i = 0; i < 3 && avoid.some((b) => overlap(b, textBox(label, tx, ty, H, { align: 'center' }))); i++) ty += sg * far(2.8); avoid.push(textBox(label, tx, ty, H, { align: 'center' })); }
       S.T(label, tx, ty, H, { align: 'center' });
       dims.push({ dir: 'h', value: Math.round(value), view });
+      track.end();
     },
     dimV(y1, y2, x, from, value, view, out = 0, avoid = null) {
+      track.begin(view, 'v', from, 'd' + sigOf([value]));
       const sg = x < from ? -1 : 1;
       S.P([[from, y1], [x + sg * 1.5, y1]], STYLE.thin); S.P([[from, y2], [x + sg * 1.5, y2]], STYLE.thin);
       S.P([[x, y1], [x, y2]], STYLE.thin);
@@ -120,24 +125,29 @@ function sheetBuilder() {
       if (avoid) { for (let i = 0; i < 3 && avoid.some((b) => overlap(b, textBox(label, tx, ty, H, o))); i++) tx += sg * far(2.8); avoid.push(textBox(label, tx, ty, H, o)); }
       S.T(label, tx, ty, H, o);
       dims.push({ dir: 'v', value: Math.round(value), view });
+      track.end();
     },
     /** A chain of horizontal dimensions through model positions `vals` (sorted), mapped by `X`, plus the overall. */
     chainH(vals, X, y, from, step, view) {
       if (vals.length < 2) return;
+      track.begin(view, 'h', from, 'c' + sigOf(vals));
       const mid = (vals[0] + vals[vals.length - 1]) / 2;
       const avoid = [];
       if (vals.length > 2) for (let i = 1; i < vals.length; i++) S.dimH(X(vals[i - 1]), X(vals[i]), y, from, vals[i] - vals[i - 1], view, (vals[i - 1] + vals[i]) / 2 < mid ? -1 : 1, avoid);
       S.dimH(X(vals[0]), X(vals[vals.length - 1]), vals.length > 2 ? y + step : y, from, vals[vals.length - 1] - vals[0], view);
+      track.end();
     },
     chainV(vals, Y, x, from, step, view) {
       if (vals.length < 2) return;
+      track.begin(view, 'v', from, 'c' + sigOf(vals));
       const mid = (vals[0] + vals[vals.length - 1]) / 2;
       const avoid = [];
       if (vals.length > 2) for (let i = 1; i < vals.length; i++) S.dimV(Y(vals[i - 1]), Y(vals[i]), x, from, vals[i] - vals[i - 1], view, (vals[i - 1] + vals[i]) / 2 < mid ? -1 : 1, avoid);
       S.dimV(Y(vals[0]), Y(vals[vals.length - 1]), vals.length > 2 ? x + step : x, from, vals[vals.length - 1] - vals[0], view);
+      track.end();
     },
     /** What a row of dimrows.js draws with, its figures counted in `view`. */
-    row: (dir, view) => ({ P: S.P, T: S.T, rec: (value, extra) => dims.push({ dir, value, view, ...extra }) }),
+    row: (dir, view) => ({ P: S.P, T: S.T, rec: (value, extra) => dims.push({ dir, value, view, ...extra }), begin: (d, from, sig) => track.begin(view, d, from, sig), end: track.end }),
     label(s, x, y, h = 2.2, o = {}) { S.T(s, x, y, h, o); labels.push(s); S.taken.push(textBox(s, x, y, h, o)); },
     /**
      * Places a label at the first candidate [x, y, o] clear of the labels placed before and of the lines drawn. With none,
@@ -845,9 +855,11 @@ export function assemblySheet(built, marks, row, i) {
   let low = Yf(ev[0]);
   rowsX.forEach((r, i) => {
     if (r.vals.length < 3) return;
-    const line = low - far(i ? 5 : 8);
-    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from: i ? line + 1.5 : low - 1, ord: 'always', lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
+    const line = low - far(i ? 5 : 8), from = i ? line + 1.5 : low - 1;
+    S.track.begin('front', 'h', from, 'r' + sigOf(r.vals));   // the row's name moves with it
+    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: 'always', lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
     if (r.name) S.T(t('sheet.row.' + r.name), X(ex[0]) - 7, line - 5, 1.9, { align: 'right' });
+    S.track.end();
   });
   // the main plate's own length too, when a flange's square end reaches past it
   if (DS.overall && face && Math.round(ex[1] - ex[0]) !== Math.round(L)) { low = Math.min(low - far(3.5), Yf(ev[0]) - far(8)); S.dimH(X(0), X(L), low, Yf(ev[0]) - 1, L, 'front'); }
@@ -1483,7 +1495,11 @@ function makeSet(state, built, marks, date, ptb = null) {
   for (const a of marks.assemblies) raw.push(assemblySheet(built, marks, a));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(stairSheet(state, built, marks, st, raw.length));   // 0.10 SU.1814c
   const printSets = partPrints(built, marks);
+  const edits = new Map();   // the dimensions moved or hidden on each sheet (dim-adjust.js)
+  for (const e of state.dimEdits || []) { if (!edits.has(e.sheet)) edits.set(e.sheet, []); edits.get(e.sheet).push(e); }
   const sheets = raw.map((r, k) => {
+    const ed = applyEdits(r.S, r.S.track.groups, edits.get(r.id) || []);
+    if (ed.items !== r.S.items) { r.S.items.splice(0, r.S.items.length, ...ed.items); r.S.dims.splice(0, r.S.dims.length, ...ed.dims); }
     const number = r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : 'GA-' + String(k + 1).padStart(2, '0');
     const hash = contentHash(r.S.items);
     const log = (state.issues || []).filter((x) => x.sheet === r.id);
@@ -1495,7 +1511,7 @@ function makeSet(state, built, marks, date, ptb = null) {
     const clouds = base ? revisionClouds(r.S, allPrints, base) : [];
     const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + SHEET.key.replace('-', ' ') };
     if (SHEET.strip) sideTitle(r.S, tb, log, hash, ptb); else { titleBlock(r.S, tb); revisionTable(r.S, log); }
-    return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: r.S.items, dims: r.S.dims, labels: r.S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: r.S.welds, hash, rev, prints, clouds };
+    return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: r.S.items, dims: r.S.dims, adjust: ed.adjust, labels: r.S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: r.S.welds, hash, rev, prints, clouds };
   });
   return { sheets, ref, gaCount: nGa, paper: SHEET.key };
 }

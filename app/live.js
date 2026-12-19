@@ -24,7 +24,7 @@ import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (th
 export const SCHEMA = 1;
 export const ID_BLOCK = 1e6;
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'guid', spotWelds: 'id', keptMarks: 'id' },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'guid', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id' },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts)

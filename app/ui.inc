@@ -278,6 +278,13 @@ $__tools = [
         <button type="button" class="dc-x" data-shop-close aria-label="<?= Lang::e('page.dlg.close') ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="<?= Lang::e('page.dlg.shop.preview') ?>"></canvas></div>
+      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
+        <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
+      </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-shop-note></span>
         <button type="button" class="btn-plot btn-sm-dc" data-shop-pdf><i class="bi bi-download" aria-hidden="true"></i> <?= Lang::e('page.dlg.shop.pdf') ?></button>
@@ -304,6 +311,13 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-issue-all></button>
       </div>
       <div class="dc-shop-body"><canvas data-dwg-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
+      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
+        <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
+      </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-dwg-note></span>
         <label class="visually-hidden" for="dc-dwg-format"><?= Lang::e('dwg.format.label') ?></label>

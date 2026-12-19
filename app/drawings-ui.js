@@ -14,6 +14,7 @@ import { sheetDxf, sheetModel, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { shopSet } from './shop.js';
 import { keptFrom } from './kept-marks.js';
+import { MAX_SHIFT } from './dim-adjust.js';
 
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
@@ -47,7 +48,8 @@ export function mountDrawings(ctx) {
     if (!fillDrawings(0)) return;
     ctx.lastFocus = document.activeElement;
     ui.dwg.showModal();
-    requestAnimationFrame(() => drawList(ui.dwgCanvas, ctx.dwgSet.sheets[Number(ui.dwgSheet.value) || 0]));
+    dwgAdj.clear();
+    requestAnimationFrame(() => dwgAdj.shown());
     ui.dwgSheet.focus();
   }
   /** (Re)makes the set on the chosen sheet size and fills the dialog; keeps the sheet shown. */
@@ -66,9 +68,9 @@ export function mountDrawings(ctx) {
   }
   ui.dwgPaper.addEventListener('change', () => {
     setSetting('paper', PAPER_KEYS.includes(ui.dwgPaper.value) ? ui.dwgPaper.value : DEFAULT_PAPER, tr('dwg.paper.set', { paper: paperLabel(ui.dwgPaper.value) }));
-    if (ctx.dwgSet && fillDrawings(Number(ui.dwgSheet.value) || 0)) drawList(ui.dwgCanvas, ctx.dwgSet.sheets[Number(ui.dwgSheet.value)]);
+    if (ctx.dwgSet && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown();
   });
-  ui.dwgSheet.addEventListener('change', () => { if (ctx.dwgSet) { drawList(ui.dwgCanvas, ctx.dwgSet.sheets[Number(ui.dwgSheet.value)]); syncIssue(); } });
+  ui.dwgSheet.addEventListener('change', () => { if (ctx.dwgSet) { dwgAdj.clear(); dwgAdj.shown(); syncIssue(); } });
   // ---- issue log (D17) ----
   function syncIssue() {
     if (!ctx.dwgSet) return;
@@ -88,7 +90,7 @@ export function mountDrawings(ctx) {
     if (!list.length) return;
     if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(list); tx.keepMarks(keptFrom(ctx.marks, ctx.model.state.footings, ctx.dwgSet.sheets.filter((s) => list.some((x) => x.sheet === s.id)))); })) return;   // an issued mark stays
     const at = Number(ui.dwgSheet.value) || 0;
-    if (fillDrawings(at)) drawList(ui.dwgCanvas, ctx.dwgSet.sheets[Number(ui.dwgSheet.value)]);
+    if (fillDrawings(at)) dwgAdj.shown();
     print(list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length }));
   }
   ui.issueOne.addEventListener('click', () => { if (ctx.dwgSet) issueSheets([ctx.dwgSet.sheets[Number(ui.dwgSheet.value)].id]); });
@@ -160,7 +162,7 @@ export function mountDrawings(ctx) {
   function fillShop(partId, at) {
     const date = new Date().toISOString().slice(0, 10);
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, where: w.where.toLowerCase() }) : ''; };
-    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, weld });
+    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, weld });
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
     shopSheets = set.sheets;
     const own = partId ? shopSheets.findIndex((s) => s.ids.includes(partId)) : -1;
@@ -177,21 +179,23 @@ export function mountDrawings(ctx) {
     ui.shopH.textContent = tr('app.shop.title', { mark: shopMark });
     ui.shopNote.textContent = tr('shop.note', { part: s.profileName + ' x ' + mm(s.length), n: s.count, paper: paperLabel(s.paper) });
   }
-  ui.shopSheet.addEventListener('change', () => { if (shopSheets) { showShop(); drawShop(); } });
+  ui.shopSheet.addEventListener('change', () => { if (shopSheets) { showShop(); shopAdj.clear(); drawShop(); } });
   ui.shopPaper.addEventListener('change', () => {
     setSetting('paper', PAPER_KEYS.includes(ui.shopPaper.value) ? ui.shopPaper.value : DEFAULT_PAPER, tr('dwg.paper.set', { paper: paperLabel(ui.shopPaper.value) }));
     if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop();
   });
-  function drawShop() { if (shopList) drawList(ui.shopCanvas, shopList); }
+  function drawShop() { if (shopList) shopAdj.shown(); }
   /** Paints a display list (pdf.js items, mm, y up) on a canvas, white paper, black ink. */
-  function drawList(c, list) {
+  function drawList(c, list, hl = null) {
     if (!list) return;
     const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
     const ctx = c.getContext('2d');
     const k = Math.min(c.width / list.w, c.height / list.h);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.setTransform(k, 0, 0, -k, (c.width - list.w * k) / 2, (c.height + list.h * k) / 2);
+    const ox = (c.width - list.w * k) / 2, oy = (c.height + list.h * k) / 2;
+    c._map = { k, ox, oy, dpr };   // paper mm ↔ canvas pixels, for clicks on the sheet
+    ctx.setTransform(k, 0, 0, -k, ox, oy);
     ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const it of list.items) {
       if (it.k === 'path' || it.k === 'circle') {
@@ -211,6 +215,80 @@ export function mountDrawings(ctx) {
       }
     }
     ctx.setLineDash([]);
+    if (hl) {   // the dimension picked: a box round it, where it would go while dragged
+      const { box: b, dx = 0, dy = 0 } = hl, m = 1.2;
+      ctx.strokeStyle = '#1a73e8'; ctx.fillStyle = 'rgba(26, 115, 232, 0.12)'; ctx.lineWidth = Math.max(0.3, 1.5 / k * dpr);
+      ctx.beginPath(); ctx.rect(b.x0 - m + dx, b.y0 - m + dy, b.x1 - b.x0 + 2 * m, b.y1 - b.y0 + 2 * m); ctx.fill(); ctx.stroke();
+    }
+  }
+  /**
+   * Moving and hiding dimensions on a sheet (dim-adjust.js, kept in the model as state.dimEdits): click one on the canvas,
+   * drag it (or the arrow keys, Shift for 5 mm) across its line, Delete hides it; the bar under the sheet puts it back,
+   * shows the hidden ones again and drops the edits the model no longer matches. sheet() → the sheet shown; refill() makes the set again.
+   */
+  function adjuster(canvas, bar, sheet, refill) {
+    const q = (n) => bar.querySelector('[data-dimbar-' + n + ']');
+    let pick = null, drag = null;
+    canvas.tabIndex = 0;
+    const groups = () => sheet()?.adjust?.groups || [];
+    const toPaper = (e) => { const m = canvas._map, r = canvas.getBoundingClientRect(); if (!m) return null; const px = (e.clientX - r.left) * m.dpr, py = (e.clientY - r.top) * m.dpr; return [(px - m.ox) / m.k, (m.oy - py) / m.k]; };
+    const hit = (p) => {
+      let best = null, area = Infinity;
+      for (const g of groups()) {
+        if (g.hidden) continue;
+        const b = g.box, m = 1.5;
+        if (p[0] < b.x0 - m || p[0] > b.x1 + m || p[1] < b.y0 - m || p[1] > b.y1 + m) continue;
+        const a = (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
+        if (a < area) { area = a; best = g; }
+      }
+      return best;
+    };
+    const current = () => (pick ? groups().find((g) => g.key === pick) : null);
+    function paint(dx = 0, dy = 0) { const g = current(); drawList(canvas, sheet(), g && !g.hidden ? { box: g.box, dx, dy } : null); }
+    function sync() {
+      const s = sheet(), gs = groups(), g = current(), hidden = gs.filter((x) => x.hidden).length, lost = s?.adjust?.lost?.length || 0;
+      q('st').textContent = g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint');
+      q('hide').disabled = !g; q('reset').disabled = !g || !g.shift;
+      q('show').hidden = !hidden; q('show').textContent = tr('dwg.adj.show', { n: hidden });
+      q('lost').hidden = !lost; q('lost').textContent = tr('dwg.adj.lost', { n: lost });
+    }
+    function commit(label, fn) {
+      if (!edit(label, fn)) return;
+      refill();
+      if (pick && !current()) pick = null;
+      paint(); sync();
+    }
+    const id = () => sheet()?.id;
+    const move = (g, by) => commit(tr('dwg.adj.undo.move'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, shift: Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, Math.round(((g.shift || 0) + by) * 2) / 2)) }));
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = toPaper(e); if (!p) return;
+      const g = hit(p);
+      pick = g ? g.key : null;
+      drag = g ? { p, g, id: e.pointerId } : null;
+      if (g) canvas.setPointerCapture(e.pointerId);
+      canvas.focus(); paint(); sync();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const p = toPaper(e), d = drag.g.dir === 'h' ? p[1] - drag.p[1] : p[0] - drag.p[0];
+      drag.d = d;
+      paint(drag.g.dir === 'v' ? d : 0, drag.g.dir === 'h' ? d : 0);
+    });
+    const drop = () => { const d = drag; drag = null; if (d && Math.abs(d.d || 0) >= 0.5) move(d.g, d.d); };
+    canvas.addEventListener('pointerup', drop);
+    canvas.addEventListener('pointercancel', () => { drag = null; paint(); });
+    canvas.addEventListener('keydown', (e) => {
+      const g = current(); if (!g) return;
+      const step = e.shiftKey ? 5 : 1, keys = g.dir === 'h' ? { ArrowUp: step, ArrowDown: -step } : { ArrowRight: step, ArrowLeft: -step };
+      if (keys[e.key]) { e.preventDefault(); move(g, keys[e.key]); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); q('hide').click(); }
+      else if (e.key === 'Escape' && pick) { e.preventDefault(); e.stopPropagation(); pick = null; paint(); sync(); }
+    });
+    q('hide').addEventListener('click', () => { const g = current(); if (g) { pick = null; commit(tr('dwg.adj.undo.hide'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, hide: true, shift: g.shift })); } });
+    q('reset').addEventListener('click', () => { const g = current(); if (g) commit(tr('dwg.adj.undo.reset'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key })); });
+    q('show').addEventListener('click', () => { const keys = groups().filter((g) => g.hidden).map((g) => g.key); commit(tr('dwg.adj.undo.show'), (tx) => { for (const k of keys) { const g = groups().find((x) => x.key === k); tx.setDimEdit({ sheet: id(), key: k, shift: g?.shift }); } }); });
+    q('lost').addEventListener('click', () => { const keys = sheet()?.adjust?.lost || []; commit(tr('dwg.adj.undo.lost'), (tx) => tx.clearDimEdits(id(), keys)); });
+    return { shown() { if (pick && !current()) pick = null; drag = null; paint(); sync(); }, clear() { pick = null; drag = null; } };
   }
   ui.shopPdf.addEventListener('click', async () => {
     if (!shopList) return;
@@ -226,6 +304,9 @@ export function mountDrawings(ctx) {
   });
   ui.shopClose.addEventListener('click', () => ui.shop.close());
   ui.shop.addEventListener('close', () => { shopSheets = null; shopList = null; restoreFocus(); });
+
+  const dwgAdj = adjuster(ui.dwgCanvas, ui.dwg.querySelector('[data-dimbar]'), () => ctx.dwgSet?.sheets[Number(ui.dwgSheet.value) || 0], () => { fillDrawings(Number(ui.dwgSheet.value) || 0); });
+  const shopAdj = adjuster(ui.shopCanvas, ui.shop.querySelector('[data-dimbar]'), () => shopList, () => { fillShop(null, Number(ui.shopSheet.value) || 0); });
 
   return { makeDrawings, exportSet, openDrawings, openShop, drawList };
 }
