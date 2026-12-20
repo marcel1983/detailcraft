@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 093eada5
+from: 9314e1fd
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -48,14 +48,17 @@ Los despatines son para secciones I: cortan el patín superior o inferior (y esa
 1. Seleccione un miembro de sección I.
 2. En el cuadro {{ui:Despatines}}, elija el extremo ({{ui:Inicio}} o {{ui:Final}}) y el {{ui:Lado}} ({{ui:Superior}} o {{ui:Inferior}}).
 3. Escriba {{ui:Longitud (mm)}} (a lo largo de la viga desde ese extremo) y {{ui:Profundidad (mm)}} (hacia abajo desde arriba, o hacia arriba desde abajo). El formulario empieza con 100 x 40.
-4. Escriba {{ui:Radio de la esquina interior (mm)}}: el radio que el taller corta en la esquina interior del despatín, para que no quede una muesca en punta. El formulario empieza con 13 (½ pulg.); 0 deja la esquina a escuadra. Puede ser de hasta 50 mm, y no más que la longitud o la profundidad del despatín.
-5. Elija {{ui:Agregar despatín}}.
+4. Para un corte inclinado, escriba {{ui:Más profundo en la esquina interior (mm; 0 = corte horizontal)}}: cuánto más profundo es el despatín en su esquina interior que en el extremo (menos de 0: menos profundo). Lo necesita una viga inclinada con despatín para librar una trabe horizontal. El formulario empieza con 0, un corte horizontal.
+5. Escriba {{ui:Radio de la esquina interior (mm)}}: el radio que el taller corta en la esquina interior del despatín, para que no quede una muesca en punta. El formulario empieza con 13 (½ pulg.); 0 deja la esquina a escuadra. Puede ser de hasta 50 mm, y no más que la longitud o la profundidad del despatín.
+6. Elija {{ui:Agregar despatín}}.
 
 La vista muestra el despatín recortado en el acero. La lista dice, por ejemplo, "Superior en el inicio: 100 x 40, R13". Quítelo con su ×.
 
 Una conexión en el alma de otra viga puede hacer el despatín por usted: véase [Placas de cortante](topic:shear-tabs#at-a-girder). Esos despatines pertenecen a la conexión y no están en esta lista.
 
 El radio se dibuja en los planos de taller y de ensamble, se escribe en la nota del despatín («recorte 100 x 40, esquina interior R13») y en el archivo NC como un arco del contorno del alma, y cuenta en la marca de la pieza. La vista 3D, la revisión de choques y el archivo IFC muestran el despatín a escuadra. Los despatines que hace una conexión son a escuadra.
+
+Un despatín con corte inclinado se dibuja y se corta inclinado en todas partes: los planos de taller y de ensamble, el contorno del alma en el archivo NC, la vista 3D, la revisión de choques y el archivo IFC. Su nota da las dos profundidades («recorte 300 x 40 en el extremo, 150 en la esquina») y la inclinación cuenta en la marca de la pieza.
 
 ## Cómo los agujeros y despatines afectan las marcas
 

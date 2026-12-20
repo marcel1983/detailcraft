@@ -97,7 +97,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
       holes.set(k, (holes.get(k) || 0) + 1);
     }
     for (const [k, n] of holes) { const [dd, t, form] = k.split('|'); put('L', 'Holes', n, dd, t, form); }
-    for (const c of part.cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(c.depth), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
+    for (const c of part.cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
   };
   const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {

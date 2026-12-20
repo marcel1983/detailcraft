@@ -27,6 +27,7 @@
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
  */
+import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
 import { centerline2d, BARS } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
@@ -219,6 +220,16 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     part.cuts.forEach((c, i) => {
       if (c.kind !== 'cope') return;
       const sg = c.side === 'top' ? 1 : -1;
+      if (copeSloped(c)) {   // a cut at an angle: the notch seen from the side (part x, v), extruded across the width
+        const h = p.depth / 2, x0 = c.end === 'start' ? -1 : part.length - c.length, x1 = c.end === 'start' ? c.length : part.length + 1;
+        const cutV = (x) => sg * (h - copeDepthAt(c, c.end === 'start' ? x : part.length - x)), out = sg * (h + 1);
+        const loop = [[x0, out], [x1, out], [x1, cutV(x1)], [x0, cutV(x0)]].map(([x, v]) => [x, -v]);   // the profile's y is −v (axis u × reference x)
+        const prof = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(loop) + ')');
+        const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([-(p.width + 2) / 2, part.voff, 0]) + ',' + DX + ',' + DZ + ')') + ')');
+        const op = w.add('IFCOPENINGELEMENT(' + S(seed('cope' + part.id + ':' + i)) + ",$,'Cope',$,$," + olp + ',' + shape([extrude(prof, p.width + 2)]) + ',$,.OPENING.)');
+        voids.push([id, op, 'cope' + part.id + ':' + i]);
+        return;
+      }
       const vC = part.voff + sg * (p.depth / 2 - c.depth / 2 + 0.5);
       const x0 = c.end === 'start' ? -1 : part.length - c.length;
       const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, vC, x0]) + ',$,$)') + ')');

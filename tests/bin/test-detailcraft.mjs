@@ -3475,6 +3475,39 @@ section('Copes with a radius at the inside corner (cope.js)');
   ok(back.members.find((x) => x.id === id.a).cuts[0].r === 13, 'kept in the file');
 }
 
+section('Copes cut at an angle: deeper at the inside corner (cope.js)');
+{
+  const Co = await load('cope.js'), Pl = await load('plate.js'), Sv = await load('solidview.js'), Rb = await load('rebar.js');
+  const c0 = { length: 200, depth: 40, depthIn: 90 };
+  ok(Co.copeIn(c0) === 90 && Co.copeDepthAt(c0, 0) === 40 && Co.copeDepthAt(c0, 100) === 65 && Co.copeDepthAt(c0, 500) === 90 && Co.copeIn({ depth: 40, length: 1 }) === 40 && Co.copeSloped(c0), 'its depth runs from the end to the inside corner');
+  const m = new Md.Model(Md.starterState('Sloped copes')), id = {};
+  m.change('set', (tx) => {
+    const bm = (y) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, y, 4000], end: [5000, y, 4000] });
+    id.a = bm(0); id.b = bm(3000); id.c = bm(6000); id.d = bm(9000);
+    tx.addCut(id.a, { kind: 'cope', end: 'start', side: 'top', length: 200, depth: 40, depthIn: 90 });
+    tx.addCut(id.b, { kind: 'cope', end: 'start', side: 'top', length: 200, depth: 40, depthIn: 90 });
+    tx.addCut(id.c, { kind: 'cope', end: 'start', side: 'top', length: 200, depth: 40, depthIn: 40 });
+    tx.addCut(id.d, { kind: 'cope', end: 'end', side: 'bottom', length: 150, depth: 80, depthIn: 30, r: 60 });
+  });
+  const cut = (k) => m.member(id[k]).cuts[0];
+  ok(cut('a').depthIn === 90 && !('depthIn' in cut('c')) && cut('d').r === 30, 'kept on the cope; dropped when it is the depth; the radius no more than the shallower depth', JSON.stringify(cut('d')));
+  const b = build(m.state), mk = Mk.markParts(b), pm = (k) => mk.partMark.get(id[k]);
+  ok(pm('a') === pm('b') && pm('a') !== pm('c'), 'the angle counts in the mark');
+  const ak = (k) => Nc.readNc1(Nc.writeNc1(b.byId.get(id[k]), { mark: 'x' })).blocks.find((q) => q.type === 'AK' && q.rows[0].face === 'v').rows;
+  const loop = ak('a').slice(0, -1).map((q) => [q.nums[0], q.nums[1]]), P0 = b.byId.get(id.a).profile;
+  ok(near(Math.abs(Pl.loopArea(loop)), 5000 * P0.d - 200 * (40 + 90) / 2, 1), 'NC: the web contour loses the sloped notch (a trapezoid)', String(Math.abs(Pl.loopArea(loop))));
+  const sd = shopDrawing(b.byId.get(id.a), { mark: pm('a'), count: 2 }), sw = sd.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  ok(/Cope 200 x 40 at the end, 90 at the corner/.test(sw), 'the shop drawing gives both depths', sw.slice(0, 200));
+  const set = Dw.drawingSet(m.state, b, mk, {}), asm = set.sheets.find((x) => x.id === 'assembly:' + mk.asmMark.get(id.a)), words = asm.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  ok(/cope 200 x 40 at the end, 90 at the corner, top at the start/.test(words), 'so does the assembly sheet');
+  const so = Sv.partSolid(b.byId.get(id.a)), top = so.faces.flatMap((q) => q.loops.flat()).filter((p) => p[2] > 4000 - 100 && p[0] < 250);   // the beam hangs from its work line: its top at 4000
+  ok(top.some((p) => near(p[0], 0, 0.01) && near(p[2], 4000 - 40, 0.01)) && top.some((p) => near(p[0], 200, 0.01) && near(p[2], 4000 - 90, 0.01)) && !top.some((p) => p[0] > 1 && near(p[2], 4000 - 40, 0.01)), 'the assembly 3D solid is cut on the slope: 40 deep at the end, 90 at the corner');
+  const ifc = writeIfc(m.state, b, Object.assign(mk, { footingMark: new Map() }), Rb.bendingSchedule([]), {});
+  ok((ifc.match(/'Cope'/g) || []).length === 4 && /IFCARBITRARYCLOSEDPROFILEDEF\(\.AREA\.,\$,/.test(ifc), 'IFC: a sloped cope is an opening of its own side profile');
+  const back = Md.readModel(JSON.stringify(m.state)).state;
+  ok(back.members.find((x) => x.id === id.a).cuts[0].depthIn === 90, 'kept in the file');
+}
+
 section('Holes typed into angles and round tubes');
 {
   const Pf = await load('profiles.js'), Sv = await load('solidview.js'), Ifc = await load('ifc.js'), Cl = await load('clash.js');

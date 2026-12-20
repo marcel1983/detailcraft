@@ -5950,5 +5950,8 @@
   "drag.end.snap": "Longitud {len} mm: el extremo está en {node}. Suelte para colocarlo; Esc lo regresa.",
   "drag.end.short": "Los dos extremos quedarían en el mismo punto: no se cambió nada.",
   "drag.end.done": "Miembro estirado a {len} mm.",
-  "app.undo.stretch": "Estirar miembro"
+  "app.undo.stretch": "Estirar miembro",
+  "cope.depths": "{end} en el extremo, {corner} en la esquina",
+  "app.copes.more": "Más profundo en la esquina interior (mm; 0 = corte horizontal)",
+  "app.copes.more.bad": "El despatín quedaría sin profundidad en su esquina interior: reste menos ahí."
 }
