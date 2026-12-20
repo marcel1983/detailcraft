@@ -63,15 +63,23 @@ function sketch(g, x, y, { T, P }) {
 }
 
 /** How tall the block is, in paper mm (so a sheet can put it above its title block). */
+/** A member's ends beveled for a groove weld to a plate (its flanges, an end plate's or a base plate's joint): a row each. */
+export function endBevelRows(part) {
+  const f = (v) => String(Math.round(v * 10) / 10);
+  return ['start', 'end'].filter((e) => part.endBevels?.[e]).map((e) => {
+    const g = part.endBevels[e], depth = g.depth ? t('shopdwg.bevel.depth', { s: f(g.depth) }) : '';
+    return t('shopdwg.bevel.row', { x: f(e === 'start' ? 0 : part.length), text: g.angle ? t(g.double ? 'shopdwg.bevel.double' : 'shopdwg.bevel.single', { angle: f(g.angle), depth }) : t('shopdwg.bevel.wps') });
+  });
+}
 export function prepBlockHeight(part) {
-  const n = partPreps(part).length + partCones(part).length;
+  const n = partPreps(part).length + partCones(part).length + endBevelRows(part).length;
   return n ? 4.5 + Math.max(partPreps(part).length ? 30 : 0, 3.6 * (n + 1)) : 0;
 }
 
 /** The block: heading, the sketch of the first preparation, a row for each preparation and each cone hole. → the y under it. Stops above minY. */
 export function prepBlock({ part, mark, T, P, x, y, minY = 14 }) {
-  const preps = partPreps(part), cones = partCones(part);
-  if (!preps.length && !cones.length) return y;
+  const preps = partPreps(part), cones = partCones(part), bevels = endBevelRows(part);
+  if (!preps.length && !cones.length && !bevels.length) return y;
   T(t('shopdwg.prep.title'), x, y, 2.8, { bold: true });
   let ty = y - 4.5, tx = x;
   if (preps.length) {
@@ -82,6 +90,7 @@ export function prepBlock({ part, mark, T, P, x, y, minY = 14 }) {
   const rows = [
     ...preps.map((g) => t('shopdwg.prep.row', { mark: prepMark(mark, g.n), edge: g.edge + 1, len: f1(g.len), text: prepText(g) })),
     ...cones.map((h) => t('shopdwg.cone.row', { mark: coneMark(mark, h.n), text: coneText(h.d, h.cone) })),
+    ...bevels,
   ];
   let shown = 0;
   for (const r of rows) {
@@ -98,6 +107,7 @@ export function assemblyNotes(parts) {
   for (const { part, mark } of parts) {
     for (const g of partPreps(part)) out.push(t('sheet.prep', { mark: prepMark(mark, g.n), part: mark, edge: g.edge + 1, text: prepText(g) }));
     for (const h of partCones(part)) out.push(t('sheet.cone', { mark: coneMark(mark, h.n), part: mark, text: coneText(h.d, h.cone) }));
+    for (const row of endBevelRows(part)) out.push(t('sheet.bevel', { part: mark, text: row }));
   }
   return out;
 }

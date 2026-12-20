@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 82394403
+from: 9723e162
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -81,6 +81,16 @@ La conexión se construye igual, pero estas aparecen debajo de ella y en la pest
 - Agujeros que entran en el alma de la columna o en su filete, o que salen del ala de la columna.
 - Una placa más ancha que el ala de la columna, o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de pernos demasiado cerca de un ala de viga, o un gramil demasiado cerrado para el alma de la viga y su soldadura.
+
+## Soldaduras de ranura en los patines de la viga
+
+De forma predeterminada la viga se suelda a la placa con filetes todo alrededor. {{ui:Patines: soldadura}} permite soldar en cambio sus dos patines con soldadura de ranura:
+
+- {{ui:Penetración completa (CJP)}} o {{ui:Penetración parcial (PJP)}}, con los mismos ajustes que las [placas de patín](topic:flange-plates): {{ui:CJP/PJP: ángulo del bisel (°)}}, {{ui:CJP/PJP: abertura de raíz}}, {{ui:CJP: respaldo}}, {{ui:PJP: profundidad del bisel S}}, {{ui:PJP: garganta efectiva E}} y {{ui:CJP/PJP: caras biseladas}}.
+- El alma conserva filetes por ambos lados, del {{ui:Tamaño de soldadura de filete}}.
+- El bisel se corta en los patines de la viga, no en la placa. La abertura de raíz es una nota para la soldadura: la viga no se acorta por ella. S debe ser menor que el espesor del patín (la mitad si se biselan ambas caras).
+- El plano de taller de la viga anota sus patines biselados en ese extremo, por ejemplo «Patines en x = 0: bisel de 45°, S = 8 mm», y la viga lleva su propia marca: no es la misma pieza que una viga cortada a escuadra.
+- El plano de conjunto de la viga lleva un símbolo en cada patín y uno para el alma.
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 

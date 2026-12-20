@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una placa en cada patín y una 
 section: tasks
 order: 31
 keywords: conexión a momento, momento, rígido, placa de patín, placas de patín, placa de patín atornillada, eje débil, alma de columna, placa de cortante, placa de refuerzo, conectar
-from: 00df199e
+from: b0d03a14
 ---
 
 Las placas de patín llevan la flexión de la viga a la columna: una placa se apoya en el patín superior y otra bajo el patín inferior, y una placa de cortante sujeta el alma. Las tres se sueldan a la columna en el taller y se atornillan a la viga en obra.
@@ -61,6 +61,13 @@ Elija {{ui:Penetración parcial (PJP)}} en {{ui:Placas de patín: soldadura}} y 
 - {{ui:PJP: garganta efectiva E}}: como la da el ingeniero. Depende del ángulo del bisel, del proceso de soldadura y de la posición, así que DetailCraft no la calcula.
 
 El símbolo es un bisel del lado de la flecha con S(E) a su izquierda, por ejemplo 12(9), y el ángulo debajo; las notas lo repiten. Mientras el ángulo, S o E estén en 0, el símbolo dice PENDIENTE en la cola y un aviso los pide. La abertura de raíz es opcional: con ella las placas se cortan más cortas, como en CJP.
+
+## Ambas caras biseladas
+
+{{ui:CJP/PJP: caras biseladas}} elige un bisel sencillo (una cara) o un doble bisel (ambas caras), una vez que hay un ángulo de bisel.
+
+- Con ambas caras, el borde se bisela desde cada cara y se suelda por los dos lados, y la raíz se resana con la misma junta: no hay barra de respaldo que elegir. La preparación de la placa es un doble bisel.
+- En PJP, S se corta en cada cara, así que debe ser menor que la mitad del espesor de la placa; el talón es lo que queda entre los dos biseles. El símbolo muestra la ranura y S(E) a los dos lados de su línea de referencia, y las notas dicen «en cada cara».
 
 ## En los planos
 

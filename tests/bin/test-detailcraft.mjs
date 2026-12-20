@@ -1664,6 +1664,41 @@ section('Flange plates: a moment connection');
     const f = make(0, { fpJoint: 2, fpWeld: 8, fpBevel: 45, fpDepth: 12, fpThroat: 9 }); ok(!f.b.welds.some((w) => w.kind === 'fillet' && w.size === 8 && /flange plate/i.test(w.where)), 'PJP chosen: the fillet size is not used');
     ok(Cn.weldHides({ fpJoint: 2 }, 'fpBack') && Cn.weldHides({ fpJoint: 2 }, 'fpWeld') && !Cn.weldHides({ fpJoint: 2 }, 'fpDepth') && Cn.weldHides({ fpJoint: 0 }, 'fpThroat') && Cn.weldHides({ fpJoint: 1 }, 'fpDepth'), 'the properties show S and E for PJP only, and no backing for it');
   }
+  {   // a double bevel on the flange plates: both faces cut, S and E on each, the back gouged by the joint itself
+    const q = make(0, { fpJoint: 1, fpBevel: 45, fpRoot: 3, fpDouble: 1, fpBack: 1 }), g = Pp.partPreps(q.top), cj = q.b.welds.filter((w) => w.kind === 'cjp');
+    ok(g.length === 1 && g[0].type === 'double-bevel' && cj.length === 2 && cj.every((w) => w.groove.double && !w.groove.bar) && !q.text, 'CJP double bevel: the edge is cut double, no backing bar', q.text + JSON.stringify(g));
+    const set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, a = set.find((s) => s.kind === 'assembly' && s.welds.length), all = set.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
+    ok(all.some((x) => /45° double bevel, 3 mm root opening, back gouged/.test(x)) && a.items.filter((i) => i.k === 'text' && i.s === '45°').length >= 2 * a.welds.filter((w) => w.cjp).length, 'CJP double bevel: the notes say it and the symbol has the groove on both sides of the line');
+    const pj = make(0, { fpJoint: 2, fpBevel: 45, fpDepth: 8, fpThroat: 6, fpDouble: 1 }); ok(near(Pp.partPreps(pj.top)[0].land, DEF.fpT - 16, 1e-9) && pj.b.welds.filter((w) => w.kind === 'pjp').every((w) => w.groove.double && w.groove.depth === 8) && !pj.text, 'PJP double bevel: S on each face, the land between', pj.text);
+    ok(/less than half the thickness/.test(make(0, { fpJoint: 2, fpBevel: 45, fpDepth: 12, fpThroat: 6, fpDouble: 1 }).text), 'PJP double bevel: S over half the plate is refused with the reason');
+    const pa = Dw.drawingSet(pj.m.state, pj.b, pj.k, {}).sheets.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
+    ok(pa.filter((x) => x === '8(6)').length >= 2 && pa.some((x) => /PJP\) 8\(6\) on each face, 45° double bevel/.test(x)), 'PJP double bevel: S(E) on both sides of the line, and in the notes');
+    ok(Cn.weldHides({ fpJoint: 1, fpBevel: 45, fpDouble: 1 }, 'fpBack') && !Cn.weldHides({ fpJoint: 1, fpBevel: 45, fpDouble: 0 }, 'fpBack') && Cn.weldHides({ fpJoint: 1, fpBevel: 0 }, 'fpDouble') && Cn.weldHides({ fpJoint: 0 }, 'fpDouble') && !Cn.weldHides({ fpJoint: 2, fpBevel: 45 }, 'fpDouble'), 'the properties: both faces only with a bevel, and then no backing');
+  }
+  {   // groove welds at an end plate's and a base plate's flanges: the member's flanges beveled, its web filleted
+    const W16 = Pr.getProfile('W16x36'), W14 = Pr.getProfile('W14x68');
+    const make2 = (ep = {}, bp = {}, colProfile = 'W14x68') => {
+      const m = new Md.Model(Md.starterState('Grooves')), id = {};
+      m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: colProfile, start: [0, 0, 0], end: [0, 0, 6000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [5000, 0, 4000] }); id.e = tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c, params: ep }); id.p = tx.addConnection({ type: 'baseplate', column: id.c, params: bp }); });
+      const b = build(m.state), k = Mk.markParts(b); return { m, id, b, k, text: b.problems.map((x) => x.text).join('|'), welds: (j) => b.welds.filter((w) => w.conn === j) };
+    };
+    const f0 = make2(), q = make2({ fJoint: 1, fBevel: 45, fRoot: 3 }, { fJoint: 2, fBevel: 45, fDepth: 8, fThroat: 6 });
+    ok(f0.welds(f0.id.e).length === 1 && f0.welds(f0.id.e)[0].allRound && f0.welds(f0.id.p).length === 1 && !f0.b.byId.get(f0.id.b).endBevels, 'fillets all round by default: nothing changes for models made before');
+    const ew = q.welds(q.id.e), pw = q.welds(q.id.p);
+    ok(ew.filter((w) => w.kind === 'cjp').length === 2 && ew.filter((w) => w.kind === 'cjp').every((w) => near(w.length, W16.bf, 1e-9) && w.groove.angle === 45) && ew.some((w) => w.kind === 'fillet' && w.both && near(w.length, 2 * (W16.d - 2 * W16.tf), 1e-9)) && !q.text, 'end plate CJP: the beam\'s two flanges grooved, its web filleted both sides', q.text);
+    ok(pw.filter((w) => w.kind === 'pjp').length === 2 && pw.filter((w) => w.kind === 'pjp').every((w) => w.size === 6 && w.groove.depth === 8 && near(w.length, W14.bf, 1e-9)), 'base plate PJP: the column\'s two flanges, E as their size');
+    const beam = q.b.byId.get(q.id.b), col = q.b.byId.get(q.id.c);
+    ok(beam.endBevels?.start?.angle === 45 && !beam.endBevels.end && col.endBevels?.start?.depth === 8, 'the member\'s end carries its bevel');
+    const two = make2({ fJoint: 1, fBevel: 45, fRoot: 3 }); two.m.change('more', (tx) => { const b2 = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 3000, 4000], end: [5000, 3000, 4000] }); const c2 = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 3000, 0], end: [0, 3000, 6000] }); tx.addConnection({ type: 'endplate', beam: b2, end: 'start', column: c2 }); two.id.b2 = b2; });
+    const tb = build(two.m.state), tk = Mk.markParts(tb); ok(tk.partMark.get(two.id.b) !== tk.partMark.get(two.id.b2), 'a beam with beveled flanges is not the piece a square-cut one is', [tk.partMark.get(two.id.b), tk.partMark.get(two.id.b2)].join());
+    const set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, all = set.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
+    ok(all.some((x) => /Complete joint penetration weld \(CJP\), 45° bevel, 3 mm root opening.*beam's flanges to the end plate/.test(x)) && all.some((x) => /PJP\) 8\(6\), 45° bevel.*column's flanges to the base plate/.test(x)), 'the notes say both grooves', all.filter((x) => /CJP|PJP/.test(x)).join(' / '));
+    ok(all.some((x) => /Flanges at x = 0: 45° bevel, for a groove weld/.test(x)) && all.some((x) => /Flanges at x = 0: 45° bevel, S = 8 mm/.test(x)), 'the member\'s drawing notes its beveled flanges', all.filter((x) => /Flanges at/.test(x)).join(' / '));
+    const asm = set.filter((s) => s.kind === 'assembly' && s.welds.some((w) => w.cjp)); ok(asm.length && asm.every((s) => { const ys = s.welds.filter((w) => w.cjp).map((w) => w.y); return ys.length < 2 || Math.max(...ys) - Math.min(...ys) > 5; }), 'one symbol at each flange, apart');
+    ok(/less than the flange's thickness/.test(make2({ fJoint: 2, fBevel: 45, fDepth: 20, fThroat: 6 }).text) && /needs an I-shaped column/.test(make2({}, { fJoint: 1 }, 'HSS8x8x1/2').text), 'warnings: S as deep as the flange, a groove at a column that is not an I');
+    const hs = make2({}, { fJoint: 1 }, 'HSS8x8x1/2'); ok(hs.welds(hs.id.p).length === 1 && hs.welds(hs.id.p)[0].allRound, '… and that column keeps its fillet all round');
+    ok(Cn.weldHides({ fJoint: 0 }, 'fBevel', 'f') && !Cn.weldHides({ fJoint: 0 }, 'weld', 'f') && !Cn.weldHides({ fJoint: 2, fBevel: 45 }, 'fDepth', 'f') && Cn.weldHides({ fJoint: 2 }, 'fBack', 'f') && !Cn.weldHides({ fJoint: 1, fBevel: 45 }, 'weld', 'f'), 'the properties: the groove settings only when chosen; the web keeps the weld size');
+  }
   {
     const m = new Md.Model(Md.starterState('Bevels')), id = []; m.change('set', (tx) => { for (let i = 0; i < 5; i++) id.push(tx.addMember({ type: 'plate', profile: 'PL20x200', start: [0, i * 500, 0], end: [400, i * 500, 0] })); const g = { type: 'bevel', angle: 45, land: 0, gap: 6 }; tx.addPrep(id[1], { ...g, edge: 3, side: 'near' }); tx.addPrep(id[2], { ...g, edge: 3, side: 'far' }); tx.addPrep(id[3], { ...g, edge: 1, side: 'near' }); tx.addPrep(id[4], { ...g, edge: 0, side: 'near' }); });
     const k = Mk.markParts(build(m.state)), mk = id.map((i) => k.partMark.get(i)); ok(mk[0] !== mk[1] && mk[1] === mk[2] && mk[1] === mk[3] && mk[4] !== mk[1] && mk[4] !== mk[0], 'a beveled plate has its own mark; turned over or end for end it is the same piece', mk.join());
