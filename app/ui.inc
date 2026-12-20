@@ -285,6 +285,7 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
+        <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-shop-note></span>
@@ -319,6 +320,7 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
+        <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-dwg-note></span>

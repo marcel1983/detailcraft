@@ -58,6 +58,9 @@ function drawPart(part, info) {
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
   const items = [], dims = [], track = tracker(items, dims);
+  // the connection each dimension measures (dim-adjust.js using): all of a connection's plate; on a member, its rows of holes
+  const own = part.conn ? [part.conn] : null, holeConns = (hs, at) => own || hs.map((h) => (at ? [h[at], h.conn] : h.conn));   // at: the hole's station on the row
+  track.using(own);
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
   const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
   const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
@@ -161,14 +164,18 @@ function drawPart(part, info) {
   const DS = dimStyle(), seenHoles = DS.holes ? faceHoles : [];   // the set's dimension style: which groups are dimensioned
   const endsX = { lo: ex(0) - 8, hi: ex(L) + 8 };
   const stations = uniq([0, ...seenHoles.map((h) => h.x), L]);
+  track.using(holeConns(seenHoles, 'x'));
   const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
+  track.using(own);
   if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts && !isPlate ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
   const ys = DS.heights ? uniq(seenHoles.map((h) => h.y)) : [];
   let right = ex(L) + far(18), after = ex(L) + 1;
   if (ys.length && !part.outline) {
+    track.using(holeConns(seenHoles, 'y'));
     const end = rowV(draw('v'), { vals: [-h2, ...ys, h2], at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
     right = Math.max(right, end + far(4)); after = end + 0.5;
+    track.using(own);
   }
   if (DS.overall) dimV(ey(-h2), ey(h2), right, after, H);
   copes.forEach((c, i) => {
@@ -199,6 +206,7 @@ function drawPart(part, info) {
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
     for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : hidden);
     const seenF = DS.holes ? flangeHoles : [], us = DS.heights ? uniq(seenF.map((h) => h.y)) : [];
+    track.using(holeConns(seenF));
     if (us.length || DS.overall) rowV(draw('v'), { vals: us.length ? [-bf / 2, ...us, bf / 2] : [-bf / 2, bf / 2], at: fy, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
     // the flange's own stations, not mixed with the web's; the bottom flange gets a row of its own when its holes are elsewhere
     const along = (face) => uniq([0, ...seenF.filter((h) => h.face === face).map((h) => h.x), L]);
@@ -213,6 +221,7 @@ function drawPart(part, info) {
       if (!same && p.kind !== 'L') T(t('shopdwg.row.' + face), ex(0) - 3, line - 4, 1.9, { align: 'right' });
       track.end();
     }
+    track.using(own);
   }
 
   // section

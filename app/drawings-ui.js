@@ -14,7 +14,7 @@ import { sheetDxf, sheetModel, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { shopSet } from './shop.js';
 import { keptFrom } from './kept-marks.js';
-import { MAX_SHIFT, sigOf } from './dim-adjust.js';
+import { MAX_SHIFT, sigOf, spaceAt } from './dim-adjust.js';
 
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
@@ -235,6 +235,7 @@ export function mountDrawings(ctx) {
   function adjuster(canvas, bar, sheet, refill) {
     const q = (n) => bar.querySelector('[data-dimbar-' + n + ']');
     let pick = null, drag = null, adding = null;   // adding: null, or { first: snap | null } while a dimension is being added
+    let space = null;   // the figure of the row's space clicked: a connection's parameters are matched to it
     canvas.tabIndex = 0;
     const groups = () => sheet()?.adjust?.groups || [];
     const toPaper = (e) => { const m = canvas._map, r = canvas.getBoundingClientRect(); if (!m) return null; const px = (e.clientX - r.left) * m.dpr, py = (e.clientY - r.top) * m.dpr; return [(px - m.ox) / m.k, (m.oy - py) / m.k]; };
@@ -258,12 +259,23 @@ export function mountDrawings(ctx) {
     let say = '';   // a passing message in the bar while adding
     function sync() {
       const s = sheet(), gs = groups(), g = current(), hidden = gs.filter((x) => x.hidden).length, lost = s?.adjust?.lost?.length || 0;
-      q('st').textContent = adding ? say || tr(adding.first ? 'dwg.adj.add.second' : 'dwg.adj.add.first') : g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint');
+      q('st').textContent = adding ? say || tr(adding.first ? 'dwg.adj.add.second' : 'dwg.adj.add.first') : g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (space ? ' ' + tr('dwg.adj.space', { mm: String(space.len) }) : '') + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint');
       q('hide').disabled = !g || !!adding; q('reset').disabled = !g || !g.shift || !!adding;
       q('hide').textContent = tr(g?.add ? 'dwg.adj.remove' : 'dwg.adj.hide');
       q('add').textContent = tr(adding ? 'dwg.adj.add.cancel' : 'dwg.adj.add'); q('add').setAttribute('aria-pressed', adding ? 'true' : 'false');
       q('show').hidden = !hidden; q('show').textContent = tr('dwg.adj.show', { n: hidden });
       q('lost').hidden = !lost; q('lost').textContent = tr('dwg.adj.lost', { n: lost });
+      // the connections the selected dimension measures: one button each opens it, its matching parameters marked
+      const cs = !adding && g && !g.hidden ? (space?.conns || g.conns || []).filter((c) => ctx.connName(c)).slice(0, 3) : [];
+      const names = cs.map((c) => ctx.connName(c)), twice = (n) => names.filter((x) => x === n).length > 1;
+      q('conns').hidden = !cs.length;
+      q('conns').replaceChildren(...cs.map((c, i) => {
+        const keys = ctx.connParams(c, space ? [space.len] : g.figs || []), name = names[i] + (twice(names[i]) ? ' (' + (names.slice(0, i + 1).filter((x) => x === names[i]).length) + ')' : '');
+        const b = el('button', { type: 'button', className: 'btn-line btn-sm-dc' }, tr('dwg.adj.conn', { name }));
+        b.title = keys.length ? tr('dwg.adj.conn.params', { list: keys.map((k) => ctx.paramLabel(k)).join(', ') }) : tr('dwg.adj.conn.title');
+        b.addEventListener('click', () => { bar.closest('dialog')?.close(); ctx.openConn(c, keys); });
+        return b;
+      }));
     }
     function commit(label, fn) {
       if (!edit(label, fn)) return;
@@ -294,6 +306,7 @@ export function mountDrawings(ctx) {
       if (adding) { addAt(p); return; }
       const g = hit(p);
       pick = g ? g.key : null;
+      space = g ? spaceAt(g, g.dir === 'h' ? p[0] : p[1]) : null;   // { len, conns }
       drag = g ? { p, g, id: e.pointerId } : null;
       if (g) canvas.setPointerCapture(e.pointerId);
       canvas.focus(); paint(); sync();
