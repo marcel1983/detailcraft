@@ -10,6 +10,7 @@ import { getProfile, plateName, holeFaces } from './profiles.js';
 import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
 import { holeSize } from './slot.js';
+import { COPE_R_MAX } from './cope.js';
 
 export function mountMemberProps(ctx) {
   const { ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock } = ctx;
@@ -130,15 +131,16 @@ export function mountMemberProps(ctx) {
     const box = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.copes.title')));
     const list = el('ul', { className: 'dc-list' });
     const copes = m.cuts.filter((c) => c.kind === 'cope');
-    for (const c of copes) list.append(el('li', {}, el('span', {}, tr('app.copes.item', { side: tr('app.side.' + c.side), end: tr('app.word.' + c.end), length: ctx.r1(c.length), depth: ctx.r1(c.depth) })),
+    for (const c of copes) list.append(el('li', {}, el('span', {}, tr(c.r > 0 ? 'app.copes.item-r' : 'app.copes.item', { side: tr('app.side.' + c.side), end: tr('app.word.' + c.end), length: ctx.r1(c.length), depth: ctx.r1(c.depth), r: ctx.r1(c.r || 0) })),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.copes.remove'), 'aria-label': tr('app.copes.remove'), onclick: () => edit(tr('app.undo.remove-cope'), (tx) => tx.removeCut(m.id, c.id)) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     if (!copes.length) list.append(el('li', { className: 'dc-muted' }, tr('app.copes.none')));
-    const f = { kind: 'cope', end: 'start', side: 'top', length: 100, depth: 40 };
+    const f = { kind: 'cope', end: 'start', side: 'top', length: 100, depth: 40, r: 13 };   // r: the inside corner's radius (cope.js), 0 = square
     const form = el('form', { className: 'dc-props' },
       ...field(tr('app.copes.end'), selectIn([['start', tr('app.member.start')], ['end', tr('app.member.end')]], f.end, (v) => { f.end = v; })),
       ...field(tr('app.copes.side'), selectIn([['top', tr('app.side.top')], ['bottom', tr('app.side.bottom')]], f.side, (v) => { f.side = v; })),
       ...field(tr('app.copes.length'), numIn(f.length, (v) => { f.length = v; }, { min: 1 })),
       ...field(tr('app.copes.depth'), numIn(f.depth, (v) => { f.depth = v; }, { min: 1 })),
+      ...field(tr('app.copes.radius'), numIn(f.r, (v) => { f.r = v; }, { min: 0, max: COPE_R_MAX })),
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.copes.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();

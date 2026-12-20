@@ -5772,5 +5772,9 @@
   "app.bar.select-similar": "Seleccionar todos los elementos del mismo tipo y perfil que los seleccionados, y todas las uniones del mismo tipo",
   "app.bar.select-similar.why": "primero seleccione un elemento o una unión",
   "app.sel.similar.none": "Primero seleccione un elemento o una unión: Seleccionar similares toma todo lo que se le parece.",
-  "app.sel.similar.done": "Seleccionado todo lo similar: {what}."
+  "app.sel.similar.done": "Seleccionado todo lo similar: {what}.",
+  "sheet.cope-r": "{mark}: recorte {length} x {depth}, esquina interior R{r}, {side} en el {end}.",
+  "app.copes.item-r": "{side} en el {end}: {length} x {depth}, R{r}",
+  "app.copes.radius": "Radio de la esquina interior (mm)",
+  "shopdwg.cope-r": "Corte {length} x {depth}, R{r}"
 }

@@ -5870,5 +5870,9 @@
   "app.bar.select-similar": "Seleccionar todos los miembros del mismo tipo y perfil que los seleccionados, y todas las conexiones del mismo tipo",
   "app.bar.select-similar.why": "primero seleccione un miembro o una conexión",
   "app.sel.similar.none": "Primero seleccione un miembro o una conexión: Seleccionar similares toma todo lo que se le parece.",
-  "app.sel.similar.done": "Se seleccionó todo lo similar: {what}."
+  "app.sel.similar.done": "Se seleccionó todo lo similar: {what}.",
+  "sheet.cope-r": "{mark}: recorte {length} x {depth}, esquina interior R{r}, {side} en el {end}.",
+  "app.copes.item-r": "{side} en el {end}: {length} x {depth}, R{r}",
+  "app.copes.radius": "Radio de la esquina interior (mm)",
+  "shopdwg.cope-r": "Despatín {length} x {depth}, R{r}"
 }
