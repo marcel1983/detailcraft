@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 55f633f8
+from: 1c92a38c
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -89,9 +89,9 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Guardado en la nube y sincronización entre ordenadores | Guarde archivos `.detailcraft` y compártalos como cualquier archivo. El guardado en la nube todavía no está disponible |
-| Cursores de otras personas y etiquetas de «está editando» en una sesión de Live TeamWork; rejillas, niveles y fases combinados elemento a elemento | Las ediciones siguen combinándose (rejillas, niveles y fases se combinan por completo; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
-| Enlaces de invitación a una sesión de Live TeamWork por internet | Únase con un código corto en la misma red |
+| Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft.json` y compártalos como cualquier otro archivo. El guardado en la nube todavía no está disponible |
+| Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; rejillas, niveles y fases combinados elemento a elemento | Las ediciones siguen combinándose (rejillas, niveles y fases se combinan por completo; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
+| Enlaces de invitación a una sesión de TeamWork por internet | Únase con un código corto en la misma red |
 
 ## Plataformas
 
