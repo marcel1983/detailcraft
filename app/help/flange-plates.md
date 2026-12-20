@@ -61,6 +61,13 @@ Choose {{ui:Partial penetration (PJP)}} under {{ui:Flange plates: weld}}, then g
 
 The symbol is a bevel groove on the arrow side with S(E) on its left, for example 12(9), and the angle under it; the notes repeat it. While the angle, S or E is 0, the symbol says PENDING in its tail and a warning asks for them. A root opening is optional: with one, the plates are cut short by it, as for CJP.
 
+## Both faces beveled
+
+{{ui:CJP/PJP: faces beveled}} chooses a single bevel (one face) or a double bevel (both faces), once a bevel angle is given.
+
+- With both faces, the edge is beveled from each face and welded from both, and the back is gouged by the joint itself: there is no backing bar to choose. The plate's preparation is a double bevel.
+- For PJP, S is cut on each face, so it must be less than half the plate's thickness; the land is what is left between the two bevels. The symbol shows the groove and S(E) on both sides of its reference line, and the notes say "on each face".
+
 ## On the drawings
 
 The site detail of a moment connection shows its shop welds too, with their symbols on both sides of the plates; TYP. stands for the two flange plates alike. A weld with no size has PENDING in the tail of its symbol, and the notes say its type and size are still to be decided.

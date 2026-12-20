@@ -201,14 +201,14 @@ function sheetBuilder() {
      * where that spot is taken. cjp = { angle, root, bar } (or {} when the preparation is left to the shop): a bevel groove, CJP in the
      * tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4), PENDING in the tail until all are given.
      */
-    weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, dir: want = 1 } = {}) {
+    weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
       // no size yet: no fillet is drawn, the tail says it is pending
       const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
       const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(fmt(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
       const se = pjp && pjp.depth ? fmt1(pjp.depth) + '(' + (pjp.throat ? fmt1(pjp.throat) : '?') + ')' : '', sw = se ? textWidth(se, 2) + 1 : 0;
       const note = [cjp ? 'CJP' : pjp ? (unset ? t('sheet.weld.tbd') : '') : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw + sw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
-      const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (both && size || g ? 3.2 : note ? 2 : 0.5) });
-      const ways = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift).flatMap((up) => [[want, up], [-want, up]]);
+      const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (g && g.double ? 7 : both && size || g ? 3.2 : note ? 2 : 0.5) });
+      const ups = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((up) => [[want, up], [-want, up]]);   // below: a bottom flange's, under its joint first
       const spot = (f, d, u) => ({ x0: tip[0] + d * reach * f, x1: tip[0] + d * reach * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
       const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
       const open = ways.filter(([d, u]) => S.open(box(d, u)));
@@ -227,6 +227,11 @@ function sheetBuilder() {
         if (root) S.T(root, t0 + 0.4, ky - 3.8, 1.8);
         S.T(fmt(g.angle) + '°', t0 + gw / 2, ky - 6.6, 2, { align: 'center' });
         if (se) S.T(se, t0 - 0.8, ky - 2.6, 2, { align: 'right' });   // S(E): the depth of the bevel and the effective throat
+        if (g.double) {   // a double bevel: the same groove on the other side of the line too, its S(E) with it; the back is gouged by the joint itself
+          S.P([[t0, ky + 4], [t0, ky], [t0 + gw, ky + 4]], { w: 0.18 });
+          S.T(fmt(g.angle) + '°', t0 + gw / 2, ky + 5, 2, { align: 'center' });
+          if (se) S.T(se, t0 - 0.8, ky + 0.8, 2, { align: 'right' });
+        } else
         // across the line the backing bar, or the weld of the gouged back; a partial penetration is welded from the arrow side only
         if (!pjp && g.bar) S.P([[t0, ky], [t0, ky + 1.5], [t0 + gw, ky + 1.5], [t0 + gw, ky]], { w: 0.18 });
         else if (!pjp) S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
@@ -250,9 +255,9 @@ function weldTail(S, [x, y], dir, text) {
 }
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
-const weldWords = (w, marks) => t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
+const weldWords = (w, marks) => t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
   ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
-  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: fmt(w.groove.root) } : {}) } : {}) });
+  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: fmt(w.groove.root) } : {}) } : {}) });
 /** A text in lines no wider than w mm at height h, broken between words; the lines after the first are set in. */
 function wrapped(text, w, h) {
   const out = [];
@@ -865,14 +870,15 @@ export function assemblySheet(built, marks, row, i) {
       tip = [X((bx0 + bx1) / 2), Yf(above ? h2 : bv1 <= -h2 + 0.5 ? -h2 : Math.min(bv1, h2))];
     } else {                                                       // at an end (end plate, base plate): the end's top corner
       const xc = bx1 <= L / 2 ? Math.max(0, bx1) : Math.min(L, bx0);
-      tip = [X(xc), Yf(Math.min(bv1, h2))];
+      tip = [X(xc), Yf(w.zone != null ? w.zone * Math.min(bv1, h2, -bv0) : Math.min(bv1, h2))];   // grooved flanges and a filleted web: one symbol at each
     }
     // a bevel groove: the arrow comes to the face it opens on
     const faced = w.groove ? dot(w.open, main.frame.x) : 0, right = Math.abs(faced) > 0.7 ? faced > 0 : tip[0] <= xMidPaper;
     if (Math.abs(faced) > 0.7) tip[0] = X(right ? bx1 : bx0);
     // the same weld at the same spot (a plate on each side of the web) is one symbol; the notes count the places
     if (S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound)) continue;
-    S.weldSymbol(tip, w.size, { ...weldLook(w), dir: right ? 1 : -1 });
+    // a bottom flange's groove at an end goes under its joint, out past the end, clear of the dimensions under the member
+    S.weldSymbol(tip, w.size, { ...weldLook(w), dir: (right ? 1 : -1) * (w.zone < 0 ? -1 : 1), ...(w.zone < 0 ? { below: true } : {}) });
   }
 
   // dimensions: stations along x (holes seen in this or the top view, plate edges), overall below

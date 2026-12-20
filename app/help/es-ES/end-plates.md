@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 82394403
+from: 9723e162
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -81,6 +81,16 @@ La unión se construye igualmente, pero estos avisos aparecen bajo ella y en la 
 - Agujeros que entran en el alma del pilar o en su acuerdo, o fuera del ala del pilar.
 - Una placa más ancha que el ala del pilar o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de tornillos demasiado cerca de un ala de viga, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
+
+## Soldaduras a tope en las alas de la viga
+
+De forma predeterminada la viga se suelda a la chapa con cordones en ángulo todo alrededor. {{ui:Alas: soldadura}} permite soldar en cambio sus dos alas a tope:
+
+- {{ui:Penetración completa (CJP)}} o {{ui:Penetración parcial (PJP)}}, con los mismos ajustes que las [chapas de ala](topic:flange-plates): {{ui:CJP/PJP: ángulo del bisel (°)}}, {{ui:CJP/PJP: separación de raíz}}, {{ui:CJP: respaldo}}, {{ui:PJP: profundidad del bisel S}}, {{ui:PJP: garganta efectiva E}} y {{ui:CJP/PJP: caras biseladas}}.
+- El alma conserva cordones en ángulo por ambos lados, de {{ui:Tamaño de la soldadura en ángulo}}.
+- El bisel se corta en las alas de la viga, no en la chapa. La separación de raíz es una nota para la soldadura: la viga no se acorta por ella. S debe ser menor que el espesor del ala (la mitad si se biselan ambas caras).
+- El plano de taller de la viga anota sus alas biseladas en ese extremo, por ejemplo «Alas en x = 0: bisel de 45°, S = 8 mm», y la viga lleva su propia marca: no es la misma pieza que una viga cortada a escuadra.
+- El plano de conjunto de la viga lleva un símbolo en cada ala y uno para el alma.
 
 ## Rigidizadores en el pilar, alineados con las alas de la viga
 

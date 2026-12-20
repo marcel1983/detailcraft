@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una chapa en cada ala y una en 
 section: tasks
 order: 31
 keywords: unión a momento, momento, rígido, chapa de ala, chapas de ala, chapa de ala atornillada, eje débil, alma de pilar, cartela de cortante, chapa de refuerzo, conectar
-from: 00df199e
+from: b0d03a14
 ---
 
 Las chapas de ala llevan la flexión de la viga al pilar: una chapa se apoya en el ala superior y otra bajo el ala inferior, y una cartela de cortante sujeta el alma. Las tres se sueldan al pilar en el taller y se atornillan a la viga en obra.
@@ -61,6 +61,13 @@ Elija {{ui:Penetración parcial (PJP)}} en {{ui:Chapas de ala: soldadura}} y dé
 - {{ui:PJP: garganta efectiva E}}: como la da el ingeniero. Depende del ángulo del bisel, del proceso de soldadura y de la posición, así que DetailCraft no la calcula.
 
 El símbolo es un bisel del lado de la flecha con S(E) a su izquierda, por ejemplo 12(9), y el ángulo debajo; las notas lo repiten. Mientras el ángulo, S o E estén en 0, el símbolo dice PENDIENTE en la cola y un aviso los pide. La separación de raíz es opcional: con ella las chapas se cortan más cortas, como en CJP.
+
+## Ambas caras biseladas
+
+{{ui:CJP/PJP: caras biseladas}} elige un bisel simple (una cara) o un doble bisel (ambas caras), una vez que hay un ángulo de bisel.
+
+- Con ambas caras, el borde se bisela desde cada cara y se suelda por los dos lados, y la raíz se sanea con la propia unión: no hay pletina de respaldo que elegir. La preparación de la chapa es un doble bisel.
+- En PJP, S se corta en cada cara, así que debe ser menor que la mitad del espesor de la chapa; el talón es lo que queda entre los dos biseles. El símbolo muestra la junta y S(E) a los dos lados de su línea de referencia, y las notas dicen «en cada cara».
 
 ## En los planos
 
