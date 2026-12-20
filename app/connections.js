@@ -51,6 +51,9 @@ export const ENDPLATE_DEFAULTS = Object.freeze({
   cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6,   // sides 0 none, 1 one side of the web, 2 both; width 0 = out to the flange tip
   // the beam's flanges to the plate (GROOVE below): 0 fillets all round (weld), 1 CJP, 2 PJP; the web stays filleted (weld)
   fJoint: 0, fBevel: 0, fRoot: 0, fBack: 0, fDepth: 0, fThroat: 0, fDouble: 0,
+  // a haunch under the beam at the plate (0 = none): haunchD deep at the plate, haunchL long along the beam's bottom flange, a
+  // triangular web haunchTw thick and a sloped flange haunchTf × haunchBf (0 = the beam's flange width); the plate reaches down to it
+  haunchD: 0, haunchL: 600, haunchTw: 10, haunchTf: 12, haunchBf: 0,
 });
 export const SHEARTAB_DEFAULTS = Object.freeze({
   tp: 10, width: 115, boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 13, eh: 65, allowance: 30,
@@ -201,6 +204,8 @@ function flangeGrooves(conn, p, member, plateKey, prof, out, problems, where) {
 }
 /** Clip angles' settings that say nothing for the kind chosen: web angles or a seat and a top angle. */
 const SEAT_KEYS = new Set(['seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen']), WEB_ANGLE_KEYS = new Set(['angle', 'sides', 'legs', 'rows', 'pitch', 'edge', 'ev', 'gWeb', 'gCol', 'webWeld', 'weld']);
+/** An end plate's haunch settings say nothing while it has none. */
+export const haunchHides = (p, k) => k.startsWith('haunch') && k !== 'haunchD' && !(p.haunchD > 0);
 export const seatHides = (p, k) => (p.seat === 1 ? WEB_ANGLE_KEYS.has(k) && !(k === 'pitch' && p.seatRows === 2) : SEAT_KEYS.has(k));
 /** A brace gusset's settings that say nothing for this brace: kind its section's, plate true when it goes on a plate that is already there. */
 export const gussetHides = (p, k, kind, plate) => {
@@ -224,6 +229,7 @@ const PARAM_LABEL_KEYS = {
 };
 export const PARAM_LABELS = byKey({
   ...PARAM_LABEL_KEYS,
+  haunchD: 'conn.param.haunch-d', haunchL: 'conn.param.haunch-l', haunchTw: 'conn.param.haunch-tw', haunchTf: 'conn.param.haunch-tf', haunchBf: 'conn.param.haunch-bf',
   seat: 'conn.param.seat', seatAngle: 'conn.param.seat-angle', seatLen: 'conn.param.seat-len', seatRows: 'conn.param.seat-rows', seatGauge: 'conn.param.seat-gauge', seatG: 'conn.param.seat-g', topAngle: 'conn.param.top-angle', topLen: 'conn.param.top-len',
   fpDouble: 'conn.param.fp-double', fJoint: 'conn.param.f-joint', fBevel: 'conn.param.fp-bevel', fRoot: 'conn.param.fp-root', fBack: 'conn.param.fp-back', fDepth: 'conn.param.fp-depth', fThroat: 'conn.param.fp-throat', fDouble: 'conn.param.fp-double',
   fpT: 'conn.param.fp-t', fpW: 'conn.param.fp-w', fpD: 'conn.param.fp-d', fpHole: 'conn.param.fp-hole', fpGrade: 'conn.param.fp-grade', fpRows: 'conn.param.fp-rows', fpPitch: 'conn.param.fp-pitch', fpGauge: 'conn.param.fp-gauge', fpFirst: 'conn.param.fp-first', fpEdge: 'conn.param.fp-edge', fpClip: 'conn.param.fp-clip', fpWeld: 'conn.param.fp-weld', fpJoint: 'conn.param.fp-joint', fpBevel: 'conn.param.fp-bevel', fpRoot: 'conn.param.fp-root', fpBack: 'conn.param.fp-back', fpDepth: 'conn.param.fp-depth', fpThroat: 'conn.param.fp-throat', fpL: 'conn.param.fp-l',
@@ -244,6 +250,7 @@ export const PARAM_LABELS = byKey({
 });
 export const PARAM_HELP = byKey({
   pad: 'conn.help.pad',
+  haunchD: 'conn.help.haunch-d', haunchL: 'conn.help.haunch-l', haunchBf: 'conn.help.haunch-bf',
   seat: 'conn.help.seat', seatAngle: 'conn.help.seat-angle', seatGauge: 'conn.help.seat-gauge', seatG: 'conn.help.seat-g', topAngle: 'conn.help.top-angle',
   fpDouble: 'conn.help.fp-double', fJoint: 'conn.help.f-joint', fBevel: 'conn.help.f-bevel', fRoot: 'conn.help.f-root', fBack: 'conn.help.fp-back', fDepth: 'conn.help.f-depth', fThroat: 'conn.help.fp-throat', fDouble: 'conn.help.fp-double',
   tube: 'conn.help.tube', tubeW: 'conn.help.tube-w', tubeEnd: 'conn.help.tube-end', tubeWeld: 'conn.help.weld',
@@ -509,8 +516,10 @@ export function buildEndPlate(conn, ctx) {
   const faceOff = onWeb ? cp.tw / 2 : cp.d / 2;            // column axis → the face the plate bears on (flange outside, or web)
   // a sloped beam is cut plumb on the plate: its depth there is its depth over the cosine, and its top is where its line meets the plate
   const tilt = Math.hypot(1, rise), D = bp.d * tilt, tfV = bp.tf * tilt, beamTop = N[2] + B.voff * tilt + (faceOff + p.tp) * rise + D / 2;
-  const hp = D + p.extTop + p.extBottom;
-  const zBot = beamTop - D - p.extBottom, zTop = beamTop + p.extTop;
+  const hD = p.haunchD > 0 && square && level ? p.haunchD : 0, extB = hD ? Math.max(p.extBottom, hD) : p.extBottom;   // a haunch: on a level, square joint
+  if (p.haunchD > 0 && !hD) problems.push(t('conn.warn.haunch-level'));
+  const hp = D + p.extTop + extB;
+  const zBot = beamTop - D - extB, zTop = beamTop + p.extTop;
   const ctr = add(N, mul(away, faceOff + p.tp / 2));
   const rot = Math.atan2(away[1], away[0]) * 180 / Math.PI;
   const plate = { key: conn.id + '.plate', role: t('conn.role.endplate'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
@@ -565,6 +574,7 @@ export function buildEndPlate(conn, ctx) {
     if (onWeb) problems.push(t('conn.warn.cst-web'));
     else { const cs = columnStiffeners(conn, p, { ...B, profile: { ...bp, d: D } }, C, beamTop, problems); plates.push(...cs.plates); welds.push(...cs.welds); }
   }
+  if (hD) { const h = haunch(conn, p, bp, hD, plate.key, (s, u, v) => [N[0] + away[0] * s + w[0] * u, N[1] + away[1] * s + w[1] * u, beamTop - D / 2 + v], faceOff + p.tp, w, problems); plates.push(...h.plates); welds.push(...h.welds); }
   if (!square) {
     // the beam's end section, seen on the plate, is wider by 1 / cos of the angle; its web and bolts keep their centerline on the column axis
     const spread = bp.bf / cosA;
@@ -594,6 +604,36 @@ export const maxStiffClip = (w, L) => Math.min(w / 2, L / 4);
  * (the fillet). A number that does not fit is changed to the nearest that does, and listed. Plates belong to the column.
  * ctx: B, C the beam's and column's drafts; beamTop the level of the beam's top. Pushes the notes into `problems`.
  */
+/**
+ * A haunch under a beam's end at its end plate: a sloped flange, its outer face from the plate's foot (haunchD under the bottom flange) to
+ * the bottom flange haunchL out, and a triangular web in the beam's web plane, under the flange and the plate. at(s, u, v): s along
+ * the beam from the column's axis, u across, v up from the beam's middle; s0 where the plate's face is.
+ */
+function haunch(conn, p, bp, hD, plateKey, at, s0, across, problems) {
+  const hL = p.haunchL > 0 ? p.haunchL : 2 * hD, tf = p.haunchTf, bf = p.haunchBf > 0 ? p.haunchBf : bp.bf, d2 = bp.d / 2, L = Math.hypot(hL, hD);
+  const n = [-hD / L, hL / L], e = [hL / L, hD / L];   // (s, v): into the haunch, square to the slope; along the slope
+  const outer = (q) => [s0 + q * e[0], -d2 - hD + q * e[1]];
+  // the flange is cut square to its slope, as short as it must be not to run into the plate or the beam's flange (the welds fill the rest)
+  const q0 = tf * hD / hL, q1 = L - tf * hL / hD, mid = (q) => { const o = outer(q); return [o[0] + n[0] * tf / 2, o[1] + n[1] * tf / 2]; };
+  const fa = mid(q0), fb = mid(q1), fs = at(fa[0], 0, fa[1]), fe = at(fb[0], 0, fb[1]), ff = frame(fs, fe, 0);
+  const flange = { key: conn.id + '.hfl', role: t('conn.role.haunch-flange'), profileName: plateName(tf, bf), material: p.plateGrade || 'A36', start: fs, end: fe, rotation: Math.atan2(dot(across, ff.v), dot(across, ff.u)) * 180 / Math.PI, position: 'middle', attachTo: conn.beam };
+  // the web: under the beam's flange, against the plate, down to the flange's inner face
+  const foot = -hD + tf * L / hL, tip = hL - tf * L / hD, vm = -d2 - hD / 2, ws = at(s0, 0, vm), we = at(s0 + hL, 0, vm), wf = frame(ws, we, 0), up = [0, 0, 1];
+  const web = { key: conn.id + '.hweb', role: t('conn.role.haunch-web'), profileName: plateName(p.haunchTw, hD), material: p.plateGrade || 'A36', start: ws, end: we, rotation: Math.atan2(dot(up, wf.v), dot(up, wf.u)) * 180 / Math.PI, position: 'middle', attachTo: conn.beam,
+    outline: { pts: [[0, hD / 2, 0], [tip, hD / 2, 0], [0, foot + hD / 2, 0]] } };
+  const f = { conn: conn.id, kind: 'fillet', size: p.weld };
+  const welds = [
+    { ...f, between: [conn.beam, web.key], length: 2 * tip, where: t('conn.weld.haunch-web'), both: true },
+    { ...f, between: [web.key, flange.key], length: 2 * Math.hypot(tip, hD - tf * L / hL), where: t('conn.weld.haunch-web'), both: true },
+    { ...f, between: [web.key, plateKey], length: 2 * (hD - tf * L / hL), where: t('conn.weld.haunch-web'), both: true },
+    { ...f, between: [flange.key, plateKey], length: 2 * bf, where: t('conn.weld.haunch-flange'), both: true },
+    { ...f, between: [conn.beam, flange.key], length: 2 * bf, where: t('conn.weld.haunch-flange'), both: true },
+  ];
+  if (hD > hL) problems.push(t('conn.warn.haunch-steep', { d: num(hD), l: num(hL) }));
+  if (bf > bp.bf + 1e-6) problems.push(t('conn.warn.haunch-wide', { b: num(bf), bf: num(bp.bf) }));
+  return { plates: [flange, web], welds };
+}
+
 function columnStiffeners(conn, p, B, C, beamTop, problems) {
   const out = { plates: [], welds: [] };
   const cp = C.profile, bp = B.profile, fc = C.frame;

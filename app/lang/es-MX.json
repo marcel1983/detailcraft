@@ -5744,5 +5744,20 @@
   "conn.err.seat-girder": "Una conexión asentada se hace a una columna, no a una trabe.",
   "sheet.field.seat": "Conexiones asentadas",
   "app.ref.seat": "Conexión asentada {id}.",
-  "app.props.seat": "Conexión asentada"
+  "app.props.seat": "Conexión asentada",
+  "conn.param.haunch-d": "Peralte de la cartela en la placa",
+  "conn.param.haunch-l": "Longitud de la cartela",
+  "conn.param.haunch-tw": "Espesor del alma de la cartela",
+  "conn.param.haunch-tf": "Espesor del patín de la cartela",
+  "conn.param.haunch-bf": "Ancho del patín de la cartela",
+  "conn.help.haunch-d": "0 = sin cartela. Se mide desde el patín inferior de la viga hacia abajo, en la placa; la placa baja hasta ella.",
+  "conn.help.haunch-l": "A lo largo del patín inferior de la viga, desde la placa hasta donde llega el patín de la cartela. 0 = el doble del peralte.",
+  "conn.help.haunch-bf": "0 = el ancho del patín de la viga.",
+  "conn.role.haunch-flange": "Patín de la cartela",
+  "conn.role.haunch-web": "Alma de la cartela",
+  "conn.weld.haunch-web": "El alma de la cartela, por ambos lados",
+  "conn.weld.haunch-flange": "El patín de la cartela, por ambos lados",
+  "conn.warn.haunch-level": "La cartela se hace en una viga horizontal que llega a escuadra a la columna: esta no la lleva.",
+  "conn.warn.haunch-steep": "La cartela tiene más peralte ({d}) que longitud ({l}): un patín muy inclinado.",
+  "conn.warn.haunch-wide": "El patín de la cartela ({b}) es más ancho que el de la viga ({bf})."
 }

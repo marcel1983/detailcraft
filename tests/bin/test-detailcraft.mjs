@@ -1327,6 +1327,25 @@ section('Clip angles');
   ok(Cn.similarJoints({ ...q.m.state, connections: q.m.state.connections.slice(0, 1) }, q.m.state.connections[0]).length === 1 && Md.readModel(JSON.stringify(q.m.state)).state.connections[0].params.angle === 'L4x4x3/8', 'copied to similar joints, kept in the file');
 }
 
+section('Haunched end plates');
+{
+  const Cl = await load('clash.js'), W16 = Pr.getProfile('W16x36'), W14 = Pr.getProfile('W14x68'), E = Cn.ENDPLATE_DEFAULTS;
+  const make = (params = {}, o = {}) => {
+    const m = new Md.Model(Md.starterState('Haunch')), id = {};
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation: o.rot || 0 }); id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [5000, 0, 4000 + (o.rise || 0)] }); id.j = tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c, params: { rows: 6, pitch: 110, ...params } }); });
+    const b = build(m.state); return { m, id, b, k: Mk.markParts(b), P: (k) => b.byId.get(id.j + '.' + k), text: b.problems.filter((x) => x.ref === id.j).map((x) => x.text).join('|') };
+  };
+  ok(E.haunchD === 0 && !make().P('hfl'), 'no haunch by default: models made before are unchanged');
+  for (const rot of [0, 90]) {
+    const q = make({ haunchD: 300, haunchL: 600 }, { rot }), fl = q.P('hfl'), web = q.P('hweb'), pl = q.P('plate'), tag = rot ? 'at the column web' : 'at the column flange', bot = 4000 - W16.d;
+    ok(fl && web && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, tag + ': a sloped flange and a web, no warning, no clash', q.text);
+    ok(near(pl.length, W16.d + 300, 0.01) && near(Math.min(pl.start[2], pl.end[2]), bot - 300, 0.01), tag + ': the plate reaches down to the haunch\'s foot');
+    ok(near(web.length, 600, 1e-6) && web.outline?.pts.length === 3 && near((web.start[2]), bot - 150, 0.01) && near(fl.profile.b, W16.bf, 0.01) && near(Math.max(fl.start[2], fl.end[2]), bot - E.haunchTf / 2 * 600 / Math.hypot(600, 300), 0.5), tag + ': a triangular web 600 long under the bottom flange; the flange as wide as the beam\'s, up to it');
+    ok(q.k.asmOf.get(fl.id) === q.id.b && q.b.welds.filter((w) => w.conn === q.id.j && /haunch/i.test(w.where)).length === 5, tag + ': the haunch is the beam\'s, welded to it and to the plate');
+  }
+  ok(/deeper \(700\) than it is long \(600\)/.test(make({ haunchD: 700, haunchL: 600 }).text) && /level beam/.test(make({ haunchD: 300 }, { rise: 500 }).text), 'warnings: a steep haunch; none on a sloped beam');
+  ok(Cn.haunchHides({ haunchD: 0 }, 'haunchL') && !Cn.haunchHides({ haunchD: 0 }, 'haunchD') && !Cn.haunchHides({ haunchD: 300 }, 'haunchTf'), 'the properties show the haunch\'s settings once it has a depth');
+}
 section('Seated connections: a seat angle and a top angle');
 {
   const Cl = await load('clash.js'), Pt = await load('plate.js'), W16 = Pr.getProfile('W16x26'), CA = Cn.CLIPANGLE_DEFAULTS;

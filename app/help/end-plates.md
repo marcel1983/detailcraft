@@ -93,6 +93,16 @@ By default the beam is welded to the plate with fillets all round. {{ui:Flanges:
 - The beam's shop drawing notes its beveled flanges at that end, for example "Flanges at x = 0: 45° bevel, S = 8 mm", and the beam gets its own part mark: it is not the piece a square-cut beam is.
 - The beam's assembly drawing has a symbol at each flange and one for the web.
 
+## A haunch under the beam
+
+{{ui:Haunch depth at the plate}} above 0 adds a haunch under the beam's end, as in a portal frame's knee:
+
+- A sloped **flange** ({{ui:Haunch flange thickness}}, {{ui:Haunch flange width}}: 0 = the beam's) from the plate's foot, {{ui:Haunch depth at the plate}} under the bottom flange, to the bottom flange {{ui:Haunch length}} out (0 = twice the depth). It is cut square to its slope, as short as it must be not to run into the plate or the flange; the welds fill the rest.
+- A triangular **web** ({{ui:Haunch web thickness}}) in the beam's web plane, between the beam's bottom flange, the plate and the haunch's flange.
+- The plate reaches down to the haunch's foot (or further, with {{ui:Extension below beam}}). The bolt rows are spread over the whole plate as before: give them the rows and pitch the haunched joint needs.
+- The haunch is in the beam's assembly, welded with fillets of the joint's {{ui:Fillet weld size}}: the web to the beam, the flange and the plate, both sides; the flange to the plate and to the beam's flange.
+- It is made on a level beam that meets the column square; elsewhere a warning says it was left out. A haunch deeper than it is long is warned of.
+
 ## Stiffeners in the column, in line with the beam flanges
 
 An end plate on a column flange can add stiffeners inside the column, between its flanges, at the levels of the beam's top and bottom flanges. In the Details panel set **Column stiffeners** to one side or both sides of the web.

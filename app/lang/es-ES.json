@@ -5728,5 +5728,20 @@
   "conn.err.seat-girder": "Una unión apoyada se hace a un pilar, no a una viga principal.",
   "sheet.field.seat": "Uniones apoyadas",
   "app.ref.seat": "Unión apoyada {id}.",
-  "app.props.seat": "Unión apoyada"
+  "app.props.seat": "Unión apoyada",
+  "conn.param.haunch-d": "Canto de la cartela en la chapa",
+  "conn.param.haunch-l": "Longitud de la cartela",
+  "conn.param.haunch-tw": "Espesor del alma de la cartela",
+  "conn.param.haunch-tf": "Espesor del ala de la cartela",
+  "conn.param.haunch-bf": "Ancho del ala de la cartela",
+  "conn.help.haunch-d": "0 = sin cartela. Se mide desde el ala inferior de la viga hacia abajo, en la chapa; la chapa baja hasta ella.",
+  "conn.help.haunch-l": "A lo largo del ala inferior de la viga, desde la chapa hasta donde llega el ala de la cartela. 0 = el doble del canto.",
+  "conn.help.haunch-bf": "0 = el ancho del ala de la viga.",
+  "conn.role.haunch-flange": "Ala de la cartela",
+  "conn.role.haunch-web": "Alma de la cartela",
+  "conn.weld.haunch-web": "El alma de la cartela, por ambos lados",
+  "conn.weld.haunch-flange": "El ala de la cartela, por ambos lados",
+  "conn.warn.haunch-level": "La cartela se hace en una viga horizontal que llega a escuadra al pilar: esta no la lleva.",
+  "conn.warn.haunch-steep": "La cartela tiene más canto ({d}) que longitud ({l}): un ala muy inclinada.",
+  "conn.warn.haunch-wide": "El ala de la cartela ({b}) es más ancha que la de la viga ({bf})."
 }
