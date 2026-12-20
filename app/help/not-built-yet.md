@@ -19,7 +19,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Elevations along numbered grid lines; saved views; work planes | Use {{ui:3D}}, or {{ui:Add by grid}} |
 | Holes drawn as real cuts in the 3D view | Holes show as dark plugs; they are real in every export |
 | Angled copes, other cuts and fittings | Copes on I-shapes, square or with a radius at the inside corner ([Add holes and copes](topic:holes-and-copes#add-a-cope)) |
-| Imperial input | Type millimeters (25.4 per inch) |
+| Drawings and reports in feet and inches | Type lengths in feet and inches, they are turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)); the drawings are in millimeters |
 | Editing or removing a custom profile | Add a corrected profile under a new name |
 
 ## Stairs
