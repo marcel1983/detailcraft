@@ -11,7 +11,7 @@
  *   levels: [{ name, z }]                              sorted by z
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
  *               rotation (deg), position: top|middle|bottom, name,
- *               cuts:  [{ id, kind: 'cope', end: start|end, side: top|bottom, length, depth } | { id, kind: 'plumb', end, back } | { id, kind: 'skew', end, web, flange, back }],   an end cut at an angle (geom.js cutFace)
+ *               cuts:  [{ id, kind: 'cope', end: start|end, side: top|bottom, length, depth, r? (inside corner radius) } | { id, kind: 'plumb', end, back } | { id, kind: 'skew', end, web, flange, back }],   an end cut at an angle (geom.js cutFace)
  *               holes: [{ id, face: web|top|bottom|plate, x, y, d }] }]   x from the part's cut start, y across
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -62,6 +62,7 @@
  */
 import { getProfile, cleanCustom, plateName, holeFaces } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
+import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
@@ -1099,7 +1100,8 @@ function cleanCut(c) {
   if (!c || c.kind !== 'cope' || !['start', 'end'].includes(c.end) || !['top', 'bottom'].includes(c.side)) return null;
   const length = Number(c.length), depth = Number(c.depth);
   if (!(length > 0 && length < 1e5 && depth > 0 && depth < 5000)) return null;
-  return { kind: 'cope', end: c.end, side: c.side, length, depth };
+  const r = Math.min(Number(c.r) || 0, copeRMax({ length, depth }));   // the inside corner's radius (cope.js); 0 = square
+  return { kind: 'cope', end: c.end, side: c.side, length, depth, ...(r > 0 ? { r } : {}) };
 }
 
 /** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */

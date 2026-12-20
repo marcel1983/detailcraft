@@ -5961,5 +5961,9 @@
   "app.bar.select-similar": "Select every member of the same type and profile as the selected ones, and every connection of the same kind",
   "app.bar.select-similar.why": "select a member or a connection first",
   "app.sel.similar.none": "Select a member or a connection first: Select similar takes everything like it.",
-  "app.sel.similar.done": "Selected everything similar: {what}."
+  "app.sel.similar.done": "Selected everything similar: {what}.",
+  "sheet.cope-r": "{mark}: cope {length} x {depth}, inside corner R{r}, {side} at the {end}.",
+  "app.copes.item-r": "{side} at the {end}: {length} x {depth}, R{r}",
+  "app.copes.radius": "Inside corner radius (mm)",
+  "shopdwg.cope-r": "Cope {length} x {depth}, R{r}"
 }
