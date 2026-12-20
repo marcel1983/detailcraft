@@ -36,6 +36,7 @@
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
 import { tessellate as tessellateOutline } from './plate.js';
+import { bendPoint, turnAt, stations } from './curve.js';   // a member rolled to an arc
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clipLoopV, endX } from './geom.js';
@@ -321,7 +322,8 @@ export class View3D {
         if (h.face === 'web') { c = [pr.kind === 'C' ? -pr.bf / 2 + pr.tw / 2 : pr.kind === 'L' ? -pr.b / 2 + pr.t / 2 : 0, h.y, h.x]; axis = [1, 0, 0]; const one = wallOf(pr, h); if (one) c[0] = one.u; len = (one ? one.t : pr.kind === 'RHS' ? pr.b : pr.kind === 'L' ? pr.t : pr.tw) + 2; }
         else if (h.face === 'plate') { c = [h.y, 0, h.x]; axis = [0, 1, 0]; len = pr.t + 2; }
         else { const s = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, s * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
-        const local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
+        let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
+        if (p.curve) local = bentLocal(p.curve, c, local);
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
           holes.push(hm);
@@ -561,7 +563,8 @@ export class View3D {
         if (h.face === 'web') { c = [pr.kind === 'C' ? -pr.bf / 2 + pr.tw / 2 : pr.kind === 'L' ? -pr.b / 2 + pr.t / 2 : 0, h.y, h.x]; axis = [1, 0, 0]; const one = wallOf(pr, h); if (one) c[0] = one.u; len = (one ? one.t : pr.kind === 'RHS' ? pr.b : pr.kind === 'L' ? pr.t : pr.tw) + 2; }
         else if (h.face === 'plate') { c = [h.y, 0, h.x]; axis = [0, 1, 0]; len = pr.t + 2; }
         else { const sg = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, sg * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
-        const local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
+        let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
+        if (p.curve) local = bentLocal(p.curve, c, local);
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
           r.holes.push(hm);
@@ -631,7 +634,7 @@ export class View3D {
     const pr = p.profile, loops = pr.loops;
     // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
     const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '');
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '');
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -1326,13 +1329,31 @@ export function partGeometry(p) {
     if (!loops.length) continue;
     const shape = new THREE.Shape(loops[0].map(([u, v]) => new THREE.Vector2(u, v)));
     for (const h of loops.slice(1)) shape.holes.push(new THREE.Path(h.map(([u, v]) => new THREE.Vector2(u, v))));
-    const g = new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, steps: 1, curveSegments: 1 });
+    const steps = p.curve ? stations(p.curve, a, b).length - 1 : 1;   // a rolled part: enough steps for the arc
+    const g = new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, steps, curveSegments: 1 });
     g.translate(0, 0, a);
     geos.push(g);
   }
   const g = geos.length === 1 ? geos[0] : mergeSimple(geos);
   if (p.endCuts) cutEnds(g, p);
+  if (p.curve) bendGeometry(g, p.curve);
   return g;
+}
+
+/** A rolled part (curve.js): every vertex of the straight solid moved onto the arc. */
+function bendGeometry(g, c) {
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const [u, v, x] = bendPoint(c, pos.getX(i), pos.getY(i), pos.getZ(i)); pos.setXYZ(i, u, v, x); }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
+/** A hole plug's local matrix on a rolled part: its center on the arc, turned with the section. */
+export function bentLocal(c, center, local) {
+  const [u, v, x] = bendPoint(c, ...center);
+  const a = turnAt(c, center[2]);
+  const turn = c.axis === 'weak' ? new THREE.Matrix4().makeRotationY(a) : new THREE.Matrix4().makeRotationX(a);
+  return new THREE.Matrix4().makeTranslation(u, v, x).multiply(turn).multiply(new THREE.Matrix4().makeTranslation(-center[0], -center[1], -center[2])).multiply(local);
 }
 
 /** A shaped plate (FX.852): its outline (x along, y = u) extruded through the thickness, put into the part's (u, v, x) axes. */

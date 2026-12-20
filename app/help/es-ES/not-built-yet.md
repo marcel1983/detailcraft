@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 712090b3
+from: f1594790
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -18,6 +18,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Alzados según líneas de rejilla numeradas; vistas guardadas; planos de trabajo | Use {{ui:3D}} o {{ui:Añadir por rejilla}} |
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Recortes en ángulo, otros cortes y herrajes | Cortes en perfiles en I, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
+| Elementos curvos en la comprobación de colisiones y en el archivo IFC; uniones a escuadra con los extremos de un elemento curvo | Curvar un elemento en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un elemento](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | Planos e informes en pies y pulgadas | Escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)); los planos están en milímetros |
 | Editar o quitar un perfil a medida | Añada un perfil corregido con un nombre nuevo |
 

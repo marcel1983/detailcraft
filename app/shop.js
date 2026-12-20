@@ -20,6 +20,7 @@
  * otherwise be under 30 mm on paper; the view title then says both scales (dimensions govern).
  */
 import { textWidth } from './pdf.js';
+import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
 import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
@@ -58,7 +59,8 @@ export function shopDrawing(part, info = {}) {
   const ed = applyEdits({ ...sheet, items: body }, groups, info.edits || [], frames);   // dimensions moved or hidden on the sheet (dim-adjust.js)
   return { ...sheet, items: [...ed.items, ...tb], dims: ed.dims, adjust: ed.adjust, hash: contentHash(ed.items) };
 }
-function drawPart(part, info) {
+function drawPart(part0, info) {
+  const part = straight(part0);   // curve.js: a rolled part by its developed length, with a note to roll it
   const refused = shopRefusal(part);
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
@@ -273,10 +275,16 @@ function drawPart(part, info) {
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  if (part.rolled) for (const line of rollNotes(part.rolled)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
 
   const tb0 = items.length;
   titleBlock(part, info, { SHEET, P, T, thin });
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny }, tb0 };
+}
+
+/** What the shop needs to roll a part (curve.js rollData): the radius and the axis, then the chord and rise it is checked by. */
+export function rollNotes(r) {
+  return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
@@ -424,7 +432,7 @@ export function shopSet(built, marks, info = {}) {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
     const sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
-    return { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
+    return { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
   });
   return { sheets, refused };
 }

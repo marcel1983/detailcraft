@@ -59,6 +59,7 @@ import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing, wallOf } from './slot.js';
+import { bendPoint, stations } from './curve.js';   // a member rolled to an arc
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -518,6 +519,15 @@ function gaContent(state, built, marks, view) {
       for (const loop of worldLoops(part)) prims.push({ kind: 'loop', pts: loop.map(P), style: STYLE.outline, part, tag, depth });
       continue;
     }
+    if (part.curve) {   // rolled (curve.js): the band between its outer edges along the arc
+      const band = bentBand(part, r[0], r[1], P), a = band.center[0], b = band.center[band.center.length - 1];
+      if (band.width / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: band.center, style: STYLE.thick, part, tag, along: [a, b], depth });
+      else prims.push({ kind: 'loop', pts: band.loop, style: STYLE.outline, part, tag, along: [a, b], depth });
+      if ((part.profile.kind === 'I' || part.profile.kind === 'C') && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
+        for (const sg of [1, -1]) prims.push({ kind: 'line', pts: stations(part.curve, r[0], r[1]).map((x) => P(bentWorld(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth });
+      }
+      continue;
+    }
     const pts = hull(boxCorners(part, r[0], r[1]).map(P));
     const a = P(toWorld(part.frame, r[0], 0, 0, part.voff)), b = P(toWorld(part.frame, r[1], 0, 0, part.voff));
     const across = hullWidth(pts, a, b);
@@ -543,6 +553,28 @@ function gaContent(state, built, marks, view) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const pr of prims) for (const [x, y] of pr.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { prims, bbox: Number.isFinite(x0) ? { x0, y0, x1, y1 } : null };
+}
+
+/** A point of a rolled part (part x along the chord, u, v across) on its arc, in the world. */
+export function bentWorld(part, x, u, v) {
+  const [U, V, X] = bendPoint(part.curve, u, v, x);
+  return toWorld(part.frame, X, U, V, part.voff);
+}
+
+/** A rolled part from x = a to b in a view: its center line, the outline of its outer edges, and its widest width there (view mm). */
+function bentBand(part, a, b, P) {
+  const w = part.profile.width / 2, d = part.profile.depth / 2, xs = stations(part.curve, a, b);
+  const center = xs.map((x) => P(bentWorld(part, x, 0, 0)));
+  const A = center[0], B = center[center.length - 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L;
+  const hi = [], lo = [];
+  let width = 0;
+  for (const x of xs) {
+    const q = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => P(bentWorld(part, x, u, v)));
+    const k = q.map(([qx, qy]) => (qx - A[0]) * nx + (qy - A[1]) * ny);
+    hi.push(q[k.indexOf(Math.max(...k))]); lo.push(q[k.indexOf(Math.min(...k))]);
+    width = Math.max(width, Math.max(...k) - Math.min(...k));
+  }
+  return { center, loop: [...hi, ...lo.reverse()], width };
 }
 
 /** Width of a projected outline across the line a→b (view mm). */
@@ -989,7 +1021,7 @@ export function assemblySheet(built, marks, row, i) {
   }
   const rowsT = [['part', 'qty', 'profile', 'length', 'material', 'kg-each', 'kg', 'paint'].map((k) => t('sheet.parts.col.' + k))];
   let total = 0, paint = 0;   // paint: gross surface, as in the phase report (m²)
-  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part); total += g.n * g.part.weight; paint += m2; rowsT.push([g.mark, String(g.n), g.part.profileName, fmt(g.part.length), g.part.material, g.part.weight.toFixed(1), (g.n * g.part.weight).toFixed(1), m2.toFixed(2)]); }
+  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part); total += g.n * g.part.weight; paint += m2; rowsT.push([g.mark, String(g.n), g.part.profileName, fmt(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, g.part.weight.toFixed(1), (g.n * g.part.weight).toFixed(1), m2.toFixed(2)]); }
   rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', '', total.toFixed(1), paint.toFixed(2)]);
   // columns as wide as their contents (2.2 mm text), 3 mm apart; numbers right-aligned
   const right = new Set([1, 3, 5, 6, 7]);

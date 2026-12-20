@@ -5980,5 +5980,19 @@
   "app.bar.select-mark": "Select every member with the same assembly mark as the selected ones",
   "app.bar.select-same.why": "select a member first",
   "app.sel.same.none": "Select a member first: these take every member that shares its material, phase or assembly mark.",
-  "app.sel.same.done": "Selected {what} ({by})."
+  "app.sel.same.done": "Selected {what} ({by}).",
+  "model.err.curve-rise": "The rise of a curved member must be less than half its length (a half circle).",
+  "shopdwg.roll": "ROLL TO R = {r} mm, {axis}",
+  "shopdwg.roll.strong": "ABOUT THE STRONG AXIS (IN THE PLANE OF THE WEB)",
+  "shopdwg.roll.weak": "ABOUT THE WEAK AXIS (IN THE PLANE OF THE FLANGES)",
+  "shopdwg.roll.check": "Chord {chord}, rise {rise} at mid-chord; cut to the developed length {dev} before rolling",
+  "nc1.roll": "ROLL R{r} {axis}",
+  "nc1.roll.strong": "STRONG AXIS",
+  "nc1.roll.weak": "WEAK AXIS",
+  "app.f.curve-rise": "Curve: rise (0 = straight)",
+  "app.f.curve-axis": "Rolled about",
+  "app.curve.strong": "Strong axis (in the plane of the web)",
+  "app.curve.weak": "Weak axis (in the plane of the flanges)",
+  "app.curve.data": "Radius {r} mm, developed length {dev} mm. Clash checks and the IFC file see it straight.",
+  "app.undo.curve": "curve"
 }
