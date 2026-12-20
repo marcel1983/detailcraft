@@ -3,15 +3,19 @@
  * dim-adjust.js — dimensions moved or hidden on a sheet, kept in the model file (state.dimEdits) so they come back each time
  * the set is made. No DOM.
  *
- *   tracker(items, dims) → { begin(view, dir, from, sig), end(), groups }
+ *   tracker(items, dims) → { begin(view, dir, from, sig), end(), using(conns), groups }
  *       a sheet builder calls begin before it draws a dimension, a chain or a row of them and end after; nested calls join the
  *       outer group. dir 'h' (the line runs across, it moves up or down) or 'v' (it moves left or right); from = where its
  *       extension lines start (paper y for 'h', x for 'v'); sig = what it measures (its value, or its stations), in model mm
  *   applyEdits(sheet, groups, edits) → { items, dims, adjust }   the sheet with its edits ({ key, hide?, shift? }) applied;
  *       adjust = { groups: [{ key, dir, label, box, shift, hidden }], lost: [keys of edits with nothing left to apply to] }
  *   dimKey(group, n) → the key: view, direction, what it measures and, for two the same, which one (n)
+ *   spaceAt(group, c) → the space of a row or chain under paper position c along it: { len, conns at its ends }, or null
+ *   paramsFor(params, figs, skip) → the keys of a connection's params whose value is one of a dimension's figures
  *   cleanDimEdit(x) → a valid { id, sheet, key, hide?, shift?, add? } or null
  *   frame(view, X, Y, box) → how a view maps its model coordinates to the paper (X, Y linear, box its paper extents)
+ *   using(conns) → the connections the dimensions begun from now on measure (ids; null for none): a builder sets them
+ *       around a row of holes or plate edges, so the app can open the connection a dimension comes from (adjust.groups[].conns)
  *
  * A dimension added on the sheet (edit.add = { view, dir, a, b, off }) joins two points of the steel the sheet draws: a hole's
  * centre or a corner of a part (sheet.adjust.snaps lists them). a and b are the view's model coordinates, so its figure is
@@ -29,14 +33,23 @@ const SNAP = 0.05;              // paper mm: an added dimension's point is still
 
 export function tracker(items, dims) {
   const groups = [], frames = [];
-  let open = null, depth = 0;
+  let open = null, depth = 0, src = [], at = [];
+  const join = (g) => { for (const c of src) if (!g.conns.includes(c)) g.conns.push(c); for (const q of at) g.by.push(q); };
   return {
     groups, frames,
+    get conns() { return src; },
+    using(conns) {   // ids, or [station, id] pairs: which connection is at which station of the row
+      const list = (conns || []).filter((c) => c && (typeof c === 'string' || c[1]));
+      src = [...new Set(list.map((c) => (typeof c === 'string' ? c : c[1])))];
+      at = list.filter((c) => typeof c !== 'string').map(([s, id]) => [r3(s), id]);
+      if (open) join(open);
+    },
     /** A view of the sheet: its model coordinates on the paper, for the dimensions added between its points. */
     frame(view, X, Y, box) { frames.push(frame(view, X, Y, box)); },
     begin(view, dir, from, sig) {
-      if (open) { depth++; return; }
-      open = { view: String(view || ''), dir, from, sig: String(sig), i0: items.length, d0: dims.length };
+      if (open) { depth++; join(open); return; }
+      open = { view: String(view || ''), dir, from, sig: String(sig), i0: items.length, d0: dims.length, conns: [], by: [] };
+      join(open);
     },
     end() {
       if (depth) { depth--; return; }
@@ -94,6 +107,59 @@ function drawAdded(e, pa, pb, value) {
   return { items, label };
 }
 
+/** The figures a dimension shows (model mm), each once; "3 @ 75 = 225" shows 75 and 225. */
+function figures(texts) {
+  const out = [];
+  for (const s of texts) {
+    const m = /^\s*\d+\s*@\s*([\d.]+)\s*=\s*([\d.]+)\s*$/.exec(s);
+    for (const v of m ? [m[1], m[2]] : [String(s).replace(/\s/g, '')]) { const n = Number(v); if (Number.isFinite(n) && n > 0 && !out.includes(n)) out.push(n); }
+  }
+  return out;
+}
+
+/** A chain's or row's spaces between its stations (its sig 'c…' or 'r…'), so a running dimension still shows its spacings. */
+function gaps(sig) {
+  if (!/^[cr]/.test(sig)) return [];
+  const v = sig.slice(1).split(',').map(Number).filter(Number.isFinite), out = [];
+  for (let i = 1; i < v.length; i++) out.push(String(Math.round((v[i] - v[i - 1]) * 10) / 10));
+  return out;
+}
+
+/**
+ * A row's or chain's stations (model mm) and where they are on the paper along it ({ stations, at }), when its view's frame
+ * puts them inside the dimension's own box; else none. With them the app can tell which space of a row was clicked.
+ */
+function stationsOf(g, frames, box) {
+  if (!/^[cr]/.test(g.sig)) return {};
+  const f = frames.find((q) => q.view === g.view), v = g.sig.slice(1).split(',').map(Number);
+  if (!f || v.length < 2 || !v.every(Number.isFinite)) return {};
+  const at = v.map((s) => (g.dir === 'h' ? f.ax + f.bx * s : f.ay + f.by * s)), lo = g.dir === 'h' ? box.x0 : box.y0, hi = g.dir === 'h' ? box.x1 : box.y1;
+  return at.every((p) => p >= lo - 0.5 && p <= hi + 0.5) ? { stations: v, at: at.map(r3) } : {};
+}
+
+/**
+ * The space of a row clicked at paper position c along it: { len (model mm), conns (the connections at its two ends, else
+ * all of the row's) }, or null outside its stations.
+ */
+export function spaceAt(g, c) {
+  if (!g?.at) return null;
+  const order = g.at.map((p, i) => [p, g.stations[i]]).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < order.length; i++) {
+    if (c < order[i - 1][0] || c > order[i][0]) continue;
+    const ends = [order[i - 1][1], order[i][1]], near = [...new Set((g.by || []).filter(([s]) => ends.some((e) => Math.abs(e - s) <= 2)).map(([, id]) => id))];
+    return { len: Math.round(Math.abs(ends[1] - ends[0]) * 10) / 10, conns: near.length ? near : g.conns || [] };
+  }
+  return null;
+}
+
+/**
+ * The parameters of a connection a dimension may come from: its numbers that equal one of the dimension's figures (within half
+ * a millimetre), in the order the connection lists them. params = the connection's params; skip = keys that are not lengths.
+ */
+export function paramsFor(params, figs, skip = new Set()) {
+  return Object.entries(params || {}).filter(([k, v]) => typeof v === 'number' && v > 0 && !skip.has(k) && figs.some((f) => Math.abs(f - v) <= 0.5)).map(([k]) => k);
+}
+
 export const dimKey = (g, n) => g.view + '|' + g.dir + '|' + g.sig + (n ? '#' + n : '');
 export const sigOf = (vals) => vals.map((v) => Math.round(v * 2) / 2).join(',');   // to half a millimetre
 
@@ -135,7 +201,7 @@ export function applyEdits(sheet, groups, edits = [], frames = []) {
   }
   const keys = new Set(keyed.map((g) => g.key));
   const adjust = {
-    groups: keyed.map((g) => ({ key: g.key, dir: g.dir, shift: g.shift, hidden: g.hidden, box: boxOf(items.slice(g.i0, g.i1)), label: items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s).slice(0, 6).join(' ') })),
+    groups: keyed.map((g) => { const texts = items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s), box = boxOf(items.slice(g.i0, g.i1)); return { key: g.key, dir: g.dir, shift: g.shift, hidden: g.hidden, box, label: texts.slice(0, 6).join(' '), figs: figures([...texts, ...gaps(g.sig)]), conns: g.conns || [], by: g.by || [], ...stationsOf(g, frames, box) }; }),
     lost: edits.filter((e) => !keys.has(e.key)).map((e) => e.key),
     snaps: snaps.map((s) => ({ view: s.view, p: s.p, m: s.m, kind: s.kind })),
   };

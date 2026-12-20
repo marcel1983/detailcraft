@@ -694,7 +694,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const dir = (a) => (face ? [dot(a, f.x), -dot(a, f.v), dot(a, f.u)] : [dot(a, f.x), dot(a, f.u), dot(a, f.v)]);
   const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map(loc), mark: marks.partMark.get(p.id), center: loc(toWorld(p.frame, p.length / 2, 0, 0, p.voff)) }));
   const holes = [];
-  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, c: loc(g.c), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
+  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: loc(g.c), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
   const bolts = built.bolts.filter((b) => conns.has(b.conn));
   const ids = new Set([mainId, ...subs.map((p) => p.id)]);
@@ -713,7 +713,10 @@ function sideRow(S, all, at, line, from, view) {
   if (vals.length < 2) return;
   const sg = line < from ? -1 : 1;
   const end = vals.length > 2 ? rowV(S.row('v', view), { vals, at, line, from, ord: 'need' }) : line - sg * far(5);
+  const by = S.track.conns;
+  S.track.using(null);   // the overall measures the steel, not a connection
   if (D.overall) S.dimV(at(vals[0]), at(vals[vals.length - 1]), end + sg * far(5), vals.length > 2 ? end + sg * 0.5 : from, vals[vals.length - 1] - vals[0], view);
+  S.track.using(by);
 }
 
 /** The whole assembly from its start, front and top, in the largest room left on the sheet; none when it would be too small to help. */
@@ -774,6 +777,14 @@ export function assemblySheet(built, marks, row, i) {
     { name: 'plates', vals: uniq([ex[0], ex[1], ...edges.flatMap((b) => edge(span(b))), ...outline], tol) },
     { name: 'holes', vals: uniq([ex[0], ex[1], ...across.filter((h) => h.part === main).map((h) => h.c[0])], tol) },
   ].filter((r) => r.vals.length > 2);
+  // the connections a row of stations measures (dim-adjust.js using): the plates whose faces and the holes whose centres are on it
+  const connsAt = (vals, ax, hs = drilled, bs = edges, mir = 1) => {
+    const out = [];   // [station, connection]
+    for (const b of bs) if (b.part.conn) for (const q of b.pts) for (const s of vals) if (Math.abs(s - mir * q[ax]) <= tol) out.push([s, b.part.conn]);
+    for (const h of hs) if (h.conn) for (const s of vals) if (Math.abs(s - mir * h.c[ax]) <= tol) out.push([s, h.conn]);
+    const seen = new Set();
+    return out.filter((p) => { const k = Math.round(p[0] * 10) + '|' + p[1]; if (seen.has(k)) return false; seen.add(k); return true; });
+  };
   const yt = yb - (rowsX.some((r) => r.vals.length > 2) ? far(14 + 16 * rowsX.length) : far(24)), Yt = (u) => yt - (eu[1] - u) / nu;                 // top view: x across, u up (its top at yt)
   S.track.frame('front', (x) => X(x), (v) => Yf(v), [X(ex[0]), Yf(ev[0]), X(ex[1]), Yf(ev[1])]);   // for dimensions added on the sheet (dim-adjust.js)
   S.track.frame('top', (x) => X(x), (u) => Yt(u), [X(ex[0]), Yt(eu[0]), X(ex[1]), Yt(eu[1])]);
@@ -858,10 +869,12 @@ export function assemblySheet(built, marks, row, i) {
   rowsX.forEach((r, i) => {
     if (r.vals.length < 3) return;
     const line = low - far(i ? 5 : 8), from = i ? line + 1.5 : low - 1;
+    S.track.using(connsAt(r.vals, 0, r.name === 'plates' ? [] : across, r.name === 'holes' ? [] : edges));
     S.track.begin('front', 'h', from, 'r' + sigOf(r.vals));   // the row's name moves with it
     low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: 'always', lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
     if (r.name) S.T(t('sheet.row.' + r.name), X(ex[0]) - 7, line - 5, 1.9, { align: 'right' });
     S.track.end();
+    S.track.using(null);
   });
   // the main plate's own length too, when a flange's square end reaches past it
   if (DS.overall && face && Math.round(ex[1] - ex[0]) !== Math.round(L)) { low = Math.min(low - far(3.5), Yf(ev[0]) - far(8)); S.dimH(X(0), X(L), low, Yf(ev[0]) - 1, L, 'front'); }
@@ -877,7 +890,9 @@ export function assemblySheet(built, marks, row, i) {
     // too many to read: the holes of the attached plates are left to each plate's own drawing
     let vsFront = heights(drilled);
     if (vsFront.length * (DS.h + 0.5) > (ev[1] - ev[0]) / nv + 12) vsFront = heights(drilled.filter((h) => h.part === main));
+    S.track.using(connsAt(vsFront, 2, drilled.filter((h) => Math.abs(h.a[1]) > 0.99)));
     sideRow(S, vsFront, Yf, X(ex[1]) + 8, X(ex[1]) + 1, 'front');
+    S.track.using(null);
   }
   const fTitle = t('sheet.view.front') + '  ' + (nx === nv ? ratio(nx) : t('sheet.view.two-scales', { length: ratio(nx), depth: ratio(nv) }));
   // over the marks and weld symbols that stand where it goes
@@ -895,7 +910,9 @@ export function assemblySheet(built, marks, row, i) {
   for (const b of boxes) { const q = projBox(b, 0, 1, X, Yt); drawHidden(S, q, STYLE.outline, true, underFlange(b) ? topOcc : [], STYLE.hidden); S.region('part:' + b.part.id, q); }
   drawHoles(S, holes, 0, 1, 2, X, Yt, 1 / nu);
   const usTop = uniq([eu[0], eu[1], ...drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1])]);
+  S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), []));
   sideRow(S, usTop, Yt, X(ex[1]) + 8, X(ex[1]) + 1, 'top');
+  S.track.using(null);
   S.T(t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })), X0, Yt(eu[1]) + 2, 2.4, { bold: true });
 
   // ---- end views: one per end that carries plates (or one section view) ----
@@ -930,9 +947,13 @@ export function assemblySheet(built, marks, row, i) {
     drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]], ...(h.run ? { along: [h.along[0], mir * h.along[1], h.along[2]] } : {}) })), 1, 2, 0, U, V, 1 / ne);
     const seen = noHoles ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99);
     const us = uniq([ux0, ux1, ...seen.map((h) => mir * h.c[1])]);
+    S.track.using(connsAt(us, 1, seen, [], mir));
     const under = us.length > 2 ? rowH(S.row('h', 'end'), { vals: us, at: U, line: V(vy0) - far(7), from: V(vy0) - 1, ord: 'need', hi: W - 12 }) : V(vy0) - far(3.5);
+    S.track.using(null);
     if (DS.overall) S.dimH(U(ux0), U(ux1), under - far(us.length > 2 ? 5 : 3.5), us.length > 2 ? under - 0.5 : V(vy0) - 1, ux1 - ux0, 'end');
+    S.track.using(connsAt(uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), 2, seen, []));
     sideRow(S, uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
+    S.track.using(null);
     const name = end === 'section' ? t('sheet.view.section') : end === 'start' ? t('sheet.view.end-start') : t('sheet.view.end-end', { x: fmt(L) });
     S.T(name + '  ' + ratio(ne), cx, V(vy1) + 4, 2.3, { bold: true, align: 'center' });
   });

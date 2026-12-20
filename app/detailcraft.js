@@ -40,6 +40,8 @@ import { build } from './build.js';
 import { markParts, bomTables, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
+import { paramsFor } from './dim-adjust.js';
+import { membersOf } from './connections.js';
 import { findJoints, similarJoints, similarColumns, freeSplices, similarSplices, freeBraceEnds, similarBraceEnds, freeMitres, similarMitres, PARAM_LABELS, PARAM_HELP, PARAM_CHOICES, dg1Row, isBeamEnd } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
@@ -1435,7 +1437,29 @@ async function start(root) {
     get marks() { return ST.marks; },
     get lastFocus() { return ST.lastFocus; }, set lastFocus(v) { ST.lastFocus = v; },
     get dwgSet() { return ST.dwgSet; }, set dwgSet(v) { ST.dwgSet = v; },
+    // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
+    connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + c.type), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
+    connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },
+    paramLabel: (k) => PARAM_LABELS[k] || k,
+    openConn,
   });
+  /** A parameter that is not a length on the steel (a count, a choice, a size of hole, bolt or weld): never what a dimension shows. */
+  function notLength(k) { return !!PARAM_CHOICES[k] || /hole|rows|cols|count|grade|weld|bolt|rod|slope|angle|^n$/i.test(k); }
+  /** Selects the connection and marks the fields of `keys` in its properties (the first gets the focus); the caller has closed its window. */
+  function openConn(id, keys = []) {
+    if (ST.tool !== 'select') setTool('select');
+    select({ kind: 'conn', id });
+    const names = new Set(keys.map((k) => PARAM_LABELS[k] || k));
+    setTimeout(() => {   // after the dialog's close, which gives the focus back
+      const side = ui.props.closest('[data-sheet-side]')?.getAttribute('data-sheet-side');   // on a phone the properties are a sheet: open it
+      if (side && window.ccShellPhone?.on?.()) window.ccShellPhone.open(side);
+      const marked = [...ui.props.querySelectorAll('label')].filter((l) => names.has(l.textContent));
+      for (const l of marked) { l.classList.add('dc-param-hit'); l.ownerDocument.getElementById(l.htmlFor)?.classList.add('dc-param-hit'); }
+      const first = marked[0] && ui.props.ownerDocument.getElementById(marked[0].htmlFor);
+      if (first) { first.scrollIntoView({ block: 'center' }); first.focus(); }
+    }, 50);
+    print(keys.length ? tr('dwg.adj.conn.opened', { list: [...names].join(', ') }) : tr('dwg.adj.conn.opened-none'));
+  }
 
   // ---- in-page question dialog (never window.confirm) ----
   ST.lastFocus = null;

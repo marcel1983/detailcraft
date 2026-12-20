@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: 38a7341c
+from: b1481813
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -64,6 +64,7 @@ En la ventana {{ui:Planos}} y en la de plano de taller, haga clic en una cota de
 - **Ocultarla**: {{ui:Ocultar}}, o {{key:Delete}}. {{ui:Mostrar las ocultas}} devuelve todas las ocultas de la hoja.
 - **Devolverla**: {{ui:Devolver a su lugar}}.
 - **Agregar una**: {{ui:Agregar cota}}, luego haga clic en dos puntos del acero en una misma vista: los puntos azules son los centros de agujeros y las esquinas de las piezas. Corre en la dirección en que los puntos están más separados, horizontal o vertical, y queda fuera de la vista por el lado más cercano; se mueve como cualquier otra, y {{ui:Quitar}} la elimina. {{key:Esc}} deja de agregar.
+- **Ir a su conexión**: una cota de los agujeros o las placas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de agujeros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
 Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un agujero más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y la barra ofrece quitar los ajustes que ya no aplican; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
 

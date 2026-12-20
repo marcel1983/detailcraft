@@ -2833,6 +2833,31 @@ section('Dimensions added on the sheet between two points of the steel (dim-adju
 }
 
 // ---------------------------------------------------------------------------
+section('From a dimension to the connection it measures (dim-adjust.js using, paramsFor)');
+{
+  const Da = await load('dim-adjust.js');
+  const m = new Md.Model(sampleModel().state), b = build(m.state), k = Mk.markParts(b);
+  const a = Dw.drawingSet(m.state, b, k, { date: '2026-12-19' }).sheets.find((x) => x.id === 'assembly:C1');
+  const gs = a.adjust.groups, holes = gs.find((g) => /^front\|h\|r/.test(g.key) && g.conns.length === 2), top = gs.find((g) => /^top\|v\|r/.test(g.key)), end = gs.find((g) => /^end\|v\|r/.test(g.key));
+  const ends = m.state.connections.filter((c) => c.type === 'endplate' && holes?.conns.includes(c.id)), base = m.state.connections.find((c) => c.type === 'baseplate' && end?.conns.includes(c.id));
+  ok(holes && ends.length === 2 && base && end.conns.length === 1, 'the column\'s hole row measures the two beams\' end plates; its end view, the base plate (' + holes?.conns.join(', ') + ' / ' + end?.conns.join(', ') + ')');
+  ok(gs.filter((g) => /\|d\d+$/.test(g.key)).every((g) => !g.conns.length), 'an overall dimension measures the steel, not a connection');
+  const skip = new Set(['rows', 'hole', 'boltD', 'weld']);
+  ok(Da.paramsFor(ends[0].params, holes.figs, skip).includes('pitch') && Da.paramsFor(ends[0].params, top.figs, skip).includes('gauge'), 'the row\'s 75 is the end plates\' pitch; the top view\'s 100 between the holes, their gauge (a running row too)');
+  ok(Da.paramsFor(base.params, end.figs, new Set(['hole', 'rodD'])).includes('sx') && !Da.paramsFor(ends[0].params, [75], new Set(['pitch'])).length, 'the end view\'s 350 is the base plate\'s rod spacing; a skipped key is never offered');
+  ok(Da.paramsFor({ a: 75, b: 'x', c: 0 }, [75.4]).join() === 'a' && !Da.paramsFor({ a: 75 }, [76]).length, 'within half a millimetre, numbers only');
+  const sh = shopSet(b, k, {}).sheets.find((x) => b.byId.get(x.part)?.conn) || shopSet(b, k, {}).sheets.find((x) => x.adjust.groups.some((g) => g.conns.length));
+  ok(sh && sh.adjust.groups.some((g) => g.conns.length), 'a part drawing knows the connections its dimensions measure');
+  const at = (g, s) => g.at[g.stations.findIndex((v) => Math.abs(v - s) < 0.01)], st = holes.stations, i75 = st.findIndex((v, i) => i && Math.abs(v - st[i - 1] - 75) < 0.6);
+  const sp = Da.spaceAt(holes, (at(holes, st[i75 - 1]) + at(holes, st[i75])) / 2);
+  ok(sp && sp.len === 75 && sp.conns.slice().sort().join() === holes.conns.slice().sort().join(), 'a click on one space of the row: its 75, and the end plates whose holes it lies between (one each side of the column: ' + sp?.conns + ')');
+  const first = gs.find((g) => /^front\|h\|r/.test(g.key) && g.conns.length === 1 && g.at), fs = first && Da.spaceAt(first, (first.at[0] + first.at[1]) / 2);
+  ok(fs && fs.conns.length === 1 && m.state.connections.find((c) => c.id === fs.conns[0])?.type === 'baseplate' && Da.spaceAt(holes, -999) === null, 'the space at the column\'s foot: the base plate; outside the row, none');
+  const run = Dw.drawingSet(m.state, b, k, { date: '2026-12-19', dims: { style: 'running' } }).sheets.find((x) => x.id === 'assembly:C1');
+  ok(run.adjust.groups.find((g) => /^top\|v\|r/.test(g.key)).figs.includes(100), 'running dimensions: the spacings still come from the row\'s stations');
+}
+
+// ---------------------------------------------------------------------------
 section('Sheet sizes: A4–A1, ANSI B–D (D3)');
 {
   const Pa = await load('paper.js');
