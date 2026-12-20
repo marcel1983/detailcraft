@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una placa en cada patín y una 
 section: tasks
 order: 31
 keywords: conexión a momento, momento, rígido, placa de patín, placas de patín, placa de patín atornillada, eje débil, alma de columna, placa de cortante, placa de refuerzo, conectar
-from: 876db92e
+from: 00df199e
 ---
 
 Las placas de patín llevan la flexión de la viga a la columna: una placa se apoya en el patín superior y otra bajo el patín inferior, y una placa de cortante sujeta el alma. Las tres se sueldan a la columna en el taller y se atornillan a la viga en obra.
@@ -28,7 +28,7 @@ Las placas de patín llevan la flexión de la viga a la columna: una placa se ap
 Los números con los que empieza son un punto de partida, no un diseño.
 
 - **Soldaduras:** empiezan en 0, sin decidir. Hasta que escriba las medidas del ingeniero, los planos las muestran como PENDIENTE y el panel Problemas lo dice.
-- **Placas de patín: soldadura:** filetes, o una soldadura de penetración completa (CJP) a lo largo de todo el borde en la columna: su patín, o su alma y ambos patines. Véase abajo.
+- **Placas de patín: soldadura:** filetes, una soldadura de penetración completa (CJP) o una de penetración parcial (PJP), a lo largo de todo el borde en la columna: su patín, o su alma y ambos patines. Véase abajo.
 - **Placas de patín:** espesor, ancho en los pernos, soldadura de filete y el despunte de esquina en el alma de la columna (0 deja libre el filete).
 - **Pernos de patín:** diámetro, agujero, grado, filas, paso entre filas, gramil y longitud. Las placas terminan a la distancia definida más allá de los últimos pernos.
 - **La placa del alma** tiene los ajustes de una [placa de cortante](topic:shear-tabs). En el alma de una columna puede ser más alta entre los patines de la columna que en los pernos.
@@ -46,11 +46,21 @@ Los números con los que empieza son un punto de partida, no un diseño.
 
 Elija {{ui:Penetración completa (CJP)}} en {{ui:Placas de patín: soldadura}}.
 
-- Con {{ui:CJP: ángulo del bisel (°)}} en 0, la preparación de la unión queda en manos del WPS del taller: el símbolo dice CJP y nada más, y la placa se corta a escuadra.
-- Con un ángulo, las placas se biselan en la columna por sus caras exteriores y se cortan más cortas por la {{ui:CJP: abertura de raíz}}. El bisel va en el plano de taller de la placa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
+- Con {{ui:CJP/PJP: ángulo del bisel (°)}} en 0, la preparación de la unión queda en manos del WPS del taller: el símbolo dice CJP y nada más, y la placa se corta a escuadra.
+- Con un ángulo, las placas se biselan en la columna por sus caras exteriores y se cortan más cortas por la {{ui:CJP/PJP: abertura de raíz}}. El bisel va en el plano de taller de la placa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
 - {{ui:CJP: respaldo}}: rebajado por el reverso y soldado desde el otro lado, o sobre una barra de respaldo de acero. La barra va en el símbolo y en las notas, pero no es una pieza del modelo ni de la lista de materiales.
 
 Los números deben venir de un procedimiento calificado o precalificado: DetailCraft no los revisa.
+
+## Soldaduras de penetración parcial
+
+Elija {{ui:Penetración parcial (PJP)}} en {{ui:Placas de patín: soldadura}} y dé tres valores:
+
+- {{ui:CJP/PJP: ángulo del bisel (°)}}: el ángulo del bisel en la cara exterior de la placa.
+- {{ui:PJP: profundidad del bisel S}}: qué tan hondo se bisela el borde. Debe ser menor que el espesor de la placa; el resto del borde queda a escuadra como talón. El bisel va en el plano de taller de la placa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
+- {{ui:PJP: garganta efectiva E}}: como la da el ingeniero. Depende del ángulo del bisel, del proceso de soldadura y de la posición, así que DetailCraft no la calcula.
+
+El símbolo es un bisel del lado de la flecha con S(E) a su izquierda, por ejemplo 12(9), y el ángulo debajo; las notas lo repiten. Mientras el ángulo, S o E estén en 0, el símbolo dice PENDIENTE en la cola y un aviso los pide. La abertura de raíz es opcional: con ella las placas se cortan más cortas, como en CJP.
 
 ## En los planos
 

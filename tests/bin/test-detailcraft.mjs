@@ -1648,6 +1648,22 @@ section('Flange plates: a moment connection');
     if (root) ok(Nc.readNc1(Nc.writeNc1(q.top, { mark: 'p1' })).blocks.length > 0 && /45\.00/.test(Nc.writeNc1(q.top, { mark: 'p1' })), tag + ': the bevel is in the NC file');
   }
   ok(/needs a root opening/.test(make(0, { fpJoint: 1, fpBevel: 45, fpRoot: 0, fpBack: 1 }).text) && /Bevel angles/.test(make(0, { fpJoint: 1, fpBevel: 80, fpRoot: 6 }).text), 'CJP warnings: a bar with no opening, a bevel out of range');
+  for (const rotation of [0, 90]) {   // partial joint penetration (AWS S(E)): the bevel S deep, the throat E as the engineer gives it
+    const q = make(rotation, { fpJoint: 2, fpBevel: 45, fpDepth: 12, fpThroat: 9, fpRoot: 0 }), tag = 'PJP' + (rotation ? ' at the web' : ' at the flange');
+    const pj = q.b.welds.filter((w) => w.kind === 'pjp');
+    ok(pj.length === 2 && pj.every((w) => w.size === 9 && w.groove.depth === 12 && w.groove.angle === 45) && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, tag + ': two groove welds, E as their size, nothing pending', q.text);
+    const edges = Pp.partPreps(q.top); ok(edges.length === (rotation ? 3 : 1) && edges.every((g) => g.angle === 45 && near(g.land, DEF.fpT - 12, 1e-9)), tag + ': the edges beveled 12 deep, the rest of the plate left as the land', JSON.stringify(edges));
+    const set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, a = set.find((s) => s.kind === 'assembly' && s.welds.length), say = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s), all = set.flatMap(say);
+    ok(a.welds.filter((w) => w.pjp && !w.note).length === 2 && say(a).includes('12(9)') && !all.some((x) => /PENDING|CJP/.test(x)), tag + ': the symbol has S(E) = 12(9) and no CJP or PENDING in its tail', JSON.stringify(a.welds));
+    ok(all.some((x) => /^.*Partial joint penetration weld \(PJP\) 12\(9\), 45° bevel/.test(x)), tag + ': the notes say it');
+  }
+  {
+    const q = make(0, { fpJoint: 2, fpBevel: 45, fpDepth: 12, fpThroat: 0 }), a = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets.find((s) => s.kind === 'assembly' && s.welds.length);
+    ok(/weld is still to be decided|PENDING|not decided/i.test(q.text) && a.welds.some((w) => w.pjp && /PENDING/.test(w.note || '')) && a.items.some((i) => i.k === 'text' && i.s === '12(?)'), 'PJP with no throat E: pending, the symbol says 12(?) and PENDING', q.text);
+    ok(/must be less than the plate/.test(make(0, { fpJoint: 2, fpBevel: 45, fpDepth: 20, fpThroat: 9 }).text) && /more than the bevel depth/.test(make(0, { fpJoint: 2, fpBevel: 45, fpDepth: 6, fpThroat: 9 }).text), 'PJP warnings: S as deep as the plate, E deeper than S');
+    const f = make(0, { fpJoint: 2, fpWeld: 8, fpBevel: 45, fpDepth: 12, fpThroat: 9 }); ok(!f.b.welds.some((w) => w.kind === 'fillet' && w.size === 8 && /flange plate/i.test(w.where)), 'PJP chosen: the fillet size is not used');
+    ok(Cn.weldHides({ fpJoint: 2 }, 'fpBack') && Cn.weldHides({ fpJoint: 2 }, 'fpWeld') && !Cn.weldHides({ fpJoint: 2 }, 'fpDepth') && Cn.weldHides({ fpJoint: 0 }, 'fpThroat') && Cn.weldHides({ fpJoint: 1 }, 'fpDepth'), 'the properties show S and E for PJP only, and no backing for it');
+  }
   {
     const m = new Md.Model(Md.starterState('Bevels')), id = []; m.change('set', (tx) => { for (let i = 0; i < 5; i++) id.push(tx.addMember({ type: 'plate', profile: 'PL20x200', start: [0, i * 500, 0], end: [400, i * 500, 0] })); const g = { type: 'bevel', angle: 45, land: 0, gap: 6 }; tx.addPrep(id[1], { ...g, edge: 3, side: 'near' }); tx.addPrep(id[2], { ...g, edge: 3, side: 'far' }); tx.addPrep(id[3], { ...g, edge: 1, side: 'near' }); tx.addPrep(id[4], { ...g, edge: 0, side: 'near' }); });
     const k = Mk.markParts(build(m.state)), mk = id.map((i) => k.partMark.get(i)); ok(mk[0] !== mk[1] && mk[1] === mk[2] && mk[1] === mk[3] && mk[4] !== mk[1] && mk[4] !== mk[0], 'a beveled plate has its own mark; turned over or end for end it is the same piece', mk.join());

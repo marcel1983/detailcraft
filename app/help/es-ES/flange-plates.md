@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una chapa en cada ala y una en 
 section: tasks
 order: 31
 keywords: unión a momento, momento, rígido, chapa de ala, chapas de ala, chapa de ala atornillada, eje débil, alma de pilar, cartela de cortante, chapa de refuerzo, conectar
-from: 876db92e
+from: 00df199e
 ---
 
 Las chapas de ala llevan la flexión de la viga al pilar: una chapa se apoya en el ala superior y otra bajo el ala inferior, y una cartela de cortante sujeta el alma. Las tres se sueldan al pilar en el taller y se atornillan a la viga en obra.
@@ -28,7 +28,7 @@ Las chapas de ala llevan la flexión de la viga al pilar: una chapa se apoya en 
 Los números con los que empieza son un punto de partida, no un cálculo.
 
 - **Soldaduras:** empiezan en 0, sin decidir. Hasta que escriba las medidas del ingeniero, los planos las muestran como PENDIENTE y el panel Problemas lo dice.
-- **Chapas de ala: soldadura:** cordones en ángulo, o una soldadura de penetración completa (CJP) a lo largo de todo el borde en el pilar: su ala, o su alma y las dos alas. Véase abajo.
+- **Chapas de ala: soldadura:** cordones en ángulo, una soldadura de penetración completa (CJP) o una de penetración parcial (PJP), a lo largo de todo el borde en el pilar: su ala, o su alma y las dos alas. Véase abajo.
 - **Chapas de ala:** espesor, ancho en los tornillos, soldadura en ángulo y el recorte de esquina en el alma del pilar (0 deja libre el acuerdo).
 - **Tornillos de ala:** diámetro, agujero, calidad, filas, paso entre filas, gramil y longitud. Las chapas terminan a la distancia fijada más allá de los últimos tornillos.
 - **La chapa del alma** tiene los ajustes de una [cartela de cortante](topic:shear-tabs). En el alma de un pilar puede ser más alta entre las alas del pilar que en los tornillos.
@@ -46,11 +46,21 @@ Los números con los que empieza son un punto de partida, no un cálculo.
 
 Elija {{ui:Penetración completa (CJP)}} en {{ui:Chapas de ala: soldadura}}.
 
-- Con {{ui:CJP: ángulo del bisel (°)}} en 0, la preparación de la unión queda en manos del WPS del taller: el símbolo dice CJP y nada más, y la chapa se corta a escuadra.
-- Con un ángulo, las chapas se biselan en el pilar por sus caras exteriores y se cortan más cortas por la {{ui:CJP: separación de raíz}}. El bisel va en el plano de taller de la chapa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
+- Con {{ui:CJP/PJP: ángulo del bisel (°)}} en 0, la preparación de la unión queda en manos del WPS del taller: el símbolo dice CJP y nada más, y la chapa se corta a escuadra.
+- Con un ángulo, las chapas se biselan en el pilar por sus caras exteriores y se cortan más cortas por la {{ui:CJP/PJP: separación de raíz}}. El bisel va en el plano de taller de la chapa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
 - {{ui:CJP: respaldo}}: rebajado por el reverso y soldado desde el otro lado, o sobre una barra de respaldo de acero. La barra va en el símbolo y en las notas, pero no es una pieza del modelo ni de la lista de materiales.
 
 Los números deben venir de un procedimiento calificado o precalificado: DetailCraft no los comprueba.
+
+## Soldaduras de penetración parcial
+
+Elija {{ui:Penetración parcial (PJP)}} en {{ui:Chapas de ala: soldadura}} y dé tres valores:
+
+- {{ui:CJP/PJP: ángulo del bisel (°)}}: el ángulo del bisel en la cara exterior de la chapa.
+- {{ui:PJP: profundidad del bisel S}}: la profundidad a la que se bisela el borde. Debe ser menor que el espesor de la chapa; el resto del borde queda a escuadra como talón. El bisel va en el plano de taller de la chapa, en la [lista de preparaciones](topic:weld-preparation) y en el archivo NC.
+- {{ui:PJP: garganta efectiva E}}: como la da el ingeniero. Depende del ángulo del bisel, del proceso de soldadura y de la posición, así que DetailCraft no la calcula.
+
+El símbolo es un bisel del lado de la flecha con S(E) a su izquierda, por ejemplo 12(9), y el ángulo debajo; las notas lo repiten. Mientras el ángulo, S o E estén en 0, el símbolo dice PENDIENTE en la cola y un aviso los pide. La separación de raíz es opcional: con ella las chapas se cortan más cortas, como en CJP.
 
 ## En los planos
 

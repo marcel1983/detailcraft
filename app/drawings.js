@@ -48,6 +48,7 @@ import { rowH, rowV, spacings } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { t } from './i18n.js';
+import { weldPending } from './connections.js';
 import { fieldTypes } from './field-details.js';
 import { endCutNotes } from './end-cut.js';
 import { partSolid, viewOf } from './solidview.js';
@@ -65,6 +66,7 @@ export const SCALES = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 
 export const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
 const ratio = (n) => '1:' + n;
 const fmt = (v) => String(Math.round(v));
+const fmt1 = (v) => String(Math.round(v * 10) / 10);   // a groove's S and E: to a tenth (6.35 → 6.4)
 const PLAN_BAND = 1000;   // an elevation's depth is a setting now (elevdepth.js, DC.132)
 let AREA = { x0: 15, x1: 405, y0: 58, y1: 270 };        // drawing area above the title block band
 function usePaper(key, block) {
@@ -194,11 +196,17 @@ function sheetBuilder() {
     open: (b) => onSheet(b) && !S.taken.some((t) => overlap(t, b)),
     taken: [],
     welds: [],
-    /** An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher where that spot is taken. */
-    weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, reach = 5, lift = 0, dir: want = 1 } = {}) {
+    /**
+     * An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher
+     * where that spot is taken. cjp = { angle, root, bar } (or {} when the preparation is left to the shop): a bevel groove, CJP in the
+     * tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4), PENDING in the tail until all are given.
+     */
+    weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, dir: want = 1 } = {}) {
       // no size yet: no fillet is drawn, the tail says it is pending
-      const g = cjp && cjp.angle ? cjp : null, root = g ? String(fmt(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;   // cjp: { angle, root, bar } or {} when the preparation is left to the shop
-      const note = [cjp ? 'CJP' : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
+      const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
+      const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(fmt(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
+      const se = pjp && pjp.depth ? fmt1(pjp.depth) + '(' + (pjp.throat ? fmt1(pjp.throat) : '?') + ')' : '', sw = se ? textWidth(se, 2) + 1 : 0;
+      const note = [cjp ? 'CJP' : pjp ? (unset ? t('sheet.weld.tbd') : '') : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw + sw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
       const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (both && size || g ? 3.2 : note ? 2 : 0.5) });
       const ways = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift).flatMap((up) => [[want, up], [-want, up]]);
       const spot = (f, d, u) => ({ x0: tip[0] + d * reach * f, x1: tip[0] + d * reach * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
@@ -213,21 +221,23 @@ function sheetBuilder() {
       S.P([tip, [tip[0] + ah * Math.cos(a) - aw * Math.sin(a), tip[1] + ah * Math.sin(a) + aw * Math.cos(a)], [tip[0] + ah * Math.cos(a) + aw * Math.sin(a), tip[1] + ah * Math.sin(a) - aw * Math.cos(a)]], { w: 0.18, closed: true, fill: true });
       const rx = kx + dir * run;
       S.P([[kx, ky], [rx, ky]], { w: 0.18 });
-      const t0 = Math.min(kx, rx) + 6;                                   // fillet: upright leg on the left, below the line (arrow side), and over it when both sides are welded
+      const t0 = Math.min(kx, rx) + 6 + sw;                              // fillet: upright leg on the left, below the line (arrow side), and over it when both sides are welded
       if (g) {   // a bevel groove on the arrow's side: upright leg on the left, the root opening inside, the angle under it; across the line the backing bar, or the weld of the gouged back
         S.P([[t0, ky - 4], [t0, ky], [t0 + gw, ky - 4]], { w: 0.18 });
-        S.T(root, t0 + 0.4, ky - 3.8, 1.8);
+        if (root) S.T(root, t0 + 0.4, ky - 3.8, 1.8);
         S.T(fmt(g.angle) + '°', t0 + gw / 2, ky - 6.6, 2, { align: 'center' });
-        if (g.bar) S.P([[t0, ky], [t0, ky + 1.5], [t0 + gw, ky + 1.5], [t0 + gw, ky]], { w: 0.18 });
-        else S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
-      } else if (size && !cjp) for (const sg of both ? [-1, 1] : [-1]) {
+        if (se) S.T(se, t0 - 0.8, ky - 2.6, 2, { align: 'right' });   // S(E): the depth of the bevel and the effective throat
+        // across the line the backing bar, or the weld of the gouged back; a partial penetration is welded from the arrow side only
+        if (!pjp && g.bar) S.P([[t0, ky], [t0, ky + 1.5], [t0 + gw, ky + 1.5], [t0 + gw, ky]], { w: 0.18 });
+        else if (!pjp) S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
+      } else if (size && !cjp && !pjp) for (const sg of both ? [-1, 1] : [-1]) {
         S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
         S.T(String(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
       }
       if (note) weldTail(S, [rx, ky], dir, note);
       S.taken.push(box(dir, up));
       if (allAround) S.C([kx, ky], 1.2, { w: 0.18 });
-      S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}), ...(cjp ? { cjp } : {}), ...(note ? { note } : {}) });
+      S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}), ...(cjp ? { cjp } : {}), ...(pjp ? { pjp } : {}), ...(note ? { note } : {}) });
     },
   };
   return S;
@@ -240,7 +250,8 @@ function weldTail(S, [x, y], dir, text) {
 }
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
-const weldWords = (w, marks) => t(w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', { size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
+const weldWords = (w, marks) => t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
+  ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
   ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: fmt(w.groove.root) } : {}) } : {}) });
 /** A text in lines no wider than w mm at height h, broken between words; the lines after the first are set in. */
 function wrapped(text, w, h) {
@@ -249,7 +260,7 @@ function wrapped(text, w, h) {
   return out;
 }
 /** What the symbol of a weld needs to know about it. */
-const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : {}) });
+const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
 
 /** Paper box of a text item (axis-aligned around its turned outline), padded 0.4 mm. */
 function textBox(s, x, y, h, o = {}) {
