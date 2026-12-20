@@ -72,6 +72,11 @@
     <label for="dc-set-paper"><?= Lang::e('set.paper.label') ?></label>
     <select id="dc-set-paper" class="select-cc" name="dcPaper"></select>
   </div>
+  <div class="shell-row" data-paper-custom>
+    <label for="dc-set-paper-w"><?= Lang::e('set.paper.custom') ?></label>
+    <input id="dc-set-paper-w" class="input-cc" name="dcPaperW" type="number" min="297" max="2000" step="1" inputmode="numeric" aria-label="<?= Lang::e('set.paper.custom-w') ?>"> ×
+    <input id="dc-set-paper-h" class="input-cc" name="dcPaperH" type="number" min="210" max="2000" step="1" inputmode="numeric" aria-label="<?= Lang::e('set.paper.custom-h') ?>">
+  </div>
   <div class="shell-row">
     <label for="dc-set-block"><?= Lang::e('set.block.label') ?></label>
     <select id="dc-set-block" class="select-cc" name="dcBlock">

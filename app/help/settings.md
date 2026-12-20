@@ -42,7 +42,9 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 
 ## Drawings
 
-**Sheet size**: the sheet drawings and shop drawings are made on, landscape: A4, A3 (the start), A2, A1, ANSI B, ANSI C or ANSI D. The {{ui:Drawings}} and shop drawing windows have the same list. See [General-arrangement and assembly drawings](topic:drawings).
+**Sheet size**: the sheet drawings and shop drawings are made on: A4, A3 (the start), A2, A1, A0, ANSI B, ANSI C, ANSI D or ANSI E, landscape, and from A3 and ANSI C up also upright. The {{ui:Drawings}} and shop drawing windows have the same list.
+
+**Custom size (mm)**: type a width and a height, or pick {{ui:Custom size (the boxes below)}} in the list, and the drawings go on that sheet. It can be 297 to 2000 mm wide and 210 to 2000 mm high: on a narrower sheet the notes and tables of the drawings do not fit, so A4 and ANSI B are not offered upright either. On an upright or tall sheet the views are laid out as on a landscape one, at the scale its width allows; the rest of the height stays free. See [General-arrangement and assembly drawings](topic:drawings).
 
 **How shop and assembly drawings are dimensioned**: chained, from one end or both, the figure height, equal spaces as one figure, and which groups are dimensioned (holes, edges of the welded parts, heights, overall). See [Choose how dimensions are made](topic:drawings#choose-how-dimensions-are-made).
 

@@ -63,7 +63,7 @@ Each change can be undone, and it is saved in the model file, so it comes back e
 
 ## Choose the sheet size
 
-Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {{ui:A3}}, {{ui:A2}}, {{ui:A1}}, {{ui:ANSI B}} (11 × 17 in), {{ui:ANSI C}} (17 × 22 in) or {{ui:ANSI D}} (22 × 34 in). Every sheet is landscape. The set is made again on the new size at once, and the same size is used for shop drawings. It is also in [DetailCraft settings](topic:settings#drawings), and this browser remembers it.
+Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {{ui:A3}}, {{ui:A2}}, {{ui:A1}}, {{ui:A0}}, {{ui:ANSI B}} (11 × 17 in), {{ui:ANSI C}} (17 × 22 in), {{ui:ANSI D}} (22 × 34 in) or {{ui:ANSI E}} (34 × 44 in). From A3 and ANSI C up, each is in the list upright too, and a size of your own can be typed in [DetailCraft settings](topic:settings#drawings). The set is made again on the new size at once, and the same size is used for shop drawings. It is also in [DetailCraft settings](topic:settings#drawings), and this browser remembers it.
 
 - A bigger sheet draws at a larger scale. Scales are always standard ones (1:10, 1:20, 1:25, 1:50, 1:100 and so on).
 - Text stays the same size on every sheet, so it stays readable when printed.

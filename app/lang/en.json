@@ -190,7 +190,7 @@
   "set.block.label": "Title block",
   "set.block.corner": "In the lower right corner",
   "set.block.side": "Down the right side",
-  "set.paper.hint": "Drawings and shop drawings are made on this sheet, landscape. A bigger sheet draws at a larger scale; the text stays the same size. The Drawings and Shop drawing windows can change it too.",
+  "set.paper.hint": "Drawings and shop drawings are made on this sheet: landscape, upright, or a size typed below. A bigger sheet draws at a larger scale; the text stays the same size. The Drawings and Shop drawing windows can change it too.",
   "set.asm-dims.label": "Dimensions on assembly drawings",
   "set.asm-dims.all": "Plates and holes",
   "set.asm-dims.plates": "Where the plates go",
@@ -5778,5 +5778,10 @@
   "shopdwg.bevel.double": "{angle}° double bevel{depth} on each face, for a groove weld to the plate",
   "shopdwg.bevel.depth": ", S = {s} mm",
   "shopdwg.bevel.wps": "beveled as in the shop's WPS, for a groove weld to the plate",
-  "sheet.bevel": "{part}: {text}"
+  "sheet.bevel": "{part}: {text}",
+  "paper.upright": "upright",
+  "set.paper.custom": "Custom size (mm)",
+  "set.paper.custom-w": "Custom sheet width (mm)",
+  "set.paper.custom-h": "Custom sheet height (mm)",
+  "set.paper.custom-pick": "Custom size (the boxes below)"
 }

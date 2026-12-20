@@ -53,7 +53,7 @@ import { mountIds } from './ids-ui.js';   // 0.7.1 71.25: Output › Check again
 import { shopRefusal } from './shop.js';
 import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
-import { PAPER_KEYS, paperLabel, DEFAULT_PAPER } from './paper.js';
+import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey, customKey, paperOf } from './paper.js';
 import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings are dimensioned
 import { phaseReport, reportTables } from './report.js';
 import { getHost } from "./host.js";
@@ -387,7 +387,7 @@ async function start(root) {
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
         if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
-        if (PAPER_KEYS.includes(v.paper)) out.paper = v.paper;
+        if (isPaperKey(v.paper)) out.paper = v.paper;
         if (['all', 'plates'].includes(v.asmDims)) out.asmDims = v.asmDims;
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
@@ -447,13 +447,21 @@ async function start(root) {
     for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
     if (q('dcBlock')) q('dcBlock').value = ST.settings.block;
-    if (pp) { fillPaper(pp); pp.value = ST.settings.paper; }
+    if (pp) { fillPaper(pp, true); pp.value = ST.settings.paper; }
+    const sz = paperOf(ST.settings.paper);   // the custom size boxes start from the sheet chosen
+    if (q('dcPaperW')) q('dcPaperW').value = String(Math.round(sz.w));
+    if (q('dcPaperH')) q('dcPaperH').value = String(Math.round(sz.h));
   }
-  /** A sheet-size list (Settings, the Drawings and Shop drawing dialogs). */
-  function fillPaper(sel) {
-    if (sel.options.length !== PAPER_KEYS.length) sel.replaceChildren(...PAPER_KEYS.map((k) => el('option', { value: k }, paperLabel(k))));
-    sel.value = ST.settings.paper;
+  /** A sheet-size list (Settings, the Drawings and Shop drawing dialogs): the standard sheets, a custom size when it is the one chosen,
+   * and in Settings (pick) an entry that takes the size typed in its boxes. */
+  function fillPaper(sel, pick = false) {
+    const cur = ST.settings.paper, keys = [...PAPER_KEYS, ...(PAPER_KEYS.includes(cur) ? [] : [cur])];
+    sel.replaceChildren(...keys.map((k) => el('option', { value: k }, paperLabel(k))), ...(pick ? [el('option', { value: 'custom' }, tr('set.paper.custom-pick'))] : []));
+    sel.value = cur;
   }
+  /** The custom size typed in Settings, as a sheet key. */
+  const setEl = (n) => settingsDlg.querySelector('[name="' + n + '"]');
+  const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420);
   function setSetting(k, v, say) {
     ST.settings[k] = v;
     persistSettings();
@@ -490,7 +498,12 @@ async function start(root) {
       else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
       else if (t.name === 'dcKiss') setSetting('kiss', ['auto', 'imperial', 'metric'].includes(t.value) ? t.value : 'auto');
       else if (t.name === 'dcBlock') setSetting('block', t.value === 'side' ? 'side' : 'corner');
-      else if (t.name === 'dcPaper') setSetting('paper', PAPER_KEYS.includes(t.value) ? t.value : DEFAULT_PAPER, tr('dwg.paper.set', { paper: paperLabel(t.value) }));
+      else if (t.name === 'dcPaper' || t.name === 'dcPaperW' || t.name === 'dcPaperH') {
+        const key = t.name !== 'dcPaper' || t.value === 'custom' ? typedPaper() : isPaperKey(t.value) ? t.value : DEFAULT_PAPER;
+        setSetting('paper', key, tr('dwg.paper.set', { paper: paperLabel(key) }));
+        if (setEl('dcPaper')) fillPaper(setEl('dcPaper'), true);
+        for (const [n, v] of [['dcPaperW', paperOf(key).w], ['dcPaperH', paperOf(key).h]]) if (setEl(n)) setEl(n).value = String(Math.round(v));   // the size chosen, brought inside the limits
+      }
       else if (t.name === 'dcAsmDims') setSetting('asmDims', t.value === 'plates' ? 'plates' : 'all');
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
