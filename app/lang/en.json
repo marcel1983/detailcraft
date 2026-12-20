@@ -5812,5 +5812,20 @@
   "conn.err.seat-girder": "A seated connection is made to a column, not to a girder.",
   "sheet.field.seat": "Seated connections",
   "app.ref.seat": "Seated connection {id}.",
-  "app.props.seat": "Seated connection"
+  "app.props.seat": "Seated connection",
+  "conn.param.haunch-d": "Haunch depth at the plate",
+  "conn.param.haunch-l": "Haunch length",
+  "conn.param.haunch-tw": "Haunch web thickness",
+  "conn.param.haunch-tf": "Haunch flange thickness",
+  "conn.param.haunch-bf": "Haunch flange width",
+  "conn.help.haunch-d": "0 = no haunch. Measured from the beam's bottom flange down at the plate; the plate reaches down to it.",
+  "conn.help.haunch-l": "Along the beam's bottom flange, from the plate to where the haunch's flange meets it. 0 = twice the depth.",
+  "conn.help.haunch-bf": "0 = the beam's flange width.",
+  "conn.role.haunch-flange": "Haunch flange",
+  "conn.role.haunch-web": "Haunch web",
+  "conn.weld.haunch-web": "The haunch's web, both sides",
+  "conn.weld.haunch-flange": "The haunch's flange, both sides",
+  "conn.warn.haunch-level": "A haunch is made on a level beam meeting the column square: this one has none.",
+  "conn.warn.haunch-steep": "The haunch is deeper ({d}) than it is long ({l}): a steep flange.",
+  "conn.warn.haunch-wide": "The haunch's flange ({b}) is wider than the beam's ({bf})."
 }

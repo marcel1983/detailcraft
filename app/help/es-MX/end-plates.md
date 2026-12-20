@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 9723e162
+from: 65002fba
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -91,6 +91,16 @@ De forma predeterminada la viga se suelda a la placa con filetes todo alrededor.
 - El bisel se corta en los patines de la viga, no en la placa. La abertura de raíz es una nota para la soldadura: la viga no se acorta por ella. S debe ser menor que el espesor del patín (la mitad si se biselan ambas caras).
 - El plano de taller de la viga anota sus patines biselados en ese extremo, por ejemplo «Patines en x = 0: bisel de 45°, S = 8 mm», y la viga lleva su propia marca: no es la misma pieza que una viga cortada a escuadra.
 - El plano de conjunto de la viga lleva un símbolo en cada patín y uno para el alma.
+
+## Una cartela bajo la viga
+
+Con {{ui:Peralte de la cartela en la placa}} mayor que 0 se agrega una cartela bajo el extremo de la viga, como en la rodilla de un marco:
+
+- Un **patín** inclinado ({{ui:Espesor del patín de la cartela}}, {{ui:Ancho del patín de la cartela}}: 0 = el de la viga) desde el pie de la placa, a {{ui:Peralte de la cartela en la placa}} bajo el patín inferior, hasta el patín inferior a {{ui:Longitud de la cartela}} (0 = el doble del peralte). Se corta a escuadra con su pendiente, tan corto como haga falta para no meterse en la placa ni en el patín; las soldaduras llenan el resto.
+- Un **alma** triangular ({{ui:Espesor del alma de la cartela}}) en el plano del alma de la viga, entre el patín inferior de la viga, la placa y el patín de la cartela.
+- La placa baja hasta el pie de la cartela (o más, con {{ui:Extensión bajo la viga}}). Las filas de pernos se reparten en toda la placa como antes: dele las filas y el paso que pide la unión con cartela.
+- La cartela va en el conjunto de la viga, soldada con filetes del {{ui:Tamaño de soldadura de filete}} de la conexión: el alma a la viga, al patín y a la placa, por ambos lados; el patín a la placa y al patín de la viga.
+- Se hace en una viga horizontal que llega a escuadra a la columna; en otro caso una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 
