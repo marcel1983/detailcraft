@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: ba1539d9
+from: d3d4959a
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -41,6 +41,10 @@ En {{ui:Planta}} y {{ui:Elevación}}, encuadre la vista con el botón derecho o 
 - La pieza que sostiene se ajusta a una intersección de rejilla cuando su extremo llega a pocos píxeles de una (la intersección se ilumina y la barra de estado la nombra). En otros casos, el desplazamiento avanza en pasos de 10 mm.
 - Presionar sobre una pieza que no está seleccionada sigue girando o encuadrando la vista, así que un arrastre nunca mueve algo por accidente.
 - El arrastre es un solo paso de deshacer, igual que {{ui:Desplazar}}. Las conexiones siguen a sus miembros.
+
+### Estirar un miembro por un extremo
+
+Seleccione un miembro: aparece una agarradera azul en cada uno de sus extremos. Presione sobre una agarradera y arrastre para mover solo ese extremo; el otro se queda en su lugar. El extremo se mueve en el mismo plano y se ajusta a las intersecciones de rejilla igual que una pieza completa, y la barra de estado da la nueva longitud. Los agujeros conservan su distancia x desde el inicio y los despatines se quedan en su propio extremo, como cuando escribe los extremos en {{ui:Propiedades}}: después de arrastrar el inicio, revise los agujeros. Una pieza soldada a otra no tiene agarraderas: va con su pieza principal.
 
 ## Cambiar una propiedad en varios miembros
 

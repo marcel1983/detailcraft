@@ -5844,5 +5844,13 @@
   "xf.array.bad.many": "Eso hace más de {n} piezas de una vez: haga menos copias o una matriz de una selección más pequeña.",
   "xf.undo.array": "Matriz",
   "xf.done.array.line": {"one": "Se ha hecho 1 copia de {what}, a un paso de x {x}, y {y}, z {z} mm.", "other": "Se han hecho {n} copias de {what}, cada una a un paso de x {x}, y {y}, z {z} mm de la anterior."},
-  "xf.done.array.turn": {"one": "Se ha hecho 1 copia de {what}, girada {deg}° alrededor de {about}.", "other": "Se han hecho {n} copias de {what}, cada una girada {deg}° respecto a la anterior alrededor de {about}."}
+  "xf.done.array.turn": {"one": "Se ha hecho 1 copia de {what}, girada {deg}° alrededor de {about}.", "other": "Se han hecho {n} copias de {what}, cada una girada {deg}° respecto a la anterior alrededor de {about}."},
+  "drag.end.start": "inicio",
+  "drag.end.end": "final",
+  "drag.end.grip": "Arrastre el {end} del elemento para estirarlo; el otro extremo se queda en su sitio. Esc lo devuelve.",
+  "drag.end.free": "Longitud {len} mm (pasos de 10 mm). Suelte para colocar el extremo; Esc lo devuelve.",
+  "drag.end.snap": "Longitud {len} mm: el extremo está en {node}. Suelte para colocarlo; Esc lo devuelve.",
+  "drag.end.short": "Los dos extremos quedarían en el mismo punto: no se ha cambiado nada.",
+  "drag.end.done": "Elemento estirado a {len} mm.",
+  "app.undo.stretch": "Estirar elemento"
 }

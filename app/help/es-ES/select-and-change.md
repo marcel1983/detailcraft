@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje
-from: ba1539d9
+from: d3d4959a
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -41,6 +41,10 @@ En {{ui:Planta}} y {{ui:Alzado}}, desplace la vista con el botón derecho o cent
 - La pieza que sostiene se ajusta a una intersección de ejes cuando su extremo queda a pocos píxeles de una (la intersección se ilumina y la barra de estado la nombra). En otro caso, el movimiento va en pasos de 10 mm.
 - Pulsar sobre una pieza no seleccionada sigue girando o desplazando la vista, así que un arrastre nunca mueve algo por accidente.
 - El arrastre es un paso de deshacer, como {{ui:Mover}}. Las uniones siguen a sus elementos.
+
+### Estirar un elemento por un extremo
+
+Seleccione un elemento: aparece un tirador azul en cada uno de sus extremos. Pulse sobre un tirador y arrastre para mover solo ese extremo; el otro se queda en su sitio. El extremo se mueve en el mismo plano y se ajusta a las intersecciones de ejes igual que una pieza entera, y la barra de estado da la nueva longitud. Los taladros conservan su distancia x desde el inicio y los cortes se quedan en su propio extremo, como cuando escribe los extremos en {{ui:Propiedades}}: después de arrastrar el inicio, revise los taladros. Una pieza soldada a otra no tiene tiradores: va con su pieza principal.
 
 ## Cambiar una propiedad en varios elementos
 
