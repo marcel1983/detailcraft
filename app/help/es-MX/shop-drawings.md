@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A1 o ANSI B a D, con agujeros, recortes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: d25fe035
+from: 50ee25bb
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -15,6 +15,15 @@ DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contrav
 4. Cierre la vista previa con la × o con {{key:Esc}}.
 
 Si {{ui:Plano de taller}} aparece atenuado, el modelo todavía no tiene piezas.
+
+## Emitir un plano de pieza
+
+Un plano de pieza se emite como una hoja del juego de planos ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-revisions)), desde la barra sobre la vista previa: {{ui:Emitir esta hoja}}, o {{ui:Emitir hojas modificadas}} para todos los planos de pieza que cambiaron desde su última emisión. La primera emisión es la revisión A, luego B, C, etc.
+
+- El cajetín muestra la marca con su revisión, por ejemplo "p5  rev B". La lista de marcas de pieza dice qué planos están emitidos y cuáles necesitan reemisión.
+- Un plano cuenta como cambiado cuando cambia lo que se dibuja: un agujero, un largo, un despatine, una cota. La fecha y el número de hojas no cuentan.
+- Al emitirlo se fija su marca de pieza ([Fijar las marcas de lo emitido](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
+- Sus emisiones van en el mismo registro que las de las demás hojas, así que aparecen en Emisiones y revisiones y en el campo de revisión del archivo KISS.
 
 ## Qué contiene la hoja
 

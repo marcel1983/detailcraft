@@ -2874,6 +2874,42 @@ section('From a dimension to the connection it measures (dim-adjust.js using, pa
 }
 
 // ---------------------------------------------------------------------------
+section('Numbering: countersunk holes have their own mark; part drawings are issued (marks.js, shop.js, issues.js)');
+{
+  const Is = await load('issues.js'), K = await load('kept-marks.js');
+  // five plates alike, a hole in the middle of each: plain, countersunk on the near face, on the far face (the same piece turned over), another cone, a plain one
+  const m = new Md.Model(Md.starterState('Cones')), id = [];
+  m.change('set', (tx) => { for (let i = 0; i < 5; i++) { id.push(tx.addMember({ type: 'plate', profile: 'PL20x200', start: [0, i * 500, 0], end: [400, i * 500, 0] })); tx.addHole(id[i], { face: 'plate', x: 200, y: 0, d: 22 }); } });
+  const hid = (i) => m.state.members.find((x) => x.id === id[i]).holes[0].id;
+  m.change('cones', (tx) => { tx.setHoleCone(id[1], hid(1), { D: 40, angle: 90, side: 'near' }); tx.setHoleCone(id[2], hid(2), { D: 40, angle: 90, side: 'far' }); tx.setHoleCone(id[3], hid(3), { D: 36, angle: 90, side: 'near' }); });
+  ok(m.state.members.filter((x) => x.holes[0].cone).length === 3, 'three holes countersunk');
+  const k = Mk.markParts(build(m.state)), mk = id.map((i) => k.partMark.get(i));
+  ok(mk[0] === mk[4] && mk[1] !== mk[0] && mk[1] === mk[2] && mk[3] !== mk[1] && mk[3] !== mk[0], 'a countersunk hole is not a plain one; the same cone turned over is the same piece; another cone, another mark', mk.join());
+  const plain = Mk.markParts(build(sampleModel().state)), again = Mk.markParts(build(sampleModel().state));
+  ok(JSON.stringify([...plain.partMark]) === JSON.stringify([...again.partMark]), 'a model with no cones is numbered as before');
+  // a part drawing: issued like a sheet of the set, its revision in the title block, changed when its part changes
+  const sm = new Md.Model(sampleModel().state), date = '2026-12-19';
+  const setOf = (d = date) => { const b = build(sm.state), kk = Mk.markParts(b, { kept: sm.state.keptMarks || [] }); return { b, kk, sheets: shopSet(b, kk, { date: d, issues: sm.state.issues }).sheets }; };
+  const s0 = setOf(), sh = s0.sheets.find((x) => x.count === 1 && s0.b.byId.get(x.partId)?.member) || s0.sheets.find((x) => s0.b.byId.get(x.partId)?.member);
+  ok(s0.sheets.every((x) => /^[0-9A-F]{8}$/.test(x.hash) && x.number === x.mark && x.id === 'shop:' + x.mark), 'every part drawing has a content hash, its mark as its number');
+  ok(setOf('2027-01-05').sheets.find((x) => x.id === sh.id).hash === sh.hash, 'the date in the title block is not a change');
+  const st0 = Is.sheetStatus(s0.sheets, sm.state.issues).get(sh.id); ok(!st0.issued && st0.changed, 'not issued yet');
+  const list = Is.planIssue(s0.sheets, sm.state.issues, [sh.id], { date });
+  sm.change('issue', (tx) => { tx.addIssues(list); tx.keepMarks(K.keptFrom(s0.kk, sm.state.footings, [sh])); });
+  const s1 = setOf(), sh1 = s1.sheets.find((x) => x.id === sh.id), st1 = Is.sheetStatus(s1.sheets, sm.state.issues).get(sh.id);
+  ok(list.length === 1 && list[0].rev === 'A' && list[0].number === sh.mark && st1.issued && !st1.changed && sh1.rev === 'A', 'issued as rev A, unchanged since');
+  ok(sh1.items.some((i) => i.k === 'text' && i.s === sh.mark + '  rev A') && sh1.hash === sh.hash, 'its title block says the mark and rev A; the hash is the same');
+  ok((sm.state.keptMarks || []).some((x) => x.id === 'part:' + sh.mark) && !(sm.state.keptMarks || []).some((x) => x.id.startsWith('asm:')), 'issuing it keeps its part mark, and no assembly mark');
+  const part = s1.b.byId.get(sh.partId), mem = part.member ? sm.state.members.find((x) => x.id === part.member) : null;
+  if (mem) {
+    sm.change('hole', (tx) => tx.addHole(mem.id, { face: mem.type === 'plate' ? 'plate' : 'web', x: part.length / 3, y: 0, d: 14 }));
+    const s2 = setOf(), sh2 = s2.sheets.find((x) => x.id === sh.id), st2 = Is.sheetStatus(s2.sheets, sm.state.issues).get(sh.id);
+    ok(sh2 && st2.changed && sh2.hash !== sh.hash, 'a hole added to the part: its drawing keeps its mark (kept) and shows as needing re-issue', JSON.stringify(st2));
+    const l2 = Is.planIssue(s2.sheets, sm.state.issues, [sh.id], { date }); ok(l2[0].rev === 'B', 'and its next issue is rev B');
+  } else ok(false, 'the sample has a member part drawing to change');
+}
+
+// ---------------------------------------------------------------------------
 section('Sheet sizes: A4–A1, ANSI B–D (D3)');
 {
   const Pa = await load('paper.js');

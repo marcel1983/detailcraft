@@ -36,6 +36,8 @@ Weights stay as they are: DetailCraft counts a part's weight before holes, copes
 
 The depth is worked out from the two diameters and the angle and is shown with the hole. A countersink that would go through the whole thickness is refused.
 
+A plate with a countersunk hole has its own part mark: it is not the same piece as one with a plain hole there, nor as one with another countersink. The same countersink opening to the other face is the same piece turned over, so it keeps the mark.
+
 ## Where it shows
 
 - **Shop drawing** of a plate: a dashed line inside each prepared edge with its mark (the part mark and `-G1`, `-G2`), a groove sketch with the angle, root face and gap, and a row for each preparation and each countersunk hole (`-C1`, `-C2`). The large circle of a countersunk hole is drawn in the face view, solid when it opens to the face you look at and dashed when it opens behind. The hole schedule counts countersunk holes on their own lines.

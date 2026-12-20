@@ -26,6 +26,7 @@ import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
+import { contentHash, sheetLog } from './issues.js';
 import { endX } from './geom.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
@@ -50,8 +51,11 @@ export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
   const r = drawPart(part, info);
   if (r.refused) return r;
-  const { groups, frames, ...sheet } = r, ed = applyEdits(sheet, groups, info.edits || [], frames);   // dimensions moved or hidden on the sheet (dim-adjust.js)
-  return { ...sheet, items: ed.items, dims: ed.dims, adjust: ed.adjust };
+  // the title block is drawn last (from tb0): the edits and the content hash are of what comes before it, so the date, the sheet
+  // count and the revision never count as a change (issues.js)
+  const { groups, frames, tb0, ...sheet } = r, body = sheet.items.slice(0, tb0), tb = sheet.items.slice(tb0);
+  const ed = applyEdits({ ...sheet, items: body }, groups, info.edits || [], frames);   // dimensions moved or hidden on the sheet (dim-adjust.js)
+  return { ...sheet, items: [...ed.items, ...tb], dims: ed.dims, adjust: ed.adjust, hash: contentHash(ed.items) };
 }
 function drawPart(part, info) {
   const refused = shopRefusal(part);
@@ -265,15 +269,16 @@ function drawPart(part, info) {
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
 
+  const tb0 = items.length;
   titleBlock(part, info, { SHEET, P, T, thin });
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny }, tb0 };
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
 function titleBlock(part, info, { SHEET, P, T, thin }) {
   const L = part.length;
   const rows = [
-    [t('shopdwg.tb.part-mark'), info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
+    [t('shopdwg.tb.part-mark'), info.rev ? t('dwg.rev.number', { number: info.mark || '', rev: info.rev }) : info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
     [t('shopdwg.tb.profile'), part.profileName, t('shopdwg.tb.material'), part.material],
     [t('shopdwg.tb.length'), fmtLen(L) + ' mm', t('shopdwg.tb.quantity'), String(info.count || 1)],
     [t('shopdwg.tb.weight-each'), part.weight.toFixed(1) + ' kg', t('shopdwg.tb.total'), (part.weight * (info.count || 1)).toFixed(1) + ' kg'],
@@ -393,14 +398,17 @@ function shapedDrawing(part, info, g) {
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
+  const tb0 = items.length;
   titleBlock(part, info, g);
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n }, tb0 };
 }
 const fmt1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
 /**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
- * info: model, date, paper, weld(part) → the weld line for that part or ''.
+ * info: model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
+ * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
+ * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
 export function shopSet(built, marks, info = {}) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
@@ -409,8 +417,9 @@ export function shopSet(built, marks, info = {}) {
   const good = rows.filter((r) => !refused.includes(r.mark));
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
-    const id = 'shop:' + r.mark, sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
-    return { ...sheet, id, mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
+    const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
+    const sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    return { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.length };
   });
   return { sheets, refused };
 }

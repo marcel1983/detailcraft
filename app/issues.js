@@ -14,6 +14,7 @@
  *   sheetStatus(sheets, issues) → Map(sheet id → { issued, rev, date, note, changed, count })
  *   planIssue(sheets, issues, ids, { date, note }) → the new issue records (one per id; a sheet issued unchanged is left out
  *     unless `force`)
+ *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
  *   revsByNumber(issues) → Map(drawing number → its latest rev) for the KISS file's revision field
  *
  * Revision clouds (0.4 D19): an issue also stores `parts`, a print (CRC-32) of every part and footing drawn on the sheet
@@ -24,7 +25,15 @@
  */
 // 0.10 BK.48: the revision letters are the shared issue history's (issuelog/history.js: moved there from here, the same rule)
 import { nextRev } from './issuelog/history.js';
+import { crc32 } from './zip.js';
 export { nextRev };
+
+/** A sheet's content hash: CRC-32 of what is drawn (pdf.js items), before the title block and revision table. */
+export function contentHash(items) {
+  const r = (v) => Math.round(v * 100) / 100;
+  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
+  return crc32(new TextEncoder().encode(JSON.stringify(flat))).toString(16).toUpperCase().padStart(8, '0');
+}
 
 export const sheetLog = (issues, id) => (issues || []).filter((x) => x.sheet === id);
 

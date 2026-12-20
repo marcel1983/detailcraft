@@ -358,6 +358,13 @@
         <select id="dc-shop-paper" class="dc-select dc-paper-sel" data-shop-paper title="Sheet size: the drawings are made again on it"></select>
         <button type="button" class="dc-x" data-shop-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
+            <div class="dc-issue" data-shop-issue>
+        <span class="dc-issue-st" data-shop-issue-status></span>
+        <label class="visually-hidden" for="dc-shop-issue-note">Issue description</label>
+        <input type="text" id="dc-shop-issue-note" class="dc-input" maxlength="60" data-shop-issue-note placeholder="What the issue is for" value="Issued for fabrication">
+        <button type="button" class="btn-line btn-sm-dc" data-shop-issue-one>Issue this sheet</button>
+        <button type="button" class="btn-line btn-sm-dc" data-shop-issue-all></button>
+      </div>
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="Preview of the shop drawing"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="Dimensions on this sheet">
         <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>

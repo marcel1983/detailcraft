@@ -277,6 +277,14 @@ $__tools = [
         <select id="dc-shop-paper" class="dc-select dc-paper-sel" data-shop-paper title="<?= Lang::e('dwg.paper.title') ?>"></select>
         <button type="button" class="dc-x" data-shop-close aria-label="<?= Lang::e('page.dlg.close') ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
+      <?php /* a part drawing is issued like an assembly drawing (issues.js), with its own revision letter */ ?>
+      <div class="dc-issue" data-shop-issue>
+        <span class="dc-issue-st" data-shop-issue-status></span>
+        <label class="visually-hidden" for="dc-shop-issue-note"><?= Lang::e('issue.note.label') ?></label>
+        <input type="text" id="dc-shop-issue-note" class="dc-input" maxlength="60" data-shop-issue-note placeholder="<?= Lang::e('issue.note.placeholder') ?>" value="<?= Lang::e('issue.note.default') ?>">
+        <button type="button" class="btn-line btn-sm-dc" data-shop-issue-one><?= Lang::e('issue.one') ?></button>
+        <button type="button" class="btn-line btn-sm-dc" data-shop-issue-all></button>
+      </div>
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="<?= Lang::e('page.dlg.shop.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
         <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
