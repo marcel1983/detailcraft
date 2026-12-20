@@ -61,7 +61,7 @@ import { endX, toLocal } from './geom.js';
 import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
-import { filletLoop, pushNotch } from './cope.js';
+import { filletLoop, pushNotch, copeIn } from './cope.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -89,10 +89,10 @@ function webOutline(L, h, copes, x0 = () => 0, x1 = () => L) {
   const cs = (end, side) => copes.find((c) => c.end === end && c.side === side);
   const pts = [], rr = [], one = (q) => { pts.push(q); rr.push(0); };
   const bs = cs('start', 'bottom'), be = cs('end', 'bottom'), te = cs('end', 'top'), ts = cs('start', 'top');
-  if (bs) pushNotch(pts, rr, bs, [0, bs.depth], [bs.length, bs.depth], [bs.length, 0]); else one([x0(0), 0]);
-  if (be) pushNotch(pts, rr, be, [L - be.length, 0], [L - be.length, be.depth], [L, be.depth]); else one([x1(0), 0]);
-  if (te) pushNotch(pts, rr, te, [L, h - te.depth], [L - te.length, h - te.depth], [L - te.length, h]); else one([x1(h), h]);
-  if (ts) pushNotch(pts, rr, ts, [ts.length, h], [ts.length, h - ts.depth], [0, h - ts.depth]); else one([x0(h), h]);
+  if (bs) pushNotch(pts, rr, bs, [0, bs.depth], [bs.length, copeIn(bs)], [bs.length, 0]); else one([x0(0), 0]);
+  if (be) pushNotch(pts, rr, be, [L - be.length, 0], [L - be.length, copeIn(be)], [L, be.depth]); else one([x1(0), 0]);
+  if (te) pushNotch(pts, rr, te, [L, h - te.depth], [L - te.length, h - copeIn(te)], [L - te.length, h]); else one([x1(h), h]);
+  if (ts) pushNotch(pts, rr, ts, [ts.length, h], [ts.length, h - copeIn(ts)], [0, h - ts.depth]); else one([x0(h), h]);
   return filletLoop(pts, rr);   // a cope's inside corner with its radius: [x, y, bulge] (cope.js)
 }
 /** The web outline seen from the other face (y → h − y), walked the other way so it is counter-clockwise again; the arcs go with their edges. */
@@ -103,7 +103,7 @@ function flipped(pts, h) {
 /** [x0, x1] of a flange (or wall) of thickness t after the copes on its side. */
 function flangeSpan(L, copes, side, t) {
   const a = copes.find((c) => c.end === 'start' && c.side === side), b = copes.find((c) => c.end === 'end' && c.side === side);
-  return [a && a.depth >= t ? a.length : 0, b && b.depth >= t ? L - b.length : L];
+  return [a && Math.min(a.depth, copeIn(a)) >= t ? a.length : 0, b && Math.min(b.depth, copeIn(b)) >= t ? L - b.length : L];
 }
 
 /**

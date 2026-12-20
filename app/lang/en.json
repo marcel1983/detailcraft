@@ -6041,5 +6041,8 @@
   "drag.end.snap": "Length {len} mm: the end is on {node}. Let go to place it; Esc puts it back.",
   "drag.end.short": "Both ends would be at the same point: nothing changed.",
   "drag.end.done": "Member stretched to {len} mm.",
-  "app.undo.stretch": "Stretch member"
+  "app.undo.stretch": "Stretch member",
+  "cope.depths": "{end} at the end, {corner} at the corner",
+  "app.copes.more": "Deeper at the inside corner by (mm; 0 = a level cut)",
+  "app.copes.more.bad": "The cope would have no depth at its inside corner: take less off there."
 }

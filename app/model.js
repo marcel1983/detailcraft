@@ -11,7 +11,7 @@
  *   levels: [{ name, z }]                              sorted by z
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
  *               rotation (deg), position: top|middle|bottom, name,
- *               cuts:  [{ id, kind: 'cope', end: start|end, side: top|bottom, length, depth, r? (inside corner radius) } | { id, kind: 'plumb', end, back } | { id, kind: 'skew', end, web, flange, back }],   an end cut at an angle (geom.js cutFace)
+ *               cuts:  [{ id, kind: 'cope', end: start|end, side: top|bottom, length, depth, depthIn? (depth at the inside corner, when the cut runs at an angle), r? (inside corner radius) } | { id, kind: 'plumb', end, back } | { id, kind: 'skew', end, web, flange, back }],   an end cut at an angle (geom.js cutFace)
  *               holes: [{ id, face: web|top|bottom|plate, x, y, d }] }]   x from the part's cut start, y across
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
  *               version 5, so an older build refuses it rather than drawing it straight)
@@ -1117,8 +1117,9 @@ function cleanCut(c) {
   if (!c || c.kind !== 'cope' || !['start', 'end'].includes(c.end) || !['top', 'bottom'].includes(c.side)) return null;
   const length = Number(c.length), depth = Number(c.depth);
   if (!(length > 0 && length < 1e5 && depth > 0 && depth < 5000)) return null;
-  const r = Math.min(Number(c.r) || 0, copeRMax({ length, depth }));   // the inside corner's radius (cope.js); 0 = square
-  return { kind: 'cope', end: c.end, side: c.side, length, depth, ...(r > 0 ? { r } : {}) };
+  const di = Number(c.depthIn), depthIn = di > 0 && di < 5000 && Math.abs(di - depth) > 0.05 ? di : 0;   // its depth at the inside corner (cope.js), when the long cut runs at an angle
+  const r = Math.min(Number(c.r) || 0, copeRMax({ length, depth, depthIn }));   // the inside corner's radius (cope.js); 0 = square
+  return { kind: 'cope', end: c.end, side: c.side, length, depth, ...(depthIn ? { depthIn } : {}), ...(r > 0 ? { r } : {}) };
 }
 
 /** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */

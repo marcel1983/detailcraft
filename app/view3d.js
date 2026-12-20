@@ -38,6 +38,7 @@
  *     state); textures are kept by hash between rebuilds and let go when no picture uses them.
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
+import { copeDepthAt, copeSloped } from './cope.js';
 import { tessellate as tessellateOutline } from './plate.js';
 import { bendPoint, turnAt, stations } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
@@ -1336,6 +1337,7 @@ export function partGeometry(p) {
   const copes = p.cuts.filter((c) => c.kind === 'cope');
   const cuts = new Set([0, L]);
   for (const c of copes) cuts.add(c.end === 'start' ? Math.min(c.length, L) : Math.max(L - c.length, 0));
+  for (const c of copes) if (copeSloped(c)) for (let k = 1; k < 4; k++) cuts.add(c.end === 'start' ? c.length * k / 4 : L - c.length * k / 4);   // a cut at an angle: a few pieces, each slid to it
   if (p.bends) for (const x of foldBreaks(p.bends)) if (x > 0 && x < L) cuts.add(x);   // a bent plate: an edge every few degrees of each bend
   const xs = [...cuts].sort((a, b) => a - b);
   const geos = [];
@@ -1344,11 +1346,14 @@ export function partGeometry(p) {
     if (b - a < 0.01) continue;
     const mid = (a + b) / 2;
     let loops = pr.loops;
+    const slides = [];   // copes cut at an angle: the cut's line at the middle, slid to where the cut is at each end of the piece
     for (const c of copes) {
       const inCope = c.end === 'start' ? mid < c.length : mid > L - c.length;
       if (!inCope) continue;
-      if (c.side === 'top') loops = loops.map((l, k) => (k === 0 ? clipLoopV(l, pr.depth / 2 - c.depth, true) : null)).filter((l) => l && l.length);
-      else loops = loops.map((l, k) => (k === 0 ? clipLoopV(l, -pr.depth / 2 + c.depth, false) : null)).filter((l) => l && l.length);
+      const vAt = (x) => (c.side === 'top' ? 1 : -1) * (pr.depth / 2 - copeDepthAt(c, c.end === 'start' ? x : L - x));
+      if (copeSloped(c)) slides.push([vAt(mid), vAt]);
+      if (c.side === 'top') loops = loops.map((l, k) => (k === 0 ? clipLoopV(l, vAt(mid), true) : null)).filter((l) => l && l.length);
+      else loops = loops.map((l, k) => (k === 0 ? clipLoopV(l, vAt(mid), false) : null)).filter((l) => l && l.length);
     }
     if (!loops.length) continue;
     const shape = new THREE.Shape(loops[0].map(([u, v]) => new THREE.Vector2(u, v)));
@@ -1356,6 +1361,7 @@ export function partGeometry(p) {
     const steps = p.curve ? stations(p.curve, a, b).length - 1 : 1;   // a rolled part: enough steps for the arc
     const g = new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, steps, curveSegments: 1 });
     g.translate(0, 0, a);
+    if (slides.length) { const pos = g.attributes.position; for (let j = 0; j < pos.count; j++) for (const [v0, vAt] of slides) if (Math.abs(pos.getY(j) - v0) < 1e-3) pos.setY(j, vAt(pos.getZ(j))); pos.needsUpdate = true; g.computeVertexNormals(); }
     geos.push(g);
   }
   const g = geos.length === 1 ? geos[0] : mergeSimple(geos);

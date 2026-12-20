@@ -20,6 +20,7 @@ import { worldLoops } from './plate.js';
 import { slotDir, slotRing } from './slot.js';
 import { bendPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
 import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
+import { copeDepthAt, copeSloped } from './cope.js';
 
 const face = (loops) => {
   const l = loops[0];
@@ -104,14 +105,18 @@ function copedSolid(part, copes) {
   const stops = (end) => [...new Set(copes.filter((c) => c.end === end).map((c) => Math.min(c.length, L / 2)))].sort((a, b) => a - b);
   // pieces from the start to the end: [x0, x1, ring]; copes of two lengths at one end make two steps
   const left = stops('start'), right = stops('end'), xs = [0, ...left, ...right.map((l) => L - l).reverse(), L];
+  const cutV = (c, x) => (c.side === 'top' ? h : -h) - (c.side === 'top' ? 1 : -1) * copeDepthAt(c, c.end === 'start' ? x : L - x);   // a cut at an angle: where it is at x
+  const inCope = (c, x) => (c.end === 'start' ? x < c.length : x > L - c.length);
   const rings = xs.slice(1).map((x1, i) => {
     const mid = (xs[i] + x1) / 2;
-    return copes.reduce((r, c) => ((c.end === 'start' ? mid < c.length : mid > L - c.length) ? keepSide(r, c.side === 'top' ? h - c.depth : -h + c.depth, c.side === 'top' ? -1 : 1) : r), ring);
+    return copes.reduce((r, c) => (inCope(c, mid) ? keepSide(r, cutV(c, mid), c.side === 'top' ? -1 : 1) : r), ring);
   });
+  // each piece's ring at its two ends: a sloped cut's points slid to where the cut is there
+  const slid = (r, i, x) => { const mid = (xs[i] + xs[i + 1]) / 2; let q = r; for (const c of copes) if (copeSloped(c) && inCope(c, mid)) { const v0 = cutV(c, mid), v1 = cutV(c, x); q = q.map((p) => (Math.abs(p[1] - v0) < 1e-6 ? [p[0], v1] : p)); } return q; };
   const onRing = (p, r) => r.some((a, i) => { const b = r[(i + 1) % r.length], d = [b[0] - a[0], b[1] - a[1]], q = Math.hypot(...d) || 1, k = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / q; return k > -0.01 && k < q + 0.01 && Math.abs((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) / q < 0.01; });
   rings.forEach((r, i) => {
     if (r.length < 3) return;
-    const s = extrude(at(xs[i], r), at(xs[i + 1], r)), n = r.length;
+    const s = extrude(at(xs[i], slid(r, i, xs[i])), at(xs[i + 1], slid(r, i, xs[i + 1]))), n = r.length;
     faces.push(...s.faces);
     ends.push(...s.ends);   // every step: its farthest points are among them
     s.edges.forEach((e, k) => {   // three edges a side: at its start, at its end, along it; where two pieces meet, a side that goes on has no edge

@@ -22,6 +22,7 @@
  * other's true section (with its copes), and the other way round. depth = the largest distance from such a point
  * to the outside of the other part.
  */
+import { copeDepthAt } from './cope.js';
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf } from './connections.js';
@@ -137,7 +138,8 @@ function loopsAt(S, x) {
   for (const c of S.cuts) {
     const inCope = c.end === 'start' ? x < c.length : x > S.L - c.length;
     if (!inCope) continue;
-    loops = loops.map((l, k) => (k === 0 ? (c.side === 'top' ? clipLoopV(l, S.depth / 2 - c.depth, true) : clipLoopV(l, -S.depth / 2 + c.depth, false)) : l)).filter((l) => l && l.length);
+    const cd = copeDepthAt(c, c.end === 'start' ? x : S.L - x);   // a cut at an angle: its depth here
+    loops = loops.map((l, k) => (k === 0 ? (c.side === 'top' ? clipLoopV(l, S.depth / 2 - cd, true) : clipLoopV(l, -S.depth / 2 + cd, false)) : l)).filter((l) => l && l.length);
   }
   return loops;
 }

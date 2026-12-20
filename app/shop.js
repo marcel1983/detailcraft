@@ -30,7 +30,7 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec } from './dim-style
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX } from './geom.js';
-import { filletLoop, pushNotch } from './cope.js';
+import { filletLoop, pushNotch, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
@@ -145,17 +145,17 @@ function drawPart(part0, info) {
   // a mitre's ends (0.7.1 71.20) where the cut face crosses the web's plane; square ends at 0 and L
   const xs0 = (v) => (isPlate ? 0 : endX(part, 'start', 0, v)), xs1 = (v) => (isPlate ? L : endX(part, 'end', 0, v));
   const one = (q) => { out.push(q); rr.push(0); };
-  if (bs) pushNotch(out, rr, bs, [0, -h2 + bs.depth], [bs.length, -h2 + bs.depth], [bs.length, -h2]); else one([xs0(-h2), -h2]);
-  if (be) pushNotch(out, rr, be, [L - be.length, -h2], [L - be.length, -h2 + be.depth], [L, -h2 + be.depth]); else one([xs1(-h2), -h2]);
-  if (te) pushNotch(out, rr, te, [L, h2 - te.depth], [L - te.length, h2 - te.depth], [L - te.length, h2]); else one([xs1(h2), h2]);
-  if (ts) pushNotch(out, rr, ts, [ts.length, h2], [ts.length, h2 - ts.depth], [0, h2 - ts.depth]); else one([xs0(h2), h2]);
+  if (bs) pushNotch(out, rr, bs, [0, -h2 + bs.depth], [bs.length, -h2 + copeIn(bs)], [bs.length, -h2]); else one([xs0(-h2), -h2]);
+  if (be) pushNotch(out, rr, be, [L - be.length, -h2], [L - be.length, -h2 + copeIn(be)], [L, -h2 + be.depth]); else one([xs1(-h2), -h2]);
+  if (te) pushNotch(out, rr, te, [L, h2 - te.depth], [L - te.length, h2 - copeIn(te)], [L - te.length, h2]); else one([xs1(h2), h2]);
+  if (ts) pushNotch(out, rr, ts, [ts.length, h2], [ts.length, h2 - copeIn(ts)], [0, h2 - ts.depth]); else one([xs0(h2), h2]);
   P(tessellate(filletLoop(out, rr)).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });   // a cope's inside corner with its radius (cope.js)
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
     for (const [side, y] of [['top', h2 - wall], ['bottom', -h2 + wall]]) {
       if (p.kind === 'L' && side === 'top') continue;               // an angle's leg along v is the face itself
       const a = cope('start', side), b = cope('end', side);
-      const x0 = a && a.depth > wall ? a.length : xs0(y), x1 = b && b.depth > wall ? L - b.length : xs1(y);
+      const x0 = a && Math.min(a.depth, copeIn(a)) > wall ? a.length : xs0(y), x1 = b && Math.min(b.depth, copeIn(b)) > wall ? L - b.length : xs1(y);
       if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], look);
     }
   }
@@ -192,7 +192,7 @@ function drawPart(part0, info) {
   if (DS.overall) dimV(ey(-h2), ey(h2), right, after, H);
   copes.forEach((c, i) => {
     const x = c.end === 'start' ? ex(c.length / 2) : ex(L - c.length / 2);
-    T(t(c.r > 0 ? 'shopdwg.cope-r' : 'shopdwg.cope', { length: fmtLen(c.length), depth: fmtLen(c.depth), r: fmtLen(c.r || 0) }), x, c.side === 'top' ? ey(h2) + 3 + i * 3 : ey(-h2) - 4 - i * 3, 2.2, { align: 'center' });
+    T(t(c.r > 0 ? 'shopdwg.cope-r' : 'shopdwg.cope', { length: fmtLen(c.length), depth: copeSloped(c) ? t('cope.depths', { end: fmtLen(c.depth), corner: fmtLen(copeIn(c)) }) : fmtLen(c.depth), r: fmtLen(c.r || 0) }), x, c.side === 'top' ? ey(h2) + 3 + i * 3 : ey(-h2) - 4 - i * 3, 2.2, { align: 'center' });
   });
 
   // a bent plate (bend.js): each bend line across the flat plate, named B1, B2 …, and their places along it over the view
@@ -219,7 +219,7 @@ function drawPart(part0, info) {
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
     T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
-    const x0 = a && a.depth > wall ? a.length : 0, x1 = b && b.depth > wall ? L - b.length : L;
+    const x0 = a && Math.min(a.depth, copeIn(a)) > wall ? a.length : 0, x1 = b && Math.min(b.depth, copeIn(b)) > wall ? L - b.length : L;
     const e0 = (u) => (x0 ? x0 : endX(part, 'start', u, h2)), e1 = (u) => (x1 < L ? x1 : endX(part, 'end', u, h2));
     P([[ex(e0(-bf / 2)), fy(-bf / 2)], [ex(e1(-bf / 2)), fy(-bf / 2)], [ex(e1(bf / 2)), fy(bf / 2)], [ex(e0(bf / 2)), fy(bf / 2)]], { w: 0.5, closed: true });
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
