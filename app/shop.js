@@ -24,7 +24,7 @@ import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX } from './geom.js';
@@ -62,11 +62,12 @@ function drawPart(part, info) {
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block), k = SHEET.k;
   const items = [], dims = [], track = tracker(items, dims);
+  let nDim = 0; const dimId = () => 'd' + (++nDim);   // each dimension's pieces carry its name, its line what it measures (dwgout.js)
   // the connection each dimension measures (dim-adjust.js using): all of a connection's plate; on a member, its rows of holes
   const own = part.conn ? [part.conn] : null, holeConns = (hs, at) => own || hs.map((h) => (at ? [h[at], h.conn] : h.conn));   // at: the hole's station on the row
   track.using(own);
-  const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
-  const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
+  const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) });
+  const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) });
   const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
   /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
   const hole = (c, h, r, s, st = { w: 0.3 }) => {
@@ -75,27 +76,29 @@ function drawPart(part, info) {
     P(slotRing(c, r, half, d), { ...st, closed: true });
     return [r + half * Math.abs(d[0]), r + half * Math.abs(d[1])];
   };
-  const draw = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });   // a row of dimrows.js
+  const draw = (dir) => ({ P, T, dimId, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });   // a row of dimrows.js
   const thin = { w: 0.18 }, hidden = { w: 0.18, dash: [1.5, 1] }, center = { w: 0.13, dash: [4, 1, 0.6, 1] };
 
   /** Horizontal dimension between paper x1 and x2 at paper y; value in model mm. */
   const dimH = (x1, x2, y, from, value, label = fmtLen(value)) => {
     track.begin('part', 'h', from, 'd' + sigOf([value]));
-    P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin);
-    P([[x1, y], [x2, y]], thin);
-    for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
+    const id = dimId(), dim = [id];
+    P([[x1, from], [x1, y - 1.5]], { ...thin, dim }); P([[x2, from], [x2, y - 1.5]], { ...thin, dim });
+    P([[x1, y], [x2, y]], { ...thin, dim, dimRec: dimRec(id, 'h', from, value, x2 - x1) });
+    for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
     const H = dimStyle().h, tw = textWidth(label, H);
     const above = Math.abs(x2 - x1) >= tw + 1;
-    T(label, (x1 + x2) / 2, y + (above ? far(0.8) : -far(3.2)), H, { align: 'center' });
+    T(label, (x1 + x2) / 2, y + (above ? far(0.8) : -far(3.2)), H, { align: 'center', dim });
     dims.push({ dir: 'h', value: Math.round(value), label });
     track.end();
   };
   const dimV = (y1, y2, x, from, value, label = fmtLen(value)) => {
     track.begin('part', 'v', from, 'd' + sigOf([value]));
-    P([[from, y1], [x + 1.5, y1]], thin); P([[from, y2], [x + 1.5, y2]], thin);
-    P([[x, y1], [x, y2]], thin);
-    for (const y of [y1, y2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
-    T(label, x - far(0.8), (y1 + y2) / 2, dimStyle().h, { align: 'center', rot: Math.PI / 2 });
+    const id = dimId(), dim = [id];
+    P([[from, y1], [x + 1.5, y1]], { ...thin, dim }); P([[from, y2], [x + 1.5, y2]], { ...thin, dim });
+    P([[x, y1], [x, y2]], { ...thin, dim, dimRec: dimRec(id, 'v', from, value, y2 - y1) });
+    for (const y of [y1, y2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
+    T(label, x - far(0.8), (y1 + y2) / 2, dimStyle().h, { align: 'center', rot: Math.PI / 2, dim });
     dims.push({ dir: 'v', value: Math.round(value), label });
     track.end();
   };
@@ -349,7 +352,7 @@ function shapedDrawing(part, info, g) {
   const xs = thinOut(uniq([0, L, ...corners.map((p) => p[0]), ...holesAt.map((h) => h.x)]), 24);
   const ys = DS.heights ? thinOut(uniq([-w / 2, w / 2, ...corners.map((p) => p[1]), ...holesAt.map((h) => h.y)]), 16) : [-w / 2, w / 2];
   let yChain = ey(-w / 2) - far(9), xEnd = ex(L) + far(ys.length > 2 ? 19 : 10);
-  const rec = (dir) => ({ P, T, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });
+  const rec = (dir) => ({ P, T, dimId, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });
   // along, then its overall; up the side, then its overall (in this order: the sheet's content hash is made from it)
   if (xs.length > 2 && rowsOf) yChain = rowH(rec('h'), { vals: xs, at: ex, line: ey(-w / 2) - far(8), from: ey(-w / 2) - 1, ord: 'always', lo: ex(0) - 8, hi: ex(L) + 8 }) + far(8) - 0.5;
   else if (xs.length > 2) for (let i = 1; i < xs.length; i++) dimH(ex(xs[i - 1]), ex(xs[i]), yChain, ey(-w / 2) - 1, xs[i] - xs[i - 1]);

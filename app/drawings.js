@@ -45,7 +45,7 @@ import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -84,6 +84,7 @@ const STYLE = {
 /** A display-list builder with dimensions. */
 function sheetBuilder() {
   const items = [], dims = [], labels = [], regions = [];
+  let nDim = 0;   // the dimensions drawn: each one's pieces carry its name (o.dim), its line what it measures (o.dimRec), for dwgout.js
   const track = tracker(items, dims);   // which items make each dimension (dim-adjust.js): it can be moved or hidden
   const S = {
     items, dims, labels, regions, track,
@@ -93,37 +94,38 @@ function sheetBuilder() {
       const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
       regions.push({ key, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
     },
-    P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill }); },
-    T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold }); },
+    P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) }); },
+    T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) }); },
+    dimId: () => 'd' + (++nDim),
     C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null, fill: !!o.fill }); },
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
     dimH(x1, x2, y, from, value, view, out = 0, avoid = null) {
       track.begin(view, 'h', from, 'd' + sigOf([value]));
-      const sg = y < from ? -1 : 1;
-      S.P([[x1, from], [x1, y + sg * 1.5]], STYLE.thin); S.P([[x2, from], [x2, y + sg * 1.5]], STYLE.thin);
-      S.P([[x1, y], [x2, y]], STYLE.thin);
-      for (const x of [x1, x2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
+      const sg = y < from ? -1 : 1, id = S.dimId(), dim = [id];
+      S.P([[x1, from], [x1, y + sg * 1.5]], { ...STYLE.thin, dim }); S.P([[x2, from], [x2, y + sg * 1.5]], { ...STYLE.thin, dim });
+      S.P([[x1, y], [x2, y]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'h', from, value, x2 - x1) });
+      for (const x of [x1, x2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
       const H = dimStyle().h, label = fmt(value), tw = textWidth(label, H), fits = Math.abs(x2 - x1) >= tw + 1;
       // too short for its figure: the figure goes outside the end nearer the chain's end
       const tx = fits || !out ? (x1 + x2) / 2 : out < 0 ? Math.min(x1, x2) - tw / 2 - 1.2 : Math.max(x1, x2) + tw / 2 + 1.2;
       let ty = y + (fits || out ? far(0.8) : -far(3.2));
       // in a chain, a figure that would sit on the one before steps away from the drawing (small sheets, close holes)
       if (avoid) { for (let i = 0; i < 3 && avoid.some((b) => overlap(b, textBox(label, tx, ty, H, { align: 'center' }))); i++) ty += sg * far(2.8); avoid.push(textBox(label, tx, ty, H, { align: 'center' })); }
-      S.T(label, tx, ty, H, { align: 'center' });
+      S.T(label, tx, ty, H, { align: 'center', dim });
       dims.push({ dir: 'h', value: Math.round(value), view });
       track.end();
     },
     dimV(y1, y2, x, from, value, view, out = 0, avoid = null) {
       track.begin(view, 'v', from, 'd' + sigOf([value]));
-      const sg = x < from ? -1 : 1;
-      S.P([[from, y1], [x + sg * 1.5, y1]], STYLE.thin); S.P([[from, y2], [x + sg * 1.5, y2]], STYLE.thin);
-      S.P([[x, y1], [x, y2]], STYLE.thin);
-      for (const y of [y1, y2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
+      const sg = x < from ? -1 : 1, id = S.dimId(), dim = [id];
+      S.P([[from, y1], [x + sg * 1.5, y1]], { ...STYLE.thin, dim }); S.P([[from, y2], [x + sg * 1.5, y2]], { ...STYLE.thin, dim });
+      S.P([[x, y1], [x, y2]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'v', from, value, y2 - y1) });
+      for (const y of [y1, y2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
       const H = dimStyle().h, label = fmt(value), tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
       const ty = fits || !out ? (y1 + y2) / 2 : out < 0 ? Math.min(y1, y2) - tw / 2 - 1.2 : Math.max(y1, y2) + tw / 2 + 1.2;
       let tx = x - far(0.8);
-      const o = { align: 'center', rot: Math.PI / 2 };
+      const o = { align: 'center', rot: Math.PI / 2, dim };
       if (avoid) { for (let i = 0; i < 3 && avoid.some((b) => overlap(b, textBox(label, tx, ty, H, o))); i++) tx += sg * far(2.8); avoid.push(textBox(label, tx, ty, H, o)); }
       S.T(label, tx, ty, H, o);
       dims.push({ dir: 'v', value: Math.round(value), view });
@@ -149,7 +151,7 @@ function sheetBuilder() {
       track.end();
     },
     /** What a row of dimrows.js draws with, its figures counted in `view`. */
-    row: (dir, view) => ({ P: S.P, T: S.T, rec: (value, extra) => dims.push({ dir, value, view, ...extra }), begin: (d, from, sig) => track.begin(view, d, from, sig), end: track.end }),
+    row: (dir, view) => ({ P: S.P, T: S.T, dimId: S.dimId, rec: (value, extra) => dims.push({ dir, value, view, ...extra }), begin: (d, from, sig) => track.begin(view, d, from, sig), end: track.end }),
     label(s, x, y, h = 2.2, o = {}) { S.T(s, x, y, h, o); labels.push(s); S.taken.push(textBox(s, x, y, h, o)); },
     /**
      * Places a label at the first candidate [x, y, o] clear of the labels placed before and of the lines drawn. With none,

@@ -50,3 +50,10 @@ export function offNotes(hasHoles) {
   if (!cur.overall) out.push('dims.off.overall');
   return out;
 }
+
+/** What a dimension measures, kept on its dimension line for CAD files (dwgout.js writes it as a DIMENSION): its name (the `dim` its
+ * pieces carry), 'h' or 'v', where its extension lines start (paper), and model mm per paper mm along it. */
+export function dimRec(id, dir, from, value, len) {
+  const lfac = Math.abs(len) > 1e-9 ? Math.abs(value / len) : 1;
+  return { id, dir, from, lfac: Math.round(lfac * 1000) / 1000 };
+}
