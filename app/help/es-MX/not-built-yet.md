@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 602063a1
+from: 712090b3
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -12,7 +12,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Arrastrar un extremo de una pieza (estirarla) | Edite {{ui:Inicio}} o {{ui:Final}} en {{ui:Extremos (x, y, z mm)}} del panel {{ui:Propiedades}} |
-| Un filtro de selección por cualquier propiedad (solo un material, solo una fase) | {{ui:Seleccionar similares}} toma todos los miembros del tipo y perfil seleccionados y todas las conexiones del tipo seleccionado; o designe con una ventana y luego haga clic con {{key:Shift}} para quitar piezas |
+| Un filtro de selección por cualquier propiedad, o por varias a la vez | {{ui:Seleccionar similares}} (tipo y perfil), {{ui:Seleccionar mismo material}}, {{ui:Seleccionar misma fase}} y {{ui:Seleccionar mismo ensamble}}; o designe con una ventana y luego haga clic con {{key:Shift}} para quitar piezas |
 | Hacer matrices de una selección; girar alrededor de un eje inclinado; reflejar en un plano inclinado | Copie y pegue con un desplazamiento, o {{ui:Duplicar}}; girar y reflejar funcionan en planta ([Designar por ventana, desplazar, girar, simetría y cambiar muchas piezas](topic:select-and-change)) |
 | Puntos fuera de la rejilla al hacer clic | Coloque sobre la rejilla y luego escriba las coordenadas finales |
 | Elevaciones a lo largo de ejes numerados; vistas guardadas; planos de trabajo | Use {{ui:3D}}, o {{ui:Agregar por ejes}} |

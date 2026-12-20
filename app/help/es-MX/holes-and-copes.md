@@ -55,7 +55,7 @@ La vista muestra el despatín recortado en el acero. La lista dice, por ejemplo,
 
 Una conexión en el alma de otra viga puede hacer el despatín por usted: véase [Placas de cortante](topic:shear-tabs#at-a-girder). Esos despatines pertenecen a la conexión y no están en esta lista.
 
-El radio se dibuja en los planos de taller y de conjunto, se escribe en la nota del despatín («recorte 100 x 40, esquina interior R13») y en el archivo NC como un arco del contorno del alma, y cuenta en la marca de la pieza. La vista 3D, la revisión de choques y el archivo IFC muestran el despatín a escuadra. Los despatines que hace una conexión son a escuadra.
+El radio se dibuja en los planos de taller y de ensamble, se escribe en la nota del despatín («recorte 100 x 40, esquina interior R13») y en el archivo NC como un arco del contorno del alma, y cuenta en la marca de la pieza. La vista 3D, la revisión de choques y el archivo IFC muestran el despatín a escuadra. Los despatines que hace una conexión son a escuadra.
 
 ## Cómo los agujeros y despatines afectan las marcas
 

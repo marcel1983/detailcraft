@@ -5968,5 +5968,17 @@
   "shopdwg.cope-r": "Cope {length} x {depth}, R{r}",
   "app.face.leg-up": "Leg of the elevation (along v)",
   "app.face.leg-flat": "Other leg (along u)",
-  "app.holes.where-2": "Holes go in I-shapes, channels, angles, tubes and plates."
+  "app.holes.where-2": "Holes go in I-shapes, channels, angles, tubes and plates.",
+  "page.edit.select-material": "Select same material",
+  "input.cmd.edit.select-material": "Select same material",
+  "app.bar.select-material": "Select every member of the same material as the selected ones",
+  "page.edit.select-phase": "Select same phase",
+  "input.cmd.edit.select-phase": "Select same phase",
+  "app.bar.select-phase": "Select every member in the same phase as the selected ones, shown or not",
+  "page.edit.select-mark": "Select same assembly",
+  "input.cmd.edit.select-mark": "Select same assembly mark",
+  "app.bar.select-mark": "Select every member with the same assembly mark as the selected ones",
+  "app.bar.select-same.why": "select a member first",
+  "app.sel.same.none": "Select a member first: these take every member that shares its material, phase or assembly mark.",
+  "app.sel.same.done": "Selected {what} ({by})."
 }

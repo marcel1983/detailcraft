@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y uniones, y péguelas en una intersección de rejilla, con desplazamiento, en el mismo lugar o en otra pestaña. Cortar, duplicar, borrar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, Mayús clic, varios, repetir una crujía, copiar un pórtico, desplazamiento, borrar varios, menú editar, menú más
-from: a118f914
+from: 6be56288
 ---
 
 El grupo {{ui:Editar}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no pueda actuar en ese momento aparece atenuado; sitúe el puntero encima para leer el motivo (por ejemplo, "todavía no hay nada copiado").
@@ -14,6 +14,7 @@ Cada pegado, corte, duplicado y borrado es un solo paso: un {{key:Mod+Z}} lo des
 - Haga clic en una pieza para seleccionarla. Mantenga pulsada {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic en más piezas para añadirlas; haga clic en una seleccionada del mismo modo para quitarla.
 - {{key:Mod+A}} o {{ui:Seleccionar todo}} selecciona todos los miembros, uniones y zapatas.
 - {{ui:Seleccionar similares}} (en el mismo menú) selecciona todos los elementos del tipo y perfil de los seleccionados, y todas las uniones del tipo seleccionado (una unión apoyada es un tipo aparte), en las fases visibles.
+- {{ui:Seleccionar mismo material}}, {{ui:Seleccionar misma fase}} y {{ui:Seleccionar mismo conjunto}} toman todos los elementos que comparten el material, la fase o la marca de conjunto de un elemento seleccionado. El material y el conjunto buscan solo en las fases visibles; la fase toma sus elementos aunque esté oculta.
 - {{key:Esc}} o {{ui:No seleccionar nada}} borra la selección.
 
 Con varios elementos seleccionados, el panel {{ui:Propiedades}} se titula "4 seleccionados" (o el número que corresponda) y enumera los miembros por tipo, las uniones, las zapatas y el peso bruto de acero, con los botones {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Borrar}}.

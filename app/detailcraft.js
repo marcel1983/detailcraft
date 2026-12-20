@@ -636,6 +636,9 @@ async function start(root) {
       case 'move': return setTool('move');   // the M key's command (Edit › More), so menu styles can place and remap it
       case 'select-all': return selectAll();
       case 'select-similar': return selectSimilar();
+      case 'select-material': return selectSame('material');
+      case 'select-phase': return selectSame('phase');
+      case 'select-mark': return selectSame('mark');
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -676,6 +679,7 @@ async function start(root) {
     const any = ST.model.state.members.length + ST.model.state.footings.length > 0;
     setEdit('select-all', any, tr('app.bar.select-all'), tr('app.bar.select-all.why'));
     setEdit('select-similar', picked.some((r) => r.kind === 'member' || r.kind === 'conn'), tr('app.bar.select-similar'), tr('app.bar.select-similar.why'));
+    for (const w of ['material', 'phase', 'mark']) setEdit('select-' + w, picked.some((r) => r.kind === 'member'), tr('app.bar.select-' + w), tr('app.bar.select-same.why'));
     const st = ST.model.state, content = any || st.stairs.length + st.connections.length > 0 || !!st.rc?.elements.length || !!st.rc?.loose.length;
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
@@ -824,6 +828,17 @@ async function start(root) {
     const mem = s.members.filter((m) => vis(m) && mk.has(key(m))), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c)) && ck.has(connKind(c)));
     setSelection([...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id }))]);
     print(tr('app.sel.similar.done', { what: countText({ members: mem.length, connections: conns.length, footings: 0, stairs: 0 }) }));
+  }
+  /** Every member, in the phases shown, with the same material, phase or assembly mark as a selected member. */
+  function selectSame(what) {
+    if (ST.tool !== 'select') setTool('select');
+    const s = ST.model.state, vis = (x) => !hiddenPhases.has(x.phase || 1);
+    const key = { material: (m) => String(m.material || '').toUpperCase(), phase: (m) => String(m.phase || 1), mark: (m) => ST.marks?.asmMark.get(m.id) || '' }[what];
+    const want = new Set(selected().filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean).map(key).filter(Boolean));
+    if (!want.size) { print(tr('app.sel.same.none')); return; }
+    const mem = s.members.filter((m) => (what === 'phase' || vis(m)) && want.has(key(m)));
+    setSelection(mem.map((m) => ({ kind: 'member', id: m.id })));
+    print(tr('app.sel.same.done', { what: countText({ members: mem.length, connections: 0, footings: 0, stairs: 0 }), by: [...want].join(', ') }));
   }
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
