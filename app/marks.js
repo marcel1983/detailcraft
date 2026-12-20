@@ -63,6 +63,11 @@ function turnCut(c, v) {
   if (!flips) return c;
   return { ...c, end: flips[0] ? (c.end === 'start' ? 'end' : 'start') : c.end, side: flips[1] ? (c.side === 'top' ? 'bottom' : 'top') : c.side };
 }
+/** A bent plate's bends (bend.js) seen after turning it over by variant v: end for end moves them, face for face turns them the other way. */
+function turnBends(p, v, tol) {
+  const [rev, , fv] = { rv: [true, true, false], ru: [true, false, true], rx: [false, true, true] }[v] || [false, false, false];
+  return p.bends.bends.map((q) => [r(rev ? p.length - q.at : q.at, tol), r(fv ? -q.angle : q.angle, 0.1), r(q.r, tol)]).sort(cmpArr);
+}
 function turnPoint(p, v, L) {
   const flips = { rv: [true, true, false], ru: [true, false, true], rx: [false, true, true] }[v];
   if (!flips) return p;
@@ -117,7 +122,7 @@ function partSig(p, v, tol) {
   const holes = p.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const cuts = p.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(p, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: [p.curve.axis, r(p.curve.R, tol), r(p.curve.dev, tol)] }] : [])]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: [p.curve.axis, r(p.curve.R, tol), r(p.curve.dev, tol)] }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : [])]);
 }
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
@@ -150,7 +155,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [] } = {}) 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) { ownSig.set(p.id, had.best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + had.best : had.best); continue; }
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, Math.round(p.curve.R), Math.round(p.curve.dev)] }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, Math.round(p.curve.R), Math.round(p.curve.dev)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;

@@ -3551,6 +3551,40 @@ section('Curved members rolled to an arc (curve.js)');
   ok(arcs.length > 0, 'an elevation draws the rolled beam on its arc', set.sheets.map((x) => x.id).join());
 }
 
+section('Plates bent on a press brake (bend.js)');
+{
+  const Bd = await load('bend.js'), Rb = await load('rebar.js');
+  const L1 = Bd.layout(Bd.cleanBends([{ at: 200, angle: 90, r: 10 }]), 10);
+  ok(near(Bd.formed(L1, 0, 500)[0], 15 + 500 - 211.781, 0.01) && near(Bd.formed(L1, 0, 500)[1], 203.22, 0.01) && near(Bd.formed(L1, 5, 400)[1], 198.22, 0.01), 'a 90° bend, R10 in a 10 mm plate: the leg stands 15 mm past the bend line on the neutral line, 10 on the inside face', JSON.stringify(Bd.formed(L1, 0, 500)));
+  const L2 = Bd.layout(Bd.cleanBends([{ at: 100, angle: -90 }, { at: 300, angle: -90 }]), 10), e = Bd.formed(L2, 0, 500);
+  ok(near(e[1], -100, 0.01) && near(e[0], -206.44, 0.01) && near(Bd.turnAt(L2, 500), -Math.PI, 1e-9), 'two bends of −90°: a channel, the last leg turned back');
+  ok(Bd.check(Bd.cleanBends([{ at: 5, angle: 90 }]), 500, 10) === 'room' && Bd.check(Bd.cleanBends([{ at: 100, angle: 90 }, { at: 110, angle: 90 }]), 500, 10) === 'room' && Bd.check(Bd.cleanBends([{ at: 250, angle: 90, r: 600 }]), 500, 10) === 'radius', 'bends that do not fit are found');
+  const m = new Md.Model(Md.starterState('Bent')), id = {};
+  m.change('set', (tx) => {
+    const pl = (y, bends) => tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, y, 0], end: [500, y, 0], ...(bends ? { bends } : {}) });
+    id.a = pl(0, [{ at: 200, angle: 90, r: 10 }]); id.b = pl(1000, [{ at: 300, angle: 90, r: 10 }]); id.c = pl(2000, [{ at: 300, angle: -90, r: 10 }]); id.f = pl(3000);
+    for (const k of ['a', 'b', 'c', 'f']) tx.addHole(id[k], { face: 'plate', x: 400, y: 0, d: 22 });
+    tx.addHole(id.b, { face: 'plate', x: 100, y: 0, d: 22 }); tx.addHole(id.a, { face: 'plate', x: 100, y: 0, d: 22 });
+  });
+  ok(m.member(id.a).bends.length === 1 && !m.member(id.f).bends, 'kept on the plate');
+  let why = '';
+  try { m.change('no room', (tx) => tx.updateMember(id.f, { bends: [{ at: 490, angle: 90 }] })); } catch (er) { why = er.message; }
+  ok(/do not fit/.test(why) && !m.member(id.f).bends, 'a bend with no room for it is refused', why);
+  const b = build(m.state), pa = b.byId.get(id.a), mk = Mk.markParts(b), pm = (k) => mk.partMark.get(id[k]);
+  ok(pa.bends && near(pa.length, 500) && near(pa.weight, b.byId.get(id.f).weight), 'made flat: the flat length and weight of the plate');
+  ok(pm('a') === pm('b') && pm('a') !== pm('f') && pm('b') !== pm('c'), 'the bends count in the mark: turned end for end it is the same plate; bent the other way it is not', [pm('a'), pm('b'), pm('c'), pm('f')].join());
+  const sd = shopDrawing(pa, { mark: pm('a'), count: 1 }), words = sd.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  ok(/BEND B1 AT 200: UP 90°, INSIDE R 10/.test(words) && /Bent, side/.test(words) && words.includes('|B1|'), 'the shop drawing: the flat plate, the bend line, its note and the side view', words.slice(0, 500));
+  const nc = Nc.writeNc1(pa, { mark: 'x' });
+  ok(/BENDS 200 \+90 R10/.test(nc) && nc.includes('500.00'), 'NC: the flat plate, its bends in a note');
+  const ifc = writeIfc(m.state, b, Object.assign(mk, { footingMark: new Map() }), Rb.bendingSchedule([]), {});
+  ok((ifc.match(/IFCARBITRARYCLOSEDPROFILEDEF\(\.AREA\.,'PL10x200'/g) || []).length === 3, 'IFC: each bent plate is its side extruded across its width');
+  const txt = m.toJSON();
+  ok(JSON.parse(txt).version === Md.VERSION_FORMED && Md.readModel(txt).state.members.find((x) => x.id === id.c).bends[0].angle === -90, 'written as file version 5, read back');
+  const back = Md.readModel(JSON.stringify({ ...JSON.parse(txt), members: JSON.parse(txt).members.map((x) => (x.id === id.a ? { ...x, bends: [{ at: 499, angle: 90 }] } : x)) })).state;
+  ok(back.members.some((x) => x.id === id.a) && !back.members.find((x) => x.id === id.a).bends, 'a file whose bend does not fit keeps the plate, flat');
+}
+
 section('view cube copies');
 {
   const canon = path.join(APP, '../../modelcraft/dev');

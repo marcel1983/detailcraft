@@ -18,6 +18,8 @@
 import { add, sub, mul, dot, cross, norm, toWorld, endX } from './geom.js';
 import { worldLoops } from './plate.js';
 import { slotDir, slotRing } from './slot.js';
+import { bendPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
+import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 
 const face = (loops) => {
   const l = loops[0];
@@ -51,6 +53,7 @@ function prism(c, axis, h, r, n, info) {
 
 /** A part as a solid: a plate with its outline and holes, a member with its section, its cut ends and its copes. */
 export function partSolid(part) {
+  if (part.curve || part.bends) return formedSolid(part);
   if (part.profile.kind === 'PL') {
     const t = part.profile.t / 2;
     const holes = part.holes.filter((h) => h.face === 'plate').map((h) => (v) => (h.slot ? slotRing([h.x, h.y], h.d / 2, h.slot.run / 2, slotDir(h)) : Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return [h.x + h.d / 2 * Math.cos(a), h.y + h.d / 2 * Math.sin(a)]; })).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
@@ -60,6 +63,28 @@ export function partSolid(part) {
   if (copes.length && part.profile.loops.length === 1 && !part.endCuts) return copedSolid(part, copes);
   const end = (e) => part.profile.loops.map((l) => l.map(([u, v]) => toWorld(part.frame, endX(part, e, u, v), u, v, part.voff || 0)));
   return extrude(end('start'), end('end'), { part });
+}
+
+/**
+ * A rolled member (curve.js) or a bent plate (bend.js): its section carried through stations along it, a piece of plane faces
+ * between each two. The pieces' rings are edges only at the part's two ends; along it, the edges where the faces turn sharply.
+ * Holes and copes are not cut in it (their places are drawn from the part's holes).
+ */
+function formedSolid(part) {
+  const L = part.length, p = part.profile, vo = part.voff || 0;
+  const at = part.curve ? (x, u, v) => { const [U, V, X] = bendPoint(part.curve, u, v, x); return toWorld(part.frame, X, U, V, vo); }
+    : (x, u, v) => { const [V, X] = formed(part.bends, v, x); return toWorld(part.frame, X, u, V, vo); };
+  const loops = p.kind === 'PL' ? [[[-p.b / 2, -p.t / 2], [p.b / 2, -p.t / 2], [p.b / 2, p.t / 2], [-p.b / 2, p.t / 2]]] : p.loops;
+  const xs = [...new Set([0, ...(part.curve ? arcStations(part.curve, 0, L) : foldBreaks(part.bends)).filter((x) => x > 0 && x < L), L])].sort((a, b) => a - b);
+  const ring = (x) => loops.map((l) => l.map(([u, v]) => at(x, u, v)));
+  const faces = [], edges = [], ends = [], last = xs.length - 2;
+  for (let i = 0; i <= last; i++) {
+    const s = extrude(ring(xs[i]), ring(xs[i + 1]));
+    faces.push(...s.faces.slice(2), ...(i === 0 ? [s.ends[0]] : []), ...(i === last ? [s.ends[1]] : []));
+    ends.push(...s.ends);
+    s.edges.forEach((e, k) => { const j = k % 3; if ((j === 0 && i === 0) || (j === 1 && i === last) || (j === 2 && e.sharp)) edges.push(e); });
+  }
+  return { faces, edges, ends, part, ...(p.kind === 'PL' ? { plate: true } : {}) };
 }
 
 /** A ring cut by a level line: what is under v = at (keep -1) or over it (keep 1). */
