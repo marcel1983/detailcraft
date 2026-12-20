@@ -5715,5 +5715,8 @@
   "set.paper.custom": "Tamaño personalizado (mm)",
   "set.paper.custom-w": "Ancho de la hoja personalizada (mm)",
   "set.paper.custom-h": "Altura de la hoja personalizada (mm)",
-  "set.paper.custom-pick": "Tamaño personalizado (los cuadros de abajo)"
+  "set.paper.custom-pick": "Tamaño personalizado (los cuadros de abajo)",
+  "conn.role.sp-filler": "Relleno",
+  "conn.warn.sp-filler": "Un relleno de {t} mm: con más de 6 mm (1/4 in), AISC 360 J5.2 reduce la resistencia a cortante de los pernos salvo que el relleno se desarrolle. Lo decide el ingeniero.",
+  "conn.err.sp-depths": "Un empalme une dos piezas cuyos peraltes difieren {max} mm como máximo."
 }

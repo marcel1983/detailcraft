@@ -1071,6 +1071,19 @@ section('Bolted splices with cover plates, beam and column (D21)');
   const col = b.parts.filter((x) => x.conn === ids.sc);
   ok(col.length === 4 && near(b.byId.get(ids.c1).length + b.byId.get(ids.c2).length, 7000 - P.jointGap, 0.01) && col.every((x) => Math.abs(x.frame.x[2]) > 0.999), 'column splice: 4 vertical plates, the two lifts 10 apart');
   ok(b.problems.some((x) => x.ref === ids.sx && x.hard), 'a splice between different sizes is refused (W16x26 to W12x50)');
+  {   // a lighter column over a heavier one of the same series: fillers on the lighter one
+    const m2 = new Md.Model(Md.starterState('Sp2')), q = {};
+    m2.change('set', (tx) => { q.lo = tx.addMember({ type: 'column', profile: 'W14x132', start: [0, 0, 0], end: [0, 0, 4000] }); q.hi = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, 0, 4000], end: [0, 0, 8000] }); q.s = tx.addConnection({ type: 'splice', a: q.lo, aEnd: 'end', b: q.hi }); });
+    const b2 = build(m2.state), H = Pr.getProfile('W14x132'), L = Pr.getProfile('W14x90'), mine = b2.parts.filter((x) => x.conn === q.s), txt = b2.problems.filter((x) => x.ref === q.s).map((x) => x.text).join('|');
+    const fillers = mine.filter((x) => x.id.split('.')[1].length === 3), ff = fillers.filter((x) => /^f/.test(x.id.split('.')[1])), wf = fillers.filter((x) => /^w/.test(x.id.split('.')[1]));
+    ok(!b2.problems.some((x) => x.ref === q.s && x.hard) && ff.length === 2 && wf.length === 2 && fillers.every((x) => x.attachTo === q.hi), 'W14x90 on W14x132: built, two flange fillers and two web fillers, on the lighter column', mine.map((x) => x.id).join());
+    ok(ff.every((x) => near(x.profile.t, (H.d - L.d) / 2, 0.06) && near(x.profile.b, Math.min(H.bf, L.bf), 0.06)) && wf.every((x) => near(x.profile.t, (H.tw - L.tw) / 2, 0.06)), 'fillers as thick as half the difference: ' + ff[0].profile.t + ' at the flanges, ' + wf[0].profile.t + ' at the web');
+    const cv = b2.byId.get(q.lo).frame.v, fb = b2.bolts.filter((x) => x.conn === q.s && Math.abs(x.axis[0] * cv[0] + x.axis[1] * cv[1] + x.axis[2] * cv[2]) > 0.99), gr = [...new Set(fb.map((x) => Math.round(x.grip * 100) / 100))].sort((x, y) => x - y);
+    const want = [H.tf + P.flangeT, L.tf + P.flangeT + ff[0].profile.t].sort((x, y) => x - y); ok(gr.length === 2 && near(gr[0], want[0], 0.02) && near(gr[1], want[1], 0.02), 'flange bolts: the grip of each side, through its filler', gr.join() + ' / ' + want.join());
+    ok(/AISC 360 J5\.2/.test(txt) && !Cl.clashCheck(m2.state, b2).clashes.length, 'a filler over 6 mm is warned of (AISC J5.2); no clash', txt);
+    const holes = b2.parts.flatMap((x) => x.holes.map((h) => Dw.holeGeom(x, h).c)); ok(b2.bolts.filter((x) => x.conn === q.s).every((x) => holes.filter((h) => { const d = [0, 1, 2].map((i) => h[i] - x.head[i]), s = d.reduce((t, v, i) => t + v * x.axis[i], 0); return s > 0 && s < x.grip && Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.02; }).length >= 2), 'every bolt goes through its plate, filler and the member');
+    const k2 = Mk.markParts(b2); ok(k2.asmOf.get(ff[0].id) === q.hi && k2.partMark.get(ff[0].id) === k2.partMark.get(ff[1].id), 'the flange fillers are one piece, in the lighter column\'s assembly');
+  }
   const mk = Mk.markParts(b);
   ok(pl.every((x) => mk.asmOf.get(x.id) === ids.a), 'the plates ship with the first piece (its assembly)');
   const cl = Cl.clashCheck(m.state, b).clashes.filter((c) => [c.a.id, c.b.id].some((r) => [ids.s, ids.sc, ids.a, ids.b, ids.c1, ids.c2].includes(r)));

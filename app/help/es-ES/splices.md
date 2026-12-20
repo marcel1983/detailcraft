@@ -2,16 +2,16 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo, con placas cubrejuntas atornilladas en las alas y en el alma.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: 97d141c2
+from: 21e25a8e
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
 
 ## Dónde funciona
 
-- Dos vigas, o dos tramos de pilar, del **mismo perfil en I**, que se encuentran **extremo con extremo y alineados**: los extremos separados no más de 50 mm, las piezas paralelas y sobre una misma línea (con una tolerancia de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier sentido.
+- Dos vigas, o dos tramos de pilar, de **perfiles en I**, que se encuentran **extremo con extremo y alineados**: los extremos separados no más de 50 mm, las piezas paralelas y sobre una misma línea (con una tolerancia de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier sentido.
 - Funcionan las piezas horizontales, inclinadas o verticales.
-- Se rechazan dos piezas de distinto canto o ancho de ala, así como canales, cantoneras y tubos.
+- También funcionan dos tamaños de una misma serie de canto, por ejemplo un pilar W14x90 sobre un W14x132: sus cantos pueden diferir hasta 50 mm. Se rechazan canales, cantoneras y tubos.
 
 ## Añadir empalmes
 
@@ -47,5 +47,7 @@ Las longitudes de las placas dependen de los tornillos: chapa de ala = separaci�
 - Las placas pertenecen a la **primera pieza dibujada** de las dos (en sus propiedades se llama primera pieza): aparecen en su plano de conjunto y se entregan con ella, atornilladas, no soldadas. El plano de conjunto de la segunda pieza muestra solo sus agujeros.
 - Los tornillos del ala sujetan el ala y su placa; los del alma sujetan el alma y ambas chapas de alma. Las longitudes de los tornillos aparecen por separado en las propiedades.
 - Los avisos usan los mínimos de EN 1993-1-8 de las demás conexiones (distancia al extremo y al borde 1.2 × agujero, paso 2.2 × agujero en la dirección de la pieza y 2.4 × agujero transversalmente), además de un aviso si una chapa de alma es más alta que el alma libre o si los tornillos del ala están demasiado cerca del alma para el acuerdo.
-- DetailCraft no diseña el empalme (no hace comprobación resistente) y no fabrica chapas de relleno para piezas de distinto espesor.
+- Dos tamaños: las chapas de ala se apoyan en la pieza de mayor canto y son tan anchas como el ala más estrecha; la pieza de menor canto lleva un **forro** bajo cada chapa de ala, de la mitad de la diferencia de canto (a 0.1 mm), desde la junta hasta el extremo de la chapa. Las chapas del alma se separan según el alma más gruesa; la más delgada lleva un forro por cada lado. Una diferencia menor de 1 mm no lleva forro. Los forros van en el conjunto de la pieza más ligera, con taladros para los tornillos, cuyo apriete los atraviesa.
+- Un forro de más de 6 mm (1/4 in) se avisa: AISC 360 J5.2 reduce la resistencia a cortante de los tornillos salvo que el forro se desarrolle, lo que decide el ingeniero.
+- DetailCraft no diseña el empalme (no hace comprobación resistente).
 - Copiar ambas piezas copia su empalme; borrar cualquiera de las dos piezas borra el empalme.

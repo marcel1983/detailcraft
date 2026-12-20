@@ -5783,5 +5783,8 @@
   "set.paper.custom": "Custom size (mm)",
   "set.paper.custom-w": "Custom sheet width (mm)",
   "set.paper.custom-h": "Custom sheet height (mm)",
-  "set.paper.custom-pick": "Custom size (the boxes below)"
+  "set.paper.custom-pick": "Custom size (the boxes below)",
+  "conn.role.sp-filler": "Filler",
+  "conn.warn.sp-filler": "A filler {t} mm thick: over 6 mm (1/4 in.), AISC 360 J5.2 lowers the bolts' shear strength unless the filler is developed. The engineer decides.",
+  "conn.err.sp-depths": "A splice joins two pieces whose depths differ by {max} mm at most."
 }
