@@ -3503,6 +3503,17 @@ section('Holes typed into angles and round tubes');
   ok(Array.isArray(Cl.clashCheck(m.state, b).clashes || Cl.clashCheck(m.state, b)), 'the clash check runs');
 }
 
+section('Lengths typed in feet and inches, or with a metric unit (numtext.js)');
+{
+  const { readNum, lengthMm } = await load('numtext.js');
+  const v = (s) => { const r = readNum(s); return r.ok ? r.value : r.code; };
+  ok(v("12'-6 1/2\"") === 3822.7 && v("12'6") === 3810 && v("12' 6\"") === 3810 && v('3/4"') === 19.05 && v('6 in') === 152.4 && v('3 ft 6 in') === 1066.8 && v("2'") === 609.6, 'feet and inches, in millimeters');
+  ok(v('450mm') === 450 && v('45 cm') === 450 && v('1.2 m') === 1200, 'metric units');
+  ok(v('6 1/2') === 6.5 && v('6-1/2') === 6.5 && v('450') === 450 && v('2*450') === 900, 'a number with no unit is read as before');
+  ok(v("12'-6\" + 300") === 4110 && near(v('(24\'-0")/3'), 2438.4) && near(v("12'6\" - 1'"), 3505.2), 'arithmetic over lengths: a bare number added is millimeters, a factor divides');
+  ok(v('abc') === 'length' && v('6"x') === 'length' && lengthMm('12') === null, 'what is not a length is refused, and a bare number is no length');
+}
+
 section('view cube copies');
 {
   const canon = path.join(APP, '../../modelcraft/dev');

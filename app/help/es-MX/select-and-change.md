@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: 3898a008
+from: dfefb283
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -53,6 +53,8 @@ Seleccione dos o más miembros. Bajo **Cambiar en todos** en el panel {{ui:Propi
 Un campo muestra **Varía** cuando los miembros no coinciden. Elija o escriba un valor y todos los miembros a los que aplique lo tomarán; la barra de estado dice cuántos cambiaron y cuántos conservaron el suyo.
 
 Los campos numéricos del panel {{ui:Propiedades}} también aceptan un cálculo: `2*450`, `4500/3`, `(1200-2*25)/2`, `6-1/2`. Un cálculo que no se pueda leer se rechaza, y la barra de estado indica dónde está el error.
+
+Una longitud se puede escribir con su unidad, y se convierte a milímetros: pies y pulgadas (`12'-6 1/2"`, `12'6`, `3/4"`, `6 in`, `3 ft 6 in`) o métricas (`450mm`, `45 cm`, `1.2 m`). Se combinan con un cálculo: `(24'-0")/3`, `12'-6" + 300` (un número sin unidad sumado a una longitud son milímetros). Un número sin unidad se lee como antes. Los planos siguen en milímetros.
 
 ## Desplazar, girar o aplicar simetría
 
