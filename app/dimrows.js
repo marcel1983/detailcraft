@@ -15,7 +15,7 @@
  * How the rows look is the set's style (dim-style.js): the figures' height, the grouping of equal spaces, a chain, the positions or both.
  */
 import { textWidth } from './pdf.js';
-import { dimStyle, rowOrd, spread as far } from './dim-style.js';
+import { dimStyle, rowOrd, spread as far, dimRec } from './dim-style.js';
 import { sigOf } from './dim-adjust.js';
 
 const THIN = { w: 0.18 }, TICK = { w: 0.35 };
@@ -92,15 +92,22 @@ function tracked(draw, dir, o, fn) {
   try { return fn(draw, o); } finally { draw.end?.(); }
 }
 
+/** Each figure of the chain is a dimension of its own (draw.dimId names it): the pieces at a station belong to the one or two that end there. */
+function named(draw, segs) {
+  const ids = draw.dimId ? segs.map(() => draw.dimId()) : [];
+  const at = (v) => { const d = segs.flatMap((s, k) => (ids[k] && (s.a === v || s.b === v) ? [ids[k]] : [])); return d.length ? { dim: d } : {}; };
+  return { ids, at, own: (k) => (ids[k] ? { dim: [ids[k]] } : {}) };
+}
 function rowH0(draw, o) {
-  const { vals, at, line: y, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o);
-  for (const v of vals) { P([[at(v), from], [at(v), y - 1.5]], THIN); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], TICK); }
-  P([[at(vals[0]), y], [at(vals[vals.length - 1]), y]], THIN);
-  for (const s of segs) {
+  const { vals, at, line: y, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), nm = named(draw, segs);
+  for (const v of vals) { P([[at(v), from], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], { ...TICK, ...nm.at(v) }); }
+  if (nm.ids.length) segs.forEach((s, k) => P([[at(s.a), y], [at(s.b), y]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'h', from, s.b - s.a, at(s.b) - at(s.a)) }));
+  else P([[at(vals[0]), y], [at(vals[vals.length - 1]), y]], THIN);
+  segs.forEach((s, k) => {
     record(draw, s);
     const c = place(s);
-    if (c !== null) T(s.label, c, y + 0.8, H, { align: 'center' });
-  }
+    if (c !== null) T(s.label, c, y + 0.8, H, { align: 'center', ...nm.own(k) });
+  });
   if (!running) return y - 1.5;
   const text = vals.map((v) => String(Math.round(v - vals[0])));
   if (!segs.length) for (const s of text.slice(1)) draw.rec(Number(s), { from: 0 });   // positions only: they are what is dimensioned
@@ -110,14 +117,15 @@ function rowH0(draw, o) {
 }
 
 function rowV0(draw, o) {
-  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1;
-  for (const v of vals) { P([[from, at(v)], [x + sg * 1.5, at(v)]], THIN); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], TICK); }
-  P([[x, at(vals[0])], [x, at(vals[vals.length - 1])]], THIN);
-  for (const s of segs) {
+  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1, nm = named(draw, segs);
+  for (const v of vals) { P([[from, at(v)], [x + sg * 1.5, at(v)]], { ...THIN, ...nm.at(v) }); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], { ...TICK, ...nm.at(v) }); }
+  if (nm.ids.length) segs.forEach((s, k) => P([[x, at(s.a)], [x, at(s.b)]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'v', from, s.b - s.a, at(s.b) - at(s.a)) }));
+  else P([[x, at(vals[0])], [x, at(vals[vals.length - 1])]], THIN);
+  segs.forEach((s, k) => {
     record(draw, s);
     const c = place(s);
-    if (c !== null) T(s.label, x - 0.8, c, H, { align: 'center', rot: Math.PI / 2 });
-  }
+    if (c !== null) T(s.label, x - 0.8, c, H, { align: 'center', rot: Math.PI / 2, ...nm.own(k) });
+  });
   if (!running) return x + sg * 1.5;
   const text = vals.map((v) => String(Math.round(v - vals[0])));
   if (!segs.length) for (const s of text.slice(1)) draw.rec(Number(s), { from: 0 });
