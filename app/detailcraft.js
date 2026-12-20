@@ -41,7 +41,7 @@ import { markParts, bomTables, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
-import { membersOf } from './connections.js';
+import { membersOf, connKind } from './connections.js';
 import { findJoints, similarJoints, similarColumns, freeSplices, similarSplices, freeBraceEnds, similarBraceEnds, freeMitres, similarMitres, PARAM_LABELS, PARAM_HELP, PARAM_CHOICES, dg1Row, isBeamEnd } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
@@ -144,7 +144,7 @@ async function start(root) {
   // Declared up here (it only names closure bindings inside the entries) so renderProps can run at any point of the start-up.
   const PROPS_BY_KIND = {
     member: (body) => { const m = ST.model.member(ST.sel.id); ui.propsH.textContent = typeName(m.type) + (ST.marks.partMark.get(m.id) ? ' ' + ST.marks.partMark.get(m.id) : ''); body.push(...memberProps(m)); },
-    conn: (body) => { const c = ST.model.connection(ST.sel.id); ui.propsH.textContent = tr('app.props.' + c.type); body.push(...connProps(c)); },
+    conn: (body) => { const c = ST.model.connection(ST.sel.id); ui.propsH.textContent = tr('app.props.' + connKind(c)); body.push(...connProps(c)); },
     stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr('app.props.stair', { mark: (ST.marks.asmMark.get(x.id + '.stringerL') || ST.marks.asmMark.get(x.id + '.f1stringerL') || '') }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
@@ -813,7 +813,7 @@ async function start(root) {
   }
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
-    if (r.kind === 'conn') { const c = ST.model.connection(r.id); return tr('app.ref.' + c.type, { id: c.id }); }
+    if (r.kind === 'conn') { const c = ST.model.connection(r.id); return tr('app.ref.' + connKind(c), { id: c.id }); }
     if (r.kind === 'stair') { const x = ST.model.stair(r.id); return tr('app.ref.stair', { mark: (ST.marks.asmMark.get(r.id + '.stringerL') || ST.marks.asmMark.get(r.id + '.f1stringerL') || ''), rise: mm(x.rise), width: mm(x.width) }); }
     if (r.kind === 'picture') { const p = ST.model.picture(r.id), [w, h] = pictureSizeMm(p); return tr('pic.ref', { name: p.name || tr('pic.unnamed'), w: mm(w), h: mm(h) }); }
     if (r.kind === 'rc') { const x = ST.model.state.rc.elements.find((q) => q.id === r.id), it = ST.rcb?.byId.get(r.id); return tr('rc.ref', { name: ST.rcb?.labels.get(r.id) || r.id, n: it ? it.res.groups.reduce((a, g) => a + g.count, 0) : 0, fails: it ? it.checks.filter((c) => c.status === 'fail').length : 0, kind: tr('rc.kind.' + x.kind) }); }
@@ -1451,7 +1451,7 @@ async function start(root) {
     get lastFocus() { return ST.lastFocus; }, set lastFocus(v) { ST.lastFocus = v; },
     get dwgSet() { return ST.dwgSet; }, set dwgSet(v) { ST.dwgSet = v; },
     // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
-    connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + c.type), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
+    connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + connKind(c)), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
     connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },
     paramLabel: (k) => PARAM_LABELS[k] || k,
     openConn,

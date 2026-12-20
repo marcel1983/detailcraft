@@ -23,6 +23,7 @@ import { fromInput } from '/assets/js/app-workspace-input.js';
 import { panelLayout } from '/assets/js/app-input.js';
 import { t as tr } from './i18n.js';
 import { createViewports } from './viewports-detailcraft.js';   // 0.12 FX.306
+import { connKind } from './connections.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
 const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, then the tools
@@ -147,7 +148,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     groups.members.querySelector('summary').textContent = tr('ws.br.members', { n: nMem });
     groups.members.lastChild.replaceChildren(...(nMem ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
     const con = CONN_KINDS.map((k) => sub(tr('ws.br.conn.' + k), s.connections.filter((c) => c.type === k).map((c) =>
-      item({ 'data-br-ref': 'conn:' + c.id }, noStop(tr('app.ref.' + c.type, { id: c.id })), picked.has('conn:' + c.id)))));
+      item({ 'data-br-ref': 'conn:' + c.id }, noStop(tr('app.ref.' + connKind(c), { id: c.id })), picked.has('conn:' + c.id)))));
     groups.connections.querySelector('summary').textContent = tr('ws.br.connections', { n: s.connections.length });
     groups.connections.lastChild.replaceChildren(...(s.connections.length ? con.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.connections.none'))]));
     renderDrawings(false);
