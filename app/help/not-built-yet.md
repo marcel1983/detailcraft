@@ -12,7 +12,6 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 
 | Not yet | Instead, today |
 |---|---|
-| Dragging one end of a member (stretching it) | Edit {{ui:Start}} or {{ui:End}} under {{ui:Ends (x, y, z mm)}} in the {{ui:Properties}} panel |
 | A select filter by any property, or by several at once | {{ui:Select similar}} (type and profile), {{ui:Select same material}}, {{ui:Select same phase}} and {{ui:Select same assembly}}; or drag a window, then {{key:Shift}}+click to take parts out |
 | Rotating about a sloped axis; mirroring in a sloped plane; arrays along a path or in two directions at once | Rotate and mirror work in plan; an array makes copies in a line or turning in plan ([Array a selection](topic:select-and-change#array-a-selection)): array the first row, then array the whole row |
 | Points off the grid while clicking | Place on the grid, then type the end coordinates |
