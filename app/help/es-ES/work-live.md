@@ -1,13 +1,13 @@
 ---
-title: Detallar una estructura en equipo con Live TeamWork
-summary: Qué cambia en DetailCraft mientras está en una sesión Live TeamWork desde CadCraft Studio: los elementos, uniones y zapatas de todos en un único modelo, su propio deshacer y la unión desde un navegador de la misma red.
-keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, elementos, uniones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión, cámara, mostrar cámaras, seguir
-from: 49ed0861
+title: Detallar una estructura en equipo con TeamWork
+summary: Qué cambia en DetailCraft mientras está en una sesión TeamWork desde CadCraft Studio: los elementos, uniones y zapatas de todos en un único modelo, su propio deshacer y la unión desde un navegador de la misma red.
+keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, elementos, uniones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión
+from: 22b1de62
 ---
 
 ## Qué aprenderá
 
-Qué le ocurre a un modelo mientras varias personas lo detallan al mismo tiempo. CadCraft Studio inicia y se une a la sesión Live TeamWork (Compartir, Unirse); esta página trata sobre el modelo en sí.
+Qué le ocurre a un modelo mientras varias personas lo detallan al mismo tiempo. CadCraft Studio inicia y se une a la sesión TeamWork (Compartir, Unirse); esta página trata sobre el modelo en sí.
 
 ## Todos trabajan a la vez
 
@@ -22,9 +22,7 @@ Añada y edite elementos, uniones, zapatas, escaleras y tornillos como de costum
 
 Cada participante de la sesión tiene su propio color. Ve el puntero de cada persona como una flecha de su color con su nombre al lado, sobre el elemento o la placa que señala, y un recuadro discontinuo de su color alrededor de los elementos, uniones, zapatas y escaleras que ha seleccionado.
 
-En una vista 3D cada otra persona aparece también como una pequeña cámara de su color con su nombre, desde donde mira, su lente y una línea corta que apunta a lo que mira. Haga clic en una cámara para seguirla: su vista va a la suya y se mueve con ella hasta que usted la mueva. Una cámara solo se muestra mientras el lugar desde el que mira está dentro de su imagen, así que aléjese para encontrar a personas que están más lejos. {{ui:Show cameras}} en la lista de personas ({{ui:Personas (n)}}, arriba a la izquierda de la vista) apaga y enciende las cámaras en este navegador; los punteros y las selecciones siguen.
-
-Los punteros, las cámaras, los nombres y las selecciones son solo para la sesión: nunca se guardan en el archivo ni entran en el deshacer de nadie. Se deslizan hasta donde está cada persona, así que se mantienen fluidos también con una conexión lenta.
+Los punteros, los nombres y las selecciones son solo para la sesión: nunca se guardan en el archivo ni entran en el deshacer de nadie. Se deslizan hasta donde está cada persona, así que se mantienen fluidos también con una conexión lenta.
 
 ## Deshacer deshace su propio trabajo
 
