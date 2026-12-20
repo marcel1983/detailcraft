@@ -2945,7 +2945,7 @@ section('Numbering: countersunk holes have their own mark; part drawings are iss
 }
 
 // ---------------------------------------------------------------------------
-section('Sheet sizes: A4–A1, ANSI B–D (D3)');
+section('Sheet sizes: A4–A0, ANSI B–E, upright, custom (D3)');
 {
   const Pa = await load('paper.js');
   const { textWidth } = await load('pdf.js');
@@ -2956,8 +2956,10 @@ section('Sheet sizes: A4–A1, ANSI B–D (D3)');
   const den = (sc) => Number(String(sc).split(' / ')[0].replace('1:', ''));
   const beam = built.parts.find((p) => p.type === 'beam'), plate = built.parts.find((p) => p.type === 'plate');
   const sets = {};
-  ok(Pa.PAPER_KEYS.join() === 'A4,A3,A2,A1,ANSI-B,ANSI-C,ANSI-D' && near(Pa.paperOf('ANSI-D').w, 863.6, 1e-9) && Pa.paperOf('nope').key === 'A3', 'sheet sizes: A4, A3, A2, A1, ANSI B, C, D (34 × 22 in = 863.6 mm); unknown → A3');
-  for (const key of Pa.PAPER_KEYS) {
+  ok(Pa.PAPER_KEYS.join() === 'A4,A3,A2,A1,A0,ANSI-B,ANSI-C,ANSI-D,ANSI-E,A3-P,A2-P,A1-P,A0-P,ANSI-C-P,ANSI-D-P,ANSI-E-P' && near(Pa.paperOf('ANSI-D').w, 863.6, 1e-9) && near(Pa.paperOf('ANSI-E').w, 1117.6, 1e-9) && Pa.paperOf('A0').w === 1189 && Pa.paperOf('nope').key === 'A3', 'sheet sizes: A4 to A0, ANSI B to E (44 × 34 in = 1117.6 mm), upright from A3 and ANSI C; unknown → A3');
+  ok(Pa.paperOf('A3-P').w === 297 && Pa.paperOf('A3-P').h === 420 && near(Pa.paperOf('A3-P').k, 297 / 420, 1e-9) && Pa.paperOf('A3').k === 1 && Pa.paperLabel('A3-P') === 'A3 (297 × 420 mm, upright)', 'upright A3: 297 wide, 420 high, laid out by its width');
+  ok(Pa.customKey(600.4, 400) === 'C-600x400' && Pa.customKey(100, 9000) === 'C-297x2000' && Pa.customKey('x', 1) === null && Pa.isPaperKey('C-600x400') && !Pa.isPaperKey('C-100x100') && !Pa.isPaperKey('A4-P') && Pa.paperOf('C-600x400').w === 600 && Pa.paperLabel('C-600x400') === '600 × 400 mm', 'a custom size: whole millimeters, 297 × 210 to 2000 × 2000; A4 is not offered upright');
+  for (const key of [...Pa.PAPER_KEYS, 'C-297x210', 'C-600x400', 'C-2000x594', 'C-297x2000']) {
     const p = Pa.paperOf(key);
     const set = Dw.drawingSet(sample.state, built, mk, { date: '2026-10-13', paper: key });
     sets[key] = set;

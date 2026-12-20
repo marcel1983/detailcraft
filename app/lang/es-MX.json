@@ -97,7 +97,7 @@
   "set.block.label": "Cuadro de datos",
   "set.block.corner": "En la esquina inferior derecha",
   "set.block.side": "A lo largo del lado derecho",
-  "set.paper.hint": "Los planos y los planos de taller se hacen en esta hoja, en horizontal. Una hoja más grande dibuja a mayor escala; el texto conserva su tamaño. Las ventanas Planos y Plano de taller también pueden cambiarlo.",
+  "set.paper.hint": "Los planos y los planos de taller se hacen en esta hoja: horizontal, vertical o del tamaño escrito abajo. Una hoja más grande dibuja a mayor escala; el texto conserva su tamaño. Las ventanas Planos y Plano de taller también pueden cambiarlo.",
   "set.asm-dims.label": "Cotas en los planos de ensamble",
   "set.asm-dims.all": "Placas y agujeros",
   "set.asm-dims.plates": "Dónde van las placas",
@@ -5710,5 +5710,10 @@
   "shopdwg.bevel.double": "doble bisel de {angle}°{depth} en cada cara, para soldadura de ranura a la placa",
   "shopdwg.bevel.depth": ", S = {s} mm",
   "shopdwg.bevel.wps": "biselados según el WPS del taller, para soldadura de ranura a la placa",
-  "sheet.bevel": "{part}: {text}"
+  "sheet.bevel": "{part}: {text}",
+  "paper.upright": "vertical",
+  "set.paper.custom": "Tamaño personalizado (mm)",
+  "set.paper.custom-w": "Ancho de la hoja personalizada (mm)",
+  "set.paper.custom-h": "Altura de la hoja personalizada (mm)",
+  "set.paper.custom-pick": "Tamaño personalizado (los cuadros de abajo)"
 }

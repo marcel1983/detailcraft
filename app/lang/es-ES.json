@@ -97,7 +97,7 @@
   "set.block.label": "Cajetín",
   "set.block.corner": "En la esquina inferior derecha",
   "set.block.side": "A lo largo del lado derecho",
-  "set.paper.hint": "Los planos y los planos de taller se hacen en esta hoja, apaisada. Una hoja mayor dibuja a una escala mayor; el texto conserva su tamaño. Las ventanas Planos y Plano de taller también pueden cambiarlo.",
+  "set.paper.hint": "Los planos y los planos de taller se hacen en esta hoja: apaisada, vertical o del tamaño escrito abajo. Una hoja mayor dibuja a una escala mayor; el texto conserva su tamaño. Las ventanas Planos y Plano de taller también pueden cambiarlo.",
   "set.asm-dims.label": "Cotas en los planos de conjunto",
   "set.asm-dims.all": "Chapas y taladros",
   "set.asm-dims.plates": "Dónde van las chapas",
@@ -5694,5 +5694,10 @@
   "shopdwg.bevel.double": "doble bisel de {angle}°{depth} en cada cara, para soldadura a tope a la chapa",
   "shopdwg.bevel.depth": ", S = {s} mm",
   "shopdwg.bevel.wps": "biseladas según el WPS del taller, para soldadura a tope a la chapa",
-  "sheet.bevel": "{part}: {text}"
+  "sheet.bevel": "{part}: {text}",
+  "paper.upright": "vertical",
+  "set.paper.custom": "Tamaño personalizado (mm)",
+  "set.paper.custom-w": "Anchura de la hoja personalizada (mm)",
+  "set.paper.custom-h": "Altura de la hoja personalizada (mm)",
+  "set.paper.custom-pick": "Tamaño personalizado (las casillas de abajo)"
 }
