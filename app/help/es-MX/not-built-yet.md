@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 79a6466c
+from: 36313120
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -74,7 +74,7 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Editar un dibujo dentro de la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el dibujo; marque el PDF en una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
 | Perforaciones NC en tubos redondos, recortes en ángulos y tubos redondos en los archivos NC | No se escriben; vea [Campos del archivo NC](topic:nc1-fields) |
-| Marcas y contornos interiores en archivos NC | Ninguno por ahora. Las preparaciones de bordes para soldar en placas se escriben con el ángulo y la distancia de la norma y como texto de cabecera, y los agujeros avellanados como agujeros simples con texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation) |
+| Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); vea [Enviar archivos NC al taller](topic:nc-export) |
 | Perforaciones para pernos, pernos, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares y perforaciones en tubos redondos desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |
 | Diseños personalizados de informes | Los tres archivos CSV |

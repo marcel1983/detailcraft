@@ -192,9 +192,10 @@ section('NC1 read: a clean file keeps its old shape');
   const f = files.find((x) => x.name.startsWith('I_'));
   const r = Nc.readNc1(f.txt);
   const keys = new Set(Object.keys(r));
-  const rowKeys = new Set(r.blocks.flatMap((b) => b.rows.flatMap((x) => Object.keys(x))));
+  const rowKeys = new Set(r.blocks.filter((b) => b.type !== 'SI').flatMap((b) => b.rows.flatMap((x) => Object.keys(x))));   // the part mark's SI row has its words (text) and its height's flag
   ok(keys.size === 2 && keys.has('header') && keys.has('blocks') && !('sawLength' in r.header), 'result: { header, blocks } only (no notes) for DetailCraft\'s own file');
-  ok(rowKeys.size === 2 && rowKeys.has('face') && rowKeys.has('nums'), 'rows: { face, nums } only (no flags, no text)');
+  ok(rowKeys.size === 2 && rowKeys.has('face') && rowKeys.has('nums'), 'rows: { face, nums } only (no flags, no text) but the part mark\'s');
+  const si = r.blocks.find((b) => b.type === 'SI'); ok(si && si.rows.length === 1 && si.rows[0].face === 'v' && si.rows[0].nums.length === 4 && si.rows[0].nums[3] === 10 && si.rows[0].flags[3] === 'r' && /^\S+$/.test(si.rows[0].text || ''), 'SI: the part mark on the front face, 10 high, turning with the piece (r)', JSON.stringify(si));
   ok(JSON.stringify(Object.keys(r.header)) === JSON.stringify(['order', 'drawing', 'phase', 'piece', 'steel', 'quantity', 'profile', 'code', 'length', 'height', 'flangeWidth', 'flangeThickness', 'webThickness', 'radius', 'kgPerM', 'paintPerM']), 'header keys in their old order');
 }
 
@@ -219,6 +220,22 @@ section('NC1 import: what is not kept is named');
 }
 
 // ---------------------------------------------------------------------------
+section('NC1 markings: the part mark (SI) and the plates welded on (KO)');
+{
+  const m = new Md.Model(Md.starterState('Marks')), id = {};
+  m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [5000, 0, 4000] }); tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c, params: { cstSides: 2 } }); tx.addConnection({ type: 'baseplate', column: id.c, params: { stiffeners: 4 } }); });
+  const b = build(m.state), k = Mk.markParts(b), col = b.byId.get(id.c), o = Nc.ncOutlines(col, b), W = col.profile;
+  const st = b.parts.filter((p) => p.role && /stiffener/i.test(p.role) && k.asmOf.get(p.id) === id.c);
+  ok(o.length === 8 && o.filter((x) => x.face === 'v').length === 3 && o.filter((x) => x.face === 'h').length === 3 && o.filter((x) => x.face === 'o').length === 1 && o.filter((x) => x.face === 'u').length === 1, 'the column\'s welded stiffeners as outlines: on both sides of the web and on the outside of both flanges', JSON.stringify(o.map((x) => x.face)));
+  ok(o.every((x) => x.pts.length === 4 && x.pts.every(([px, py]) => px >= 0 && px <= col.length && py >= 0 && py <= Math.max(W.d, W.bf))), 'each a rectangle inside the face');
+  const txt = Nc.writeNc1(col, { order: 'o', mark: k.partMark.get(id.c), count: 1, outlines: o }), r = Nc.readNc1(txt), ko = r.blocks.filter((x) => x.type === 'KO'), si = r.blocks.find((x) => x.type === 'SI');
+  ok(!r.notes && ko.length === 8 && ko.every((x) => x.rows.length === 5 && x.rows[0].nums[0] === x.rows[4].nums[0] && x.rows[0].nums[1] === x.rows[4].nums[1]), 'KO: one closed contour per outline, read back clean');
+  const holes = r.blocks.find((x) => x.type === 'BO').rows.filter((x) => x.face === 'v');
+  ok(si.rows[0].text === k.partMark.get(id.c) && holes.every((h) => Math.abs(h.nums[0] - si.rows[0].nums[0]) > 30 || Math.abs(h.nums[1] - si.rows[0].nums[1]) > 15), 'SI: the column\'s mark, clear of the web\'s holes');
+  ok(!/^SI$/m.test(Nc.writeNc1(col, { order: 'o', mark: 'c1', count: 1, sign: false })) && Nc.ncOutlines(b.byId.get(id.b), b).length === 0, 'no mark when asked for none; a beam with only bolted plates gets no outlines');
+  ok(st.length >= 4, 'the stiffeners are the column\'s', String(st.length));
+}
+
 section('NC1 read by D.E.V.\'s reader (test-only black box)');
 {
   const BIN = path.join(ROOT, 'tools/detailcraft-test/dstv-dev/bin/dev-nc1-runner');

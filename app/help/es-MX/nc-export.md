@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: d85a61a4
+from: 80a63ca6
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -23,6 +23,8 @@ Si el modelo no tiene piezas, la barra de estado lo indica.
 - **Encabezado (ST):** el nombre del modelo como pedido, la marca de pieza como dibujo y pieza, la fase 1, el grado del acero, la cantidad, el perfil y sus dimensiones, la masa por metro y la superficie de pintura por metro. Los cortes de sierra son a escuadra.
 - **Contornos exteriores (AK):** el contorno del alma con los recortes ya retirados, y el contorno de cada patín acortado donde un recorte lo elimina.
 - **Perforaciones (BO):** cada perforación con su cara, posición y diámetro, incluidas las hechas por las placas de extremo y las placas base.
+- **Marca de pieza (SI):** la marca de pieza, de 10 mm de alto, en la cara del frente (el alma de un perfil I, la cara de una placa), donde no hay perforaciones ni contornos marcados, indicada para que gire con la pieza.
+- **Contornos marcados (KO):** en un perfil I, dónde va cada placa soldada a él: la huella de un atiesador a ambos lados del alma, una placa en la cara exterior de un patín. Un contorno cerrado para cada una, para que la máquina lo marque.
 
 Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](topic:nc1-fields).
 
@@ -30,7 +32,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 
 - Ángulos y tubos redondos con un recorte: no hay archivo NC. Sus marcas aparecen en la barra de estado.
 - Perforaciones en tubos redondos (DetailCraft no las hace).
-- Contornos interiores, marcado de piezas (trazado) y ángulos de corte distintos de la escuadra. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
+- Ángulos de corte distintos de la escuadra, y contornos marcados en lo que no sea un perfil I. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - Perforaciones alargadas (DetailCraft solo tiene perforaciones redondas).
 
 ## Revise antes de maquinar

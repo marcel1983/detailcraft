@@ -49,13 +49,16 @@
  * a depth only (no large diameter, no angle), so the cone is written as text in the header lines instead.
  * A slotted hole (slot.js) is a BO row with the flag l after the depth, then the run along x and y and an angle, counter-clockwise; its x, y is the
  * center of its first round end.
- * Not written: markings (SI), saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
+ * Markings (standard p. 13): SI, the part mark, 10 mm high on the main face (v), turning with the piece (flag r), where no hole or marked
+ *   outline is (info.sign false leaves it out); KO, one block per contour, as an internal contour: where each plate welded to an I-shape
+ *   sits on its web (v or h) or on the outside of a flange (o or u): stiffeners, fittings (info.outlines, from ncOutlines).
+ * Not written: saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
 import { STEEL_DENSITY as STEEL_KG_PER_M3 } from './profiles.js';
 import { t } from './i18n.js';
-import { endX } from './geom.js';
-import { radiusOf, reverseLoop, rectOutline } from './plate.js';
+import { endX, toLocal } from './geom.js';
+import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
 
@@ -204,8 +207,50 @@ export function writeNc1(part, info) {
     lines.push('BO');
     for (const [face, x, y, d, ...slot] of holes) lines.push('  ' + face + pad(f2(x)) + pad(f2(y)) + pad(f2(d)) + pad(f2(0)) + (slot.length ? 'l' + slot.map((v) => pad(f2(v))).join('') : ''));
   }
+  // markings: the outlines of the plates welded on (KO, like an internal contour, closed), then the part mark (SI)
+  const outlines = info.outlines || [];
+  for (const o of outlines) {
+    lines.push('KO');
+    for (const [x, y] of [...o.pts, o.pts[0]]) lines.push('  ' + o.face + pad(f2(x)) + pad(f2(y)) + pad('0.00'));
+  }
+  if (info.sign !== false && String(info.mark || '').trim()) {
+    const text = txt(info.mark).slice(0, 40), H = SIGN_H, w = text.length * 0.7 * H + 10, Y = k === 'PL' ? p.b : k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : p.b;
+    const busy = [...holes.filter((h) => h[0] === 'v').map(([, x, y, d]) => [x - d / 2, y - d / 2, x + d / 2, y + d / 2]), ...outlines.filter((o) => o.face === 'v').map((o) => box(o.pts))];
+    const y = Y / 2, free = (x) => x + w <= L && !busy.some(([x0, y0, x1, y1]) => x < x1 + 5 && x + w > x0 - 5 && y - H < y1 + 5 && y + H > y0 - 5);
+    let x = null;
+    for (let t = 20; t + w <= L && x === null; t += 25) if (free(t)) x = t;
+    lines.push('SI', '  v' + pad(f2(x ?? Math.max(0, (L - w) / 2))) + pad(f2(y - H / 2)) + pad('0.00') + ' ' + H + 'r ' + text);
+  }
   lines.push('EN');
   return lines.join('\r\n') + '\r\n';
+}
+
+const SIGN_H = 10;   // mm, the part mark's letters
+const box = (pts) => [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))];
+
+/**
+ * Where the plates welded to an I-shape sit on its faces, for the NC file's KO block: [{ face, pts }] in the file's x, y (the same as its holes'),
+ * each a rectangle. built = build()'s result; only a plate welded to the part, touching its web (front v at −u, behind h) or a flange's outside.
+ */
+export function ncOutlines(part, built, corners = worldCorners) {
+  if (part.profile?.kind !== 'I' || !built) return [];
+  const p = part.profile, d2 = p.d / 2, w2 = p.tw / 2, f = part.frame, TOL = 1;
+  const welded = new Set((built.welds || []).filter((w) => w.between.includes(part.id)).flatMap((w) => w.between).filter((id) => id !== part.id));
+  const out = [];
+  for (const id of welded) {
+    const q = built.byId.get(id);
+    if (!q || q.profile?.kind !== 'PL') continue;
+    const loc = corners(q).map((c) => { const l = toLocal(f, c, part.voff || 0); return [l.x, l.u, l.v]; });
+    for (const [face, on, toY] of [['v', (c) => Math.abs(c[1] + w2) < TOL && Math.abs(c[2]) < d2, (c) => c[2] + d2], ['h', (c) => Math.abs(c[1] - w2) < TOL && Math.abs(c[2]) < d2, (c) => c[2] + d2],
+      ['o', (c) => Math.abs(c[2] - d2) < TOL, (c) => p.bf / 2 - c[1]], ['u', (c) => Math.abs(c[2] + d2) < TOL, (c) => p.bf / 2 - c[1]]]) {
+      const touch = loc.filter(on);
+      if (touch.length < 3) continue;
+      const [x0, y0, x1, y1] = box(touch.map((c) => [Math.min(Math.max(c[0], 0), part.length), toY(c)]));
+      if (x1 - x0 < 0.5 || y1 - y0 < 0.5) continue;
+      out.push({ face, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+    }
+  }
+  return out.sort((a, b) => (a.face < b.face ? -1 : a.face > b.face ? 1 : a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1]));
 }
 
 /** The most text, lines and rows readNc1 takes from one file (input may be hostile). */
