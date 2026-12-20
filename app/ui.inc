@@ -280,6 +280,7 @@ $__tools = [
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="<?= Lang::e('page.dlg.shop.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
         <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
@@ -313,6 +314,7 @@ $__tools = [
       <div class="dc-shop-body"><canvas data-dwg-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
         <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>

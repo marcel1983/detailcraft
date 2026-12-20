@@ -56,8 +56,9 @@ In the {{ui:Drawings}} window and the shop drawing window, click a dimension on 
 - **Move it**: drag it across its line, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). A chain or a row moves as one, its name with it; the extension lines still start at the steel.
 - **Hide it**: {{ui:Hide}}, or {{key:Delete}}. {{ui:Show the hidden ones}} brings back every one hidden on the sheet.
 - **Put it back**: {{ui:Back to its place}}.
+- **Add one**: {{ui:Add a dimension}}, then click two points of the steel in one view: the blue dots are the hole centres and the corners of the parts. It runs the way the two points are farther apart, horizontal or vertical, and goes outside the view on the nearer side; move it like any other, and {{ui:Remove}} takes it away. {{key:Esc}} stops adding.
 
-Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures. When the model changes that (a hole added to a row, a length changed), the dimension is drawn as made and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
+Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
 
 ## Choose the sheet size
 

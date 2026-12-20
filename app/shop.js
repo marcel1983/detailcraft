@@ -50,7 +50,7 @@ export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
   const r = drawPart(part, info);
   if (r.refused) return r;
-  const { groups, ...sheet } = r, ed = applyEdits(sheet, groups, info.edits || []);   // dimensions moved or hidden on the sheet (dim-adjust.js)
+  const { groups, frames, ...sheet } = r, ed = applyEdits(sheet, groups, info.edits || [], frames);   // dimensions moved or hidden on the sheet (dim-adjust.js)
   return { ...sheet, items: ed.items, dims: ed.dims, adjust: ed.adjust };
 }
 function drawPart(part, info) {
@@ -118,6 +118,7 @@ function drawPart(part, info) {
     const n = Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH));
     return shapedDrawing(part, info, { hole, SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
   }
+  track.frame('part', ex, ey, [ex(0), ey(-H / 2), ex(L), ey(H / 2)]);   // for dimensions added on the sheet (dim-adjust.js)
   const viewName = isPlate ? t('shopdwg.view.plate') : t('shopdwg.view.elevation');
   T(viewName + (nx === ny ? ' ' + ratio(nx) : ' — ' + t('shopdwg.view.two-scales', { length: ratio(nx), depth: ratio(ny) })), X0, Math.min(ey(H / 2) + 14, SHEET.h - 37), 3, { bold: true });
 
@@ -188,6 +189,7 @@ function drawPart(part, info) {
     const bf = p.width, nf = pickScale(bf, 40 * k), sf = Math.max(sy, 1 / nf);
     const Y1 = Y0 - 80 * k;
     const fy = (u) => Y1 + (u + bf / 2) * sf;
+    track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
     T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
     const x0 = a && a.depth > wall ? a.length : 0, x1 = b && b.depth > wall ? L - b.length : L;
@@ -255,7 +257,7 @@ function drawPart(part, info) {
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
 
   titleBlock(part, info, { SHEET, P, T, thin });
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, scale: { length: nx, depth: ny } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny } };
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
@@ -294,6 +296,7 @@ function shapedDrawing(part, info, g) {
   const o = part.outline, L = part.length, w = part.profile.b, tk = part.profile.t, s = 1 / n;
   const top = SHEET.h - 52, Y0 = top - Math.max(w * s, 20) - 4;       // the face hangs under its heading
   const ex = (x) => X0 + x * s, ey = (y) => Y0 + (y + w / 2) * s;
+  track.frame('part', ex, ey, [ex(0), ey(-w / 2), ex(L), ey(w / 2)]);   // for dimensions added on the sheet (dim-adjust.js)
   T(t('shopdwg.view.plate') + ' ' + ratio(n), X0, top + 6, 3, { bold: true });
   const loops = [o.pts, ...(o.inner || [])];
   for (const l of loops) P(tessellate(l, 3).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
@@ -382,7 +385,7 @@ function shapedDrawing(part, info, g) {
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
   titleBlock(part, info, g);
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, scale: { length: n, depth: n } };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n } };
 }
 const fmt1 = (v) => String(Math.round(v * 10) / 10 + 0);
 

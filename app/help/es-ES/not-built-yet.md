@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: c8965483
+from: 5302b7a6
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -71,7 +71,7 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 |---|---|
 | Hojas en vertical, A0 y hojas de su propio tamaño; vistas de disposición general sobre rejillas sesgadas | Hojas A4 a A1 y ANSI B a D apaisadas ([Planos de conjunto y de disposición general](topic:drawings)); escale el PDF para imprimir en otro tamaño |
 | Símbolos de soldadura en planos de taller de una sola pieza; símbolos distintos del de soldadura de ángulo | Los planos de conjunto llevan símbolos de soldadura de ángulo; el plano de taller indica la soldadura en texto |
-| Editar un plano en la aplicación, más allá de mover y ocultar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
+| Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | Planos en DWG con objetos de cota, o el modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con las cotas como líneas y cifras ([Planos de conjunto y de disposición general](topic:drawings#download)) |
 | Agujeros NC en tubos redondos, recortes en cantoneras y tubos redondos en archivos NC | No se escriben; consulte [Campos del archivo NC](topic:nc1-fields) |
 | Marcas y contornos interiores en archivos NC | Ninguno por ahora. Las preparaciones de bordes para soldar en placas se escriben con el ángulo y la distancia de la norma y como texto de cabecera, y los agujeros avellanados como agujeros simples con texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation) |

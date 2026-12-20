@@ -14,7 +14,7 @@ import { sheetDxf, sheetModel, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { shopSet } from './shop.js';
 import { keptFrom } from './kept-marks.js';
-import { MAX_SHIFT } from './dim-adjust.js';
+import { MAX_SHIFT, sigOf } from './dim-adjust.js';
 
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
@@ -215,10 +215,16 @@ export function mountDrawings(ctx) {
       }
     }
     ctx.setLineDash([]);
-    if (hl) {   // the dimension picked: a box round it, where it would go while dragged
+    if (hl?.box) {   // the dimension picked: a box round it, where it would go while dragged
       const { box: b, dx = 0, dy = 0 } = hl, m = 1.2;
       ctx.strokeStyle = '#1a73e8'; ctx.fillStyle = 'rgba(26, 115, 232, 0.12)'; ctx.lineWidth = Math.max(0.3, 1.5 / k * dpr);
       ctx.beginPath(); ctx.rect(b.x0 - m + dx, b.y0 - m + dy, b.x1 - b.x0 + 2 * m, b.y1 - b.y0 + 2 * m); ctx.fill(); ctx.stroke();
+    }
+    if (hl?.dots) {   // adding a dimension: the points it can join, and the one picked
+      ctx.fillStyle = 'rgba(26, 115, 232, 0.55)';
+      for (const p of hl.dots) { ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.35, 2.2 / k * dpr), 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = '#d93025'; ctx.lineWidth = Math.max(0.3, 2 / k * dpr);
+      for (const p of hl.marks || []) { ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1, 6 / k * dpr), 0, Math.PI * 2); ctx.stroke(); }
     }
   }
   /**
@@ -228,7 +234,7 @@ export function mountDrawings(ctx) {
    */
   function adjuster(canvas, bar, sheet, refill) {
     const q = (n) => bar.querySelector('[data-dimbar-' + n + ']');
-    let pick = null, drag = null;
+    let pick = null, drag = null, adding = null;   // adding: null, or { first: snap | null } while a dimension is being added
     canvas.tabIndex = 0;
     const groups = () => sheet()?.adjust?.groups || [];
     const toPaper = (e) => { const m = canvas._map, r = canvas.getBoundingClientRect(); if (!m) return null; const px = (e.clientX - r.left) * m.dpr, py = (e.clientY - r.top) * m.dpr; return [(px - m.ox) / m.k, (m.oy - py) / m.k]; };
@@ -244,11 +250,18 @@ export function mountDrawings(ctx) {
       return best;
     };
     const current = () => (pick ? groups().find((g) => g.key === pick) : null);
-    function paint(dx = 0, dy = 0) { const g = current(); drawList(canvas, sheet(), g && !g.hidden ? { box: g.box, dx, dy } : null); }
+    function paint(dx = 0, dy = 0) {
+      if (adding) { const sn = (sheet()?.adjust?.snaps || []).filter((s) => !adding.first || s.view === adding.first.view); drawList(canvas, sheet(), { dots: sn.map((s) => s.p), marks: adding.first ? [adding.first.p] : [] }); return; }
+      const g = current(); drawList(canvas, sheet(), g && !g.hidden ? { box: g.box, dx, dy } : null);
+    }
+    const nearest = (p, view) => { let best = null, d = 3; for (const s of sheet()?.adjust?.snaps || []) { if (view && s.view !== view) continue; const e = Math.hypot(s.p[0] - p[0], s.p[1] - p[1]); if (e < d) { d = e; best = s; } } return best; };
+    let say = '';   // a passing message in the bar while adding
     function sync() {
       const s = sheet(), gs = groups(), g = current(), hidden = gs.filter((x) => x.hidden).length, lost = s?.adjust?.lost?.length || 0;
-      q('st').textContent = g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint');
-      q('hide').disabled = !g; q('reset').disabled = !g || !g.shift;
+      q('st').textContent = adding ? say || tr(adding.first ? 'dwg.adj.add.second' : 'dwg.adj.add.first') : g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint');
+      q('hide').disabled = !g || !!adding; q('reset').disabled = !g || !g.shift || !!adding;
+      q('hide').textContent = tr(g?.add ? 'dwg.adj.remove' : 'dwg.adj.hide');
+      q('add').textContent = tr(adding ? 'dwg.adj.add.cancel' : 'dwg.adj.add'); q('add').setAttribute('aria-pressed', adding ? 'true' : 'false');
       q('show').hidden = !hidden; q('show').textContent = tr('dwg.adj.show', { n: hidden });
       q('lost').hidden = !lost; q('lost').textContent = tr('dwg.adj.lost', { n: lost });
     }
@@ -259,9 +272,26 @@ export function mountDrawings(ctx) {
       paint(); sync();
     }
     const id = () => sheet()?.id;
-    const move = (g, by) => commit(tr('dwg.adj.undo.move'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, shift: Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, Math.round(((g.shift || 0) + by) * 2) / 2)) }));
+    const move = (g, by) => commit(tr('dwg.adj.undo.move'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, shift: Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, Math.round(((g.shift || 0) + by) * 2) / 2)), ...(g.add ? { add: g.add } : {}) }));
+    /** Adding a dimension: the first click picks a point of the steel, the second another in the same view; it runs the way they are farther apart. */
+    function addAt(p) {
+      const s = nearest(p, adding.first?.view);
+      if (!s) { say = tr('dwg.adj.add.none'); sync(); return; }
+      if (!adding.first) { adding.first = s; say = ''; paint(); sync(); return; }
+      const a = adding.first, dir = Math.abs(s.p[0] - a.p[0]) >= Math.abs(s.p[1] - a.p[1]) ? 'h' : 'v', k = dir === 'h' ? 0 : 1;
+      if (Math.abs(s.m[k] - a.m[k]) < 0.5) { say = tr('dwg.adj.add.zero'); sync(); return; }
+      const [m1, m2] = [a.m, s.m].sort((x, y) => x[k] - y[k]), key = '+' + a.view + '|' + dir + '|' + sigOf(m1) + '|' + sigOf(m2);
+      // it goes outside the view, on the side of the view the two points are nearer to
+      const all = (sheet()?.adjust?.snaps || []).filter((x) => x.view === a.view).map((x) => x.p[1 - k]), mid = (Math.min(...all) + Math.max(...all)) / 2;
+      const side = (a.p[1 - k] + s.p[1 - k]) / 2 >= mid ? 1 : -1, edge = side > 0 ? Math.max(...all) : Math.min(...all), near = side > 0 ? Math.max(a.p[1 - k], s.p[1 - k]) : Math.min(a.p[1 - k], s.p[1 - k]);
+      const off = side * Math.min(MAX_SHIFT, Math.abs(edge - near) + 10);
+      adding = null; say = ''; pick = key;
+      commit(tr('dwg.adj.undo.add'), (tx) => tx.setDimEdit({ sheet: id(), key, add: { view: a.view, dir, a: m1, b: m2, off } }));
+    }
+    q('add').addEventListener('click', () => { adding = adding ? null : { first: null }; say = ''; pick = null; paint(); sync(); canvas.focus(); });
     canvas.addEventListener('pointerdown', (e) => {
       const p = toPaper(e); if (!p) return;
+      if (adding) { addAt(p); return; }
       const g = hit(p);
       pick = g ? g.key : null;
       drag = g ? { p, g, id: e.pointerId } : null;
@@ -278,17 +308,20 @@ export function mountDrawings(ctx) {
     canvas.addEventListener('pointerup', drop);
     canvas.addEventListener('pointercancel', () => { drag = null; paint(); });
     canvas.addEventListener('keydown', (e) => {
-      const g = current(); if (!g) return;
+      const g = current(); if (!g || adding) return;
       const step = e.shiftKey ? 5 : 1, keys = g.dir === 'h' ? { ArrowUp: step, ArrowDown: -step } : { ArrowRight: step, ArrowLeft: -step };
       if (keys[e.key]) { e.preventDefault(); move(g, keys[e.key]); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); q('hide').click(); }
       else if (e.key === 'Escape' && pick) { e.preventDefault(); e.stopPropagation(); pick = null; paint(); sync(); }
     });
-    q('hide').addEventListener('click', () => { const g = current(); if (g) { pick = null; commit(tr('dwg.adj.undo.hide'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, hide: true, shift: g.shift })); } });
-    q('reset').addEventListener('click', () => { const g = current(); if (g) commit(tr('dwg.adj.undo.reset'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key })); });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && adding) { e.preventDefault(); e.stopPropagation(); adding = null; say = ''; paint(); sync(); }
+    });
+    q('hide').addEventListener('click', () => { const g = current(); if (g) { pick = null; commit(tr(g.add ? 'dwg.adj.undo.remove' : 'dwg.adj.undo.hide'), (tx) => tx.setDimEdit(g.add ? { sheet: id(), key: g.key } : { sheet: id(), key: g.key, hide: true, shift: g.shift })); } });   // an added one is removed
+    q('reset').addEventListener('click', () => { const g = current(); if (g) commit(tr('dwg.adj.undo.reset'), (tx) => tx.setDimEdit({ sheet: id(), key: g.key, ...(g.add ? { add: g.add } : {}) })); });
     q('show').addEventListener('click', () => { const keys = groups().filter((g) => g.hidden).map((g) => g.key); commit(tr('dwg.adj.undo.show'), (tx) => { for (const k of keys) { const g = groups().find((x) => x.key === k); tx.setDimEdit({ sheet: id(), key: k, shift: g?.shift }); } }); });
     q('lost').addEventListener('click', () => { const keys = sheet()?.adjust?.lost || []; commit(tr('dwg.adj.undo.lost'), (tx) => tx.clearDimEdits(id(), keys)); });
-    return { shown() { if (pick && !current()) pick = null; drag = null; paint(); sync(); }, clear() { pick = null; drag = null; } };
+    return { shown() { if (pick && !current()) pick = null; drag = null; paint(); sync(); }, clear() { pick = null; drag = null; adding = null; say = ''; } };
   }
   ui.shopPdf.addEventListener('click', async () => {
     if (!shopList) return;
