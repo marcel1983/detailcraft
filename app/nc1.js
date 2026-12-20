@@ -62,6 +62,7 @@ import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
 import { filletLoop, pushNotch } from './cope.js';
+import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const pad = (s, n = 12) => String(s).padStart(n);
@@ -108,8 +109,8 @@ function flangeSpan(L, copes, side, t) {
 /**
  * NC1 text for a part. info: { order, mark, count, phase }.
  */
-export function writeNc1(part, info) {
-  const p = part.profile, L = part.length;
+export function writeNc1(part0, info) {
+  const part = straight(part0), p = part.profile, L = part.length;
   const isPlate = p.kind === 'PL', k = p.kind;
   const lines = ['ST', '** DetailCraft ' + txt(info.mark) + '.nc1'];
   const field = (v) => lines.push('  ' + v);
@@ -134,7 +135,7 @@ export function writeNc1(part, info) {
   const skew = ec ? [ang(ec.start, true), ang(ec.end, true), ang(ec.start, false), ang(ec.end, false)] : [0, 0, 0, 0];
   for (const a of skew) lines.push(pad((Math.abs(a) < 0.000005 ? 0 : a).toFixed(5)));
   // the four free text lines of ST: edge preparations and countersinks as plain text (FX.1153/FX.1154), else '-'
-  const notes = ncNoteLines(part, info.mark);
+  const notes = [...(part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) })] : []), ...ncNoteLines(part, info.mark)];
   for (let i = 0; i < 4; i++) field(notes[i] ? txt(notes[i]) : '-');
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)
 
@@ -253,7 +254,8 @@ export function ncOutlines(part, built, corners = worldCorners) {
       if (touch.length < 3) continue;
       const [x0, y0, x1, y1] = box(touch.map((c) => [Math.min(Math.max(c[0], 0), part.length), toY(c)]));
       if (x1 - x0 < 0.5 || y1 - y0 < 0.5) continue;
-      out.push({ face, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+      const ax = (x) => (part.curve ? arcBetween(part.curve, 0, x) : x);   // a rolled part: along its center line, as its holes
+      out.push({ face, pts: [[ax(x0), y0], [ax(x1), y0], [ax(x1), y1], [ax(x0), y1]] });
     }
   }
   return out.sort((a, b) => (a.face < b.face ? -1 : a.face > b.face ? 1 : a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1]));

@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: d6db0dc1
+from: 70257ec9
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -76,6 +76,16 @@ Para una columna o una cimentación, el formulario tiene un solo punto: {{ui:Eje
 Cada cambio es un paso de deshacer. Debajo de los campos verá la {{ui:Marca de pieza}} del miembro, su {{ui:Ensamble}}, su {{ui:Longitud de corte}}, su {{ui:Peso}} (bruto: no se descuentan perforaciones ni recortes) y de qué catálogo proviene el perfil.
 
 Todavía no se pueden arrastrar ni hacer matrices de miembros. Para hacer otro igual, copie y pegue, o duplíquelo ({{key:Mod+D}}): vea [Copiar, pegar y duplicar](topic:copy-paste).
+
+## Curvar un miembro (rolado)
+
+1. Seleccione la viga, la columna o el contraviento.
+2. En el panel {{ui:Propiedades}}, escriba {{ui:Curva: flecha (0 = recto)}}: cuánto se separa el centro del miembro de la línea recta entre sus extremos, en mm. Una flecha positiva lo curva hacia la parte superior de su sección; una negativa, hacia la inferior.
+3. Elija {{ui:Rolado sobre}}: {{ui:Eje fuerte (en el plano del alma)}} o {{ui:Eje débil (en el plano de los patines)}}.
+
+El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y una nota da el radio y el eje al que se rola, y la cuerda y la flecha para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
+
+La revisión de choques y el archivo IFC siguen viendo el miembro recto, sobre la línea entre sus extremos, y las conexiones en sus extremos quedan a escuadra con esa línea: revíselas a mano.
 
 ## Eliminar un miembro
 

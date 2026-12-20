@@ -78,6 +78,16 @@ Each change is one undo step. Below the fields you see the member's {{ui:Part ma
 
 Members cannot be dragged or arrayed yet. To make another member like it, copy and paste it, or duplicate it ({{key:Mod+D}}): see [Copy, paste and duplicate](topic:copy-paste).
 
+## Curve a member (rolled)
+
+1. Select the beam, column or brace.
+2. In the {{ui:Properties}} panel, type {{ui:Curve: rise (0 = straight)}}: how far the middle of the member stands off the straight line between its ends, in mm. A positive rise curves it toward the top of its section, a negative one toward the bottom.
+3. Choose {{ui:Rolled about}}: {{ui:Strong axis (in the plane of the web)}} or {{ui:Weak axis (in the plane of the flanges)}}.
+
+The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawing shows it straight, at its developed length (measured along its center line), with its holes and copes measured the same way, and a note gives the radius and the axis to roll it to, and the chord and rise to check it by. The cut list, the weight, the paint area and the NC file use the developed length; the NC file is the straight bar the saw cuts, with the roll in its notes. The radius and the developed length show under the field. The rise must be less than half the member's length.
+
+Clash checks and the IFC file still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
+
 ## Delete a member
 
 Select it and press {{key:Delete}} or {{key:Backspace}}, or choose {{ui:Delete}}. Connections on it go too. {{key:Mod+Z}} brings everything back.

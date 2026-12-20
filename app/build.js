@@ -33,6 +33,7 @@ import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot } from './slot.js';
 import { buildPurlinCleat } from './purlin.js';
+import { partCurve } from './curve.js';   // a member rolled to an arc
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
@@ -218,6 +219,8 @@ export function build(state, opts = {}) {
       ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
       ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
     };
+    const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
+    if (cv) made.curve = cv;
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made });
   }
@@ -319,7 +322,7 @@ export function build(state, opts = {}) {
     if (fresh.has(p)) {
       p.holes.sort((a, b) => a.x - b.x || a.y - b.y);
       p.weight = p.outline ? outlineArea(p.outline) * p.profile.t * (p.profile.density || STEEL_DENSITY) * 1e-9   // FX.852: the true face
-        : p.profile.mass * p.length / 1000;        // gross: holes and copes are not deducted
+        : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
     for (const h of p.holes) if (h.x < -0.5 || h.x > p.length + 0.5) problems.push({ ref: p.member || p.conn || p.stair, text: t('build.err.hole-off', { part: p.role + ' ' + (p.name || '') }) });
   }

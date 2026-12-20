@@ -171,7 +171,7 @@ section('Model: one edit path, undo, files');
   ok(!warnings.length && JSON.stringify(m2.state) === JSON.stringify(m.state), 'save → open: identical model, no warnings');
   ok(!m2.dirty && !m2.canUndo, 'an opened model starts clean, no undo history');
   ok(JSON.parse(text).format === 'detailcraft' && JSON.parse(text).version === 2, 'file carries format + version (2 since phases, 0.4 D13)');
-  ok(throws(() => Md.readModel(JSON.stringify({ format: 'detailcraft', version: Md.VERSION_RULES + 1 })), /newer/), 'a newer file version is refused plainly');
+  ok(throws(() => Md.readModel(JSON.stringify({ format: 'detailcraft', version: Md.VERSION_FORMED + 1 })), /newer/), 'a newer file version is refused plainly');
   ok(throws(() => Md.readModel('not json'), /not a DetailCraft model/), 'not JSON → plain refusal');
   ok(throws(() => Md.readModel('{"format":"other","version":1}'), /not a DetailCraft model/), 'another format → refusal');
   const bad = JSON.parse(text);
@@ -3512,6 +3512,43 @@ section('Lengths typed in feet and inches, or with a metric unit (numtext.js)');
   ok(v('6 1/2') === 6.5 && v('6-1/2') === 6.5 && v('450') === 450 && v('2*450') === 900, 'a number with no unit is read as before');
   ok(v("12'-6\" + 300") === 4110 && near(v('(24\'-0")/3'), 2438.4) && near(v("12'6\" - 1'"), 3505.2), 'arithmetic over lengths: a bare number added is millimeters, a factor divides');
   ok(v('abc') === 'length' && v('6"x') === 'length' && lengthMm('12') === null, 'what is not a length is refused, and a bare number is no length');
+}
+
+section('Curved members rolled to an arc (curve.js)');
+{
+  const Cv = await load('curve.js');
+  const R = Cv.radiusOf(6000, 300), c = Cv.partCurve({ rise: 300, axis: 'strong' }, 6000, 0, 6000);
+  ok(near(R, 15150) && near(Cv.riseOf(6000, R), 300) && near(c.dev, 2 * R * Math.asin(3000 / R)), 'radius, rise and developed length of an arc', R + ' ' + c.dev);
+  ok(near(Cv.bendPoint(c, 0, 0, 3000)[1], 300) && near(Cv.bendPoint(c, 0, 0, 0)[1], 0) && near(Cv.bendPoint(c, 0, 0, 6000)[1], 0) && near(Cv.bendPoint(c, 0, 0, 1234)[2], 1234), 'the center line is lifted onto the arc and keeps its place along the chord');
+  ok(near(Cv.bendPoint(c, 0, 100, 3000)[1], 400) && Cv.bendPoint(c, 0, 100, 0)[2] < 0, 'a point off the center line turns with the section');
+  const m = new Md.Model(Md.starterState('Curved')), id = {};
+  m.change('set', (tx) => {
+    const bm = (y, curve) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, y, 4000], end: [6000, y, 4000], ...(curve ? { curve } : {}) });
+    id.a = bm(0, { rise: 300, axis: 'strong' }); id.b = bm(3000, { rise: 300, axis: 'strong' }); id.s = bm(6000); id.w = bm(9000, { rise: 300, axis: 'weak' });
+    for (const k of ['a', 'b', 's']) tx.addHole(id[k], { face: 'web', x: 3000, y: 0, d: 22 });
+  });
+  ok(m.member(id.a).curve.rise === 300 && !m.member(id.s).curve, 'kept on the member');
+  let refused = '';
+  try { m.change('too much', (tx) => tx.updateMember(id.b, { curve: { rise: 3000, axis: 'strong' } })); } catch (e) { refused = e.message; }
+  ok(/half its length/.test(refused) && m.member(id.b).curve.rise === 300, 'a rise of half the chord or more is refused', refused);
+  const b = build(m.state), pa = b.byId.get(id.a), ps = b.byId.get(id.s);
+  ok(pa.curve && near(pa.curve.dev, c.dev, 0.01) && near(pa.weight, pa.profile.mass * c.dev / 1000, 0.01) && !ps.curve, 'the part knows its developed length and weighs by it', pa.curve && pa.curve.dev);
+  const mk = Mk.markParts(b), pm = (k) => mk.partMark.get(id[k]);
+  ok(pm('a') === pm('b') && pm('a') !== pm('w') && mk.parts.find((r) => r.mark === pm('b')).length === pa.curve.dev, 'the roll counts in the mark; the parts list gives the developed length');
+  const st = Cv.straight(pa);
+  ok(near(st.length, c.dev, 0.01) && near(st.holes[0].x, c.dev / 2, 0.01), 'as cut: the hole at mid-chord is at half the developed length');
+  const sd = shopDrawing(pa, { mark: pm('a'), count: 2 }), words = sd.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  ok(/ROLL TO R = 15150 mm, ABOUT THE STRONG AXIS/.test(words) && /Chord 6000, rise 300 at mid-chord; cut to the developed length 6040/.test(words) && words.includes(String(Math.round(c.dev))), 'the shop drawing says how to roll it and is drawn at the developed length', words.slice(0, 400));
+  const nc = Nc.writeNc1(pa, { mark: 'x' });
+  ok(/ROLL R15150 STRONG AXIS/.test(nc) && nc.includes(c.dev.toFixed(2)), 'NC: the straight bar the saw cuts, with a note to roll it');
+  ok(!/ROLL/.test(Nc.writeNc1(ps, { mark: 'y' })), 'NC: a straight member has no roll note');
+  const txt = m.toJSON();
+  ok(JSON.parse(txt).version === Md.VERSION_FORMED && Md.readModel(txt).state.members.find((x) => x.id === id.w).curve.axis === 'weak', 'written as file version 5, read back');
+  const sts = new Md.Model(Md.starterState('Straight'));
+  sts.change('s', (tx) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000] }));
+  ok(JSON.parse(sts.toJSON()).version < Md.VERSION_FORMED, 'a model with no curved member keeps its file version');
+  const set = Dw.drawingSet(m.state, b, mk, {}), arcs = set.sheets.filter((x) => /^elev/.test(x.id)).flatMap((x) => x.items).filter((i) => i.k === 'path' && i.pts.length > 12);
+  ok(arcs.length > 0, 'an elevation draws the rolled beam on its arc', set.sheets.map((x) => x.id).join());
 }
 
 section('view cube copies');
