@@ -41,7 +41,7 @@ import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX } from './
 import { faceThickness, getProfile } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { crc32 } from './zip.js';
-import { cloudBase } from './issues.js';
+import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
@@ -1427,12 +1427,6 @@ export function drawingSet(state, built, marks, { dims = null, date = '', paper 
   usePaper(paper, block);
   HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d;
   try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb)); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
-}
-/** The sheet's content hash (issues.js): CRC-32 of what is drawn, before the title block and revision table. */
-function contentHash(items) {
-  const r = (v) => Math.round(v * 100) / 100;
-  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
-  return crc32(new TextEncoder().encode(JSON.stringify(flat))).toString(16).toUpperCase().padStart(8, '0');
 }
 
 /**

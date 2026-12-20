@@ -366,7 +366,7 @@ export function canonicalPlate(outline, holes = [], tol = 1, edges = []) {   // 
       const pt = (p) => { const r = at(p[0], p[1]); return [q(r[0]), q(r[1]), q(p[2] || 0, 0.001)].join(); };
       const turned = [...outer.slice(i), ...outer.slice(0, i)].map(pt).join(';');
       const ins = inner.map((l) => { const rows = l.map(pt); let m = null; for (let k = 0; k < rows.length; k++) { const t = [...rows.slice(k), ...rows.slice(0, k)].join(';'); if (m === null || t < m) m = t; } return m; }).sort().join('|');
-      const hs = holes.map((h) => { const m = mir([h.x, h.y]); const r = at(m[0], m[1]); const e = slotEnds(h).map((c) => { const k = mir(c); return at(k[0], k[1]).map((v) => q(v)).join(','); }).sort(); return [q(r[0]), q(r[1]), q(h.d, 0.1), ...(h.slot ? e : [])].join(); }).sort().join(';');
+      const hs = holes.map((h) => { const m = mir([h.x, h.y]); const r = at(m[0], m[1]); const e = slotEnds(h).map((c) => { const k = mir(c); return at(k[0], k[1]).map((v) => q(v)).join(','); }).sort(); return [q(r[0]), q(r[1]), q(h.d, 0.1), ...(h.slot ? e : []), ...(h.cone ? ['cone', q(h.cone.D, 0.1), q(h.cone.angle, 0.1), (h.cone.side === 'far') !== flip ? 'far' : 'near'] : [])].join(); }).sort().join(';');   // a countersink: turned over, it opens to the other face
       const es = edges.map((e) => { const m = mir(e.at), r = at(m[0], m[1]); return [q(r[0]), q(r[1]), e.text, (flip ? -e.side : e.side) + 0].join(); }).sort().join(';');
       const text = turned + '#' + ins + '#' + hs + (es ? '#' + es : '');
       const map = { flip, at: (x, y) => { const m = mir([x, y]); return at(m[0], m[1]); } };

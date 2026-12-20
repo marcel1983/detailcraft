@@ -162,11 +162,12 @@ export function mountDrawings(ctx) {
   function fillShop(partId, at) {
     const date = new Date().toISOString().slice(0, 10);
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
-    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, weld });
+    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, issues: ctx.model.state.issues, weld });
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
     shopSheets = set.sheets;
     const own = partId ? shopSheets.findIndex((s) => s.ids.includes(partId)) : -1;
-    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : ''))));
+    const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
+    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper);
@@ -178,7 +179,29 @@ export function mountDrawings(ctx) {
     shopList = s; shopMark = s.mark;
     ui.shopH.textContent = tr('app.shop.title', { mark: shopMark });
     ui.shopNote.textContent = tr('shop.note', { part: s.profileName + ' x ' + mm(s.length), n: s.count, paper: paperLabel(s.paper) });
+    syncShopIssue();
   }
+  // ---- issuing part drawings: the same log, letters and rule as the drawing set's sheets (issues.js) ----
+  const shopIssue = (n) => ui.shop.querySelector('[data-shop-issue-' + n + ']');
+  function syncShopIssue() {
+    if (!shopSheets || !shopList) return;
+    const st = sheetStatus(shopSheets, ctx.model.state.issues), x = st.get(shopList.id), one = shopIssue('one'), all = shopIssue('all');
+    shopIssue('status').textContent = !x.issued ? tr('issue.st.new') : x.changed ? tr('issue.st.changed', { rev: x.rev, date: x.date }) : tr('issue.st.current', { rev: x.rev, date: x.date });
+    shopIssue('status').classList.toggle('is-changed', x.issued && x.changed);
+    one.disabled = x.issued && !x.changed; one.title = one.disabled ? tr('issue.one.why') : '';
+    const n = shopSheets.filter((s) => st.get(s.id).changed).length;
+    all.textContent = tr('issue.all', { n }); all.disabled = !n;
+  }
+  function issueShop(ids) {
+    const date = new Date().toISOString().slice(0, 10);
+    const list = planIssue(shopSheets, ctx.model.state.issues, ids, { date, note: shopIssue('note').value });
+    if (!list.length) return;
+    if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(list); tx.keepMarks(keptFrom(ctx.marks, ctx.model.state.footings, shopSheets.filter((s) => list.some((x) => x.sheet === s.id)))); })) return;   // an issued part keeps its mark
+    if (fillShop(null, Number(ui.shopSheet.value) || 0)) { shopAdj.clear(); drawShop(); }
+    print(list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length }));
+  }
+  shopIssue('one').addEventListener('click', () => { if (shopList) issueShop([shopList.id]); });
+  shopIssue('all').addEventListener('click', () => { if (shopSheets) { const st = sheetStatus(shopSheets, ctx.model.state.issues); issueShop(shopSheets.filter((s) => st.get(s.id).changed).map((s) => s.id)); } });
   ui.shopSheet.addEventListener('change', () => { if (shopSheets) { showShop(); shopAdj.clear(); drawShop(); } });
   ui.shopPaper.addEventListener('change', () => {
     setSetting('paper', PAPER_KEYS.includes(ui.shopPaper.value) ? ui.shopPaper.value : DEFAULT_PAPER, tr('dwg.paper.set', { paper: paperLabel(ui.shopPaper.value) }));

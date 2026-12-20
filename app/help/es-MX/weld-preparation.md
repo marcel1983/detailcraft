@@ -2,7 +2,7 @@
 title: Preparación de bordes para soldar y agujeros avellanados
 summary: Dé a un borde de placa una preparación de soldadura (tipo de bisel, ángulo, cara de raíz, separación de raíz, cara) y a un agujero un avellanado para soldar una varilla, y véalos en los planos de taller, la lista de preparaciones, el DXF de corte y el archivo NC.
 keywords: preparación de soldadura, preparación de bordes, bisel, chaflán, V simple, V doble, bisel simple, bisel doble, cara de raíz, separación de raíz, ranura, avellanado, agujero cónico, cono, varilla insertada, soldadura de tapón, NC, DSTV, DXF, plano de taller
-from: 20bb0868
+from: 8d47dc78
 ---
 
 Un borde de placa puede llevar una **preparación de bordes para soldar**: el borde se corta en ángulo para que la soldadura alcance todo el espesor. No es un corte de esquina. Un agujero puede llevar un **avellanado**: un cono cortado en una cara para poder soldar una varilla pasada por él. Ambos se guardan en el modelo, se muestran en los planos, se listan y se envían al taller hasta donde lo permite cada formato de archivo.
@@ -34,6 +34,8 @@ Los pesos no cambian: DetailCraft cuenta el peso de una pieza antes de descontar
 3. Presione **Avellanar este agujero**.
 
 La profundidad se deduce de los dos diámetros y del ángulo y se muestra con el agujero. Se rechaza un avellanado que atravesaría todo el espesor.
+
+Una placa con un agujero avellanado tiene su propia marca de pieza: no es la misma pieza que una con un agujero simple ahí, ni que una con otro avellanado. El mismo avellanado abierto hacia la otra cara es la misma pieza volteada, así que conserva la marca.
 
 ## Dónde aparece
 

@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: 098ff3ad
+from: 58dea737
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -31,7 +31,7 @@ Hasta que una marca se fija, puede cambiar: agregar una pieza, cambiar un perfil
 Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-revisions)) conserva las marcas de los ensamblajes, piezas y zapatas que muestra. {{ui:Fijar todas las marcas}}, en la parte superior de la pestaña {{ui:Lista de materiales}}, conserva todas las marcas del modelo a la vez. La línea junto a él dice cuántas están fijadas.
 
 - Una marca fijada permanece con su pieza pase lo que pase. Las piezas nuevas y cambiadas toman números que nadie ha tenido.
-- Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y un plano de ensamblaje emitido dice que cambió desde su última emisión. Los planos de pieza no se emiten, así que no lo dicen: envíe de nuevo los cambiados al taller.
+- Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y una hoja emitida dice que cambió desde su última emisión: un plano de ensamblaje, y también un plano de pieza una vez emitido ([Emitir un plano de pieza](topic:shop-drawings#issue-a-part-drawing)). Reemítalo y envíelo de nuevo al taller.
 - Cuando solo se cambian algunas, esas toman una marca nueva y las demás conservan la suya.
 - El número de una pieza eliminada no se vuelve a usar.
 - {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
