@@ -135,7 +135,7 @@ ok(row0.length === 6 && Number(row0[4]) === 30 && Number(row0[5]) === 2, 'NC: fi
 const row2 = akRows[2].trim().split(/\s+/);
 ok(row2.length === 8 && Number(row2[4]) === 30 && Number(row2[6]) === -30 && Number(row2[5]) === 12 && Number(row2[7]) === 12, 'NC: edge 2 (double bevel) has two couples: ' + akRows[2]);
 ok(akRows[1].trim().split(/\s+/).length === 4 && akRows[akRows.length - 1].trim().split(/\s+/).length === 4, 'NC: other points and the closing point are unchanged');
-const boRows = L.slice(L.indexOf('BO') + 1, L.indexOf('EN'));
+const boRows = L.slice(L.indexOf('BO') + 1, L.findIndex((l, i) => i > L.indexOf('BO') && /^[A-Z]{2}$/.test(l)));   // up to the next block (the part mark's SI)
 ok(boRows.length === 2 && boRows.every((r) => r.trim().split(/\s+/).length === 5), 'NC: cone holes are plain BO rows (the standard cannot hold the cone)');
 ok(L.some((l) => /^ {2}PREP /.test(l)) && L.some((l) => /CSK \(BO plain\)/.test(l)), 'NC: header text lines carry the preparations and the cones: ' + L.slice(20, 26).join(' | '));
 ok(nc === Nc.writeNc1(part, { order: 'O', mark, count: 1, phase: 1 }), 'NC: same input, same file');

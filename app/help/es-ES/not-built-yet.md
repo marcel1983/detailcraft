@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 79a6466c
+from: 36313120
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -74,7 +74,7 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
 | Agujeros NC en tubos redondos, recortes en cantoneras y tubos redondos en archivos NC | No se escriben; consulte [Campos del archivo NC](topic:nc1-fields) |
-| Marcas y contornos interiores en archivos NC | Ninguno por ahora. Las preparaciones de bordes para soldar en placas se escriben con el ángulo y la distancia de la norma y como texto de cabecera, y los agujeros avellanados como agujeros simples con texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation) |
+| Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); véase [Enviar archivos NC al taller](topic:nc-export) |
 | Agujeros de tornillos, tornillos, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, agujeros rectangulares y agujeros en tubos redondos desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
 | Diseños de informe personalizados | Los tres archivos CSV |

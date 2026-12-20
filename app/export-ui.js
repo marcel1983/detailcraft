@@ -7,7 +7,7 @@
 import { t as tr } from './i18n.js';
 import { writeIfc } from './ifc.js';
 import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } from './ifc/export-schema.js';
-import { ncRefusal, writeNc1 } from './nc1.js';
+import { ncRefusal, writeNc1, ncOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
 import { bomTables } from './marks.js';
@@ -69,7 +69,7 @@ export function mountExports(ctx) {
       const part = ctx.built.byId.get(row.ids[0]);
       const why = ncRefusal(part);
       if (why) { skipped.push(row.mark); continue; }
-      files.push({ name: row.mark + '.nc1', data: writeNc1(part, { order: ctx.model.state.name, mark: row.mark, count: row.count, phase: String(part.phase || 1) }) });
+      files.push({ name: row.mark + '.nc1', data: writeNc1(part, { order: ctx.model.state.name, mark: row.mark, count: row.count, phase: String(part.phase || 1), outlines: ncOutlines(part, ctx.built) }) });
     }
     return { files, skipped };
   }

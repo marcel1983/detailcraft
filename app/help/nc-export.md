@@ -24,6 +24,8 @@ If the model has no parts, the status bar says so.
 - **Header (ST):** the model name as the order, the part mark as drawing and piece, phase 1, the material grade, the quantity, the profile and its dimensions, mass per meter and paint surface per meter. Saw cuts are square.
 - **Outer contours (AK):** the web outline with any copes notched out, and each flange outline shortened where a cope removes it.
 - **Holes (BO):** every hole with its face, position and diameter, including the holes made by end plates and base plates.
+- **Part mark (SI):** the part mark, 10 mm high, on the front face (the web of an I-shape, the face of a plate), where no hole or marked outline is, flagged to turn with the piece.
+- **Marked outlines (KO):** on an I-shape, where each plate welded to it sits: a stiffener's footprint on both sides of the web, a plate on the outside of a flange. One closed contour each, for the machine to mark.
 
 Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-fields).
 
@@ -31,7 +33,7 @@ Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-f
 
 - Angles and round tubes with a cope: no NC file. Their marks are listed in the status bar.
 - Holes in round tubes (DetailCraft does not make any).
-- Inner contours, part markings (scribing) and saw angles other than square. A plate's weld edge preparation is written as the standard's angle and distance and as header text; a countersunk hole is a plain hole with a header text line ([Weld edge preparation](topic:weld-preparation)).
+- Saw angles other than square, and marked outlines on anything but an I-shape. A plate's weld edge preparation is written as the standard's angle and distance and as header text; a countersunk hole is a plain hole with a header text line ([Weld edge preparation](topic:weld-preparation)).
 - Slotted holes (DetailCraft has round holes only).
 
 ## Check before machining

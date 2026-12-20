@@ -75,7 +75,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Editing a drawing in the app beyond moving, hiding and adding dimensions ([Move or hide a dimension](topic:drawings#move-or-hide-a-dimension)) | Change the model and make the drawing again; mark up the PDF in a PDF app such as MarkupCraft |
 | The model at full scale in model space with the sheets as layouts | Each sheet is a full-size DWG or DXF of the paper, with dimension objects ([General-arrangement and assembly drawings](topic:drawings#download)) |
 | NC holes in round tubes, copes on angles and round tubes in NC files | Not written; see [NC file fields](topic:nc1-fields) |
-| Markings and inner contours in NC files | None today. Weld edge preparations on plates are written as the standard's angle and distance and as header text, and countersunk holes as plain holes with header text; see [Weld edge preparation](topic:weld-preparation) |
+| Markings in NC files on anything but the part mark and the plates welded to an I-shape | The part mark (SI) and the outlines of the plates welded to an I-shape (KO) are written; see [NC export](topic:nc-export) |
 | Bolt holes, bolts, welds and footings in the USD export | They are in the IFC, NC and BOM outputs; see [Export the steel model as USD](topic:usd) |
 | Bringing connections, footings, rectangular holes and holes in round tubes in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round and slotted holes, copes, bolts and reinforcing bars, and its report lists what it left out |
 | Custom report layouts | The three CSV files |
