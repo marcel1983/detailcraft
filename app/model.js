@@ -1043,7 +1043,7 @@ export function modelFromImport(got) {
       }
       const id = tx.addMember({ type: p.type, profile, material: p.material, name: p.name, start: [x0, 0, 0], end: [x0 + length, 0, 0], ...(outline ? { outline } : {}) });
       const pr = getProfile(profile, m.state.profiles);
-      const faces = pr?.kind === 'L' ? ['web', 'bottom'] : holeFaces(pr);   // an angle's legs take holes from files and connections, not from the hole tool
+      const faces = holeFaces(pr);
       for (const h of p.holes || []) {
         if (h && !faces.includes(h.face)) { dropped++; lose('hole-face'); continue; }   // e.g. a flange (u, o) hole on a plate: kept, it drew nowhere
         try { tx.addHole(id, { ...h, x: Number(h.x) - off[0], y: Number(h.y) - off[1] }); if (h && (h.slot || h.run) && !cleanSlot(h.slot)) lose('hole-slot'); } catch { dropped++; lose(importLossCode('hole', h)); }

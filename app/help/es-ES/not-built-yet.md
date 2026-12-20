@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 309725f1
+from: a0f61459
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -18,7 +18,6 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Alzados según líneas de rejilla numeradas; vistas guardadas; planos de trabajo | Use {{ui:3D}} o {{ui:Añadir por rejilla}} |
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Recortes en ángulo, otros cortes y herrajes | Cortes en perfiles en I, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
-| Agujeros que añada en cantoneras y tubos redondos | Los agujeros de cantonera solo proceden de las [cartelas de diagonal](topic:brace-gussets) |
 | Entrada en unidades imperiales | Escriba milímetros (25.4 por pulgada) |
 | Editar o quitar un perfil a medida | Añada un perfil corregido con un nombre nuevo |
 

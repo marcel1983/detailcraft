@@ -5874,5 +5874,8 @@
   "sheet.cope-r": "{mark}: recorte {length} x {depth}, esquina interior R{r}, {side} en el {end}.",
   "app.copes.item-r": "{side} en el {end}: {length} x {depth}, R{r}",
   "app.copes.radius": "Radio de la esquina interior (mm)",
-  "shopdwg.cope-r": "Despatín {length} x {depth}, R{r}"
+  "shopdwg.cope-r": "Despatín {length} x {depth}, R{r}",
+  "app.face.leg-up": "Ala de la elevación (a lo largo de v)",
+  "app.face.leg-flat": "Otra ala (a lo largo de u)",
+  "app.holes.where-2": "Los agujeros van en secciones I, canales, ángulos, tubos y placas."
 }

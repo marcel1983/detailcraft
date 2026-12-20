@@ -5965,5 +5965,8 @@
   "sheet.cope-r": "{mark}: cope {length} x {depth}, inside corner R{r}, {side} at the {end}.",
   "app.copes.item-r": "{side} at the {end}: {length} x {depth}, R{r}",
   "app.copes.radius": "Inside corner radius (mm)",
-  "shopdwg.cope-r": "Cope {length} x {depth}, R{r}"
+  "shopdwg.cope-r": "Cope {length} x {depth}, R{r}",
+  "app.face.leg-up": "Leg of the elevation (along v)",
+  "app.face.leg-flat": "Other leg (along u)",
+  "app.holes.where-2": "Holes go in I-shapes, channels, angles, tubes and plates."
 }

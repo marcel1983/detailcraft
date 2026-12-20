@@ -5776,5 +5776,8 @@
   "sheet.cope-r": "{mark}: recorte {length} x {depth}, esquina interior R{r}, {side} en el {end}.",
   "app.copes.item-r": "{side} en el {end}: {length} x {depth}, R{r}",
   "app.copes.radius": "Radio de la esquina interior (mm)",
-  "shopdwg.cope-r": "Corte {length} x {depth}, R{r}"
+  "shopdwg.cope-r": "Corte {length} x {depth}, R{r}",
+  "app.face.leg-up": "Ala del alzado (a lo largo de v)",
+  "app.face.leg-flat": "Otra ala (a lo largo de u)",
+  "app.holes.where-2": "Los taladros van en perfiles en I, U, angulares, tubos y chapas."
 }

@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: cf4825ac
+from: 093eada5
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -20,12 +20,14 @@ Los taladros hechos por las uniones (placas de testa, placas de base) se añaden
 ## Añadir un taladro
 
 1. Seleccione la barra.
-2. En el cuadro {{ui:Taladros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Ala superior}} o {{ui:Ala inferior}} (para perfil en I, en U o tubo rectangular), o {{ui:Cara de la placa}} (para una placa).
+2. En el cuadro {{ui:Taladros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Ala superior}} o {{ui:Ala inferior}} (para perfil en I, en U o tubo), {{ui:Ala del alzado (a lo largo de v)}} u {{ui:Otra ala (a lo largo de u)}} (para un angular), o {{ui:Cara de la placa}} (para una chapa). En un tubo redondo, {{ui:Alma}} atraviesa las dos paredes de lado a lado y un ala pasa por la pared superior o inferior, como en un tubo rectangular.
 3. Escriba {{ui:x a lo largo (mm)}}, {{ui:y transversal (mm)}} y {{ui:Diámetro (mm)}}. El formulario empieza con x 100, y 0, diámetro 22.
 4. Para un taladro alargado, escriba su longitud total en {{ui:Longitud de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Una longitud que no supera el diámetro deja el taladro redondo.
 5. Elija {{ui:Añadir taladro}}.
 
 La barra de estado indica "Taladro añadido. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, ala/placa: a lo ancho)." El taladro aparece en la lista, y en la vista como un tapón oscuro a través de la cara.
+
+Un tubo redondo con taladros no se escribe en NC: todavía no se escribe dónde quedan sus taladros en el tubo desarrollado. Sus planos, su marca de pieza, el IFC y la comprobación de interferencias sí los tienen.
 
 Una ranura se escribe como ancho x longitud total, por ejemplo Ø22x55. Se dibuja y se lista en los planos de conjunto y de pieza, cuenta en la marca de pieza y va a los archivos NC, DXF, IFC y KISS.
 
