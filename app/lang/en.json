@@ -5827,5 +5827,11 @@
   "conn.weld.haunch-flange": "The haunch's flange, both sides",
   "conn.warn.haunch-level": "A haunch is made on a level beam meeting the column square: this one has none.",
   "conn.warn.haunch-steep": "The haunch is deeper ({d}) than it is long ({l}): a steep flange.",
-  "conn.warn.haunch-wide": "The haunch's flange ({b}) is wider than the beam's ({bf})."
+  "conn.warn.haunch-wide": "The haunch's flange ({b}) is wider than the beam's ({bf}).",
+  "page.edit.select-similar": "Select similar",
+  "input.cmd.edit.select-similar": "Select similar",
+  "app.bar.select-similar": "Select every member of the same type and profile as the selected ones, and every connection of the same kind",
+  "app.bar.select-similar.why": "select a member or a connection first",
+  "app.sel.similar.none": "Select a member or a connection first: Select similar takes everything like it.",
+  "app.sel.similar.done": "Selected everything similar: {what}."
 }
