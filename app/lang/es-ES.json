@@ -5779,5 +5779,17 @@
   "shopdwg.cope-r": "Corte {length} x {depth}, R{r}",
   "app.face.leg-up": "Ala del alzado (a lo largo de v)",
   "app.face.leg-flat": "Otra ala (a lo largo de u)",
-  "app.holes.where-2": "Los taladros van en perfiles en I, U, angulares, tubos y chapas."
+  "app.holes.where-2": "Los taladros van en perfiles en I, U, angulares, tubos y chapas.",
+  "page.edit.select-material": "Seleccionar mismo material",
+  "input.cmd.edit.select-material": "Seleccionar mismo material",
+  "app.bar.select-material": "Seleccionar todos los elementos del mismo material que los seleccionados",
+  "page.edit.select-phase": "Seleccionar misma fase",
+  "input.cmd.edit.select-phase": "Seleccionar misma fase",
+  "app.bar.select-phase": "Seleccionar todos los elementos de la misma fase que los seleccionados, se muestren o no",
+  "page.edit.select-mark": "Seleccionar mismo conjunto",
+  "input.cmd.edit.select-mark": "Seleccionar misma marca de conjunto",
+  "app.bar.select-mark": "Seleccionar todos los elementos con la misma marca de conjunto que los seleccionados",
+  "app.bar.select-same.why": "primero seleccione un elemento",
+  "app.sel.same.none": "Primero seleccione un elemento: estos comandos toman todos los elementos con su mismo material, fase o marca de conjunto.",
+  "app.sel.same.done": "Seleccionados {what} ({by})."
 }

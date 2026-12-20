@@ -15,6 +15,7 @@ Every paste, cut, duplicate and delete is one step: one {{key:Mod+Z}} takes it a
 - Click a part to select it. Hold {{key:Shift}} (or {{key:Ctrl}}, or {{key:Mod}}) and click more parts to add them; click a selected one the same way to take it out.
 - {{key:Mod+A}} or {{ui:Select all}} selects every member, connection and footing.
 - {{ui:Select similar}} (in the same menu) selects every member of the type and profile of the ones selected, and every connection of the kind selected (a seated connection is a kind of its own), in the phases shown.
+- {{ui:Select same material}}, {{ui:Select same phase}} and {{ui:Select same assembly}} take every member that shares a selected member's material, phase or assembly mark. The material and the assembly look only in the phases shown; the phase takes its members whether its phase is shown or not.
 - {{key:Esc}} or {{ui:Select none}} clears the selection.
 
 With several things selected, the {{ui:Properties}} panel is headed "4 selected" (or however many) and lists the members by type, the connections, the footings and the gross steel weight, with {{ui:Copy}}, {{ui:Duplicate}} and {{ui:Delete}} buttons.
