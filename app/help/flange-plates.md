@@ -27,7 +27,7 @@ Flange plates carry the beam's bending into the column: one plate lies on the to
 The numbers it starts with are a place to begin, not a design.
 
 - **Welds:** they start at 0, not decided. Until you enter the engineer's sizes, the drawings show them as PENDING and the Problems panel says so.
-- **Flange plates: weld:** fillets, or a complete joint penetration weld (CJP) along the whole edge at the column: its flange, or its web and both flanges. See below.
+- **Flange plates: weld:** fillets, a complete joint penetration weld (CJP) or a partial joint penetration weld (PJP), along the whole edge at the column: its flange, or its web and both flanges. See below.
 - **Flange plates:** thickness, width at the bolts, fillet weld, and the corner clip at a column's web (0 clears the fillet).
 - **Flange bolts:** diameter, hole, grade, rows, row pitch, gauge and length. The plates end at the set distance past the last bolts.
 - **The plate on the web** has the settings of a [shear tab](topic:shear-tabs). At a column's web it can be taller between the column's flanges than at the bolts.
@@ -45,11 +45,21 @@ The numbers it starts with are a place to begin, not a design.
 
 Choose {{ui:Complete penetration (CJP)}} under {{ui:Flange plates: weld}}.
 
-- With {{ui:CJP: bevel angle (°)}} at 0, the joint preparation is left to the shop's WPS: the symbol says CJP and nothing more, and the plate is cut square.
-- With an angle, the plates are beveled at the column on their outer faces and cut short by the {{ui:CJP: root opening}}. The bevel is on the plate's shop drawing, in the [preparation list](topic:weld-preparation) and in the NC file.
+- With {{ui:CJP/PJP: bevel angle (°)}} at 0, the joint preparation is left to the shop's WPS: the symbol says CJP and nothing more, and the plate is cut square.
+- With an angle, the plates are beveled at the column on their outer faces and cut short by the {{ui:CJP/PJP: root opening}}. The bevel is on the plate's shop drawing, in the [preparation list](topic:weld-preparation) and in the NC file.
 - {{ui:CJP: back of the weld}}: back gouged and welded from the other side, or on a steel backing bar. The bar is on the symbol and in the notes, but it is not a part of the model or of the material list.
 
 The numbers must come from a qualified or prequalified procedure: DetailCraft does not check them.
+
+## Partial joint penetration welds
+
+Choose {{ui:Partial penetration (PJP)}} under {{ui:Flange plates: weld}}, then give three values:
+
+- {{ui:CJP/PJP: bevel angle (°)}}: the angle of the bevel on the plate's outer face.
+- {{ui:PJP: bevel depth S}}: how deep the edge is beveled. It must be less than the plate's thickness; the rest of the edge is left square as the land. The bevel is on the plate's shop drawing, in the [preparation list](topic:weld-preparation) and in the NC file.
+- {{ui:PJP: effective throat E}}: as the engineer gives it. It depends on the bevel angle, the welding process and the position, so DetailCraft does not work it out.
+
+The symbol is a bevel groove on the arrow side with S(E) on its left, for example 12(9), and the angle under it; the notes repeat it. While the angle, S or E is 0, the symbol says PENDING in its tail and a warning asks for them. A root opening is optional: with one, the plates are cut short by it, as for CJP.
 
 ## On the drawings
 

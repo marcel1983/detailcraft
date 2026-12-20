@@ -63,7 +63,7 @@ export function mountConnProps(ctx) {
     const byLen = new Map();
     for (const b of bolts) { const k = b.length + '|' + ctx.r1(b.grip); if (!byLen.has(k)) byLen.set(k, []); byLen.get(k).push(b); }
     for (const g of byLen.values()) rows.push([tr(c.type !== 'baseplate' ? 'app.k.bolts' : 'app.k.anchor-rods'), tr('app.conn.bolts', { n: g.length, d: g[0].d, length: g[0].length, grade: g[0].grade, grip: ctx.r1(g[0].grip) })]);
-    for (const s of new Set(welds.slice(0, c.type === 'moment' || c.type === 'gusset' ? 3 : 1).map((w) => tr(w.kind === 'cjp' ? 'app.conn.weld.cjp' : w.size ? 'app.conn.weld' : 'app.conn.weld.pending', { size: w.size, where: w.where.toLowerCase(), length: ctx.mm(w.length) })))) rows.push([tr('app.k.weld'), s]);
+    for (const s of new Set(welds.slice(0, c.type === 'moment' || c.type === 'gusset' ? 3 : 1).map((w) => tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.conn.weld.pjp' : 'app.conn.weld.pjp-pending') : w.kind === 'cjp' ? 'app.conn.weld.cjp' : w.size ? 'app.conn.weld' : 'app.conn.weld.pending', { size: w.size, s: ctx.r1(w.groove?.depth || 0), e: ctx.r1(w.groove?.throat || 0), where: w.where.toLowerCase(), length: ctx.mm(w.length) })))) rows.push([tr('app.k.weld'), s]);
     const plate = ST.built.byId.get(c.id + '.plate') || ST.built.byId.get(c.id + '.angle1');
     if (plate) rows.push([tr(plate.type === 'angle' ? 'app.k.angles' : 'app.k.plate'), plate.profileName + ' x ' + ctx.r1(plate.length) + ' — ' + (ST.marks.partMark.get(plate.id) || '')]);
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
