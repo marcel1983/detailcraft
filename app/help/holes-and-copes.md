@@ -21,12 +21,14 @@ Holes made by connections (end plates, base plates) are added for you; you do no
 ## Add a hole
 
 1. Select the member.
-2. In the {{ui:Holes}} box of the {{ui:Properties}} panel, pick the {{ui:Face}}: {{ui:Web}}, {{ui:Top flange}} or {{ui:Bottom flange}} (for an I-shape, channel or rectangular tube), or {{ui:Plate face}} (for a plate).
+2. In the {{ui:Holes}} box of the {{ui:Properties}} panel, pick the {{ui:Face}}: {{ui:Web}}, {{ui:Top flange}} or {{ui:Bottom flange}} (for an I-shape, channel or tube), {{ui:Leg of the elevation (along v)}} or {{ui:Other leg (along u)}} (for an angle), or {{ui:Plate face}} (for a plate). On a round tube, {{ui:Web}} goes through both walls across it and a flange face through the top or bottom wall, as on a rectangular tube.
 3. Type {{ui:x along (mm)}}, {{ui:y across (mm)}} and {{ui:Diameter (mm)}}. The form starts at x 100, y 0, diameter 22.
 4. For a slotted hole, type its overall length in {{ui:Slot length (mm, 0 = round)}} and choose which way {{ui:The slot runs}}: {{ui:Along the part}} or {{ui:Across it}}. The diameter is then its width, and x and y are its middle. A length not over the diameter leaves the hole round.
 5. Choose {{ui:Add hole}}.
 
 The status bar says "Hole added. x is from the cut start; y from the section center (web: up, flange/plate: across)." The hole appears in the list, and in the view as a dark plug through the face.
+
+A round tube with holes is not written to NC: where its holes go on the unrolled tube is not written yet. Its drawings, part mark, IFC and the clash check have them.
 
 A slot is written as width x overall length, for example Ø22x55. It is drawn and listed on the assembly and part drawings, counts in the part mark, and goes to the NC, DXF, IFC and KISS files.
 

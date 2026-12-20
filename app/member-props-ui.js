@@ -84,16 +84,17 @@ export function mountMemberProps(ctx) {
     const faces = holeFaces(prof);
     const box = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.holes.title')));
     const list = el('ul', { className: 'dc-list' });
-    for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: FACE_NAME[h.face], d: holeSize(h, ctx.r1), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
+    const faceName = (x) => (prof?.kind === 'L' ? tr(x === 'web' ? 'app.face.leg-up' : 'app.face.leg-flat') : FACE_NAME[x]);   // an angle: its two legs
+    for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: faceName(h.face), d: holeSize(h, ctx.r1), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.holes.remove'), 'aria-label': tr('app.holes.remove'), onclick: () => edit(tr('app.undo.remove-hole'), (tx) => tx.removeHole(m.id, h.id)) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     const fromConn = part ? part.holes.filter((h) => h.conn) : [];
     if (fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.from-conn', { n: fromConn.length })));
     if (!m.holes.length && !fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.none')));
     box.append(list);
-    if (!faces.length) { box.append(el('p', { className: 'dc-note' }, tr('app.holes.where'))); return [box]; }
+    if (!faces.length) { box.append(el('p', { className: 'dc-note' }, tr('app.holes.where-2'))); return [box]; }
     const f = { face: faces[0], x: 100, y: 0, d: 22, l: 0, a: 0 };
     const form = el('form', { className: 'dc-props' },
-      ...field(tr('app.holes.face'), selectIn(faces.map((x) => [x, FACE_NAME[x]]), f.face, (v) => { f.face = v; })),
+      ...field(tr('app.holes.face'), selectIn(faces.map((x) => [x, faceName(x)]), f.face, (v) => { f.face = v; })),
       ...field(tr('app.holes.x'), numIn(f.x, (v) => { f.x = v; })),
       ...field(tr('app.holes.y'), numIn(f.y, (v) => { f.y = v; })),
       ...field(tr('app.holes.d'), numIn(f.d, (v) => { f.d = v; }, { min: 1 })),

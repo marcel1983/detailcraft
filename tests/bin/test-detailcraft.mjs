@@ -3475,6 +3475,34 @@ section('Copes with a radius at the inside corner (cope.js)');
   ok(back.members.find((x) => x.id === id.a).cuts[0].r === 13, 'kept in the file');
 }
 
+section('Holes typed into angles and round tubes');
+{
+  const Pf = await load('profiles.js'), Sv = await load('solidview.js'), Ifc = await load('ifc.js'), Cl = await load('clash.js');
+  ok(Pf.holeFaces(Pf.getProfile('L4x4x3/8')).join() === 'web,bottom' && Pf.holeFaces(Pf.getProfile('HSS6.625x0.280')).join() === 'web,top,bottom', 'the hole tool offers an angle\'s two legs and a round tube\'s faces');
+  const m = new Md.Model(Md.starterState('Holes')), id = {};
+  m.change('set', (tx) => {
+    id.l = tx.addMember({ type: 'member', profile: 'L4x4x3/8', start: [0, 0, 0], end: [1200, 0, 0] });
+    id.l2 = tx.addMember({ type: 'member', profile: 'L4x4x3/8', start: [0, 2000, 0], end: [1200, 2000, 0] });
+    id.c = tx.addMember({ type: 'member', profile: 'HSS6.625x0.280', start: [0, 4000, 0], end: [2000, 4000, 0] });
+    for (const k of ['l', 'l2']) { tx.addHole(id[k], { face: 'web', x: 50, y: 10, d: 22 }); tx.addHole(id[k], { face: 'bottom', x: 50, y: -10, d: 22 }); }
+    tx.addHole(id.l2, { face: 'bottom', x: 300, y: -10, d: 22 });
+    tx.addHole(id.c, { face: 'web', x: 100, y: 0, d: 22 }); tx.addHole(id.c, { face: 'top', x: 500, y: 0, d: 18 });
+  });
+  const b = build(m.state), mk = Mk.markParts(b), pm = (k) => mk.partMark.get(id[k]);
+  ok(b.byId.get(id.l).holes.length === 2 && b.byId.get(id.c).holes.length === 2 && pm('l') !== pm('l2'), 'they are the part\'s holes, and they count in its mark');
+  const nc = Nc.readNc1(Nc.writeNc1(b.byId.get(id.l), { mark: 'a1' })), bo = nc.blocks.filter((q) => q.type === 'BO').flatMap((q) => q.rows);
+  ok(bo.length === 2 && bo.some((q) => q.face === 'u') && bo.some((q) => q.face === 'v') && bo.every((q) => near(q.nums[2], 22)), 'NC: one hole in each leg', JSON.stringify(bo.map((q) => [q.face, ...q.nums.slice(0, 3)])));
+  ok(/round tube/i.test(Nc.ncRefusal(b.byId.get(id.c)) || ''), 'a round tube with holes is still refused in NC, with the reason', Nc.ncRefusal(b.byId.get(id.c)));
+  const words = (d) => d.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  const sl = shopDrawing(b.byId.get(id.l), { mark: pm('l'), count: 1 }), sc = shopDrawing(b.byId.get(id.c), { mark: pm('c'), count: 1 });
+  ok(/1 x Ø22 in the leg of the elevation/.test(words(sl)) && /1 x Ø22 in the other leg/.test(words(sl)), 'the angle\'s shop drawing names each leg', words(sl).slice(-200));
+  ok(sc.items.filter((i) => i.k === 'circle').length >= 1 && !/NaN/.test(JSON.stringify(sc.items)), 'the tube\'s shop drawing draws them');
+  ok([id.l, id.c].every((k) => { const sol = Sv.partSolid(b.byId.get(k)); return sol && !/NaN/.test(JSON.stringify(sol)); }), 'the 3D solids are made');
+  const ifc = Ifc.writeIfc(m.state, b, mk, null, { now: new Date('2026-12-20T00:00:00Z') });
+  ok(typeof ifc === 'string' ? !/NaN/.test(ifc) : true, 'the IFC file is written');
+  ok(Array.isArray(Cl.clashCheck(m.state, b).clashes || Cl.clashCheck(m.state, b)), 'the clash check runs');
+}
+
 section('view cube copies');
 {
   const canon = path.join(APP, '../../modelcraft/dev');
