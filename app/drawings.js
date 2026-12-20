@@ -60,6 +60,7 @@ import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing, wallOf } from './slot.js';
 import { bendPoint, stations } from './curve.js';   // a member rolled to an arc
+import { formed, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -517,6 +518,22 @@ function gaContent(state, built, marks, view) {
     }
     if (part.outline && Math.abs(dot(part.frame.v, view.N)) > 0.99) {   // FX.852: seen face on: the true outline (and its cutouts)
       for (const loop of worldLoops(part)) prims.push({ kind: 'loop', pts: loop.map(P), style: STYLE.outline, part, tag, depth });
+      continue;
+    }
+    if (part.bends) {   // bent (bend.js): seen along its bend lines, its true side; else each leg and each bend outlined
+      const Lb = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2, W = (u, v, x) => { const [V, X] = formed(Lb, v, x); return toWorld(part.frame, X, u, V, part.voff); };
+      const all = [];
+      if (Math.abs(dot(part.frame.u, view.N)) > 0.98) all.push(sideLoop(Lb, part.profile.t, part.length).map(([x, v]) => P(toWorld(part.frame, x, 0, v, part.voff))));
+      else {
+        const cuts = [0, ...Lb.bends.flatMap((q) => [q.s0, q.s1]), part.length];
+        for (let i = 0; i + 1 < cuts.length; i++) {
+          const a = cuts[i], b = cuts[i + 1], n = i % 2 ? 8 : 1, pts = [];
+          for (let k = 0; k <= n; k++) for (const [u, v] of [[-w, -t2], [w, -t2], [w, t2], [-w, t2]]) pts.push(P(W(u, v, a + (b - a) * k / n)));
+          all.push(hull(pts));
+        }
+      }
+      const a = P(W(0, 0, 0)), b = P(W(0, 0, Lb.bends[0].s0));
+      all.forEach((pts, i) => prims.push({ kind: 'loop', pts, style: STYLE.outline, part, tag: i ? '' : tag, along: [a, b], depth }));
       continue;
     }
     if (part.curve) {   // rolled (curve.js): the band between its outer edges along the arc
@@ -1055,6 +1072,7 @@ export function assemblySheet(built, marks, row, i) {
     notes.push(t('sheet.weld.note', { weld, n }));
   for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: String(Math.round(w.slot.t * 10) / 10), lap: fmt(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of endCutNotes(q)) notes.push(marks.partMark.get(q.id) + ': ' + n);
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: fmt(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
   // a flange plate of a sloped beam is not square to the column
   for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
   // holes per part, said once per part mark

@@ -34,6 +34,7 @@ import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot } from './slot.js';
 import { buildPurlinCleat } from './purlin.js';
 import { partCurve } from './curve.js';   // a member rolled to an arc
+import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
@@ -221,6 +222,7 @@ export function build(state, opts = {}) {
     };
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;
+    if (d.m.bends && d.profile.kind === 'PL') made.bends = { list: d.m.bends.map((q) => ({ ...q })), ...bendLayout(d.m.bends, d.profile.t, a) };   // bend.js: made flat, drawn bent
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made });
   }

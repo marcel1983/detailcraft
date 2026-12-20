@@ -35,6 +35,7 @@ import { t } from './i18n.js';
 import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop, wallOf } from './slot.js';
+import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -158,6 +159,13 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const pos = w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, part.voff - t2 / 2, 0]) + ',' + w.dir([0, 1, 0]) + ',' + w.dir([0, 0, 1]) + ')');
     return w.add('IFCEXTRUDEDAREASOLID(' + profile + ',' + pos + ',' + DZ + ',' + R(t2) + ')');
   };
+  /** A bent plate's solid (bend.js): its side, seen along the bend lines (part x, v), extruded across its width (X = u). */
+  const bentSolid = (part) => {
+    const loop = sideLoop(part.bends, part.profile.t, part.length).map(([x, v]) => [x, -v]);   // the profile's y is −v (axis u × reference x)
+    const profile = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,' + S(part.profileName) + ',' + loopCurve(loop) + ')');
+    const pos = w.add('IFCAXIS2PLACEMENT3D(' + w.pt([-part.profile.b / 2, part.voff, 0]) + ',' + DX + ',' + DZ + ')');
+    return w.add('IFCEXTRUDEDAREASOLID(' + profile + ',' + pos + ',' + DZ + ',' + R(part.profile.b) + ')');
+  };
   const memberRec = new Map((state.members || []).map((m) => [m.id, m]));
 
   const voids = [], voidsRc = [];
@@ -169,7 +177,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const st = storeyFor(Math.min(part.start[2], part.end[2]));   // lowest point of the part's reference line
     const f = part.frame;
     const lp = place(st, f.o, f.x, f.u);
-    let solid = part.outline ? outlineSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
+    let solid = part.outline ? outlineSolid(part) : part.bends ? bentSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
     // mitre ends: clip the extrusion by each cut plane (local X = u, Y = v + voff, Z = x; the face is x = x0 + ku·u + kv·v)
     for (const end of ['start', 'end']) {
       const c = part.endCuts && part.endCuts[end];
@@ -184,7 +192,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     elementOf.set(part.id, { id, st, lp });
     if (!materials.has(part.material)) materials.set(part.material, []);
     materials.get(part.material).push(id);
-    psets.push([id, [['PartMark', 'IFCLABEL', mark], ['AssemblyMark', 'IFCLABEL', marks.asmMark.get(marks.asmOf.get(part.id)) || ''], ['Profile', 'IFCLABEL', part.profileName], ['Length', 'IFCLENGTHMEASURE', part.length], ['Weight', 'IFCMASSMEASURE', part.weight], ['Phase', 'IFCINTEGER', part.phase || 1]]]);
+    psets.push([id, [['PartMark', 'IFCLABEL', mark], ['AssemblyMark', 'IFCLABEL', marks.asmMark.get(marks.asmOf.get(part.id)) || ''], ['Profile', 'IFCLABEL', part.profileName], ['Length', 'IFCLENGTHMEASURE', part.curve ? part.curve.dev : part.length], ['Weight', 'IFCMASSMEASURE', part.weight], ['Phase', 'IFCINTEGER', part.phase || 1]]]);
     const rec = part.member && memberRec.get(part.member);   // FX.852
     if (rec?.weld > 0 && part.attachTo) {
       const props = psets[psets.length - 1][1], wd = built.welds.find((x) => x.member === rec.attach && x.between?.[1] === part.id);
@@ -199,7 +207,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     part.holes.forEach((h, i) => {
       let c, axis, depth;
       if (h.face === 'web') { c = [0, h.y + part.voff, h.x]; axis = [1, 0, 0]; const one = wallOf(p, h); if (one) c[0] = one.u; depth = (one ? one.t : p.kind === 'RHS' ? p.b : p.tw) + 2; }
-      else if (h.face === 'plate') { c = [h.y, part.voff, h.x]; axis = [0, 1, 0]; depth = p.t + 2; }
+      else if (h.face === 'plate') { c = [h.y, part.voff, h.x]; axis = [0, 1, 0]; depth = p.t + 2; if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; } }   // a bent plate: where the bends put the hole
       else { const sg = h.face === 'top' ? 1 : -1, t = p.kind === 'RHS' ? p.t : p.tf; c = [h.y, part.voff + sg * (p.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; depth = t + 2; }
       const start = sub(c, mul(axis, depth / 2));
       const along = h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, 0, c1]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x

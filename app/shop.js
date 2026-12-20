@@ -21,6 +21,7 @@
  */
 import { textWidth } from './pdf.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
+import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
@@ -194,6 +195,14 @@ function drawPart(part0, info) {
     T(t(c.r > 0 ? 'shopdwg.cope-r' : 'shopdwg.cope', { length: fmtLen(c.length), depth: fmtLen(c.depth), r: fmtLen(c.r || 0) }), x, c.side === 'top' ? ey(h2) + 3 + i * 3 : ey(-h2) - 4 - i * 3, 2.2, { align: 'center' });
   });
 
+  // a bent plate (bend.js): each bend line across the flat plate, named B1, B2 …, and their places along it over the view
+  const bendList = isPlate && part.bends ? part.bends.bends : [];
+  bendList.forEach((q, i) => {
+    P([[ex(q.at), ey(-h2) - 2], [ex(q.at), ey(h2) + 2]], center);
+    T('B' + (i + 1), ex(q.at) + 1.2, ey(h2) - 3.4, 2.2, { bold: true });   // inside the plate, beside its line: the row of places is over the view
+  });
+  if (bendList.length) rowH(draw('h'), { vals: uniq([0, ...bendList.map((q) => q.at), L]), at: ex, line: ey(h2) + far(10), from: ey(h2) + 6, ord: 'always', ...endsX });
+
   // an end cut at an angle: how far its corners are from the part's end, over and under the elevation
   for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end] && !isPlate) for (const v of [h2, -h2]) {
     const x0 = end === 'start' ? 0 : L, off = Math.abs(x(v) - x0); if (off < 0.5) continue;
@@ -247,6 +256,16 @@ function drawPart(part0, info) {
       for (const u of uniq(faceHoles.map((h) => h.y))) P([[CX + u * ss, CY - D / 2 * ss - 2], [CX + u * ss, CY + D / 2 * ss + 2]], center);
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       T('t = ' + fmtLen(D), CX + W / 2 * ss + 3, CY - 1, 2.2);
+      if (part.bends) {   // the side of the bent plate, seen along its bend lines
+        const loop = sideLoop(part.bends, p.t, L), xs = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), v0 = Math.min(...vs), v1 = Math.max(...vs);
+        const nb = pickScale(Math.max(x1 - x0, v1 - v0), 50 * k), sb = 1 / nb, BY = CY - 30 * k - (v1 - v0) * sb;
+        T(t('shopdwg.view.bent', { scale: ratio(nb) }), CX, BY + (v1 - v0) * sb + 6, 3, { bold: true, align: 'center' });
+        P(loop.map(([x, v]) => [CX + (x - (x0 + x1) / 2) * sb, BY + (v - v0) * sb]), { w: 0.5, closed: true });
+        const L0 = CX - (x1 - x0) / 2 * sb, R0 = CX + (x1 - x0) / 2 * sb;   // its outside sizes, under and left of it
+        if (x1 - x0 > 1) dimH(L0, R0, BY - far(6), BY - 1, x1 - x0);
+        if (v1 - v0 > 1) dimV(BY, BY + (v1 - v0) * sb, L0 - far(5), L0 - 1, v1 - v0);
+      }
     } else {
       for (const loop of p.loops) P(loop.map(([u, v]) => [CX + u * ss, CY + v * ss]), { w: 0.5, closed: true });
       // the web's middle and half its thickness (a tube's hole goes through both walls)
@@ -276,6 +295,7 @@ function drawPart(part0, info) {
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   if (part.rolled) for (const line of rollNotes(part.rolled)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
+  for (const line of bendNotes(bendList)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
 
   const tb0 = items.length;
   titleBlock(part, info, { SHEET, P, T, thin });
@@ -285,6 +305,11 @@ function drawPart(part0, info) {
 /** What the shop needs to roll a part (curve.js rollData): the radius and the axis, then the chord and rise it is checked by. */
 export function rollNotes(r) {
   return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
+}
+
+/** A bent plate's bends (bend.js layout): where, which way and how far, and the inside radius; seen as drawn, from the face shown. */
+export function bendNotes(list) {
+  return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: fmtLen(Math.abs(q.angle)), r: fmtLen(q.r) }));
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */

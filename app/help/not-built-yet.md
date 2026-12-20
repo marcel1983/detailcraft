@@ -20,6 +20,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Holes drawn as real cuts in the 3D view | Holes show as dark plugs; they are real in every export |
 | Angled copes, other cuts and fittings | Copes on I-shapes, square or with a radius at the inside corner ([Add holes and copes](topic:holes-and-copes#add-a-cope)) |
 | Curved members in the clash check and the IFC file; connections square to a curved member's ends | Roll a member in {{ui:Properties}}: it is drawn on its arc and made from its developed length ([Curve a member](topic:place-members#curve-a-member-rolled)); check its ends by hand |
+| Bent plates in the clash check; bending a plate with an outline of its own; folds along the length | Bend a rectangular plate across its width in {{ui:Properties}} ([Bend a plate](topic:plates-and-profiles#bend-a-plate)) |
 | Drawings and reports in feet and inches | Type lengths in feet and inches, they are turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)); the drawings are in millimeters |
 | Editing or removing a custom profile | Add a corrected profile under a new name |
 

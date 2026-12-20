@@ -135,7 +135,8 @@ export function writeNc1(part0, info) {
   const skew = ec ? [ang(ec.start, true), ang(ec.end, true), ang(ec.start, false), ang(ec.end, false)] : [0, 0, 0, 0];
   for (const a of skew) lines.push(pad((Math.abs(a) < 0.000005 ? 0 : a).toFixed(5)));
   // the four free text lines of ST: edge preparations and countersinks as plain text (FX.1153/FX.1154), else '-'
-  const notes = [...(part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) })] : []), ...ncNoteLines(part, info.mark)];
+  const bentNote = part.bends ? [t('nc1.bends', { list: part.bends.bends.map((q) => Math.round(q.at) + ' ' + (q.angle > 0 ? '+' : '-') + Math.round(Math.abs(q.angle)) + ' R' + Math.round(q.r)).join('; ') })] : [];   // bend.js: the flat plate, its bends said in a note
+  const notes = [...(part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) })] : []), ...bentNote, ...ncNoteLines(part, info.mark)];
   for (let i = 0; i < 4; i++) field(notes[i] ? txt(notes[i]) : '-');
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)
 

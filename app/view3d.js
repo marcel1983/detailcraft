@@ -37,6 +37,7 @@
  */
 import { tessellate as tessellateOutline } from './plate.js';
 import { bendPoint, turnAt, stations } from './curve.js';   // a member rolled to an arc
+import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clipLoopV, endX } from './geom.js';
@@ -324,6 +325,7 @@ export class View3D {
         else { const s = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, s * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
         let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
         if (p.curve) local = bentLocal(p.curve, c, local);
+        if (p.bends) local = foldedLocal(p.bends, c, local);
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
           holes.push(hm);
@@ -565,6 +567,7 @@ export class View3D {
         else { const sg = h.face === 'top' ? 1 : -1, t = pr.kind === 'RHS' || pr.kind === 'L' ? pr.t : pr.tf; c = [h.y, sg * (pr.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; len = t + 2; }
         let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
         if (p.curve) local = bentLocal(p.curve, c, local);
+        if (p.bends) local = foldedLocal(p.bends, c, local);
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
           r.holes.push(hm);
@@ -634,7 +637,7 @@ export class View3D {
     const pr = p.profile, loops = pr.loops;
     // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
     const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '');
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -1313,6 +1316,7 @@ export function partGeometry(p) {
   const copes = p.cuts.filter((c) => c.kind === 'cope');
   const cuts = new Set([0, L]);
   for (const c of copes) cuts.add(c.end === 'start' ? Math.min(c.length, L) : Math.max(L - c.length, 0));
+  if (p.bends) for (const x of foldBreaks(p.bends)) if (x > 0 && x < L) cuts.add(x);   // a bent plate: an edge every few degrees of each bend
   const xs = [...cuts].sort((a, b) => a - b);
   const geos = [];
   for (let i = 1; i < xs.length; i++) {
@@ -1337,7 +1341,22 @@ export function partGeometry(p) {
   const g = geos.length === 1 ? geos[0] : mergeSimple(geos);
   if (p.endCuts) cutEnds(g, p);
   if (p.curve) bendGeometry(g, p.curve);
+  if (p.bends) foldGeometry(g, p.bends);
   return g;
+}
+
+/** A bent plate (bend.js): every vertex of the flat plate moved to where the bends put it. */
+function foldGeometry(g, L) {
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const [v, x] = formedAt(L, pos.getY(i), pos.getZ(i)); pos.setY(i, v); pos.setZ(i, x); }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
+/** A hole plug's local matrix on a bent plate: its center where the bends put it, turned with the plate. */
+export function foldedLocal(L, center, local) {
+  const [v, x] = formedAt(L, center[1], center[2]);
+  return new THREE.Matrix4().makeTranslation(center[0], v, x).multiply(new THREE.Matrix4().makeRotationX(-foldAt(L, center[2]))).multiply(new THREE.Matrix4().makeTranslation(-center[0], -center[1], -center[2])).multiply(local);
 }
 
 /** A rolled part (curve.js): every vertex of the straight solid moved onto the arc. */
