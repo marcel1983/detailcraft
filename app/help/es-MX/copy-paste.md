@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y conexiones, y péguelas en una intersección de ejes, con desfase, en el mismo lugar o en otra pestaña. Cortar, duplicar, eliminar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, clic con Shift, varios, repetir un tramo, copiar un marco, desfase, eliminar varios, menú edición, menú más
-from: f25f1829
+from: a118f914
 ---
 
 El grupo {{ui:Edición}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no puede actuar en ese momento aparece atenuado; pase el puntero sobre él para leer el motivo (por ejemplo, "todavía no se ha copiado nada").
@@ -13,6 +13,7 @@ Cada pegado, corte, duplicado y eliminación es un solo paso: un {{key:Mod+Z}} l
 
 - Haga clic en una pieza para seleccionarla. Mantenga presionado {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic en más piezas para agregarlas; haga clic en una seleccionada de la misma forma para quitarla.
 - {{key:Mod+A}} o {{ui:Seleccionar todo}} selecciona cada miembro, conexión y cimentación.
+- {{ui:Seleccionar similares}} (en el mismo menú) selecciona todos los miembros del tipo y perfil de los seleccionados, y todas las conexiones del tipo seleccionado (una conexión asentada es un tipo aparte), en las fases visibles.
 - {{key:Esc}} o {{ui:No seleccionar nada}} borra la selección.
 
 Con varios elementos seleccionados, el panel {{ui:Propiedades}} muestra el encabezado "4 seleccionados" (o la cantidad que corresponda) y enumera los miembros por tipo, las conexiones, las cimentaciones y el peso bruto de acero, con los botones {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Eliminar}}.

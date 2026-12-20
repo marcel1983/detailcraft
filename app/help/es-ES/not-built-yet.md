@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 36313120
+from: 55f633f8
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -12,7 +12,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Aún no | Alternativa, hoy |
 |---|---|
 | Arrastrar un extremo de una pieza (estirarla) | Edite {{ui:Inicio}} o {{ui:Final}} en {{ui:Extremos (x, y, z mm)}} del panel {{ui:Propiedades}} |
-| Un filtro de selección (solo vigas, solo un perfil) | Arrastre una ventana y luego {{key:Shift}}+clic para quitar piezas |
+| Un filtro de selección por cualquier propiedad (solo un material, solo una fase) | {{ui:Seleccionar similares}} toma todos los elementos del tipo y perfil seleccionados y todas las uniones del tipo seleccionado; o arrastre una ventana y luego {{key:Shift}}+clic para quitar piezas |
 | Crear una matriz de una selección; girar alrededor de un eje inclinado; reflejar en un plano inclinado | Copie y pegue con un desplazamiento, o {{ui:Duplicar}}; girar y reflejar funcionan en planta ([Seleccionar por ventana, mover, girar, reflejar y cambiar muchas piezas](topic:select-and-change)) |
 | Puntos fuera de la rejilla al hacer clic | Coloque sobre la rejilla y luego escriba las coordenadas de los extremos |
 | Alzados según líneas de rejilla numeradas; vistas guardadas; planos de trabajo | Use {{ui:3D}} o {{ui:Añadir por rejilla}} |
@@ -36,10 +36,10 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Aún no | Alternativa, hoy |
 |---|---|
 | Placas de extremo en una viga que tiene pendiente y además está sesgada en planta | Use [cartelas de cortante](topic:shear-tabs), que admiten ambas cosas |
-| Ángulos de alma en ángulo o con pendiente; ángulos de asiento | [Cartelas de cortante](topic:shear-tabs) para un ángulo o una pendiente; detalle el resto a mano |
-| Placas de relleno de empalme y empalmes entre tamaños distintos; cartelas de esquina soldadas a viga y pilar; cartelas achaflanadas | Detállelos en otro software, o añada placas y agujeros a mano como piezas sueltas; consulte [Empalmes](topic:splices) y [Cartelas de diagonal](topic:brace-gussets) |
+| Ángulos de alma en ángulo o con pendiente; asientos rigidizados | [Cartelas de cortante](topic:shear-tabs) para un ángulo o una pendiente; un asiento sin rigidizar con angular superior es una opción de los [ángulos de alma](topic:clip-angles) |
+| Empalmes de tamaños cuyo canto difiere más de 50 mm; cartelas de esquina soldadas a viga y pilar; cartelas achaflanadas | Los empalmes de una misma serie de canto llevan forros ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, consulte [Cartelas de diagonal](topic:brace-gussets) |
 | Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
-| Ménsulas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
+| Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
 | Comprobaciones de diseño de la conexión (resistencia) | Compruebe las conexiones con los cálculos de su ingeniero; DetailCraft solo avisa de la distancia al borde y del espaciamiento |
 | Agujeros alargados en conexiones distintas de la cartela de cortante | Añádalos a mano a elementos y placas sueltas: consulte [Taladros y cortes](topic:holes-and-copes) |
 
@@ -69,8 +69,8 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Hojas en vertical, A0 y hojas de su propio tamaño; vistas de disposición general sobre rejillas sesgadas | Hojas A4 a A1 y ANSI B a D apaisadas ([Planos de conjunto y de disposición general](topic:drawings)); escale el PDF para imprimir en otro tamaño |
-| Símbolos de soldadura en planos de taller de una sola pieza; símbolos distintos del de soldadura de ángulo | Los planos de conjunto llevan símbolos de soldadura de ángulo; el plano de taller indica la soldadura en texto |
+| Hojas verticales de menos de 297 mm de ancho (A4, ANSI B); vistas de disposición general sobre rejillas sesgadas | A4 y ANSI B apaisadas, verticales desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Planos de conjunto y de disposición general](topic:drawings)) |
+| Símbolos de soldadura en planos de taller de una sola pieza; soldaduras a tope que no sean de bisel | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble); el plano de taller indica la soldadura en texto |
 | Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
 | Agujeros NC en tubos redondos, recortes en cantoneras y tubos redondos en archivos NC | No se escriben; consulte [Campos del archivo NC](topic:nc1-fields) |

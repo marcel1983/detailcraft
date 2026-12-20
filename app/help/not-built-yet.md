@@ -13,7 +13,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Not yet | Instead, today |
 |---|---|
 | Dragging one end of a member (stretching it) | Edit {{ui:Start}} or {{ui:End}} under {{ui:Ends (x, y, z mm)}} in the {{ui:Properties}} panel |
-| A select filter (only beams, only one profile) | Drag a window, then {{key:Shift}}+click to take parts out |
+| A select filter by any property (only a material, only a phase) | {{ui:Select similar}} takes every member of the type and profile selected and every connection of the kind selected; or drag a window, then {{key:Shift}}+click to take parts out |
 | Array a selection; rotating about a sloped axis; mirroring in a sloped plane | Copy and paste it at an offset, or {{ui:Duplicate}} it; rotate and mirror work in plan ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
 | Points off the grid while clicking | Place on the grid, then type the end coordinates |
 | Elevations along numbered grid lines; saved views; work planes | Use {{ui:3D}}, or {{ui:Add by grid}} |
@@ -37,10 +37,10 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Not yet | Instead, today |
 |---|---|
 | End plates on a beam that slopes and is skewed in plan as well | Use [shear tabs](topic:shear-tabs), which take both |
-| Clip angles at an angle or a slope; seat angles | [Shear tabs](topic:shear-tabs) for an angle or a slope; detail the rest by hand |
-| Splice fill plates and splices between different sizes; corner gussets welded to beam and column, chamfered gussets | Detail them in other software, or add plates and holes by hand as loose parts; see [Splices](topic:splices), [Brace gussets](topic:brace-gussets) |
+| Clip angles at an angle or a slope; stiffened seats | [Shear tabs](topic:shear-tabs) for an angle or a slope; an unstiffened seat and top angle are a [clip angles](topic:clip-angles) choice |
+| Splices of sizes more than 50 mm apart in depth; corner gussets welded to beam and column, chamfered gussets | Splices of one depth series get fillers ([Splices](topic:splices)); detail the rest by hand as loose parts, see [Brace gussets](topic:brace-gussets) |
 | Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
-| Haunches; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
+| Haunches on sloped or skewed beams; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A haunch on a level, square [end plate](topic:end-plates); a [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
 | Connection design checks (strength) | Check connections with your engineer's calculations; DetailCraft only warns about edge distance and spacing |
 | Slotted holes in connections other than the shear tab | Add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
 
@@ -70,8 +70,8 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 
 | Not yet | Instead, today |
 |---|---|
-| Portrait sheets, A0, and sheets of your own size; general-arrangement views on skewed grids | Landscape A4 to A1 and ANSI B to D ([General-arrangement and assembly drawings](topic:drawings)); scale the PDF to print on another size |
-| Weld symbols on single-part shop drawings; symbols other than fillets | Assembly drawings carry fillet weld symbols; the shop drawing gives the weld as text |
+| Upright sheets under 297 mm wide (A4, ANSI B); general-arrangement views on skewed grids | Landscape A4 and ANSI B, upright from A3 and ANSI C up, A0, ANSI E or a size of your own ([General-arrangement and assembly drawings](topic:drawings)) |
+| Weld symbols on single-part shop drawings; groove welds other than bevels | Assembly drawings carry fillet, CJP and PJP symbols (single or double bevel); the shop drawing gives the weld as text |
 | Editing a drawing in the app beyond moving, hiding and adding dimensions ([Move or hide a dimension](topic:drawings#move-or-hide-a-dimension)) | Change the model and make the drawing again; mark up the PDF in a PDF app such as MarkupCraft |
 | The model at full scale in model space with the sheets as layouts | Each sheet is a full-size DWG or DXF of the paper, with dimension objects ([General-arrangement and assembly drawings](topic:drawings#download)) |
 | NC holes in round tubes, copes on angles and round tubes in NC files | Not written; see [NC file fields](topic:nc1-fields) |

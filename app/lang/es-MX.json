@@ -5759,5 +5759,11 @@
   "conn.weld.haunch-flange": "El patín de la cartela, por ambos lados",
   "conn.warn.haunch-level": "La cartela se hace en una viga horizontal que llega a escuadra a la columna: esta no la lleva.",
   "conn.warn.haunch-steep": "La cartela tiene más peralte ({d}) que longitud ({l}): un patín muy inclinado.",
-  "conn.warn.haunch-wide": "El patín de la cartela ({b}) es más ancho que el de la viga ({bf})."
+  "conn.warn.haunch-wide": "El patín de la cartela ({b}) es más ancho que el de la viga ({bf}).",
+  "page.edit.select-similar": "Seleccionar similares",
+  "input.cmd.edit.select-similar": "Seleccionar similares",
+  "app.bar.select-similar": "Seleccionar todos los miembros del mismo tipo y perfil que los seleccionados, y todas las conexiones del mismo tipo",
+  "app.bar.select-similar.why": "primero seleccione un miembro o una conexión",
+  "app.sel.similar.none": "Primero seleccione un miembro o una conexión: Seleccionar similares toma todo lo que se le parece.",
+  "app.sel.similar.done": "Se seleccionó todo lo similar: {what}."
 }

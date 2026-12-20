@@ -635,6 +635,7 @@ async function start(root) {
       case 'my-objects': return ST.myObjects?.open();   // 0.12 PO.3
       case 'move': return setTool('move');   // the M key's command (Edit › More), so menu styles can place and remap it
       case 'select-all': return selectAll();
+      case 'select-similar': return selectSimilar();
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -674,6 +675,7 @@ async function start(root) {
     setEdit('paste-in-place', canPaste, tr('app.bar.paste-in-place'), tr('app.bar.paste.why'));
     const any = ST.model.state.members.length + ST.model.state.footings.length > 0;
     setEdit('select-all', any, tr('app.bar.select-all'), tr('app.bar.select-all.why'));
+    setEdit('select-similar', picked.some((r) => r.kind === 'member' || r.kind === 'conn'), tr('app.bar.select-similar'), tr('app.bar.select-similar.why'));
     const st = ST.model.state, content = any || st.stairs.length + st.connections.length > 0 || !!st.rc?.elements.length || !!st.rc?.loose.length;
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
@@ -810,6 +812,18 @@ async function start(root) {
     if (!refs.length) { print(hiddenPhases.size ? tr('phase.all.hidden') : tr('app.sel.all.empty')); return; }
     setSelection(refs);
     print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length }) }) + (hiddenPhases.size ? ' ' + tr('phase.all.note') : ''));
+  }
+  /** Every member like a selected one (its type and profile) and every connection of a selected connection's kind, in the phases shown. */
+  function selectSimilar() {
+    if (ST.tool !== 'select') setTool('select');
+    const s = ST.model.state, cur = selected(), vis = (x) => !hiddenPhases.has(x.phase || 1);
+    const key = (m) => m.type + '|' + String(m.profile).toUpperCase();
+    const mk = new Set(cur.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean).map(key));
+    const ck = new Set(cur.filter((r) => r.kind === 'conn').map((r) => ST.model.connection(r.id)).filter(Boolean).map(connKind));
+    if (!mk.size && !ck.size) { print(tr('app.sel.similar.none')); return; }
+    const mem = s.members.filter((m) => vis(m) && mk.has(key(m))), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c)) && ck.has(connKind(c)));
+    setSelection([...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id }))]);
+    print(tr('app.sel.similar.done', { what: countText({ members: mem.length, connections: conns.length, footings: 0, stairs: 0 }) }));
   }
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
