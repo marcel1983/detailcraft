@@ -5699,5 +5699,8 @@
   "set.paper.custom": "Tamaño personalizado (mm)",
   "set.paper.custom-w": "Anchura de la hoja personalizada (mm)",
   "set.paper.custom-h": "Altura de la hoja personalizada (mm)",
-  "set.paper.custom-pick": "Tamaño personalizado (las casillas de abajo)"
+  "set.paper.custom-pick": "Tamaño personalizado (las casillas de abajo)",
+  "conn.role.sp-filler": "Forro",
+  "conn.warn.sp-filler": "Un forro de {t} mm: con más de 6 mm (1/4 in), AISC 360 J5.2 reduce la resistencia a cortante de los tornillos salvo que el forro se desarrolle. Lo decide el ingeniero.",
+  "conn.err.sp-depths": "Un empalme une dos piezas cuyos cantos difieren {max} mm como máximo."
 }
