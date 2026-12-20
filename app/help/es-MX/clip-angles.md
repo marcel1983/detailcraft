@@ -4,7 +4,7 @@ summary: Conecte el alma de una viga a una columna o al alma de otra viga con un
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 40506468
+from: cc5e6a7f
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
@@ -41,6 +41,17 @@ Los números con los que empieza son un punto de partida, no un diseño.
 | Línea de pernos en la columna, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los pernos quedan a 2 × esto + el alma de separación |
 | Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces ese ala no lleva agujeros |
 | Tamaño de la soldadura de filete | 6 | Cuando se suelda |
+
+## Conexión asentada (asiento y ángulo superior)
+
+Ponga {{ui:Ángulos}} en {{ui:Asiento y ángulo superior (asentada)}} para apoyar la viga en vez de atornillar ángulos a su alma (conexión asentada no rigidizada de AISC):
+
+- Un **ángulo de asiento** ({{ui:Ángulo de asiento}}, L6x4x3/8 para empezar, {{ui:Longitud del ángulo de asiento}} 200) va bajo el patín inferior. Su ala larga va en la columna, con {{ui:Asiento: filas de pernos en la columna}} filas de dos pernos separados {{ui:Asiento: gramil en la columna}} (la segunda fila un paso más abajo). Su ala corta lleva dos pernos al patín de la viga.
+- Un **ángulo superior** ({{ui:Ángulo superior}}, L4x4x1/4, {{ui:Longitud del ángulo superior}} 150) va en el patín superior para mantener la viga en su lugar: dos pernos a la columna y dos a la viga.
+- {{ui:Pernos desde el talón de los ángulos}} fija la distancia de cada perno al talón de su ángulo, en las dos alas de ambos ángulos. Los pernos en los patines de la viga quedan igual de separados que en la columna, o menos en un patín angosto.
+- La viga conserva su holgura a la columna. Los ángulos se embarcan con la columna, y la viga lleva dos agujeros en cada patín.
+- Funciona en el patín o en el alma de una columna, no en una trabe. Advertencias: una distancia al borde muy pequeña en cualquiera de los ángulos, un gramil que no cabe en el patín de la viga o de la columna, y ángulos demasiado largos entre los patines en el alma de una columna.
+- Los detalles de campo la llaman conexión asentada. DetailCraft no dimensiona el asiento (no revisa la flexión del asiento ni el alma de la viga).
 
 ## Conviene saber
 

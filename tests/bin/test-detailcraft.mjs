@@ -1327,6 +1327,30 @@ section('Clip angles');
   ok(Cn.similarJoints({ ...q.m.state, connections: q.m.state.connections.slice(0, 1) }, q.m.state.connections[0]).length === 1 && Md.readModel(JSON.stringify(q.m.state)).state.connections[0].params.angle === 'L4x4x3/8', 'copied to similar joints, kept in the file');
 }
 
+section('Seated connections: a seat angle and a top angle');
+{
+  const Cl = await load('clash.js'), Pt = await load('plate.js'), W16 = Pr.getProfile('W16x26'), CA = Cn.CLIPANGLE_DEFAULTS;
+  const make = (rot = 0, params = {}) => {
+    const m = new Md.Model(Md.starterState('Seat')), id = {};
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 6000], rotation: rot }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); id.j = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'start', column: id.c, params: { seat: 1, ...params } }); });
+    const b = build(m.state); return { m, id, b, k: Mk.markParts(b), mine: b.parts.filter((p) => p.conn === id.j), text: b.problems.map((x) => x.text).join('|') };
+  };
+  ok(CA.seat === 0, 'web angles by default: models made before are unchanged');
+  for (const rot of [0, 90]) {
+    const q = make(rot), seat = q.mine.find((p) => p.id.endsWith('.seat')), top = q.mine.find((p) => p.id.endsWith('.top')), tag = rot ? 'at the column web' : 'at the column flange';
+    ok(q.mine.length === 2 && seat.profileName === 'L6x4x3/8' && top.profileName === 'L4x4x1/4' && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, tag + ': a seat and a top angle, no web angles, no warning, no clash', q.text);
+    const bot = 4000 - W16.d, mid = (p) => (p.start[2] + p.end[2]) / 2;   // a leg the wrong way would run into the beam or the column: the clash check above
+    ok(near(mid(seat), bot - 152.4 / 2, 0.01) && near(mid(top), 4000 + 101.6 / 2, 0.01), tag + ': the seat under the bottom flange, its long leg down; the top angle on the top flange, its leg up', [mid(seat), mid(top)].join());
+    const bs = q.b.bolts.filter((x) => x.conn === q.id.j), holes = q.b.parts.flatMap((p) => p.holes.map((h) => Dw.holeGeom(p, h).c));
+    ok(bs.length === 8 && bs.every((x) => holes.filter((h) => { const d = [0, 1, 2].map((i) => h[i] - x.head[i]), s = d.reduce((t, v, i) => t + v * x.axis[i], 0); return s > 0 && s < x.grip && Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.02; }).length === 2), tag + ': eight bolts, each through its angle and the column or the beam\'s flange');
+    ok(q.k.asmOf.get(seat.id) === q.id.c && q.b.byId.get(q.id.b).holes.filter((h) => h.face === 'top').length === 2 && q.b.byId.get(q.id.b).holes.filter((h) => h.face === 'bottom').length === 2, tag + ': the angles ship with the column; the beam has two holes in each flange');
+  }
+  const two = make(0, { seatRows: 2 }); ok(two.b.bolts.filter((x) => x.conn === two.id.j).length === 10, 'two rows in the seat\'s column leg: ten bolts');
+  ok(/edge distance/.test(make(0, { seatG: 140 }).text) && /does not fit the column/.test(make(0, { seatGauge: 280 }).text), 'warnings: bolts too far from the heel, a gauge too wide for the column');
+  ok(Cn.seatHides({ seat: 1 }, 'gWeb') && !Cn.seatHides({ seat: 1 }, 'seatAngle') && Cn.seatHides({ seat: 0 }, 'topAngle') && !Cn.seatHides({ seat: 0 }, 'angle') && !Cn.seatHides({ seat: 1, seatRows: 2 }, 'pitch'), 'the properties show the seat\'s settings only for a seat');
+  const q = make(), set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, say = set.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
+  ok(say.some((x) => /^Seated connections/.test(x)) && Cn.connKind(q.m.state.connections[0]) === 'seat', 'the site detail is called a seated connection');
+}
 section('Beam to beam: shear tabs and clip angles at a girder\'s web');
 {
   const Cl = await load('clash.js'), Sv = await load('solidview.js'), Nc = await load('nc1.js'), G = Pr.getProfile('W16x36'), W12 = Pr.getProfile('W12x14');

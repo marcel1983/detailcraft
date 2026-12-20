@@ -8,7 +8,7 @@ import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
-import { isBeamEnd, CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, weldHides, gussetHides, SIGNED_KEYS, PLACE_KEYS, likeConnections, EN_EXTRA, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP, dg1Row, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
+import { isBeamEnd, CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, weldHides, seatHides, gussetHides, SIGNED_KEYS, PLACE_KEYS, likeConnections, EN_EXTRA, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP, dg1Row, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
 import { similarCrossings } from './purlin.js';
 import { el, fillDl } from './ui-util.js';
 import { shopRefusal } from './shop.js';
@@ -42,6 +42,7 @@ export function mountConnProps(ctx) {
       if (k === 'pad' && girder) continue;
       if (c.type === 'moment' && weldHides(c.params, k)) continue;
       if ((c.type === 'endplate' || c.type === 'baseplate') && weldHides(c.params, k, 'f')) continue;
+      if (c.type === 'clipangle' && seatHides(c.params, k)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
       const set = (val) => edit(tr('app.undo.change', { what: (PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
       const choices = PARAM_CHOICES[k];
