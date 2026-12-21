@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: 827b6d65
+from: a1913fce
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -66,10 +66,11 @@ Seleccione miembros y zapatas (también sirve uno solo) y luego use **Desplazar,
 
 - **Desplazar:** escriba x, y y z en milímetros y elija {{ui:Desplazar}}. O elija {{ui:Precisar dos puntos}} (o presione {{key:M}}): haga clic en la intersección de rejilla de origen y luego en la de destino. Un contorno discontinuo sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección o una intersección de rejilla. Las columnas giran con el marco.
+- **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un marco dibujado de pie se puede acostar con 90 o -90, y una armadura dibujada acostada se puede levantar. Las secciones giran con sus miembros. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado dice cuántas. Las conexiones siguen a sus miembros, pero la mayoría necesita una columna vertical o una viga a nivel: [Problemas](topic:troubleshooting) dice cuáles ya no ajustan.
 - **Simetría:** elija una línea de rejilla. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza.
 - Marque **Conservar el original (crear una copia)** para dejar la selección donde está y desplazar, girar o aplicar simetría a una copia. Sus conexiones la acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} esté activado en [configuración de DetailCraft](topic:settings).
 
-Girar gira alrededor de una línea vertical, y la simetría se aplica en un plano vertical; así, los niveles siguen nivelados y las zapatas siguen verticales.
+Girar en planta gira alrededor de una línea vertical, y la simetría se aplica en un plano vertical; así, los niveles siguen nivelados y las zapatas siguen verticales.
 
 ## Hacer una matriz de la selección
 
