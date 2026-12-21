@@ -11,6 +11,10 @@
  *     h        the height of the figures, paper mm; the rows stand that much farther apart
  *     holes, edges, heights, overall   which groups are dimensioned: holes along the member, the edges of the parts welded to it
  *              (and a plate's corners), heights across it, the overall length and height
+ *     units    'mm' millimeters, as always; 'ftin' feet and inches to the nearest 1/16 in. (under a foot in inches: 5 5/8", else 1'-3 1/2"),
+ *              plate sizes as PL3/8"x5 5/8"; the model stays in millimeters
+ *   lenText(mm) → a length as the sheets write it in the units in use; plateText(name) → a part's profile as written there;
+ *   unitText(s) → a sheet's text with " mm" dropped after a length written in feet and inches
  *   cleanDims(o) → a whole, valid set (anything else in o is left out)
  *   withDims(o, fn)   runs fn with o as the set's style, then puts the one before back
  *   dimStyle() → the style in use; rowOrd(natural) → the `ord` of a row; spread(mm) → mm made farther apart for a larger figure
@@ -18,7 +22,8 @@
  *
  * The figures always come from the model: nothing here changes a value, only which ones are shown and how.
  */
-export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true });
+export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm' });
+export const DIM_UNITS = ['mm', 'ftin'];
 export const DIM_STYLES = ['auto', 'chain', 'running', 'both'];
 export const DIM_HEIGHTS = [2.2, 2.5, 3, 3.5];
 export const DIM_GROUPS = ['holes', 'edges', 'heights', 'overall'];
@@ -29,6 +34,7 @@ export function cleanDims(o) {
   const h = Number(q.h);
   if (DIM_HEIGHTS.includes(h)) out.h = h;
   for (const k of ['group', ...DIM_GROUPS]) if (typeof q[k] === 'boolean') out[k] = q[k];
+  if (DIM_UNITS.includes(q.units)) out.units = q.units;
   return out;
 }
 
@@ -57,3 +63,26 @@ export function dimRec(id, dir, from, value, len) {
   const lfac = Math.abs(len) > 1e-9 ? Math.abs(value / len) : 1;
   return { id, dir, from, lfac: Math.round(lfac * 1000) / 1000 };
 }
+
+/** Inches as a fabricator writes them, to the nearest 1/16: 5 5/8, 3/4, 12. */
+export function inchText(inch) {
+  const n = Math.round(Math.abs(inch) * 16), whole = Math.floor(n / 16);
+  let f = n % 16, d = 16;
+  while (f && f % 2 === 0) { f /= 2; d /= 2; }
+  return (inch < 0 && n ? '-' : '') + (f ? (whole ? whole + ' ' : '') + f + '/' + d : String(whole));
+}
+/** A length in millimeters as the sheets write it: 4500 in mm; 14'-9 1/8" (a foot or more) or 5 5/8" (less) in feet and inches. */
+export function lenText(mm) {
+  if (cur.units !== 'ftin') return String(Math.round(mm));
+  const n = Math.round(Math.abs(mm) / 25.4 * 16), sg = mm < 0 && n ? '-' : '';
+  if (n < 12 * 16) return sg + inchText(n / 16) + '"';
+  const i = n % 192;
+  return sg + Math.floor(n / 192) + "'-" + (i && i < 16 ? '0 ' : '') + inchText(i / 16) + '"';   // 1'-0 1/16", not 1'-1/16"
+}
+/** A plate's name in feet and inches: PL10x150 → PL3/8"x5 7/8"; any other name, and every name in mm, as it is. */
+export function plateText(name) {
+  const m = cur.units === 'ftin' && /^PL(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(String(name));
+  return m ? 'PL' + lenText(+m[1]) + 'x' + lenText(+m[2]) : name;
+}
+/** In feet and inches a sheet's sentence keeps no " mm" after a length that already carries its inch mark. */
+export const unitText = (s) => (cur.units === 'ftin' ? String(s).replace(/"\s*mm\b/g, '"') : s);

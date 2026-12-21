@@ -26,7 +26,7 @@ import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX } from './geom.js';
@@ -38,7 +38,7 @@ import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
-const fmtLen = (v) => String(Math.round(v));
+const fmtLen = (v) => lenText(v);   // a length in the set's units (dim-style.js)
 const ratio = (n) => '1:' + String(n);
 const HOLES_IN = { plate: 'shopdwg.holes.plate', web: 'shopdwg.holes.web', top: 'shopdwg.holes.top', bottom: 'shopdwg.holes.bottom' };
 const HOLES_IN_TUBE = { 'web-1': 'shopdwg.holes.wall-near', web1: 'shopdwg.holes.wall-far' };   // a tube drilled through one wall only
@@ -71,7 +71,7 @@ function drawPart(part0, info) {
   const own = part.conn ? [part.conn] : null, holeConns = (hs, at) => own || hs.map((h) => (at ? [h[at], h.conn] : h.conn));   // at: the hole's station on the row
   track.using(own);
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) });
-  const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) });
+  const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) });
   const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
   /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
   const hole = (c, h, r, s, st = { w: 0.3 }) => {
@@ -278,7 +278,7 @@ function drawPart(part0, info) {
       for (const h of flangeHoles) { const v = h.face === 'top' ? D / 2 : -D / 2; P([[CX + h.y * ss, CY + v * ss + (h.face === 'top' ? 2 : -2)], [CX + h.y * ss, CY + (v - Math.sign(v) * wall) * ss + (h.face === 'top' ? -2 : 2)]], center); }
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       dimV(CY - D / 2 * ss, CY + D / 2 * ss, CX - W / 2 * ss - 6, CX - W / 2 * ss - 1, D);
-      if (p.kind === 'L' || p.kind === 'RHS' || p.kind === 'CHS') T('t = ' + Number(p.t.toFixed(1)), CX + W / 2 * ss + 3, CY - 1, 2.2);
+      if (p.kind === 'L' || p.kind === 'RHS' || p.kind === 'CHS') T('t = ' + fmt1(p.t), CX + W / 2 * ss + 3, CY - 1, 2.2);
     }
   }
 
@@ -309,7 +309,7 @@ export function rollNotes(r) {
 
 /** A bent plate's bends (bend.js layout): where, which way and how far, and the inside radius; seen as drawn, from the face shown. */
 export function bendNotes(list) {
-  return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: fmtLen(Math.abs(q.angle)), r: fmtLen(q.r) }));
+  return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: String(Math.round(Math.abs(q.angle))), r: fmtLen(q.r) }));
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
@@ -317,13 +317,13 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
   const L = part.length;
   const rows = [
     [t('shopdwg.tb.part-mark'), info.rev ? t('dwg.rev.number', { number: info.mark || '', rev: info.rev }) : info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
-    [t('shopdwg.tb.profile'), part.profileName, t('shopdwg.tb.material'), part.material],
+    [t('shopdwg.tb.profile'), plateText(part.profileName), t('shopdwg.tb.material'), part.material],
     [t('shopdwg.tb.length'), fmtLen(L) + ' mm', t('shopdwg.tb.quantity'), String(info.count || 1)],
     [t('shopdwg.tb.weight-each'), part.weight.toFixed(1) + ' kg', t('shopdwg.tb.total'), (part.weight * (info.count || 1)).toFixed(1) + ' kg'],
     [t('shopdwg.tb.model'), info.model || '', t('shopdwg.tb.date'), info.date || ''],
   ];
   T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
-  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: part.profileName, length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
+  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
   const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + SHEET.key.replace('-', ' ');
   if (SHEET.strip) {
     const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
@@ -430,7 +430,7 @@ function shapedDrawing(part, info, g) {
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
   for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
-  ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: Math.round(outlinePerimeter(o)) }), nx0, ny, 2.4);
+  ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: fmtLen(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
@@ -440,7 +440,7 @@ function shapedDrawing(part, info, g) {
   titleBlock(part, info, g);
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n }, tb0 };
 }
-const fmt1 = (v) => String(Math.round(v * 10) / 10 + 0);
+const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10 + 0));
 
 /**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.

@@ -45,7 +45,7 @@ import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -69,7 +69,8 @@ export const SCALES = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 
 export const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
 const ratio = (n) => '1:' + n;
 const fmt = (v) => String(Math.round(v));
-const fmt1 = (v) => String(Math.round(v * 10) / 10);   // a groove's S and E: to a tenth (6.35 → 6.4)
+const wsz = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(v));   // a weld's size as given in mm, or in inches
+const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));   // a groove's S and E: to a tenth (6.35 → 6.4)
 const PLAN_BAND = 1000;   // an elevation's depth is a setting now (elevdepth.js, DC.132)
 let AREA = { x0: 15, x1: 405, y0: 58, y1: 270 };        // drawing area above the title block band
 function usePaper(key, block) {
@@ -98,7 +99,7 @@ function sheetBuilder() {
       regions.push({ key, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
     },
     P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) }); },
-    T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) }); },
+    T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) }); },
     dimId: () => 'd' + (++nDim),
     C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null, fill: !!o.fill }); },
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
@@ -109,7 +110,7 @@ function sheetBuilder() {
       S.P([[x1, from], [x1, y + sg * 1.5]], { ...STYLE.thin, dim }); S.P([[x2, from], [x2, y + sg * 1.5]], { ...STYLE.thin, dim });
       S.P([[x1, y], [x2, y]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'h', from, value, x2 - x1) });
       for (const x of [x1, x2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
-      const H = dimStyle().h, label = fmt(value), tw = textWidth(label, H), fits = Math.abs(x2 - x1) >= tw + 1;
+      const H = dimStyle().h, label = lenText(value), tw = textWidth(label, H), fits = Math.abs(x2 - x1) >= tw + 1;
       // too short for its figure: the figure goes outside the end nearer the chain's end
       const tx = fits || !out ? (x1 + x2) / 2 : out < 0 ? Math.min(x1, x2) - tw / 2 - 1.2 : Math.max(x1, x2) + tw / 2 + 1.2;
       let ty = y + (fits || out ? far(0.8) : -far(3.2));
@@ -125,7 +126,7 @@ function sheetBuilder() {
       S.P([[from, y1], [x + sg * 1.5, y1]], { ...STYLE.thin, dim }); S.P([[from, y2], [x + sg * 1.5, y2]], { ...STYLE.thin, dim });
       S.P([[x, y1], [x, y2]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'v', from, value, y2 - y1) });
       for (const y of [y1, y2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
-      const H = dimStyle().h, label = fmt(value), tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
+      const H = dimStyle().h, label = lenText(value), tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
       const ty = fits || !out ? (y1 + y2) / 2 : out < 0 ? Math.min(y1, y2) - tw / 2 - 1.2 : Math.max(y1, y2) + tw / 2 + 1.2;
       let tx = x - far(0.8);
       const o = { align: 'center', rot: Math.PI / 2, dim };
@@ -209,7 +210,7 @@ function sheetBuilder() {
     weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
       // no size yet: no fillet is drawn, the tail says it is pending
       const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
-      const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(fmt(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
+      const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
       const se = pjp && pjp.depth ? fmt1(pjp.depth) + '(' + (pjp.throat ? fmt1(pjp.throat) : '?') + ')' : '', sw = se ? textWidth(se, 2) + 1 : 0;
       const note = [cjp ? 'CJP' : pjp ? (unset ? t('sheet.weld.tbd') : '') : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw + sw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
       const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (g && g.double ? 7 : both && size || g ? 3.2 : note ? 2 : 0.5) });
@@ -242,7 +243,7 @@ function sheetBuilder() {
         else if (!pjp) S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
       } else if (size && !cjp && !pjp) for (const sg of both ? [-1, 1] : [-1]) {
         S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
-        S.T(String(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
+        S.T(wsz(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
       }
       if (note) weldTail(S, [rx, ky], dir, note);
       S.taken.push(box(dir, up));
@@ -261,8 +262,8 @@ function weldTail(S, [x, y], dir, text) {
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
 const weldWords = (w, marks) => t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
-  ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: w.size, where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
-  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: fmt(w.groove.root) } : {}) } : {}) });
+  ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
+  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) });
 /** A text in lines no wider than w mm at height h, broken between words; the lines after the first are set in. */
 function wrapped(text, w, h) {
   const out = [];
@@ -700,8 +701,8 @@ export function planSheet(state, built, marks, level, i) {
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   drawPrims(S, prims, M, s);
-  S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + fmt(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-  S.T(t('sheet.plan.sub', { below: fmt(below), above: fmt(above) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
+  S.T(t('sheet.plan.sub', { below: lenText(below), above: lenText(above) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -733,14 +734,14 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
     S.P([[px0 - 4, y], [px1 + 8, y]], STYLE.level);
     S.P([[px1 + 8, y], [px1 + 10.5, y + 2.5], [px1 + 5.5, y + 2.5]], { w: 0.25, closed: true });
     S.label(l.name, px1 + 12, y + 0.8, 2.5, { bold: true });
-    S.T((l.z >= 0 ? '+' : '') + fmt(l.z), px1 + 12, y - 2.8, 2.2);
+    S.T((l.z >= 0 ? '+' : '') + lenText(l.z), px1 + 12, y - 2.8, 2.2);
   }
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
   drawPrims(S, prims, M, s);
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-  S.T(t('sheet.elev.sub', { grid: grid.label, from, band: fmt(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   return { id: 'elevation:' + axis + ':' + grid.label, kind: 'elevation', title: t('sheet.elev.title', { grid: grid.label }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1025,7 +1026,7 @@ export function assemblySheet(built, marks, row, i) {
     S.track.using(connsAt(uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), 2, seen, []));
     sideRow(S, uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
     S.track.using(null);
-    const name = end === 'section' ? t('sheet.view.section') : end === 'start' ? t('sheet.view.end-start') : t('sheet.view.end-end', { x: fmt(L) });
+    const name = end === 'section' ? t('sheet.view.section') : end === 'start' ? t('sheet.view.end-start') : t('sheet.view.end-end', { x: lenText(L) });
     S.T(name + '  ' + ratio(ne), cx, V(vy1) + 4, 2.3, { bold: true, align: 'center' });
   });
 
@@ -1038,7 +1039,7 @@ export function assemblySheet(built, marks, row, i) {
   }
   const rowsT = [['part', 'qty', 'profile', 'length', 'material', 'kg-each', 'kg', 'paint'].map((k) => t('sheet.parts.col.' + k))];
   let total = 0, paint = 0;   // paint: gross surface, as in the phase report (m²)
-  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part); total += g.n * g.part.weight; paint += m2; rowsT.push([g.mark, String(g.n), g.part.profileName, fmt(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, g.part.weight.toFixed(1), (g.n * g.part.weight).toFixed(1), m2.toFixed(2)]); }
+  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part); total += g.n * g.part.weight; paint += m2; rowsT.push([g.mark, String(g.n), plateText(g.part.profileName), lenText(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, g.part.weight.toFixed(1), (g.n * g.part.weight).toFixed(1), m2.toFixed(2)]); }
   rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', '', total.toFixed(1), paint.toFixed(2)]);
   // columns as wide as their contents (2.2 mm text), 3 mm apart; numbers right-aligned
   const right = new Set([1, 3, 5, 6, 7]);
@@ -1070,16 +1071,16 @@ export function assemblySheet(built, marks, row, i) {
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
   for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
-  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: String(Math.round(w.slot.t * 10) / 10), lap: fmt(w.slot.lap) })))) notes.push(note);
+  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: String(Math.round(w.slot.t * 10) / 10), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of endCutNotes(q)) notes.push(marks.partMark.get(q.id) + ': ' + n);
-  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: fmt(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
   // a flange plate of a sloped beam is not square to the column
   for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
   // holes per part, said once per part mark
   const perPart = new Map();
   for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
   for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
-  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: fmt(c.length), depth: copeSloped(c) ? t('cope.depths', { end: fmt(c.depth), corner: fmt(copeIn(c)) }) : fmt(c.depth), r: fmt(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
+  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
@@ -1096,7 +1097,7 @@ export function assemblySheet(built, marks, row, i) {
   notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
-  S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: fmt(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
+  S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: lenText(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
   if (ASM_3D && G.subs.length) view3d(S, G);
   return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
 }
@@ -1113,7 +1114,7 @@ export function stairSheet(state, built, marks, st, i) {
   const k = SHEET.k, W = SHEET.w, Hs = SHEET.h, td = treadDetailOf(g);
   const asm = marks.asmMark.get(st.id + '.f1stringerL') || st.id;
   S.T(t('sheet.stair.title', { id: asm }), 22, Hs - 18, 4.2, { bold: true });
-  S.T(t('sheet.stair.sub', { rule: g.rule, n: g.n, r: fmt(g.riser), g: fmt(g.going), pitch: Math.round(g.pitch * 10) / 10, f: g.flights.length, l: g.landings.length }), 22, Hs - 24, 2.6);
+  S.T(t('sheet.stair.sub', { rule: g.rule, n: g.n, r: lenText(g.riser), g: lenText(g.going), pitch: Math.round(g.pitch * 10) / 10, f: g.flights.length, l: g.landings.length }), 22, Hs - 24, 2.6);
   // stringers: one bar per flight, the part's own length and the holes where its web has them
   const bars = g.parts.filter((p) => /^f\d+stringerL$/.test(p.key)), room = W - 28 - 28;
   const nx = pickScale(Math.max(...bars.map((b) => b.length)), room);
@@ -1126,8 +1127,8 @@ export function stairSheet(state, built, marks, st, i) {
     for (const hole of b.holes) S.C([X(hole.x), top - h / 2 - hole.y / nx], Math.max(0.5, hole.d / 2 / nx), { w: 0.25 });
     S.dimH(28, X(b.length), top + 5, top, b.length, 'stringer');
     if (b.holes.length > 1) S.dimH(X(b.holes[0].x), X(b.holes[Math.min(2, b.holes.length - 1)].x), top - h - 4, top - h, b.holes[Math.min(2, b.holes.length - 1)].x - b.holes[0].x, 'stringer');
-    S.T(`${b.key}  ${b.profileName}  ${fmt(b.length)}`, 28, top - h - 10, 2.2);
-    const xs = b.holes.map((hole) => fmt(hole.x));
+    S.T(`${b.key}  ${b.profileName}  ${lenText(b.length)}`, 28, top - h - 10, 2.2);
+    const xs = b.holes.map((hole) => lenText(hole.x));
     for (let r = 0; r * 14 < xs.length; r++) S.T((r === 0 ? t('sheet.stair.stations') + ': ' : '    ') + xs.slice(r * 14, r * 14 + 14).join('  '), 28, top - h - 14 - r * 3.4, 2);
     y = top - h - 22 - Math.ceil(xs.length / 14) * 3.4;
   }
@@ -1149,7 +1150,7 @@ export function stairSheet(state, built, marks, st, i) {
   S.dimH(fx, fx + td.depth / ns, Y(-fh) - 8, Y(-fh), td.depth, 'tread');
   if (td.bolted) S.dimH(fx, fx + td.holeAt[0] / ns, Y(0) + 6, Y(0), td.holeAt[0], 'tread');
   let ny = Y(-(td.fold || 40)) - 22;   // under the section's dimensions
-  const notes = [t('sheet.stair.tread.t', { type: t('app.stair.gen.tread.' + td.type), t: td.t, depth: fmt(td.depth), width: fmt(td.width), count: td.count })];
+  const notes = [t('sheet.stair.tread.t', { type: t('app.stair.gen.tread.' + td.type), t: td.t, depth: lenText(td.depth), width: lenText(td.width), count: td.count })];
   if (td.fold) notes.push(t('sheet.stair.tread.fold', { fold: td.fold }));
   if (td.bolted) notes.push(t('sheet.stair.tread.holes', { d: td.holeD, a: td.holeAt[0], b: td.holeAt[1] }));
   else notes.push(t('sheet.stair.tread.weld'));
@@ -1271,12 +1272,12 @@ export function fieldSheets(state, built, marks) {
       const bolts = new Map();
       for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
       for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d, length, grade })); }
-      for (const size of new Set(g.fieldWelds.map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size }));
+      for (const size of new Set(g.fieldWelds.map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
       const slope = built.infos.get(g.conn.id)?.slope;
       if (slope > 0.06) notes.push(t('sheet.field.slope', { angle: String(Math.round(slope * 10) / 10), rise: fmt(Math.tan(slope * Math.PI / 180) * 1000) }));
       const pl = new Map();
-      for (const p of g.plates) { const m = marks.partMark.get(p.id) + '  ' + p.profileName + ' x ' + fmt(p.length) + '  ' + p.material; pl.set(m, (pl.get(m) || 0) + 1); }
+      for (const p of g.plates) { const m = marks.partMark.get(p.id) + '  ' + plateText(p.profileName) + ' x ' + lenText(p.length) + '  ' + p.material; pl.set(m, (pl.get(m) || 0) + 1); }
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
       const wide = views.reduce((w, v) => w + v.win[1] - v.win[0], 0), high = Math.max(...views.map((v) => v.win[3] - v.win[2]));
       const most = g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = SCALES.find((q) => wide / q <= cw - 10 - 18 * views.length && high / q <= ch - 26 - foot) || SCALES[SCALES.length - 1];
@@ -1374,7 +1375,7 @@ export function anchorSheet(state, built, marks, i) {
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
   const gx = state.grids.x, gy = state.grids.y;
   const near = (list, v) => list.reduce((b, g) => (!b || Math.abs(g.at - v) < Math.abs(b.at - v) ? g : b), null);
-  const where = (g) => { const x = near(gx, g.col.start[0]), y = near(gy, g.col.start[1]); return x && y && Math.abs(x.at - g.col.start[0]) < 0.5 && Math.abs(y.at - g.col.start[1]) < 0.5 ? y.label + '/' + x.label : '(' + fmt(g.col.start[0]) + ', ' + fmt(g.col.start[1]) + ')'; };
+  const where = (g) => { const x = near(gx, g.col.start[0]), y = near(gy, g.col.start[1]); return x && y && Math.abs(x.at - g.col.start[0]) < 0.5 && Math.abs(y.at - g.col.start[1]) < 0.5 ? y.label + '/' + x.label : '(' + lenText(g.col.start[0]) + ', ' + lenText(g.col.start[1]) + ')'; };
 
   const S = sheetBuilder();
   frameOfSheet(S);
@@ -1382,7 +1383,7 @@ export function anchorSheet(state, built, marks, i) {
   const rodRows = [[t('dwg.anchor.col.mark'), t('dwg.anchor.col.qty'), t('dwg.anchor.col.dia'), t('dwg.anchor.col.length'), t('dwg.anchor.col.proj'), t('dwg.anchor.col.embed'), t('dwg.anchor.col.grade')]];
   for (const [k, m] of rodMark) { const [d, len, pr, em, gr] = k.split('|'); rodRows.push([m, String(groups.filter((g) => rodKey(g) === k).reduce((t, g) => t + g.rods.length, 0)), d, len, pr, em, gr]); }
   const bpRows = [[t('dwg.anchor.col.grid'), t('dwg.anchor.col.column'), t('dwg.anchor.col.pattern'), t('dwg.anchor.col.plate'), t('dwg.anchor.col.rods'), t('dwg.anchor.col.top')]];
-  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', patMark.get(patKey(g)), g.plate.profileName + ' x ' + fmt(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), (g.top >= 0 ? '+' : '') + fmt(g.top)]);
+  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', patMark.get(patKey(g)), plateText(g.plate.profileName) + ' x ' + lenText(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), (g.top >= 0 ? '+' : '') + lenText(g.top)]);
   const colW = (rows) => rows[0].map((_, c) => Math.max(...rows.map((r) => textWidth(r[c], 2.2, true))) + 3);
   const wR = colW(rodRows), wB = colW(bpRows);
   const tableW = Math.max(wR.reduce((a, b) => a + b, 0), wB.reduce((a, b) => a + b, 0));
@@ -1423,7 +1424,7 @@ export function anchorSheet(state, built, marks, i) {
     S.chainH(uniq([Math.min(...px), ...xs, Math.max(...px)]), (v) => D([v, 0])[0], cy - half - 3, D([0, Math.min(...py)])[1] - 1, -5, 'anchor');
     S.chainV(uniq([Math.min(...py), ...ys, Math.max(...py)]), (v) => D([0, v])[1], cx - half - 3, D([Math.min(...px), 0])[0] - 1, -5, 'anchor');
     S.T(pm + '  ' + ratio(n), tx0, ty, 2.6, { bold: true });
-    S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: fmt(g.p.hole) }), tx0 + 22, ty, 2.1);
+    S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
     ty -= detH + 10;
   }
   ty = drawTable(rodRows, wR, t('dwg.anchor.rods'), ty);
@@ -1433,7 +1434,7 @@ export function anchorSheet(state, built, marks, i) {
   if (diags) {
     const { from, to, d } = diags.overall;
     S.T(t('dwg.anchor.note3'), tx0, ty - 6.4, 1.9);
-    S.T(t('dwg.anchor.note4', { from, to, d: fmt(d) }), tx0, ty - 9.6, 1.9);
+    S.T(t('dwg.anchor.note4', { from, to, d: lenText(d) }), tx0, ty - 9.6, 1.9);
   }
 
   // the plan: plates, column sections, rods, grids with chained dimensions
@@ -1457,7 +1458,7 @@ export function anchorSheet(state, built, marks, i) {
     for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return M([w[0], w[1]]); }), { ...STYLE.thin, closed: true });
     for (const r of g.rods) S.C(M([r.head[0], r.head[1]]), Math.max(0.4, g.p.rodD / 2 / s), { w: 0.25 });
     const cx = g.rods.reduce((t, r) => t + r.head[0], 0) / g.rods.length, cy = g.rods.reduce((t, r) => t + r.head[1], 0) / g.rods.length;
-    const off = Math.hypot(cx - g.col.start[0], cy - g.col.start[1]) > 0.5 ? ' ' + t('dwg.anchor.off', { x: fmt(cx - g.col.start[0]), y: fmt(cy - g.col.start[1]) }) : '';
+    const off = Math.hypot(cx - g.col.start[0], cy - g.col.start[1]) > 0.5 ? ' ' + t('dwg.anchor.off', { x: lenText(cx - g.col.start[0]), y: lenText(cy - g.col.start[1]) }) : '';
     const q = pl.map(M), x1 = Math.max(...q.map((v) => v[0])), y1 = Math.max(...q.map((v) => v[1])), x0 = Math.min(...q.map((v) => v[0])), y0 = Math.min(...q.map((v) => v[1]));
     S.labelFree(patMark.get(patKey(g)) + off, [[x1 + 1, y1 + 0.8, {}], [x0 - 1, y1 + 0.8, { align: 'right' }], [x1 + 1, y0 - 3, {}], [x0 - 1, y0 - 3, { align: 'right' }]]);
   }
@@ -1468,11 +1469,11 @@ export function anchorSheet(state, built, marks, i) {
     const at = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
     for (const [p, q] of [[a, c], [[a[0], c[1]], [c[0], a[1]]]]) S.P([at(p, q, 0.08), at(p, q, 0.92)], STYLE.center);
     const rot = Math.atan2(c[1] - a[1], c[0] - a[0]), off = [-Math.sin(rot) * 0.7, Math.cos(rot) * 0.7];
-    S.labelFree(fmt(b.d), [0.72, 0.28, 0.64, 0.36].map((k) => { const q = at(a, c, k); return [q[0] + off[0], q[1] + off[1], { align: 'center', rot }]; }));
+    S.labelFree(lenText(b.d), [0.72, 0.28, 0.64, 0.36].map((k) => { const q = at(a, c, k); return [q[0] + off[0], q[1] + off[1], { align: 'center', rot }]; }));
   }
   const lowest = Math.min(...groups.map((g) => g.top));
   S.T(t('dwg.anchor.title') + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-  S.T(t('dwg.anchor.sub', { z: (lowest >= 0 ? '+' : '') + fmt(lowest) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  S.T(t('dwg.anchor.sub', { z: (lowest >= 0 ? '+' : '') + lenText(lowest) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   return { id: 'anchor', kind: 'anchor', title: t('dwg.anchor.title'), scale: ratio(s), S, sortKey: i, rods: { marks: [...rodMark.values()], count: groups.reduce((t, g) => t + g.rods.length, 0), rows: rodRows, plates: bpRows } };
 }
 

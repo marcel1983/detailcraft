@@ -43,6 +43,7 @@ If your shop drills every part from its own drawing, choose {{ui:Where the plate
 Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft settings](topic:settings#drawings) you choose, for every assembly and part drawing of the set:
 
 - {{ui:Dimensions}}: {{ui:As before}} (along the member a chain with the positions from its first station under it; across it, the positions only where a figure has no room), {{ui:Chained}} (the positions only where a figure has no room), {{ui:From one end (ordinates)}} (the positions from the first station, no chain) or {{ui:Chained and from one end}}.
+- {{ui:Units on the drawings}}: {{ui:Millimeters}} (the start) or {{ui:Feet and inches (to 1/16 in.)}}. In feet and inches every length on the part, assembly, plan, elevation and site sheets is written to the nearest 1/16 in.: under a foot in inches (5 5/8"), from a foot in feet and inches (14'-9 3/16"). Weld sizes and plate sizes (PL3/8"x5 9/16") follow. The model stays in millimeters, and weights stay in kilograms.
 - {{ui:Figure height}}: 2.2 (the start), 2.5, 3 or 3.5 mm. Larger figures put the dimension lines farther apart.
 - {{ui:Equal spaces as one figure (3 @ 75 = 225)}}: turned off, every space has its own figure.
 - Which groups are dimensioned: holes; the edges of the welded parts and a plate's corners; heights across the member; the overall length and height. Holes left out are still drawn, and a sheet that leaves a group out says so in a note, so a missing figure is never taken for a forgotten one.
