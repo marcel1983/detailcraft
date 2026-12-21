@@ -4,16 +4,17 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: bd25e0e0
+from: 1951457f
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
 
 ## Dónde funciona
 
-- Una viga de perfil en I que está **a nivel, derecha y a escuadra** con un pilar vertical de perfil en I, en su **ala** o en su **alma**.
+- Una viga de perfil en I que está **derecha y a escuadra en planta** con un pilar vertical de perfil en I, en su **ala** o en su **alma**.
 - La misma viga en el alma de **otra viga** (la viga principal), entre sus extremos. Donde su ala chocaría con la de la viga principal se le hace un corte, como con una [cartela de cortante](topic:shear-tabs#at-a-girder), y los ángulos se centran en el alma que queda.
-- Una viga sesgada o con pendiente se rechaza: use una [cartela de cortante](topic:shear-tabs).
+- La viga puede tener **pendiente**. Los angulares quedan entonces a plomo sobre el pilar y las filas de tornillos van a plomo, a las mismas alturas en el pilar y en el alma. Corte el extremo de la viga a plomo ([cortes de extremo](topic:holes-and-copes)): cortado a escuadra, los tornillos del alma quedan demasiado cerca del extremo, y un aviso lo indica. Una viga con pendiente contra una viga principal que necesitaría un corte se rechaza.
+- Una viga en ángulo en planta se rechaza: use una [cartela de cortante](topic:shear-tabs).
 
 ## Añadir ángulos de alma
 

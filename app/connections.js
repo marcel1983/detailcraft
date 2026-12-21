@@ -912,16 +912,22 @@ export function buildClipAngles(conn, ctx) {
   const dir = norm(sub(O, N)), S = supportFace(conn, B, C, dir);
   if (S.error) return { problems: [t(S.error)] };
   const bp = B.profile, cp = C.profile, V = B.frame.v, { onWeb, girder: gd } = S;
-  if (Math.abs(N[2] - O[2]) > TOL || dot(dir, S.n) < 0.9999 || Math.abs(V[2] - 1) > 1e-6) return { problems: [t('conn.err.ca-square')] };
+  // a level beam, or one that slopes: square to the support in plan and upright either way. The angles stand plumb on the support, so on a
+  // slope the bolt rows are plumb too, the same heights at the support and in the web
+  const n = S.n, cosA = dot(dir, n), level = Math.abs(N[2] - O[2]) <= TOL, rise = level ? 0 : dir[2] / cosA;
+  if (dot(norm([dir[0], dir[1], 0]), n) < 0.9999 || Math.abs(B.frame.u[2]) > 1e-6 || V[2] < 0.5) return { problems: [t('conn.err.ca-square')] };
+  if (!level && gd && (gd.hitTop || gd.hitBottom)) return { problems: [t('conn.err.gd-cope-level')] };
   const face = S.off, faceName = onWeb ? 'web' : dot(dir, C.frame.v) > 0 ? 'top' : 'bottom', tCol = onWeb ? cp.tw : cp.tf;
   const cope = gd && (gd.hitTop || gd.hitBottom) ? copesAt(conn, B, S, dir, face + p.gap, p.gap) : null, wLo = cope ? cope.lo : -bp.d / 2 + bp.tf + (bp.r || 0), wHi = cope ? cope.hi : -wLo, ev = p.ev + (cope ? (wLo + wHi) / 2 : 0);   // coped: centered on the web that is left
-  const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(B.frame.u, u), mul(V, v + B.voff))));
+  // h out from the support's middle along its normal, u across, z above the beam's center line where the web's bolts are (level: as it was)
+  const zc = N[2] + B.voff * V[2] + (face + p.gWeb - B.voff * dot(V, n)) * rise;
+  const at = (h, u, z) => { const q = add(N, add(mul(n, h), mul(B.frame.u, u))); return [q[0], q[1], zc + z]; };
   // the leg along the section's v is the long one: on the beam web, or on the column when legs is 1
   const long = a.h ?? a.b, onBeam = p.legs ? a.b : long, onCol = p.legs ? long : a.b, w2 = bp.tw / 2, sides = p.sides === 1 ? [1] : [1, -1];
   const rows = Math.max(1, Math.round(p.rows)), L = (rows - 1) * p.pitch + 2 * p.edge, vs = Array.from({ length: rows }, (_, i) => ev + ((rows - 1) / 2 - i) * p.pitch);
   const plates = [], holes = [], bolts = [], welds = [], problems = [];
   sides.forEach((sg, i) => {
-    const key = conn.id + '.angle' + (i + 1), out = mul(B.frame.u, sg), [u, v] = p.legs ? [dir, out] : [out, dir], x = cross(u, v);   // the section's own axes, heel at their lower ends
+    const key = conn.id + '.angle' + (i + 1), out = mul(B.frame.u, sg), [u, v] = p.legs ? [n, out] : [out, n], x = cross(u, v);   // the section's own axes, heel at their lower ends
     const c = at(face + onBeam / 2, sg * (w2 + onCol / 2), ev), start = sub(c, mul(x, L / 2)), end = add(c, mul(x, L / 2)), f0 = frame(start, end, 0);
     plates.push({ key, type: 'angle', ifc: 'IfcMember', role: t('conn.role.clipangle'), profileName: a.name, material: p.plateGrade || 'A36', start, end, rotation: Math.atan2(dot(u, f0.v), dot(u, f0.u)) * 180 / Math.PI, position: 'middle', attachTo: conn.beam });
     for (const z of vs) {
@@ -929,7 +935,7 @@ export function buildClipAngles(conn, ctx) {
       const s0 = sg * (w2 + p.gCol);
       holes.push({ target: key, world: at(face + a.t / 2, s0, z), face: p.legs ? 'web' : 'bottom', d: p.hole }, { target: conn.column, world: at(face, s0, z), face: faceName, d: p.hole });
       const grip = a.t + tCol;
-      bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + a.t, s0, z), axis: mul(dir, -1), kind: 'BOLT' });
+      bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + a.t, s0, z), axis: mul(n, -1), kind: 'BOLT' });
     }
     if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * (onBeam - p.gap), where: t('conn.weld.clipangle') });
   });
@@ -944,9 +950,11 @@ export function buildClipAngles(conn, ctx) {
   low(onCol - p.gCol, 'conn.warn.ca-col-edge');
   if (!p.webWeld) { low(onBeam - p.gWeb, 'conn.warn.ca-web-edge'); low(p.gWeb - p.gap, 'conn.warn.st-beam-edge'); }
   if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
-  const clear = wHi - wLo, half = w2 + p.gCol;
+  // on a slope the web's flat part is taller measured plumb, and the angle's far corners ride up and down it
+  const cosS = V[2], ride = Math.abs(rise) * Math.max(onBeam - p.gWeb, p.gWeb);
+  const clear = (wHi - wLo) / cosS, half = w2 + p.gCol;
   if (gd && (ev + L / 2 > gd.hi + 1e-6 || ev - L / 2 < gd.lo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(L), clear: num(gd.hi - gd.lo) }));
-  if (ev + L / 2 > wHi + 1e-6 || ev - L / 2 < wLo - 1e-6) problems.push(t('conn.warn.ca-deep', { l: num(L), clear: num(clear) }));
+  if (ev + L / 2 + ride > wHi / cosS + 1e-6 || ev - L / 2 - ride < wLo / cosS - 1e-6) problems.push(t('conn.warn.ca-deep', { l: num(L), clear: num(clear) }));
   // a nut or head 1.7 d across flats, and the angle's fillet about as big as its thickness
   for (const [g, on] of [[p.gCol, true], [p.gWeb, !p.webWeld]]) if (on && g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
   if (gd) { /* the girder's web is as wide as it is long: room to the sides is its own business */ } else if (onWeb) {
@@ -957,7 +965,19 @@ export function buildClipAngles(conn, ctx) {
     if (half - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.holes-web'));
     if (cp.bf / 2 - half < 1.2 * d0) problems.push(t('conn.warn.ca-flange-edge', { e: num(cp.bf / 2 - half), min: num(1.2 * d0) }));
   }
-  return { setbacks: [{ member: conn.beam, end: conn.end, by: face + p.gap }], ...(cope ? { cuts: cope.cuts.map((c) => ({ ...c, member: conn.beam })) } : {}), plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, ...(gd ? { girder: cope ? 'coped' : 'clear' } : {}) } };
+  // cut-back: every corner of the beam's end clear of the face by the gap (a plumb cut end: all of it as far out as the farthest corner)
+  let setback = face + p.gap;
+  if (!level) {
+    let far = Infinity; setback = 0;
+    for (const [cu, cv] of [[-bp.width / 2, -bp.depth / 2], [bp.width / 2, -bp.depth / 2], [bp.width / 2, bp.depth / 2], [-bp.width / 2, bp.depth / 2]]) {
+      const by = (face + p.gap - dot(add(mul(B.frame.u, cu), mul(V, cv + B.voff)), n)) / cosA;
+      setback = Math.max(setback, by); far = Math.min(far, by);
+    }
+    if (B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end)) setback = far;
+    // cut square to its slope, the end leans away from the plumb bolt row: the nearest hole says how much is left
+    else if (!p.webWeld && Math.min(...vs.map((z) => dot(sub(at(face + p.gWeb, 0, z), N), dir))) - setback < 1.2 * d0) problems.push(t('conn.warn.ca-slope-edge'));
+  }
+  return { setbacks: [{ member: conn.beam, end: conn.end, by: setback }], ...(cope ? { cuts: cope.cuts.map((c) => ({ ...c, member: conn.beam })) } : {}), plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, ...(level ? {} : { slope: Math.atan2(dir[2], Math.hypot(dir[0], dir[1])) * 180 / Math.PI }), ...(gd ? { girder: cope ? 'coped' : 'clear' } : {}) } };
 }
 
 /** A seated beam: a seat angle under the bottom flange and a top angle on the top flange, each bolted to the column and the beam. */

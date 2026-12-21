@@ -10,9 +10,10 @@ Clip angles (web cleats) are short angles on a beam's web: one leg lies on the w
 
 ## Where it works
 
-- An I-shape beam that is **level, upright and square** to a vertical I-shape column, at its **flange** or its **web**.
+- An I-shape beam that is **upright and square in plan** to a vertical I-shape column, at its **flange** or its **web**.
 - The same beam at the web of **another beam** (the girder), between its ends. Where its flange would run into the girder's it is coped, as with a [shear tab](topic:shear-tabs#at-a-girder), and the angles are centered on the web that is left.
-- A skewed or sloped beam is refused: use a [shear tab](topic:shear-tabs).
+- The beam may **slope**. The angles then stand plumb on the column and the bolt rows are plumb, at the same heights on the column and in the web. Cut the beam's end plumb ([end cuts](topic:holes-and-copes)): cut square, its web bolts come too near the end, and a warning says so. A sloped beam at a girder that would need a cope is refused.
+- A beam at an angle in plan is refused: use a [shear tab](topic:shear-tabs).
 
 ## Add clip angles
 

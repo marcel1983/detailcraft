@@ -4,16 +4,17 @@ summary: Conecte el alma de una viga a una columna o al alma de otra viga con un
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: bd25e0e0
+from: 1951457f
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
 
 ## Dónde funciona
 
-- Una viga de perfil en I que está **a nivel, derecha y a escuadra** con una columna vertical de perfil en I, en su **patín** o en su **alma**.
+- Una viga de perfil en I que está **derecha y a escuadra en planta** con una columna vertical de perfil en I, en su **patín** o en su **alma**.
 - La misma viga en el alma de **otra viga** (la viga principal), entre sus extremos. Donde su patín chocaría con el de la viga principal se le hace un despatín, como con una [placa de cortante](topic:shear-tabs#at-a-girder), y los ángulos se centran en el alma que queda.
-- Una viga sesgada o inclinada se rechaza: use una [placa de cortante](topic:shear-tabs).
+- La viga puede tener **pendiente**. Los ángulos quedan entonces a plomo sobre la columna y las filas de pernos van a plomo, a las mismas alturas en la columna y en el alma. Corte el extremo de la viga a plomo ([cortes de extremo](topic:holes-and-copes)): cortado a escuadra, los pernos del alma quedan muy cerca del extremo, y una advertencia lo dice. Una viga con pendiente contra una viga principal que necesitaría despatín se rechaza.
+- Una viga en ángulo en planta se rechaza: use una [placa de cortante](topic:shear-tabs).
 
 ## Agregar ángulos de alma
 

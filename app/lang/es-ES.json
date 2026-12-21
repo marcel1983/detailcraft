@@ -1662,7 +1662,7 @@
   "conn.err.ca-beam-i": "Los ángulos de alma se montan en vigas de perfil I.",
   "conn.err.ca-column-i": "Los ángulos de alma se montan contra pilares de perfil I.",
   "conn.err.ca-angle": "«{name}» no es un angular del catálogo.",
-  "conn.err.ca-square": "Los ángulos de alma se montan donde la viga está a nivel, derecha y a escuadra con el pilar. Use aquí una chapa de cortante.",
+  "conn.err.ca-square": "Los ángulos de alma se montan donde la viga está derecha y a escuadra con el apoyo en planta (puede tener pendiente). Use aquí una chapa de cortante.",
   "conn.warn.ca-col-edge": "Ángulo, ala en el pilar: {e} mm de los tornillos al borde, menos que 1.2 d0 = {min} mm (EN 1993-1-8 tabla 3.3).",
   "conn.warn.ca-web-edge": "Ángulo, ala en la viga: {e} mm de los tornillos al borde, menos que 1.2 d0 = {min} mm (EN 1993-1-8 tabla 3.3).",
   "conn.warn.ca-flange-edge": "Ala del pilar: {e} mm de los tornillos al borde, menos que 1,2 d0 = {min} mm (EN 1993-1-8 tabla 3.3).",
@@ -5887,5 +5887,6 @@
   "app.lock.off-asm": "Desbloquear el conjunto",
   "set.dims.units": "Unidades de los planos y listas",
   "set.dims.units.mm": "Milímetros",
-  "set.dims.units.ftin": "Pies y pulgadas (a 1/16 pulg.)"
+  "set.dims.units.ftin": "Pies y pulgadas (a 1/16 pulg.)",
+  "conn.warn.ca-slope-edge": "El extremo de la viga con pendiente está cortado a escuadra, y los tornillos del alma quedan demasiado cerca del extremo. Corte el extremo a plomo (Propiedades, cortes de extremo) o aleje la línea de tornillos del alma."
 }

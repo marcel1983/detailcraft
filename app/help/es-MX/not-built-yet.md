@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 9064715a
+from: 5d53622f
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -36,7 +36,7 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Placas de extremo en una viga que está inclinada y además sesgada en planta | Use [placas de cortante](topic:shear-tabs), que aceptan ambas cosas |
-| Ángulos de alma en ángulo o con pendiente; asientos rigidizados hechos de una te o dos ángulos | [Placas de cortante](topic:shear-tabs) para un ángulo o una pendiente; un asiento con ángulo superior, sin rigidizar o con una placa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
+| Ángulos de alma en ángulo en planta; asientos rigidizados hechos de una te o dos ángulos | [Placas de cortante](topic:shear-tabs) para un ángulo en planta; los ángulos de alma aceptan una viga con pendiente; un asiento con ángulo superior, sin rigidizar o con una placa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
 | Empalmes de tamaños cuyo peralte difiere más de 50 mm; cartelas de esquina soldadas a viga y columna; cartelas biseladas | Los empalmes de una misma serie de peralte llevan rellenos ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, vea [Cartelas de contraviento](topic:brace-gussets) |
 | Atiesadores de placa base biselados o ahusados; perforaciones de lechada; el hueco de cimentación para una llave de cortante | Atiesadores rectangulares; vea [Placas base](topic:base-plates) |
 | Cartelas en vigas inclinadas o sesgadas; ingletes soldados con soldadura a tope; atiesadores en un inglete alineados con los patines del otro miembro | Una cartela en una [placa de extremo](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y atiesadores de alma, o un corte de inglete simple; agregue otras placas a mano como piezas sueltas |
