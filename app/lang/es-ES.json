@@ -5855,5 +5855,15 @@
   "app.undo.stretch": "Estirar elemento",
   "cope.depths": "{end} en el extremo, {corner} en la esquina",
   "app.copes.more": "Más profundo en la esquina interior (mm; 0 = corte horizontal)",
-  "app.copes.more.bad": "El corte quedaría sin profundidad en su esquina interior: reste menos ahí."
+  "app.copes.more.bad": "El corte quedaría sin profundidad en su esquina interior: reste menos ahí.",
+  "conn.param.seat-stiff": "Rigidizador del asiento",
+  "app.conn.choice.seatstiff.0": "Ninguno (no rigidizado)",
+  "app.conn.choice.seatstiff.1": "Chapa bajo el asiento (rigidizado)",
+  "conn.param.seat-st-t": "Espesor del rigidizador del asiento",
+  "conn.param.seat-st-weld": "Tamaño de soldadura del rigidizador del asiento",
+  "conn.help.seat-stiff": "Un asiento rigidizado: una chapa ajustada dentro del angular de asiento, bajo el alma de la viga, soldada en taller a sus dos lados. DetailCraft no la dimensiona.",
+  "conn.role.seat-stiff": "Rigidizador del asiento",
+  "conn.weld.seat-stiff": "rigidizador del asiento a los dos lados del angular de asiento, ambas caras",
+  "conn.warn.seat-stiff-small": "El angular de asiento es demasiado pequeño para un rigidizador: no se pone rigidizador.",
+  "conn.warn.seat-stiff-bolts": "Los tornillos del asiento, a {g}, dejan poco sitio para las tuercas junto a un rigidizador de {t} mm y sus soldaduras."
 }

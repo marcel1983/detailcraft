@@ -47,10 +47,11 @@ Set {{ui:Angles}} to {{ui:Seat and top angle (seated)}} to seat the beam instead
 
 - A **seat angle** ({{ui:Seat angle}}, L6x4x3/8 to start, {{ui:Seat angle length}} 200) goes under the bottom flange. Its long leg is on the column, with {{ui:Seat: bolt rows in the column}} rows of two bolts {{ui:Seat: gauge at the column}} apart (the second row a bolt pitch lower). Its short leg takes two bolts into the beam's flange.
 - A **top angle** ({{ui:Top angle}}, L4x4x1/4, {{ui:Top angle length}} 150) goes on the top flange to keep the beam upright: two bolts in the column, two in the beam.
+- For a **stiffened seat**, set {{ui:Seat stiffener}} to {{ui:Plate under the seat (stiffened)}}: a plate {{ui:Seat stiffener thickness}} thick (10 to start) is fitted inside the seat angle, under the beam's web, with its corner at the heel clipped. It is welded to both legs, on both sides ({{ui:Seat stiffener weld size}}, 6), in the shop, and ships with the column. A warning says when the nuts beside it have too little room.
 - {{ui:Bolts from the angles' heel}} sets every bolt's distance from its angle's heel, in both legs of both angles. The bolts in the beam's flanges are as far apart as at the column, or less on a narrow flange.
 - The beam keeps its gap to the column. The angles ship with the column, and the beam gets two holes in each flange.
 - It works at a column's flange or web, not at a girder. Warnings: an edge distance too small in either angle, a gauge that does not fit the beam's or the column's flange, and angles too long between the flanges of a column's web.
-- Site details call it a seated connection. DetailCraft does not size the seat (no check of the seat's bending or the beam's web).
+- Site details call it a seated connection. DetailCraft does not size the seat or its stiffener (no check of the seat's bending, the stiffener or the beam's web).
 
 ## Good to know
 

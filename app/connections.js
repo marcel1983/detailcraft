@@ -85,6 +85,8 @@ export const CLIPANGLE_DEFAULTS = Object.freeze({
   // rows of two bolts seatGauge apart (the second row a pitch lower), its short leg under the bottom flange with two bolts; and a top
   // angle on the top flange for its stability, two bolts in each leg. seatG: every bolt's distance from its angle's heel
   seat: 0, seatAngle: 'L6x4x3/8', seatLen: 200, seatRows: 1, seatGauge: 140, seatG: 64, topAngle: 'L4x4x1/4', topLen: 150,
+  // seatStiff 1: a stiffened seat: a plate seatStT thick fitted inside the seat angle, under the beam's web, welded to both legs (seatStWeld)
+  seatStiff: 0, seatStT: 10, seatStWeld: 6,
 });
 export const PURLIN_DEFAULTS = Object.freeze({
   tp: 6, width: 100, height: 125, boltD: 12, hole: 14, grade: 'A325', rows: 2, pitch: 50, cols: 2, gauge: 50, edge: 38,   // edge: the first bolts over the beam's top
@@ -151,7 +153,7 @@ export const EN_EXTRA = Object.freeze({
 });
 /** The typed forces of the EN check: kept in the connection's params (undoable, saved) but shown by the check block, not in the parameter list. */
 export const CHECK_KEYS = new Set(['forceV', 'forceN', 'forceNc', 'forceM']);
-export const PARAM_CHOICES = { seat: [0, 1], seatRows: [1, 2], cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1, 2], fpBack: [0, 1], fpDouble: [0, 1], fJoint: [0, 1, 2], fBack: [0, 1], fDouble: [0, 1], tube: [0, 1], tubeSide: [0, 1] };
+export const PARAM_CHOICES = { seat: [0, 1], seatRows: [1, 2], seatStiff: [0, 1], cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1, 2], fpBack: [0, 1], fpDouble: [0, 1], fJoint: [0, 1, 2], fBack: [0, 1], fDouble: [0, 1], tube: [0, 1], tubeSide: [0, 1] };
 /** Numbers that may be under 0. */
 export const SIGNED_KEYS = new Set(['ev', 'lift']);
 /** Settings that mean something only where the support is a girder. */
@@ -203,10 +205,10 @@ function flangeGrooves(conn, p, member, plateKey, prof, out, problems, where) {
   return welds;
 }
 /** Clip angles' settings that say nothing for the kind chosen: web angles or a seat and a top angle. */
-const SEAT_KEYS = new Set(['seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen']), WEB_ANGLE_KEYS = new Set(['angle', 'sides', 'legs', 'rows', 'pitch', 'edge', 'ev', 'gWeb', 'gCol', 'webWeld', 'weld']);
+const SEAT_KEYS = new Set(['seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen', 'seatStiff', 'seatStT', 'seatStWeld']), WEB_ANGLE_KEYS = new Set(['angle', 'sides', 'legs', 'rows', 'pitch', 'edge', 'ev', 'gWeb', 'gCol', 'webWeld', 'weld']);
 /** An end plate's haunch settings say nothing while it has none. */
 export const haunchHides = (p, k) => k.startsWith('haunch') && k !== 'haunchD' && !(p.haunchD > 0);
-export const seatHides = (p, k) => (p.seat === 1 ? WEB_ANGLE_KEYS.has(k) && !(k === 'pitch' && p.seatRows === 2) : SEAT_KEYS.has(k));
+export const seatHides = (p, k) => (p.seat === 1 ? (WEB_ANGLE_KEYS.has(k) && !(k === 'pitch' && p.seatRows === 2)) || ((k === 'seatStT' || k === 'seatStWeld') && p.seatStiff !== 1) : SEAT_KEYS.has(k));
 /** A brace gusset's settings that say nothing for this brace: kind its section's, plate true when it goes on a plate that is already there. */
 export const gussetHides = (p, k, kind, plate) => {
   const tube = kind === 'RHS' || kind === 'CHS', bolted = tube && p.tube === 1;
@@ -230,7 +232,7 @@ const PARAM_LABEL_KEYS = {
 export const PARAM_LABELS = byKey({
   ...PARAM_LABEL_KEYS,
   haunchD: 'conn.param.haunch-d', haunchL: 'conn.param.haunch-l', haunchTw: 'conn.param.haunch-tw', haunchTf: 'conn.param.haunch-tf', haunchBf: 'conn.param.haunch-bf',
-  seat: 'conn.param.seat', seatAngle: 'conn.param.seat-angle', seatLen: 'conn.param.seat-len', seatRows: 'conn.param.seat-rows', seatGauge: 'conn.param.seat-gauge', seatG: 'conn.param.seat-g', topAngle: 'conn.param.top-angle', topLen: 'conn.param.top-len',
+  seat: 'conn.param.seat', seatAngle: 'conn.param.seat-angle', seatLen: 'conn.param.seat-len', seatRows: 'conn.param.seat-rows', seatGauge: 'conn.param.seat-gauge', seatG: 'conn.param.seat-g', topAngle: 'conn.param.top-angle', topLen: 'conn.param.top-len', seatStiff: 'conn.param.seat-stiff', seatStT: 'conn.param.seat-st-t', seatStWeld: 'conn.param.seat-st-weld',
   fpDouble: 'conn.param.fp-double', fJoint: 'conn.param.f-joint', fBevel: 'conn.param.fp-bevel', fRoot: 'conn.param.fp-root', fBack: 'conn.param.fp-back', fDepth: 'conn.param.fp-depth', fThroat: 'conn.param.fp-throat', fDouble: 'conn.param.fp-double',
   fpT: 'conn.param.fp-t', fpW: 'conn.param.fp-w', fpD: 'conn.param.fp-d', fpHole: 'conn.param.fp-hole', fpGrade: 'conn.param.fp-grade', fpRows: 'conn.param.fp-rows', fpPitch: 'conn.param.fp-pitch', fpGauge: 'conn.param.fp-gauge', fpFirst: 'conn.param.fp-first', fpEdge: 'conn.param.fp-edge', fpClip: 'conn.param.fp-clip', fpWeld: 'conn.param.fp-weld', fpJoint: 'conn.param.fp-joint', fpBevel: 'conn.param.fp-bevel', fpRoot: 'conn.param.fp-root', fpBack: 'conn.param.fp-back', fpDepth: 'conn.param.fp-depth', fpThroat: 'conn.param.fp-throat', fpL: 'conn.param.fp-l',
   tube: 'conn.param.tube', tubeT: 'conn.param.tube-t', tubeW: 'conn.param.tube-w', tubeCols: 'conn.param.tube-cols', tubeGauge: 'conn.param.tube-gauge', tubeEnd: 'conn.param.tube-end', tubeWeld: 'conn.param.tube-weld', tubeSide: 'conn.param.tube-side',
@@ -251,7 +253,7 @@ export const PARAM_LABELS = byKey({
 export const PARAM_HELP = byKey({
   pad: 'conn.help.pad',
   haunchD: 'conn.help.haunch-d', haunchL: 'conn.help.haunch-l', haunchBf: 'conn.help.haunch-bf',
-  seat: 'conn.help.seat', seatAngle: 'conn.help.seat-angle', seatGauge: 'conn.help.seat-gauge', seatG: 'conn.help.seat-g', topAngle: 'conn.help.top-angle',
+  seat: 'conn.help.seat', seatAngle: 'conn.help.seat-angle', seatGauge: 'conn.help.seat-gauge', seatG: 'conn.help.seat-g', topAngle: 'conn.help.top-angle', seatStiff: 'conn.help.seat-stiff',
   fpDouble: 'conn.help.fp-double', fJoint: 'conn.help.f-joint', fBevel: 'conn.help.f-bevel', fRoot: 'conn.help.f-root', fBack: 'conn.help.fp-back', fDepth: 'conn.help.f-depth', fThroat: 'conn.help.fp-throat', fDouble: 'conn.help.fp-double',
   tube: 'conn.help.tube', tubeW: 'conn.help.tube-w', tubeEnd: 'conn.help.tube-end', tubeWeld: 'conn.help.weld',
   weld: 'conn.help.weld', fpWeld: 'conn.help.weld', fpJoint: 'conn.help.fp-joint', fpBevel: 'conn.help.fp-bevel', fpRoot: 'conn.help.fp-root', fpBack: 'conn.help.fp-back', fpDepth: 'conn.help.fp-depth', fpThroat: 'conn.help.fp-throat',
@@ -973,7 +975,7 @@ function buildSeat(conn, p, B, C) {
   const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff))));
   const d2 = bp.d / 2, d0 = p.hole, g = p.seatG, rows = p.seatRows === 2 ? 2 : 1;
   const gB = Math.floor(Math.min(p.seatGauge, bp.bf - 3 * d0) / 5) * 5;   // across the beam's flange: as at the column, or less on a narrow flange
-  const plates = [], holes = [], bolts = [], problems = [];
+  const plates = [], holes = [], bolts = [], welds = [], problems = [];
   const bolt = (head, axis, grip, extra = {}) => bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head, axis, kind: 'BOLT', ...extra });
   // sg -1 the seat, under the bottom flange, its long leg down the column; sg 1 the top angle, on the top flange, its leg up the column
   for (const [sg, a, len, name] of [[-1, sa, p.seatLen, 'seat'], [1, ta, p.topLen, 'top']]) {
@@ -995,12 +997,29 @@ function buildSeat(conn, p, B, C) {
     const word = t(sg < 0 ? 'conn.role.seat' : 'conn.role.top-angle').toLowerCase();
     low(long - g - (n - 1) * p.pitch, word); low(short - g, word); low((len - Math.max(across, gB)) / 2, word);
     if (g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
+    if (sg < 0 && p.seatStiff === 1) {
+      // a stiffened seat: a plate in the beam web's plane, fitted between the seat's legs, its corner at the heel clipped, a short flat at the
+      // toe and at the foot; welded to both legs on both sides, in the shop. It ships with the column, as the seat does
+      const tS = p.seatStT, W = Math.floor(short - a.t + 1e-6), H = Math.floor(long - a.t + 1e-6),   // whole mm, a hair short of the legs' ends
+        c = Math.max(10, ceil5(a.t)), f = 10, vm = -(d2 + a.t + H / 2);
+      if (!(tS > 0) || W < c + f + 5 || H < c + f + 5) problems.push(t('conn.warn.seat-stiff-small'));
+      else {
+        const ws = at(face + a.t, 0, vm), we = at(face + a.t + W, 0, vm), wf = frame(ws, we, 0), sk = conn.id + '.sst';
+        plates.push({ key: sk, role: t('conn.role.seat-stiff'), profileName: plateName(tS, H), material: p.plateGrade || 'A36', start: ws, end: we,
+          rotation: Math.atan2(dot(V, wf.v), dot(V, wf.u)) * 180 / Math.PI, position: 'middle', attachTo: conn.column,
+          outline: { pts: [[0, H / 2 - c, 0], [c, H / 2, 0], [W, H / 2, 0], [W, H / 2 - f, 0], [f, -H / 2, 0], [0, -H / 2, 0]] } });
+        welds.push({ conn: conn.id, kind: 'fillet', size: p.seatStWeld, between: [key, sk], length: 2 * (W - c) + 2 * (H - c), where: t('conn.weld.seat-stiff'), both: true });
+        if (p.seatStWeld > tS + 1e-6) problems.push(t('conn.warn.cst-weld', { weld: num(p.seatStWeld), t: num(tS) }));
+        // the nuts on the seat's legs, either side of the plate, need room past it and its welds
+        if (Math.min(across, gB) / 2 - 1.1 * p.boltD < tS / 2 + p.seatStWeld - 1e-6) problems.push(t('conn.warn.seat-stiff-bolts', { g: num(Math.min(across, gB)), t: num(tS) }));
+      }
+    }
   }
   if (p.seatG - p.gap < 1.2 * d0) problems.push(t('conn.warn.st-beam-edge'));
   if (gB < 2.4 * d0 || (bp.bf - gB) / 2 < 1.2 * d0) problems.push(t('conn.warn.seat-flange', { g: num(gB), bf: num(bp.bf) }));
   if (onWeb) { const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0); if (Math.max(p.seatLen, p.topLen) > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(Math.max(p.seatLen, p.topLen)), clear: num(room) })); }
   else if ((cp.bf - p.seatGauge) / 2 < 1.2 * d0 || p.seatGauge / 2 - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.seat-col', { g: num(p.seatGauge), bf: num(cp.bf) }));
-  return { setbacks: [{ member: conn.beam, end: conn.end, by: face + p.gap }], plates, holes, bolts, welds: [], problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, seat: true } };
+  return { setbacks: [{ member: conn.beam, end: conn.end, by: face + p.gap }], plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, seat: true, stiffened: p.seatStiff === 1 } };
 }
 
 /** Column base plate with four anchor rods, and (0.4 D20) a grout gap, stiffeners, a shear lug and plate washers. */

@@ -1369,6 +1369,18 @@ section('Seated connections: a seat angle and a top angle');
   ok(Cn.seatHides({ seat: 1 }, 'gWeb') && !Cn.seatHides({ seat: 1 }, 'seatAngle') && Cn.seatHides({ seat: 0 }, 'topAngle') && !Cn.seatHides({ seat: 0 }, 'angle') && !Cn.seatHides({ seat: 1, seatRows: 2 }, 'pitch'), 'the properties show the seat\'s settings only for a seat');
   const q = make(), set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, say = set.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
   ok(say.some((x) => /^Seated connections/.test(x)) && Cn.connKind(q.m.state.connections[0]) === 'seat', 'the site detail is called a seated connection');
+  // a stiffened seat: a plate fitted inside the seat angle, under the beam's web
+  ok(CA.seatStiff === 0 && Cn.seatHides({ seat: 1 }, 'seatStT') && !Cn.seatHides({ seat: 1, seatStiff: 1 }, 'seatStT') && !Cn.seatHides({ seat: 1 }, 'seatStiff') && Cn.seatHides({ seat: 0, seatStiff: 1 }, 'seatStiff'), 'unstiffened by default; the stiffener\'s thickness and weld show once it has one');
+  for (const rot of [0, 90]) {
+    const s = make(rot, { seatStiff: 1 }), st = s.mine.find((p) => p.id.endsWith('.sst')), seat = s.mine.find((p) => p.id.endsWith('.seat')), tag = rot ? 'at the column web' : 'at the column flange';
+    const sa = Pr.getProfile('L6x4x3/8'), bot = 4000 - W16.d, z = (st.start[2] + st.end[2]) / 2;
+    ok(st && s.mine.length === 3 && !s.text && !Cl.clashCheck(s.m.state, s.b).clashes.length, tag + ': a stiffener with the seat and the top angle, no warning, no clash', s.text);
+    const H = Math.floor(sa.h - sa.t);
+    ok(near(st.length, Math.floor(sa.b - sa.t), 1e-6) && st.profileName === 'PL10x' + H && near(z, bot - sa.t - H / 2, 0.01) && near(st.start[1], 0, 1e-6) && st.outline?.pts.length === 6, tag + ': fitted between the seat\'s legs, in the beam web\'s plane, its heel corner clipped');
+    ok(s.k.asmOf.get(st.id) === s.id.c && s.b.welds.some((w) => w.conn === s.id.j && w.between.includes(seat.id) && w.between.includes(st.id)), tag + ': it ships with the column, welded to the seat angle');
+  }
+  ok(/room for the nuts/.test(make(0, { seatStiff: 1, seatStT: 40 }).text), 'warning: a stiffener too thick for the nuts beside it');
+  ok(!make(0).mine.some((p) => p.id.endsWith('.sst')), 'no stiffener unless asked for');
 }
 section('Beam to beam: shear tabs and clip angles at a girder\'s web');
 {
