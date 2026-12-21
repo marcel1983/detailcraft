@@ -473,6 +473,59 @@ const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.roun
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
+/** How much of a template is kept beyond its shortest point: a band to wrap round the tube, with a straight edge to set it square by. */
+const TPL_BAND = 25;
+/**
+ * The full-size templates of a round tube's saddle cuts (saddle.js): for each cut end, the cut unrolled round the outside of the tube at
+ * 1:1, on as many sheets as its circumference needs, with a line to join them on. Each sheet has the degrees along the tube's end, a
+ * 100 mm line to check the print by, and the part's title block. [] when the part has none, or one is too deep for the sheet.
+ */
+export function saddleSheets(part, info = {}) {
+  if (info.dims) return withDims(info.dims, () => saddleSheets(part, { ...info, dims: null }));
+  const p = part.profile, out = [];
+  if (p.kind !== 'CHS' || !part.endCuts) return out;
+  const SHEET = withStrip(paperOf(info.paper), info.block), x0 = 30, W = SHEET.w - 60, yb = 84, room = SHEET.h - 64 - yb, C = Math.PI * p.depth;
+  for (const end of ['start', 'end']) {
+    const S = part.endCuts[end]?.saddle;
+    if (!S) continue;
+    const rows = unroll(part, end, 360), far = Math.max(...rows.map((r) => r.back)), tall = far + TPL_BAND;
+    if (tall > room) continue;   // deeper than the sheet: the part drawing's ordinates are the way
+    const pages = Math.max(1, Math.ceil((C - 0.01) / W));
+    for (let k = 0; k < pages; k++) {
+      const items = [], a0 = k * W, a1 = Math.min(C, a0 + W), X = (a) => x0 + a - a0;
+      const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill });
+      const T = (str, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: unitText(String(str)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold });
+      const thin = { w: 0.18 }, join = { w: 0.25, dash: [4, 1, 0.6, 1] };
+      P([[10, 10], [SHEET.w - 10, 10], [SHEET.w - 10, SHEET.h - 10], [10, SHEET.h - 10]], { w: 0.5, closed: true });
+      // the band: the tube's end below, a straight edge above, the cut between them
+      const at = (a) => { const f = a / C * 360, i = Math.min(359, Math.floor(f)), q = f - i; return rows[i].back * (1 - q) + rows[i + 1].back * q; };
+      const cut = [[X(a0), yb + at(a0)]];
+      for (const r of rows) if (r.arc > a0 && r.arc < a1) cut.push([X(r.arc), yb + r.back]);
+      cut.push([X(a1), yb + at(a1)]);
+      P(cut, { w: 0.6 });
+      P([[X(a0), yb], [X(a1), yb]], thin); P([[X(a0), yb + tall], [X(a1), yb + tall]], { w: 0.35 });
+      for (const [a, first] of [[a0, true], [a1, false]]) {
+        const seam = (first && k === 0) || (!first && k === pages - 1);
+        P([[X(a), yb - 6], [X(a), yb + tall + 6]], seam ? { w: 0.35 } : join);
+        T(seam ? t('shopdwg.tpl.seam') : t('shopdwg.tpl.join', { n: first ? k : k + 1 }), X(a) + (first ? 1.5 : -1.5), yb + tall + 2.5, 2.2, { align: first ? 'left' : 'right' });
+      }
+      for (let d = 0; d <= 360; d += 15) { const a = C * d / 360; if (a < a0 - 1e-6 || a > a1 + 1e-6) continue; P([[X(a), yb - (d % 90 ? 2 : 4)], [X(a), yb + at(a)]], thin); if (X(a) > x0 + 3 && X(a) < x0 + W - 3) T(d + '°', X(a), yb - 7.5, d % 90 ? 2 : 2.6, { align: 'center', bold: d % 90 === 0 }); }
+      T(t('shopdwg.saddle.end'), X(a0) + 2, yb + 1.2, 2); T(t('shopdwg.tpl.keep'), X(a0) + 2, yb + tall - 3.5, 2);
+      // what it is, and a line to check the print's size by
+      const c = S.cut, hy = SHEET.h - 37;   // under the part's own title, which the title block writes
+      T(t('shopdwg.tpl.title', { mark: info.mark || '', end: t('shopdwg.end.' + end) }) + (pages > 1 ? '   ' + t('shopdwg.sheet-of', { n: k + 1, of: pages }) : ''), 30, hy, 4, { bold: true });
+      T(t('shopdwg.saddle.note', { end: t('shopdwg.end.' + end), d: fmt1(c.d), angle: fmt1(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(far) }), 30, hy - 6, 2.6);
+      T(t('shopdwg.tpl.how', { d: fmt1(p.depth), around: fmt1(C) }), 30, hy - 11, 2.5);
+      P([[30, 70], [130, 70]], { w: 0.5 }); for (const x of [30, 130]) P([[x, 68], [x, 72]], { w: 0.5 });
+      T(t('shopdwg.tpl.check'), 30, 64, 2.3);
+      const tb0 = items.length, name = (info.mark || '') + ' T' + (out.length + 1);
+      titleBlock(part, { ...info, mark: name, sheet: null }, { SHEET, P, T, thin });
+      out.push({ w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims: [], scale: { length: 1, depth: 1 }, tb0, hash: contentHash(items.slice(0, tb0)), template: { end, page: k + 1, pages, from: a0, to: a1 }, name });
+    }
+  }
+  return out;
+}
+
 export function shopSet(built, marks, info = {}) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
   const rows = marks.parts.filter((r) => byId.has(r.ids[0]));
@@ -482,7 +535,11 @@ export function shopSet(built, marks, info = {}) {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
     const sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
-    return { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
-  });
+    const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
+    // a round tube's saddle cuts: their full-size templates follow its drawing
+    const tpls = saddleSheets(part, { dims: info.dims || null, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, rev })
+      .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
+    return [own, ...tpls];
+  }).flat();
   return { sheets, refused };
 }

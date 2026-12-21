@@ -37,6 +37,7 @@ The numbers are kept on the member, so the cut stays when the other tube is move
 
 - **3D view and clash check:** the end as it is cut, on both walls of the tube.
 - **Shop drawing:** the elevation shows the cut ends, and under it is the **template** of each one: the cut unrolled round the outside of the tube, with its distance from the end of the tube every 15°. 0° is the top of the elevation and 90° the side facing you. Drawn at 1:1 it can be cut out and wrapped round the tube; at any other scale, mark the tube from the figures. A note says what the end sits on and where its shortest point is.
+- **Full-size template:** after the tube's shop drawing comes a sheet for each cut end with the template at 1:1, named with the part's mark and T1, T2. A tube whose circumference is wider than the sheet gets several sheets, with a line to tape them together on. Print at 100%, with no fit to page: each sheet has a 100 mm line to check the print by. Cut along the curve and wrap the band round the tube with its straight edge square to it and 0° on top. A cut deeper than the sheet has no full-size template: choose a larger paper in [DetailCraft settings](topic:settings), or mark the tube from the figures.
 - The part's length is from long point to long point.
 - Warnings: a tube wider than the one it sits on, and a wall that passes beside the other tube because the two are too far apart.
 

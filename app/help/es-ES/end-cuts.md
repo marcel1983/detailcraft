@@ -4,7 +4,7 @@ summary: Corte el extremo de un elemento a plomo, o en ángulo en el plano del a
 section: tasks
 order: 46
 keywords: boca de pez, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga con pendiente, par, corte
-from: 15347027
+from: d5bef103
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -38,6 +38,7 @@ Los números se guardan en el elemento, así que el corte se conserva si el otro
 
 - **Vista 3D y comprobación de colisiones:** el extremo tal como queda cortado, en las dos paredes del tubo.
 - **Plano de taller:** el alzado muestra los extremos cortados, y debajo está la **plantilla** de cada uno: el corte desenrollado por el exterior del tubo, con su distancia al extremo del tubo cada 15°. 0° es la parte superior del alzado y 90° el lado que queda hacia usted. Dibujada a 1:1 se puede recortar y enrollar en el tubo; a cualquier otra escala, marque el tubo con las cifras. Una nota indica en qué asienta el extremo y dónde queda su punto más corto.
+- **Plantilla a tamaño real:** después del plano de taller del tubo viene una hoja por cada extremo cortado con la plantilla a 1:1, nombrada con la marca de la pieza y T1, T2. Un tubo cuyo perímetro es más ancho que la hoja lleva varias hojas, con una línea para pegarlas una con otra. Imprima al 100 %, sin ajustar a la página: cada hoja trae una línea de 100 mm para comprobar la impresión. Recorte por la curva y enrolle la banda en el tubo con su borde recto a escuadra y 0° arriba. Un corte más profundo que la hoja no lleva plantilla a tamaño real: elija un papel más grande en [Ajustes de DetailCraft](topic:settings), o marque el tubo con las cifras.
 - La longitud de la pieza va de punta larga a punta larga.
 - Avisos: un tubo más ancho que el tubo en el que asienta, y una pared que pasa al lado del otro tubo porque los dos están demasiado separados.
 
