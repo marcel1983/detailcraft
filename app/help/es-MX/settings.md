@@ -2,7 +2,7 @@
 title: Configuración de DetailCraft
 summary: Empiece nuevos miembros como perfiles estadounidenses o europeos, defina qué tanto se desplaza una copia con Duplicar, elija si las copias llevan sus conexiones, y muestre u oculte pernos en la vista 3D.
 keywords: configuración, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, grado, s355, a992, desfase de duplicado, desfase al pegar, copiar conexiones, pernos, barras de anclaje, ocultar pernos, restablecer, buscar ajustes, encontrar un ajuste
-from: 44f95281
+from: a3b73c96
 ---
 
 Abra {{ui:Configuración}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene la configuración propia de esta aplicación; {{ui:General}} contiene la que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). La configuración de DetailCraft existe solo en la aplicación: la cambia aquí, surte efecto de inmediato y este navegador la recuerda. No se guarda en el archivo de su modelo.
@@ -30,6 +30,8 @@ Vea [Copiar, pegar y duplicar](topic:copy-paste).
 ## Vista 3D
 
 **Mostrar pernos y barras de anclaje** (activado al inicio). Desmárquelo para ocultarlos en la vista y ver los agujeros y placas de una unión congestionada. Los pernos ocultos no se pueden seleccionar con clic; haga clic en la placa para seleccionar la conexión. La lista de materiales, los planos y cada exportación siguen incluyendo todos los pernos y barras.
+
+Visto de cerca, un perno tiene su cabeza hexagonal, su rondana y su tuerca, con medidas según su diámetro, y una barra de anclaje tiene su rondana y su tuerca sobre la placa base. Sirven para ver cuánto espacio deja una unión; no están en las listas, que cuentan los pernos como antes. De lejos, y en un modelo con más de 25,000 pernos, los pernos son cilindros simples para que la vista se mueva tan rápido como siempre.
 
 ## Indicador de esquina
 
