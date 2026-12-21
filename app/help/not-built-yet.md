@@ -72,7 +72,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Not yet | Instead, today |
 |---|---|
 | Upright sheets under 297 mm wide (A4, ANSI B); general-arrangement views on skewed grids | Landscape A4 and ANSI B, upright from A3 and ANSI C up, A0, ANSI E or a size of your own ([General-arrangement and assembly drawings](topic:drawings)) |
-| Weld symbols on single-part shop drawings; groove welds other than bevels | Assembly drawings carry fillet, CJP and PJP symbols (single or double bevel); the shop drawing gives the weld as text |
+| Weld symbols on the part drawing of a beam or a column; groove welds other than bevels | Assembly drawings carry fillet, CJP and PJP symbols (single or double bevel). A plate's own drawing has the symbol of each of its welds, its arrow at the edge or on the face where the weld is made and the part it is welded to in the tail; a member's drawing gives the weld as text |
 | Editing a drawing in the app beyond moving, hiding and adding dimensions ([Move or hide a dimension](topic:drawings#move-or-hide-a-dimension)) | Change the model and make the drawing again; mark up the PDF in a PDF app such as MarkupCraft |
 | The model at full scale in model space with the sheets as layouts | Each sheet is a full-size DWG or DXF of the paper, with dimension objects ([General-arrangement and assembly drawings](topic:drawings#download)) |
 | NC holes in round tubes, copes on angles and round tubes in NC files | Not written; see [NC file fields](topic:nc1-fields) |

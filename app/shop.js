@@ -29,7 +29,8 @@ import { rowH, rowV } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
-import { endX } from './geom.js';
+import { endX, toLocal } from './geom.js';
+import { drawWeldSymbol, weldLook } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { filletLoop, pushNotch, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
@@ -218,6 +219,8 @@ function drawPart(part0, info) {
   const slant = !isPlate && ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);   // seen from above only
 
   let under = Infinity;   // how low the flange plan's dimensions reach
+  if (isPlate) weldMarks({ P, T, C }, part, info, ex, ey);
+
   // top flange plan (members with flange holes)
   if (flangeHoles.length || slant) {
     const bf = p.width, nf = pickScale(bf, 40 * k), sf = Math.max(sy, 1 / nf);
@@ -377,6 +380,7 @@ function shapedDrawing(part, info, g) {
   T(t('shopdwg.view.plate') + ' ' + ratio(n), X0, top + 6, 3, { bold: true });
   const loops = [o.pts, ...(o.inner || [])];
   for (const l of loops) P(tessellate(l, 3).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
+  weldMarks({ P, T, C }, part, info, ex, ey);
   // corner numbers, just outside each corner (the same numbers as in the point table and in the app)
   let no = 0;
   const rows = [];
@@ -473,6 +477,41 @@ const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.roun
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
+/**
+ * Where a weld to `other` meets a plate, in the plate's own (x along it, y across it): where the other part's line passes through its
+ * face (an end plate, a base plate: welded round the section, on the face), else the middle of its edge nearest that line (a tab, a
+ * stiffener, a gusset: welded along that edge). { x, y, face }.
+ */
+export function weldSpot(part, other) {
+  const L = part.length, w2 = part.profile.b / 2, f = other.frame, vo = other.voff || 0, ext = 60;
+  const at = (t) => { const q = toLocal(part.frame, [0, 1, 2].map((i) => f.o[i] + f.x[i] * t + f.v[i] * vo), part.voff || 0); return [q.x, q.u, q.v]; };
+  const a = at(-ext), b = at(other.length + ext);
+  if (a[2] * b[2] < 0) {   // the line goes through the plate's plane: on its face when it does so inside the plate
+    const k = a[2] / (a[2] - b[2]), x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
+    if (x > 0 && x < L && y > -w2 && y < w2) return { x, y, face: true };
+  }
+  const pts = part.outline ? part.outline.pts.map(([x, y]) => [x, y]) : [[0, -w2], [L, -w2], [L, w2], [0, w2]];
+  const d = [0, 1, 2].map((i) => b[i] - a[i]), dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  let best = null;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
+    const k = Math.max(0, Math.min(1, ((m[0] - a[0]) * d[0] + (m[1] - a[1]) * d[1] + (m[2] - a[2]) * d[2]) / dd)), dist = Math.hypot(m[0] - a[0] - d[0] * k, m[1] - a[1] - d[1] * k, m[2] - a[2] - d[2] * k);
+    if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1 && (!best || dist < best.dist - 1e-6)) best = { x: m[0], y: m[1], face: false, dist };
+  });
+  return best;
+}
+/** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. */
+function weldMarks({ P, T, C }, part, info, ex, ey) {
+  const S = { P, T, C, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1), welds: [] }, seen = new Set();
+  for (const { w, other, mark } of (info.welds || []).slice(0, 4)) {
+    const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
+    if (!at || seen.has(key)) continue;
+    seen.add(key);
+    drawWeldSymbol(S, [ex(at.x), ey(at.y)], w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 });
+  }
+  return S.welds;
+}
+
 /** How much of a template is kept beyond its shortest point: a band to wrap round the tube, with a straight edge to set it square by. */
 const TPL_BAND = 25;
 /**
@@ -534,7 +573,8 @@ export function shopSet(built, marks, info = {}) {
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
-    const sheet = shopDrawing(part, { dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    const welds = part.profile.kind === 'PL' ? built.welds.filter((w) => w.between.includes(part.id)).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [];   // a plate's welds, for their symbols
+    const sheet = shopDrawing(part, { welds, dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims: info.dims || null, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, rev })
