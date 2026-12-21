@@ -23,6 +23,7 @@ import { toLocal, endX, toWorld } from './geom.js';
 import { canonicalPlate, centroid } from './plate.js';
 import { claimKept, printOf, footingForm } from './kept-marks.js';
 import { t } from './i18n.js';
+import { withUnits, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
 import { slotForm } from './slot.js';
 import { edgesOf, isDouble } from './prep.js';
 
@@ -257,17 +258,18 @@ export function boltList(bolts) {
 }
 
 /** The bill of materials as table rows (header first), parts then assemblies then bolts. */
-export function bomTables(marks, bolts) {
-  const kg = (v) => v.toFixed(1);
-  const col = (k) => t('marks.col.' + k);
+export function bomTables(marks, bolts, dims = null) {
+  if (dims) return withUnits(dims, () => bomTables(marks, bolts));   // the lists in the drawings' units (dim-style.js)
+  const kg = (v) => weightText(v);
+  const col = (k) => headText(t('marks.col.' + k));
   const parts = [['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.parts.map((p) => [p.mark, p.type, p.profile, p.material, String(Math.round(p.length)), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
+    ...marks.parts.map((p) => [p.mark, p.type, plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
   const tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0);
   parts.push([t('marks.total'), '', '', '', '', String(marks.parts.reduce((s, p) => s + p.count, 0)), '', kg(tw)]);
   const asm = [['assembly-mark', 'main-part', 'parts', 'count', 'unit-weight', 'total-weight'].map(col),
     ...marks.assemblies.map((a) => [a.mark, a.main, a.members.join(' + '), String(a.count), kg(a.weight), kg(a.weight * a.count)])];
   const bl = [['fastener', 'diameter', 'length', 'grade', 'count'].map(col),
-    ...boltList(bolts).map((b) => [b.kind === 'ANCHORBOLT' ? t('marks.anchor-rod') : t('marks.bolt'), String(b.d), String(b.length), b.grade, String(b.count)])];
+    ...boltList(bolts).map((b) => [b.kind === 'ANCHORBOLT' ? t('marks.anchor-rod') : t('marks.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])];
   return { parts, assemblies: asm, bolts: bl, totalWeight: tw };
 }
 

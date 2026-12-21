@@ -138,13 +138,13 @@ export function mountExports(ctx) {
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
   function exportBom() {
-    const t = bomTables(ctx.marks, ctx.built.bolts);
+    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims);
     download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv');
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
   }
 
   function exportNest() {
-    const T = cutListTables(nestResult()), plates = plateCutTable(ctx.built, ctx.marks);
+    const T = cutListTables(nestResult(), ctx.settings.dims), plates = plateCutTable(ctx.built, ctx.marks, ctx.settings.dims);
     download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : [])]), 'text/csv');
     print(tr('nest.saved'));
   }
