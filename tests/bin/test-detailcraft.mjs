@@ -3726,6 +3726,22 @@ section('Rotate about any line: tip a frame up or lay it down (transform.js)');
   m.change('back', (tx) => Tf.transformRefs(tx, tx.s, refs, Tf.rotateAxisXf([0, 0, 0], [1000, 0, 0], 90)));
   ok(m.member(id.c).end.join() === '0,0,5000' && m.member(id.b).rotation === 0 && near(Dw.holeGeom(build(m.state).byId.get(id.b), build(m.state).byId.get(id.b).holes[0]).c[2], hole0[2], 0.01), 'turned back, everything is where it was');
 }
+section('Copes on channels and rectangular tubes (cope.js)');
+{
+  const Cp = await load('cope.js'), Nc = await load('nc1.js'), { shopDrawing } = await load('shop.js');
+  ok(Cp.COPE_KINDS.join() === 'I,C,RHS', 'a cope can be asked for on an I-shape, a channel or a rectangular tube; not on an angle or a round tube');
+  for (const [prof, kind] of [['C10x15.3', 'C'], ['HSS8x4x1/4', 'RHS']]) {
+    const make = (cuts) => { const m = new Md.Model(Md.starterState('Cope')); let a; m.change('set', (tx) => { a = tx.addMember({ type: 'beam', profile: prof, start: [0, 0, 4000], end: [3000, 0, 4000] }); for (const c of cuts) tx.addCut(a, c); }); const b = build(m.state); return { m, b, p: b.byId.get(a), k: Mk.markParts(b) }; };
+    const q = make([{ kind: 'cope', end: 'start', side: 'top', length: 150, depth: 40, r: 13 }, { kind: 'cope', end: 'end', side: 'bottom', length: 100, depth: 30, depthIn: 60 }]), plain = make([]);
+    const sh = shopDrawing(q.p, { mark: 'b1', count: 1 }), words = sh.items.filter((i) => i.k === 'text').map((i) => i.s);
+    ok(q.p.profile.kind === kind && !q.b.problems.length && !sh.refused && words.filter((x) => /^Cope /.test(x)).length === 2 && words.some((x) => /R13/.test(x)) && words.some((x) => /30 at the end, 60 at the corner/.test(x)), prof + ': its part drawing notes both copes, the radius and the cut at an angle', words.filter((x) => /Cope/.test(x)).join(' | '));
+    const nc = (x) => { const r = Nc.writeNc1(x.p, { mark: 'b1', count: 1 }); return typeof r === 'string' ? r : r.text; }, rows = (t) => t.split('\n').filter((l) => /^  [vuoh] /.test(l)).map((l) => l.trim().split(/\s+/));
+    const w = rows(nc(q)), n = rows(nc(plain));
+    ok(Nc.ncRefusal(q.p) === null && w.length > n.length && w.some((r) => r[0] === 'v' && Number(r[1]) === 150) && w.some((r) => Number(r[3]) === -13) && w.filter((r) => (r[0] === 'o' || r[0] === 'u') && (Number(r[1]) === 150 || Number(r[1]) === 2900)).length >= 4, prof + ': the NC file has the notches in the web contour, the corner arc, and both flanges cut short');
+    const two = new Md.Model(Md.starterState('Two')); two.change('set', (tx) => { for (const y of [0, 2000]) { const a = tx.addMember({ type: 'beam', profile: prof, start: [0, y, 4000], end: [3000, y, 4000] }); if (y) tx.addCut(a, { kind: 'cope', end: 'start', side: 'top', length: 150, depth: 40 }); } });
+    ok(new Set(Mk.markParts(build(two.state)).partMark.values()).size === 2, prof + ': a coped piece gets a mark of its own');
+  }
+}
 section('Array a selection: copies at equal steps (array.js)');
 {
   const Ar = await load('array.js'), Cb = await load('clipboard.js');

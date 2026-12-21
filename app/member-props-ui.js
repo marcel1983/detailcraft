@@ -10,7 +10,7 @@ import { getProfile, plateName, holeFaces } from './profiles.js';
 import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
 import { holeSize } from './slot.js';
-import { COPE_R_MAX } from './cope.js';
+import { COPE_R_MAX, COPE_KINDS } from './cope.js';
 import { rollData } from './curve.js';
 
 export function mountMemberProps(ctx) {
@@ -147,8 +147,8 @@ export function mountMemberProps(ctx) {
   }
   function copeEditor(m) {
     const prof = getProfile(m.profile, ST.model.state.profiles);
-    if (!prof || prof.kind !== 'I') return [];
-    const box = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.copes.title')));
+    if (!prof || !COPE_KINDS.includes(prof.kind)) return [];   // I-shapes, channels and rectangular tubes: the drawings, the NC file and the views cut all three
+    const box = el('div', { className: 'dc-block', dataset: { copes: '' } }, el('p', { className: 'dc-sub' }, tr('app.copes.title')));
     const list = el('ul', { className: 'dc-list' });
     const copes = m.cuts.filter((c) => c.kind === 'cope');
     for (const c of copes) list.append(el('li', {}, el('span', {}, tr(c.r > 0 ? 'app.copes.item-r' : 'app.copes.item', { side: tr('app.side.' + c.side), end: tr('app.word.' + c.end), length: ctx.r1(c.length), depth: c.depthIn > 0 ? tr('cope.depths', { end: ctx.r1(c.depth), corner: ctx.r1(c.depthIn) }) : ctx.r1(c.depth), r: ctx.r1(c.r || 0) })),
