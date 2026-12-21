@@ -3,8 +3,8 @@ title: Extremos cortados a plomo o en ángulo
 summary: Corte el extremo de un miembro a plomo, o en ángulo en el plano del alma, a través de los patines o ambos a la vez, y véalo en los planos, el archivo NC y el archivo IFC.
 section: tasks
 order: 46
-keywords: corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga inclinada, par, despatín
-from: 3946c3d3
+keywords: boca de pescado, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga inclinada, par, despatín
+from: 15347027
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -25,6 +25,23 @@ Un extremo con ángulo tiene dos números, y los dos se pueden usar juntos para 
 - {{ui:A través de los patines (°)}}: por encima de 0 la parte trasera es el lado más corto; por debajo de 0, la delantera. La parte trasera es el lado superior de la vista desde arriba.
 
 Un corte solo quita acero. Su punto más largo se queda donde estaba el extremo a escuadra, o {{ui:Recortar más (mm)}} antes de él.
+
+## Un tubo redondo sobre otro tubo redondo (boca de pescado)
+
+Un tubo redondo que termina sobre otro tubo redondo se corta para asentar en su pared.
+
+1. Dibuje el tubo hasta el eje del otro tubo y selecciónelo.
+2. En {{ui:Cortes de extremo}}, elija {{ui:Boca de pescado sobre tubo redondo}} para ese extremo. El corte se ajusta al tubo redondo al que llega el extremo: su diámetro, el ángulo entre los dos, hacia dónde corre y a qué distancia pasan los dos ejes.
+3. Escriba una {{ui:Holgura para la soldadura (mm)}} si la quiere. Cambie cualquier número a mano, o elija {{ui:Ajustar al tubo que encuentra}} para tomarlos otra vez del modelo después de mover un tubo.
+
+Los números se guardan en el miembro, así que el corte se conserva si el otro tubo se mueve o se borra; en ese caso, ajústelo de nuevo. Si no hay tubo redondo en ese extremo, escriba usted el diámetro y el ángulo.
+
+- **Vista 3D y revisión de interferencias:** el extremo como queda cortado, en las dos paredes del tubo.
+- **Plano de taller:** la elevación muestra los extremos cortados, y debajo está la **plantilla** de cada uno: el corte desenrollado por el exterior del tubo, con su distancia al extremo del tubo cada 15°. 0° es la parte superior de la elevación y 90° el lado que queda hacia usted. Dibujada a 1:1 se puede recortar y enrollar en el tubo; a cualquier otra escala, marque el tubo con las cifras. Una nota dice en qué asienta el extremo y dónde queda su punto más corto.
+- La longitud de la pieza va de punta larga a punta larga.
+- Advertencias: un tubo más ancho que el tubo en el que asienta, y una pared que pasa al lado del otro tubo porque los dos están muy separados.
+
+El corte sigue el exterior del tubo que se corta; el bisel para soldar a través de la pared lo hace el soldador. El otro tubo no se corta. El archivo NC no se escribe para un tubo redondo con boca de pescado, y el archivo IFC lleva ese extremo a escuadra en su punta larga.
 
 ## Dónde aparece
 

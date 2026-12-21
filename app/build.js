@@ -33,6 +33,7 @@ import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot } from './slot.js';
 import { buildPurlinCleat } from './purlin.js';
+import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 
@@ -195,7 +196,16 @@ export function build(state, opts = {}) {
     let a = d.setback.start, b = L0 - d.setback.end;
     const w2 = d.profile.width / 2, h2 = d.profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]];
     for (const end of ['start', 'end']) {
-      const pl = d.plane[end], own = !pl && d.m.cuts.find((c) => c.kind !== 'cope' && c.end === end);
+      const pl = d.plane[end], cutHere = !pl && d.m.cuts.find((c) => c.kind !== 'cope' && c.end === end), sad = cutHere && cutHere.kind === 'saddle' ? cutHere : null, own = sad ? null : cutHere;
+      if (sad && d.profile.kind !== 'CHS') problems.push({ ref: id, text: t('build.err.saddle-round') });
+      else if (sad) {
+        // a saddle cut (saddle.js): the part ends at the cut's longest point, on either wall; the face keeps the other tube's cylinder
+        const S = saddleFace(sad, end === 'start' ? a : b), xs = d.profile.loops.flatMap((l) => l.map(([u, v]) => saddleX(S, u, v)));
+        if (sad.d + 2 * sad.gap < d.profile.depth - 1e-6) problems.push({ ref: id, text: t('build.warn.saddle-wider', { d: String(Math.round(d.profile.depth)), on: String(Math.round(sad.d)) }) });
+        if (d.profile.loops[0].some(([u, v]) => saddleMisses(S, u, v))) problems.push({ ref: id, text: t('build.warn.saddle-miss') });
+        if (end === 'start') a = Math.min(...xs); else b = Math.max(...xs);
+        faces[end] = { c: end === 'start' ? a : b, ku: 0, kv: 0, saddle: { ...S, cut: { ...sad } } };
+      }
       if (own && end === 'start') a += own.back || 0; else if (own) b -= own.back || 0;
       if (own) faces[end] = cutFace({ ...own, back: 0 }, d.frame, d.profile.width, d.profile.depth, end === 'start' ? a : b);   // its longest point is where the part ends
       if (!pl) continue;
@@ -209,8 +219,8 @@ export function build(state, opts = {}) {
     if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
     const o = add(d.frame.o, mul(d.frame.x, a));
     const f = { ...d.frame, o, len: b - a };
-    const endCuts = faces.start || faces.end ? { start: faces.start ? { x0: faces.start.c - a, ku: faces.start.ku, kv: faces.start.kv } : null,
-      end: faces.end ? { x0: faces.end.c - a, ku: faces.end.ku, kv: faces.end.kv } : null } : null;
+    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
+    const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
     const made = {
       id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
       profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,

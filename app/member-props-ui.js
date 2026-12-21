@@ -11,6 +11,8 @@ import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
 import { holeSize } from './slot.js';
 import { COPE_R_MAX, COPE_KINDS } from './cope.js';
+import { saddleFit } from './saddle.js';
+import { frame, voffFor, dot, sub } from './geom.js';
 import { rollData } from './curve.js';
 
 export function mountMemberProps(ctx) {
@@ -128,6 +130,22 @@ export function mountMemberProps(ctx) {
     box.append(form);
     return [box];
   }
+  /** The round tube an end of round tube m is drawn to (its axis passes nearest that end point, within reach of its wall), and the saddle cut that fits it. */
+  function nearestTube(m, end) {
+    const s = ST.model.state, own = getProfile(m.profile, s.profiles), f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, own.depth);
+    const E = m[end].map((x, i) => x + f.v[i] * voff);
+    let best = null;
+    for (const o of s.members) {
+      const p = o.id !== m.id && o.type !== 'plate' ? getProfile(o.profile, s.profiles) : null;
+      if (!p || p.kind !== 'CHS') continue;
+      const g = frame(o.start, o.end, o.rotation), vo = voffFor(o.position, p.depth), a = o.start.map((x, i) => x + g.v[i] * vo);
+      const along = Math.max(0, Math.min(g.len, dot(sub(E, a), g.x))), q = a.map((x, i) => x + g.x[i] * along), dist = Math.hypot(...sub(E, q));
+      if (dist > p.depth / 2 + own.depth / 2 + 50 || (best && dist >= best.dist)) continue;
+      const cut = saddleFit({ E, x: f.x, u: f.u, v: f.v, s: end === 'start' ? 1 : -1 }, { o: a, x: g.x, d: p.depth });
+      if (cut) best = { dist, on: o, cut };
+    }
+    return best;
+  }
   /** How each end is cut: square, plumb, or at an angle both ways. A connection that cuts the end on a plane of its own has the say. */
   function endEditor(m, part) {
     if (m.type === 'plate' || !part) return [];
@@ -135,8 +153,17 @@ export function mountMemberProps(ctx) {
     const rise = Math.abs(part.frame.x[2]), sloped = rise > 1e-4 && rise < 0.985;
     for (const end of ['start', 'end']) {
       const c = m.cuts.find((x) => x.kind !== 'cope' && x.end === end), set = (cut) => edit(tr('app.undo.end-cut'), (tx) => { if (c) tx.removeCut(m.id, c.id); if (cut) tx.addCut(m.id, { end, ...cut }); });
-      const kinds = [['', tr('app.ends.square')], ...(sloped || c?.kind === 'plumb' ? [['plumb', tr('app.ends.plumb')]] : []), ['skew', tr('app.ends.skew')]];
-      box.append(...field(tr('app.ends.' + end), selectIn(kinds, c?.kind || '', (v) => set(v === 'plumb' ? { kind: 'plumb', back: 0 } : v === 'skew' ? { kind: 'skew', web: 15, flange: 0, back: 0 } : null))));
+      const round = part.profile.kind === 'CHS';
+      const kinds = [['', tr('app.ends.square')], ...(sloped || c?.kind === 'plumb' ? [['plumb', tr('app.ends.plumb')]] : []), ['skew', tr('app.ends.skew')], ...(round || c?.kind === 'saddle' ? [['saddle', tr('app.ends.saddle')]] : [])];
+      // a saddle cut starts fitted to the round tube this end is drawn to, when there is one (saddle.js)
+      const fitted = () => { const f = nearestTube(m, end); if (f) print(tr('app.saddle.fit.done', { profile: f.on.profile, mark: ST.marks?.partMark.get(f.on.id) || f.on.name || f.on.id })); else print(tr('app.saddle.fit.none')); return f ? f.cut : { kind: 'saddle', d: part.profile.depth, angle: 90, turn: 0, offset: 0, shift: 0, gap: 0 }; };
+      box.append(...field(tr('app.ends.' + end), selectIn(kinds, c?.kind || '', (v) => set(v === 'plumb' ? { kind: 'plumb', back: 0 } : v === 'skew' ? { kind: 'skew', web: 15, flange: 0, back: 0 } : v === 'saddle' ? fitted() : null))));
+      if (c?.kind === 'saddle') {
+        const one = (k, o = {}) => { const i = numIn(c[k], (v) => set({ ...c, [k]: v }), o); i.title = tr('app.saddle.' + k + '.help'); i.dataset.saddle = end + '-' + k; return field(tr('app.saddle.' + k), i); };
+        box.append(...one('d', { min: 10 }), ...one('angle', { min: 20, max: 160 }), ...one('turn', { min: 0, max: 180 }), ...one('offset'), ...one('shift'), ...one('gap', { min: 0, max: 50 }),
+          el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { saddleFit: end }, title: tr('app.saddle.fit.help'), onclick: () => { const f = nearestTube(m, end); if (!f) { print(tr('app.saddle.fit.none')); return; } set({ ...f.cut, gap: c.gap }); print(tr('app.saddle.fit.done', { profile: f.on.profile, mark: ST.marks?.partMark.get(f.on.id) || f.on.name || f.on.id })); } }, tr('app.saddle.fit'))));
+        continue;
+      }
       if (c?.kind === 'skew') {
         const ang = (k) => { const i = numIn(c[k], (v) => set({ ...c, [k]: v }), { min: -75, max: 75 }); i.title = tr('app.ends.' + k + '.help'); return i; };
         box.append(...field(tr('app.ends.web'), ang('web')), ...field(tr('app.ends.flange'), ang('flange')));
