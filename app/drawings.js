@@ -202,56 +202,59 @@ function sheetBuilder() {
     open: (b) => onSheet(b) && !S.taken.some((t) => overlap(t, b)),
     taken: [],
     welds: [],
-    /**
-     * An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher
-     * where that spot is taken. cjp = { angle, root, bar } (or {} when the preparation is left to the shop): a bevel groove, CJP in the
-     * tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4), PENDING in the tail until all are given.
-     */
-    weldSymbol(tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
-      // no size yet: no fillet is drawn, the tail says it is pending
-      const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
-      const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
-      const se = pjp && pjp.depth ? fmt1(pjp.depth) + '(' + (pjp.throat ? fmt1(pjp.throat) : '?') + ')' : '', sw = se ? textWidth(se, 2) + 1 : 0;
-      const note = [cjp ? 'CJP' : pjp ? (unset ? t('sheet.weld.tbd') : '') : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw + sw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
-      const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (g && g.double ? 7 : both && size || g ? 3.2 : note ? 2 : 0.5) });
-      const ups = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((up) => [[want, up], [-want, up]]);   // below: a bottom flange's, under its joint first
-      const spot = (f, d, u) => ({ x0: tip[0] + d * reach * f, x1: tip[0] + d * reach * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
-      const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
-      const open = ways.filter(([d, u]) => S.open(box(d, u)));
-      const [dir, up] = open.find(([d, u]) => !through(d, u)) || open[0] || ways[0];
-      const kx = tip[0] + dir * reach, ky = tip[1] + up;                     // the leader's knee = the reference line's start
-      // a broken leader: only the part the arrow comes from is beveled
-      const ll = Math.hypot(kx - tip[0], ky - tip[1]), jog = (f, o) => [tip[0] + (kx - tip[0]) * f - (ky - tip[1]) / ll * o, tip[1] + (ky - tip[1]) * f + (kx - tip[0]) / ll * o];
-      S.P(g ? [tip, jog(0.84, 0.8), jog(0.7, -0.8), [kx, ky]] : [tip, [kx, ky]], { w: 0.18 });
-      const a = Math.atan2(ky - tip[1], kx - tip[0]), ah = 1.6, aw = 0.55;   // a filled arrowhead at the joint
-      S.P([tip, [tip[0] + ah * Math.cos(a) - aw * Math.sin(a), tip[1] + ah * Math.sin(a) + aw * Math.cos(a)], [tip[0] + ah * Math.cos(a) + aw * Math.sin(a), tip[1] + ah * Math.sin(a) - aw * Math.cos(a)]], { w: 0.18, closed: true, fill: true });
-      const rx = kx + dir * run;
-      S.P([[kx, ky], [rx, ky]], { w: 0.18 });
-      const t0 = Math.min(kx, rx) + 6 + sw;                              // fillet: upright leg on the left, below the line (arrow side), and over it when both sides are welded
-      if (g) {   // a bevel groove on the arrow's side: upright leg on the left, the root opening inside, the angle under it; across the line the backing bar, or the weld of the gouged back
-        S.P([[t0, ky - 4], [t0, ky], [t0 + gw, ky - 4]], { w: 0.18 });
-        if (root) S.T(root, t0 + 0.4, ky - 3.8, 1.8);
-        S.T(fmt(g.angle) + '°', t0 + gw / 2, ky - 6.6, 2, { align: 'center' });
-        if (se) S.T(se, t0 - 0.8, ky - 2.6, 2, { align: 'right' });   // S(E): the depth of the bevel and the effective throat
-        if (g.double) {   // a double bevel: the same groove on the other side of the line too, its S(E) with it; the back is gouged by the joint itself
-          S.P([[t0, ky + 4], [t0, ky], [t0 + gw, ky + 4]], { w: 0.18 });
-          S.T(fmt(g.angle) + '°', t0 + gw / 2, ky + 5, 2, { align: 'center' });
-          if (se) S.T(se, t0 - 0.8, ky + 0.8, 2, { align: 'right' });
-        } else
-        // across the line the backing bar, or the weld of the gouged back; a partial penetration is welded from the arrow side only
-        if (!pjp && g.bar) S.P([[t0, ky], [t0, ky + 1.5], [t0 + gw, ky + 1.5], [t0 + gw, ky]], { w: 0.18 });
-        else if (!pjp) S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
-      } else if (size && !cjp && !pjp) for (const sg of both ? [-1, 1] : [-1]) {
-        S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
-        S.T(wsz(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
-      }
-      if (note) weldTail(S, [rx, ky], dir, note);
-      S.taken.push(box(dir, up));
-      if (allAround) S.C([kx, ky], 1.2, { w: 0.18 });
-      S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}), ...(cjp ? { cjp } : {}), ...(pjp ? { pjp } : {}), ...(note ? { note } : {}) });
-    },
+    weldSymbol(tip, size, o = {}) { drawWeldSymbol(S, tip, size, o); },   // see drawWeldSymbol
   };
   return S;
+}
+
+/**
+ * An AWS weld symbol drawn on a sheet S (anything with P, T, C, taken, open and welds), its arrow at tip (paper mm); dir 1 = the reference
+ * line runs right, −1 left, the other way or higher where that spot is taken. cjp = { angle, root, bar } (or {} when the preparation is
+ * left to the shop): a bevel groove, CJP in the tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4),
+ * PENDING in the tail until all are given. The assembly and site sheets use it through S.weldSymbol, the part drawings (shop.js) directly.
+ */
+export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
+    // no size yet: no fillet is drawn, the tail says it is pending
+    const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
+    const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
+    const se = pjp && pjp.depth ? fmt1(pjp.depth) + '(' + (pjp.throat ? fmt1(pjp.throat) : '?') + ')' : '', sw = se ? textWidth(se, 2) + 1 : 0;
+    const note = [cjp ? 'CJP' : pjp ? (unset ? t('sheet.weld.tbd') : '') : size ? '' : t('sheet.weld.tbd'), tail].filter(Boolean).join(' '), run = g ? 10 + gw + sw : size ? 14 : 6, far = reach + run + (note ? 3.2 + textWidth(note, 2) : 0);
+    const box = (d, up) => ({ x0: tip[0] + Math.min(d * reach, d * far) - 0.5, x1: tip[0] + Math.max(d * reach, d * far) + 0.5, y0: tip[1] + up - (g ? 7 : 3.2), y1: tip[1] + up + (g && g.double ? 7 : both && size || g ? 3.2 : note ? 2 : 0.5) });
+    const ups = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((up) => [[want, up], [-want, up]]);   // below: a bottom flange's, under its joint first
+    const spot = (f, d, u) => ({ x0: tip[0] + d * reach * f, x1: tip[0] + d * reach * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
+    const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
+    const open = ways.filter(([d, u]) => S.open(box(d, u)));
+    const [dir, up] = open.find(([d, u]) => !through(d, u)) || open[0] || ways[0];
+    const kx = tip[0] + dir * reach, ky = tip[1] + up;                     // the leader's knee = the reference line's start
+    // a broken leader: only the part the arrow comes from is beveled
+    const ll = Math.hypot(kx - tip[0], ky - tip[1]), jog = (f, o) => [tip[0] + (kx - tip[0]) * f - (ky - tip[1]) / ll * o, tip[1] + (ky - tip[1]) * f + (kx - tip[0]) / ll * o];
+    S.P(g ? [tip, jog(0.84, 0.8), jog(0.7, -0.8), [kx, ky]] : [tip, [kx, ky]], { w: 0.18 });
+    const a = Math.atan2(ky - tip[1], kx - tip[0]), ah = 1.6, aw = 0.55;   // a filled arrowhead at the joint
+    S.P([tip, [tip[0] + ah * Math.cos(a) - aw * Math.sin(a), tip[1] + ah * Math.sin(a) + aw * Math.cos(a)], [tip[0] + ah * Math.cos(a) + aw * Math.sin(a), tip[1] + ah * Math.sin(a) - aw * Math.cos(a)]], { w: 0.18, closed: true, fill: true });
+    const rx = kx + dir * run;
+    S.P([[kx, ky], [rx, ky]], { w: 0.18 });
+    const t0 = Math.min(kx, rx) + 6 + sw;                              // fillet: upright leg on the left, below the line (arrow side), and over it when both sides are welded
+    if (g) {   // a bevel groove on the arrow's side: upright leg on the left, the root opening inside, the angle under it; across the line the backing bar, or the weld of the gouged back
+      S.P([[t0, ky - 4], [t0, ky], [t0 + gw, ky - 4]], { w: 0.18 });
+      if (root) S.T(root, t0 + 0.4, ky - 3.8, 1.8);
+      S.T(fmt(g.angle) + '°', t0 + gw / 2, ky - 6.6, 2, { align: 'center' });
+      if (se) S.T(se, t0 - 0.8, ky - 2.6, 2, { align: 'right' });   // S(E): the depth of the bevel and the effective throat
+      if (g.double) {   // a double bevel: the same groove on the other side of the line too, its S(E) with it; the back is gouged by the joint itself
+        S.P([[t0, ky + 4], [t0, ky], [t0 + gw, ky + 4]], { w: 0.18 });
+        S.T(fmt(g.angle) + '°', t0 + gw / 2, ky + 5, 2, { align: 'center' });
+        if (se) S.T(se, t0 - 0.8, ky + 0.8, 2, { align: 'right' });
+      } else
+      // across the line the backing bar, or the weld of the gouged back; a partial penetration is welded from the arrow side only
+      if (!pjp && g.bar) S.P([[t0, ky], [t0, ky + 1.5], [t0 + gw, ky + 1.5], [t0 + gw, ky]], { w: 0.18 });
+      else if (!pjp) S.P([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [t0 + gw / 2 - Math.cos(i * Math.PI / 8) * 1.8, ky + Math.sin(i * Math.PI / 8) * 1.8]), { w: 0.18 });
+    } else if (size && !cjp && !pjp) for (const sg of both ? [-1, 1] : [-1]) {
+      S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
+      S.T(wsz(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
+    }
+    if (note) weldTail(S, [rx, ky], dir, note);
+    S.taken.push(box(dir, up));
+    if (allAround) S.C([kx, ky], 1.2, { w: 0.18 });
+    S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}), ...(cjp ? { cjp } : {}), ...(pjp ? { pjp } : {}), ...(note ? { note } : {}) });
 }
 
 /** The tail of a weld symbol, at the end of its reference line, with what it says. */
@@ -271,7 +274,7 @@ function wrapped(text, w, h) {
   return out;
 }
 /** What the symbol of a weld needs to know about it. */
-const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
+export const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
 
 /** Paper box of a text item (axis-aligned around its turned outline), padded 0.4 mm. */
 function textBox(s, x, y, h, o = {}) {

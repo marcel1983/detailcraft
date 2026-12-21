@@ -3822,6 +3822,25 @@ section('Array a selection: copies at equal steps (array.js)');
   ok(at.join(' ') === ['-6000,0@180', '0,-6000@270', '0,6000@90', '6000,0@0'].sort().join(' '), 'a column turned 3 times by 90° about the origin: four columns round a ring, each turned with its place', at.join(' '));
 }
 
+section('Weld symbols on a plate\'s own drawing (shop.js)');
+{
+  const Sh = await load('shop.js');
+  const m = new Md.Model(Md.starterState('Welds')), id = {};
+  m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 5000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); id.b2 = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [-5000, 0, 4000] }); id.st = tx.addConnection({ type: 'sheartab', beam: id.b, end: 'start', column: id.c }); id.ep = tx.addConnection({ type: 'endplate', beam: id.b2, end: 'start', column: id.c }); });
+  const b = build(m.state), mk = Mk.markParts(b), set = Sh.shopSet(b, mk, {}).sheets, col = b.byId.get(id.c), W12 = Pr.getProfile('W12x65');
+  const tab = b.byId.get(id.st + '.plate'), ep = b.byId.get(id.ep + '.plate'), sheetOf = (p) => set.find((x) => x.partId === p.id || x.ids.includes(p.id));
+  const st = Sh.weldSpot(tab, col), se = Sh.weldSpot(ep, b.byId.get(id.b2));
+  // the tab's welded edge is the one on the column's flange: its middle, in the world, is on that face
+  const w = [0, 1, 2].map((i) => tab.frame.o[i] + tab.frame.x[i] * st.x + tab.frame.u[i] * st.y);
+  ok(!st.face && near(st.x, tab.length / 2, 1e-6) && near(Math.abs(st.y), tab.profile.b / 2, 1e-6) && near(Math.abs(w[0]), W12.d / 2, 0.01), 'a shear tab: the weld is along the edge that stands on the column', w.join());
+  ok(se.face && near(se.x, ep.length / 2, 1) && near(se.y, 0, 1), 'an end plate: the weld is on its face, where the beam meets it');
+  const arrows = (sh) => sh.items.filter((i) => i.k === 'path' && i.fill && i.pts.length === 3), words = (sh) => sh.items.filter((i) => i.k === 'text').map((i) => i.s);
+  const ts = sheetOf(tab), es = sheetOf(ep), cs = sheetOf(col);
+  ok(arrows(ts).length === 1 && words(ts).includes(mk.partMark.get(id.c)) && words(ts).filter((x) => x === '6').length === 2, 'the tab\'s drawing: one symbol, a fillet on both sides with its size, the column\'s mark in the tail', words(ts).join('|'));
+  ok(arrows(es).length === 1 && words(es).includes(mk.partMark.get(id.b2)) && arrows(cs).length === 0 && words(ts).some((x) => /^Weld: /.test(x)) === false, 'the end plate\'s drawing has its own; a member\'s drawing has none');
+  const none = Sh.shopDrawing(tab, { mark: 'p1', count: 1 });
+  ok(arrows(none).length === 0, 'a plate drawn with no welds given has no symbol');
+}
 section('view cube copies');
 {
   const canon = path.join(APP, '../../modelcraft/dev');
