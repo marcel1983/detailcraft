@@ -120,6 +120,9 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="select-phase" title="<?= Lang::e('app.bar.select-phase') ?>"><?= Lang::e('page.edit.select-phase') ?></button>
                 <button type="button" role="menuitem" data-act="select-mark" title="<?= Lang::e('app.bar.select-mark') ?>"><?= Lang::e('page.edit.select-mark') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
+                <hr>
+                <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
+                <button type="button" role="menuitem" data-act="unlock" title="<?= Lang::e('app.bar.unlock') ?>"><?= Lang::e('page.edit.unlock') ?></button>
               </div>
             </details>
           <?php endif; ?>

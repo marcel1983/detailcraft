@@ -310,7 +310,7 @@ async function start(root) {
       cancel: () => { dragRefs = null; print(tr('drag.cancel')); },
     };
     // a grip on each end of the one selected member: drag it to stretch the member (the other end stays put)
-    const gripMember = () => { const r = ST.tool === 'select' && !ST.multi.length ? ST.sel : null; const m = r && r.kind === 'member' ? ST.model.member(r.id) : null; return m && m.start && m.end && !m.attach ? m : null; };
+    const gripMember = () => { const r = ST.tool === 'select' && !ST.multi.length ? ST.sel : null; const m = r && r.kind === 'member' ? ST.model.member(r.id) : null; return m && m.start && m.end && !m.attach && !m.locked ? m : null; };
     ST.view.endGrips = {
       list: () => { const m = gripMember(); return m ? [{ key: m.id + ':start', id: m.id, which: 'start', p: m.start }, { key: m.id + ':end', id: m.id, which: 'end', p: m.end }] : []; },
       start: (g) => {
@@ -662,6 +662,8 @@ async function start(root) {
       case 'select-material': return selectSame('material');
       case 'select-phase': return selectSame('phase');
       case 'select-mark': return selectSame('mark');
+      case 'lock': return lockSelection(true);   // lock.js
+      case 'unlock': return lockSelection(false);
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -710,6 +712,9 @@ async function start(root) {
       else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
+    const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
+    setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
+    setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
     setEdit('select-none', picked.length > 0, tr('app.bar.select-none'), tr('app.bar.select-none.why'));
     btn('endplates').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'beam');
     btn('baseplate').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'column');
@@ -841,6 +846,14 @@ async function start(root) {
     print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length }) }) + (hiddenPhases.size ? ' ' + tr('phase.all.note') : ''));
   }
   /** Every member like a selected one (its type and profile) and every connection of a selected connection's kind, in the phases shown. */
+  /** lock.js: locks the selected members (and what is welded to them), or unlocks them and the assemblies they are welded into. */
+  function lockSelection(on) {
+    const ms = selected().filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
+    const ids = [...new Set(ms.flatMap((m) => (on ? [m.id] : [m.id, ...(m.attach && ST.model.member(m.attach)?.locked ? [m.attach] : [])])))];
+    if (!ids.length) return print(tr('app.lock.none'));
+    const n = edit(tr(on ? 'app.undo.lock' : 'app.undo.unlock'), (tx) => tx.setLocked(ids, on));
+    if (n !== null) print(tr(on ? 'app.lock.done' : 'app.unlock.done', { n }));
+  }
   function selectSimilar() {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state, cur = selected(), vis = (x) => !hiddenPhases.has(x.phase || 1);

@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje
-from: d3d4959a
+from: 827b6d65
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -82,3 +82,13 @@ Girar se hace alrededor de una línea vertical y la simetría es en un plano ver
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus uniones las acompañan cuando {{ui:Copiar placas de testa y placas de base con sus elementos}} está activado en la configuración de [DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
+
+## Bloquear piezas y conjuntos
+
+Bloquee los elementos que ya ha terminado, para que nada los cambie por error mientras trabaja en el resto del modelo. Selecciónelos y elija {{ui:Bloquear}} en el menú {{ui:Edición}} › {{ui:Más}}, o {{ui:Bloquear}} al final de las {{ui:Propiedades}} de un elemento.
+
+- Un elemento bloqueado no se puede mover, estirar, cambiar de forma, cortar, taladrar, renombrar, pasar a otra fase ni borrar. Tampoco las piezas soldadas a él: bloquee el elemento principal de un conjunto para bloquear todo el conjunto.
+- No se le puede añadir, cambiar ni borrar ninguna unión, porque las chapas, taladros y tornillos de una unión están en sus elementos.
+- Un cambio que tocaría algo bloqueado se rechaza entero, y la barra de estado lo indica. Si borra un pilar bloqueado junto con una viga libre, no se borra ninguno.
+- Sus {{ui:Propiedades}} indican que está bloqueado y muestran {{ui:Desbloquear}}. En una pieza soldada a un elemento bloqueado muestran {{ui:Desbloquear el conjunto}}. {{ui:Desbloquear}} en el menú {{ui:Edición}} › {{ui:Más}} desbloquea los elementos seleccionados.
+- El bloqueo se guarda en el archivo. Una copia de un elemento bloqueado no queda bloqueada. {{key:Ctrl}}+{{key:Z}} deshace un bloqueo como cualquier otro cambio.

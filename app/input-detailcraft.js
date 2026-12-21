@@ -72,6 +72,8 @@ export const COMMANDS = [
   C('edit.select-material', 'edit', 'bi-funnel', M('data-edit-menu', 'select-material')),
   C('edit.select-phase', 'edit', 'bi-funnel', M('data-edit-menu', 'select-phase')),
   C('edit.select-mark', 'edit', 'bi-funnel', M('data-edit-menu', 'select-mark')),
+  C('edit.lock', 'edit', 'bi-lock', M('data-edit-menu', 'lock')),
+  C('edit.unlock', 'edit', 'bi-unlock', M('data-edit-menu', 'unlock')),
   C('edit.select-none', 'edit', 'bi-x-square', M('data-edit-menu', 'select-none'), { defKeys: ['Escape'], fixed: true }),
 
   C('output.ifc', 'output', 'bi-box', T('ifc')),
@@ -128,7 +130,7 @@ export const STYLES = {
         ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.delete']],
         ['connections', ['connect.endplates', 'connect.baseplate', 'connect.sheartabs', 'connect.clipangles', 'connect.moments', 'connect.purlins', 'connect.splice', 'connect.gusset', 'connect.mitre', 'connect.similar']],
-        ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-none']],
+        ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-none', 'edit.lock', 'edit.unlock']],
       ]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit']]]),
       tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.report']]]),
