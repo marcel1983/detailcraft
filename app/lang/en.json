@@ -1751,7 +1751,7 @@
   "conn.err.ca-beam-i": "Clip angles are built on I-shape beams.",
   "conn.err.ca-column-i": "Clip angles are built to I-shape columns.",
   "conn.err.ca-angle": "“{name}” is not an angle in the catalog.",
-  "conn.err.ca-square": "Clip angles are built where the beam is level, upright and square to the column. Use a shear tab here.",
+  "conn.err.ca-square": "Clip angles are built where the beam is upright and square to the support in plan (it may slope). Use a shear tab here.",
   "conn.warn.ca-col-edge": "Angle, leg on the column: {e} mm from the bolts to its edge, under 1.2 d0 = {min} mm (EN 1993-1-8 Table 3.3).",
   "conn.warn.ca-web-edge": "Angle, leg on the beam: {e} mm from the bolts to its edge, under 1.2 d0 = {min} mm (EN 1993-1-8 Table 3.3).",
   "conn.warn.ca-flange-edge": "Column flange: {e} mm from the bolts to its edge, under 1.2 d0 = {min} mm (EN 1993-1-8 Table 3.3).",
@@ -6076,5 +6076,6 @@
   "app.lock.off-asm": "Unlock the assembly",
   "set.dims.units": "Units on the drawings and lists",
   "set.dims.units.mm": "Millimeters",
-  "set.dims.units.ftin": "Feet and inches (to 1/16 in.)"
+  "set.dims.units.ftin": "Feet and inches (to 1/16 in.)",
+  "conn.warn.ca-slope-edge": "The sloped beam's end is cut square, so its web bolts are too near the end. Cut the end plumb (Properties, end cuts) or move the bolt line on the web out."
 }

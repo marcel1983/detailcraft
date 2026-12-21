@@ -1290,7 +1290,8 @@ section('Clip angles');
     const m = new Md.Model(Md.starterState('Clips')), id = {};
     m.change('set', (tx) => {
       id.c1 = tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 0, 0], end: [0, 0, 6000], rotation: o.rot || 0 }); id.c2 = tx.addMember({ type: 'column', profile: 'W12x50', start: [5000, 0, 0], end: [5000, 0, 6000], rotation: o.rot || 0 });
-      id.b = tx.addMember({ type: 'beam', profile: o.beam || 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000 + (o.rise || 0)], position: 'top' });
+      id.b = tx.addMember({ type: 'beam', profile: o.beam || 'W16x26', start: [0, 0, 4000], end: [5000, o.skew || 0, 4000 + (o.rise || 0)], position: 'top' });
+      if (o.plumb) for (const end of ['start', 'end']) tx.addCut(id.b, { kind: 'plumb', end, back: 0 });
       id.j1 = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'start', column: id.c1, params: o.p || {} }); id.j2 = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'end', column: id.c2, params: o.p || {} });
     });
     const b = build(m.state); return { m, id, b, k: Mk.markParts(b), part: (s) => b.byId.get(s), ang: b.parts.filter((x) => x.type === 'angle') };
@@ -1315,8 +1316,18 @@ section('Clip angles');
     const u = make({ beam: 'W24x76', p: { angle: 'L6x4x1/2', legs, gCol: legs ? 90 : 62, gWeb: legs ? 62 : 90 } }), a = u.ang[0], far = (d) => { const w = a.profile.loops[0].flatMap(([p, q]) => [0, a.length].map((x) => [0, 1, 2].map((i) => a.frame.o[i] + a.frame.x[i] * x + a.frame.u[i] * p + a.frame.v[i] * q))).map((p) => p[d]); return Math.max(...w) - Math.min(...w); };
     ok(near(far(0), legs ? 101.6 : 152.4, 0.1) && near(far(1), legs ? 152.4 : 101.6, 0.1) && u.ang.every((x) => u.k.partMark.get(x.id) === 'a1'), 'L6x4: the long leg on the ' + (legs ? 'column' : 'beam'), far(0) + ' ' + far(1));
   }
-  const bad = [[{ rise: 400 }, /square/], [{ p: { angle: 'L9x9x9' } }, /not an angle/], [{ p: { angle: 'W16x26' } }, /not an angle/]].map(([o, re]) => { const q = make(o); return !q.ang.length && q.b.problems.some((x) => x.hard && re.test(x.text)); });
-  ok(bad.every(Boolean), 'a sloped beam, an unknown name and a section that is no angle are refused with the reason', bad.join());
+  const bad = [[{ skew: 1500 }, /square/], [{ p: { angle: 'L9x9x9' } }, /not an angle/], [{ p: { angle: 'W16x26' } }, /not an angle/]].map(([o, re]) => { const q = make(o); return !q.ang.length && q.b.problems.some((x) => x.hard && re.test(x.text)); });
+  ok(bad.every(Boolean), 'a beam at an angle in plan, an unknown name and a section that is no angle are refused with the reason', bad.join());
+  // a sloped beam: the angles stand plumb on the columns, the bolt rows are plumb, the beam's end clears the face
+  for (const rot of [0, 90]) {
+    const q = make({ rot, rise: 600, plumb: true }), text = q.b.problems.map((x) => x.text).join('|'), beam = q.part(q.id.b), tag = 'sloped, rotation ' + rot;
+    ok(q.ang.length === 4 && !text && !An.clashCheck(q.m.state, q.b).clashes.length, tag + ': two angles at each end, no warning, no clash', text);
+    ok(q.ang.every((x) => near(x.start[0], x.end[0], 1e-6) && near(x.start[1], x.end[1], 1e-6) && near(Math.abs(x.start[2] - x.end[2]), 2 * CA.edge + 2 * CA.pitch, 1e-6)), tag + ': the angles are plumb, as long as on a level beam');
+    const at = (p, h) => Dw.holeGeom(p, h).c, all = q.b.parts.flatMap((p) => p.holes.map((h) => at(p, h)));
+    ok(q.b.bolts.length === 18 && q.b.bolts.every((x) => all.filter((c) => { const d = [0, 1, 2].map((i) => c[i] - x.head[i]), s = d[0] * x.axis[0] + d[1] * x.axis[1] + d[2] * x.axis[2]; return Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.05 && s > 0 && s < x.grip; }).length === (x.shop ? 3 : 2)) && q.b.bolts.every((x) => Math.abs(x.axis[2]) < 1e-9), tag + ': every bolt is level and passes the holes it should');
+    ok(beam.holes.length === 6 && new Set(beam.holes.map((h) => Math.round(h.x))).size > 2 && near(q.b.infos.get(q.id.j1).slope, Math.atan2(600, 5000) * 180 / Math.PI, 1e-6), tag + ': the web holes step along the beam with the slope');
+  }
+  ok(/cut square/.test(make({ rise: 600 }).b.problems.map((x) => x.text).join('|')) && !make({ rise: 600, p: { webWeld: 1 } }).b.problems.length, 'a sloped beam cut square: its web bolts are too near the end and it says so; welded angles have none');
   ok(make({ p: { gCol: 95 } }).b.problems.some((x) => /leg on the column/.test(x.text)) && make({ p: { gWeb: 30 } }).b.problems.some((x) => /heel/.test(x.text)) && make({ p: { rows: 5 } }).b.problems.some((x) => /between the beam/.test(x.text)) && !make().b.problems.length, 'warnings for edges, the heel and the depth; none to start');
   // its files and drawings
   const q = make(), a1 = q.ang[0], nc = Nc.readNc1(Nc.writeNc1(a1, { mark: 'a1', count: 4 })), bo = nc.blocks.find((x) => x.type === 'BO').rows;

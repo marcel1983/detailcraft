@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 9064715a
+from: 5d53622f
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -36,7 +36,7 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Aún no | Alternativa, hoy |
 |---|---|
 | Placas de extremo en una viga que tiene pendiente y además está sesgada en planta | Use [cartelas de cortante](topic:shear-tabs), que admiten ambas cosas |
-| Ángulos de alma en ángulo o con pendiente; asientos rigidizados hechos de una T o dos angulares | [Cartelas de cortante](topic:shear-tabs) para un ángulo o una pendiente; un asiento con angular superior, sin rigidizar o con una chapa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
+| Ángulos de alma en ángulo en planta; asientos rigidizados hechos de una T o dos angulares | [Cartelas de cortante](topic:shear-tabs) para un ángulo en planta; los ángulos de alma aceptan una viga con pendiente; un asiento con angular superior, sin rigidizar o con una chapa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
 | Empalmes de tamaños cuyo canto difiere más de 50 mm; cartelas de esquina soldadas a viga y pilar; cartelas achaflanadas | Los empalmes de una misma serie de canto llevan forros ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, consulte [Cartelas de diagonal](topic:brace-gussets) |
 | Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
 | Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
