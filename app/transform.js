@@ -119,7 +119,7 @@ export function transformMember(m, xf, kind, unequal = false) {
     } else {
       // I-shapes, tubes, round tubes, plates, flats: symmetric about v — v' = V, u' = −U: flange and plate holes change side
       for (const h of holes) if (h.face !== 'web') h.y = -h.y;
-      for (const c of cuts) if (c.flange) c.flange = -c.flange;
+      for (const c of cuts) { if (c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }
   start = cleanPt(start); end = cleanPt(end);

@@ -33,6 +33,7 @@ import { endX } from './geom.js';
 import { filletLoop, pushNotch, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes } from './end-cut.js';
+import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 
@@ -143,12 +144,18 @@ function drawPart(part0, info) {
   const h2 = H / 2;
   const bs = cope('start', 'bottom'), be = cope('end', 'bottom'), te = cope('end', 'top'), ts = cope('start', 'top');
   // a mitre's ends (0.7.1 71.20) where the cut face crosses the web's plane; square ends at 0 and L
-  const xs0 = (v) => (isPlate ? 0 : endX(part, 'start', 0, v)), xs1 = (v) => (isPlate ? L : endX(part, 'end', 0, v));
+  // a round tube cut to sit on another (saddle.js): its end as the elevation sees it, the farther out of the near and the far wall
+  const saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
+  const sil = (end, v) => { const u = Math.sqrt(Math.max(0, h2 * h2 - v * v)), a = endX(part, end, u, v), b = endX(part, end, -u, v); return end === 'start' ? Math.min(a, b) : Math.max(a, b); };
+  const silPts = (end) => Array.from({ length: 23 }, (_, i) => -h2 + (i + 1) * H / 24).map((v) => [sil(end, v), v]);
+  const xs0 = (v) => (isPlate ? 0 : saddled('start') ? sil('start', v) : endX(part, 'start', 0, v)), xs1 = (v) => (isPlate ? L : saddled('end') ? sil('end', v) : endX(part, 'end', 0, v));
   const one = (q) => { out.push(q); rr.push(0); };
   if (bs) pushNotch(out, rr, bs, [0, -h2 + bs.depth], [bs.length, -h2 + copeIn(bs)], [bs.length, -h2]); else one([xs0(-h2), -h2]);
   if (be) pushNotch(out, rr, be, [L - be.length, -h2], [L - be.length, -h2 + copeIn(be)], [L, -h2 + be.depth]); else one([xs1(-h2), -h2]);
+  if (saddled('end')) for (const q of silPts('end')) one(q);
   if (te) pushNotch(out, rr, te, [L, h2 - te.depth], [L - te.length, h2 - copeIn(te)], [L - te.length, h2]); else one([xs1(h2), h2]);
   if (ts) pushNotch(out, rr, ts, [ts.length, h2], [ts.length, h2 - copeIn(ts)], [0, h2 - ts.depth]); else one([xs0(h2), h2]);
+  if (saddled('start')) for (const q of silPts('start').reverse()) one(q);
   P(tessellate(filletLoop(out, rr)).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });   // a cope's inside corner with its radius (cope.js)
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
@@ -294,6 +301,24 @@ function drawPart(part0, info) {
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
+  const sads = ['start', 'end'].filter(saddled);
+  sads.forEach((end, i) => {
+    const c = part.endCuts[end].saddle.cut, rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
+    if (c) { ly -= 4.5; T(t('shopdwg.saddle.note', { end: t('shopdwg.end.' + end), d: fmt1(c.d), angle: fmt1(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(far) }), 30, ly, 2.5); }
+    // side by side under the elevation, each as large as a standard scale lets it be
+    const band = 68 * k, top = Y0 - 32 * k, hc = band - 21, W = (SHEET.w - 60) / sads.length - 12, C = Math.PI * p.depth;
+    const n = Math.max(pickScale(C, W), pickScale(far, Math.max(6, hc))), sc = 1 / n, x0 = 30 + i * (W + 12), yb = top - 5 - hc, X = (a) => x0 + a * sc, Y = (b) => yb + b * sc;
+    T(t('shopdwg.saddle.title', { end: t('shopdwg.end.' + end), scale: ratio(n) }) + (n === 1 ? ' ' + t('shopdwg.saddle.wrap') : ''), x0, top - 2.6, 2.6, { bold: true });
+    if (flangeHoles.length) return;   // the flange's own view is there: the ordinates in the table say it all
+    P([[X(0), yb], [X(C), yb]], { w: 0.35 });
+    P(rows.map((r) => [X(r.arc), Y(r.back)]), { w: 0.5 });
+    for (let d = 0; d <= 360; d += 30) { const r = rows[d / 5]; P([[X(r.arc), yb], [X(r.arc), Y(r.back)]], thin); if (d % 90 === 0) T(d + '°', X(r.arc), yb - 3, 2, { align: 'center' }); }
+    T(t('shopdwg.saddle.end'), X(C) + 2, yb - 0.8, 2);
+    const cell = (r) => r.deg + '°: ' + fmtLen(r.back), tab = rows.filter((r) => r.deg % 15 === 0 && r.deg < 360);
+    for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
+  });
+  if (sads.length) { ly -= 4.5; T(t('shopdwg.saddle.how'), 30, ly, 2.5); }
   if (part.rolled) for (const line of rollNotes(part.rolled)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
   for (const line of bendNotes(bendList)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
 

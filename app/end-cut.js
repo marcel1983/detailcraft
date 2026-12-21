@@ -10,7 +10,7 @@ export function endCutNotes(part) {
   const out = [], deg = (k) => (Math.atan(Math.abs(k)) * 180 / Math.PI).toFixed(1), w = part.profile.width / 2, h = part.profile.depth / 2;
   for (const end of ['start', 'end']) {
     const c = part.endCuts && part.endCuts[end];
-    if (!c) continue;
+    if (!c || c.saddle) continue;   // a saddle cut has its own note and template (shop.js)
     const at = (u, v) => fmtLen(Math.abs(endX(part, end, u, v) - (end === 'start' ? 0 : part.length))), both = Math.abs(c.ku) > 1e-3;
     out.push(t('shopdwg.endcut', { end: t('shopdwg.end.' + end), web: deg(c.kv), flange: deg(c.ku) }) + ' ' + (both ? t('shopdwg.endcut.four', { tf: at(-w, h), tb: at(w, h), bf: at(-w, -h), bb: at(w, -h) }) : t('shopdwg.endcut.two', { t: at(0, h), b: at(0, -h) })));
   }

@@ -3,7 +3,7 @@ title: Ends cut plumb or at an angle
 summary: Cut a member's end plumb, or at an angle in the plane of the web, across the flanges or both at once, and see it in the drawings, the NC file and the IFC file.
 section: tasks
 order: 46
-keywords: end cut, plumb cut, bevel cut, skew cut, angle cut, compound cut, miter, mitre, saw cut, sloped beam, rafter, cope
+keywords: saddle cut, fish mouth, tube to tube, pipe template, end cut, plumb cut, bevel cut, skew cut, angle cut, compound cut, miter, mitre, saw cut, sloped beam, rafter, cope
 ---
 
 An end is square unless you, or a connection, say otherwise.
@@ -24,6 +24,23 @@ An end at an angle has two numbers, and both can be used together for a compound
 - {{ui:Across the flanges (°)}}: over 0 the back is the shorter side, under 0 the front. The back is the upper side of the top view.
 
 A cut only takes steel off. Its longest point stays where the square end was, or {{ui:Cut back more (mm)}} short of it.
+
+## A round tube on a round tube (saddle cut, fish mouth)
+
+A round tube that ends on another round tube is cut to sit on its wall.
+
+1. Draw the tube to the other tube's center line, and select it.
+2. Under {{ui:End cuts}}, choose {{ui:Saddle on a round tube (fish mouth)}} for that end. The cut is fitted to the round tube the end is drawn to: its diameter, the angle between the two, which way it runs and how far apart the two center lines pass.
+3. Type a {{ui:Gap for the weld (mm)}} if you want one. Change any number by hand, or choose {{ui:Fit to the tube it meets}} to take them from the model again after you move a tube.
+
+The numbers are kept on the member, so the cut stays when the other tube is moved or deleted; fit it again then. With no round tube at that end, type the diameter and the angle yourself.
+
+- **3D view and clash check:** the end as it is cut, on both walls of the tube.
+- **Shop drawing:** the elevation shows the cut ends, and under it is the **template** of each one: the cut unrolled round the outside of the tube, with its distance from the end of the tube every 15°. 0° is the top of the elevation and 90° the side facing you. Drawn at 1:1 it can be cut out and wrapped round the tube; at any other scale, mark the tube from the figures. A note says what the end sits on and where its shortest point is.
+- The part's length is from long point to long point.
+- Warnings: a tube wider than the one it sits on, and a wall that passes beside the other tube because the two are too far apart.
+
+The cut follows the outside of the tube that is cut; the bevel for the weld through the wall is the welder's. The other tube is not cut. The NC file is not written for a round tube with a saddle cut, and the IFC file has that end square at its long point.
 
 ## Where it shows
 

@@ -69,6 +69,7 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { lockGuard } from './lock.js';
+import { cleanSaddle } from './saddle.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { clean as plantClean } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
@@ -1124,6 +1125,7 @@ function cleanMemberPreps(m, uid) {
   return out;
 }
 function cleanCut(c) {
+  if (c && c.kind === 'saddle') return cleanSaddle(c);   // a round tube's end on another round tube (saddle.js)
   if (c && (c.kind === 'plumb' || c.kind === 'skew') && ['start', 'end'].includes(c.end)) {
     const back = Number(c.back ?? 0), web = Number(c.web ?? 0), flange = Number(c.flange ?? 0);
     if (!(back >= 0 && back < 5000)) return null;

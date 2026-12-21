@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+import { saddleX } from './saddle.js';
 /**
  * geom.js — 3D vectors and member frames. No DOM. Millimeters, z up.
  *
@@ -61,6 +62,7 @@ export function toLocal(f, p, voff = 0) {
 export function endX(part, end, u = 0, v = 0) {
   const c = part.endCuts && part.endCuts[end];
   if (!c) return end === 'start' ? 0 : part.length;
+  if (c.saddle) return saddleX(c.saddle, u, v);   // a round tube cut to sit on another (saddle.js): not a plane
   return c.x0 + c.ku * u + c.kv * v;
 }
 
