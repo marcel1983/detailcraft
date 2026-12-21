@@ -87,3 +87,13 @@ Rotating turns about a vertical line and mirroring is in a vertical plane, so le
 3. Choose {{ui:Make copies}}.
 
 The copies are selected afterwards, and {{key:Ctrl}}+{{key:Z}} takes them all back in one step. Their connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings), and copies of the same parts get the same part marks.
+
+## Lock parts and assemblies
+
+Lock the members you are done with, so that nothing changes them by mistake while you work on the rest of the model. Select them and choose {{ui:Lock}} in the {{ui:Edit}} › {{ui:More}} menu, or {{ui:Lock}} at the end of a member's {{ui:Properties}}.
+
+- A locked member cannot be moved, stretched, reshaped, cut, drilled, renamed, moved to another phase or deleted. Neither can the parts welded to it: lock an assembly's main member to lock the whole assembly.
+- No connection to it can be added, changed or deleted, because a connection's plates, holes and bolts are on its members.
+- An edit that would change something locked is refused whole, and the status bar says so. Deleting a locked column together with a free beam deletes neither.
+- Its {{ui:Properties}} say it is locked and show {{ui:Unlock}}. For a part welded to a locked member they show {{ui:Unlock the assembly}}. {{ui:Unlock}} in the {{ui:Edit}} › {{ui:More}} menu unlocks the members selected.
+- The lock is kept in the saved file. A copy of a locked member is not locked. {{key:Ctrl}}+{{key:Z}} undoes a lock like any other edit.

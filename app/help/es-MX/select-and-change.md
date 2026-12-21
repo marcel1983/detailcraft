@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: d3d4959a
+from: 827b6d65
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -82,3 +82,13 @@ Girar gira alrededor de una línea vertical, y la simetría se aplica en un plan
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus conexiones las acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} está activado en [configuración de DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
+
+## Bloquear piezas y ensambles
+
+Bloquee los miembros que ya terminó, para que nada los cambie por error mientras trabaja en el resto del modelo. Selecciónelos y elija {{ui:Bloquear}} en el menú {{ui:Edición}} › {{ui:Más}}, o {{ui:Bloquear}} al final de las {{ui:Propiedades}} de un miembro.
+
+- Un miembro bloqueado no se puede desplazar, estirar, cambiar de forma, cortar, agujerear, renombrar, pasar a otra fase ni borrar. Tampoco las piezas soldadas a él: bloquee el miembro principal de un ensamble para bloquear todo el ensamble.
+- No se le puede agregar, cambiar ni borrar ninguna conexión, porque las placas, agujeros y pernos de una conexión están en sus miembros.
+- Un cambio que tocaría algo bloqueado se rechaza completo, y la barra de estado lo dice. Si borra una columna bloqueada junto con una viga libre, no se borra ninguna.
+- Sus {{ui:Propiedades}} dicen que está bloqueado y muestran {{ui:Desbloquear}}. En una pieza soldada a un miembro bloqueado muestran {{ui:Desbloquear el ensamble}}. {{ui:Desbloquear}} en el menú {{ui:Edición}} › {{ui:Más}} desbloquea los miembros seleccionados.
+- El bloqueo se guarda en el archivo. Una copia de un miembro bloqueado no queda bloqueada. {{key:Ctrl}}+{{key:Z}} deshace un bloqueo como cualquier otro cambio.
