@@ -5953,5 +5953,15 @@
   "app.undo.stretch": "Estirar miembro",
   "cope.depths": "{end} en el extremo, {corner} en la esquina",
   "app.copes.more": "Más profundo en la esquina interior (mm; 0 = corte horizontal)",
-  "app.copes.more.bad": "El despatín quedaría sin profundidad en su esquina interior: reste menos ahí."
+  "app.copes.more.bad": "El despatín quedaría sin profundidad en su esquina interior: reste menos ahí.",
+  "conn.param.seat-stiff": "Rigidizador del asiento",
+  "app.conn.choice.seatstiff.0": "Ninguno (no rigidizado)",
+  "app.conn.choice.seatstiff.1": "Placa bajo el asiento (rigidizado)",
+  "conn.param.seat-st-t": "Espesor del rigidizador del asiento",
+  "conn.param.seat-st-weld": "Tamaño de soldadura del rigidizador del asiento",
+  "conn.help.seat-stiff": "Un asiento rigidizado: una placa ajustada dentro del ángulo de asiento, bajo el alma de la viga, soldada en taller a sus dos alas. DetailCraft no la dimensiona.",
+  "conn.role.seat-stiff": "Rigidizador del asiento",
+  "conn.weld.seat-stiff": "rigidizador del asiento a las dos alas del ángulo de asiento, ambos lados",
+  "conn.warn.seat-stiff-small": "El ángulo de asiento es muy pequeño para un rigidizador: no se pone rigidizador.",
+  "conn.warn.seat-stiff-bolts": "Los pernos del asiento, a {g}, dejan poco espacio para las tuercas junto a un rigidizador de {t} mm y sus soldaduras."
 }

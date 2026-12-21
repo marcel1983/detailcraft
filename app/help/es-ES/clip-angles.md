@@ -4,7 +4,7 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: cc5e6a7f
+from: bd25e0e0
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -48,10 +48,11 @@ Ponga {{ui:Angulares}} en {{ui:Asiento y angular superior (apoyada)}} para apoya
 
 - Un **angular de asiento** ({{ui:Angular de asiento}}, L6x4x3/8 para empezar, {{ui:Longitud del angular de asiento}} 200) va bajo el ala inferior. Su ala larga va en el pilar, con {{ui:Asiento: filas de tornillos en el pilar}} filas de dos tornillos separados {{ui:Asiento: gramil en el pilar}} (la segunda fila un paso más abajo). Su ala corta lleva dos tornillos al ala de la viga.
 - Un **angular superior** ({{ui:Angular superior}}, L4x4x1/4, {{ui:Longitud del angular superior}} 150) va en el ala superior para mantener la viga en su sitio: dos tornillos al pilar y dos a la viga.
+- Para un **asiento rigidizado**, ponga {{ui:Rigidizador del asiento}} en {{ui:Chapa bajo el asiento (rigidizado)}}: una chapa de {{ui:Espesor del rigidizador del asiento}} (10 para empezar) se ajusta dentro del angular de asiento, bajo el alma de la viga, con la esquina del talón recortada. Se suelda a los dos lados del angular, por ambas caras ({{ui:Tamaño de soldadura del rigidizador del asiento}}, 6), en el taller, y se expide con el pilar. Un aviso indica cuándo las tuercas junto a ella tienen poco sitio.
 - {{ui:Tornillos desde el talón de los angulares}} fija la distancia de cada tornillo al talón de su angular, en las dos alas de ambos angulares. Los tornillos en las alas de la viga quedan igual de separados que en el pilar, o menos en un ala estrecha.
 - La viga conserva su holgura al pilar. Los angulares se expiden con el pilar, y la viga lleva dos taladros en cada ala.
 - Funciona en el ala o en el alma de un pilar, no en una viga principal. Avisos: una distancia al borde demasiado pequeña en cualquiera de los angulares, un gramil que no cabe en el ala de la viga o del pilar, y angulares demasiado largos entre las alas en el alma de un pilar.
-- Los detalles de obra la llaman unión apoyada. DetailCraft no dimensiona el asiento (no comprueba la flexión del asiento ni el alma de la viga).
+- Los detalles de obra la llaman unión apoyada. DetailCraft no dimensiona el asiento ni su rigidizador (no comprueba la flexión del asiento, el rigidizador ni el alma de la viga).
 
 ## Conviene saber
 

@@ -6044,5 +6044,15 @@
   "app.undo.stretch": "Stretch member",
   "cope.depths": "{end} at the end, {corner} at the corner",
   "app.copes.more": "Deeper at the inside corner by (mm; 0 = a level cut)",
-  "app.copes.more.bad": "The cope would have no depth at its inside corner: take less off there."
+  "app.copes.more.bad": "The cope would have no depth at its inside corner: take less off there.",
+  "conn.param.seat-stiff": "Seat stiffener",
+  "app.conn.choice.seatstiff.0": "None (unstiffened)",
+  "app.conn.choice.seatstiff.1": "Plate under the seat (stiffened)",
+  "conn.param.seat-st-t": "Seat stiffener thickness",
+  "conn.param.seat-st-weld": "Seat stiffener weld size",
+  "conn.help.seat-stiff": "A stiffened seat: a plate fitted inside the seat angle, under the beam's web, welded to both its legs in the shop. DetailCraft does not size it.",
+  "conn.role.seat-stiff": "Seat stiffener",
+  "conn.weld.seat-stiff": "seat stiffener to both legs of the seat angle, both sides",
+  "conn.warn.seat-stiff-small": "The seat angle is too small for a stiffener: no stiffener is made.",
+  "conn.warn.seat-stiff-bolts": "The seat's bolts, {g} apart, leave too little room for the nuts beside a {t} mm stiffener and its welds."
 }

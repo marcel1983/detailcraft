@@ -37,7 +37,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Not yet | Instead, today |
 |---|---|
 | End plates on a beam that slopes and is skewed in plan as well | Use [shear tabs](topic:shear-tabs), which take both |
-| Clip angles at an angle or a slope; stiffened seats | [Shear tabs](topic:shear-tabs) for an angle or a slope; an unstiffened seat and top angle are a [clip angles](topic:clip-angles) choice |
+| Clip angles at an angle or a slope; stiffened seats made of a tee or two angles | [Shear tabs](topic:shear-tabs) for an angle or a slope; a seat and top angle, unstiffened or with a stiffener plate under the seat, are a [clip angles](topic:clip-angles) choice |
 | Splices of sizes more than 50 mm apart in depth; corner gussets welded to beam and column, chamfered gussets | Splices of one depth series get fillers ([Splices](topic:splices)); detail the rest by hand as loose parts, see [Brace gussets](topic:brace-gussets) |
 | Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
 | Haunches on sloped or skewed beams; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A haunch on a level, square [end plate](topic:end-plates); a [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
