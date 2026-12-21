@@ -106,6 +106,13 @@
     </select>
   </div>
   <div class="shell-row">
+    <label for="dc-set-dim-units"><?= Lang::e('set.dims.units') ?></label>
+    <select id="dc-set-dim-units" class="select-cc" name="dcDimUnits">
+      <option value="mm"><?= Lang::e('set.dims.units.mm') ?></option>
+      <option value="ftin"><?= Lang::e('set.dims.units.ftin') ?></option>
+    </select>
+  </div>
+  <div class="shell-row">
     <label for="dc-set-dim-h"><?= Lang::e('set.dims.h') ?></label>
     <select id="dc-set-dim-h" class="select-cc" name="dcDimH">
       <option value="2.2">2.2 mm</option>

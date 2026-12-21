@@ -15,13 +15,13 @@
  * How the rows look is the set's style (dim-style.js): the figures' height, the grouping of equal spaces, a chain, the positions or both.
  */
 import { textWidth } from './pdf.js';
-import { dimStyle, rowOrd, spread as far, dimRec } from './dim-style.js';
+import { dimStyle, rowOrd, spread as far, dimRec, lenText } from './dim-style.js';
 import { sigOf } from './dim-adjust.js';
 
 const THIN = { w: 0.18 }, TICK = { w: 0.35 };
 const fig = () => dimStyle().h, gapOf = () => fig() + 0.5;
 const SAME = 0.3;   // mm: spaces this close are the same space
-const one = (v) => String(Math.round(v * 10) / 10);
+const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 
 export function spacings(vals, group = dimStyle().group) {
   const out = [], zero = vals[0], pos = (v) => Math.round(v - zero);
@@ -31,10 +31,10 @@ export function spacings(vals, group = dimStyle().group) {
     while (j + 1 < vals.length && Math.abs(vals[j + 1] - vals[j] - d) <= SAME) j++;
     const n = j - i + 1, a = vals[i - 1], b = vals[j], each = (b - a) / n, whole = Math.abs(each - Math.round(each)) < 0.05;
     if (group && (n >= 3 || (n === 2 && !whole))) {
-      out.push({ a, b, n, each, label: n + ' @ ' + (whole ? String(Math.round(each)) : one(each)) + ' = ' + (whole ? String(Math.round(each) * n) : one(b - a)) });
+      out.push({ a, b, n, each, label: n + ' @ ' + (whole ? lenText(Math.round(each)) : one(each)) + ' = ' + (whole ? lenText(Math.round(each) * n) : one(b - a)) });
       i = j + 1;
     } else {
-      out.push({ a, b: vals[i], n: 1, each: d, label: String(pos(vals[i]) - pos(a)) });
+      out.push({ a, b: vals[i], n: 1, each: d, v: pos(vals[i]) - pos(a), label: lenText(pos(vals[i]) - pos(a)) });
       i++;
     }
   }
@@ -78,7 +78,7 @@ function plan({ vals, at, ord: asked }) {
   const tight = segs.some((s) => !s.fits && !s.out && !s.beside);
   return { segs: chain ? segs : [], H, running: vals.length > 2 && (!chain || ord === 'always' || (ord === 'need' && tight)) };
 }
-const record = (draw, s) => { for (let i = 0; i < s.n; i++) draw.rec(s.n > 1 ? Math.round(s.each) : Number(s.label), s.n > 1 ? { run: s.label } : {}); };
+const record = (draw, s) => { for (let i = 0; i < s.n; i++) draw.rec(s.n > 1 ? Math.round(s.each) : s.v ?? Number(s.label), s.n > 1 ? { run: s.label } : {}); };
 
 /** Where a figure's middle goes along the line; null = no room for it. */
 const place = (s) => (s.fits ? (s.p + s.q) / 2 : s.out || s.beside ? ((s.out || s.beside) < 0 ? s.p - s.tw / 2 - 1.2 : s.q + s.tw / 2 + 1.2) : null);
@@ -109,8 +109,8 @@ function rowH0(draw, o) {
     if (c !== null) T(s.label, c, y + 0.8, H, { align: 'center', ...nm.own(k) });
   });
   if (!running) return y - 1.5;
-  const text = vals.map((v) => String(Math.round(v - vals[0])));
-  if (!segs.length) for (const s of text.slice(1)) draw.rec(Number(s), { from: 0 });   // positions only: they are what is dimensioned
+  const nums = vals.map((v) => Math.round(v - vals[0])), text = nums.map(lenText);
+  if (!segs.length) for (const s of nums.slice(1)) draw.rec(s, { from: 0 });   // positions only: they are what is dimensioned
   const xs = spread(vals.map(at), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
   vals.forEach((v, i) => { P([[at(v), y - 1.5], [xs[i], y - a]], THIN); T(text[i], xs[i] + far(0.8), y - b, H, { align: 'right', rot: Math.PI / 2 }); });
   return y - b - Math.max(...text.map((s) => textWidth(s, H)));
@@ -127,8 +127,8 @@ function rowV0(draw, o) {
     if (c !== null) T(s.label, x - 0.8, c, H, { align: 'center', rot: Math.PI / 2, ...nm.own(k) });
   });
   if (!running) return x + sg * 1.5;
-  const text = vals.map((v) => String(Math.round(v - vals[0])));
-  if (!segs.length) for (const s of text.slice(1)) draw.rec(Number(s), { from: 0 });
+  const nums = vals.map((v) => Math.round(v - vals[0])), text = nums.map(lenText);
+  if (!segs.length) for (const s of nums.slice(1)) draw.rec(s, { from: 0 });
   const ys = spread(vals.map(at), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
   vals.forEach((v, i) => { P([[x + sg * 1.5, at(v)], [x + sg * a, ys[i]]], THIN); T(text[i], x + sg * b, ys[i] - far(0.8), H, { align: sg < 0 ? 'right' : 'left' }); });
   return x + sg * (b + Math.max(...text.map((s) => textWidth(s, H))));

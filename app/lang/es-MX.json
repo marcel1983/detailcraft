@@ -5982,5 +5982,8 @@
   "app.lock.is-asm": "Bloqueado con su ensamble ({main}): no se puede mover, cambiar ni borrar hasta desbloquear el ensamble.",
   "app.lock.on": "Bloquear",
   "app.lock.off": "Desbloquear",
-  "app.lock.off-asm": "Desbloquear el ensamble"
+  "app.lock.off-asm": "Desbloquear el ensamble",
+  "set.dims.units": "Unidades de los planos",
+  "set.dims.units.mm": "Milímetros",
+  "set.dims.units.ftin": "Pies y pulgadas (a 1/16 pulg.)"
 }

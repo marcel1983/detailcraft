@@ -2859,6 +2859,27 @@ section('How a set is dimensioned: chained, from one end, figure height, which g
 }
 
 // ---------------------------------------------------------------------------
+section('Drawings in feet and inches (dim-style.js units)');
+{
+  const Ds = await load('dim-style.js'), { shopDrawing } = await load('shop.js');
+  ok(Ds.DIM_DEFAULTS.units === 'mm' && Ds.cleanDims({ units: 'yards' }).units === 'mm' && Ds.cleanDims({ units: 'ftin' }).units === 'ftin', 'millimeters by default; feet and inches when chosen');
+  ok(Ds.lenText(4500.4) === '4500' && Ds.plateText('PL10x142') === 'PL10x142', 'in millimeters lengths and plates are written as before');
+  Ds.withDims({ units: 'ftin' }, () => {
+    const got = [4500, 142.875, 22, 304.8, 304.8 + 1.6, 1.5, -4000, 0, 6000].map(Ds.lenText);
+    ok(JSON.stringify(got) === JSON.stringify([`14'-9 3/16"`, '5 5/8"', '7/8"', `1'-0"`, `1'-0 1/16"`, '1/16"', `-13'-1 1/2"`, '0"', `19'-8 1/4"`]), 'to the nearest 1/16: inches under a foot, feet and inches from a foot', got.join(' '));
+    ok(Ds.plateText('PL10x142') === 'PL3/8"x5 9/16"' && Ds.plateText('W12x65') === 'W12x65' && Ds.unitText('a 5/16" mm fillet') === 'a 5/16" fillet', 'a plate\'s size in inches; other profiles as named; no "mm" after an inch mark');
+  });
+  const m = new Md.Model(Md.starterState('FtIn')), id = {};
+  m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 6000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); tx.addConnection({ type: 'clipangle', beam: id.b, end: 'start', column: id.c, params: { seat: 1, seatStiff: 1 } }); });
+  const b = build(m.state), mk = Mk.markParts(b), texts = (sh) => sh.items.filter((i) => i.k === 'text').map((i) => i.s);
+  const set = (d) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-21', ...(d ? { dims: d } : {}) }).sheets, col = (d) => set(d).find((x) => x.id === 'assembly:' + mk.asmMark.get(id.c));
+  const mm = texts(col()), fi = texts(col({ units: 'ftin' }));
+  ok(mm.includes('6000') && !mm.some((x) => /"/.test(x)), 'in millimeters the column sheet is as before');
+  ok(fi.includes(`19'-8 1/4"`) && !fi.includes('6000') && fi.some((x) => /^PL3\/8"x/.test(x)) && !fi.some((x) => /^\d{3,}$/.test(x)), 'in feet and inches its dimensions, lengths and plate sizes are too', fi.filter((x) => /^\d{3,}$/.test(x)).join());
+  ok(fi.includes('1/4"') && !fi.some((x) => /\d"\s*mm/.test(x)), 'the weld symbols and notes too, with no "mm" left after a length');
+  const sh = texts(shopDrawing(b.byId.get(id.b), { mark: 'b1', count: 1, dims: { units: 'ftin' } }));
+  ok(sh.includes(`15'-10 5/16"`) && !sh.some((x) => /^\d{3,}$/.test(x)), 'a part drawing in feet and inches', sh.filter((x) => /^\d{3,}$/.test(x)).join());
+}
 section('Dimensions moved or hidden on the sheet, kept in the model (dim-adjust.js)');
 {
   const Da = await load('dim-adjust.js');
