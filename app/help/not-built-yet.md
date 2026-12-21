@@ -20,7 +20,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Copes on channels and tubes, copes cut at an angle in plan, other cuts and fittings | Copes on I-shapes: level or cut at an angle in the web, square or with a radius at the inside corner ([Add holes and copes](topic:holes-and-copes#add-a-cope)) |
 | Curved members in the clash check and the IFC file; connections square to a curved member's ends | Roll a member in {{ui:Properties}}: it is drawn on its arc and made from its developed length ([Curve a member](topic:place-members#curve-a-member-rolled)); check its ends by hand |
 | Bent plates in the clash check; bending a plate with an outline of its own; folds along the length | Bend a rectangular plate across its width in {{ui:Properties}} ([Bend a plate](topic:plates-and-profiles#bend-a-plate)) |
-| Reports, lists and exports in feet and inches; weights in pounds | Drawings can be in feet and inches ([General-arrangement and assembly drawings](topic:drawings)); type lengths in feet and inches, they are turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
+| The phase report, the weld list, paint areas and the NC, IFC and KISS files in feet and inches | Drawings, the material list, the cut list and the plate list can be in feet and inches, with weights in pounds ([General-arrangement and assembly drawings](topic:drawings)); type lengths in feet and inches, they are turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
 | Editing or removing a custom profile | Add a corrected profile under a new name |
 
 ## Stairs

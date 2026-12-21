@@ -14,6 +14,8 @@
  *     units    'mm' millimeters, as always; 'ftin' feet and inches to the nearest 1/16 in. (under a foot in inches: 5 5/8", else 1'-3 1/2"),
  *              plate sizes as PL3/8"x5 5/8"; the model stays in millimeters
  *   lenText(mm) → a length as the sheets write it in the units in use; plateText(name) → a part's profile as written there;
+ *   weightText(kg, dec) → a weight: kilograms, or pounds in feet and inches; headText(s) → a column heading with its unit put in step
+ *     ("(mm)" → "(ft-in)", "(m)" → "(ft)", "kg" → "lb"); withUnits(dims, fn) → fn run under a style's units alone (the lists)
  *   unitText(s) → a sheet's text with " mm" dropped after a length written in feet and inches
  *   cleanDims(o) → a whole, valid set (anything else in o is left out)
  *   withDims(o, fn)   runs fn with o as the set's style, then puts the one before back
@@ -86,3 +88,16 @@ export function plateText(name) {
 }
 /** In feet and inches a sheet's sentence keeps no " mm" after a length that already carries its inch mark. */
 export const unitText = (s) => (cur.units === 'ftin' ? String(s).replace(/"\s*mm\b/g, '"') : s);
+
+const LB = 2.2046226218;
+/** A weight given in kilograms, as the sheets and lists write it: kilograms, or pounds when they are in feet and inches. */
+export const weightText = (kg, dec = 1) => (cur.units === 'ftin' ? kg * LB : kg).toFixed(dec);
+export const weightUnit = () => (cur.units === 'ftin' ? 'lb' : 'kg');
+/** Meters as the lists write them: meters, or feet when they are in feet and inches. */
+export const metersText = (m, dec = 2) => (cur.units === 'ftin' ? m / 0.3048 : m).toFixed(dec);
+/** A column heading with its unit in step with the units in use. */
+export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/\(mm\)/g, '(ft-in)').replace(/\(m\)/g, '(ft)').replace(/\bkg\b/g, 'lb'));
+/** Runs fn under the units of a stored style (the lists follow the drawings' units; the rest of the style is the drawings' own). */
+export const withUnits = (dims, fn) => withDims({ units: dims?.units }, fn);
+/** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */
+export const sizeText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(mm));

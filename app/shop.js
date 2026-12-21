@@ -26,7 +26,7 @@ import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX } from './geom.js';
@@ -319,7 +319,7 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
     [t('shopdwg.tb.part-mark'), info.rev ? t('dwg.rev.number', { number: info.mark || '', rev: info.rev }) : info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
     [t('shopdwg.tb.profile'), plateText(part.profileName), t('shopdwg.tb.material'), part.material],
     [t('shopdwg.tb.length'), fmtLen(L) + ' mm', t('shopdwg.tb.quantity'), String(info.count || 1)],
-    [t('shopdwg.tb.weight-each'), part.weight.toFixed(1) + ' kg', t('shopdwg.tb.total'), (part.weight * (info.count || 1)).toFixed(1) + ' kg'],
+    [t('shopdwg.tb.weight-each'), weightText(part.weight) + ' ' + weightUnit(), t('shopdwg.tb.total'), weightText(part.weight * (info.count || 1)) + ' ' + weightUnit()],
     [t('shopdwg.tb.model'), info.model || '', t('shopdwg.tb.date'), info.date || ''],
   ];
   T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });

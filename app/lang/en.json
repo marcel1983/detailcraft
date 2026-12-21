@@ -6074,7 +6074,7 @@
   "app.lock.on": "Lock",
   "app.lock.off": "Unlock",
   "app.lock.off-asm": "Unlock the assembly",
-  "set.dims.units": "Units on the drawings",
+  "set.dims.units": "Units on the drawings and lists",
   "set.dims.units.mm": "Millimeters",
   "set.dims.units.ftin": "Feet and inches (to 1/16 in.)"
 }

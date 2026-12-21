@@ -2881,6 +2881,23 @@ section('Drawings in feet and inches (dim-style.js units)');
   const sh = texts(shopDrawing(b.byId.get(id.b), { mark: 'b1', count: 1, dims: { units: 'ftin' } }));
   ok(sh.includes(`15'-10 5/16"`) && !sh.some((x) => /^\d{3,}$/.test(x)), 'a part drawing in feet and inches', sh.filter((x) => /^\d{3,}$/.test(x)).join());
 }
+section('Lists in feet and inches, weights in pounds (dim-style.js units)');
+{
+  const Ds = await load('dim-style.js'), Ns = await load('nest.js');
+  const m = new Md.Model(Md.starterState('Lists')), id = {};
+  m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 6000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c }); });
+  const b = build(m.state), mk = Mk.markParts(b), F = { units: 'ftin' };
+  const mm = Mk.bomTables(mk, b.bolts), fi = Mk.bomTables(mk, b.bolts, F), same = Mk.bomTables(mk, b.bolts, { units: 'mm' });
+  ok(JSON.stringify(mm) === JSON.stringify(same) && mm.parts[0].includes('Length (mm)') && mm.parts.some((r) => r[4] === '6000'), 'in millimeters the material list is as before');
+  const col = fi.parts.find((r) => r[2] === 'W12x65'), colMm = mm.parts.find((r) => r[2] === 'W12x65');
+  ok(fi.parts[0].includes('Length (ft-in)') && fi.parts[0].includes('Unit weight (lb)') && col[4] === `19'-8 1/4"` && near(Number(col[6]), Number(colMm[6]) * 2.20462, 0.2), 'in feet and inches: lengths to 1/16 in., weights in pounds, the headings say so', fi.parts[0].join('|'));
+  ok(fi.parts.some((r) => /^PL\d.*"x/.test(r[2])) && fi.bolts[0].includes('Diameter (ft-in)') && fi.bolts.some((r) => r[1] === '13/16"') && mm.bolts.some((r) => r[1] === '20'), 'plates and bolts in inches too; a 20 mm bolt reads 13/16"', fi.bolts.map((r) => r[1]).join());
+  ok(near(fi.totalWeight, mm.totalWeight, 1e-9), 'the total kept in kilograms for the callers that add it up');
+  const pm = Ns.plateCutTable(b, mk), pf = Ns.plateCutTable(b, mk, F);
+  ok(pm.length === pf.length && pf[1][3].endsWith('"') && !pm[1][3].endsWith('"') && near(Number(pf[1][8]), Number(pm[1][8]) * 2.20462, 0.02), 'the plate list follows: sizes in inches, weights in pounds');
+  const asm = (d) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-21', ...(d ? { dims: d } : {}) }).sheets.find((x) => x.id === 'assembly:' + mk.asmMark.get(id.c)).items.filter((i) => i.k === 'text').map((i) => i.s);
+  ok(asm(F).includes('lb each') && !asm(F).includes('kg each') && asm().includes('kg each') && Ds.dimStyle().units === 'mm', 'a sheet\'s part list is in pounds too; the units in use are put back afterwards');
+}
 section('Dimensions moved or hidden on the sheet, kept in the model (dim-adjust.js)');
 {
   const Da = await load('dim-adjust.js');

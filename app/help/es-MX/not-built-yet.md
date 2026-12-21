@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 0eafd4f4
+from: 9064715a
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -19,7 +19,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Despatines en canales y tubos, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
 | Miembros curvos en la revisión de choques y en el archivo IFC; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | Placas dobladas en la revisión de choques; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
-| Reportes, listas y exportaciones en pies y pulgadas; pesos en libras | Los planos pueden ir en pies y pulgadas ([Planos de disposición general y de ensamble](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
+| El reporte por fase, la lista de soldaduras, las áreas de pintura y los archivos NC, IFC y KISS en pies y pulgadas | Los planos, la lista de materiales, la lista de corte y la lista de placas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de ensamble](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil personalizado | Agregue un perfil corregido con un nombre nuevo |
 
 ## Escaleras

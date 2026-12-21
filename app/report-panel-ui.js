@@ -4,6 +4,7 @@
  * mountReportPanel(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { withUnits, headText, weightText } from './dim-style.js';
 import { dcProblems } from './problems-detailcraft.js';
 import { lazyStrings as langStrings } from './i18n.js';
 let langStringsOnce = null;
@@ -32,8 +33,8 @@ export function mountReportPanel(ctx) {
         return el('li', { className: (x.hard ? 'is-hard' : '') + (acc ? ' is-accepted' : '') }, x.text, acc ? el('span', { className: 'dc-note' }, ' ' + tr('problems.tab.accepted', { reason: acc.reason })) : null, ref ? el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, tr('app.rep.select')) : null);
       })));
     } else if (ST.reportTab === 'bom') {
-      const t = bomTables(ST.marks, ST.built.bolts);
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.parts', { kg: ctx.kg(t.totalWeight) })), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv'))));
+      const t = bomTables(ST.marks, ST.built.bolts, ST.settings.dims);
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.settings.dims, () => headText(tr('app.rep.parts', { kg: weightText(t.totalWeight) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv'))));
       const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
       const link = (key, n, label, title, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, title, onclick }, label);
