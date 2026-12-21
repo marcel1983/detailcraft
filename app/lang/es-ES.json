@@ -5933,5 +5933,11 @@
   "shopdwg.saddle.title": "Plantilla, {end} — {scale}",
   "shopdwg.saddle.wrap": "(tamaño real: recórtela y enróllela en el tubo)",
   "shopdwg.saddle.end": "extremo del tubo",
-  "shopdwg.saddle.how": "Plantilla: el corte desenrollado por el exterior del tubo. 0° es la parte superior del alzado; 90°, el lado que queda hacia usted en él. Cada cifra es la distancia del corte al extremo del tubo en ese punto, en mm."
+  "shopdwg.saddle.how": "Plantilla: el corte desenrollado por el exterior del tubo. 0° es la parte superior del alzado; 90°, el lado que queda hacia usted en él. Cada cifra es la distancia del corte al extremo del tubo en ese punto, en mm.",
+  "shopdwg.tpl.title": "Plantilla a tamaño real {mark} — {end}",
+  "shopdwg.tpl.how": "Imprima al 100 % (sin ajustar a la página). Recorte por la curva gruesa, enrolle la banda en el tubo de Ø{d} ({around} mm de perímetro) con el borde recto a escuadra y 0° arriba, y marque el corte.",
+  "shopdwg.tpl.check": "Compruebe la impresión: esta línea mide 100 mm.",
+  "shopdwg.tpl.seam": "0° = 360°: aquí se juntan los dos extremos",
+  "shopdwg.tpl.join": "unión {n}: pegue la hoja siguiente sobre esta línea",
+  "shopdwg.tpl.keep": "conserve este lado: es el que se enrolla en el tubo"
 }

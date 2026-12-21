@@ -3779,6 +3779,19 @@ section('A round tube cut to sit on another: saddle cut, fish mouth (saddle.js)'
   ok(build(big.m.state).problems.some((x) => /wider than the one it sits on/.test(x.text)) && build(I.state).problems.some((x) => /for a round tube/.test(x.text)) && !build(I.state).byId.get(ib).endCuts, 'warnings: a tube wider than the one it sits on; on anything but a round tube the end stays square');
   const n = new Md.Model(); n.load(q.m.toJSON());
   ok(n.member(q.id.b).cuts.filter((c) => c.kind === 'saddle').length === 2, 'the cuts are kept in the file');
+  // the full-size templates: a sheet for each cut end, more when the tube is wider round than the sheet
+  const { saddleSheets, shopSet } = await load('shop.js'), tp = saddleSheets(part, { mark: 'd1', count: 1 }), C = Math.PI * BP.depth;
+  const curve = (sh) => sh.items.filter((i) => i.k === 'path' && i.w === 0.6)[0].pts, bar = (sh) => sh.items.find((i) => i.k === 'path' && i.pts.length === 2 && i.pts[0][1] === 70 && i.pts[1][1] === 70);
+  ok(tp.length === 2 && tp.every((x) => x.template.pages === 1 && x.scale.length === 1 && x.paper === 'A3') && tp[0].name === 'd1 T1' && tp[1].name === 'd1 T2', 'a 114 mm tube on A3: one full-size sheet for each end, named T1 and T2');
+  const cv = curve(tp[0]), r24 = Sd.unroll(part, 'start', 24);
+  ok(near(cv[cv.length - 1][0] - cv[0][0], C, 1e-6) && near(bar(tp[0]).pts[1][0] - bar(tp[0]).pts[0][0], 100, 1e-9) && [0, 6, 12].every((k) => cv.some(([x, y]) => near(x - cv[0][0], r24[k].arc, 0.6) && near(y - 84, r24[k].back, 0.6))), 'at 1:1: the curve is as long as the tube is round, its heights are the ordinates, and a 100 mm line checks the print');
+  const bigT = make([0, 0, 3000], [1500, 0, 3000], { profile: 'HSS8.625x0.322' }); bigT.m.change('cut', (tx) => tx.addCut(bigT.id.b, fitTo(bigT.m, bigT.id.b, 'start', bigT.id.c)));
+  const bb = build(bigT.m.state), bp = bb.byId.get(bigT.id.b), t3 = saddleSheets(bp, { mark: 'b1' }), t4 = saddleSheets(bp, { mark: 'b1', paper: 'A4' }), Cb = Math.PI * bp.profile.depth;
+  ok(t3.length === 2 && t3[0].template.pages === 2 && near(t3[0].template.to, 360, 1e-9) && near(t3[1].template.from, 360, 1e-9) && near(t3[1].template.to, Cb, 1e-6) && t4.length === 0, 'a 219 mm tube is 688 mm round: two sheets on A3 that join edge to edge and together go once round; on A4 the cut is deeper than the sheet, so there is none', [t3.length, t4.length, t3[0]?.template.pages].join());
+  ok(t3[0].items.some((i) => i.k === 'text' && /^join 1/.test(i.s)) && t3[1].items.some((i) => i.k === 'text' && /^join 1/.test(i.s)) && t3[0].items.some((i) => i.k === 'text' && /^0° = 360°/.test(i.s)), 'the sheets say where they join and where the two ends of the band meet');
+  const set = shopSet(b, Mk.markParts(b), {}).sheets.map((x) => x.id);
+  ok(set.filter((x) => /:t\d$/.test(x)).length === 2 && set.indexOf('shop:br1:t1') === set.indexOf('shop:br1') + 1 && saddleSheets(b.byId.get(q.id.c), {}).length === 0, 'in the set of shop drawings the templates follow their tube\'s sheet; a tube with no saddle cut has none', set.join());
+
 }
 section('Array a selection: copies at equal steps (array.js)');
 {

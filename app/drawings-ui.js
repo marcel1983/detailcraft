@@ -167,7 +167,7 @@ export function mountDrawings(ctx) {
     shopSheets = set.sheets;
     const own = partId ? shopSheets.findIndex((s) => s.ids.includes(partId)) : -1;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
-    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
+    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, s.template ? s.number + ' — ' + s.title : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper);
@@ -176,8 +176,8 @@ export function mountDrawings(ctx) {
   }
   function showShop() {
     const s = shopSheets[Number(ui.shopSheet.value)] || shopSheets[0];
-    shopList = s; shopMark = s.mark;
-    ui.shopH.textContent = tr('app.shop.title', { mark: shopMark });
+    shopList = s; shopMark = s.template ? s.number : s.mark;   // a template is saved under its own name (br1 T1)
+    ui.shopH.textContent = s.template ? s.title : tr('app.shop.title', { mark: shopMark });
     ui.shopNote.textContent = tr('shop.note', { part: s.profileName + ' x ' + mm(s.length), n: s.count, paper: paperLabel(s.paper) });
     syncShopIssue();
   }

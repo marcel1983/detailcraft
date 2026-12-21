@@ -6122,5 +6122,11 @@
   "shopdwg.saddle.title": "Template, {end} — {scale}",
   "shopdwg.saddle.wrap": "(full size: cut it out and wrap it round the tube)",
   "shopdwg.saddle.end": "end of the tube",
-  "shopdwg.saddle.how": "Template: the cut unrolled round the outside of the tube. 0° is the top of the elevation, 90° the side facing you in it. Each figure is how far the cut is from the end of the tube there, in mm."
+  "shopdwg.saddle.how": "Template: the cut unrolled round the outside of the tube. 0° is the top of the elevation, 90° the side facing you in it. Each figure is how far the cut is from the end of the tube there, in mm.",
+  "shopdwg.tpl.title": "Full-size template {mark} — {end}",
+  "shopdwg.tpl.how": "Print at 100% (no fit to page). Cut along the heavy curve, wrap the band round the Ø{d} tube ({around} mm round) with the straight edge square to it and 0° on top, and mark the cut.",
+  "shopdwg.tpl.check": "Check the print: this line is 100 mm long.",
+  "shopdwg.tpl.seam": "0° = 360°: the two ends meet here",
+  "shopdwg.tpl.join": "join {n}: tape to the next sheet on this line",
+  "shopdwg.tpl.keep": "keep this side: it wraps round the tube"
 }
