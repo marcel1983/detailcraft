@@ -300,11 +300,11 @@
   },
   "shop.note": {
     "one": "{part}, 1 off. {paper}, millimeters.",
-    "other": "{part}, {n} off. {paper} landscape, millimeters."
+    "other": "{part}, {n} off. {paper}, millimeters."
   },
   "shop.note-ftin": {
     "one": "{part}, 1 off. {paper}, feet and inches.",
-    "other": "{part}, {n} off. {paper} landscape, feet and inches."
+    "other": "{part}, {n} off. {paper}, feet and inches."
   },
   "dwg.format.label": "File format",
   "dwg.format.title": "PDF to print; DWG or DXF to open the sheets in a CAD program (full size: 1 unit = 1 mm on the paper)",

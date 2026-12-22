@@ -53,6 +53,10 @@ const two = look(m.state);
   ok(['A3-P', 'ANSI-D-P', 'C-600x400', 'A3'].every((paper) => last({ paper }) && last({ paper, block: 'side' })), 'and they are what the sheets say');
 }
 
+{   // the note under a part drawing names the sheet and does not call an upright one landscape, for one piece or many
+  for (const [l, word] of [['en', /landscape/], ['es-MX', /horizontal/], ['es-ES', /apaisad/]]) { const S = strings(l); ok(['shop.note', 'shop.note-ftin'].every((k) => Object.values(S[k]).every((v) => v.includes('{paper}') && !word.test(v))), l + ': the note says no direction', JSON.stringify(S['shop.note'])); }
+}
+
 // ---- every sheet on every size, with the title block in the corner and down the side: inside the frame, and no words on others
 {
   const box = (i) => {

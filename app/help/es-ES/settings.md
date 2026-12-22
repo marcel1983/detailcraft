@@ -2,7 +2,7 @@
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
 keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste
-from: 8e4b20c3
+from: a73b660f
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -45,7 +45,7 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 
 **Tamaño de hoja**: la hoja en la que se hacen los planos y los planos de taller: A4, A3 (el inicial), A2, A1, A0, ANSI B, ANSI C, ANSI D o ANSI E, apaisada, y desde A3 y ANSI C hacia arriba también vertical. Las ventanas de {{ui:Planos}} y de plano de taller tienen la misma lista.
 
-**Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (las casillas de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más estrecha no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se colocan como en una apaisada, a la escala que permite su anchura; el resto de la altura queda libre. Véase [Planos de conjunto y de disposición general](topic:drawings).
+**Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (las casillas de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más estrecha no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se colocan como en una apaisada, a la escala que permite su anchura; el resto de la altura queda libre. En una larga y baja es el ancho lo que queda libre. Véase [Planos de conjunto y de disposición general](topic:drawings).
 
 **Cómo se acotan los planos de pieza y de conjunto**: en cadena, desde un extremo o ambas, la altura de las cifras, los espacios iguales en una sola cifra y qué grupos se acotan (taladros, bordes de las piezas soldadas, alturas, totales). Véase [Elija cómo se acota](topic:drawings#choose-how-dimensions-are-made).
 

@@ -211,6 +211,11 @@ ok(two(22, 22, 20, 25).length === 2, '25 beside its holes: in neither');
   const q = look(m), s = settle(m, q);
   ok(causes(q) === 'cross 1' && s.fixes[0]?.by === 12 && !s.after.l.length, 'moved no more than it takes', [causes(q), s.fixes]);
 }
+{   // the brace that can move goes to the side it is on already, whichever of the two it is: rods 5 and 12 off each other's plane, 20 to clear and 2 more
+  const by = (held, off) => { const { m } = model((tx) => { const ids = [[0, 0, 4000], [off, 4000, 0]].map(([y, a, b]) => tx.addMember({ type: 'brace', profile: 'ROD 20', start: [0, y, a], end: [4000, y, b] })); tx.addHole(ids[held], { face: 'web', x: 1000, y: 0, d: 6 }); }), s = settle(m, look(m)); return s.after.l.length ? null : s.fixes.map((f) => f.by).join(); };
+  const got = [0, 1].flatMap((h) => [-12, -5, 5, 12].map((o) => by(h, o)));
+  ok(got.join(' ') === '10 17 17 10 10 17 17 10', 'the short way, whichever brace is the free one', got);
+}
 {   // a plumb cut on a member a rack made takes it out of the rack too
   const rec = Pl.clean(Pl.defaults('rack')), gens = [{ key: 'X', type: 'beam', profile: 'W12x26', material: 'A992', start: [0, 0, 3000], end: [4000, 0, 3500], rotation: 0, position: 'top' }], { m } = model((tx) => { tx.addPlant({ rec, phase: 1 }, gens); });
   const id = m.state.members.find((x) => x.gen).id; m.change('fix', (tx) => Fx.applyFixes(tx, [{ kind: 'plumb', member: id, end: 'start' }]));

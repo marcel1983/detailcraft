@@ -170,11 +170,11 @@
   },
   "shop.note": {
     "one": "{part}, 1 ud. {paper}, milímetros.",
-    "other": "{part}, {n} ud. {paper} apaisada, milímetros."
+    "other": "{part}, {n} ud. {paper}, milímetros."
   },
   "shop.note-ftin": {
     "one": "{part}, 1 ud. {paper}, pies y pulgadas.",
-    "other": "{part}, {n} ud. {paper} apaisada, pies y pulgadas."
+    "other": "{part}, {n} ud. {paper}, pies y pulgadas."
   },
   "dwg.format.label": "Formato de archivo",
   "dwg.format.title": "PDF para imprimir; DWG o DXF para abrir las hojas en un programa CAD (tamaño real: 1 unidad = 1 mm en el papel)",

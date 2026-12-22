@@ -232,7 +232,7 @@ function shift(ctx, place) {
     const before = meets(ctx, solidOf(p), p.id), other = p === A ? B : A, w = p.profile.kind === 'CHS' && other.profile.kind === 'CHS' ? (p.profile.D + other.profile.D) / 2 : half(p) + half(other);
     const s0 = off >= 0 ? 1 : -1;
     for (const s of [s0, -s0]) {
-      const by = up(w - s * off + 2, 1), vec = mul(n, (p === A ? -1 : 1) * s * by), after = meets(ctx, solidOf(moved(p, vec)), p.id);
+      const by = up(w - s * off + 2, 1), vec = mul(n, s * by), after = meets(ctx, solidOf(moved(p, vec)), p.id);
       if (!after.has(other.id) && [...after.keys()].every((id) => before.has(id)) && boltsIn(ctx, moved(p, vec)) <= boltsIn(ctx, p)) return { kind: 'shift', member: p.member, by, vec: vec.map((v) => Math.round(v * 1000) / 1000) };
     }
   }
