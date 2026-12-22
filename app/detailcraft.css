@@ -369,3 +369,13 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-tb-tools { align-items: center; min-height: 2.5rem; }
 .dc-input.dc-tb-num { width: 5rem; }
 .dc-tb > .dc-dlg > .dc-note { margin: .5rem 1rem; }
+/* the dimension rules and their question (dim-rules-ui.js) */
+.dc-drule { width: min(42rem, calc(100vw - 2rem)); }
+.dc-drule-body { padding: .6rem 1rem 1rem; overflow: auto; }
+.dc-drule-body .dc-select { width: 100%; min-width: 0; }
+.dc-drule-body .dc-tb-row > .dc-select { width: auto; }
+.dc-drule-body .dc-tb-row > .btn-sm-dc { flex: 0 1 auto; }
+.dc-drule-form .dc-note { margin: .15rem 0 0; }
+.dc-drule-setup { margin: 1rem 0 0; padding: .5rem .75rem; border: var(--pen-1) solid var(--line); }
+.dc-drule-lost { margin: .3rem 0 0; padding-left: 1.2rem; max-height: 12rem; overflow: auto; font-size: .875rem; }
+.dc-drule-from { color: var(--ink-2); }

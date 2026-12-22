@@ -55,7 +55,10 @@ import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey, customKey, paperOf } from './paper.js';
 import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings are dimensioned
-import { builtinTemplate, cleanTemplate, settingsWith, templateOf } from './project-template.js';
+import { builtinTemplate, cleanTemplate, settingsWith, setupWith, templateOf } from './project-template.js';
+import { browserDims, cleanNest, hasSetup, patchFor } from './draw-setup.js';
+import { drawOptions } from './sheet-state.js';
+import { makeChange } from './dim-rules.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
 import { getHost } from "./host.js";
@@ -128,7 +131,9 @@ const kg = (v) => v.toFixed(1);
 
 async function start(root) {
   // PERF.71 round two (perf-finish-11 code): the closure's mutable state in one object (tools/perf/main-state.mjs); was one `let` each
-  const ST = { mine: undefined, model: undefined, built: undefined, marks: undefined, schedule: undefined, tool: undefined, sel: undefined, multi: undefined, pickReady: undefined, pickLast: undefined, pickGuids: undefined, shellMount: undefined, pasteClip: undefined, moveRefs: undefined, curPhase: undefined, pending: undefined, viewMode: undefined, reportTab: undefined, idsUi: undefined, frameProblems: undefined, frameProblemsSet: undefined, problemsSync: undefined, breakSet: undefined, breakProblems: undefined, consSet: undefined, consTimer: undefined, consCache: undefined, supply: undefined, supplySet: undefined, framing: undefined, frmSet: undefined, foundation: undefined, fndSet: undefined, corbel: undefined, cbSet: undefined, congestion: undefined, congSet: undefined, rcUi: undefined, rcSet: undefined, ifaceSet: undefined, rcb: undefined, autopilot: undefined, erection: undefined, extraProblems: undefined, extraSet: undefined, autoProblems: undefined, autoSet: undefined, analysis: undefined, workspace: undefined, view: undefined, viewCube: undefined, axisIcon: undefined, cubeOpts: undefined, cornerShown: undefined, settings: undefined, buildVer: undefined, clip: undefined, clipRaw: undefined, fid: undefined, saveTarget: undefined, leaving: undefined, clashRes: undefined, clashTol: undefined, dwgSet: undefined, lastFocus: undefined, copyPending: undefined, guidMap: undefined, guidBuilt: undefined, guidName: undefined };
+  const ST = { mine: undefined, model: undefined, built: undefined, marks: undefined, schedule: undefined, tool: undefined, sel: undefined, multi: undefined, pickReady: undefined, pickLast: undefined, pickGuids: undefined, shellMount: undefined, pasteClip: undefined, moveRefs: undefined, curPhase: undefined, pending: undefined, viewMode: undefined, reportTab: undefined, idsUi: undefined, frameProblems: undefined, frameProblemsSet: undefined, problemsSync: undefined, breakSet: undefined, breakProblems: undefined, consSet: undefined, consTimer: undefined, consCache: undefined, supply: undefined, supplySet: undefined, framing: undefined, frmSet: undefined, foundation: undefined, fndSet: undefined, corbel: undefined, cbSet: undefined, congestion: undefined, congSet: undefined, rcUi: undefined, rcSet: undefined, ifaceSet: undefined, rcb: undefined, autopilot: undefined, erection: undefined, extraProblems: undefined, extraSet: undefined, autoProblems: undefined, autoSet: undefined, analysis: undefined, workspace: undefined, view: undefined, viewCube: undefined, axisIcon: undefined, cubeOpts: undefined, cornerShown: undefined, settings: undefined, buildVer: undefined, clip: undefined, clipRaw: undefined, fid: undefined, saveTarget: undefined, leaving: undefined, clashRes: undefined, clashTol: undefined, dwgSet: undefined, lastFocus: undefined, copyPending: undefined, guidMap: undefined, guidBuilt: undefined, guidName: undefined,
+    /** The settings in force: the browser's, under what the open project keeps of its own (draw-setup.js). `settings` is only the browser's. */
+    get inForce() { return drawOptions(this.model?.state, this.settings); } };
   const $ = (s) => root.querySelector(s);
   const ui = {
     tools: $('.dc-tools'), file: $('[data-file]'), name: $('[data-model-name]'),
@@ -438,13 +443,7 @@ async function start(root) {
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
         if (['corner', 'side'].includes(v.block) || /^tpl:[\w-]{1,32}$/.test(v.block)) out.block = v.block;   // tpl: a title block template (title-block-ui.js)
         if (['rect', 'lasso'].includes(v.dragSel)) out.dragSel = v.dragSel;
-        if (v.nest && typeof v.nest === 'object') {
-          const st = (Array.isArray(v.nest.stock) ? v.nest.stock : []).map(Number).filter((x) => x >= 100 && x <= 30000).slice(0, 8);
-          const nb = (x, lo, hi, d) => (Number.isFinite(Number(x)) && Number(x) >= lo && Number(x) <= hi ? Number(x) : d);
-          out.nest = { stock: st.length ? st : [6000, 12000], kerf: nb(v.nest.kerf, 0, 20, 3), trim: nb(v.nest.trim, 0, 500, 0), keep: nb(v.nest.keep, 0, 30000, 500),
-            stockBy: typeof v.nest.stockBy === 'string' ? v.nest.stockBy.slice(0, 300) : '',
-            splice: v.nest.splice === true, spliceMin: nb(v.nest.spliceMin, 100, 10000, 1000), spliceGap: nb(v.nest.spliceGap, 0, 20, 0), spliceNot: typeof v.nest.spliceNot === 'string' ? v.nest.spliceNot.slice(0, 200) : '' };
-        }
+        if (v.nest && typeof v.nest === 'object') out.nest = cleanNest(v.nest);
         if (['imperial', 'metric'].includes(v.barNames)) out.barNames = v.barNames;
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
         { const sc = cleanScheme(v.scheme); if (sc) out.scheme = sc; }   // the numbering of the last project template: models made here start with it
@@ -473,6 +472,7 @@ async function start(root) {
   }
   function syncSettingsForm() {
     if (!settingsDlg) return;
+    const now = ST.inForce;
     const q = (n) => settingsDlg.querySelector('[name="' + n + '"]');
     settingsDlg.querySelectorAll('input[name="dcSteel"]').forEach((r) => { r.checked = r.value === ST.settings.steel; });
     { const h = settingsDlg.querySelector('[name="dcHss"]'); if (h) { h.value = ST.settings.hss; h.disabled = ST.settings.steel !== 'us'; } }
@@ -486,22 +486,25 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcDragSel"]').forEach((r) => { r.checked = r.value === ST.settings.dragSel; });
     settingsDlg.querySelectorAll('input[name="dcBarNames"]').forEach((r) => { r.checked = r.value === ST.settings.barNames; });
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
-    if (q('dcAsmDims')) q('dcAsmDims').value = ST.settings.asmDims;
-    if (q('dcApproval')) q('dcApproval').checked = ST.settings.approval;
-    if (q('dcPlaces')) q('dcPlaces').checked = ST.settings.places;
-    if (q('dcSections')) q('dcSections').checked = ST.settings.sections;
-    if (q('dcBelow')) q('dcBelow').checked = ST.settings.below;
-    if (q('dcLayout')) q('dcLayout').value = ST.settings.layout;
-    const dm = ST.settings.dims;
+    if (q('dcAsmDims')) q('dcAsmDims').value = now.asmDims;
+    if (q('dcApproval')) q('dcApproval').checked = now.approval;
+    if (q('dcPlaces')) q('dcPlaces').checked = now.places;
+    if (q('dcSections')) q('dcSections').checked = now.sections;
+    if (q('dcBelow')) q('dcBelow').checked = now.below;
+    if (q('dcLayout')) q('dcLayout').value = now.layout;
+    const dm = now.dims;
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
     if (q('dcDimUnits')) q('dcDimUnits').value = dm.units;
+    if (q('dcDimOrd')) q('dcDimOrd').value = dm.ord;
+    if (q('dcDimGap')) q('dcDimGap').value = String(dm.minGap);
+    { const n = settingsDlg.querySelector('[data-setup-kept]'); if (n) n.hidden = hasSetup(ST.model?.state) === 'none'; }
     if (q('dcWeights')) q('dcWeights').value = dm.weights;
     for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
     if (q('dcBlock')) fillBlocks(q('dcBlock'));
-    if (pp) { fillPaper(pp, true); pp.value = ST.settings.paper; }
-    const sz = paperOf(ST.settings.paper);   // the custom size boxes start from the sheet chosen
+    if (pp) { fillPaper(pp, true); pp.value = now.paper; }
+    const sz = paperOf(now.paper);   // the custom size boxes start from the sheet chosen
     if (q('dcPaperW')) q('dcPaperW').value = String(Math.round(sz.w));
     if (q('dcPaperH')) q('dcPaperH').value = String(Math.round(sz.h));
   }
@@ -509,19 +512,29 @@ async function start(root) {
   function fillBlocks(sel) {
     const list = [['corner', tr('set.block.corner')], ['side', tr('set.block.side')], ...(ST.titles?.options() || [])];
     sel.replaceChildren(...list.map(([v, s]) => el('option', { value: v }, s)));
-    sel.value = list.some(([v]) => v === ST.settings.block) ? ST.settings.block : 'tpl:generic';
+    const cur = ST.inForce.block;
+    sel.value = list.some(([v]) => v === cur) ? cur : 'tpl:generic';
   }
   /** A sheet-size list (Settings, the Drawings and Shop drawing dialogs): the standard sheets, a custom size when it is the one chosen,
    * and in Settings (pick) an entry that takes the size typed in its boxes. */
-  function fillPaper(sel, pick = false, cur = ST.settings.paper) {
+  function fillPaper(sel, pick = false, cur = ST.inForce.paper) {
     const keys = [...PAPER_KEYS, ...(PAPER_KEYS.includes(cur) ? [] : [cur])];
     sel.replaceChildren(...keys.map((k) => el('option', { value: k }, paperLabel(k))), ...(pick ? [el('option', { value: 'custom' }, tr('set.paper.custom-pick'))] : []));
     sel.value = cur;
   }
   /** The custom size typed in Settings, as a sheet key. */
   const setEl = (n) => settingsDlg.querySelector('[name="' + n + '"]');
-  const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420) || ST.settings.paper;   // nothing from what is no size
+  const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420) || ST.inForce.paper;   // nothing from what is no size
+  /** One setting changed: the project's when it keeps it itself (one undo step), else this browser's. */
   function setSetting(k, v, say) {
+    const own = patchFor(ST.model?.state, k, v, ST.inForce.dims);
+    if (own) {
+      const done = edit(tr('drule.undo.setup'), (tx) => tx.setSheetSetup(own));
+      syncSettingsForm();
+      if (done && say) print(say);
+      return;
+    }
+    if (k === 'dims') v = browserDims(ST.model?.state, ST.settings.dims, v, ST.inForce.dims);
     ST.settings[k] = v;
     persistSettings();
     if (k === 'steel' || k === 'hss') { applySteel(); if (ST.tool !== 'select') renderProps(); }
@@ -574,29 +587,34 @@ async function start(root) {
       else if (t.name === 'dcSections') setSetting('sections', t.checked);
       else if (t.name === 'dcBelow') setSetting('below', t.checked);
       else if (t.name === 'dcLayout') setSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
-      else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
-      else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
-      else if (t.name === 'dcWeights') setSetting('dims', cleanDims({ ...ST.settings.dims, weights: t.value }));
-      else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
-      else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.settings.dims, [DIM_BOXES.get(t.name)]: t.checked }));
+      else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.inForce.dims, style: t.value }));
+      else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.inForce.dims, h: Number(t.value) }));
+      else if (t.name === 'dcWeights') setSetting('dims', cleanDims({ ...ST.inForce.dims, weights: t.value }));
+      else if (t.name === 'dcDimOrd') setSetting('dims', cleanDims({ ...ST.inForce.dims, ord: t.value }));
+      else if (t.name === 'dcDimGap') setSetting('dims', cleanDims({ ...ST.inForce.dims, minGap: Number(t.value) }));
+      else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.inForce.dims, units: t.value }));
+      else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.inForce.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
       else if (t.name === 'dcBolts') setSetting('bolts', t.checked, tr(t.checked ? 'app.set.bolts.on' : 'app.set.bolts.off'));
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
-    const applyTemplate = (tpl, name) => {
-      const prev = ST.settings;
-      ST.settings = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }); persistSettings(); applySteel(); applyBolts(); syncCorner();
+    const applyTemplate = async (tpl, name) => {
+      const prev = ST.settings, next = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }), m = ST.model;
+      const own = await ST.askChange({ setup: setupWith(m.state, tpl, next) }, { nextSettings: next });   // issued sheets that would change: all, or only the others
+      if (!own || ST.model !== m) return;
+      ST.settings = next; persistSettings(); applySteel(); applyBolts(); syncCorner();
       if (ST.tool !== 'select') renderProps();
       syncSettingsForm();
       listsFollow(prev);
-      edit(tr('ptpl.undo', { name }), (tx) => tx.setNumbering({ scheme: tpl.numbering?.scheme || null }));
+      edit(tr('ptpl.undo', { name }), (tx) => { tx.setNumbering({ scheme: tpl.numbering?.scheme || null }); makeChange(tx, own); });
+      syncSettingsForm();
       print(tr('ptpl.applied', { name }));
     };
     settingsDlg.addEventListener('click', async (e) => {
       const b = e.target.closest?.('[data-ptpl-apply], [data-ptpl-import], [data-ptpl-export]');
       if (!b) return;
       if (b.hasAttribute('data-ptpl-apply')) { const id = setEl('dcPtpl')?.value || 'default', tpl = builtinTemplate(id); if (tpl) applyTemplate(tpl, tr('ptpl.name.' + id)); return; }
-      if (b.hasAttribute('data-ptpl-export')) { if (await download(tr('ptpl.file') + '.json', JSON.stringify(templateOf(ST.settings, ST.model.state.numbering, tr('ptpl.file')), null, 2) + '\n', 'application/json')) print(tr('ptpl.exported')); return; }
+      if (b.hasAttribute('data-ptpl-export')) { if (await download(tr('ptpl.file') + '.json', JSON.stringify(templateOf(ST.inForce, ST.model.state.numbering, tr('ptpl.file'), ST.model.state.sheetSetup), null, 2) + '\n', 'application/json')) print(tr('ptpl.exported')); return; }
       let files;
       try { files = await fileHost.openFile({ types: [{ description: 'DetailCraft project templates', extensions: ['.json'] }] }); } catch (err) { print(tr('file.open.failed', { error: err.message || String(err) })); return; }   // i18n-ignore: a file type label
       if (!files?.[0]) return;
@@ -1353,7 +1371,7 @@ async function start(root) {
     get marks() { return ST.marks; },
     get selection() { return selected(); },   // for an add-on's exporter (export-ui.js exportInput)
     get schedule() { return ST.schedule; },
-    get settings() { return ST.settings; },
+    get settings() { return ST.inForce; },
   });
   // ---- reports ----
   ST.welds = mountWelds({ ST, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
@@ -1366,7 +1384,7 @@ async function start(root) {
   ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
   ST.rcUi = mountRc({ getModel: () => ST.model, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
-    barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.settings.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
+    barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.inForce.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
     download, safeName, root, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
   ST.congestion = mountCongestion({ getModel: () => ST.model, rerender: renderReport, print, select, label: (id) => { const m = ST.marks?.footingMark?.get(id); return m || id; }, setProblems: (list) => ST.congSet?.(list) });
@@ -1594,13 +1612,12 @@ async function start(root) {
   });
 
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
-  function nestResult() {
-    const o = ST.settings.nest;
+  function nestResult(o = ST.inForce.nest) {
     return nestBars(o.splice ? piecesFromMarks(ST.marks, ST.built, { keep: o.spliceNot || '' }) : piecesFromMarks(ST.marks), { stock: { ...readStockBy(o.stockBy).by, '*': o.stock }, kerf: o.kerf, trim: o.trim, keep: o.keep, splice: o.splice ? { min: o.spliceMin || 1000, gap: o.spliceGap || 0 } : null });
   }
   function nestPanel() {
-    const o = ST.settings.nest;
-    const setN = (patch) => { setSetting('nest', { ...ST.settings.nest, ...patch }); renderReport(); };
+    const o = ST.inForce.nest;
+    const setN = (patch) => { setSetting('nest', { ...ST.inForce.nest, ...patch }); renderReport(); };
     const stock = el('input', { type: 'text', className: 'dc-input', value: o.stock.join(' '), dataset: { nestStock: '' }, size: 18 });
     stock.addEventListener('change', () => { const v = stock.value.split(/[\s,;]+/).map(Number).filter((x) => x >= 100 && x <= 30000).slice(0, 8); if (v.length) setN({ stock: v }); else { stock.value = o.stock.join(' '); print(tr('nest.err.stock')); } });
     const by = el('input', { type: 'text', className: 'dc-input', value: o.stockBy || '', dataset: { nestStockBy: '' }, size: 18, placeholder: 'W*: 12000; HSS*: 6000 9000' });
@@ -1615,10 +1632,10 @@ async function start(root) {
       const not = el('input', { type: 'text', className: 'dc-input', value: o.spliceNot || '', dataset: { nestSpliceNot: '' }, size: 18, placeholder: 'L* HSS6x6x1/4 br3', onchange: () => setN({ spliceNot: not.value.slice(0, 200) }) });
       form.append(...field(tr('nest.splice.min'), numIn(o.spliceMin || 1000, (v) => setN({ spliceMin: v }), { min: 100, max: 10000 })), ...field(tr('nest.splice.gap'), numIn(o.spliceGap || 0, (v) => setN({ spliceGap: v }), { min: 0, max: 20 })), ...field(tr('nest.splice.not'), not));
     }
-    const res = nestResult(), T = cutListTables(res, ST.settings.dims);
+    const res = nestResult(), T = cutListTables(res, ST.inForce.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
       el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: exportXlsx }, tr('xlsx.link'))), form];
-    const plates = plateCutTable(ST.built, ST.marks, ST.settings.dims);   // FX.852
+    const plates = plateCutTable(ST.built, ST.marks, ST.inForce.dims);   // FX.852
     const plateBlock = plates.length ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.plates'))), table(plates, [1, 3, 4, 6, 7, 8, 9]), el('p', { className: 'dc-note' }, tr('nest.plates.note'))] : [];
     if (!res.groups.length) { out.push(el('p', { className: 'dc-note' }, tr('nest.none')), ...plateBlock); return out; }
     out.push(table(T.summary, [2, 4, 5, 6]), el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.bars'))), table(T.bars, [1, 2, 4]), el('p', { className: 'dc-note' }, tr('nest.note')),
@@ -1636,14 +1653,14 @@ async function start(root) {
   };
 
   // ---- title block templates, the office's logo and the project's data: kept in this browser only ----
-  ST.titles = mountTitleBlocks({ get settings() { return ST.settings; }, setSetting, modelName: () => ST.model.state.name, print, download, fileHost: { openFile: (o) => fileHost.openFile(o) }, drawList: (c, l) => drawList(c, l), changed: () => { syncSettingsForm(); refreshDrawings(); } });
+  ST.titles = mountTitleBlocks({ get settings() { return ST.inForce; }, setSetting, modelName: () => ST.model.state.name, print, download, fileHost: { openFile: (o) => fileHost.openFile(o) }, drawList: (c, l) => drawList(c, l), changed: () => { syncSettingsForm(); refreshDrawings(); } });
   for (const b of document.querySelectorAll('[data-title-blocks-open]')) b.addEventListener('click', () => ST.titles.open());
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
-  const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList } = mountDrawings({
+  const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({
     ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: (block) => ST.titles.office(block),
-    splices: () => (ST.settings.nest.splice ? memberSplices(nestResult(), ST.marks, ST.settings.nest.spliceGap || 0) : null),
+    splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },
     get settings() { return ST.settings; },
     get model() { return ST.model; },
     get built() { return ST.built; },
@@ -1657,6 +1674,7 @@ async function start(root) {
     paramLabel: (k) => PARAM_LABELS[k] || k,
     openConn,
   });
+  ST.askChange = askChange;
   /** A parameter that is not a length on the steel (a count, a choice, a size of hole, bolt or weld): never what a dimension shows. */
   function notLength(k) { return !!PARAM_CHOICES[k] || /hole|rows|cols|count|grade|weld|bolt|rod|slope|angle|^n$/i.test(k); }
   /** Selects the connection and marks the fields of `keys` in its properties (the first gets the focus); the caller has closed its window. */

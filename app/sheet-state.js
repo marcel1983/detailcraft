@@ -15,7 +15,7 @@
  *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
  *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], paper?, cols? }]
- *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
+ *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
  *   ANCHOR = { t:'part', part, mark, p:[x,u,v], from:'start'|'end', asm:[..], sig? } | { t:'view', view, m:[a,b] } | { t:'grid', x, y, z } | { t:'paper', at:[x,y] }
@@ -36,6 +36,7 @@
  */
 import { cleanDims } from './dim-style.js';
 import { isPaperKey } from './paper.js';
+import { SETUP_KEYS, cleanNest } from './draw-setup.js';
 
 export const ANNOT_KINDS = ['note', 'leader', 'weld', 'line', 'rect', 'cloud', 'circle'];
 export const WELD_TYPES = ['fillet', 'square', 'v', 'bevel', 'u', 'j', 'flare-v', 'flare-bevel', 'plug', 'spot', 'seam', 'back', 'surfacing'];
@@ -170,7 +171,8 @@ function cleanPack(o) {
 export function cleanSetup(o) {
   if (!isObj(o)) return null;
   const g = isObj(o.logo) ? o.logo : null, names = new Set();
-  const out = { ...drawing(o), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
+  // approval, places and nest are only the project's: they add sheets, a table and the shop splices to the set (draw-setup.js)
+  const out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
     fields: list(o.fields, 60, (f) => { const key = isObj(f) ? words(f.key, 40) : ''; if (!KEY.test(key) || names.has(key)) return null; names.add(key); return { key, label: words(f.label, 60) || key, scope: f.scope === 'sheet' ? 'sheet' : 'project' }; }),
     values: texts(o.values, 400), logo: g && /^[\w-]{8,80}$/.test(g.hash) && vec(g.px, 2, 20000) ? { hash: g.hash, px: vec(g.px, 2, 20000), name: words(g.name, 120) } : null,
     title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}) };
@@ -188,12 +190,11 @@ export const recordId = (list, x) => (list === 'sheetEdits' ? recId(words(x?.she
 export const SHEET_KEYS = Object.freeze(Object.keys(SHEET_LISTS));
 export const usesSheets = (state) => SHEET_KEYS.some((k) => state?.[k]?.length);
 
-const DRAW_KEYS = ['paper', 'block', 'asmDims', 'layout', 'sections', 'below'];
 export function drawOptions(state, settings) {
   const s = state?.sheetSetup;
   if (!s) return settings;
   const out = { ...settings };
-  for (const k of DRAW_KEYS) if (s[k] !== undefined) out[k] = s[k];
+  for (const k of SETUP_KEYS) if (k !== 'dims' && s[k] !== undefined) out[k] = s[k];
   if (s.dims) out.dims = { ...settings.dims, ...s.dims };
   return out;
 }

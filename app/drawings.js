@@ -1668,7 +1668,7 @@ export function assemblySheet(built, marks, row, i) {
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...finishNotes(built, marks, G));
-  notes.push(t('sheet.dims-from'));
+  notes.push(t({ end: 'drule.sheet.from-end', center: 'drule.sheet.from-center' }[dimStyle().ord] || 'sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list
   const notesX = W - 165, colW = Math.max(...notes.map((n) => textWidth(n, 2.1))) + 6;

@@ -75,6 +75,7 @@
 </fieldset>
 <fieldset data-sec-group="output" data-sec-group-label="<?= Lang::e('set.group.output') ?>" class="shell-set">
   <legend><?= Lang::e('set.paper.legend') ?></legend>
+  <p class="shell-hint-text" data-setup-kept hidden><?= Lang::e('drule.setup.settings') ?></p>
   <div class="shell-row">
     <label for="dc-set-paper"><?= Lang::e('set.paper.label') ?></label>
     <select id="dc-set-paper" class="select-cc" name="dcPaper"></select>
@@ -169,6 +170,29 @@
       <option value="2.5">2.5 mm</option>
       <option value="3">3 mm</option>
       <option value="3.5">3.5 mm</option>
+    </select>
+  </div>
+  <div class="shell-row">
+    <label for="dc-set-dim-ord"><?= Lang::e('drule.ord') ?></label>
+    <select id="dc-set-dim-ord" class="select-cc" name="dcDimOrd">
+      <option value="start"><?= Lang::e('drule.ord.start') ?></option>
+      <option value="end"><?= Lang::e('drule.ord.end') ?></option>
+      <option value="center"><?= Lang::e('drule.ord.center') ?></option>
+    </select>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('drule.ord.hint') ?></p>
+  <div class="shell-row">
+    <label for="dc-set-dim-gap"><?= Lang::e('drule.gap') ?></label>
+    <select id="dc-set-dim-gap" class="select-cc" name="dcDimGap">
+      <option value="0"><?= Lang::e('drule.gap.auto') ?></option>
+      <option value="1">1 mm</option>
+      <option value="2">2 mm</option>
+      <option value="3">3 mm</option>
+      <option value="4">4 mm</option>
+      <option value="5">5 mm</option>
+      <option value="6">6 mm</option>
+      <option value="8">8 mm</option>
+      <option value="10">10 mm</option>
     </select>
   </div>
   <label class="shell-check"><input type="checkbox" name="dcDimGroup"> <?= Lang::e('set.dims.group') ?></label>

@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: ee1e6d7c
+from: 031dbcfd
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -66,10 +66,31 @@ En {{ui:Cómo se acotan los planos de pieza y de conjunto}}, en los [ajustes de 
 - {{ui:Cotas}}: {{ui:Como hasta ahora}} (a lo largo, una cadena con las posiciones desde su primera estación debajo; a lo ancho, las posiciones solo donde una cifra no cabe), {{ui:En cadena}} (las posiciones solo donde una cifra no cabe), {{ui:Desde un extremo (ordenadas)}} (las posiciones desde la primera estación, sin cadena) o {{ui:En cadena y desde un extremo}}.
 - {{ui:Unidades de los planos y listas}}: {{ui:Milímetros}} (la inicial) o {{ui:Pies y pulgadas (a 1/16 pulg.)}}. En pies y pulgadas, todas las longitudes de los planos de pieza, de conjunto, plantas, alzados y detalles de obra se escriben al 1/16 de pulgada más próximo: por debajo de un pie, en pulgadas (5 5/8"); a partir de un pie, en pies y pulgadas (14'-9 3/16"). Los tamaños de soldadura y de chapa (PL3/8"x5 9/16") también. Los pesos van entonces en libras. La lista de materiales, la lista de corte y la lista de chapas, en pantalla y en CSV, siguen la misma elección. El modelo sigue en milímetros.
 - {{ui:Altura de las cifras}}: 2.2 (la inicial), 2.5, 3 o 3.5 mm. Con cifras más grandes, las líneas de cota quedan más separadas.
+- {{ui:Las posiciones se cuentan desde}}: {{ui:El inicio del elemento}} (la inicial), {{ui:El extremo final}} o {{ui:El centro, hacia ambos lados}}, que lleva un 0 propio donde no hay taladro ni borde. Desde el extremo final, solo a lo largo del elemento. Las tres vistas apiladas se siguen contando desde el extremo cortado, y una nota en el plano de conjunto dice desde dónde se cuentan las posiciones.
+- {{ui:Espacio mínimo entre cifras}}: más sitio donde las posiciones están muy juntas o donde una cifra de la cadena apenas cabe.
 - {{ui:Espacios iguales en una sola cifra (3 @ 75 = 225)}}: desactivado, cada espacio lleva su propia cifra.
 - Qué grupos se acotan: taladros; bordes de las piezas soldadas y esquinas de las chapas; alturas a lo ancho de la pieza; largo y alto totales. Los taladros que no se acotan siguen dibujados, y una hoja que deja fuera un grupo lo dice en una nota, para que una cifra que falta nunca se tome por un olvido.
 
-Las cifras siempre salen del modelo: estos ajustes solo eligen cuáles se muestran y cómo. Las plantas y elevaciones conservan sus propias cotas, con la altura de cifra elegida aquí. Un cambio vuelve a dibujar todas las hojas, así que las hojas ya emitidas aparecen como cambiadas. Los ajustes se guardan en este navegador, como el tamaño de hoja.
+Las cifras siempre salen del modelo: estos ajustes solo eligen cuáles se muestran y cómo. Las plantas y elevaciones conservan sus propias cotas, con la altura de cifra elegida aquí. Un cambio en estos ajustes vuelve a dibujar todas las hojas, así que las hojas ya emitidas aparecen como cambiadas. Se guardan en este navegador, salvo que el proyecto tenga los suyos ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)).
+
+## Reglas por tipo de pieza y de hoja
+
+La barra bajo cada hoja, en la ventana {{ui:Planos}} y en la de planos de taller, dice de dónde vienen sus cotas, y {{ui:Reglas de cotas…}} las cambia. En {{ui:Se aplica a}} elija:
+
+- **Esta hoja**: los ajustes valen solo para ella. **Usar en las vigas** (o los pilares, las chapas…), en la barra, los convierte después en la regla de su tipo y los quita de la hoja.
+- **Un tipo de pieza**: vigas, pilares, diagonales, chapas, angulares, tubos o escaleras. La regla vale para los planos de pieza y para los de conjunto cuya pieza principal es de ese tipo.
+- **Un tipo de hoja**: plantas, alzados, plantas de pernos de anclaje o uniones de obra. Tienen menos ajustes: las plantas y los alzados, la altura de las cifras y las unidades.
+- **Todo el proyecto**.
+
+Una hoja sigue primero sus propios ajustes, luego la regla de su tipo, luego el proyecto y por último este navegador. Cada lista ofrece el valor que valdría sin la regla y dice de dónde viene; elíjalo para dejar ese ajuste abierto. Una diagonal de tubo sigue la regla de las diagonales y, en lo que esta no dice, la de los tubos; una de angular, igual con la de los angulares. {{ui:Quitar esta regla}} la elimina entera. Las reglas se guardan en el archivo del modelo y en las [plantillas de proyecto](topic:settings#project-template), y se pueden deshacer.
+
+**Hojas emitidas.** Cuando un cambio haría aparecer como cambiadas hojas que ya emitió, DetailCraft primero las enumera. {{ui:Solo las hojas no emitidas}} las deja como están: cada una conserva, como propios, los ajustes que tenía. El cajetín, la tabla de ubicaciones y los empalmes de taller son de todo el juego y no se pueden conservar en una sola hoja; la pregunta dice cuántas hojas cambian de todos modos.
+
+**Cotas movidas.** Cuando una cota que movió, ocultó o añadió se queda sin nada a que aplicarse (movió una fila de taladros y la regla deja fuera los taladros), también se enumera. Queda en el archivo y se aplica de nuevo si la cota vuelve.
+
+### Guardar la configuración de los planos en el proyecto
+
+El tamaño de hoja, el cajetín, la disposición, los empalmes de la lista de corte y las cotas empiezan como ajustes de este navegador, así que un colega con otros ajustes obtiene otras hojas del mismo archivo. {{ui:Guardar la configuración de los planos en este proyecto}}, en la misma ventana, los guarda en el modelo: todos los que abran el archivo obtienen las mismas hojas. Desde entonces, los ajustes de DetailCraft los cambian para el proyecto. {{ui:Volver a usar los ajustes de cada navegador}} los suelta. Una plantilla de cajetín de su oficina hecha de un archivo DXF se queda en el navegador: entregue el archivo a sus colegas, o verán el cajetín genérico. Los textos de las hojas siguen el idioma de cada persona.
 
 ## Mover u ocultar una cota
 

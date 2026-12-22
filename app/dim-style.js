@@ -2,7 +2,7 @@
 /**
  * dim-style.js — how a set of part and assembly drawings is dimensioned: a few settings, the same for every sheet. No DOM.
  *
- *   DIM_DEFAULTS   { style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true }
+ *   DIM_DEFAULTS   { style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, ord: 'start', minGap: 0, … }
  *     style    'auto'    as each row has always done it: a chain, and the positions from the first station under it along the member
  *              'chain'   a chain; the positions only where a figure has no room in it
  *              'running' the positions from the first station only (ordinate dimensions), no chain
@@ -11,6 +11,9 @@
  *     h        the height of the figures, paper mm; the rows stand that much farther apart
  *     holes, edges, heights, overall   which groups are dimensioned: holes along the member, the edges of the parts welded to it
  *              (and a plate's corners), heights across it, the overall length and height
+ *     ord      where the running positions count from: 'start' the first station, 'end' the last one, 'center' the middle, to both sides. A row across the
+ *              member keeps to its first station with 'end' (dimrows.js)
+ *     minGap   the least clear space between two figures of a row, paper mm; 0: as much as they need to be read
  *     units    'mm' millimeters, as always; 'ftin' feet and inches to the nearest 1/16 in. (under a foot in inches: 5 5/8", else 1'-3 1/2"),
  *              plate sizes as PL3/8"x5 5/8"; the model stays in millimeters
  *     weights  'gross' (as always), 'both' or 'net': which weights the lists and the drawings' part list show (net-weight.js)
@@ -18,6 +21,7 @@
  *   weightText(kg, dec) → a weight: kilograms, or pounds in feet and inches; headText(s) → a column heading with its unit put in step
  *     ("(mm)" → "(ft-in)", "(m)" → "(ft)", "kg" → "lb"); withUnits(dims, fn) → fn run under a style's units alone (the lists)
  *   unitText(s) → a sheet's text with " mm" dropped after a length written in feet and inches
+ *   (dim-rules.js gives a kind of part or sheet, or one sheet, settings of its own)
  *   cleanDims(o) → a whole, valid set (anything else in o is left out)
  *   withDims(o, fn)   runs fn with o as the set's style, then puts the one before back
  *   dimStyle() → the style in use; rowOrd(natural) → the `ord` of a row; spread(mm) → mm made farther apart for a larger figure
@@ -25,11 +29,12 @@
  *
  * The figures always come from the model: nothing here changes a value, only which ones are shown and how.
  */
-export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm', weights: 'gross' });
+export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, ord: 'start', minGap: 0, units: 'mm', weights: 'gross' });
 export const DIM_UNITS = ['mm', 'ftin'];
 export const DIM_WEIGHTS = ['gross', 'both', 'net'];
 export const DIM_STYLES = ['auto', 'chain', 'running', 'both'];
 export const DIM_HEIGHTS = [2.2, 2.5, 3, 3.5];
+export const DIM_ORDS = ['start', 'end', 'center'];
 export const DIM_GROUPS = ['holes', 'edges', 'heights', 'overall'];
 
 export function cleanDims(o) {
@@ -38,6 +43,8 @@ export function cleanDims(o) {
   const h = Number(q.h);
   if (DIM_HEIGHTS.includes(h)) out.h = h;
   for (const k of ['group', ...DIM_GROUPS]) if (typeof q[k] === 'boolean') out[k] = q[k];
+  if (DIM_ORDS.includes(q.ord)) out.ord = q.ord;
+  if (typeof q.minGap === 'number' && q.minGap >= 0 && q.minGap <= 50) out.minGap = Math.round(q.minGap * 100) / 100;
   if (DIM_UNITS.includes(q.units)) out.units = q.units;
   if (DIM_WEIGHTS.includes(q.weights)) out.weights = q.weights;
   return out;

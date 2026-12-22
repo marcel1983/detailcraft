@@ -17,14 +17,17 @@
  * give it. The figures of a chain add up to its overall length: each is the difference of two rounded positions. A repeated space
  * that is not a whole number keeps one decimal ("3 @ 63.5 = 190.5"). In feet and inches positions are rounded to 1/16 in., and equal spaces
  * are one figure only where the space written times their number is the total written; else each is written, and they add up to it.
- * How the rows look is the set's style (dim-style.js): the figures' height, the grouping of equal spaces, a chain, the positions or both.
+ * How the rows look is the set's style (dim-style.js): the figures' height, the grouping of equal spaces, a chain, the positions or both, where the
+ * positions count from (`ord`: the first station, the last or the middle) and the least clear space between two figures (`minGap`). Which end is the far
+ * one means something along the member only, so a row across it, which asks for its positions only at need, takes 'center' but not 'end'. The middle is
+ * marked with a line of its own and a 0 where no station stands on it.
  */
 import { textWidth } from './pdf.js';
 import { dimStyle, rowOrd, spread as far, dimRec, lenText } from './dim-style.js';
 import { sigOf } from './dim-adjust.js';
 
-const THIN = { w: 0.18 }, TICK = { w: 0.35 };
-const fig = () => dimStyle().h, gapOf = () => fig() + 0.5;
+const THIN = { w: 0.18 }, TICK = { w: 0.35 }, MIDDLE = { w: 0.18, dash: [1.2, 0.5, 0.3, 0.5] };
+const fig = () => dimStyle().h, gapOf = () => fig() + Math.max(0.5, dimStyle().minGap);
 const SAME = 0.3;   // mm: spaces this close are the same space
 const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 
@@ -66,11 +69,25 @@ export function spread(at, gap, lo = -Infinity, hi = Infinity) {
   return out;
 }
 
+/**
+ * The running positions of a row: [{ v (where it stands, model mm), text, value (what it measures, 0 at the place they count from), mid? }] and `from`, that
+ * place, from the first station. Rounded as the chain is, so the two agree; the middle of an odd length leaves halves, the same at both sides.
+ */
+function positions(vals, across) {
+  const asked = dimStyle().ord, ord = asked === 'end' && across ? 'start' : asked, p = vals.map((v) => Math.round(v - vals[0]));
+  if (ord === 'start') return { from: 0, list: vals.map((v, i) => ({ v, text: lenText(p[i]), value: p[i] })) };
+  const ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16), last = p[p.length - 1], from = ord === 'end' ? last : last / 2, mm = (v) => (ftin ? v / 16 * 25.4 : v);
+  const q = ftin ? p.map(in16) : p, zero = ord === 'end' ? q[q.length - 1] : q[q.length - 1] / 2;
+  const list = vals.map((v, i) => { const d = Math.abs(q[i] - zero); return { v, text: ftin ? lenText(mm(d)) : one(d), value: ftin ? Math.round(mm(d)) : d }; }), mid = (vals[0] + vals[vals.length - 1]) / 2;
+  if (ord === 'center' && !vals.some((v) => Math.abs(v - mid) <= 0.5)) list.splice(vals.findIndex((v) => v > mid), 0, { v: mid, text: lenText(0), value: 0, mid: true });
+  return { from, list };
+}
+
 /** What both directions share: which figures fit, and whether the running positions are drawn. */
 function plan({ vals, at, ord: asked }) {
   const H = fig(), ord = asked === 'never' ? asked : rowOrd(asked), chain = dimStyle().style !== 'running';
   const segs = (ord === 'never' ? spacings(vals, true, true) : spacings(vals)).map((s) => ({ ...s, p: at(s.a), q: at(s.b), tw: textWidth(s.label, H) }));
-  for (const s of segs) s.fits = Math.abs(s.q - s.p) >= s.tw + 1.4;
+  for (const s of segs) s.fits = Math.abs(s.q - s.p) >= s.tw + Math.max(1.4, dimStyle().minGap);
   const last = segs.length - 1;
   segs.forEach((s, i) => { s.out = !s.fits && segs.length > 1 && (i === 0 ? -1 : i === last ? 1 : 0); });   // the first and the last may stand outside the row
   // a repeated space too short for its figure: the figure stands in the space beside it when that one has room to spare
@@ -120,10 +137,10 @@ function rowH0(draw, o) {
     if (c !== null) T(s.label, c, y + 0.8, H, { align: 'center', ...nm.own(k) });
   });
   if (!running) return y - 1.5;
-  const nums = vals.map((v) => Math.round(v - vals[0])), text = nums.map(lenText);
-  if (!segs.length) for (const s of nums.slice(1)) draw.rec(s, { from: 0 });   // positions only: they are what is dimensioned
-  const xs = spread(vals.map(at), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
-  vals.forEach((v, i) => { P([[at(v), y - 1.5], [xs[i], y - a]], THIN); T(text[i], xs[i] + far(0.8), y - b, H, { align: 'right', rot: Math.PI / 2 }); });
+  const { from: zero, list } = positions(vals, o.ord === 'need'), text = list.map((q) => q.text);
+  if (!segs.length) for (const q of list) if (q.value) draw.rec(q.value, { from: zero });   // positions only: they are what is dimensioned
+  const xs = spread(list.map((q) => at(q.v)), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
+  list.forEach(({ v, mid }, i) => { if (mid) P([[at(v), y], [at(v), y - 1.5]], MIDDLE); P([[at(v), y - 1.5], [xs[i], y - a]], THIN); T(text[i], xs[i] + far(0.8), y - b, H, { align: 'right', rot: Math.PI / 2 }); });
   return y - b - Math.max(...text.map((s) => textWidth(s, H)));
 }
 
@@ -138,9 +155,10 @@ function rowV0(draw, o) {
     if (c !== null) T(s.label, x - 0.8, c, H, { align: 'center', rot: Math.PI / 2, ...nm.own(k) });
   });
   if (!running) return x + sg * 1.5;
-  const nums = vals.map((v) => Math.round(v - vals[0])), text = nums.map(lenText);
-  if (!segs.length) for (const s of nums.slice(1)) draw.rec(s, { from: 0 });
-  const ys = spread(vals.map(at), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
-  vals.forEach((v, i) => { P([[x + sg * 1.5, at(v)], [x + sg * a, ys[i]]], THIN); T(text[i], x + sg * b, ys[i] - far(0.8), H, { align: sg < 0 ? 'right' : 'left' }); });
+  const { from: zero, list } = positions(vals, o.ord === 'need'), text = list.map((q) => q.text);
+  if (!segs.length) for (const q of list) if (q.value) draw.rec(q.value, { from: zero });
+  const ys = spread(list.map((q) => at(q.v)), gapOf(), lo, hi), a = far(3.7), b = far(4.2);
+  // the middle's mark starts clear of the chain's figure, which stands to the left of the line
+  list.forEach(({ v, mid }, i) => { const from = mid && sg < 0 ? Math.min(a, 1.1 + H) : 1.5; if (mid && sg > 0) P([[x, at(v)], [x + 1.5, at(v)]], MIDDLE); P([[x + sg * from, at(v)], [x + sg * a, ys[i]]], mid && sg < 0 ? MIDDLE : THIN); T(text[i], x + sg * b, ys[i] - far(0.8), H, { align: sg < 0 ? 'right' : 'left' }); });
   return x + sg * (b + Math.max(...text.map((s) => textWidth(s, H))));
 }
