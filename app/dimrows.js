@@ -7,7 +7,9 @@
  *   rowH(draw, o) / rowV(draw, o) → number        draws the row; returns how far out it reaches (paper mm), for what comes after it
  *     draw = { P(points, style), T(text, x, y, h, opts), rec(value, extra) }
  *     o = { vals (model mm, sorted), at (model → paper), line (the dimension line), from (the extension lines' start), ord, lo, hi }
- *     ord: 'always' | 'need' = running positions from the first station under the row, always or only when a figure has no room
+ *     ord: 'always' | 'need' = running positions from the first station under the row, always or only when a figure has no room;
+ *          'never': a row of too many stations to write each one's place; its equal spaces are always one figure, in feet and inches with ± when the
+ *          space is rounded ("9 @ 9 13/16\"± = 7'-4 5/8\""): the total is the one to go by
  *
  * A figure with no room between its ticks is left out of the chain, never printed over its neighbour; the running positions then
  * give it. The figures of a chain add up to its overall length: each is the difference of two rounded positions. A repeated space
@@ -24,7 +26,7 @@ const fig = () => dimStyle().h, gapOf = () => fig() + 0.5;
 const SAME = 0.3;   // mm: spaces this close are the same space
 const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 
-export function spacings(vals, group = dimStyle().group) {
+export function spacings(vals, group = dimStyle().group, about = false) {
   const out = [], zero = vals[0], pos = (v) => Math.round(v - zero), ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16);
   const text = (a, b) => (ftin ? lenText((in16(pos(b)) - in16(pos(a))) / 16 * 25.4) : lenText(pos(b) - pos(a)));
   for (let i = 1; i < vals.length;) {
@@ -36,6 +38,7 @@ export function spacings(vals, group = dimStyle().group) {
     if (run && (!ftin || in16(each) * n === in16(pos(b)) - in16(pos(a)))) {
       out.push({ a, b, n, each, label: n + ' @ ' + (whole && !ftin ? lenText(Math.round(each)) : one(each)) + ' = ' + (ftin ? text(a, b) : whole ? lenText(Math.round(each) * n) : one(b - a)) });
       i = j + 1;
+    } else if (run && about) { out.push({ a, b, n, each, label: n + ' @ ' + lenText(each) + '± = ' + text(a, b) }); i = j + 1;
     } else for (const last = run ? j : i; i <= last; i++) out.push({ a: vals[i - 1], b: vals[i], n: 1, each: vals[i] - vals[i - 1], v: pos(vals[i]) - pos(vals[i - 1]), label: text(vals[i - 1], vals[i]) });
   }
   return out;
@@ -63,8 +66,8 @@ export function spread(at, gap, lo = -Infinity, hi = Infinity) {
 
 /** What both directions share: which figures fit, and whether the running positions are drawn. */
 function plan({ vals, at, ord: asked }) {
-  const H = fig(), ord = rowOrd(asked), chain = dimStyle().style !== 'running';
-  const segs = spacings(vals).map((s) => ({ ...s, p: at(s.a), q: at(s.b), tw: textWidth(s.label, H) }));
+  const H = fig(), ord = asked === 'never' ? asked : rowOrd(asked), chain = dimStyle().style !== 'running';
+  const segs = (ord === 'never' ? spacings(vals, true, true) : spacings(vals)).map((s) => ({ ...s, p: at(s.a), q: at(s.b), tw: textWidth(s.label, H) }));
   for (const s of segs) s.fits = Math.abs(s.q - s.p) >= s.tw + 1.4;
   const last = segs.length - 1;
   segs.forEach((s, i) => { s.out = !s.fits && segs.length > 1 && (i === 0 ? -1 : i === last ? 1 : 0); });   // the first and the last may stand outside the row

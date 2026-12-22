@@ -22,6 +22,8 @@
 import { textWidth } from './pdf.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
+import { camberNote, drawCamber } from './studs.js';
+import { freeRoom } from './freeroom.js';
 import { paperOf, withStrip, paperName } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
@@ -320,10 +322,17 @@ function drawPart(part0, info) {
   });
   if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
-  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, formLines = [...(part.rolled ? rollNotes(part.rolled) : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05, 2.5));   // 1.05: bold
+  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, formLines = [...(part.rolled ? rollNotes(part.rolled) : []), ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05, 2.5));   // 1.05: bold
   const pitch = Math.max(3, Math.min(4.5, (ly - 12) / (formLines.length || 1)));
   for (const line of formLines) { ly -= pitch; T(line, 30, ly, 2.5, { bold: true }); }
 
+  if (part.camber) {   // a small sketch of it where the sheet has room (studs.js); the note above says the same
+    const boxes = items.map((q) => { const w = q.k === 'text' ? textWidth(q.s, q.h, q.bold) : 0, x = q.k === 'text' ? q.x - (q.align === 'center' ? w / 2 : q.align === 'right' ? w : 0) : 0, c = q.k === 'circle' ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : q.k === 'path' ? q.pts : q.rot ? [[q.x - 3, q.y - w / 2], [q.x + 1, q.y + w]] : [[x, q.y - 1], [x + w, q.y + q.h]]; return { x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])) }; }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);
+    boxes.push({ x0: 20, x1: X0 + L / nx + 30, y0: Y0 - 34 * k, y1: Y0 + roomH });   // nor among the elevation's dimensions
+    if (!SHEET.strip) boxes.push({ x0: SHEET.w - 200, x1: SHEET.w, y0: 0, y1: 60 });   // the title block's corner
+    const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 30 }, (w, h) => (w >= 62 && h >= 18 ? 1e4 - w * h : 0));
+    if (room) drawCamber({ P, T }, (room.x0 + room.x1) / 2 - 25, (room.y0 + room.y1) / 2 - 2, 50, part);
+  }
   const tb0 = items.length;
   titleBlock(part, info, { SHEET, P, T, thin });
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny }, tb0 };
