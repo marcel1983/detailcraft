@@ -801,7 +801,10 @@ export function startersBelow(el, ctx) {
     if (!f.starters?.on || Math.abs(f.top - el.z0) > 1) continue;
     const r = (f.rotation || 0) * Math.PI / 180, dx = el.x - f.x, dy = el.y - f.y;
     const lx = Math.cos(r) * dx + Math.sin(r) * dy, ly = -Math.sin(r) * dx + Math.cos(r) * dy;
-    if (Math.abs(lx) <= f.L / 2 && Math.abs(ly) <= f.B / 2) return { from: 'footing', id: f.id, bar: f.starters.bar, n: f.starters.nx * f.starters.ny, provided: f.starters.projection };
+    if (Math.abs(lx) <= f.L / 2 && Math.abs(ly) <= f.B / 2) {
+      const { nx, ny } = f.starters, inner = Math.max(0, nx - 2) * Math.max(0, ny - 2);      // the ones inside the grid have no column bar beside them
+      return { from: 'footing', id: f.id, bar: f.starters.bar, n: nx * ny - inner, provided: f.starters.projection };
+    }
   }
   for (const c of ctx.elements || []) {
     if (c.kind !== 'column' || c === el || c.top !== 'splice' || Math.abs(c.z1 - el.z0) > 1 || Math.hypot(c.x - el.x, c.y - el.y) > Math.min(el.w, el.d) / 2) continue;

@@ -47,6 +47,13 @@ export function cleanLoads(x) {
   };
 }
 
+/** The seismic numbers every "make combinations" button of the panel uses: SDS from the site values, else the Seismic block's; rho from the site block. */
+export function seismicFactors(a) {
+  const s = (cleanLoads(a?.loads) || cleanLoads({})).site;
+  const v = designValues(s.edition === '7-22' ? { edition: '7-22', SMS: s.SMS, SM1: s.SM1 } : { edition: '7-16', Ss: s.Ss, S1: s.S1, siteClass: s.siteClass, d1exception: s.d1exception });
+  return { SDS: v && !v.error && v.SDS > 0 ? v.SDS : cleanConcrete(a?.concrete)?.seismic.SDS || 0, rho: s.rho };      // no site values typed: those of the Seismic block
+}
+
 export function loadsPanel(ui) {
   const { el, t, C, host } = ui;
   const L = host.len || null;
@@ -246,9 +253,8 @@ export function loadsPanel(ui) {
 
   // ---- combinations ----
   function makeCombos() {
-    const a = ui.current(), c = cur(), { v, sys } = siteNow();
-    const SDS = v && !v.error && v.SDS > 0 ? v.SDS : (conc().seismic.SDS || 0);      // no site values typed: those of the Seismic block
-    const gen = asce7Combos(a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), { method: c.combos.method, SDS, rho: c.site.rho, Omega0: sys ? sys.Omega0 : null });
+    const a = ui.current(), c = cur(), { sys } = siteNow(), { SDS, rho } = seismicFactors(a);
+    const gen = asce7Combos(a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), { method: c.combos.method, SDS, rho, Omega0: sys ? sys.Omega0 : null });
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     ui.change(t('frame.ld.c.undo'), (x) => { x.combos = [...x.combos.filter((q) => !String(q.id).startsWith('A7-') && !(c.combos.method === 'lrfd' && q.limit)), ...gen.combos]; });
     host.print(t('frame.ld.c.made', { n: gen.combos.length, m: c.combos.method === 'asd' ? 'ASD' : 'LRFD' }) + (gen.warnings.some((q) => q.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : ''));

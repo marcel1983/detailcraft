@@ -15,6 +15,7 @@ import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
 import { cleanPrestress, prestressCheck, prestressProblems, prestressValue, prestressLimit, prestressState, STRAND_TYPES } from './rc-prestress.js';
 import { utilRamp, utilByPart } from './frame-design.js';
 import { generateCombos } from './frame-combos.js';
+import { seismicFactors } from './frame-loads-panel.js';
 
 const pct = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
 // the figure's name in the model → the end of its word's key (keys are lower case)
@@ -81,10 +82,10 @@ export function concretePanel(ui) {
   // ---- combinations (ACI 318-19 5.3.1 takes the load combinations of ASCE 7) ----
   function makeCombos() {
     const a = ui.current();
-    const gen = generateCombos('asce-aisc', a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), {});
+    const gen = generateCombos('asce-aisc', a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(a));
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     ui.change(t('frame.des.undo-gen'), (x) => { x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos]; });
-    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
+    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
   }
 
   // ---- seismic cases ----
@@ -104,7 +105,7 @@ export function concretePanel(ui) {
       gone = put.removed.filter((q) => !renew || !q.limit);
       left = !renew && put.added.length > 0 && x.combos.length > 0;
       if (renew) {
-        const gen = generateCombos('asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), {});
+        const gen = generateCombos('asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(x));
         x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos];
       }
     });

@@ -2,7 +2,7 @@
 title: Comprobaciones de cimentación
 summary: Comprobar zapatas, zapatas combinadas y losas sobre el terreno que describa, asientos, una losa flexible sobre muelles, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa, asiento, coeficiente de balasto, muelles, pilar de borde, pilar de esquina, presión admisible, deslizamiento, vuelco, punzonamiento, cortante en una dirección, flexión, anclaje, armadura mínima, grupo de pilotes, muro de contención, ACI 318-19
-from: fd5d57bc
+from: 33fadd46
 ---
 
 :::warning
@@ -19,7 +19,7 @@ Escriba la {{ui:Presión de apoyo admisible}} y el {{ui:Coeficiente de rozamient
 
 Cada zapata tiene una lista de cargas de pilar. Utilice {{ui:Añadir una carga de pilar}} y rellene la fila de servicio (para presión, deslizamiento y vuelco) y la fila mayorada (para las comprobaciones de resistencia): la carga vertical P hacia abajo, los esfuerzos horizontales Vx y Vy en la cara superior de la zapata, los momentos Mx y My, la posición del pilar sobre la zapata y su tamaño.
 
-O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Una zapata cuyo pilar tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. El ancho y el canto del pilar se toman según como está girado sobre la zapata; en un ángulo cualquiera, como el cuadrado más grande que cabe dentro de él. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
+O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Las listas empiezan en **La peor para cada zapata**: cada zapata guarda la combinación con la que peor resultan sus comprobaciones, y la barra de estado la nombra. Tome las cargas otra vez después de cambiar una zapata, el terreno o el análisis. Si no hay combinaciones de resistencia, no se toman cargas mayoradas. También se nombran las combinaciones que levantan una zapata: las comprobaciones de resistencia no cubren el levantamiento. Una zapata cuyo pilar tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. El ancho y el canto del pilar se toman según como está girado sobre la zapata; en un ángulo cualquiera, como el cuadrado más grande que cabe dentro de él. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
 
 Una carga también puede ser un muro. Cambie el {{ui:Tipo de carga}} de una fila de {{ui:Pilar}} a {{ui:Muro de hormigón}} o {{ui:Muro de fábrica}}: la fila pide entonces el espesor del muro, dónde queda su centro a lo ancho de la zapata (0 = centrado) y las cargas por metro de muro (P en kN/m, Vy en kN/m, Mx en kN·m/m). El muro recorre toda la longitud de la zapata, y dejan de usarse la posición y el tamaño del pilar, Vx y My. Dé a esa zapata solo el muro.
 
@@ -40,7 +40,7 @@ A partir únicamente de las cargas mayoradas de pilar (ACI 318-19):
 - **Anclaje** de las barras más allá de la cara del pilar, rectas o con sus ganchos.
 - **Canto** por encima de las barras inferiores (150 mm).
 
-Una zapata combinada o una losa se toma como rígida, y el cortante y el momento salen de la estática en cortes a lo ancho completo.
+Una zapata combinada o una losa se toma como rígida, y el cortante y el momento salen de la estática en cortes a lo ancho completo. Entre los pilares la cara superior puede quedar en tracción: ese momento se comprueba frente al hormigón en masa, porque aquí una zapata no tiene barras superiores. Se avisa si la carga vertical mayorada es menor que la de servicio.
 
 ## Una zapata de muro
 
@@ -55,7 +55,7 @@ No se comprueba: el punzonamiento (una zapata de muro no lo tiene: una nota lo i
 
 ## Una losa flexible sobre muelles
 
-Marque {{ui:Analizar esta zapata como losa flexible sobre muelles}} cuando la zapata lleve muchos pilares y la zapata rígida sea demasiado tosca. La zapata se convierte en una placa de elementos de cuatro nudos sobre un lecho de muelles (el {{ui:ks}} que escribió, concentrado en los nudos), y la carga de cada pilar se reparte entre los nudos de su propia huella. Una segunda tabla da la mayor presión del terreno y el asiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con la armadura que necesita, la tracción en la cara superior frente a la resistencia del hormigón sin armar (la zapata no tiene barras superiores), el mayor cortante en una dirección contra la dirección más débil sin cercos, y el punzonamiento con la presión propia de los muelles. La malla se afina hasta que un pilar tiene tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el terreno sobre ella se compensan y se omiten.
+Marque {{ui:Analizar esta zapata como losa flexible sobre muelles}} cuando la zapata lleve muchos pilares y la zapata rígida sea demasiado tosca. La zapata se convierte en una placa de elementos de cuatro nudos sobre un lecho de muelles (el {{ui:ks}} que escribió, concentrado en los nudos), y la carga de cada pilar se reparte entre los nudos de su propia huella. Una segunda tabla da la mayor presión del terreno y el asiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con la armadura que necesita, la tracción en la cara superior frente a la resistencia del hormigón sin armar (la zapata no tiene barras superiores), el mayor cortante en una dirección contra la dirección más débil sin cercos, y el punzonamiento con la presión propia de los muelles. La malla se afina hasta que un pilar tiene tres elementos de ancho; una losa grande tarda unos segundos, y más cuando parte de ella se levanta. La presión del terreno incluye el peso propio de la losa y el relleno; en la flexión y el cortante de la losa se compensan y se omiten. Una fuerza horizontal arriba inclina la losa por su canto. El terreno no tira: los muelles que lo harían se sueltan, y la tabla dice cuánto de la losa se levanta. Si ningún contacto equilibra las cargas, la comprobación falla y no da números.
 
 Todos los fallos figuran en el panel {{ui:Problemas}} con su cláusula.
 
@@ -63,6 +63,6 @@ Todos los fallos figuran en el panel {{ui:Problemas}} con su cláusula.
 
 {{ui:Añadir un grupo de pilotes}} coloca una cuadrícula de pilotes bajo un encepado rígido: escriba la carga y los momentos, y lo que un pilote puede soportar a compresión y a tracción (los valores del diseño de pilotes, no los de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico; un My positivo carga más el lado +x y un Mx positivo el lado −y), y se comprueban la mayor compresión y cualquier tracción.
 
-{{ui:Añadir un muro de contención}} comprueba un muro en voladizo sobre relleno horizontal, por metro: presión activa de Rankine, vuelco alrededor de la puntera, deslizamiento y presión en la base. No se tiene en cuenta la presión pasiva delante de la puntera. Su asistente puede ejecutar las mismas comprobaciones con `pile_group_check` y `retaining_wall_check`.
+{{ui:Añadir un muro de contención}} comprueba un muro en voladizo sobre relleno horizontal, por metro: presión activa de Rankine, vuelco alrededor de la puntera, deslizamiento y presión en la base. No se tiene en cuenta la presión pasiva delante de la puntera. Una sobrecarga empuja el muro, pero su peso sobre el talón no cuenta como resistencia; la presión en la base es la peor entre contar ese peso y no contarlo. Su asistente puede ejecutar las mismas comprobaciones con `pile_group_check` y `retaining_wall_check`.
 
 Los grupos de pilotes, los muros y la opción de losa flexible se guardan en el archivo del modelo, y un fallo aparece en {{ui:Problemas}}.

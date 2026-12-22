@@ -19,10 +19,14 @@
  * snow, roof and seismic case is its own alternative (one combination each). Cases of kind 'other' are not combined
  * (warning code 'other-skipped'). A combination whose leading action has no case is not made.
  *
+ * EN: a wind, a snow and a roof case go along at most one of each, and every variable action beside the leading one is also left out in turn, for
+ * where it helps (a live load against uplift): with and without the live cases, each wind case and none, and so on.
+ * ASCE seismic: with SDS the vertical effect 0.2 SDS D is in, and rho multiplies E, as combos-asce7.js has them; without SDS the warning is 'no-sds'.
+ *
  * An earthquake may push either way, so every seismic case enters with + and with − (ASCE 7-16 §12.5.1, §12.4.2.1; EN 1990 Eq. (6.12b)).
  *
  *   CODES, EN_NA, cleanNA(obj) → table with every value a finite number in range
- *   generateCombos(code, cases, { na, eq: '6.10' | '6.10ab', service: true, max }) → { combos, warnings, table }
+ *   generateCombos(code, cases, { na, eq: '6.10' | '6.10ab', service: true, max, SDS, rho }) → { combos, warnings, table }
  *     table: [{ name, clause, limit, terms: [[kind, f]] }] — the factors as the report prints them
  */
 export const CODES = ['asce-aisc', 'en'];
@@ -57,25 +61,26 @@ function product(slots) {
   return out;
 }
 
-export function generateCombos(code, cases, { na = null, eq = '6.10', service = true, max = 190 } = {}) {
+export function generateCombos(code, cases, { na = null, eq = '6.10', service = true, max = 190, SDS = 0, rho = 1 } = {}) {
   const warnings = [];
   const of = (k) => cases.filter((c) => c.kind === k).map((c) => c.id);
   const byId = new Map(cases.map((c) => [c.id, c]));
   if (cases.some((c) => c.kind === 'other')) warnings.push({ code: 'other-skipped' });
   const rows = [];   // { name, clause, limit, terms: [[caseId, f, kind]] }
   const seen = new Set();
-  const add = (clause, limit, terms) => {
+  const add = (clause, limit, terms, mixed = false) => {
     const t = terms.map(([c, f]) => [c, Math.round(f * 1e6) / 1e6]).filter(([, f]) => f !== 0);
     if (!t.length) return;
     const key = limit + '|' + t.map(([c, f]) => c + '*' + f).sort().join('+');
     if (seen.has(key)) return;
     seen.add(key);
-    rows.push({ clause, limit, terms: t });
+    rows.push({ clause, limit, terms: t, mixed });
   };
 
   if (code === 'asce-aisc') {
     const D = of('dead'), L = of('live'), Lr = of('roof'), S = of('snow'), W = of('wind'), E = of('seismic');
-    const LrS = [...Lr, ...S];
+    const LrS = [...Lr, ...S], ev = 0.2 * SDS;
+    if (E.length && !(SDS > 0)) warnings.push({ code: 'no-sds' });
     const all = (ids, f) => ids.map((c) => [c, f]);
     // a table row = ordered [slot, factor]; slots: 'D','L' add up; 'LrS','S','W','E' take one case at a time
     const spec = [
@@ -84,9 +89,9 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
       ['ASCE 7-16 §2.3.1 (3)', 'LrS', [['D', 1.2], ['LrS', 1.6], ['L', 1]]],
       ['ASCE 7-16 §2.3.1 (3)', 'LrS', [['D', 1.2], ['LrS', 1.6], ['W', 0.5]], 'W'],
       ['ASCE 7-16 §2.3.1 (4)', 'W', [['D', 1.2], ['W', 1], ['L', 1], ['LrS', 0.5]]],
-      ['ASCE 7-16 §2.3.1 (5)', 'E', [['D', 1.2], ['E', 1], ['L', 1], ['S', 0.2]]],
+      ['ASCE 7-16 §2.3.1 (5)', 'E', [['D', 1.2 + ev], ['E', rho], ['L', 1], ['S', 0.2]]],
       ['ASCE 7-16 §2.3.1 (6)', 'W', [['D', 0.9], ['W', 1]]],
-      ['ASCE 7-16 §2.3.1 (7)', 'E', [['D', 0.9], ['E', 1]]],
+      ['ASCE 7-16 §2.3.1 (7)', 'E', [['D', 0.9 - ev], ['E', rho]]],
     ];
     const pool = { D, L, LrS, S, W, E };
     for (const [clause, lead, terms, need] of spec) {
@@ -114,32 +119,35 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
     const T = cleanNA(na);
     const G = of('dead'), Q = VAR.flatMap((k) => of(k).map((id) => ({ id, kind: k }))), E = of('seismic');
     const g = (f) => G.map((c) => [c, f]);
+    /** What may stand beside the leading action: all the live cases (the ones left) or none, and one or none of the wind, snow and roof cases; f(kind) = 0 leaves a kind out. */
+    const beside = (lead, f) => {
+      const one = (k) => (lead?.kind === k || !f(k) ? [null] : [...of(k), null]), live = Q.filter((q) => q.kind === 'live' && q.id !== lead?.id && f('live'));
+      return product([['live', live.length ? [live.map((q) => q.id), null] : [null]], ['roof', one('roof')], ['snow', one('snow')], ['wind', one('wind')]])
+        .map((p) => {
+          const terms = VAR.flatMap((k) => (p[k] ? [].concat(p[k]).map((id) => [id, f(k)]) : []));
+          return Object.assign(terms, { mixed: terms.length > 0 && VAR.some((k) => !p[k] && k !== lead?.kind && f(k) && of(k).length) });
+        });
+    };
+    const inOrder = (t) => t.sort((a, b) => Q.findIndex((q) => q.id === a[0]) - Q.findIndex((q) => q.id === b[0]));
     const variants = eq === '6.10ab'
       ? [['6.10a', 'all0', 1], ['6.10b', 'lead', T.xi]]
       : [['6.10', 'lead', 1]];
     for (const [name, mode, xi] of variants) {
       for (const [gf, gname] of [[T.gammaG * xi, 'sup'], [T.gammaGinf, 'inf']]) {
         if (gname === 'inf' && mode === 'all0') continue;      // (6.10a) is written for the unfavourable permanent actions
-        for (const lead of Q) {
-          const t = [...g(gf)];
-          for (const q of Q) {
-            const lone = q.id === lead.id && mode === 'lead';
-            t.push([q.id, T.gammaQ * (lone ? 1 : T.psi0[q.kind])]);
-          }
-          add('EN 1990 Eq. (' + name + ')', 'strength', t);
-        }
-        if (!Q.length && G.length) add('EN 1990 Eq. (' + name + ')', 'strength', g(gf));
+        for (const lead of mode === 'lead' ? Q : [null]) for (const more of beside(lead, (k) => T.gammaQ * T.psi0[k])) add('EN 1990 Eq. (' + name + ')', 'strength', [...g(gf), ...inOrder([...(lead ? [[lead.id, T.gammaQ]] : []), ...more])], more.mixed);
+        if (G.length) add('EN 1990 Eq. (' + name + ')', 'strength', g(gf));      // every variable action helps, or there is none
       }
     }
-    for (const e of E) for (const sg of [1, -1]) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, sg], ...Q.map((q) => [q.id, T.psi2[q.kind]])]);
+    for (const e of E) for (const sg of [1, -1]) for (const more of beside(null, (k) => T.psi2[k])) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, sg], ...more], more.mixed);
     if (service) {
-      for (const lead of Q) add('EN 1990 Eq. (6.14)', 'service', [...g(1), ...Q.map((q) => [q.id, q.id === lead.id ? 1 : T.psi0[q.kind]])]);
+      for (const lead of Q) for (const more of beside(lead, (k) => T.psi0[k])) add('EN 1990 Eq. (6.14)', 'service', [...g(1), ...inOrder([[lead.id, 1], ...more])], more.mixed);
       if (!Q.length) add('EN 1990 Eq. (6.14)', 'service', g(1));
     }
   } else warnings.push({ code: 'bad-code' });
 
   let rowsOut = rows;
-  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = rowsOut.slice(0, max); }
+  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = [...rowsOut.filter((r) => !r.mixed), ...rowsOut.filter((r) => r.mixed)].slice(0, max); }      // EN: those with every companion and those with none first
   // strength first, then service; stable numbering
   rowsOut = [...rowsOut.filter((r) => r.limit === 'strength'), ...rowsOut.filter((r) => r.limit !== 'strength')];
   const combos = rowsOut.map((r, k) => ({

@@ -2,7 +2,7 @@
 title: Revisar una conexión según EN 1993-1-8
 summary: Escriba las fuerzas en una placa de cortante, placa de extremo, placa base o placa de nudo atornillada y vea revisados sus pernos, placas y soldaduras, o revise todas las conexiones a la vez con las fuerzas del análisis.
 keywords: revisión de conexión, EN 1993-1-8, Eurocódigo 3, cortante en pernos, aplastamiento, desgarro en bloque, placa de cortante, placa de extremo, placa base, anclas, soldadura, JRC, resistencia, utilización, ingeniero
-from: e212d24f
+from: 61b6433d
 ---
 
 :::warning
@@ -13,7 +13,7 @@ Para que la revise un ingeniero. Es una ayuda hasta que uno la haya revisado. Si
 
 1. Elija {{ui:Seleccionar}} y haga clic en una conexión (una placa de cortante, placa de extremo, placa base o placa de nudo), o en cualquiera de sus placas o pernos.
 2. En el panel {{ui:Propiedades}}, busque {{ui:Revisión según EN 1993-1-8}}.
-3. Escriba el cortante {{ui:Cortante VEd (kN)}}. Una placa base y una placa de nudo también admiten una fuerza axial, con tensión o compresión, y una placa base un momento {{ui:Momento MEd (kNm)}}.
+3. Escriba el cortante {{ui:Cortante VEd (kN)}}. Una placa base y una placa de nudo también admiten una fuerza axial, con tensión o compresión, y una placa base un momento {{ui:Momento MEd (kNm)}}. Ese momento es alrededor del eje fuerte de la columna.
 4. Lea la tabla: cada componente con su cláusula, la página del informe, la fuerza sobre él (Ed), su resistencia (Rd) y la utilización Ed / Rd. Una fila por encima de 1 queda marcada y la conexión aparece en {{ui:Problemas}}.
 
 En una placa de cortante, la tabla empieza por la resistencia del grupo de pernos VRd: el número de pernos multiplicado por el menor entre el cortante de un perno y su aplastamiento en la placa y en el alma de la viga.
@@ -24,7 +24,7 @@ En una placa de cortante, la tabla empieza por la resistencia del grupo de perno
 |---|---|
 | Placa de cortante | pernos a cortante, aplastamiento en la placa y en el alma de la viga, desgarro en bloque de ambos, cortante y flexión de la placa (el momento es V por la distancia desde la cara de la columna a la línea de pernos) y las soldaduras |
 | Placa de extremo, solo cortante | cortante del alma de la viga, pernos a cortante, aplastamiento en la placa y en la columna, soldaduras del alma |
-| Placa base | concreto bajo la placa, y con momento la sección en T y el concreto juntos; anclas a tensión; cortante en la base por fricción y por las anclas |
+| Placa base | concreto bajo la placa, y con momento la sección en T y el concreto juntos; al levantarse, las anclas a tensión y la flexión de la placa; cortante en la base por fricción y por las anclas |
 | Placa de nudo con angular o pletina atornillados | pernos, aplastamiento en la diagonal y en la placa de nudo, sección bruta y neta de la diagonal, la soldadura al soporte como una fuerza repartida en su longitud |
 
 ### Qué no se revisa
@@ -32,6 +32,9 @@ En una placa de cortante, la tabla empieza por la resistencia del grupo de perno
 - Una placa de extremo que transmite momento (necesita el método de componentes). Dice "no revisado".
 - Empalmes e ingletes. Dicen "no revisado".
 - Una placa base con tensión y momento juntos, o con un momento que el método no cubre. Dice "no revisado", salvo que falle una parte que sí se revisó.
+- Una placa base con un momento alrededor del eje débil de la columna. Dice "no revisado".
+- Al levantarse, la soldadura de la columna a la placa base y el agarre de las anclas en el concreto.
+- Una fuerza axial en una placa de cortante o una placa de extremo. Cuando pasa de una parte pequeña (5 %) de la resistencia de la conexión, dice "no revisado".
 - Pernos pretensados, conexiones largas, placas de relleno, agujeros sobredimensionados, agujeros alargados (una placa de cortante con ellos no se revisa), efecto palanca, y la columna o la viga a la que se hace la conexión.
 - Un solo angular atornillado por un ala pierde resistencia por su excentricidad; esa reducción no está incorporada.
 - Un tubo ranurado sobre una placa de nudo.
@@ -52,7 +55,7 @@ Los factores parciales son los valores editables del Anexo Nacional de Análisis
 2. Presione {{ui:Revisar conexiones}} en la pestaña Análisis.
 3. Cada conexión recibe una fila: la combinación de resistencia más desfavorable, su utilización y la revisión que gobierna. Una conexión por encima de 1 se lista en {{ui:Problemas}}.
 
-Las fuerzas vienen del extremo del miembro en el que está la conexión. Una placa de cortante se revisa solo a cortante; su momento propio es V por e. Una conexión que no está en el análisis, o que no tiene valores EN, lo dice.
+Las fuerzas vienen del extremo del miembro en el que está la conexión. Una placa de cortante se revisa solo a cortante; su momento propio es V por e. Si además la viga está a tensión o compresión, la fila lo dice y queda "no revisado". Una conexión que no está en el análisis, o que no tiene valores EN, lo dice.
 
 ## El piloto automático
 

@@ -23,9 +23,9 @@ Then pick the {{ui:Steel grade}} (A992, A36 and others; or S235 to S450, with th
 
 ## Make the combinations
 
-Give each load case its **kind** (dead, live, roof live, snow, wind, seismic) in the case list, then press {{ui:Make combinations}}. DetailCraft writes the code's combinations as combinations of your cases: every strength combination the code lists for the kinds you have, and serviceability combinations for deflection. The ones you typed yourself stay; they are not checked against the code. A case of kind {{ui:Other}} is not combined. Seismic cases enter with each sign, because the ground moves both ways. When there are too many combinations to make them all, a message says how many were left out.
+Give each load case its **kind** (dead, live, roof live, snow, wind, seismic) in the case list, then press {{ui:Make combinations}}. DetailCraft writes the code's combinations as combinations of your cases: every strength combination the code lists for the kinds you have, and serviceability combinations for deflection. The ones you typed yourself stay; they are not checked against the code. A case of kind {{ui:Other}} is not combined. Seismic cases enter with each sign, because the ground moves both ways. With ASCE 7 they take the vertical effect 0.2 SDS D and the redundancy factor from the seismic site block; with no SDS a message says the vertical effect is missing. When there are too many combinations to make them all, a message says how many were left out.
 
-For the Eurocode the factors are the **recommended values** of EN 1990 Annex A1 (γG 1.35, γQ 1.5, the ψ values of imposed, snow and wind loads) and EN 1993-1-1 (γM0 = γM1 = 1.0). Your country's National Annex changes some of them: open {{ui:National Annex values}}, type yours, and make the combinations again. They are saved in the model.
+For the Eurocode the factors are the **recommended values** of EN 1990 Annex A1 (γG 1.35, γQ 1.5, the ψ values of imposed, snow and wind loads) and EN 1993-1-1 (γM0 = γM1 = 1.0). Your country's National Annex changes some of them: open {{ui:National Annex values}}, type yours, and make the combinations again. They are saved in the model. Wind cases never act together: each one gets its own combinations. A live, snow or wind load that helps is left out, so every one also comes in combinations without the others.
 
 ## Check the members
 
@@ -36,7 +36,7 @@ The checks, with the clause each one follows (they are listed in the report):
 - tension, compression with flexural and torsional buckling, bending about both axes with lateral-torsional buckling, shear, and bending with axial force;
 - deflection of the serviceability combinations against the {{ui:Deflection limit}} you set (L/360 to start; a project value, not a code value). It is measured over the whole drawn member, span by span; a free end, from the point it hangs from.
 
-**Lengths.** The braced length is a share of each analyzed piece (1 = unbraced); braces are taken equally spaced from the start. K factors multiply the length for buckling. A joint where another member lands splits a member, and each piece is checked on its own length, as braced there. A cantilever gets no benefit from the shape of its moment diagram (AISC 360 F1: Cb = 1.0).
+**Lengths.** The braced length is a share of the length between the points that hold the member (1 = no other braces); braces are taken equally spaced from the start. A member counts as held where another member runs across it and is itself held or joined on beyond, or where a support or floor holds it, and only in the direction they hold. A load alone holds nothing, so a column with a load at mid height keeps its whole length. K factors multiply the length for buckling. The table and the report show the lengths used; whether those members really hold it is not verified, so confirm them. Where only the next piece in line meets a member's end, the length stops at that joint and the member reads *partly checked*. A cantilever gets no benefit from the shape of its moment diagram (AISC 360 F1: Cb = 1.0).
 
 ## What is not checked
 

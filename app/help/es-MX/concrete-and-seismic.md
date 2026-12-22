@@ -2,13 +2,13 @@
 title: Revisar miembros de concreto y generar cargas sísmicas
 summary: Defina el refuerzo de vigas y columnas de concreto, revíselos según ACI 318-19, genere fuerzas laterales equivalentes según ASCE 7-22 en diafragmas rígidos y vea la deriva de entrepiso. Una ayuda para que un ingeniero lo revise.
 keywords: concreto, concreto reforzado, ACI 318, ACI 318-19, varilla, viga, columna, cortante, amarres, sísmico, sismo, fuerza lateral equivalente, ELF, ASCE 7-22, deriva, deriva de entrepiso, pisos, diafragma rígido, peso de entrepiso, utilización, estructural, ingeniero, pretensado, presforzado, prefabricado, torón, transferencia, losa alveolar, doble te
-from: 17de60be
+from: 55c2a6d3
 ---
 
 Los bloques {{ui:Miembros de concreto}} y {{ui:Cargas sísmicas}} de la pestaña {{ui:Análisis}} revisan vigas y columnas de concreto reforzado, y generan las fuerzas laterales de un sismo sobre los pisos de un marco. Ambos siguen la ejecución de la pestaña {{ui:Análisis}} y se guardan con el modelo.
 
 :::warning
-Los resultados son **para la revisión de un ingeniero**: una ayuda hasta que alguien la haya revisado. Las revisiones de concreto usan fuerzas de primer orden, excepto que una columna en un marco que usted llama sin desplazamiento se diseña para su momento amplificado, sin amplificación por desplazamiento, sin diseño a torsión, sin detallado sísmico (capítulo 18 de ACI) y sin detallado de amarres. Las cargas sísmicas excluyen el factor de redundancia, el efecto sísmico vertical, la amplificación torsional y los efectos P-delta. Las cargas de viento tienen su propio bloque: vea [Viento, sitio sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations).
+Los resultados son **para la revisión de un ingeniero**: una ayuda hasta que alguien la haya revisado. Las revisiones de concreto usan fuerzas de primer orden, excepto que una columna en un marco que usted llama sin desplazamiento se diseña para su momento amplificado, sin amplificación por desplazamiento, sin diseño a torsión, sin detallado sísmico (capítulo 18 de ACI) y sin detallado de amarres. Las cargas sísmicas excluyen la amplificación torsional y los efectos P-delta; el factor de redundancia y el efecto sísmico vertical entran con las combinaciones. Las cargas de viento tienen su propio bloque: vea [Viento, sitio sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations).
 :::
 
 ## Dibuje los miembros

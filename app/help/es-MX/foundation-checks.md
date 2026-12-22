@@ -2,7 +2,7 @@
 title: Revisiones de cimentación
 summary: Revise zapatas, zapatas combinadas y losas de cimentación sobre el suelo que describa, asentamiento, una losa flexible sobre resortes, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa de cimentación, asentamiento, módulo de balasto, resortes, columna de borde, columna de esquina, capacidad de carga, deslizamiento, volcamiento, punzonado, cortante en una dirección, flexión, desarrollo, acero mínimo, grupo de pilotes, muro de contención, ACI 318-19
-from: fd5d57bc
+from: 33fadd46
 ---
 
 :::warning
@@ -19,7 +19,7 @@ Escriba la {{ui:Presión de contacto admisible}} y el {{ui:Coeficiente de fricci
 
 Cada zapata tiene una lista de cargas de columna. Use {{ui:Agregar una carga de columna}} y llene la fila de servicio (para capacidad de carga, deslizamiento y volcamiento) y la fila factorizada (para las revisiones de resistencia): la carga vertical P hacia abajo, las fuerzas horizontales Vx y Vy en el borde superior de la zapata, los momentos Mx y My, la posición de la columna sobre la zapata y su tamaño.
 
-O bien, ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de las columnas del análisis}}: cada apoyo que está sobre una zapata se convierte en una carga de columna, a partir de los conjuntos de servicio y factorizados que elija. Una zapata cuya columna tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. El ancho y el peralte de la columna se toman según como está girada sobre la zapata; en un ángulo cualquiera, como el cuadrado más grande que cabe dentro de ella. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
+O bien, ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de las columnas del análisis}}: cada apoyo que está sobre una zapata se convierte en una carga de columna, a partir de los conjuntos de servicio y factorizados que elija. Las listas empiezan en **La peor para cada zapata**: cada zapata guarda la combinación con la que peor resultan sus revisiones, y la barra de estado la nombra. Tome las cargas otra vez después de cambiar una zapata, el suelo o el análisis. Si no hay combinaciones de resistencia, no se toman cargas factorizadas. También se nombran las combinaciones que levantan una zapata: las revisiones de resistencia no cubren el levantamiento. Una zapata cuya columna tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. El ancho y el peralte de la columna se toman según como está girada sobre la zapata; en un ángulo cualquiera, como el cuadrado más grande que cabe dentro de ella. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
 
 Una carga también puede ser un muro. Cambie el {{ui:Tipo de carga}} de una fila de {{ui:Columna}} a {{ui:Muro de concreto}} o {{ui:Muro de mampostería}}: la fila pide entonces el espesor del muro, dónde queda su centro a lo ancho de la zapata (0 = centrado) y las cargas por metro de muro (P en kN/m, Vy en kN/m, Mx en kN·m/m). El muro corre a todo lo largo de la zapata, y se dejan de usar la posición y el tamaño de la columna, Vx y My. Dé a esa zapata solo el muro.
 
@@ -40,7 +40,7 @@ Solo a partir de las cargas de columna factorizadas (ACI 318-19):
 - **Desarrollo** de las varillas más allá de la cara de la columna, rectas o con sus ganchos.
 - **Profundidad** sobre las varillas inferiores (150 mm).
 
-Una zapata combinada o una losa se toma como rígida, y el cortante y el momento provienen de la estática en cortes a todo lo ancho.
+Una zapata combinada o una losa se toma como rígida, y el cortante y el momento provienen de la estática en cortes a todo lo ancho. Entre las columnas la parte superior puede quedar en tensión: ese momento se revisa contra el concreto simple, porque aquí una zapata no tiene varillas superiores. Se avisa si la carga vertical factorizada es menor que la de servicio.
 
 ## Una zapata de muro
 
@@ -55,7 +55,7 @@ No se revisa: el punzonado (una zapata de muro no lo tiene: una nota lo dice), u
 
 ## Una losa flexible sobre resortes
 
-Marque {{ui:Analizar esta zapata como losa flexible sobre resortes}} cuando la zapata lleve muchas columnas y la zapata rígida sea demasiado burda. La zapata se convierte en una placa de elementos de cuatro nodos sobre un lecho de resortes (el {{ui:ks}} que escribió, concentrado en los nodos), y la carga de cada columna se reparte entre los nodos de su propia huella. Una segunda tabla da la mayor presión del suelo y el asentamiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con el acero que necesita, la tensión en la parte superior frente a la resistencia del concreto simple (una zapata no tiene varillas superiores), el mayor cortante en una dirección contra la dirección más débil sin estribos y el punzonado con la presión de los propios resortes. La malla se refina hasta que una columna tenga tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el suelo sobre ella se cancelan y se omiten.
+Marque {{ui:Analizar esta zapata como losa flexible sobre resortes}} cuando la zapata lleve muchas columnas y la zapata rígida sea demasiado burda. La zapata se convierte en una placa de elementos de cuatro nodos sobre un lecho de resortes (el {{ui:ks}} que escribió, concentrado en los nodos), y la carga de cada columna se reparte entre los nodos de su propia huella. Una segunda tabla da la mayor presión del suelo y el asentamiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con el acero que necesita, la tensión en la parte superior frente a la resistencia del concreto simple (una zapata no tiene varillas superiores), el mayor cortante en una dirección contra la dirección más débil sin estribos y el punzonado con la presión de los propios resortes. La malla se refina hasta que una columna tenga tres elementos de ancho; una losa grande tarda unos segundos, y más cuando parte de ella se levanta. La presión del suelo incluye el peso propio de la losa y el relleno; en la flexión y el cortante de la losa se cancelan y se omiten. Una fuerza horizontal arriba inclina la losa por su peralte. El suelo no jala: los resortes que lo harían se sueltan, y la tabla dice cuánto de la losa se levanta. Si ningún contacto equilibra las cargas, la revisión falla y no da números.
 
 Cada revisión no aprobada aparece en el panel {{ui:Problemas}} con su cláusula.
 
@@ -63,6 +63,6 @@ Cada revisión no aprobada aparece en el panel {{ui:Problemas}} con su cláusula
 
 {{ui:Añadir un grupo de pilotes}} coloca una malla de pilotes bajo un cabezal rígido: escriba la carga y los momentos, y lo que un pilote puede resistir a compresión y a tensión (los números del diseño de pilotes, no de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico; un My positivo carga más el lado +x y un Mx positivo el lado −y), y se revisan la compresión mayor y cualquier tensión.
 
-{{ui:Añadir un muro de contención}} revisa un muro en voladizo sobre relleno nivelado, por metro: presión activa de Rankine, volcamiento alrededor de la punta, deslizamiento y presión en la base. Se omite la presión pasiva frente a la punta. Su asistente puede ejecutar las mismas revisiones con `pile_group_check` y `retaining_wall_check`.
+{{ui:Añadir un muro de contención}} revisa un muro en voladizo sobre relleno nivelado, por metro: presión activa de Rankine, volcamiento alrededor de la punta, deslizamiento y presión en la base. Se omite la presión pasiva frente a la punta. Una sobrecarga empuja el muro, pero su peso sobre el talón no cuenta como resistencia; la presión en la base es la peor entre contar ese peso y no contarlo. Su asistente puede ejecutar las mismas revisiones con `pile_group_check` y `retaining_wall_check`.
 
 Los grupos de pilotes, los muros y la opción de losa flexible se guardan en el archivo del modelo, y una revisión no aprobada aparece en {{ui:Problemas}}.
