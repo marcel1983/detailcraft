@@ -459,7 +459,7 @@ function titleBlock(S, tb) {
     S.T(r[2], mid + 2, y + 5.6, 1.8); S.T(r[3] || '', mid + 2, y + 1.6, 2.6);
   });
   S.P([[mid, y0 + 2.5], [mid, y1 - 12.5]], STYLE.thin);
-  S.T(t('sheet.tb.footer'), x0 + 2, y0 + 1, 1.7);
+  S.T(t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'), x0 + 2, y0 + 1, 1.7);
 }
 
 /** The same down the right side, with the revisions, where the sheet stands in its approval, and boxes to sign. */

@@ -36,24 +36,26 @@ import { t } from './i18n.js';
  * Holes and copes (0.4 D11): an IfcOpeningElement voiding (IfcRelVoidsElement) a member that came in becomes
  *   - a hole when it is a round extrusion (IfcCircleProfileDef) square to a face the part has: an I-shape's or channel's
  *     web (axis along u) or flanges (along v; top or bottom by which side its middle is on), a tube's side walls or top
- *     and bottom, a plate's face, an angle's legs; one hole through both walls of a tube is kept once. A slot with half
+ *     and bottom, a plate's face, an angle's legs; one opening through both side walls of a tube is one hole (a web hole is),
+ *     one through its top and bottom, or through both flanges, is a hole in each. A slot with half
  *     circles for ends (IfcRoundedRectangleProfileDef, or drawn as a curve) becomes a slotted hole the same way;
  *   - a cope when it is a rectangular extrusion that takes the full width of an I-shape or channel from one end down
- *     from the top or up from the bottom (length and depth = how far it reaches into the part);
+ *     from the top or up from the bottom, square to the part (length and depth = how far it reaches into the part);
  *   anything else (a round tube's hole, a cope with a sloped cut, a notch in the middle) is reported with its reason.
  * Bolts (0.4 D11): IfcMechanicalFastener / IfcFastener become loose bolts (model bolts): head = where the body's
  *   extrusion starts (else the placement), axis = the extrusion (else the placement's Z), diameter and length from
  *   NominalDiameter / NominalLength (else the body), grade from ObjectType (else the material), ANCHORBOLT kept.
  * Length units: IfcSIUnit (any prefix) or an IfcConversionBasedUnit (foot, inch) — all converted to mm.
  */
-import { CATALOG, getProfile, cleanCustom, plateName } from './profiles.js';
+import { CATALOG, getProfile, cleanCustom, plateName, holeSpot } from './profiles.js';
 import { emptyState, Model, cleanText } from './model.js';
 import { faceCut, frame, cross, dot, norm, sub, add, mul, len, toLocal, voffFor } from './geom.js';
+import { cleanSettingsRc } from './rc-detail.js';
 import { readRebar } from './rc/loose.js';   // 0.9 RC.1: IfcReinforcingBar back to its bars
 import { BARS } from './rebar.js';
 import { barFor } from './rc/loose.js';
 import { centerLength } from './rc/bars.js';
-import { plateFromWorld, tessellate, outlineArea, rectOutline } from './plate.js';
+import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { cleanBuiltup } from './builtup.js';
@@ -168,11 +170,11 @@ function convert(W, api, mid, fallbackName) {
     const rep = reps.find((r) => /^body$/i.test(val(r.RepresentationIdentifier) || '')) || reps.find((r) => /swept|solid|brep|clipping|csg|mapped/i.test(val(r.RepresentationType) || '')) || reps[0];
     if (!rep) return { why: t('ifcimp.why.no-body') };
     const found = [];
-    let clipped = false;
+    let clipped = false, missed = false;   // missed: a cut that is not a plain half space taken away
     const planes = [];   // the half spaces taken away: { n (out of the part), p }, in the element's own axes, meters as the file has them
     const half = (id, M) => {
       const h = line(id), s = h && clsName(h) === 'IfcHalfSpaceSolid' ? line(ref(h.BaseSurface)) : null;
-      if (!s || clsName(s) !== 'IfcPlane') return;
+      if (!s || clsName(s) !== 'IfcPlane') { missed = true; return; }
       const A = compose(M, axis3(ref(s.Position))), away = /^\.?t/i.test(String(val(h.AgreementFlag))) || val(h.AgreementFlag) === true;
       planes.push({ n: away ? mul(A.Z, -1) : A.Z, p: A.O });
     };
@@ -181,7 +183,7 @@ function convert(W, api, mid, fallbackName) {
       if (!it || d > 10) return;
       const c = clsName(it);
       if (c === 'IfcExtrudedAreaSolid' || c === 'IfcExtrudedAreaSolidTapered') found.push({ solid: it, M, tapered: c !== 'IfcExtrudedAreaSolid' });
-      else if (c === 'IfcBooleanClippingResult' || c === 'IfcBooleanResult') { clipped = true; half(ref(it.SecondOperand), M); walk(ref(it.FirstOperand), M, d + 1); }
+      else if (c === 'IfcBooleanClippingResult' || c === 'IfcBooleanResult') { clipped = true; if (/DIFFERENCE/i.test(String(val(it.Operator)))) half(ref(it.SecondOperand), M); else missed = true; walk(ref(it.FirstOperand), M, d + 1); }
       else if (c === 'IfcMappedItem') {
         const src = line(ref(it.MappingSource));
         const origin = src ? axis3(ref(src.MappingOrigin)) : I4();
@@ -195,14 +197,14 @@ function convert(W, api, mid, fallbackName) {
     if (found.some((f) => f.bad)) return { why: found.find((f) => f.bad).bad === SCALED ? t('ifcimp.why.scaled') : t('ifcimp.why.not-extrusion', { cls: found.find((f) => f.bad).bad }) };
     if (found.length !== 1) return { why: found.length ? t('ifcimp.why.solids', { n: found.length }) : t('ifcimp.why.no-extrusion') };
     if (found[0].tapered) return { why: t('ifcimp.why.tapered') };
-    return { ...found[0], clipped, planes };
+    return { ...found[0], clipped, missed, planes };
   }
 
   /** The half spaces that cut a member's ends, as its cuts: { cuts, lost } (lost: one that is something else). */
   function endCutsOf(b, Mel, name, start, end, rot, voff) {
     const pr = b.planes.length && getProfile(name, [...customs.values()].map((c) => c.profile));
     if (!pr) return { cuts: [], lost: b.clipped };
-    const f = frame(start, end, rot), cuts = []; let lost = false;
+    const f = frame(start, end, rot), cuts = []; let lost = b.missed;
     for (const q of b.planes) {
       const n = norm(applyDir(Mel, q.n)), p = mul(apply(Mel, q.p), toMm), nx = dot(n, f.x), e = nx < 0 ? 'start' : 'end';
       if (Math.abs(nx) < 0.1 || cuts.some((c) => c.end === e)) { lost = true; continue; }
@@ -360,7 +362,7 @@ function convert(W, api, mid, fallbackName) {
   // bars aggregated to them are made again from it (not doubled as loose bars). Any other IfcReinforcingBar comes in as a loose bar
   // (its swept disk back to legs and bends, lib/rc/loose.js). A beam, column, slab or wall that hosts bars, or whose material is
   // concrete, is not steel: it is reported, not drawn as a flat bar or a plate.
-  const rcDefs = new Map();
+  const rcDefs = new Map(), rcSettings = new Map();   // element → its definition, and the settings its bars were worked out with
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || !/^DetailCraft( RC)?$/.test(String(val(ps.Name) || ''))) continue;
@@ -368,7 +370,7 @@ function convert(W, api, mid, fallbackName) {
     let def = null;
     try { def = JSON.parse(String(val(prop?.NominalValue) || '')); } catch { def = null; }
     if (!def || def.format !== 'detailcraft-rc' || !def.element) continue;
-    for (const o of r.RelatedObjects || []) rcDefs.set(ref(o), def.element);
+    for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   const hostIds = new Set();
   for (const rid of [...ids(W.IFCRELAGGREGATES), ...ids(W.IFCRELNESTS)]) {
@@ -396,6 +398,8 @@ function convert(W, api, mid, fallbackName) {
     if (p.error) return { why: t('plate.err.' + p.error) };
     // a profile extruded further than the face is wide is a cross-section (a bent or rolled shape), not a flat plate
     if (p.t > p.w + 0.01 || (type !== 'plate' && p.t > 0.25 * p.w)) return { why: t('ifcimp.why.not-plate') };
+    const strip = p.outline ? stripWidth(p.outline) : 0;           // a narrow bent plate, seen from its side: its thickness is the strip's
+    if (strip > 0 && strip < 0.99 * p.t) return { why: t('ifcimp.why.not-plate') };
     const profileName = plateName(p.t, p.w);
     if (!getProfile(profileName)) return { why: t('ifcimp.why.plate-range') };
     return { member: { profile: profileName, start: p.start, end: p.end, rotation: p.rotation, position: 'middle', ...(p.outline ? { outline: p.outline } : {}), faceHoles: p.holes } };
@@ -448,8 +452,11 @@ function convert(W, api, mid, fallbackName) {
           if (!getProfile(profileName)) { skip(cls, t('ifcimp.why.plate-range')); continue; }
           if (type !== 'plate') kind = 'PL';
         } else {
-          const key = 'FLAT ' + r1(prof.dims.x) + 'x' + r1(prof.dims.y);
-          profileName = custom(customs, prof.pname, { kind: 'FLAT', b: prof.dims.x, t: prof.dims.y }, key);
+          const key = 'FLAT ' + r1(prof.dims.x) + 'x' + r1(prof.dims.y), { x, y } = prof.dims;
+          const pl = PLATE_NAME.test(prof.pname) ? getProfile(prof.pname) : null;   // the file calls it a plate of its own size: it is one
+          if (pl && close(pl.t, y) && close(pl.b, x)) profileName = plateName(y, x);
+          else if (pl && close(pl.t, x) && close(pl.b, y)) { profileName = plateName(x, y); [U, V] = [V, mul(U, -1)]; }   // its thickness lies along the profile's X
+          else profileName = custom(customs, prof.pname, { kind: 'FLAT', b: prof.dims.x, t: prof.dims.y }, key);
         }
       } else {
         const cat = catalogMatch(kind, prof.dims, prof.pname);
@@ -530,13 +537,13 @@ function convert(W, api, mid, fallbackName) {
     if (!kids.has(parent)) kids.set(parent, []);
     kids.get(parent).push(...(r.RelatedObjects || []).map(ref));
   }
-  const ownProps = new Map();   // our own export's weld and built-up sizes
+  const ownProps = new Map();   // our own export's weld and built-up sizes, and phases
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp') props[k] = val(p.NominalValue); }
-    if (props.WeldSize !== undefined || props.BuiltUp !== undefined) for (const o of r.RelatedObjects || []) ownProps.set(ref(o), props);
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase') props[k] = val(p.NominalValue); }
+    for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const REASON = {
     IfcFooting: 'ifcimp.why.footings',
@@ -563,10 +570,17 @@ function convert(W, api, mid, fallbackName) {
     for (let i = 0; i < list.length; i++) skip(cls, why);
   }
 
+  let noMaterial = 0; const given = new Set();   // parts the file gives no material, and what they were given
   let clippedN = 0, plateGroups = 0, builtUpN = 0, weldedN = 0;   // FX.1152: what the report says about plate groups
   const rcReport = { elements: 0, openings: 0, regenerated, loose: 0, sizes: {}, unknownSize: 0, lengthDiff: 0, hosts: new Map() };
   model.change(t('ifcimp.undo'), (tx) => {
     if (levels.length) tx.setLevels(levels);
+    if (rcSettings.size) tx.setRcSettings([...rcSettings.values()][0]);   // one set for the model: the bars below are worked out with it
+    if (rcDefs.size) {
+      const used = tx.rcState().settings, same = (s) => !!s && Object.keys(used).every((k) => s[k] === used[k]);
+      const n = [...rcDefs.keys()].filter((id) => !same(rcSettings.get(id))).length;
+      if (n) warnings.push(t('ifcimp.warn.rc-settings', { n, code: t('rc.code.' + used.code), fc: used.fc, fy: used.fy }));
+    }
     for (const [id, def] of rcDefs) {
       const el = line(id), cls = clsName(el);
       try { tx.addRc(def); converted[cls] = (converted[cls] || 0) + 1; rcReport.elements++; } catch (e) { skip(cls, e.message); }
@@ -595,7 +609,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined }); memberOf.set(m.src, nid); converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) clippedN++;
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined }); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) clippedN++;
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }
@@ -616,20 +630,28 @@ function convert(W, api, mid, fallbackName) {
       if (e.prof.kind === 'circle' || e.prof.kind === 'slot') {
         const mid = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, mid, voff);
         const k = pr.kind;
-        let face = null, y = 0;
+        let faces = [], y = 0;
         if (Math.abs(ax) > 0.02) { skip(cls, t('ifcimp.why.hole-slanted')); continue; }
         if (k === 'CHS') { skip(cls, t('ifcimp.why.hole-tube')); continue; }
-        if (Math.abs(au) > 0.98 && k !== 'PL') { face = 'web'; y = l.v; }
-        else if (Math.abs(av) > 0.98) { if (k === 'PL') face = 'plate'; else if (k === 'L') face = 'bottom'; else face = l.v > 0 ? 'top' : 'bottom'; y = l.u; }
-        if (!face) { skip(cls, t('ifcimp.why.hole-face')); continue; }
-        if (l.x < -0.5 || l.x > f.len + 0.5) { skip(cls, t('ifcimp.why.hole-off')); continue; }
-        const wall = k === 'RHS' && face === 'web' && e.depth < pr.b / 2 && Math.abs(l.u) > pr.b / 4 ? Math.sign(l.u) : 0;   // an opening in one wall of a tube
-        const d = Math.round(2 * e.prof.r * 10) / 10, x = round3(l.x), yy = round3(y);
-        if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05 && (h.wall || 0) === wall)) {
-          const sd = e.prof.dir, slot = sd ? { run: Math.round(e.prof.run * 10) / 10, a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
-          try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}), ...(wall ? { wall } : {}) }); } catch (err) { skip(cls, err.message); continue; }
+        if (Math.abs(au) > 0.98 && k !== 'PL') { faces = ['web']; y = l.v; }
+        else if (Math.abs(av) > 0.98) {
+          y = l.u;
+          if (k === 'PL') faces = ['plate']; else if (k === 'L') faces = ['bottom'];
+          else {   // each wall or flange it goes through; one that goes through none: the nearer
+            faces = ['top', 'bottom'].filter((face) => Math.abs(l.v - holeSpot(pr, { face, y, d: 2 * e.prof.r }).v) < e.depth / 2);
+            if (!faces.length) faces = [l.v > 0 ? 'top' : 'bottom'];
+          }
         }
-        got(cls);
+        if (!faces.length) { skip(cls, t('ifcimp.why.hole-face')); continue; }
+        if (l.x < -0.5 || l.x > f.len + 0.5) { skip(cls, t('ifcimp.why.hole-off')); continue; }
+        const wall = k === 'RHS' && faces[0] === 'web' && e.depth < pr.b / 2 && Math.abs(l.u) > pr.b / 4 ? Math.sign(l.u) : 0;   // an opening in one wall of a tube
+        const d = Math.round(2 * e.prof.r * 10) / 10, x = round3(l.x), yy = round3(y);
+        let failed = '';
+        for (const face of faces) if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05 && (h.wall || 0) === wall)) {
+          const sd = e.prof.dir, slot = sd ? { run: Math.round(e.prof.run * 10) / 10, a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
+          try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}), ...(wall ? { wall } : {}) }); } catch (err) { failed = err.message; }
+        }
+        if (failed) skip(cls, failed); else got(cls);
         continue;
       }
       // a rectangle: a cope when it takes the full width from one end, from the top or the bottom
@@ -641,6 +663,7 @@ function convert(W, api, mid, fallbackName) {
       const atStart = lo('x') <= 0.5 && hi('x') > 0.5, atEnd = hi('x') >= L - 0.5 && lo('x') < L - 0.5;
       const fromTop = hi('v') >= h2 - 0.5 && lo('v') > -h2 + 0.5, fromBottom = lo('v') <= -h2 + 0.5 && hi('v') < h2 - 0.5;
       if (!okKind || lo('u') > -w2 + 0.5 || hi('u') < w2 - 0.5 || atStart === atEnd || fromTop === fromBottom) { skip(cls, t('ifcimp.why.opening-rect')); continue; }
+      if (![e.ext, e.prof.X, e.prof.Y].every((a) => [f.x, f.u, f.v].some((b) => Math.abs(dot(a, b)) > 0.9999))) { skip(cls, t('ifcimp.why.opening-turned')); continue; }
       const length = Math.round((atStart ? Math.min(hi('x'), L) : L - Math.max(lo('x'), 0)) * 2) / 2;
       const depth = Math.round((fromTop ? h2 - lo('v') : hi('v') + h2) * 2) / 2;
       try { tx.addCut(mid2, { kind: 'cope', end: atStart ? 'start' : 'end', side: fromTop ? 'top' : 'bottom', length, depth }); got(cls); }
@@ -704,6 +727,7 @@ function convert(W, api, mid, fallbackName) {
       }
     }
   }
+  if (noMaterial) warnings.push(t('ifcimp.warn.no-material', { n: noMaterial, list: [...given].join(', ') }));
   if (clippedN) warnings.push(t('ifcimp.warn.clipped', { n: clippedN }));
   if (plateGroups > builtUpN) warnings.push(t('ifcimp.warn.plate-groups', { n: plateGroups - builtUpN }));   // FX.1152
   const notList = [...notConverted].map(([k, nn]) => { const [cls, why] = k.split('|'); return { cls, n: nn, why }; }).sort((a, b) => b.n - a.n || a.cls.localeCompare(b.cls));
@@ -718,8 +742,9 @@ function custom(customs, pname, p, fallback) {
   const key = JSON.stringify(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 100) / 100 : v]));
   if (customs.has(key)) return customs.get(key).profile.name;
   let base = cleanText(pname || fallback, 34) || fallback;
+  if (PLATE_NAME.test(base)) base = fallback;   // a plate's name is never free, whatever follows it
   let name = base, i = 2;
-  const taken = (nm) => CATALOG.has(nm.toUpperCase()) || /^PL\s*\d/i.test(nm) || [...customs.values()].some((c) => c.profile.name.toUpperCase() === nm.toUpperCase());
+  const taken = (nm) => CATALOG.has(nm.toUpperCase()) || [...customs.values()].some((c) => c.profile.name.toUpperCase() === nm.toUpperCase());
   if (taken(name)) name = base + ' (file)';
   while (taken(name)) name = base + ' (' + i++ + ')';
   const r = cleanCustom({ ...p, name });
@@ -728,7 +753,36 @@ function custom(customs, pname, p, fallback) {
   return r.profile.name;
 }
 
-/** Element id → material name (IfcMaterial, or the first of a layer / profile / constituent set). */
+/**
+ * The width of the strip an outline is, when it is one all along (a bent plate seen from its side: two faces the same distance apart), else 0.
+ * A strip of length L and width w has the area L·w and half the perimeter L + w; then most of its edge must have the other face at w.
+ */
+function stripWidth(o) {
+  if (o.inner?.length) return 0;
+  const half = outlinePerimeter(o) / 2, d = half * half - 4 * outlineArea(o);
+  if (d < 0) return 0;
+  const w = (half - Math.sqrt(d)) / 2, poly = tessellate(o.pts), step = Math.max(w / 2, half / 400);
+  const edges = poly.map((a, i) => { const b = poly[(i + 1) % poly.length]; return { a, d: [b[0] - a[0], b[1] - a[1]] }; });
+  let same = 0;
+  for (const { a, d: [dx, dy] } of edges) {
+    const l = Math.hypot(dx, dy), k = Math.max(1, Math.ceil(l / step)), nx = -dy / l, ny = dx / l;   // into the plate: the outline runs counter-clockwise
+    if (!(l > 0)) continue;
+    for (let i = 0; i < k; i++) {
+      const s = (i + 0.5) / k, px = a[0] + dx * s, py = a[1] + dy * s;
+      let near = Infinity;
+      for (const q of edges) {
+        const c = nx * q.d[1] - ny * q.d[0];
+        if (Math.abs(c) < 1e-9) continue;
+        const ex = q.a[0] - px, ey = q.a[1] - py, far = (ex * q.d[1] - ey * q.d[0]) / c, at = (ex * ny - ey * nx) / c;
+        if (far > 1e-6 && far < near && at >= 0 && at <= 1) near = far;
+      }
+      if (Math.abs(near - w) <= 0.05 * w) same += l / k;
+    }
+  }
+  return same > half ? w : 0;
+}
+
+/** Element id → material name (IfcMaterial, or the first of a layer / profile / constituent set), its own or else its type's. */
 function materialMap(W, api, mid, ids, line, ref, val, clsName) {
   const out = new Map();
   const nameOf = (id, d = 0) => {
@@ -751,9 +805,14 @@ function materialMap(W, api, mid, ids, line, ref, val, clsName) {
     if (!nm) continue;
     for (const o of r.RelatedObjects || []) out.set(ref(o), nm);
   }
+  for (const id of ids(W.IFCRELDEFINESBYTYPE)) {
+    const r = line(id), nm = out.get(ref(r.RelatingType));
+    if (nm) for (const o of r.RelatedObjects || []) if (!out.has(ref(o))) out.set(ref(o), nm);
+  }
   return out;
 }
 
+const PLATE_NAME = /^PL\s*\d/i;
 const r1 = (v) => String(Math.round(v * 10) / 10);
 const round3 = (v) => Math.round(v * 1000) / 1000 + 0;
 

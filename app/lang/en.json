@@ -6287,5 +6287,10 @@
   "build.warn.cut-plated": "This end is welded to an end plate, so it is cut to meet the plate: the end cut set on the member is not used.",
   "conn.warn.cut-end": "The member's end is cut at an angle, and this connection has a hole {e} mm from that cut (at least {min}). Move its bolts away from the end, or take the cut off the member.",
   "conn.err.cut-end": "The member's end is cut at an angle and a hole of this connection falls on or past that cut ({e} mm from it; at least {min}). Take the cut off the member, cut it plumb, or move the bolts.",
-  "corbel.chk.friction-fy": "Shear friction is worked out with fy {used} MPa, not the {fy} MPa typed: the code allows no more there."
+  "corbel.chk.friction-fy": "Shear friction is worked out with fy {used} MPa, not the {fy} MPa typed: the code allows no more there.",
+  "ifcimp.warn.no-material": {"one": "{n} part has no material in the file and was given the usual one for its kind ({list}): check it.", "other": "{n} parts have no material in the file and were given the usual one for their kind ({list}): check them."},
+  "ifcimp.warn.rc-settings": {"one": "{n} concrete element came without its design settings, or with others than this model's. Its bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings.", "other": "{n} concrete elements came without their design settings, or with others than this model's. Their bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings."},
+  "ifcimp.why.opening-turned": "a rectangular opening turned at an angle to the part",
+  "sheet.tb.footer-ftin": "DetailCraft lab build — feet and inches. Made from the model; check before use.",
+  "shopdwg.tb.footer-ftin": "DetailCraft lab build — feet and inches"
 }

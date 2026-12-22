@@ -4,6 +4,7 @@
  * mountExports(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { localDay } from './numtext.js';
 import { t as tr } from './i18n.js';
 import { writeIfc } from './ifc.js';
 import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } from './ifc/export-schema.js';
@@ -158,7 +159,7 @@ export function mountExports(ctx) {
   }
   async function exportReportPdf() {
     const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: new Date().toISOString().slice(0, 10) });
+    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: localDay() });
     const { bytes, missing } = await toPdf(pages, { title: tr('rep.title') });
     if (!(await download(safeName() + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
     print(tr('rep.saved.pdf', { n: pages.length, paper: paperLabel(ctx.settings.paper) }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
