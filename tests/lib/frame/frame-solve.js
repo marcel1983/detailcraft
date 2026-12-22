@@ -603,8 +603,8 @@ function subDisp(sub, x) {
   return [v, w];
 }
 
-/** Internal actions and displacements along member m of a result. */
-export function diagram(prep, R, m, n = 20) {
+/** Internal actions and displacements along member m of a result. `fine` = steps the deflection is integrated with between two stations: 1 when only the actions are wanted. */
+export function diagram(prep, R, m, n = 20, fine = 16) {
   const e = prep.mem[m], L = e.ax.L;
   const end = R.ends.subarray(12 * m, 12 * m + 12);
   const loads = R.loads[m];
@@ -633,7 +633,7 @@ export function diagram(prep, R, m, n = 20) {
     return { N: S[0], Vy: S[1], Vz: S[2], T: Ms[0], My: -Ms[1], Mz: Ms[2], MSy: Ms[1], MSz: Ms[2] };
   };
   // fine grid for the deflection: v'' = M_Sz / E Iz, w'' = −M_Sy / E Iy, u' = N / E A, φ' = T / G J
-  const nf = Math.max(8, n) * 16;
+  const nf = Math.max(8, n) * fine;
   const xs = Array.from({ length: nf + 1 }, (_, k) => L * k / nf);
   const acts = xs.map(at);
   const integrate2 = (kappa) => { const th = [0], d = [0]; for (let k = 1; k <= nf; k++) { th.push(th[k - 1] + (kappa[k - 1] + kappa[k]) / 2 * (L / nf)); d.push(d[k - 1] + (th[k - 1] + th[k]) / 2 * (L / nf)); } return d; };

@@ -6422,5 +6422,6 @@
   "frame.des.len-weak": "Weak axis, with K",
   "frame.des.len-lb": "Braced against twisting sideways (Lb)",
   "frame.des.len-both": "Buckling length, strong / weak",
-  "frame.des.why.spliced-length": "buckling through a joint where only the next piece in line meets it: the length used stops at that joint"
+  "frame.des.why.spliced-length": "buckling through a joint where the next piece goes on in line and nothing holds it one way or both: the length used stops at that joint",
+  "fnd.chk.strength-weight": "The factored column loads alone would tip the footing: {W} kN, 0.9 of its own weight and the fill, are counted to hold it down."
 }

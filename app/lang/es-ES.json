@@ -6324,5 +6324,6 @@
   "frame.des.len-weak": "Eje débil, con K",
   "frame.des.len-lb": "Entre puntos sujetos frente a pandeo lateral (Lb)",
   "frame.des.len-both": "Longitud de pandeo, fuerte / débil",
-  "frame.des.why.spliced-length": "pandeo a través de una unión donde solo llega la pieza siguiente en línea: la longitud usada termina en esa unión"
+  "frame.des.why.spliced-length": "pandeo a través de una unión donde la pieza siguiente sigue en línea y nada la sujeta en una dirección o en las dos: la longitud usada termina en esa unión",
+  "fnd.chk.strength-weight": "Las cargas mayoradas del pilar por sí solas volcarían la zapata: se cuentan {W} kN, 0.9 de su propio peso y del relleno, que la sujetan."
 }

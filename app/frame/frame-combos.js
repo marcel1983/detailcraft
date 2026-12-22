@@ -20,7 +20,7 @@
  * (warning code 'other-skipped'). A combination whose leading action has no case is not made.
  *
  * EN: a wind, a snow and a roof case go along at most one of each, and every variable action beside the leading one is also left out in turn, for
- * where it helps (a live load against uplift): with and without the live cases, each wind case and none, and so on.
+ * where it helps (a live load against uplift): with and without the live cases (two of them: each alone too; more go all together or not at all), each wind case and none, and so on.
  * ASCE seismic: with SDS the vertical effect 0.2 SDS D is in, and rho multiplies E, as combos-asce7.js has them; without SDS the warning is 'no-sds'.
  *
  * An earthquake may push either way, so every seismic case enters with + and with − (ASCE 7-16 §12.5.1, §12.4.2.1; EN 1990 Eq. (6.12b)).
@@ -68,7 +68,7 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
   if (cases.some((c) => c.kind === 'other')) warnings.push({ code: 'other-skipped' });
   const rows = [];   // { name, clause, limit, terms: [[caseId, f, kind]] }
   const seen = new Set();
-  const add = (clause, limit, terms, mixed = false) => {
+  const add = (clause, limit, terms, mixed = 0) => {
     const t = terms.map(([c, f]) => [c, Math.round(f * 1e6) / 1e6]).filter(([, f]) => f !== 0);
     if (!t.length) return;
     const key = limit + '|' + t.map(([c, f]) => c + '*' + f).sort().join('+');
@@ -119,13 +119,13 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
     const T = cleanNA(na);
     const G = of('dead'), Q = VAR.flatMap((k) => of(k).map((id) => ({ id, kind: k }))), E = of('seismic');
     const g = (f) => G.map((c) => [c, f]);
-    /** What may stand beside the leading action: all the live cases (the ones left) or none, and one or none of the wind, snow and roof cases; f(kind) = 0 leaves a kind out. */
+    /** What may stand beside the leading action: all the live cases (the ones left), none, and each alone when they are two, and one or none of the wind, snow and roof cases; f(kind) = 0 leaves a kind out. */
     const beside = (lead, f) => {
-      const one = (k) => (lead?.kind === k || !f(k) ? [null] : [...of(k), null]), live = Q.filter((q) => q.kind === 'live' && q.id !== lead?.id && f('live'));
-      return product([['live', live.length ? [live.map((q) => q.id), null] : [null]], ['roof', one('roof')], ['snow', one('snow')], ['wind', one('wind')]])
+      const one = (k) => (lead?.kind === k || !f(k) ? [null] : [...of(k), null]), live = Q.filter((q) => q.kind === 'live' && q.id !== lead?.id && f('live')).map((q) => q.id);
+      return product([['live', live.length ? [live, ...(live.length === 2 ? live.map((id) => [id]) : []), null] : [null]], ['roof', one('roof')], ['snow', one('snow')], ['wind', one('wind')]])
         .map((p) => {
           const terms = VAR.flatMap((k) => (p[k] ? [].concat(p[k]).map((id) => [id, f(k)]) : []));
-          return Object.assign(terms, { mixed: terms.length > 0 && VAR.some((k) => !p[k] && k !== lead?.kind && f(k) && of(k).length) });
+          return Object.assign(terms, { mixed: p.live?.length < live.length ? 2 : terms.length > 0 && VAR.some((k) => !p[k] && k !== lead?.kind && f(k) && of(k).length) ? 1 : 0 });
         });
     };
     const inOrder = (t) => t.sort((a, b) => Q.findIndex((q) => q.id === a[0]) - Q.findIndex((q) => q.id === b[0]));
@@ -147,7 +147,7 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
   } else warnings.push({ code: 'bad-code' });
 
   let rowsOut = rows;
-  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = [...rowsOut.filter((r) => !r.mixed), ...rowsOut.filter((r) => r.mixed)].slice(0, max); }      // EN: those with every companion and those with none first
+  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = [0, 1, 2].flatMap((n) => rowsOut.filter((r) => r.mixed === n)).slice(0, max); }      // EN: those with every companion and those with none first, one of two live cases alone last
   // strength first, then service; stable numbering
   rowsOut = [...rowsOut.filter((r) => r.limit === 'strength'), ...rowsOut.filter((r) => r.limit !== 'strength')];
   const combos = rowsOut.map((r, k) => ({

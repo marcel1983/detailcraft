@@ -2,7 +2,7 @@
 title: Comprobaciones de cimentación
 summary: Comprobar zapatas, zapatas combinadas y losas sobre el terreno que describa, asientos, una losa flexible sobre muelles, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa, asiento, coeficiente de balasto, muelles, pilar de borde, pilar de esquina, presión admisible, deslizamiento, vuelco, punzonamiento, cortante en una dirección, flexión, anclaje, armadura mínima, grupo de pilotes, muro de contención, ACI 318-19
-from: 33fadd46
+from: 6b24e357
 ---
 
 :::warning
@@ -40,7 +40,7 @@ A partir únicamente de las cargas mayoradas de pilar (ACI 318-19):
 - **Anclaje** de las barras más allá de la cara del pilar, rectas o con sus ganchos.
 - **Canto** por encima de las barras inferiores (150 mm).
 
-Una zapata combinada o una losa se toma como rígida, y el cortante y el momento salen de la estática en cortes a lo ancho completo. Entre los pilares la cara superior puede quedar en tracción: ese momento se comprueba frente al hormigón en masa, porque aquí una zapata no tiene barras superiores. Se avisa si la carga vertical mayorada es menor que la de servicio.
+Una zapata combinada o una losa se toma como rígida, y el cortante y el momento salen de la estática en cortes a lo ancho completo. Entre los pilares la cara superior puede quedar en tracción: ese momento se comprueba frente al hormigón en masa, porque aquí una zapata no tiene barras superiores. Se avisa si la carga vertical mayorada es menor que la de servicio, salvo que incline más la zapata. Cuando las cargas mayoradas por sí solas volcarían la zapata, se cuenta 0.9 de su propio peso y del relleno, y la tabla lo dice.
 
 ## Una zapata de muro
 

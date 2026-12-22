@@ -192,7 +192,8 @@ function crossed(joints, prep, node, part, ax) {
  * The lengths a piece can buckle over, sideways (local y: weak axis, lateral-torsional) and in depth (local z: strong axis): from one node of the drawn
  * member that is held that way to the next. A node made by a load alone, or by a member that runs another way, holds nothing.
  *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced }
- * spliced: it ends at a joint where the only other member goes on in line, so the true length runs on into that one and is not known here.
+ * spliced: it ends at a joint that nothing holds and the member goes on in line, so the true length runs on into that one and is not known here. A beam
+ * that ends on a column is taken as held by it; a column that goes on past a beam is not held the way the beam does not run.
  */
 function heldRuns(joints, prep, k) {
   const m = joints.members[k], part = partOf(m), mine = joints.pieces.get(part), at = mine.indexOf(k), ax = prep.mem[k].ax;
@@ -202,7 +203,8 @@ function heldRuns(joints, prep, k) {
   };
   const inline = (nd, c) => {
     const others = [...joints.parts.get(nd)].filter((p) => p !== part);
-    return others.length > 0 && !stop(nd, c) && others.every((p) => { const u = prep.mem[joints.pieces.get(p)[0]].ax.ex; return Math.abs(u[0] * ax.ex[0] + u[1] * ax.ex[1] + u[2] * ax.ex[2]) > 0.98; });
+    const on = (p) => { const u = prep.mem[joints.pieces.get(p)[0]].ax.ex; return Math.abs(u[0] * ax.ex[0] + u[1] * ax.ex[1] + u[2] * ax.ex[2]) > 0.98; };
+    return others.length > 0 && !stop(nd, c) && (Math.abs(ax.ex[2]) > 0.7 ? others.some(on) : others.every(on));
   };
   return [0, 1].map((c) => {
     let a = at, b = at;
@@ -303,7 +305,7 @@ function memberSetup(model, prep, k, design, joints) {
   const free = freeEnds(joints, prep, k);
   // the segments at an end free both ways: their moment diagram gives no credit (AISC 360-16 §F1: Cb = 1.0 where the free end is unbraced)
   const cant = bounds.slice(1).map((_, s) => (s === 0 && free.i.every(Boolean)) || (s === nseg - 1 && free.j.every(Boolean)));
-  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, longY: strong.L > weak.L + 1, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
+  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
 }
 
 /** The braced lengths the piece d lies in: { s, sg = the piece's own part of it (what is checked), all = the diagram of the whole length (what Cb, C1 and Cm go by), Lb }. */
@@ -391,7 +393,7 @@ function checkEN(S, d, R, design, hasPoint) {
     const My = maxAbs(sg.My);
     add('bending-section', 'EN 1993-1-1 §6.2.5' + (bv.rho ? ', 6.2.8' : ''), My, bv.McRd, 'N·mm', sg.x[0]);
     add('bending-y', 'EN 1993-1-1 §6.3.2.' + (rolled ? '3' : '2'), My, lt.MbRd, 'N·mm', sg.x[0]);
-    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = S.longY ? 1 : cmLT, cmZ = EN.cm(all.x, all.Mz, hasPoint);
+    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
       const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
@@ -471,7 +473,7 @@ function checkENHollow(S, d, R, design, hasPoint) {
   const segs = [];
   for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     add('bending-section', 'EN 1993-1-1 §6.2.5', maxAbs(sg.My), rs.MyRd, 'N·mm', sg.x[0]);
-    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = S.longY ? 1 : cmLT, cmZ = EN.cm(all.x, all.Mz, hasPoint);
+    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
       const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
@@ -512,8 +514,10 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
     }
     return [p, defl];
   }));
-  const diags = new Map(), diagOf = (id, k) => { const key = id + '|' + k; if (!diags.has(key)) diags.set(key, diagram(prep, sol.results['combo:' + id], k, n)); return diags.get(key); };
+  const diags = new Map(), diagOf = (id, k) => { const key = id + '|' + k; if (!diags.has(key)) diags.set(key, diagram(prep, sol.results['combo:' + id], k, n, 1)); return diags.get(key); };
+  let kept = null;                                             // the diagrams of one drawn member at a time: all of them fill the memory
   model.members.forEach((m, k) => {
+    if (partOf(m) !== kept) { diags.clear(); kept = partOf(m); }
     const S = memberSetup(model, prep, k, D, joints);
     const row = { id: S.id, ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null }); return; }
@@ -526,6 +530,8 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
       const d = diagOf(cb.id, k);
       S.dRun = joined(S.run.list.map((q) => diagOf(cb.id, q)));
       maxT = Math.max(maxT, maxAbs(d.T));
+      // Cm of the strong axis goes by its own length: 1 when that is the longer one, and no less than the shorter one's own diagram asks
+      S.cmY = S.runY.L > S.run.L + 1 ? 1 : S.runY.L < S.run.L - 1 && D.code === 'en' ? ((q) => EN.cm(q.x, q.My, false))(joined(S.runY.list.map((q) => diagOf(cb.id, q)))) : 0;
       const hasPoint = S.run.list.length === 1 && (R.loads[k] || []).some((l) => l.kind === 'point');      // pieces joined: the line load's factors, the larger ones
       const r = S.hollow ? (D.code === 'en' ? checkENHollow(S, d, R, D, hasPoint) : checkAISCHollow(S, d)) : D.code === 'en' ? checkEN(S, d, R, D, hasPoint) : checkAISC(S, d, R, D);
       if (r.skip) { skipped = r; break; }

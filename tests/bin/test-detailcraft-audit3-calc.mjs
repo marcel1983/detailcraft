@@ -6,6 +6,7 @@
  * and buckling lengths of members cut by loads. No browser (a small stand-in document where a panel is pressed), invented models only.
  *   node bin/test-detailcraft-audit3-calc.mjs [--build dev]
  */
+import { Worker } from 'node:worker_threads';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +36,7 @@ globalThis.document = Object.assign(new EventTarget(), { createElement: (tag) =>
 const { init, t } = await load('i18n.js');
 init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
 const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), FC = await load('frame/frame-combos.js'), A7 = await load('frame/combos-asce7.js'), LP = await load('frame/frame-loads-panel.js');
+const FS = await load('frame/frame-solve.js');
 const JC = await load('joint-check.js'), JU = await load('joint-check-ui.js'), F = await load('foundation.js'), { mountFoundation } = await load('foundation-ui.js');
 const AG = await load('rc/anchorage.js'), RE = await load('rc/elements.js'), { BARS } = await load('rebar.js'), Md = await load('model.js'), { build } = await load('build.js'), { getProfile } = await load('profiles.js');
 let pass = 0, fail = 0;
@@ -107,6 +109,9 @@ await part('EN combinations', () => {
   near(Math.min(...U.map((c) => sum(c, { D0: -20, L1: -15, W2: 0 }))), -49.5, 1e-9, 'and down as before: 1.35 · 20 + 1.5 · 15');
   // one of each kind and any of them left out: dead with live, one of two winds and snow
   ok(FC.generateCombos('en', cs('dead', 'live', 'wind', 'snow')).combos.some((c) => c.limit === 'strength' && c.factors.length === 3 && sum(c, { D0: 1, L1: 0, W2: 0, S3: 0 }) === 1 && sum(c, { D0: 0, L1: 1, W2: 0, S3: 0 }) === 0), 'snow and wind with no live load');
+  // two live cases, one of them against the wind: 1.5 · 30 + 1.05 · 10 − 20, the 8 that hold down left out
+  const P = FC.generateCombos('en', cs('dead', 'live', 'live', 'wind')).combos.filter((c) => c.limit === 'strength');
+  near(Math.max(...P.map((c) => sum(c, { D0: -20, L1: -8, L2: 10, W3: 30 }))), 35.5, 1e-9, 'of two live cases only the one that lifts');
   const e = FC.generateCombos('en', cs('dead', 'live', 'seismic')).combos.filter((c) => c.factors.some((q) => q.case === 'S2'));
   ok(e.length === 4 && e.filter((c) => c.factors.some((q) => q.case === 'L1' && q.f === 0.3)).length === 2, 'an earthquake either way, with 0.3 live and without');
   // too many to make them all: the plain ones stay
@@ -174,6 +179,13 @@ await part('column loads from the analysis', () => {
   // a file saved with 1.4 D: said
   const low = F.checkFooting(foot({ L: 2000, B: 2000, H: 400 }), [col(280, { service: { P: 800 } })], {}); ok(by(low, 'strength-low')?.vars.Pu === 280, 'a factored load under the service load is told');
   ok(F.checkFooting(foot({ L: 2000, B: 2000, H: 400 }), [col(-50)], {}).checks.some((c) => c.id === 'strength-uplift'), 'so are factored loads that pull');
+  // 0.9 dead with the wind weighs less than the service loads and tilts more: it is no wrong pick. 45 kN + 0.9 · 57.6 at 60 / 96.8 = 0.62 m from the middle:
+  // 2 · 96.8 / (3 · 0.38 · 2) = 84.9 kPa at the edge, 21.6 at the face 0.85 m in; less the 13 that hangs: (21.6 / 2 + 63.3 / 3 − 13 / 2) · 0.85² = 18.4
+  const tip = F.checkFooting(foot({ L: 2000, B: 2000, H: 600, mat: { sX: 150 } }), [col(0, { cx: 300, cy: 300, service: { P: 50, My: 36 }, strength: { P: 45, My: 60 } })], {});
+  ok(!by(tip, 'strength-low') && !by(tip, 'strength-pressure') && by(tip, 'strength-weight').vars.W === 51.8, 'its own weight holds it: ' + tip.checks.map((c) => c.id)); near(by(tip, 'flexure-x').vars.Mu, 18.4, 0.1, 'and the checks are made');
+  ok(by(F.checkFooting(foot({ L: 2000, B: 2000, H: 600 }), [col(0, { strength: { P: 45, My: 120 } })], {}), 'strength-pressure').status === 'fail', 'one the weight does not hold fails still');
+  // with no allowable pressure a set that turns the footing over is not hidden behind a heavier one: e = 90 / 108 m, 1 / 0.83 = 1.2 against 1.5
+  ok(F.worstSet(foot({ L: 2000, B: 2000, H: 500 }), [[col(0, { service: { P: 900 } })], [col(0, { service: { P: 60, Vx: 60, My: 60 } })]], {}, 'service').i === 1, 'overturning first');
   // of many sets the worst is found by its traits: 40 light ones, one with a large moment
   const sets = Array.from({ length: 40 }, (_, i) => [col(400 + i)]); sets[17] = [col(410, { strength: { P: 410, My: 260 } })];
   ok(F.worstSet(foot({ L: 2000, B: 2000, H: 400 }), sets, {}).i === 17, 'the eccentric one governs');
@@ -231,8 +243,35 @@ await part('buckling lengths', () => {
   // two pieces in line with nothing else at the joint: the length past it is not known, and that is no plain pass
   const inline = get(check([mem('c', 'column', 'W12X26', [0, 0, 0], [0, 0, 3000]), mem('d', 'column', 'W12X26', [0, 0, 3000], [0, 0, 6000])], [at([0, 0, 6000], 0, 0, -200)], pin), 'c')[0];
   ok(inline.status === 'partial' && inline.partial.includes('spliced-length'), 'a splice in line: ' + inline.status + ' ' + inline.partial);
+  // the same with a beam that runs one way: the other way the column goes on unheld
+  const bent = [0, 5000].flatMap((x, i) => [mem('l' + i, 'column', 'W14X90', [x, 0, 0], [x, 0, 3000]), mem('u' + i, 'column', 'W14X90', [x, 0, 3000], [x, 0, 6000])]).concat([3000, 6000].map((z) => mem('b' + z, 'beam', 'W12X26', [0, 0, z], [5000, 0, z])));
+  const press = [0, 5000].map((x) => at([x, 0, 6000], 0, 0, -200)), flat = check(bent, press, { bases: 'fixed' }), low = get(flat, 'l0')[0], post = [0, 5000].map((x) => mem('y' + x, 'beam', 'W12X26', [x, 0, 3000], [x, 4000, 3000]));
+  ok(low.status === 'partial' && low.partial.includes('spliced-length'), 'a beam one way only: ' + low.status + ' ' + low.partial); ok(!get(flat, 'b3000')[0].partial.includes('spliced-length'), 'the beam ends on its columns');
+  ok(!get(check([...bent, ...post], press, { bases: 'fixed', supports: [0, 5000].map((x) => ({ at: [x, 4000, 3000], fix: FIX })) }), 'l0')[0].partial.includes('spliced-length'), 'beams both ways hold it');
+  // the same couple at both ends, 40 kN·m, bends the column in an S: Cm 0.4 over the 6 m, 0.6 over each half a strut in the strong direction leaves
+  const one = (z, dir) => ({ type: 'node', at: [0, 0, z], F: [0, 0, 0, dir ? 40e6 : 0, dir ? 0 : 40e6, 0] }), S355 = { code: 'en', grade: 'S355' }, k = { ...c, material: 'S355' };
+  const curl = [0, 1].map((dir) => get(check([k, { ...tie(dir), profile: 'W4X13' }], [at([0, 0, 6000], 0, 0, -200), one(0, dir), one(6000, dir)], { ...tied, supports: tied.supports.filter((s) => s.at[2] === 6000 || (dir ? s.at[1] > 0 : s.at[0] > 0)) }, S355), 'c')).find((l) => l[0].Lcy === 3000);
+  ok(curl?.length === 2 && curl.every((p) => p.Lcz === 6000 && Math.abs(p.info.segs[0].cmY - 0.6) < 0.01), 'Cm by the length of its own axis: ' + curl?.map((p) => p.info.segs[0].cmY));
   const T = FD.designTables(check([c], [at([0, 0, 6000], 0, 0, -200)], pin), t).find((x) => x.title === t('frame.des.lengths-used'));
   ok(T?.rows.some((r) => r[0] === 'c' && r[1] === '6000') && T.rows[0][0] === t('frame.des.lengths-unverified'), 'the report says the lengths, and that they are not verified');
+});
+
+// ---- many members and many combinations: the diagrams of one drawn member at a time are kept (all 300 x 100 take over 200 MB); 150 MB are enough
+await part('memory', async () => {
+  const work = async (load) => {
+    const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), members = Array.from({ length: 300 }, (_, i) => ({ id: 'm' + i, name: 'm', type: 'column', profile: 'W12X26', material: 'A992', start: [3000 * i, 0, 0], end: [3000 * i, 0, 3000], rotation: 0 }));
+    const cases = [{ id: 'L', name: 'L', kind: 'dead', selfWeight: 0, loads: members.map((m) => ({ type: 'node', at: m.end, F: [1e3, 0, -1e5, 0, 0, 0] })) }], combos = Array.from({ length: 100 }, (_, i) => ({ id: 's' + i, name: 's', limit: 'strength', factors: [{ case: 'L', f: 1 + i / 100 }] }));
+    const r = AN.analyse({ name: 't', members, connections: [], profiles: [], plates: [] }, AN.cleanAnalysis({ ...AN.ANALYSIS_DEFAULTS(), cases, combos }));
+    return FD.checkFrame(r.frame.model, r.sol, { code: 'asce-aisc', grade: 'A992' }).members.filter((m) => m.sets.length === 100).length;
+  };
+  const w = new Worker(`import('node:worker_threads').then(async ({ parentPort }) => parentPort.postMessage(await (${work})((f) => import(${JSON.stringify(pathToFileURL(APP).href)} + '/' + f))))`, { eval: true, resourceLimits: { maxOldGenerationSizeMb: 150 } });
+  const n = await new Promise((yes) => { w.on('message', yes); w.on('error', (e) => yes(e.code)); });
+  await w.terminate(); ok(n === 300, 'every member checked: ' + n);
+  // the check's quick diagram has the same actions as the full one
+  const col1 = [{ id: 'a', name: 'a', type: 'beam', profile: 'W12X26', material: 'A992', start: [0, 0, 0], end: [6000, 0, 0], rotation: 0 }];
+  const r = AN.analyse({ name: 't', members: col1, connections: [], profiles: [], plates: [] }, each([[{ type: 'udl', member: 'a', dir: 'Z', w: -8 }, { type: 'point', member: 'a', dir: 'Z', P: -30000, a: 2100 }]], { supports: [{ at: [0, 0, 0], fix: [true, true, true, true, true, true] }] }));
+  const [q, full] = [1, 16].map((fine) => FS.diagram(r.sol.prep, Object.values(r.sol.results)[0], 0, 48, fine));
+  ok(q.x.length === full.x.length && ['x', 'My', 'Vz', 'N'].every((key) => q[key].every((v, i) => Math.abs(v - full[key][i]) <= 1e-6 * Math.max(1, Math.abs(v)))), 'the same actions'); near(Math.max(...q.My.map(Math.abs)), 8 * 6 * 3e6 + 30 * 2.1e6, 1e3, '8 · 6 · 3 + 30 · 2.1 kN·m');
 });
 
 console.log(`${pass} passed, ${fail} failed`);

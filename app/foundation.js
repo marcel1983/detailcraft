@@ -38,7 +38,7 @@ import { plateNodeResults } from './frame/plate-solve.js';
 const RHO_MIN = 0.0018;
 
 export const SOIL_DEFAULTS = Object.freeze({ qa: 0, mu: 0, fill: 0, gammaSoil: 18, gammaConc: 24, fsSlide: 1.5, fsOt: 1.5, fy: 420, lambda: 1, Es: 0, nu: 0.3, slim: 25, ks: 0 });   // qa 0 and mu 0 = not entered: those two checks are skipped, and said
-const PHI_FLEX = 0.9, PHI_SHEAR = 0.75, PHI_PLAIN = 0.60;
+const PHI_FLEX = 0.9, PHI_SHEAR = 0.75, PHI_PLAIN = 0.60, WEIGHT_HELPS = 0.9;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 
 /** The concrete's f'c in MPa from the footing's text: "4000 psi", "28 MPa", "C30/37" (f'ck of the cylinder). */
@@ -215,12 +215,18 @@ export function checkFooting(f, loads, soilIn = {}) {
   const st = loads.map((l) => ({ ...l, s: l.strength || {} }));
   const Nu = st.reduce((s, l) => s + (l.s.P || 0), 0);
   if (st.some((l) => l.strength) && Nu < 0) checks.push(note('strength-uplift', 'ACI 318-19 13.2.6.1', { P: r1(-Nu) }));
-  else if (Nu > 0 && Nu < sumP - 0.05) checks.push(note('strength-low', 'ACI 318-19 13.2.6.1', { Pu: r1(Nu), P: r1(sumP) }));
   if (!st.some((l) => l.strength) || !(Nu > 0)) { if (!(Nu < 0)) checks.push(note('strength-loads', 'ACI 318-19 13.2.6.1')); return { checks, pressure: field.ok ? field : null, info, soil }; }
   const sumU = (k) => st.reduce((s, l) => s + (l.s[k] || 0), 0);
   const exu = (st.reduce((s, l) => s + (l.s.P || 0) * l.x / 1000, 0) + sumU('My') + h * sumU('Vx')) / Nu * 1000;
   const eyu = (st.reduce((s, l) => s + (l.s.P || 0) * l.y / 1000, 0) - sumU('Mx') + h * sumU('Vy')) / Nu * 1000;
-  const fu = pressureField(Nu, exu, eyu, L, B);
+  // less load than in service is no fault when it tilts the footing more (0.9 dead with the wind): the corner pressure tells
+  const corner = (N, mx, my) => (N + 6000 * Math.abs(mx) / L + 6000 * Math.abs(my) / B) / A;
+  if (Nu < sumP - 0.05 && corner(Nu, Nu * exu / 1000, Nu * eyu / 1000) < corner(sumP, N * ex / 1000, N * ey / 1000)) checks.push(note('strength-low', 'ACI 318-19 13.2.6.1', { Pu: r1(Nu), P: r1(sumP) }));
+  let fu = pressureField(Nu, exu, eyu, L, B);
+  if (!fu.ok) {   // the column loads alone would tip it: what the footing and the fill weigh, times 0.9, presses too, and hangs from the footing where the soil does not
+    const w = WEIGHT_HELPS * W, all = pressureField(Nu + w, exu * Nu / (Nu + w), eyu * Nu / (Nu + w), L, B);
+    if (all.ok) { fu = { ...all, q: (x, y) => all.q(x, y) - w / A }; checks.push(note('strength-weight', 'ACI 318-19 13.2.6.1', { W: r1(w) })); }
+  }
   if (!fu.ok) { checks.push({ id: 'strength-pressure', clause: 'ACI 318-19 13.2.6.1', status: 'fail', unit: '', demand: Infinity, capacity: 0, ratio: Infinity, vars: { reason: fu.reason } }); return { checks, pressure: field.ok ? field : null, info, soil }; }
   // moment per metre and one-way shear from statics on cuts across the full width, in each direction
   const cols = st.map((l) => ({ x: l.x / 1000, y: l.y / 1000, cx: (l.cx || 300) / 1000, cy: (l.cy || 300) / 1000, P: l.s.P || 0, Mx: l.s.Mx || 0, My: l.s.My || 0, Vx: l.s.Vx || 0, Vy: l.s.Vy || 0 }));
@@ -309,7 +315,11 @@ export function worstSet(f, sets, soilIn = {}, kind = 'strength') {
     });
     pick = [...new Set(traits[0].map((_, c) => pick[traits.reduce((b, q, r) => (q[c] > traits[b][c] ? r : b), 0)]))].sort((a, b) => a - b);
   }
-  const score = (i) => checkFooting(f, sets[i], { ...soil, qa: soil.qa || 1 }).checks.filter((c) => c.status !== 'note' && SERVICE_IDS.has(c.id) === (kind === 'service')).map((c) => c.ratio).sort((a, b) => b - a);
+  const score = (i) => {
+    const { checks } = checkFooting(f, sets[i], soil), own = checks.filter((c) => c.status !== 'note' && SERVICE_IDS.has(c.id) === (kind === 'service')).map((c) => c.ratio).sort((a, b) => b - a);
+    // no allowable pressure: a set that fails for another reason first, then the highest pressure
+    return kind === 'service' && !(soil.qa > 0) ? [own[0] > 1 + 1e-9 ? own[0] : 0, checks.find((c) => c.id === 'bearing')?.vars.q ?? 0, ...own] : own;
+  };
   const worse = (a, b) => { for (let k = 0; k < Math.max(a.length, b.length); k++) { const d = (a[k] ?? -1) - (b[k] ?? -1); if (d > 1e-9 || (d < -1e-9)) return d > 0; } return false; };
   let best = null;
   for (const i of pick) { const s = score(i); if (!best || worse(s, best.s)) best = { i, s }; }
