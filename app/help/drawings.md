@@ -78,6 +78,19 @@ In the {{ui:Drawings}} window and the shop drawing window, click a dimension on 
 
 Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
 
+## Move or hide marks, weld symbols and views
+
+In the same two windows you can move a mark, a label or a weld symbol where it is in the way, and whole views.
+
+- **A mark or a weld symbol**: click it and drag it, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). While you drag, it is shown in blue. A label more than 6 mm from its part gets a line to it; a weld symbol keeps its arrow on the weld, and when you take it to the other side of the arrow its line runs the other way, with the weld drawn as the standard asks. {{key:Esc}} lets go.
+- **A view**: press {{ui:Move views}}, click a view and drag it, or use the arrow keys. Its title, dimensions, marks, cut marks and notes go with it. The front, top and bottom views move sideways together while {{ui:Keep views in line}} is on; turn it off to move one alone, and on again to put them back in line. {{key:Esc}} ends.
+- **Hide it**: {{ui:Hide it}}, or {{key:Delete}}. {{ui:Show the hidden one}} brings it back. The main view and the lettered sections (A-A) can be moved but not hidden, because the rest of the sheet names them.
+- **Put it back**: {{ui:Put it back}} for the one picked, {{ui:Everything back}} for the whole sheet.
+
+Nothing can leave the sheet's frame. When something you moved runs over words or lines, red rings show where and {{ui:Check 1 overlap}} goes from one to the next; it is a warning, and it never stops you. What you did not move is not checked.
+
+Moves can be undone and are saved in the model file, so they come back every time the set is made, in the PDF, DWG and DXF. A label keeps its distance from the part it names, so it follows the part when the model changes. An issued sheet where you moved something shows as changed. When the part or the view is no longer on the sheet, the bar offers to remove the moves that no longer apply. Labels of a locked part can be moved too: the part does not change.
+
 ## Choose the sheet size
 
 Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {{ui:A3}}, {{ui:A2}}, {{ui:A1}}, {{ui:A0}}, {{ui:ANSI B}} (11 × 17 in), {{ui:ANSI C}} (17 × 22 in), {{ui:ANSI D}} (22 × 34 in) or {{ui:ANSI E}} (34 × 44 in). From A3 and ANSI C up, each is in the list upright too, and a size of your own can be typed in [DetailCraft settings](topic:settings#drawings). The set is made again on the new size at once, and the same size is used for shop drawings. It is also in [DetailCraft settings](topic:settings#drawings), and this browser remembers it.

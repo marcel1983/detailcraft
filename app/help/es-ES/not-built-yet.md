@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 96749ac0
+from: e002377d
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -73,8 +73,8 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Aún no | Alternativa, hoy |
 |---|---|
 | Hojas verticales de menos de 297 mm de ancho (A4, ANSI B); vistas de disposición general sobre rejillas sesgadas | A4 y ANSI B apaisadas, verticales desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Planos de conjunto y de disposición general](topic:drawings)) |
-| Símbolos de soldadura en el plano de pieza de una viga o un pilar; soldaduras a tope que no sean de bisel | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto |
-| Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
+| Soldaduras a tope que no sean de bisel en los símbolos de soldadura | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto, y lleva los símbolos cuando el proyecto los activa ([Símbolos de soldadura en el plano de un elemento](topic:shop-drawings#weld-symbols-on-a-members-drawing)) |
+| Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) y de mover u ocultar marcas, símbolos de soldadura y vistas ([Mover u ocultar marcas, símbolos de soldadura y vistas](topic:drawings#move-or-hide-marks-weld-symbols-and-views)); seleccionar y mover varias marcas a la vez | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
 | Archivos NC de tubos redondos con agujeros, de cantoneras y tubos redondos con recorte, de C y Z conformadas en frío, y de perfiles en U, cantoneras, perfiles en T, tubos y chapas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; consulte [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); véase [Enviar archivos NC al taller](topic:nc-export) |

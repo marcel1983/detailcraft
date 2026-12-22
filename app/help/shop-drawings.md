@@ -48,10 +48,24 @@ For a plate: the plate face with its holes, and its edge as the section. An end 
 
 The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A long, shallow part would be too thin to read at one scale, so when the depth would come out under 30 mm on paper the depth is drawn at a larger scale than the length. The view title then says so, for example "length 1:20, depth 1:5 (not to one scale; dimensions govern)". Always read sizes from the dimensions, not by measuring the sheet.
 
+## Weld symbols on a member's drawing
+
+A beam, a column or a brace is cut and drilled first and gets its plates at the assembly, so its own drawing says little of the welds. When your shop marks out the plates from the part drawing, turn on {{ui:Weld symbols on members}} under the sheet. It is a setting of the project, saved in the model file, and it is off in a new project.
+
+Each member with shop welds then shows:
+
+- where each part is welded on, as a dashed outline with its mark: (N/S) on the near side, (F/S) on the far side, (B/S) on both. A part on a flange is in the flange's view when the sheet has one, else a dashed line along the flange.
+- the weld symbols, the welded part's mark in the tail. Equal welds of parts with one mark have one symbol, with TYP. and how many.
+- a note at the top that these welds are made at the assembly, not before cutting or drilling, and which assembly drawing has them.
+
+One drawing stands for every piece with that mark. A weld that is not at the same place, with the same form, on all of them is left out, and the note says how many and which assembly drawings to see. At most 8 symbols are drawn; the note counts the rest. Welds made on site are not on this drawing.
+
+Part drawings you issued before change when you turn this on or off: the window says how many, and asks first.
+
 ## Things to know
 
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
-- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text, and has the symbols too when you turn them on ([Weld symbols on a member's drawing](topic:shop-drawings#weld-symbols-on-a-members-drawing)). When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). Dimensions, marks, weld symbols and views can be moved or hidden by hand ([Move or hide marks, weld symbols and views](topic:drawings#move-or-hide-marks-weld-symbols-and-views)); the model's figures cannot be typed over. To mark the sheet up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".
 - Text uses the standard PDF Helvetica font. Characters outside the Western European set print as "?", and the status bar counts them.
 
