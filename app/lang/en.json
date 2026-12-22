@@ -6282,5 +6282,7 @@
   "prep.err.cone-slot": "A slotted hole takes no countersink.",
   "cone.slots-only": "Every hole here is slotted, and a slotted hole takes no countersink.",
   "fnd.err.nosize": "No loads were taken for {list}: the size of a column there is not known. Add its load by hand.",
-  "rep.type.stringer": "Stringer or rail"
+  "rep.type.stringer": "Stringer or rail",
+  "plant.f.max-piece": "Longest beam piece (mm)",
+  "plant.prob.spliced": "Beams that only the corner columns carry are longer than one {max} mm piece: they are made in pieces, with {n} joints to splice. Connecting the platform adds the splices; have an engineer check them."
 }

@@ -13,7 +13,8 @@
  *   KINDS                              ['rack', 'platform', 'guard', 'ladder']
  *   defaults(kind, { code })           a record with the usual choices ('EN' sections and S355, or 'AISC' sections and A992)
  *   clean(rec)                         -> a checked record or null (untrusted: a saved model)
- *   build(rec, { profileOf, lookup })  -> { members, parts, welds, problems, stats, rec }
+ *   build(rec, { profileOf, lookup })  -> { members, parts, welds, splices, problems, stats, rec }
+ *       splices (platform): [[member key, member key] ...] whose ends meet between supports and need a splice
  *       members (rack, platform): real members in the host's shape { key, type: beam|column|brace, profile, material, start, end, rotation, position, role, group }
  *                                 keys are stable and come from the role and the grid ("C-2-A", "B-T1-3", "S-T1-A-2", "BR-2-A-1", "PC-1-1", "PM-1-2", "PJ-2-1")
  *       parts (guard, ladder, deck): generated parts in the stair shape { key, type, group, role, profileName, material, start, end, rotation, position, attachTo, holes, markAs }
@@ -79,7 +80,7 @@ const SECTIONS = {
 export function defaults(kind = 'rack', { code = 'EN' } = {}) {
   const s = SECTIONS[code] || SECTIONS.EN;
   if (kind === 'platform') return {
-    kind, origin: [0, 0, 0], angle: 0, spansX: [3000, 3000], spansY: [3000], z: 3000, baseZ: 0, mainSection: s.main, secSection: s.sec, joist: 'y', columns: 'corners', columnSection: s.column,
+    kind, origin: [0, 0, 0], angle: 0, spansX: [3000, 3000], spansY: [3000], z: 3000, baseZ: 0, mainSection: s.main, secSection: s.sec, joist: 'y', columns: 'corners', columnSection: s.column, maxPiece: 12000,
     material: s.material, deck: { kind: 'grating', t: 6, barDepth: 30, barT: 3, barPitch: 30 }, openings: [], rule: DEFAULT_RULE,
   };
   if (kind === 'guard') return {
@@ -130,7 +131,7 @@ export function clean(rec) {
     out = {
       kind, origin: pt(rec.origin, d.origin), angle: num(rec.angle, -3600, 3600, 0), spansX: list(rec.spansX, 500, 20000, 40, d.spansX), spansY: list(rec.spansY, 500, 20000, 40, d.spansY), z: num(rec.z, 300, 40000, d.z), baseZ: num(rec.baseZ, -1e6, 1e6, 0),
       mainSection: str(rec.mainSection, d.mainSection), secSection: str(rec.secSection, d.secSection), joist: rec.joist === 'x' ? 'x' : 'y', columns: ['corners', 'grid', 'none'].includes(rec.columns) ? rec.columns : d.columns,
-      columnSection: str(rec.columnSection, d.columnSection), material: str(rec.material, d.material, 30),
+      columnSection: str(rec.columnSection, d.columnSection), maxPiece: num(rec.maxPiece, 1000, 30000, d.maxPiece), material: str(rec.material, d.material, 30),
       deck: { kind: dk.kind === 'chequer' ? 'chequer' : 'grating', t: num(dk.t, 2, 25, d.deck.t), barDepth: num(dk.barDepth, 15, 80, d.deck.barDepth), barT: num(dk.barT, 2, 12, d.deck.barT), barPitch: num(dk.barPitch, 15, 80, d.deck.barPitch) },
       openings: ops, rule: ruleId,
     };
@@ -167,6 +168,8 @@ const frameOf = (rec) => { const a = (rec.angle || 0) * R; return { c: Math.cos(
 const place = (rec) => { const { c, s } = frameOf(rec), o = rec.origin; return (a, t, z) => [r3(o[0] + c * a - s * t), r3(o[1] + s * a + c * t), r3(z)]; };
 const cum = (spans) => { const o = [0]; for (const v of spans) o.push(o[o.length - 1] + v); return o; };
 const lenOf = (p) => p.length ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1], p.end[2] - p.start[2]);
+/** The rotation of an upright part whose u axis (a flat bar's wide side) lies along (x, y) in plan; at 0 it lies along -y. */
+const uprightTurn = (x, y) => r3((Math.atan2(x, -y) / R + 360) % 360);
 const depthOf = (profileOf, name, d0) => { const p = profileOf && profileOf(name); return p ? (p.depth || p.width || d0) : d0; };
 
 function secProblems(names, profileOf, out) {
@@ -216,11 +219,33 @@ function buildRack(rec, ctx) {
 // ---- platform -----------------------------------------------------------------------------------------------------------------------
 /** The platform's deck-level edges. 0 = along the first span direction at the low side, then round anticlockwise. */
 export function platformEdges(rec) {
-  const P = place(rec), Lx = rec.spansX.reduce((a, b) => a + b, 0), Ly = rec.spansY.reduce((a, b) => a + b, 0), zt = rec.baseZ * 0 + rec.z + (rec.deck?.t || 0);
+  const P = place(rec), Lx = rec.spansX.reduce((a, b) => a + b, 0), Ly = rec.spansY.reduce((a, b) => a + b, 0), zt = rec.z + deckHeight(rec.deck);
   const mk = (a, b, n) => ({ a: P(...a, zt), b: P(...b, zt), n: [r3(n[0] * Math.cos((rec.angle || 0) * R) - n[1] * Math.sin((rec.angle || 0) * R)), r3(n[0] * Math.sin((rec.angle || 0) * R) + n[1] * Math.cos((rec.angle || 0) * R))], len: n[0] ? Ly : Lx });
   return [mk([0, 0], [Lx, 0], [0, -1]), mk([Lx, 0], [Lx, Ly], [1, 0]), mk([Lx, Ly], [0, Ly], [0, 1]), mk([0, Ly], [0, 0], [-1, 0])];
 }
+/** How high the deck's walking surface is above the steel: the plate's thickness, a grating's bearing bars. */
+const deckHeight = (dk) => (dk?.kind === 'grating' ? dk.barDepth : dk?.t) || 0;
 const tEquiv = (dk) => (dk.kind === 'grating' ? Math.round((dk.barDepth * dk.barT / dk.barPitch) * 100) / 100 : dk.t);
+
+/** The beams of a line from stop to stop: [[from, to] ...]. */
+const spanBySpan = (at) => at.slice(1).map((b, i) => [at[i], b]);
+/**
+ * A line of beams that only its two ends carry, in as few pieces as `max` (the longest piece to be had) allows: one when it fits. A joint stands in a span,
+ * a quarter of it (300 mm at least) away from the beams that frame in, where a splice has room.
+ */
+function endToEnd(at, max) {
+  const end = at[at.length - 1], out = [];
+  if (at.length === 2) return [[at[0], end]];
+  const spots = spanBySpan(at).flatMap(([a, b]) => { const q = Math.min((b - a) / 2, Math.max((b - a) / 4, 300)); return [a + q, b - q]; });
+  let s = at[0];
+  while (end - s > max + 1e-6) {
+    const ahead = spots.filter((p) => p > s + 1e-6);
+    if (!ahead.length) break;
+    const p = ahead.filter((x) => x <= s + max + 1e-6).pop() ?? ahead[0];
+    out.push([s, p]); s = p;
+  }
+  return [...out, [s, end]];
+}
 
 function buildPlatform(rec, ctx) {
   const swap = rec.joist === 'x';
@@ -229,11 +254,18 @@ function buildPlatform(rec, ctx) {
   const P0 = place(rec), P = (p, q, zz) => (swap ? P0(q, p, zz) : P0(p, q, zz));
   const add = (m) => members.push({ position: 'top', rotation: 0, material: rec.material, ...m });
   secProblems([rec.mainSection, rec.secSection, rec.columnSection], ctx.profileOf, problems);
-  const at = (n, k) => (n === 'p' ? ps : qs)[k];
+  // with columns at the corners alone nothing holds the main beams, or the joists along the two sides, where one span ends and the next begins
+  const mains = rec.columns === 'corners' ? endToEnd(ps, rec.maxPiece) : spanBySpan(ps), sides = rec.columns === 'corners' ? endToEnd(qs, rec.maxPiece) : spanBySpan(qs);
+  const splices = [];
+  if (rec.columns === 'corners') {
+    for (let j = 0; j < qs.length; j++) for (let i = 1; i < mains.length; i++) splices.push([`PM-${j + 1}-${i}`, `PM-${j + 1}-${i + 1}`]);
+    for (const i of [1, ps.length]) for (let j = 1; j < sides.length; j++) splices.push([`PJ-${i}-${j}`, `PJ-${i}-${j + 1}`]);
+    if (splices.length) problems.push({ code: 'spliced', fills: { n: splices.length, max: rec.maxPiece } });
+  }
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-  for (let j = 0; j < qs.length; j++) for (let i = 0; i < sp.length; i++) add({ key: `PM-${j + 1}-${i + 1}`, type: 'beam', group: 'platform', role: 'Main beam', profile: rec.mainSection, start: P(ps[i], qs[j], z), end: P(ps[i + 1], qs[j], z) });
+  for (let j = 0; j < qs.length; j++) mains.forEach(([a, b], i) => add({ key: `PM-${j + 1}-${i + 1}`, type: 'beam', group: 'platform', role: 'Main beam', profile: rec.mainSection, start: P(a, qs[j], z), end: P(b, qs[j], z) }));
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-  for (let i = 0; i < ps.length; i++) for (let j = 0; j < sq.length; j++) add({ key: `PJ-${i + 1}-${j + 1}`, type: 'beam', group: 'platform', role: 'Joist', profile: rec.secSection, start: P(ps[i], qs[j], z), end: P(ps[i], qs[j + 1], z) });
+  for (let i = 0; i < ps.length; i++) (i === 0 || i === ps.length - 1 ? sides : spanBySpan(qs)).forEach(([a, b], j) => add({ key: `PJ-${i + 1}-${j + 1}`, type: 'beam', group: 'platform', role: 'Joist', profile: rec.secSection, start: P(ps[i], a, z), end: P(ps[i], b, z) }));
   if (rec.columns !== 'none') {
     const pts = [];
     if (rec.columns === 'grid') { for (let i = 0; i < ps.length; i++) for (let j = 0; j < qs.length; j++) pts.push([i, j]); }
@@ -252,6 +284,7 @@ function buildPlatform(rec, ctx) {
     }
     return null;
   };
+  const zd = z + deckHeight(dk) - te / 2;   // its top is the walking surface
   let partial = 0, cut = 0;
   for (let i = 0; i < sp.length; i++) for (let j = 0; j < sq.length; j++) {
     const [x0, x1, y0, y1] = swap ? [qs[j], qs[j + 1], ps[i], ps[i + 1]] : [ps[i], ps[i + 1], qs[j], qs[j + 1]];
@@ -261,11 +294,11 @@ function buildPlatform(rec, ctx) {
     const w = sq[j] - 20, len = sp[i] - 20;   // 10 mm gap round each panel; width across the joists, length along the main beams
     const pm = (ps[i] + ps[i + 1]) / 2, qm = (qs[j] + qs[j + 1]) / 2;
     parts.push({ key: `D-${i + 1}-${j + 1}`, type: 'plate', group: 'deck', role, profileName: 'PL' + te + 'x' + r1(w), material: rec.material,
-      start: P(pm - len / 2, qm, z + dk.t / 2), end: P(pm + len / 2, qm, z + dk.t / 2), rotation: 0, position: 'middle', attachTo: null, holes: [], markAs: 'p', _L: len });
+      start: P(pm - len / 2, qm, zd), end: P(pm + len / 2, qm, zd), rotation: 0, position: 'middle', attachTo: null, holes: [], markAs: 'p', _L: len });
   }
   if (partial) problems.push({ code: 'opening-partial', fills: { n: partial } });
   if (cut) problems.push({ code: 'opening-cut', fills: { n: cut }, note: true });
-  return { members, parts, problems };
+  return { members, parts, problems, splices };
 }
 
 // ---- guard --------------------------------------------------------------------------------------------------------------------------
@@ -303,7 +336,7 @@ function buildGuard(rec, ctx) {
   const spMax = Math.min(rec.postSpacingMax, G.postSpacingMax ?? Infinity);
   const seen = new Set();
   for (const e of edges) {
-    const L = e.len, dx = (e.b[0] - e.a[0]) / L, dy = (e.b[1] - e.a[1]) / L, dz = (e.b[2] - e.a[2]) / L;
+    const L = e.len, dx = (e.b[0] - e.a[0]) / L, dy = (e.b[1] - e.a[1]) / L, dz = (e.b[2] - e.a[2]) / L, turn = uprightTurn(dy, -dx);
     const Q = (s, up) => [r3(e.a[0] + dx * s), r3(e.a[1] + dy * s), r3(e.a[2] + dz * s + up)];
     const cuts = gaps.filter((g) => g.edge === e.edge || (!rec.host.plant && g.edge === e.edge)).map((g) => [g.at, Math.min(L, g.at + g.width)]).sort((a, b) => a[0] - b[0]);
     const segs = []; let cur = 0;
@@ -321,7 +354,7 @@ function buildGuard(rec, ctx) {
         if (seen.has(pk)) continue;
         seen.add(pk);
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-        parts.push({ ...base, key: gk + 'post' + (i + 1), type: 'column', role: 'Rail post', profileName: rec.postSection, start: Q(s, 0), end: Q(s, zc - dRail / 2), rotation: 0, position: 'middle', attachTo: rk });
+        parts.push({ ...base, key: gk + 'post' + (i + 1), type: 'column', role: 'Rail post', profileName: rec.postSection, start: Q(s, 0), end: Q(s, zc - dRail / 2), rotation: turn, position: 'middle', attachTo: rk });
       }
       for (let m = 1; m <= nInter; m++) {
         const zz = zToe + (zUnder - zToe) * (m / (nInter + 1));
@@ -346,7 +379,7 @@ function buildLadder(rec, ctx) {
     top = { p: [r3(e.a[0] + (e.b[0] - e.a[0]) * k), r3(e.a[1] + (e.b[1] - e.a[1]) * k), e.a[2]], n: e.n };
   }
   secProblems([rec.stileSection, rec.rungSection], ctx.profileOf, problems);
-  const nl = Math.hypot(top.n[0], top.n[1]), nx = top.n[0] / nl, ny = top.n[1] / nl, lx = -ny, ly = nx;   // n points out from the edge; l runs across the ladder
+  const nl = Math.hypot(top.n[0], top.n[1]), nx = top.n[0] / nl, ny = top.n[1] / nl, lx = -ny, ly = nx, turn = uprightTurn(nx, ny);   // n points out from the edge; l runs across the ladder; the stiles' wide side lies along n
   const H = top.p[2] - rec.bottomZ;
   if (H < 500) { problems.push({ code: 'short', fills: { v: r1(H) } }); return { members: [], parts, problems }; }
   const stile = ctx.profileOf && ctx.profileOf(rec.stileSection), sw = stile ? stile.depth : 10;
@@ -363,9 +396,9 @@ function buildLadder(rec, ctx) {
   if (cage && !Lr.cageAlone && high) problems.push({ code: 'cage-alone', fills: {}, note: true });
   const base = { group: 'ladder', material: rec.material, markAs: 'ld', holes: [] };
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-  parts.push({ ...base, key: 'stileL', type: 'stringer', role: 'Ladder stile', profileName: rec.stileSection, start: Q(half, z0 - top.p[2]), end: Q(half, zTopStile - top.p[2]), rotation: 90, position: 'middle', attachTo: null });
+  parts.push({ ...base, key: 'stileL', type: 'stringer', role: 'Ladder stile', profileName: rec.stileSection, start: Q(half, z0 - top.p[2]), end: Q(half, zTopStile - top.p[2]), rotation: turn, position: 'middle', attachTo: null });
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-  parts.push({ ...base, key: 'stileR', type: 'stringer', role: 'Ladder stile', profileName: rec.stileSection, start: Q(-half, z0 - top.p[2]), end: Q(-half, zTopStile - top.p[2]), rotation: 90, position: 'middle', attachTo: 'stileL' });
+  parts.push({ ...base, key: 'stileR', type: 'stringer', role: 'Ladder stile', profileName: rec.stileSection, start: Q(-half, z0 - top.p[2]), end: Q(-half, zTopStile - top.p[2]), rotation: turn, position: 'middle', attachTo: 'stileL' });
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
   for (let k = 1; k <= nr; k++) parts.push({ ...base, key: 'rung' + k, type: 'stringer', role: 'Ladder rung', profileName: rec.rungSection, start: Q(rec.clearWidth / 2, z0 + pitch * k - top.p[2]), end: Q(-rec.clearWidth / 2, z0 + pitch * k - top.p[2]), rotation: 0, position: 'middle', attachTo: 'stileL' });
   // a cage: flat-bar hoops of six sides in a half ring behind the climber (open on the platform side), from 2.2 m above the foot up to the top landing + 1.1 m, joined by vertical bars
@@ -376,7 +409,7 @@ function buildLadder(rec, ctx) {
     // i18n-ignore: mark pattern, an identifier written into marks
     zs.forEach((z, hi) => { for (let s = 0; s < 6; s++) parts.push({ ...base, key: `hoop${hi + 1}-${s + 1}`, type: 'stringer', role: 'Cage hoop', profileName: 'PL6x50', start: C(Math.PI * s / 6, z), end: C(Math.PI * (s + 1) / 6, z), rotation: 0, position: 'middle', attachTo: 'stileL' }); });
     // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-    if (zs.length) for (let s = 0; s <= 6; s += 1.5) { const k = Math.round(s * 2) / 2; parts.push({ ...base, key: 'cagebar' + (parts.length + 1), type: 'stringer', role: 'Cage bar', profileName: 'PL6x30', start: C(Math.PI * k / 6, zs[0]), end: C(Math.PI * k / 6, zTopStile), rotation: 0, position: 'middle', attachTo: 'stileL' }); }
+    if (zs.length) for (let s = 0; s <= 6; s += 1.5) { const k = Math.round(s * 2) / 2; parts.push({ ...base, key: 'cagebar' + (parts.length + 1), type: 'stringer', role: 'Cage bar', profileName: 'PL6x30', start: C(Math.PI * k / 6, zs[0]), end: C(Math.PI * k / 6, zTopStile), rotation: turn, position: 'middle', attachTo: 'stileL' }); }
   }
   return { members: [], parts, problems, _meta: { rungs: nr, pitch: r1(pitch), height: r1(H), cage } };
 }
@@ -384,14 +417,14 @@ function buildLadder(rec, ctx) {
 // ---- build, counts, cut list --------------------------------------------------------------------------------------------------------
 export function build(rec0, ctx0 = {}) {
   const rec = clean(rec0) || null;
-  if (!rec) return { members: [], parts: [], welds: [], problems: [{ code: 'record', fills: {} }], stats: { members: 0, parts: 0, kg: 0 }, rec: null };
+  if (!rec) return { members: [], parts: [], welds: [], splices: [], problems: [{ code: 'record', fills: {} }], stats: { members: 0, parts: 0, kg: 0 }, rec: null };
   const ctx = { profileOf: ctx0.profileOf || (() => ({ depth: 100, width: 100 })), lookup: ctx0.lookup || null };
   const r = rec.kind === 'rack' ? buildRack(rec, ctx) : rec.kind === 'platform' ? buildPlatform(rec, ctx) : rec.kind === 'guard' ? buildGuard(rec, ctx) : buildLadder(rec, ctx);
   for (const p of r.parts) { p.length = p._L ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1], p.end[2] - p.start[2]); delete p._L; }
   const problems = r.problems.map((q) => ({ ...q }));
   const massOf = (name, L) => { const pr = ctx0.profileOf && ctx0.profileOf(name); return pr && pr.mass ? pr.mass * L / 1000 : 0; };
   const kg = r.members.reduce((a, m) => a + massOf(m.profile, Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2])), 0) + r.parts.reduce((a, p) => a + massOf(p.profileName, p.length), 0);
-  return { members: r.members, parts: r.parts, welds: [], problems, stats: { members: r.members.length, parts: r.parts.length, kg: Math.round(kg * 10) / 10, ...(r._meta || {}) }, rec };
+  return { members: r.members, parts: r.parts, welds: [], splices: r.splices || [], problems, stats: { members: r.members.length, parts: r.parts.length, kg: Math.round(kg * 10) / 10, ...(r._meta || {}) }, rec };
 }
 
 /** How many members a rack or platform makes, from the record alone (the browser tests compare the analysis and the model to this). */

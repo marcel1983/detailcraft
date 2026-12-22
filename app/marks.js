@@ -9,7 +9,7 @@
  *   own axis (u → −u, v → −v). I-shapes, HSS and plates allow all three; channels only the turn about u
  *   (their web stays on the same side); angles compare as placed, and so do round HSS unless they are rolled or cut to sit on
  *   another tube (tube-form.js). A rolled part says which side its arc goes to.
- * An assembly is a main part (a member) plus the plates welded to it; assemblies share a mark when the
+ * An assembly is a main part (a member) plus the plates welded to it, and what is welded to those; assemblies share a mark when the
  * main parts share a mark and the attached parts (by mark) sit in the same places, lying the same way.
  * Plates with an outline (FX.852) are compared by their shape (plate.js canonicalPlate): the same piece gets the same mark
  * however it was drawn, turned or flipped, and different outlines of the same box get different marks. A built-up main part
@@ -237,11 +237,20 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     partRows.push({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase });
   }
 
-  // assemblies: every part that is not attached to another is a main part
+  // assemblies: every part that is not attached to another is a main part; what is welded to a welded-on part goes with it, down to the main part
   const asmOf = new Map();
+  const mainOf = (p) => {
+    const seen = new Set();
+    let q = p;
+    while (q.attachTo && built.byId.has(q.attachTo) && !seen.has(q.id)) { seen.add(q.id); q = built.byId.get(q.attachTo); }
+    if (!seen.has(q.id)) return q.id;
+    const ring = [q.id];   // parts attached in a ring: one of them, the same from wherever it is entered
+    for (let o = built.byId.get(q.attachTo); o.id !== q.id; o = built.byId.get(o.attachTo)) ring.push(o.id);
+    return ring.sort()[0];
+  };
   const attached = new Map();
   for (const p of parts) {
-    const main = p.attachTo && built.byId.has(p.attachTo) ? p.attachTo : p.id;
+    const main = mainOf(p);
     asmOf.set(p.id, main);
     if (main !== p.id) { if (!attached.has(main)) attached.set(main, []); attached.get(main).push(p); }
   }

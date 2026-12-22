@@ -6184,5 +6184,7 @@
   "prep.err.cone-slot": "Un agujero ranurado no admite avellanado.",
   "cone.slots-only": "Todos los agujeros de esta pieza son ranurados y un agujero ranurado no admite avellanado.",
   "fnd.err.nosize": "No se han tomado cargas para {list}: no se conoce el tamaño de un pilar que se apoya ahí. Añada su carga a mano.",
-  "rep.type.stringer": "Zanca o barandilla"
+  "rep.type.stringer": "Zanca o barandilla",
+  "plant.f.max-piece": "Pieza de viga más larga (mm)",
+  "plant.prob.spliced": "Las vigas que solo se apoyan en los pilares de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} uniones por empalmar. Al conectar la plataforma se añaden los empalmes; pide a un ingeniero que los revise."
 }

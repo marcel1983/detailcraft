@@ -17,6 +17,7 @@ import { propose as autoPropose, apply as autoApply } from './autopilot.js';
 import { membersOf } from './connections.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
 import { commitBoxes } from './num-box.js';
+import { readStockBy, stockFor } from './nest.js';
 
 const HARD = new Set(['record', 'section', 'host-gone', 'no-path', 'short']);
 const EDGE = ['south', 'east', 'north', 'west'];
@@ -72,6 +73,8 @@ export function mountPlant(ctx) {
         if (kind === 'rack' || kind === 'platform') { draft.origin = [s.grids.x[0]?.at ?? 0, s.grids.y[0]?.at ?? 0, lv.z]; draft.baseZ = lv.z; if (kind === 'platform') draft.z = lv.z + 3000; else draft.tiers = draft.tiers.map((t) => ({ ...t })); }
         if (kind === 'guard' || kind === 'ladder') { const p = platformsOf()[0]; if (p) draft.host.plant = p.id; else if (kind === 'ladder') draft.host.plant = ''; }
         if (kind === 'ladder') draft.bottomZ = lv.z;
+        const o = ST.settings?.nest;
+        if (kind === 'platform' && o) draft.maxPiece = Math.max(1000, ...stockFor({ ...readStockBy(o.stockBy).by, '*': o.stock }, draft.mainSection));   // the longest bar the cut list buys
       }
       const cur = () => { const c = clean(draft); return c; };
       const out = el('div', { className: 'dc-plant-out' });
@@ -128,6 +131,7 @@ export function mountPlant(ctx) {
             ...sec('plant.f.main', () => draft.mainSection, (v) => { draft.mainSection = v; }), ...sec('plant.f.sec', () => draft.secSection, (v) => { draft.secSection = v; }),
             ...sel('plant.f.joist', ['y', 'x'].map((k) => [k, tr('plant.joist.' + k)]), () => draft.joist, (v) => { draft.joist = v; }),
             ...sel('plant.f.columns', ['corners', 'grid', 'none'].map((k) => [k, tr('plant.columns.' + k)]), () => draft.columns, (v) => { draft.columns = v; }),
+            ...(draft.columns === 'corners' ? n('plant.f.max-piece', () => draft.maxPiece ?? defaults(kind).maxPiece, (v) => { draft.maxPiece = v; }, { min: 1000 }) : []),
             ...sec('plant.f.column', () => draft.columnSection, (v) => { draft.columnSection = v; }),
             ...sel('plant.f.deck', ['grating', 'chequer'].map((k) => [k, tr('plant.deck.' + k)]), () => draft.deck.kind, (v) => { draft.deck.kind = v; }),
             ...(draft.deck.kind === 'chequer' ? n('plant.f.deck.t', () => draft.deck.t, (v) => { draft.deck.t = v; }, { min: 2 }) : [...n('plant.f.bar-depth', () => draft.deck.barDepth, (v) => { draft.deck.barDepth = v; }), ...n('plant.f.bar-t', () => draft.deck.barT, (v) => { draft.deck.barT = v; }), ...n('plant.f.bar-pitch', () => draft.deck.barPitch, (v) => { draft.deck.barPitch = v; })]),
@@ -206,7 +210,11 @@ export function mountPlant(ctx) {
           const x = existing ? { id: pid, ...tx.updatePlant(pid, rec, res.members) } : tx.addPlant({ rec, phase: ST.curPhase }, res.members);
           made = x.id;
           syncPiping(tx);
-          if (connect) x.connected = connectIn(tx, x.id, rec);
+          if (connect) {
+            const items = connectItems(ST.model.state, x.id, rec, res.splices);
+            autoApply(tx, { items });
+            x.connected = items.length;
+          }
           return x;
         });
         if (r === null) return;
@@ -256,27 +264,25 @@ export function mountPlant(ctx) {
     tx.s.analysis = cleanAnalysis(a);
   }
 
-  /** "Connect it": the connection autopilot on the joints of this record's members, inside the open change (one undo step with the placing). */
-  function connectIn(tx, pid, rec) {
-    const s = ST.model.state, pre = pid + ':';
-    const mine = new Set(s.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => m.id));
-    const opts = {};
-    if (rec.kind === 'rack') {
-      const r = {}, moment = [];
-      for (const m of s.members) {
-        if (!mine.has(m.id)) continue;
-        const k = m.gen.slice(pre.length), tm = /^B-T(\d+)-/.exec(k);
-        if (tm) { const ld = rec.tiers[+tm[1] - 1]?.load || 0; if (ld > 0) r[m.id] = ld * rec.width / 1000 / 2; if (rec.portal === 'moment') moment.push(m.id); }
-      }
-      if (Object.keys(r).length) opts.reactionKN = r;
-      opts.moment = moment;
-    }
-    const prop = autoPropose(s, opts);
-    // no splices: the struts of a generated frame end at the columns, where the autopilot would otherwise see two collinear ends and propose a splice
-    const items = prop.items.filter((i) => i.conn.type !== 'splice' && membersOf(i.conn).some((id) => mine.has(id)));
-    autoApply(tx, { items });
-    return items.length;
-  }
-
   return { openPlant };
+}
+
+/** "Connect it": the connection autopilot on the joints of record `pid`'s members, as proposal items; `splices`: the member keys the generator says to splice. */
+export function connectItems(s, pid, rec, splices) {
+  const pre = pid + ':';
+  const mine = new Set(s.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => m.id));
+  const opts = {};
+  if (rec.kind === 'rack') {
+    const r = {}, moment = [];
+    for (const m of s.members) {
+      if (!mine.has(m.id)) continue;
+      const k = m.gen.slice(pre.length), tm = /^B-T(\d+)-/.exec(k);
+      if (tm) { const ld = rec.tiers[+tm[1] - 1]?.load || 0; if (ld > 0) r[m.id] = ld * rec.width / 1000 / 2; if (rec.portal === 'moment') moment.push(m.id); }
+    }
+    if (Object.keys(r).length) opts.reactionKN = r;
+    opts.moment = moment;
+  }
+  // a splice only where the generator ended a beam between its supports: elsewhere the beams of a generated frame end at a column or a girder, where the autopilot would see two collinear ends and propose one
+  const pair = (a, b) => [a, b].sort().join('|'), idOf = new Map(s.members.filter((m) => mine.has(m.id)).map((m) => [m.gen.slice(pre.length), m.id])), joints = new Set(splices.map(([a, b]) => pair(idOf.get(a), idOf.get(b))));
+  return autoPropose(s, opts).items.filter((i) => (i.conn.type === 'splice' ? joints.has(pair(i.conn.a, i.conn.b)) : membersOf(i.conn).some((id) => mine.has(id))));
 }
