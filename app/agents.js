@@ -51,6 +51,7 @@ import { markParts } from './marks.js';
 import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
+import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 
 const LIMIT = 1000;
@@ -58,6 +59,19 @@ const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const PT = { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 };
 const REF = obj({ kind: { type: 'string', enum: ['member', 'conn', 'footing', 'stair'] }, id: { type: 'string', maxLength: 255 } }, ['kind', 'id']);
+/** A beam's camber and shear studs (studs.js), as the edit tools take them. */
+const CAMBER = { description: 'Beams only: camber at mid-length in mm, up; 0 for none. A shop note, the model stays straight. Not on a beam rolled to a curve.', type: 'number', minimum: 0, maximum: CAMBER_MAX };
+const STUDS = obj({
+  d: { description: 'Diameter, mm.', type: 'integer', enum: STUD_SIZES }, length: { description: 'Height after welding, mm.', type: 'number' },
+  rows: { description: 'Rows across the flange.', type: 'integer', minimum: 1, maximum: 6 }, gage: { description: 'Distance between rows, mm.', type: 'number' },
+  mode: { description: 'uniform (spacing), count (n studs in all) or zones (one after the other, each with n studs over len mm; the last may have len 0: the rest).', type: 'string', enum: STUD_MODES },
+  spacing: { type: 'number' }, n: { type: 'integer' }, zones: { type: 'array', maxItems: MAX_ZONES, items: obj({ n: { type: 'integer' }, len: { type: 'number' } }, ['n']) },
+  e1: { description: 'From the start of the steel to the first place, mm.', type: 'number' }, e2: { description: 'From the last place to the end of the steel, mm.', type: 'number' },
+  where: { description: 'Welded in the shop (part of the assembly) or in the field.', type: 'string', enum: STUD_WHERE }, slab: { description: 'solid, or deck ribs parallel or perp to the beam: it decides some of the limits checked.', type: 'string', enum: STUD_SLABS },
+  clear: { description: 'Leave out studs that meet something on the flange.', type: 'boolean' }, remove: { description: 'true: take the studs off.', type: 'boolean' },
+});
+/** Shear studs put on a member that may have some already: fields left out are kept. */
+const studsOn = (had, s) => (s.remove ? null : { ...STUD_DEFAULTS, ...had, ...s });
 const COUNT = (list, key) => { const m = new Map(); for (const x of list) m.set(key(x), (m.get(key(x)) || 0) + 1); return [...m].map(([k, n]) => ({ [typeof k === 'string' ? 'name' : 'key']: k, count: n })); };
 
 /** What the window has open, in short (app_info's body). */
@@ -67,6 +81,7 @@ export function modelSummary(model, built, marks) {
     name: s.name, unsaved: model.dirty, members: s.members.length, connections: s.connections.length, footings: s.footings.length,
     stairs: (s.stairs || []).length, looseBolts: (s.bolts || []).length, parts: built.parts.length, partMarks: marks.parts.length, assemblies: marks.assemblies.length,
     bolts: built.bolts.length, steelKg: r1(built.parts.reduce((t, p) => t + p.weight, 0)), problems: built.problems.length,
+    ...(built.studs?.size ? { shearStuds: [...built.studs.values()].reduce((t, q) => t + q.at.length, 0) } : {}),
   };
 }
 
@@ -95,7 +110,7 @@ export function partsRows(built, marks, a = {}) {
     total: rows.length, offset,
     parts: rows.slice(offset, offset + limit).map((p) => {
       const part = built.byId.get(p.ids[0]);
-      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count),
+      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), ...(p.camber ? { camber: r1(p.camber) } : {}), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count),
         phase: part?.phase || 1, assemblies: [...new Set(p.ids.map((id) => marks.asmMark.get(marks.asmOf.get(id))).filter(Boolean))], ids: p.ids.slice(0, 50) };
     }),
   };
@@ -106,7 +121,7 @@ export function detailTools(app) {
   const refOk = (r) => { const s = M().state; return r.kind === 'member' ? s.members.some((x) => x.id === r.id) : r.kind === 'conn' ? s.connections.some((x) => x.id === r.id) : r.kind === 'footing' ? s.footings.some((x) => x.id === r.id) : (s.stairs || []).some((x) => x.id === r.id); };
   const describeRef = (r) => {
     const s = M().state, mk = app.marks();
-    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end }; }
+    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
     if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: [c.beam, c.column, c.a, c.b, c.brace, c.purlin, c.support].filter(Boolean) }; }
     if (r.kind === 'footing') { const f = s.footings.find((x) => x.id === r.id); return { ...r, mark: mk.footingMark?.get(r.id) || null, center: [f.x, f.y, f.top], size: [f.L, f.B, f.H] }; }
     const x = (s.stairs || []).find((q) => q.id === r.id); return { ...r, foot: [x.x, x.y, x.z], rise: x.rise, width: x.width };
@@ -262,9 +277,10 @@ export function detailTools(app) {
       name: 'member_add', group: 'edit', rollbackPreview: true, title: 'Add a member',
       description: 'Add a beam, column, brace or plate between two points (mm). Profile by name (catalog, e.g. W16x26, IPE300, HSS4x4x1/4, or PL20x200 for a plate); position top|middle|bottom puts the reference line on the top of steel, the middle or the bottom; rotation in degrees about its axis. One undo step.',
       inputSchema: obj({ type: { description: 'beam, column, brace or plate.', type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, start: { ...PT, description: 'Start point [x, y, z] in millimetres.' }, end: { ...PT, description: 'End point [x, y, z] in millimetres.' }, profile: { description: 'Profile by name from the catalog (W16x26, IPE300, HSS4x4x1/4, PL20x200 for a plate).', type: 'string', maxLength: 255 }, material: { description: 'Material name (default: the model\'s).', type: 'string', maxLength: 255 },
-        position: { description: 'Where the line sits on the profile: top, middle or bottom.', type: 'string', enum: ['top', 'middle', 'bottom'] }, rotation: { description: 'Rotation about its own axis in degrees.', type: 'number' }, name: { description: 'Name for the member.', type: 'string', maxLength: 40 }, phase: { description: 'Phase number for erection (from 1).', type: 'integer', minimum: 1 } }, ['type', 'start', 'end']),
-      run: (a) => {
-        const id = step('add ' + a.type, (tx) => tx.addMember({ ...a }));
+        position: { description: 'Where the line sits on the profile: top, middle or bottom.', type: 'string', enum: ['top', 'middle', 'bottom'] }, rotation: { description: 'Rotation about its own axis in degrees.', type: 'number' }, name: { description: 'Name for the member.', type: 'string', maxLength: 40 }, phase: { description: 'Phase number for erection (from 1).', type: 'integer', minimum: 1 }, camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' } }, ['type', 'start', 'end']),
+      run: ({ camber, studs, ...a }) => {
+        if ((camber || studs) && a.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
+        const id = step('add ' + a.type, (tx) => { const m = tx.addMember({ ...a }); if (camber || studs) tx.updateMember(m, { ...(camber ? { camber } : {}), ...(studs ? { studs: studsOn(null, studs) } : {}) }); return m; });
         return { id, mark: app.marks().partMark.get(id) || null };
       },
     },
@@ -450,7 +466,7 @@ export function detailTools(app) {
     },
     {
       name: 'member_set', group: 'edit', rollbackPreview: true, title: 'Change a member',
-      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name or phase. Fields left out are kept. One undo step.',
+      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name or phase; on a beam also its camber and its shear studs. Fields left out are kept, those of the studs too. One undo step.',
       inputSchema: obj({
         id: { description: 'Member id (m…).', type: 'string', maxLength: 80 },
         start: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
@@ -458,10 +474,13 @@ export function detailTools(app) {
         profile: { type: 'string', maxLength: 255 }, material: { type: 'string', maxLength: 255 },
         rotation: { type: 'number' }, position: { type: 'string', enum: ['top', 'middle', 'bottom'] },
         name: { type: 'string', maxLength: 40 }, phase: { type: 'integer', minimum: 1 },
+        camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' },
       }, ['id']),
       run: (a) => {
-        const { id, ...patch } = a;
-        if (!M().state.members.some((m) => m.id === id)) throw new Error('No member "' + id + '".');
+        const { id, ...patch } = a, m = M().state.members.find((x) => x.id === id);
+        if (!m) throw new Error('No member "' + id + '".');
+        if ((patch.camber || patch.studs) && m.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
+        if (patch.studs) patch.studs = studsOn(m.studs, patch.studs);
         step('change member ' + id, (tx) => tx.updateMember(id, patch));
         return describeRef({ kind: 'member', id });
       },

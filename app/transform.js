@@ -358,7 +358,7 @@ export function snapOffset(raw, points, nodes, project, { mask = [1, 1, 1], px =
 
 // ---- one property on many members ----
 
-export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation'];
+export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation', 'camber', 'studs'];   // studs: a whole layout (studs.js), or null to take them off
 
 /**
  * For each field: { value (shared) | varies: true, applies (members it can change), skipped (members it can't) }.
@@ -380,6 +380,8 @@ export function manyPatchable(state, ids) {
   gather('material', () => true, (m) => m.material);
   gather('position', (m) => m.type !== 'plate', (m) => m.position);
   gather('rotation', () => true, (m) => m.rotation);
+  gather('camber', (m) => m.type === 'beam' && !m.curve, (m) => m.camber || 0);   // a rolled beam has none (studs.js)
+  gather('studs', (m) => m.type === 'beam' && !m.curve, (m) => (m.studs ? JSON.stringify(m.studs) : ''));
   return out;
 }
 
@@ -400,8 +402,9 @@ export function applyToMany(tx, state, ids, field, value) {
     } else if (field === 'material') patch = { material: value };
     else if (field === 'position' && m.type !== 'plate') patch = { position: value };
     else if (field === 'rotation') patch = { rotation: Number(value) };
+    else if ((field === 'camber' || field === 'studs') && m.type === 'beam' && !m.curve) patch = { [field]: value || null };
     if (!patch) { skipped++; continue; }
-    if (m.gen) tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
+    if (m.gen && field !== 'camber' && field !== 'studs') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
     tx.updateMember(m.id, patch);
     changed++;
   }

@@ -14,6 +14,8 @@ import { COPE_R_MAX, COPE_KINDS } from './cope.js';
 import { saddleFit } from './saddle.js';
 import { frame, voffFor, dot, sub } from './geom.js';
 import { rollData } from './curve.js';
+import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
+import { readNum } from './numtext.js';
 import { commitBoxes } from './num-box.js';
 
 export function mountMemberProps(ctx) {
@@ -62,6 +64,11 @@ export function mountMemberProps(ctx) {
         if (r) p.append(el('p', { className: 'dc-note', id: 'dc-curve-data' }, tr('app.curve.data', { r: r.R, dev: r.dev })));
       }
     }
+    if (m.type === 'beam' && !m.curve) {   // studs.js: a shop note, the model stays straight; a rolled beam has none
+      const cb = numIn(m.camber || 0, (v) => upd(tr('camber.undo'), { camber: v || null }), { id: 'dc-camber', min: 0, max: CAMBER_MAX });
+      cb.title = tr('camber.f.help');
+      p.append(...field(tr('camber.f'), cb));
+    }
     out.push(p);
     const ends = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.member.ends')));
     for (const end of ['start', 'end']) {
@@ -77,7 +84,7 @@ export function mountMemberProps(ctx) {
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -199,6 +206,47 @@ export function mountMemberProps(ctx) {
       if (edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, more ? { ...cut, depthIn: f.depth + more } : cut)) !== null) print(tr('app.copes.added'));
     });
     box.append(list, form);
+    return [box];
+  }
+
+  /** The shear studs on a beam's top flange (studs.js). Each change is one undo step; a layout that cannot be made is refused and said. */
+  function studEditor(m, upd) {
+    const prof = getProfile(m.profile, ST.model.state.profiles), s = m.studs;
+    if (m.type !== 'beam' || m.curve || (!s && !STUD_KINDS.includes(prof?.kind))) return [];
+    const box = el('div', { className: 'dc-block', dataset: { studs: '' } }, el('p', { className: 'dc-sub' }, tr('studs.title')));
+    if (!s) {
+      box.append(el('p', { className: 'dc-note' }, tr('studs.none')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS } }) }, tr('studs.add')));
+      return [box];
+    }
+    const set = (patch) => upd(tr('studs.undo'), { studs: { ...s, ...patch } });   // refused: edit() says why and the boxes go back to what the beam has
+    const form = el('div', { className: 'dc-props' }), num = (key, k, o) => form.append(...field(tr('studs.f.' + key), numIn(s[k], (v) => set({ [k]: v }), { id: 'dc-stud-' + k, ...o }))), pick = (key, k, list, name, to = (v) => v) => form.append(...field(tr('studs.f.' + key), selectIn(list.map((v) => [String(v), name(v)]), String(s[k]), (v) => set({ [k]: to(v) }), { id: 'dc-stud-' + k })));
+    pick('d', 'd', STUD_SIZES, String, Number);
+    num('length', 'length', { min: 20 });
+    form.append(...field(tr('studs.f.rows'), numIn(s.rows, (v) => set({ rows: v, ...(v > 1 && !(s.gage > 0) ? { gage: Math.max(75, 4 * s.d) } : {}) }), { id: 'dc-stud-rows', min: 1, max: 6 })));
+    if (s.rows > 1) num('gage', 'gage', { min: 1 });
+    // another way of setting out starts from the studs there are now
+    const have = ST.built.studs?.get(m.id), n = (have ? have.at.length + have.off : 0) || s.rows * 10;
+    form.append(...field(tr('studs.f.mode'), selectIn(STUD_MODES.map((k) => [k, tr('studs.mode.' + k)]), s.mode, (v) => set({ mode: v, ...(v === 'uniform' ? { spacing: STUD_DEFAULTS.spacing } : v === 'count' ? { n } : { zones: [{ n, len: 0 }] }) }), { id: 'dc-stud-mode' })));
+    if (s.mode === 'uniform') num('spacing', 'spacing', { min: 1 });
+    else if (s.mode === 'count') num('n', 'n', { min: 1 });
+    else {
+      const z = textIn(zonesText(s.zones, (v) => String(ctx.r1(v))), (v) => {
+        const zones = parseZones(v, (q) => { const r = readNum(q); return r.ok ? r.value : NaN; });
+        if (zones) set({ zones }); else { z.setAttribute('aria-invalid', 'true'); print(tr('studs.err.zones')); }
+      }, { max: 400, id: 'dc-stud-zones' });
+      z.title = tr('studs.f.zones.help');
+      form.append(...field(tr('studs.f.zones'), z));
+    }
+    num('e1', 'e1', { min: 0 }); num('e2', 'e2', { min: 0 });
+    pick('where', 'where', STUD_WHERE, (v) => tr('studs.where.' + v));
+    pick('slab', 'slab', STUD_SLABS, (v) => tr('studs.slab.' + v));
+    const clear = el('input', { type: 'checkbox', className: 'dc-check', id: 'dc-stud-clear', checked: !!s.clear });
+    clear.addEventListener('change', () => set({ clear: clear.checked }));
+    form.append(...field(tr('studs.f.clear'), clear));
+    box.append(form);
+    if (have) box.append(el('p', { className: 'dc-note', id: 'dc-stud-data' }, tr('studs.data', { n: have.at.length, kg: ctx.kg(have.at.length * have.weight) })));
+    if (s.mode === 'zones') box.append(el('p', { className: 'dc-note' }, tr('studs.f.zones.help')));
+    box.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsRemove: '' }, onclick: () => upd(tr('studs.undo.remove'), { studs: null }) }, tr('studs.remove')));
     return [box];
   }
 
