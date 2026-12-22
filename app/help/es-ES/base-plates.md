@@ -2,7 +2,7 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: 182c7528
+from: 0b7dab97
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.
@@ -56,7 +56,7 @@ De forma predeterminada el pilar se suelda a la chapa con cordones en ángulo to
 Las cuatro opciones están desactivadas en una placa de base nueva y en las placas de modelos creados antes de DetailCraft 0.4.
 
 - **Espacio de mortero.** La placa queda a esta distancia sobre la cara superior del hormigón, y las barras se alargan en la misma medida. AISC Design Guide 1 (2.10) sugiere 1 in. sobre un forjado acabado y de 1½ a 2 in. en una zapata o un pilar; más para placas grandes y para placas con tope a cortante.
-- **Rigidizadores.** Placas verticales soldadas al pilar y a la placa, desde la cara del pilar hasta el borde de la placa, como rectángulos (todavía sin chaflán ni conicidad). **2** quedan alineados con el alma, más allá de cada ala; **4** añaden dos perpendiculares al alma, entre las alas, hasta los laterales de la placa. En un pilar tubular se sitúan en el centro de cada cara. Cada uno va soldado al pilar y a la placa por ambos lados.
+- **Rigidizadores.** Placas verticales soldadas al pilar y a la placa, desde la cara del pilar hasta el borde de la placa, como rectángulos (todavía sin chaflán ni conicidad). **2** quedan alineados con el alma, más allá de cada ala; **4** añaden dos perpendiculares al alma, entre las alas, hasta los laterales de la placa. En un pilar tubular se sitúan en el centro de cada cara. Cada uno va soldado al pilar y a la placa por ambos lados. En un pilar de angular no se hacen.
 - **Tope a cortante.** Placa soldada en todo su perímetro bajo la placa de base, alineada con el canto del pilar y centrada. DetailCraft avisa si no es más profundo que el espacio de mortero. No corta el rebaje en la zapata; por eso la [comprobación de interferencias](topic:clash-check) deja fuera el tope y la zapata.
 - **Arandelas de placa.** Una arandela cuadrada en cada barra, apoyada sobre la placa de base, que aparece en el conjunto del pilar como suelta (se suministra con el pilar, no soldada: Design Guide 1, 2.6). Con tamaño y espesor 0, DetailCraft toma la arandela mínima de AISC Design Guide 1, 2.ª ed., Tabla 2.3 para la barra; una barra métrica toma la siguiente medida en pulgadas (una barra M20 usa la fila de 7/8 in.: 2½ in. × 5/16 in.). El panel de propiedades muestra el tamaño usado. El agujero de la arandela es el diámetro de la barra + 1/16 in.: es una elección de DetailCraft, la tabla no la indica. DetailCraft avisa cuando las barras podrían no sobresalir lo suficiente para la arandela y una tuerca (saliente menor que el espesor de la arandela + el diámetro de la barra).
 

@@ -6,6 +6,7 @@
  */
 import { MITRE_DEFAULTS, PARAM_LABELS, PARAM_HELP } from './connections.js';
 import { t as tr } from './i18n.js';
+import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
 import { mitrePreview } from './mitre-preview.js';
 
@@ -79,8 +80,7 @@ export function mountMitre(ctx) {
       drawMitre(fig, pv);
     }
     applyBtn.addEventListener('click', () => {
-      for (const i of fields.querySelectorAll('input[type="text"]')) i.dispatchEvent(new Event('change'));
-      if (!ok) return;
+      if (!commitBoxes(fields, 'input[type="text"]') || !ok) return;
       if (conn) {
         const changed = Object.fromEntries(Object.entries(params).filter(([k, v]) => conn.params[k] !== v));
         if (Object.keys(changed).length && edit(tr('app.undo.mitre-edit'), (tx) => tx.updateConnection(conn.id, changed)) !== null) print(tr('app.mitre.changed'));

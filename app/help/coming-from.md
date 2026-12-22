@@ -49,15 +49,15 @@ In the 3D view: left-drag turns, right-drag pans, the wheel zooms, and dragging 
 
 ### Columns face one way by default
 
-At rotation 0 a column's flanges face along the numbered-grid direction. Beams that run between lettered grid lines frame into the web, and end plates are refused there ("Beams framing into a column web are not built yet"). Rotate those columns 90° before you add connections.
+At rotation 0 a column's flanges face along the numbered-grid direction. Beams that run between lettered grid lines frame into the web: end plates and shear tabs go there too, but rotate those columns 90° where you want them on a flange.
 
 ### Elevations only on lettered lines
 
-{{ui:Elevation}} looks along lettered grid lines only. There are no views along numbered lines, no saved views and no work planes. Use {{ui:3D}} or {{ui:Add by grid}} for frames on numbered lines.
+The {{ui:Elevation}} view looks along lettered grid lines only. The [drawing set](topic:drawings) has an elevation for every grid line, numbered ones too. There are no saved views and no work planes. Use {{ui:3D}} or {{ui:Add by grid}} for frames on numbered lines.
 
 ### Selection, copy and move
 
-Select several parts with {{key:Shift}}+click or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). There is no window selection, no select filter, no move, mirror or array, and properties are changed one member at a time in the {{ui:Properties}} panel.
+Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). Move, rotate, mirror or array the selection, and change the profile, material, position or rotation of many members at once ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). There is no select filter by any property.
 
 ### Grids do not drag members along
 

@@ -73,10 +73,9 @@ export function mountConnTemplates(ctx) {
     box.append(acts);
     // the file
     box.append(el('div', { className: 'dc-actions' },
-      el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplFileSave: '' }, disabled: !projectList().length && !localList().length, onclick: () => {
+      el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplFileSave: '' }, disabled: !projectList().length && !localList().length, onclick: async () => {
         const merged = localList().reduce((l, x) => withTemplate(l, x), projectList().map((x) => ({ ...x })));
-        ctx.download(tr('tpl.file') + '.json', templateFileText(merged), 'application/json');
-        print(tr('tpl.file-saved', { n: merged.length }));
+        if (await ctx.download(tr('tpl.file') + '.json', templateFileText(merged), 'application/json')) print(tr('tpl.file-saved', { n: merged.length }));
       } }, tr('tpl.file-save')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplFileLoad: '' }, onclick: async () => {
         let files;

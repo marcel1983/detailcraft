@@ -25,7 +25,7 @@
  * new place. A dimension is known by what it measures, so when the model changes what it measured, its edit no longer
  * applies: the dimension is drawn as made and the edit is listed as lost, never put on another dimension.
  */
-import { dimStyle, spread as far, dimRec } from './dim-style.js';
+import { dimStyle, spread as far, dimRec, lenText } from './dim-style.js';
 import { textWidth } from './pdf.js';
 
 export const MAX_SHIFT = 200;   // paper mm a dimension may move
@@ -101,7 +101,7 @@ function drawAdded(e, pa, pb, value) {
   for (const p of [pa, pb]) path([[p[j], p[k] + sg * 1], [p[j], at + sg * 1.5]]);
   path([[pa[j], at], [pb[j], at]], thin, dimRec(id, dir, [pa[k] + sg, pb[k] + sg], value, pb[j] - pa[j]));
   for (const p of [pa, pb]) path([[p[j] - 0.9, at - 0.9], [p[j] + 0.9, at + 0.9]], { w: 0.35 });
-  const label = String(Math.round(value)), mid = (pa[j] + pb[j]) / 2, fits = Math.abs(pb[j] - pa[j]) >= textWidth(label, H) + 1;
+  const label = lenText(value), mid = (pa[j] + pb[j]) / 2, fits = Math.abs(pb[j] - pa[j]) >= textWidth(label, H) + 1;
   const tAt = P([mid, at + (fits ? far(0.8) : sg * far(3.2))]);
   items.push(k ? { k: 'text', s: label, x: tAt[0], y: tAt[1], h: H, align: 'center', rot: 0, bold: false, dim } : { k: 'text', s: label, x: at - far(0.8), y: mid, h: H, align: 'center', rot: Math.PI / 2, bold: false, dim });
   return { items, label };

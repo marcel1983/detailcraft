@@ -46,13 +46,12 @@ export function mountErection(app) {
     for (const k of Object.keys(MOVIE_WORDS)) w[k] = has('erect.w.' + k) ? t('erect.w.' + k) : MOVIE_WORDS[k];
     return w;
   };
-  function saveMovie() {
+  async function saveMovie() {
     const pl = compute();
     if (!pl.picks.length) { app.print(t('erect.empty')); return; }
     const name = model().state.name || app.safeName();
     const html = erectionHtml({ title: name, data: movieData(pl, { title: name }), words: words(), lang: document.documentElement.lang || 'en' });
-    app.download(app.safeName() + ' ' + t('erect.file') + '.html', html, 'text/html');
-    app.print(t('erect.saved', { n: pl.picks.length, min: Math.round(pl.summary.minutes) }));
+    if (await app.download(app.safeName() + ' ' + t('erect.file') + '.html', html, 'text/html')) app.print(t('erect.saved', { n: pl.picks.length, min: Math.round(pl.summary.minutes) }));
   }
   /** FX.1098: the Erection tab's cranes for the 3D view: where each stands, the highest hook, and its working radius (the chart's last radius). */
   function cranesForView() {
@@ -108,14 +107,13 @@ export function mountErection(app) {
     };
     playing.raf = requestAnimationFrame(tick);
   }
-  function saveCsv() {
+  async function saveCsv() {
     const pl = compute();
     if (!pl.picks.length) { app.print(t('erect.empty')); return; }
     const cols = ['n', 'mark', 'phase', 'crane', 'kg', 'radius', 'cap', 'pct', 'status', 'start', 'end'];
     const rows = [cols.map((k) => t('erect.col.' + k)),
       ...pl.picks.map((p) => [p.n, p.mark, p.phase, p.crane, Math.round(p.weight), Math.round(p.radius * 10) / 10, Math.round(p.capacity), Number.isFinite(p.util) ? Math.round(p.util * 100) : '', t('erect.status.' + p.status), Math.round(p.start * 10) / 10, Math.round(p.end * 10) / 10])];
-    app.download(app.safeName() + ' ' + t('erect.file') + '.csv', '﻿' + sectionsCsv([[t('erect.title'), rows]]), 'text/csv');
-    app.print(t('erect.saved.csv', { n: pl.picks.length }));
+    if (await app.download(app.safeName() + ' ' + t('erect.file') + '.csv', '﻿' + sectionsCsv([[t('erect.title'), rows]]), 'text/csv')) app.print(t('erect.saved.csv', { n: pl.picks.length }));
   }
 
   const num = (value, onSet, o = {}) => {

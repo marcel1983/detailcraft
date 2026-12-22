@@ -33,7 +33,7 @@
  *      A DetailCraft web hole goes through both side walls: one BO row on v and one on h. Header: height h, flange
  *      width b, both thicknesses t, radius = the outside corner radius.
  *   RO round HSS: the p. 9 header has no column for tubes; written as height D, flange width D, both thicknesses t,
- *      radius 0, and one contour, the tube seen from the front (v): L × D. No holes (DetailCraft has no tube holes).
+ *      radius 0, and one contour, the tube seen from the front (v): L × D. A tube with holes is refused.
  * A plate with an outline (FX.852) has its true contour in AK (arcs by their radius) and its cutouts in IK.
  * Copes on channels and RHS are notched like an I's; an angle or a round tube with a cope is refused, and so is a round tube with holes.
  * Mitre ends (0.7.1 71.20, I-shapes only: DetailCraft makes them only on I-shapes): the header's skew cut angles (p. 9: "must be
@@ -61,12 +61,31 @@ import { endX, toLocal } from './geom.js';
 import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
-import { filletLoop, pushNotch, copeIn } from './cope.js';
+import { copedOutline, pastCope } from './cope.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const pad = (s, n = 12) => String(s).padStart(n);
 const txt = (s) => String(s ?? '').replace(/[^\x20-\x7e]/g, '?').slice(0, 50) || '-';
+
+/** Which side of the bar is the outside of the bend, by the letter the file gives that face. A round tube has none. */
+function rollSide(kind, r) {
+  const [face, out] = r.axis === 'weak' ? [kind === 'L' ? 'u' : 'v', r.side < 0] : kind === 'L' ? ['v', r.side < 0] : [kind === 'C' ? 'u' : 'o', r.side > 0];
+  return kind === 'CHS' ? [] : [t(out ? 'nc1.roll.out' : 'nc1.roll.in', { face })];
+}
+/** A bent plate's bends in as many of the ST block's text lines as `room` leaves (50 characters each); what has no room is counted at the end. */
+function bendLines(bends, room) {
+  const each = bends.map((q) => Math.round(q.at) + ' ' + (q.angle > 0 ? '+' : '-') + Math.round(Math.abs(q.angle)) + ' R' + Math.round(q.r)), out = [];
+  const line = (list, more) => t('nc1.bends', { list: list.join('; ') }) + (more ? ' ' + t('nc1.bends.more', { n: more }) : '');
+  let i = 0;
+  while (i < each.length && out.length < room) {
+    const last = out.length === room - 1;
+    let n = 1;
+    while (i + n < each.length && line(each.slice(i, i + n + 1), last ? each.length - i - n - 1 : 0).length <= 50) n++;
+    out.push(line(each.slice(i, i + n), last ? each.length - i - n : 0)); i += n;
+  }
+  return out;
+}
 
 /** Can this part go to an NC file? null if yes, else the reason. */
 const CODE = { I: 'I', C: 'U', L: 'L', RHS: 'M', CHS: 'RO', PL: 'B' };
@@ -81,20 +100,6 @@ export function ncRefusal(part) {
   return t('nc.refusal.profile', { profile: part.profileName });
 }
 
-/**
- * The web's outline with copes notched, y up from the side at v = −h/2 (counter-clockwise). x0(y) / x1(y): where the start / end
- * face is at height y (square ends: 0 and L; a mitre: its cut face at the web's middle).
- */
-function webOutline(L, h, copes, x0 = () => 0, x1 = () => L) {
-  const cs = (end, side) => copes.find((c) => c.end === end && c.side === side);
-  const pts = [], rr = [], one = (q) => { pts.push(q); rr.push(0); };
-  const bs = cs('start', 'bottom'), be = cs('end', 'bottom'), te = cs('end', 'top'), ts = cs('start', 'top');
-  if (bs) pushNotch(pts, rr, bs, [0, bs.depth], [bs.length, copeIn(bs)], [bs.length, 0]); else one([x0(0), 0]);
-  if (be) pushNotch(pts, rr, be, [L - be.length, 0], [L - be.length, copeIn(be)], [L, be.depth]); else one([x1(0), 0]);
-  if (te) pushNotch(pts, rr, te, [L, h - te.depth], [L - te.length, h - copeIn(te)], [L - te.length, h]); else one([x1(h), h]);
-  if (ts) pushNotch(pts, rr, ts, [ts.length, h], [ts.length, h - copeIn(ts)], [0, h - ts.depth]); else one([x0(h), h]);
-  return filletLoop(pts, rr);   // a cope's inside corner with its radius: [x, y, bulge] (cope.js)
-}
 /** The web outline seen from the other face (y → h − y), walked the other way so it is counter-clockwise again; the arcs go with their edges. */
 function flipped(pts, h) {
   const n = pts.length;
@@ -103,7 +108,7 @@ function flipped(pts, h) {
 /** [x0, x1] of a flange (or wall) of thickness t after the copes on its side. */
 function flangeSpan(L, copes, side, t) {
   const a = copes.find((c) => c.end === 'start' && c.side === side), b = copes.find((c) => c.end === 'end' && c.side === side);
-  return [a && Math.min(a.depth, copeIn(a)) >= t ? a.length : 0, b && Math.min(b.depth, copeIn(b)) >= t ? L - b.length : L];
+  return [pastCope(a, L, 0, t), pastCope(b, L, L, t)];
 }
 
 /**
@@ -135,8 +140,8 @@ export function writeNc1(part0, info) {
   const skew = ec ? [ang(ec.start, true), ang(ec.end, true), ang(ec.start, false), ang(ec.end, false)] : [0, 0, 0, 0];
   for (const a of skew) lines.push(pad((Math.abs(a) < 0.000005 ? 0 : a).toFixed(5)));
   // the four free text lines of ST: edge preparations and countersinks as plain text (FX.1153/FX.1154), else '-'
-  const bentNote = part.bends ? [t('nc1.bends', { list: part.bends.bends.map((q) => Math.round(q.at) + ' ' + (q.angle > 0 ? '+' : '-') + Math.round(Math.abs(q.angle)) + ' R' + Math.round(q.r)).join('; ') })] : [];   // bend.js: the flat plate, its bends said in a note
-  const notes = [...(part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) })] : []), ...bentNote, ...ncNoteLines(part, info.mark)];
+  const prepNotes = ncNoteLines(part, info.mark), rollNote = part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) }), ...rollSide(k, part.rolled)] : [];
+  const notes = [...rollNote, ...(part.bends ? bendLines(part.bends.bends, Math.max(1, 4 - rollNote.length - prepNotes.length)) : []), ...prepNotes];   // bend.js: the flat plate, its bends said in notes
   for (let i = 0; i < 4; i++) field(notes[i] ? txt(notes[i]) : '-');
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)
 
@@ -167,21 +172,22 @@ export function writeNc1(part0, info) {
   else if (k === 'CHS') rect('v', 0, L, p.D);
   else if (k === 'C') {
     // Y = d/2 − v: the web outline mirrored top for bottom (reversed to stay counter-clockwise)
-    ak('v', flipped(webOutline(L, p.d, copes), p.d));
+    ak('v', flipped(copedOutline(L, 0, p.d, copes), p.d));
     for (const [face, side] of [['o', 'bottom'], ['u', 'top']]) { const [x0, x1] = flangeSpan(L, copes, side, p.tf); rect(face, x0, x1, p.bf); }
   } else {
     const h = k === 'RHS' ? p.h : p.d, tf = k === 'RHS' ? p.t : p.tf, w = k === 'RHS' ? p.b : p.bf;
     if (ec) {
-      ak('v', webOutline(L, h, copes, (y) => endX(part, 'start', 0, y - h / 2), (y) => endX(part, 'end', 0, y - h / 2)));
+      ak('v', copedOutline(L, 0, h, copes, (y) => endX(part, 'start', 0, y - h / 2), (y) => endX(part, 'end', 0, y - h / 2)));
       // each flange's outside face: y = w/2 − u from the behind edge (the copes' notches are square, as before)
       for (const [face, side, v] of [['o', 'top', h / 2], ['u', 'bottom', -h / 2]]) {
-        const [x0, x1] = flangeSpan(L, copes, side, tf), sq0 = x0 > 0, sq1 = x1 < L;
-        const at = (end, y) => endX(part, end, w / 2 - y, v);
-        ak(face, [[sq0 ? x0 : at('start', 0), 0], [sq1 ? x1 : at('end', 0), 0], [sq1 ? x1 : at('end', w), w], [sq0 ? x0 : at('start', w), w]]);
+        const c = (end) => copes.find((q) => q.end === end && q.side === side), at = (end, y) => pastCope(c(end), L, endX(part, end, w / 2 - y, v), tf);
+        // where a skewed face runs into a cope's square cut partway across the flange, the corner between them
+        const bend = (end) => { const a = endX(part, end, w / 2, v), b = endX(part, end, -w / 2, v), q = c(end), k = q && (end === 'start' ? q.length : L - q.length); return q && at(end, 0) !== a !== (at(end, w) !== b) && Math.abs(b - a) > 1e-6 ? [[k, (k - a) / (b - a) * w]] : []; };
+        ak(face, [[at('start', 0), 0], [at('end', 0), 0], ...bend('end'), [at('end', w), w], [at('start', w), w], ...bend('start')]);
       }
     } else {
-      ak('v', webOutline(L, h, copes));
-      if (k === 'RHS') ak('h', webOutline(L, h, copes));
+      ak('v', copedOutline(L, 0, h, copes));
+      if (k === 'RHS') ak('h', copedOutline(L, 0, h, copes));
       for (const [face, side] of [['o', 'top'], ['u', 'bottom']]) { const [x0, x1] = flangeSpan(L, copes, side, tf); rect(face, x0, x1, w); }
     }
   }

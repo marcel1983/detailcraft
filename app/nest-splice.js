@@ -3,7 +3,8 @@
  * nest-splice.js — shop splices in the cut list: pieces cut in two or three and joined in the shop, to buy fewer bars. No DOM. Millimeters.
  *
  *   spliceZones(built, ids, clear) → [[a, b]]   where along these parts (all of one mark) a splice may stand: at least `clear` away
- *                                               from every hole, cope and welded part, of any of them
+ *                                               from every hole, cope and welded part, of any of them; a rolled part as it is
+ *                                               cut, along its curved center line (curve.js)
  *   spliceBars(items, { max, room, min, per }) → { bars: [{ cuts }], tooLong: [mark] }
  *     items  [{ mark, length, zones, whole }], longest first (nest.js makes them); whole = never spliced
  *     max    the longest piece one bar gives; room(cuts) → what is left on a bar for one more cut
@@ -18,14 +19,15 @@
  */
 import { toLocal, toWorld } from './geom.js';
 import { slotReach } from './slot.js';
+import { arcBetween, straight } from './curve.js';
 
 const EPS = 1e-6;
 
 export function spliceZones(built, ids, clear = 150) {
-  const L = Math.min(...ids.map((id) => built.byId.get(id).length)), shut = [];
+  const L = Math.min(...ids.map((id) => straight(built.byId.get(id)).length)), shut = [];
   const set = new Set(ids);
   for (const id of ids) {
-    const p = built.byId.get(id);
+    const p = straight(built.byId.get(id));
     for (const h of p.holes || []) shut.push([h.x - h.d / 2 - slotReach(h), h.x + h.d / 2 + slotReach(h)]);
     for (const c of p.cuts || []) if (c.length > 0) shut.push(c.end === 'start' ? [0, c.length] : [p.length - c.length, p.length]);
   }
@@ -33,7 +35,7 @@ export function spliceZones(built, ids, clear = 150) {
     if (!set.has(q.attachTo)) continue;
     const p = built.byId.get(q.attachTo), w = q.profile.width / 2, h = q.profile.depth / 2, xs = [];
     for (const x of [0, q.length]) for (const u of [-w, w]) for (const v of [-h, h]) xs.push(toLocal(p.frame, toWorld(q.frame, x, u, v + (q.voff || 0)), p.voff).x);
-    shut.push([Math.min(...xs), Math.max(...xs)]);
+    shut.push([Math.min(...xs), Math.max(...xs)].map((x) => (p.curve ? arcBetween(p.curve, 0, x) : x)));
   }
   const out = [];
   let from = 0;

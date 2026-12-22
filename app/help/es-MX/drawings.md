@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: 54b163c1
+from: 60569f6f
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -83,7 +83,7 @@ La lista de partes de un plano de ensamble da el peso y la superficie a pintar d
 
 En {{ui:Cuadro de datos}} de la [configuración de DetailCraft](topic:settings#drawings), elija {{ui:A lo largo del lado derecho}} para la disposición del U.S. National CAD Standard. La franja tiene, de arriba abajo: el proyecto, el título de la hoja, su estado, sus revisiones, casillas para firmar quién la dibujó, la revisó y la aprobó, y el número de plano. Las casillas de quién revisó y aprobó siempre se dejan en blanco para que firmen las personas.
 
-El estado es la descripción de la última emisión de la hoja, por ejemplo "Para aprobación" o "Emitido para fabricación". Una hoja que nunca se emitió lo dice, y también una que ha cambiado desde entonces. Los planos de parte no tienen emisiones, así que su franja no lleva estado ni revisiones. Las hojas de menos de 400 mm de ancho (A4) no tienen espacio para la franja y conservan el cuadro de datos en la esquina. El dibujo dispone de menos ancho, así que un ensamble largo puede recibir una escala menor, y las hojas ya emitidas aparecen como cambiadas.
+El estado es la descripción de la última emisión de la hoja, por ejemplo "Para aprobación" o "Emitido para fabricación". Una hoja que nunca se emitió lo dice, y también una que ha cambiado desde entonces. La franja de un plano de pieza lleva su propia revisión ([emitir un plano de pieza](topic:shop-drawings#issue-a-part-drawing)), pero no el estado. Las hojas de menos de 400 mm de ancho (A4) no tienen espacio para la franja y conservan el cuadro de datos en la esquina. El dibujo dispone de menos ancho, así que un ensamble largo puede recibir una escala menor, y las hojas ya emitidas aparecen como cambiadas.
 
 ## Emitir planos y revisiones
 

@@ -15,7 +15,7 @@ DetailCraft does not design connections. The settings are starting values for yo
 ## What it can connect
 
 - An upright I-shape beam (rotation 0), level or sloping up to 30°. The plate stands plumb on the column, its bolts are level, and a sloped beam is cut plumb on it.
-- Into the **flange** or the **web** of a **vertical** I-shape column, square to it.
+- Into the **flange** or the **web** of a **vertical** I-shape column. A beam at an angle in plan also works: the plate and its bolts are centered where the beam lands on the column.
 - The beam end must sit on the column's line, between the column's bottom and top.
 
 A beam that slopes and also meets the column at an angle in plan, and sections other than I-shapes, are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
@@ -81,7 +81,8 @@ The connection still builds, but these appear under it and in the {{ui:Problems}
 - Row pitch under 2.2 × the hole diameter, or gauge under 2.4 × the hole diameter.
 - Holes that run into the column web or its fillet, or off the column flange.
 - A plate wider than the column flange, or (on a web) wider than the space between the flanges; beam flanges that do not fit between them.
-- A bolt row too close to a beam flange, or a gauge too tight for the beam web and its weld.
+- A bolt row too close to a beam flange, inside or outside the beam, or to a haunch's flange, or a gauge too tight for the beam web and its weld.
+- Holes closer to the end of the column than 1.2 × the hole diameter.
 
 ## Groove welds at the beam flanges
 

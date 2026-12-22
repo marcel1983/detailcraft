@@ -8,7 +8,8 @@
  *   installAgents(app) → registers them on host.control and configures it (the page calls it once)
  *
  * app = { model() (the open Model), analysis() (the Analysis tab's panel, for frame_break), built(), marks(), selected() → refs, select(refs) (the page shows it), busy() → null |
- *         what the person is in the middle of, save(), exports: { ifc, nc, bom, bending, kiss, cutlist } }
+ *         what the person is in the middle of, save(), exports: { ifc, nc, bom, bending, kiss, cutlist },
+ *         download(name, data, type) → true when saved, downloads() → how many were saved so far }
  * Units: millimetres; points [x, y, z] in the model's coordinates (z up).
  *
  * Tools:
@@ -378,7 +379,7 @@ export function detailTools(app) {
         overwrite: { description: 'true replaces an existing file at the path (default false: an existing file is never overwritten).', type: 'boolean', default: false },
       }, ['format']),
       run: async (a) => {
-        if (!a.path) { await app.exports[a.format](); return { exported: a.format, downloaded: true }; }
+        if (!a.path) { const was = app.downloads(); await app.exports[a.format](); return { exported: a.format, downloaded: app.downloads() > was }; }   // false: nothing to export, or the person closed the window
         const F = getHost({ app: 'detailcraft' }).control.files;
         if (!F.available) throw new Error('File paths work only in CadCraft Studio (the desktop app).');
         const EXT = { ifc: 'ifc', nc: 'zip', bom: 'csv', bending: 'csv', cutlist: 'csv' }[a.format];
@@ -399,8 +400,8 @@ export function detailTools(app) {
         const r = await app.usd(fmt);
         const bytes = typeof r.data === 'string' ? new TextEncoder().encode(r.data) : r.data;
         if (a.path) { if (!F.available) throw new Error('File paths work only in CadCraft Studio (the desktop app).'); return { format: fmt, bytes: bytes.length, report: r.report, path: await F.write(a.path, bytes, { overwrite: a.overwrite }) }; }
-        app.download(r.name + '.' + fmt, new Blob([bytes], { type: r.type }), r.type);
-        return { format: fmt, bytes: bytes.length, report: r.report, downloaded: r.name + '.' + fmt };
+        const ok = await app.download(r.name + '.' + fmt, new Blob([bytes], { type: r.type }), r.type);
+        return { format: fmt, bytes: bytes.length, report: r.report, downloaded: ok ? r.name + '.' + fmt : false };
       },
     },
     // Edits the Details panel and the Place commands already make, through the Model's own methods (the model checks the input).

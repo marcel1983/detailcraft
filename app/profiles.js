@@ -19,6 +19,7 @@
  */
 
 import { t } from './i18n.js';
+import { wallOf } from './slot.js';
 import { sectionRows, findSection, outline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY } from './shapes/sections.js';
 
 export { outline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY };
@@ -175,8 +176,30 @@ export function holeFaces(p) {
 export function faceThickness(p, face) {
   if (p.kind === 'PL' || p.kind === 'L') return p.t;                // an angle's legs (connection holes only: 'bottom' = the leg along u, 'web' = along v)
   if (face === 'web') return p.kind === 'RHS' ? p.b : p.tw;
-  if (p.kind === 'RHS') return p.t;
+  if (p.kind === 'RHS' || p.kind === 'CHS') return p.t;
   return p.tf;
+}
+
+/**
+ * Where a hole goes through its section, for everything that makes it (the IFC file, the KISS file, the 3D view):
+ *   u, v   the middle of the steel it goes through, on the section (v without the part's voff)
+ *   axis   'u' or 'v', the way it is drilled
+ *   t      how far it runs from the first face to the last: a hole through both walls of a tube takes the room between them too
+ *   steel  how much steel the drill meets: both walls of that tube, without the room
+ * A round tube's wall curves away under the hole, so there t is a little more than the wall: the hole's edge is through as well.
+ */
+export function holeSpot(p, h) {
+  const one = wallOf(p, h), tube = p.kind === 'RHS' || p.kind === 'CHS';
+  if (h.face === 'plate') return { u: h.y, v: 0, axis: 'v', t: p.t, steel: p.t };
+  const t = one ? one.t : p.kind === 'CHS' && h.face === 'web' ? p.D : faceThickness(p, h.face);
+  if (h.face === 'web') return { u: one ? one.u : p.kind === 'C' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0, v: h.y, axis: 'u', t, steel: tube && !one ? 2 * p.t : t };   // a channel's web and an angle's leg are at -u
+  const sg = h.face === 'top' ? 1 : -1;
+  if (p.kind === 'CHS') {
+    const R = p.D / 2, r = h.d / 2 + (h.slot ? h.slot.run / 2 * Math.abs(Math.sin(h.slot.a * Math.PI / 180)) : 0), at = (rad, u) => Math.sqrt(Math.max(0, rad * rad - u * u));
+    const out = at(R, Math.max(0, Math.abs(h.y) - r)), inn = at(R - p.t, Math.abs(h.y) + r);
+    return { u: h.y, v: sg * (out + inn) / 2, axis: 'v', t: out - inn, steel: t };
+  }
+  return { u: h.y, v: sg * (p.depth / 2 - t / 2), axis: 'v', t, steel: t };
 }
 
 /** Profile summary in published units for the properties panel. */

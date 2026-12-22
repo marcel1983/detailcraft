@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 8cd83c58
+from: 877c8d54
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -40,6 +40,7 @@ Un tornillo es una interferencia cuando atraviesa acero que no tiene agujero par
 - Piezas que una unión une: una placa de testa con su viga y con el ala del pilar a la que va atornillada, la viga y el pilar de esa unión, una placa de base con su pilar, las placas de un empalme con sus dos tramos, una diagonal con su cartela (la ranura de un tubo no se corta en el modelo). La unión pretende que se encuentren.
 - La llave de cortante de una placa de base en la zapata bajo ella (se asienta en un hueco de mortero).
 - Un tornillo en sus propios agujeros, las barras de anclaje y la armadura.
+- Las piezas de una misma escalera, escala, barandilla o plataforma entre sí.
 - Piezas en fases ocultas. Véase [Fases](topic:phases).
 
 Una diagonal o una viga que entra en un pilar sin unión entre ambos **sí** es una interferencia: esa junta todavía necesita una unión. La diagonal del marco de ejemplo lo muestra: no tiene cartela. Selecciónela y elija {{ui:Cartela}} ([Cartelas de diagonales](topic:brace-gussets)), y sus interferencias desaparecen.

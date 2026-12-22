@@ -34,8 +34,6 @@ A slot is written as width x overall length, for example Ø22x55. It is drawn an
 
 To remove a hole, choose the × beside it in the list.
 
-Angles and round tubes do not take holes yet: their {{ui:Holes}} box says so.
-
 :::note
 In the 3D view holes are drawn as dark plugs, not cut through the steel. They are real holes in the NC files, the shop drawings and the IFC export.
 :::

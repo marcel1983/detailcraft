@@ -130,7 +130,10 @@ export function jointDesc(state, conn, built = null) {
       gusset: { t: p.tp, grade: p.plateGrade }, knife: { a, L: wKnife ? wKnife.length : 4 * p.lap }, weld: sup } };
   }
   const n = Math.max(1, Math.round(p.bolts));
-  const e2 = (p.braceGauge > 0 ? p.braceGauge : bp.b / 2);
+  // the bolt line's distance to the nearer edge of the leg (or flat): holes are measured from its middle
+  const h0 = built?.byId?.get?.(conn.brace)?.holes.find((h) => h.conn === conn.id), leg = h0?.face === 'web' ? bp.h ?? bp.b : bp.b;
+  const e2 = leg / 2 - Math.abs(h0 ? h0.y : bp.kind === 'L' && p.braceGauge > 0 ? p.braceGauge - leg / 2 : p.braceGauge || 0);
+  if (!(e2 > 0)) return geom('edges');
   return { note, desc: { type: 'gusset', ...common, n, p1: p.bracePitch, e1: p.braceEdge, e2,
     brace: { A: bp.area, t: bp.t, grade: g.grade }, gusset: { t: p.tp, grade: p.plateGrade, e1: p.braceEdge }, weld: sup } };
 }

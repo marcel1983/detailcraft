@@ -11,7 +11,8 @@
  *   - the parts of one connection with each other and with the members it joins (an end plate, its beam, the column
  *     flange it is bolted to; a base plate and its column), and the members a connection joins;
  *   - bolts and anchor rods (they pass through holes) and rebar;
- *   - the parts of one stair (0.4 D23: treads welded between its stringers);
+ *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
+ *     (plantsteel/plantsteel.js: rungs through its stiles);
  *   - a base plate's shear lug and a footing (0.4 D20: the lug sits in a grout pocket the concrete is formed with).
  * A brace or beam that runs into a column with no connection between them is a clash: that joint still needs one.
  * Hidden phases can be left out (`phases` = the phase numbers to check).
@@ -20,9 +21,11 @@
  * against every other with the separating-axis test; for boxes that meet, points across one part's section (corners,
  * edge midpoints, points just inside each edge and an inner grid) at stations along the stretch where it can meet the other are tested inside the
  * other's true section (with its copes), and the other way round. depth = the largest distance from such a point
- * to the outside of the other part.
+ * to the outside of the other part. The stations can stand on both sides of a thin web or flange, so a pair they find
+ * nothing in is looked at again along lines: every line of one part, along it and round its two ends, is followed
+ * through the other, and the middle of each stretch inside it is the point.
  */
-import { copeDepthAt } from './cope.js';
+import { copeDepthAt, copeIn } from './cope.js';
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf } from './connections.js';
@@ -40,12 +43,12 @@ export function solids(state, built, phases) {
     const c = add(p.frame.o, add(mul(p.frame.x, p.length / 2), mul(p.frame.v, p.voff)));
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed
       const o = add(p.frame.o, mul(p.frame.v, p.voff - d / 2));
-      out.push({ ref: p.member ? { kind: 'member', id: p.member } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: null,
+      out.push({ ref: p.member ? { kind: 'member', id: p.member } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: null, plant: p.plant || null,
         frame: { o, x: p.frame.v, u: p.frame.x, v: p.frame.u }, L: d, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)), voff: 0, cuts: [], depth: w, lug: false,
         box: { c, ax: [p.frame.v, p.frame.x, p.frame.u], h: [d / 2, p.length / 2, w / 2] } });
       continue;
     }
-    out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null,
+    out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
       frame: p.frame, L: p.length, loops: p.profile.loops, voff: p.voff, cuts: p.cuts.filter((k) => k.kind === 'cope'), depth: d, lug: !!p.conn && p.id === p.conn + '.lug', ends: p.endCuts ? { endCuts: p.endCuts, length: p.length } : null,   // ends cut on a plane
       box: { c, ax: [p.frame.x, p.frame.u, p.frame.v], h: [p.length / 2, w / 2, d / 2] } });
   }
@@ -227,6 +230,62 @@ function reach(A, B) {
   return t1 > t0 ? [t0, t1] : null;
 }
 
+/** Is station x, height v of a part taken away by one of its copes? */
+const coped = (S, x, v) => S.cuts.some((c) => (c.end === 'start' ? x < c.length : x > S.L - c.length) && (c.side === 'top' ? v : -v) > S.depth / 2 - copeDepthAt(c, c.end === 'start' ? x : S.L - x));
+/** The lines a part is followed along, each two world points: along it over [t0, t1] at the points samples() takes, and round its end faces. */
+function linesOf(P, t0, t1, tol) {
+  const out = [], x0 = (u, v) => (P.ends ? endX(P.ends, 'start', u, v) : 0), x1 = (u, v) => (P.ends ? endX(P.ends, 'end', u, v) : P.L);
+  for (const [u, v] of sectionPoints(P, tol)) {
+    const a = Math.max(t0, x0(u, v)), b = Math.min(t1, x1(u, v));
+    if (b > a) out.push([toWorld(P.frame, a, u, v, P.voff), toWorld(P.frame, b, u, v, P.voff)]);
+  }
+  for (const at of [x0, x1]) for (const loop of P.loops) {
+    const ring = loop.map(([u, v]) => { const x = at(u, v); return x >= t0 - 1e-6 && x <= t1 + 1e-6 ? toWorld(P.frame, x, u, v, P.voff) : null; });
+    ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if (a && b) out.push([a, b]); });
+  }
+  return out;
+}
+/**
+ * The line a → b of part P where it is deepest in Q: { depth, at }, or null when no stretch of it goes in by more than tol. The line is cut
+ * wherever it can pass a face of Q (its section's edges, its ends, its copes), so each piece is all inside or all outside and its middle tells.
+ */
+function deepestOn(P, Q, a, b, tol) {
+  const f = Q.frame, d = sub(b, a), p = toLocal(f, a, Q.voff), dx = dot(d, f.x), du = dot(d, f.u), dv = dot(d, f.v), len = Math.hypot(dx, du, dv);
+  if (len <= 2 * tol) return null;                               // too short to have a point tol inside
+  // the stretch in Q's box, less tol all round: most lines miss it
+  if (!Q._lim) { const us = Q.loops[0].map((q) => q[0]), vs = Q.loops[0].map((q) => q[1]); Q._lim = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]; }
+  let s0 = 0, s1 = 1;
+  for (const [p0, dp, lo, hi] of [[p.x, dx, 0, Q.L], [p.u, du, Q._lim[0], Q._lim[1]], [p.v, dv, Q._lim[2], Q._lim[3]]]) {
+    if (Math.abs(dp) < 1e-9) { if (p0 < lo + tol || p0 > hi - tol) return null; continue; }
+    const q0 = (lo + tol - p0) / dp, q1 = (hi - tol - p0) / dp;
+    s0 = Math.max(s0, Math.min(q0, q1)); s1 = Math.min(s1, Math.max(q0, q1));
+    if (s1 <= s0) return null;
+  }
+  const at = [s0, s1], put = (s) => { if (s > s0 && s < s1) at.push(s); };
+  for (const loop of Q.loops) for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const g = loop[j], eu = loop[i][0] - g[0], ev = loop[i][1] - g[1], den = du * ev - dv * eu;
+    if (Math.abs(den) < 1e-9) continue;
+    const wu = g[0] - p.u, wv = g[1] - p.v, k = (wu * dv - wv * du) / den;
+    if (k >= -1e-9 && k <= 1 + 1e-9) put((wu * ev - wv * eu) / den);
+  }
+  if (Q.ends) for (const end of ['start', 'end']) { const g = (s) => p.x + s * dx - endX(Q.ends, end, p.u + s * du, p.v + s * dv), g0 = g(0), g1 = g(1); if (g0 !== g1) put(g0 / (g0 - g1)); }   // a plane; near enough for a saddle
+  for (const [S, q, qx, qv] of [[Q, p, dx, dv], ...(P.cuts.length ? [[P, toLocal(P.frame, a, P.voff), dot(d, P.frame.x), dot(d, P.frame.v)]] : [])]) for (const c of S.cuts) {
+    if (qx) put(((c.end === 'start' ? c.length : S.L - c.length) - q.x) / qx);
+    const slope = (copeIn(c) - c.depth) / c.length, g = (s) => (c.side === 'top' ? 1 : -1) * (q.v + s * qv) - S.depth / 2 + c.depth + slope * (c.end === 'start' ? q.x + s * qx : S.L - q.x - s * qx), g0 = g(0), g1 = g(1);
+    if (g0 !== g1) put(g0 / (g0 - g1));
+  }
+  at.sort((x, y) => x - y);
+  let best = null;
+  for (let i = 1; i < at.length; i++) {
+    if ((at[i] - at[i - 1]) * len < 1e-6) continue;
+    const w = add(a, mul(d, (at[i] + at[i - 1]) / 2)), depth = depthIn(Q, w);
+    if (!(depth > tol) || (best && depth <= best.depth)) continue;
+    if (P.cuts.length) { const l = toLocal(P.frame, w, P.voff); if (coped(P, l.x, l.v)) continue; }   // steel a cope took away
+    best = { depth, at: w };
+  }
+  return best;
+}
+
 /** The pairs a connection means to meet: Set of "idA|idB" (part ids, both ways). */
 export function intended(state, built) {
   const ok = new Set();
@@ -258,7 +317,17 @@ export function overlapOf(A, B, tol = 1, stop = null) {
       if (stop && d > tol && stop(w)) return { depth: d, at: w };
     }
   }
-  return stop ? null : best;
+  if (stop) best = null; else if (best) return best;
+  for (const [P, Q] of [[A, B], [B, A]]) {
+    const r = reach(P, Q);
+    if (!r) continue;
+    for (const [a, b] of linesOf(P, r[0], r[1], tol)) {
+      const d = deepestOn(P, Q, a, b, tol);
+      if (!d || (best && d.depth <= best.depth)) continue;
+      if (stop) { if (stop(d.at)) return d; } else best = d;
+    }
+  }
+  return best;
 }
 
 export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
@@ -273,6 +342,7 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
     if (skip.has(A.id + '|' + B.id)) continue;
     if (A.conn && A.conn === B.conn) continue;                  // two plates of one connection
     if (A.stair && A.stair === B.stair) continue;                // the stringers and treads of one stair (welded together)
+    if (A.plant && A.plant === B.plant) continue;                // the rungs and stiles of one ladder, the rails and posts of one guard rail
     if ((A.kind === 'concrete' && B.lug) || (B.kind === 'concrete' && A.lug)) continue;
     if (!obbOverlap(A.box, B.box, tol)) continue;
     pairs++;

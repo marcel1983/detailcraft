@@ -27,8 +27,10 @@ for (const rotDeg of [0, 15, 45]) {
     const b = build(m.state);
     const bad = [];
     for (const id of ids) { const r = b.connections?.get?.(id) || (b.results && b.results[id]); void r; }
-    const probs = (b.problems || []).filter((p) => p.hard);
-    ok(probs.length === 0, `rot ${rotDeg}: ${type} on all 24 joints builds with no hard error (${probs.length} ${JSON.stringify(probs[0] || '').slice(0, 160)})`);
+    const hard = (b.problems || []).filter((p) => p.hard), beside = hard.filter((p) => type === 'sheartab' && /outside the support/.test(p.text));
+    ok(beside.length === (type === 'sheartab' && rotDeg ? 2 : 0), `rot ${rotDeg}: ${type}: ${beside.length} beams pass beside the flange they point at (45° to the column)`);
+    const probs = hard.filter((p) => !beside.includes(p));
+    ok(probs.length === 0, `rot ${rotDeg}: ${type} on the other joints builds with no hard error (${probs.length} ${JSON.stringify(probs[0] || '').slice(0, 160)})`);
     const plates = Object.keys(b).length;
     void plates;
     if (type === 'endplate') {

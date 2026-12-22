@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: fd9b99db
+from: 111b7acd
 ---
 
 DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -17,6 +17,8 @@ Dos piezas comparten una marca de pieza cuando coinciden todos estos puntos:
 4. La longitud de corte, dentro de 1 mm.
 5. Cada agujero: cara, posición a lo largo y a lo ancho, dentro de 1 mm, y diámetro dentro de 0.1 mm.
 6. Cada corte: extremo, lado, longitud y profundidad, dentro de 1 mm.
+7. Cada extremo cortado en ángulo y cada boca de pescado, y cuánto están girados entre sí alrededor de la pieza.
+8. En una pieza rolada: el radio, el eje y el lado hacia el que se rola.
 
 El {{ui:Nombre}} del miembro no cuenta. Tampoco su posición en el modelo, su rotación ni la forma en que se dibujó, siempre que la pieza sea la misma.
 
@@ -28,7 +30,8 @@ Una pieza se compara de todas las formas en que podría voltearse y que hagan co
 |---|---|
 | Perfiles en I, HSS rectangulares, placas | De extremo a extremo (sobre el eje vertical), de extremo a extremo (sobre el eje horizontal), y boca abajo sobre su propia longitud |
 | Canales | De extremo a extremo sobre el eje horizontal únicamente, para que el alma quede del mismo lado |
-| Ángulos, HSS redondos | Ninguno: se comparan tal como están colocados |
+| HSS redondos rolados o con boca de pescado | Cualquier giro sobre su propia longitud, y de extremo a extremo |
+| Ángulos, otros HSS redondos | Ninguno: se comparan tal como están colocados |
 
 Así, una viga con un agujero cerca de su extremo izquierdo coincide con una viga con el mismo agujero cerca de su extremo derecho, y una columna con agujeros en un patín coincide con una columna con los mismos agujeros en el otro patín.
 
@@ -50,7 +53,7 @@ Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar
 
 - Toda pieza que no esté soldada a otra pieza es la pieza principal de su propio ensamblaje.
 - Las placas de extremo se sueldan a su viga, y las placas base a su columna, así que pertenecen al ensamblaje de ese miembro.
-- Dos ensamblajes comparten una marca cuando sus piezas principales comparten una marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos lugares (dentro de 1 mm), permitiendo los mismos giros que la pieza principal.
+- Dos ensamblajes comparten una marca cuando sus piezas principales comparten una marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos lugares (dentro de 1 mm) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal.
 - El prefijo del ensamblaje sigue a la pieza principal: una viga con dos placas de extremo es un ensamblaje B.
 
 Las placas que coloque con la herramienta {{ui:Placa}} no están soldadas a nada, así que cada una es su propio ensamblaje P.

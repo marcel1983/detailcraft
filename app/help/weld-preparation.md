@@ -51,7 +51,7 @@ A plate with a countersunk hole has its own part mark: it is not the same piece 
 ## Limits
 
 - Preparations are on plates only (a free plate, a shaped plate or a plate of a built-up beam), not on plates a connection makes; [flange plates](topic:flange-plates) with a penetration weld get theirs from the connection's settings. Countersinks are on holes you add yourself, on any member.
-- Mirroring a plate keeps each preparation on the same physical edge. If you change a plate's outline so an edge no longer exists, its preparation is listed as gone and can be removed.
+- Mirroring a plate keeps each preparation on the same physical edge. If you change a plate's outline so an edge no longer exists, its preparation goes with it and the status bar says so. A corner added on a prepared edge leaves the preparation on both halves.
 - An edge that is an arc is listed and drawn by its straight chord between the two ends (length and dashed line); the NC angle is written for the edge as a whole.
 - Older builds open the file and ignore these values.
 

@@ -362,11 +362,10 @@ export function mountRc(app) {
   }
   const it0 = (e) => app.rb().byId.get(e.id);
   /** The mesh list of the whole structure as a CSV file. */
-  function meshCsv() {
+  async function meshCsv() {
     const rb = app.rb();
     if (!rb.mesh.rows.length) { app.print(t('rc.mesh.csv.none')); return; }
-    app.download(app.safeName() + ' ' + t('rc.mesh.csv.file') + '.csv', '﻿' + toCsv(meshTable(rb.mesh)), 'text/csv');
-    app.print(t('rc.mesh.csv.done', { n: rb.mesh.rows.length }));
+    if (await app.download(app.safeName() + ' ' + t('rc.mesh.csv.file') + '.csv', '﻿' + toCsv(meshTable(rb.mesh)), 'text/csv')) app.print(t('rc.mesh.csv.done', { n: rb.mesh.rows.length }));
   }
   function meshListBlock(rb) {
     if (!rb.mesh.rows.length) return [];
@@ -439,8 +438,7 @@ export function mountRc(app) {
     const pdf = async (all) => {
       const pages = all ? list : [list[Number(sel.value) || 0]];
       const { bytes, missing } = await app.toPdf(pages, { title: t('rc.sheets.pdf-title', { name: S().name }) });
-      app.download(app.safeName() + ' ' + t('rc.sheets.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
-      app.print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
+      if (await app.download(app.safeName() + ' ' + t('rc.sheets.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) app.print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
     };
     dlg = el('dialog', { className: 'dc-dialog', 'aria-labelledby': 'dc-rc-sheets-h', dataset: { rcSheets: '' } },
       el('div', { className: 'dc-dlg' },

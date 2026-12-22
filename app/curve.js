@@ -109,10 +109,10 @@ export function straight(part) {
   };
 }
 
-/** What the shop needs to roll it: radius, rise and chord of the part itself, rounded to the mm. */
+/** What the shop needs to roll it: radius, rise and chord of the part itself, rounded to the mm, and the side the outside of the bend is on (+ toward +v, or +u about the weak axis). */
 export function rollData(part) {
   const c = part.curve;
   if (!c) return null;
   const a = angleAt(c, 0), b = angleAt(c, part.length), chord = 2 * c.R * Math.sin((b - a) / 2);
-  return { R: Math.round(c.R), chord: Math.round(chord), rise: Math.round(c.R * (1 - Math.cos((b - a) / 2))), dev: Math.round(c.dev), axis: c.axis };
+  return { R: Math.round(c.R), chord: Math.round(chord), rise: Math.round(c.R * (1 - Math.cos((b - a) / 2))), dev: Math.round(c.dev), axis: c.axis, side: c.rise < 0 ? -1 : 1 };
 }

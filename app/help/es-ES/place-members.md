@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 70257ec9
+from: 707e439a
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -83,7 +83,7 @@ Las piezas todavía no se pueden arrastrar ni formar en matriz. Para hacer otra 
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Curva: flecha (0 = recto)}}: cuánto se separa el centro del elemento de la línea recta entre sus extremos, en mm. Una flecha positiva lo curva hacia la parte superior de su sección; una negativa, hacia la inferior.
 3. Elija {{ui:Curvado sobre}}: {{ui:Eje fuerte (en el plano del alma)}} o {{ui:Eje débil (en el plano de las alas)}}.
 
-El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y una nota da el radio y el eje al que se curva, y la cuerda y la flecha para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
+El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y una nota da el radio y el eje al que se curva, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
 
 La comprobación de colisiones y el archivo IFC siguen viendo el elemento recto, sobre la línea entre sus extremos, y las uniones en sus extremos quedan a escuadra con esa línea: revíselas a mano.
 

@@ -58,12 +58,6 @@ More in [Browsers and computers](common:browsers).
 
 End plates need the beam's end exactly on a vertical column's line, between its bottom and top (within 1 mm). Check the beam's {{ui:Ends (x, y, z mm)}} and the column's position.
 
-### "This beam meets a column web or at an angle"
-
-Or in {{ui:Problems}}: "Beams framing into a column web are not built yet: turn the column 90° or use another connection."
-
-The beam frames into the column web. Select the column and set {{ui:Rotation (°)}} to 90, then try again. Skewed joints are not built.
-
 ### "End plates are built for level beams only (this beam slopes)."
 
 Both ends of the beam must be at the same height.

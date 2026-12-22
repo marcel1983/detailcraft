@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas de cubierta empernadas en los patines y el alma.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: 21e25a8e
+from: a2fd5304
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -25,7 +25,7 @@ Seleccione el empalme (haga clic en una de sus placas) para cambiar sus opciones
 
 | Opción | Predeterminado | Qué hace |
 |---|---|---|
-| Separación entre los extremos | 10 | Cada pieza se recorta la mitad de este valor |
+| Separación entre los extremos | 10 | Cada pieza se recorta la mitad de este valor. Si las piezas se dibujaron más separadas, se quedan ahí y las placas se hacen más largas |
 | Diámetro del perno, agujero, grado, margen de longitud | 20, 22, A325, 30 | Igual que en las placas de extremo |
 | Espesor de la placa de patín | 12 | La placa tiene el ancho del patín |
 | Filas de pernos en el patín (cada lado) | 3 | Filas a lo ancho del patín, a cada lado de la unión |

@@ -41,6 +41,7 @@ A bolt is a clash when it goes through steel that has no hole for it, or when it
 - Parts a connection joins: an end plate with its beam and with the column flange it is bolted to, the beam and the column of that joint, a base plate with its column, a splice's plates with both pieces, a brace with its gusset (a tube's slot is not cut in the model). The connection means them to meet.
 - A base plate's shear lug in the footing under it (it sits in a grout pocket).
 - A bolt in its own holes, anchor rods and rebar.
+- The parts of one stair, ladder, guard rail or platform with each other.
 - Parts in hidden phases. See [Phases](topic:phases).
 
 A brace or beam that runs into a column with no connection between them **is** a clash: that joint still needs a connection. The sample frame's brace shows this: it has no gusset. Select it and choose {{ui:Gusset}} ([Brace gussets](topic:brace-gussets)) and its clashes go.

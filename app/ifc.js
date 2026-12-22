@@ -35,7 +35,8 @@ import { segments as rcSegments } from './rc/bars.js';
 import { t } from './i18n.js';
 import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
-import { slotDir, slotLoop, wallOf } from './slot.js';
+import { slotDir, slotLoop } from './slot.js';
+import { holeSpot } from './profiles.js';
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
@@ -206,10 +207,9 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     // holes
     const p = part.profile;
     part.holes.forEach((h, i) => {
-      let c, axis, depth;
-      if (h.face === 'web') { c = [0, h.y + part.voff, h.x]; axis = [1, 0, 0]; const one = wallOf(p, h); if (one) c[0] = one.u; depth = (one ? one.t : p.kind === 'RHS' ? p.b : p.tw) + 2; }
-      else if (h.face === 'plate') { c = [h.y, part.voff, h.x]; axis = [0, 1, 0]; depth = p.t + 2; if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; } }   // a bent plate: where the bends put the hole
-      else { const sg = h.face === 'top' ? 1 : -1, t = p.kind === 'RHS' ? p.t : p.tf; c = [h.y, part.voff + sg * (p.depth / 2 - t / 2), h.x]; axis = [0, 1, 0]; depth = t + 2; }
+      const spot = holeSpot(p, h), depth = spot.t + 2;
+      let c = [spot.u, spot.v + part.voff, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0];
+      if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; }   // a bent plate: where the bends put the hole
       const start = sub(c, mul(axis, depth / 2));
       const along = h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, 0, c1]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x
       const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt(start) + ',' + w.dir(axis) + ',' + w.dir(along) + ')') + ')');

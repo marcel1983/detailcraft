@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: bb28f7eb
+from: 46956f9b
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -32,8 +32,6 @@ Un tubo redondo con taladros no se escribe en NC: todavía no se escribe dónde 
 Una ranura se escribe como ancho x longitud total, por ejemplo Ø22x55. Se dibuja y se lista en los planos de conjunto y de pieza, cuenta en la marca de pieza y va a los archivos NC, DXF, IFC y KISS.
 
 Para eliminar un taladro, elija la × junto a él en la lista.
-
-Los ángulos y los tubos redondos todavía no admiten taladros: su cuadro {{ui:Taladros}} lo indica.
 
 :::note
 En la vista 3D los taladros se dibujan como tapones oscuros, no como cortes en el acero. Son taladros reales en los archivos NC, en los planos de taller y en la exportación IFC.

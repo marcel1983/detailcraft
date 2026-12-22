@@ -24,7 +24,9 @@ import { paperOf } from './paper.js';
 
 const kg1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 const m2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-export const paintArea = (part) => (part.outline ? (2 * outlineArea(part.outline) + outlinePerimeter(part.outline) * part.profile.t) / 1e6 : part.profile.perimeter * (part.curve ? part.curve.dev : part.length) / 1e6);   // a rolled part: its developed length
+/** The length a part is cut to: a rolled one (curve.js) is cut along its curved center line, longer than the straight line between its ends. */
+export const cutLength = (part) => (part.curve ? part.curve.dev : part.length);
+export const paintArea = (part) => (part.outline ? (2 * outlineArea(part.outline) + outlinePerimeter(part.outline) * part.profile.t) / 1e6 : part.profile.perimeter * cutLength(part) / 1e6);
 
 export function phaseReport(state, built, marks, schedule) {
   const phases = (state.phases?.length ? state.phases : [{ n: 1, name: '' }]).map((p) => ({ n: p.n, name: p.name, rows: [], bolts: [], rebar: 0, totals: { parts: 0, weight: 0, paint: 0, bolts: 0, rebar: 0 } }));
@@ -35,11 +37,11 @@ export function phaseReport(state, built, marks, schedule) {
     const ph = of(part.phase);
     const mark = marks.partMark.get(part.id) || part.id;
     const key = ph.n + '|' + mark;
-    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: part.length, count: 0, unitWeight: part.weight, weight: 0, paint: 0 }; rows.set(key, r); ph.rows.push(r); }
+    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, weight: 0, paint: 0 }; rows.set(key, r); ph.rows.push(r); }
     const r = rows.get(key);
     r.count++; r.weight += part.weight; r.paint += paintArea(part);
   }
-  const order = { column: 0, beam: 1, brace: 2, plate: 3 };
+  const order = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4 };
   for (const ph of phases) {
     ph.rows.sort((a, b) => order[a.type] - order[b.type] || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
     ph.bolts = boltList(built.bolts.filter((b) => of(b.phase) === ph));

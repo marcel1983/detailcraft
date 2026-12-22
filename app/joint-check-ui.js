@@ -26,11 +26,6 @@ function publish(connId, list) {
   if (list.length) store.set(connId, list); else store.delete(connId);
   if (JSON.stringify(list) !== before) listener?.();
 }
-export function clearJointProblems(ids = null) {
-  const gone = [...store.keys()].filter((k) => !ids || ids.includes(k));
-  for (const k of gone) store.delete(k);
-  if (gone.length) listener?.();
-}
 
 // ------------------------------------------------------------------------------------------------------------- tables
 

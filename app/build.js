@@ -23,8 +23,8 @@
  * { start, end } holds each cut face as { x0, ku, kv } (geom.js endX); a square end is null.
  */
 import { getProfile } from './profiles.js';
-import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot } from './geom.js';
-import { weldPending, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
+import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist } from './geom.js';
+import { weldPending, zeroSizes, isBeamEnd, PARAM_LABELS, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
@@ -52,6 +52,17 @@ const CONN_BUILDERS = {
   gusset: (c, parts, conns) => buildGusset(c, { parts, conns }),
   mitre: (c, parts) => buildMitre(c, { parts }),
 };
+
+/** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
+function generate(c, parts, conns, profiles) {
+  if (!Object.hasOwn(CONN_BUILDERS, c.type)) return { problems: [t('build.err.connection')] };   // 0.11 PERF.78: the table above build()
+  const r = CONN_BUILDERS[c.type](c, parts, conns);
+  if (!r.plates) return r;
+  const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: PARAM_LABELS[k] || k }));
+  const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
+  if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
+  return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size')] };
+}
 
 const even7 = (v) => Math.round(v * 1e7) / 1e7 + 0;   // a hole at 444.5 is at 444.5, not at 444.49999999: marks are told apart by whole steps
 const SAME = 0.5;
@@ -145,7 +156,7 @@ export function build(state, opts = {}) {
       ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',');
       r = cache.conns.get(ck);
     }
-    if (!r) r = Object.hasOwn(CONN_BUILDERS, c.type) ? CONN_BUILDERS[c.type](c, drafts, state.connections) : { problems: [t('build.err.connection')] };   // 0.11 PERF.78: the table above build()
+    if (!r) r = generate(c, drafts, state.connections, state.profiles);
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     if (r.info) infos.set(c.id, r.info);
@@ -248,7 +259,7 @@ export function build(state, opts = {}) {
       const row = cache.pl && cache.pl.get(p.r), had = row && row[p.i];
       if (had && had.plk === plk) { keep(had.part); if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = had; continue; }
     }
-    const profile = getProfile(p.profileName, state.profiles);
+    const profile = p.r.sections[p.i];
     const f = frame(p.start, p.end, p.rotation);
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
@@ -269,8 +280,7 @@ export function build(state, opts = {}) {
       if (!profile) { problems.push({ ref: st.id, text: t('stair.gen.prob.section', { name: q.profileName }), hard: true }); continue; }   // a generator stair names more sections (posts, rails, balusters)
       let f = frame(q.start, q.end, q.rotation), a0 = 0, endCuts = null, start = q.start, end = q.end;
       if (q.planes) {   // 0.11 SU.1814c: a stringer's ends cut on planes (level on the floor, plumb at the floor's edge): as a mitre, the part runs between the faces' extreme points
-        const turned = Math.abs(q.rotation % 180) === 90;   // a flat bar on edge: its depth lies where the frame's v is, so the box turns with it
-        const w2 = (turned ? profile.depth : profile.width) / 2, h2 = (turned ? profile.width : profile.depth) / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]], faces = {};
+        const w2 = profile.width / 2, h2 = profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]], faces = {};
         let a = 0, b = f.len, bad = false;
         for (const e of ['start', 'end']) {
           const pl = q.planes[e];
@@ -330,6 +340,7 @@ export function build(state, opts = {}) {
     const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
     part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
+  const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();
   for (const p of parts) {
     if (fresh.has(p)) {
       p.holes.sort((a, b) => a.x - b.x || a.y - b.y);
@@ -337,6 +348,10 @@ export function build(state, opts = {}) {
         : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
     for (const h of p.holes) if (h.x < -0.5 || h.x > p.length + 0.5) problems.push({ ref: p.member || p.conn || p.stair, text: t('build.err.hole-off', { part: p.role + ' ' + (p.name || '') }) });
+    if (p.member) for (const h of p.holes) {   // a beam's connection near the end of the column or girder that holds it
+      const e = Math.min(h.x, p.length - h.x);
+      if (h.conn && heldAt.get(h.conn) === p.member && e >= -0.5 && e < 1.2 * h.d - 1e-6 && !told.has(h.conn)) { told.add(h.conn); problems.push({ ref: h.conn, text: t('conn.warn.support-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * h.d) / 10) }) }); }
+    }
   }
   const footSeen = cache ? new Map() : null;
   const footings = state.footings.map((f) => {

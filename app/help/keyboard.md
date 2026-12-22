@@ -45,7 +45,7 @@ These work when the cursor is not in a text or number field (there they copy, pa
 | {{key:Mod+V}} | {{ui:Paste}}: the copy follows the pointer; click a grid intersection for it |
 | {{key:Mod+Shift+V}} | {{ui:Paste in place}}: at the coordinates it was copied from |
 | {{key:Mod+D}} | {{ui:Duplicate}}: a copy at once, moved by the offset in [DetailCraft settings](topic:settings) |
-| {{key:Mod+A}} | {{ui:Select all}}: every member, connection and footing |
+| {{key:Mod+A}} | {{ui:Select all}}: everything in the phases shown |
 | {{key:Esc}} | {{ui:Select none}} |
 
 If you have selected text on the page (in a report table, say) and nothing in the model, {{key:Mod+C}} copies the text, as usual.
