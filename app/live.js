@@ -31,6 +31,12 @@ const CORE = stateCore({
   refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; if (op.path[0] !== 'members' && op.path[0] !== 'keptMarks') walk(op.v); return [...out]; },
 });
 
+/** Every id in the model, whatever it is of (members, holes, pictures, plant steel, concrete …): a letter and a number. */
+function eachId(v, see) {
+  if (Array.isArray(v)) v.forEach((x) => eachId(x, see));
+  else if (v && typeof v === 'object') { if (typeof v.id === 'string' && /^[a-z]\d+$/.test(v.id)) see(v.id); for (const k in v) if (typeof v[k] === 'object') eachId(v[k], see); }
+}
+
 export function createLive(getModel) {
   let client = null, g = 0, queued = false;
   const M = () => getModel();
@@ -40,14 +46,14 @@ export function createLive(getModel) {
     const s = M().state, lo = client.c * ID_BLOCK, hi = lo + ID_BLOCK;
     let next = lo + 1;
     const see = (id) => { const n = num(id); if (n > lo && n < hi && n >= next) next = n + 1; };
-    for (const k of ['members', 'connections', 'footings', 'stairs', 'bolts', 'spotWelds']) for (const x of s[k] || []) { see(x.id); for (const h of x.holes || []) see(h.id); for (const c of x.cuts || []) see(c.id); }
+    eachId(s, see);
     s.seq = Math.max(next, s.seq > lo && s.seq < hi ? s.seq : 0);
     adopt(['k:seq']);
   }
   function releaseIds() {
     const s = M().state;
     let top = s.seq || 1;
-    for (const k of ['members', 'connections', 'footings', 'stairs', 'bolts', 'spotWelds']) for (const x of s[k] || []) { top = Math.max(top, num(x.id) + 1 || 0); for (const h of [...(x.holes || []), ...(x.cuts || [])]) top = Math.max(top, num(h.id) + 1 || 0); }
+    eachId(s, (id) => { top = Math.max(top, num(id) + 1 || 0); });
     s.seq = top;
     adopt(['k:seq']);
   }

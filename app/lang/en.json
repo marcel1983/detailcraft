@@ -6323,5 +6323,6 @@
   "sheet.tb.footer-ftin": "DetailCraft lab build — feet and inches. Made from the model; check before use.",
   "shopdwg.tb.footer-ftin": "DetailCraft lab build — feet and inches",
   "plant.f.max-piece": "Longest beam piece (mm)",
-  "plant.prob.spliced": "Beams that only the corner columns carry are longer than one {max} mm piece: they are made in pieces, with {n} joints to splice. Connecting the platform adds the splices; have an engineer check them."
+  "plant.prob.spliced": "Beams that only the corner columns carry are longer than one {max} mm piece: they are made in pieces, with {n} joints to splice. Connecting the platform adds the splices; have an engineer check them.",
+  "rc.chk.lap-base-n": "The {n} {bar} bars from below have {found} mm² of steel; the column's bars have {req} mm²"
 }

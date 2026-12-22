@@ -1467,7 +1467,7 @@
   "app.k.levels": "Niveles",
   "app.unit.kg": "{v} kg",
   "app.model.note": "Pulse una pieza para ver y cambiarla. Los pesos son brutos (no se descuentan taladros ni cortes).",
-  "app.rep.problems.none": "Sin problemas: todas las conexiones se construyen, los taladros están en sus piezas y las zapatas tienen sitio para sus barras.",
+  "app.rep.problems.none": "Sin problemas de construcción: todas las uniones se construyen, los taladros están en sus piezas y las zapatas tienen sitio para sus barras. Las demás comprobaciones, como las de montaje y soldadura, están en el botón de avisos de arriba.",
   "app.rep.select": "Seleccionar",
   "app.rep.parts": "Piezas — {kg} kg",
   "app.rep.csv": "Descargar CSV",
@@ -6225,5 +6225,6 @@
   "sheet.tb.footer-ftin": "Versión de laboratorio de DetailCraft — pies y pulgadas. Hecho a partir del modelo; compruebe antes de usar.",
   "shopdwg.tb.footer-ftin": "Versión de laboratorio de DetailCraft — pies y pulgadas",
   "plant.f.max-piece": "Pieza de viga más larga (mm)",
-  "plant.prob.spliced": "Las vigas que solo se apoyan en los pilares de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} uniones por empalmar. Al conectar la plataforma se añaden los empalmes; pide a un ingeniero que los revise."
+  "plant.prob.spliced": "Las vigas que solo se apoyan en los pilares de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} uniones por empalmar. Al conectar la plataforma se añaden los empalmes; pide a un ingeniero que los revise.",
+  "rc.chk.lap-base-n": "Las {n} barras {bar} que vienen de abajo suman {found} mm² de acero; las del pilar, {req} mm²"
 }
