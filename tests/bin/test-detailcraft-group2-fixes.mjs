@@ -16,7 +16,7 @@ const words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.j
 const I18n = await load('i18n.js');
 I18n.init({ strings: words('en') });
 const Md = await load('model.js'), { build } = await load('build.js'), { markParts, markFootings } = await load('marks.js'), Dw = await load('drawings.js'), Sh = await load('shop.js'), { sampleModel } = await load('sample.js'), Is = await load('issues.js');
-const At = await load('sheet-anchor.js'), Uv = await load('user-views.js'), Cx = await load('sheet-context.js'), Lo = await load('sheet-lost.js'), Ps = await load('part-sheets.js'), St = await load('sheet-state.js'), Lv = await load('live.js');
+const At = await load('sheet-anchor.js'), Uv = await load('user-views.js'), Cx = await load('sheet-context.js'), Lo = await load('sheet-lost.js'), An = await load('annotations.js'), Ps = await load('part-sheets.js'), St = await load('sheet-state.js'), Lv = await load('live.js');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ' — ' + extra : '')); } };
 const same = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, (JSON.stringify(a) + ' for ' + JSON.stringify(b)).slice(0, 600));
@@ -67,10 +67,13 @@ const P = (v, fx, fy) => [v.box.x0 + (v.box.x1 - v.box.x0) * fx, v.box.y0 + (v.b
 }
 {   // a weld changed on one sheet, its plate deleted
   const m = followed(sampleModel()), s = dwg(m.state).find((q) => q.id === 'assembly:B1'), w = s.marks.find((q) => q.kind === 'weld');
-  const set = (over) => m.change('weld', (tx) => tx.setSheetRecord('sheetEdits', { sheet: s.id, own: s.own, kind: 'weld', key: w.key, over }));
+  const set = (over) => m.change('weld', (tx) => tx.setSheetRecord('sheetEdits', { sheet: s.id, own: s.own, kind: 'weld', key: w.key, over, was: An.weldEdit({ key: w.key }, s, ctxOf(m.state), Dw.weldId).now }));
   set({ arrow: { type: 'fillet', size: 10 }, other: null }); const t = dwg(m.state).find((q) => q.id === s.id), line = (q) => q.items.filter((i) => i.k === 'text' && /fillet weld/.test(i.s)).map((i) => i.s);
   same(line(s).length, 1, 'the notes of the sheet give the size of the weld'); ok(t.items.some((i) => /as its symbol on this sheet says/.test(i.s || '')), 'changed only there, they send to its symbol', line(t).join('|'));
   ok(!line(t).some((x) => /2 places/.test(x)), 'and count the others without it', line(t).join('|'));
+  ok(t.items.some((i) => i.mk === w.key && i.s === '10') && !t.items.some((i) => i.mk === w.key && i.s === '8'), 'where it is as they changed it');
+  m.change('model', (tx) => { for (const c of m.state.connections.filter((x) => x.type === 'endplate')) tx.updateConnection(c.id, { weld: 12 }); }); const u = dwg(m.state).find((q) => q.own === s.own);
+  ok(!u.items.some((i) => /as its symbol on this sheet says/.test(i.s || '')) && line(u).some((x) => /12 mm/.test(x)), 'when the weld of the model changes later, the sheet draws and says that one', line(u).join('|')); m.undo();
   const e = m.state.sheetEdits[0], [, k0] = made(m.state), was = Lo.partsOf(e.key, k0, e), plate = e.key.split('|')[2].split('+').find((id) => /plate/.test(id)); m.change('del', (tx) => tx.removeConnection ? tx.removeConnection(plate.split('.')[0]) : tx.removeConnections([plate.split('.')[0]]));
   const [, k1] = made(m.state), left = m.state.sheetEdits?.[0]; ok(!k1.partMark.has(plate) || left.own !== e.own, 'the plate goes'); if (left && !left.key.split('|')[2].split('+').every((id) => k1.partMark.has(id))) same(Lo.partsOf(left.key, k1, left), was, 'the list still calls the weld by the marks of its parts');
   ok(!/\.plate/.test(Lo.partsOf(e.key, k1, null)), 'never by the names the program has for them', Lo.partsOf(e.key, k1, null));
@@ -158,8 +161,8 @@ const P = (v, fx, fy) => [v.box.x0 + (v.box.x1 - v.box.x0) * fx, v.box.y0 + (v.b
 }
 {
   const m = followed(sampleModel()), l0 = dwg(m.state); m.change('i', (tx) => tx.addIssues(Is.planIssue(l0, [], l0.map((s) => s.id), { date: '2026-01-05' }))); const own = l0.find((q) => q.id === 'assembly:B1').own; m.change('e', (tx) => { for (const x of m.state.members.filter((q) => q.profile === m.member(own).profile)) tx.updateMember(x.id, { profile: 'W16x31' }); });
-  let clouds = 0, cut = 0; for (const s of dwg(m.state, { issues: m.state.issues })) for (const c of s.clouds || []) { clouds++; for (const it of s.items) if (it.k === 'text') { const b = Dw.KIT.textBox(it.s, it.x, it.y, it.h, it), over = b.x0 < c.x1 && b.x1 > c.x0 && b.y0 < c.y1 && b.y1 > c.y0, near = b.x0 > c.x0 - 6 && b.x1 < c.x1 + 6 && b.y0 > c.y0 - 6 && b.y1 < c.y1 + 6; if (over && near && (b.x0 < c.x0 || b.x1 > c.x1 || b.y0 < c.y0 || b.y1 > c.y1) && !/^[A-Z]$/.test(it.s)) cut++; } }
-  ok(clouds > 3, 'a changed beam has its clouds', String(clouds)); same(cut, 0, 'which go round words, not through them');
+  let clouds = 0, cut = 0, onWords = 0; for (const s of dwg(m.state, { issues: m.state.issues })) for (const c of s.clouds || []) { clouds++; for (const it of s.items) if (it.k === 'text') { const b = Dw.KIT.textBox(it.s, it.x, it.y, it.h, it), over = b.x0 < c.x1 && b.x1 > c.x0 && b.y0 < c.y1 && b.y1 > c.y0, near = b.x0 > c.x0 - 14 && b.x1 < c.x1 + 14 && b.y0 > c.y0 - 14 && b.y1 < c.y1 + 14, T = c.tri; if (it.s !== 'B' && b.x0 < T.x1 && b.x1 > T.x0 && b.y0 < T.y1 && b.y1 > T.y0) onWords++; if (over && near && (b.x0 < c.x0 || b.x1 > c.x1 || b.y0 < c.y0 || b.y1 > c.y1) && !/^[A-Z]$/.test(it.s)) cut++; } }
+  ok(clouds > 3, 'a changed beam has its clouds', String(clouds)); same(cut, 0, 'which go round words, not through them'); same(onWords, 0, 'and whose triangles stand on none');
 }
 
 console.log(`drawing tools, corrections: ${pass} passed, ${fail} failed`);

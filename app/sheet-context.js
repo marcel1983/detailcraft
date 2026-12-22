@@ -35,7 +35,7 @@
  *     userCuts by the sheet they are cut on
  *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters?, welds? }, only what differs from the set's.
  *     letters: the names of the sections a person cut on the sheet or put on it, which its lettered sections skip (node-sections.js)
- *     welds: the ids (drawings.js weldId) of those whose symbol a person changed on this sheet only, which its notes do not say otherwise
+ *     welds: the ids (drawings.js weldId) of those whose symbol a person changed on this sheet only, which its notes do not say otherwise (not those out of date)
  *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
  *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
@@ -43,6 +43,7 @@
  */
 import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
+import { formOf } from './weld-symbol.js';
 
 export function recordsOf(state, marks) {
   const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
@@ -56,7 +57,8 @@ export function optionsFor(ctx, id, what) {
   if (rec) for (const k of ['paper', 'asmDims', 'layout', 'sections', 'below', 'scale']) if (rec[k] !== undefined) out[k] = rec[k];
   const own = [...(ctx.recs?.userCuts.get(id) || []), ...(ctx.recs?.userViews.get(id) || [])].filter((v) => v.kind === 'section').map((v) => v.name);
   if (own.length) out.letters = new Set(own);
-  const welds = (ctx.recs?.sheetEdits.get(id) || []).filter((r) => r.kind === 'weld' && r.over && !r.old).map((r) => r.key.split('|').slice(2).join('|').replace(/#\d+$/, ''));
+  const welds = (ctx.recs?.sheetEdits.get(id) || []).filter((r) => r.kind === 'weld' && r.over && !r.old).map((r) => ({ id: r.key.split('|').slice(2).join('|').replace(/#\d+$/, ''), was: r.was }))
+    .filter(({ id, was }) => { const now = ctx.built && ctx.kit?.weldId ? ctx.built.welds.filter((w) => ctx.kit.weldId(w) === id) : []; return !now.length || formOf(now) === was; }).map((w) => w.id);   // the model says another weld now: the sheet draws and says that one
   if (welds.length) out.welds = new Set(welds);
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;

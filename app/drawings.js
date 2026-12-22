@@ -2160,15 +2160,16 @@ function revisionClouds(S, prints, base, welds) {
     const b = roundWords({ x0: Math.max(AREA.x0, g.x0 - pad), y0: Math.max(11, g.y0 - pad), x1: Math.min(SHEET.w - 11, g.x1 + pad), y1: Math.min(SHEET.h - 11, g.y1 + pad) }, words);
     if (clouds.some((c) => c.key === key && c.x0 <= b.x0 + 0.1 && c.y0 <= b.y0 + 0.1 && c.x1 >= b.x1 - 0.1 && c.y1 >= b.y1 - 0.1)) continue;
     S.P(cloudPath(b), { w: 0.3, closed: true });
-    // the revision triangle at the cloud's top right corner
-    const tx = b.x1, ty = b.y1 + 0.6;
+    // the revision triangle at the cloud's top right corner, or where no words or other triangle are: along its top, its bottom, or beside it
+    const triAt = ([x, y]) => ({ x0: x - 2.6, x1: x + 2.6, y0: y, y1: y + 4.5 }), row = (y) => Array.from({ length: Math.floor((b.x1 - b.x0) / 2) + 1 }, (_, i) => [b.x1 - 2 * i, y]);
+    const [tx, ty] = [...row(b.y1 + 0.6), ...row(b.y0 - 5.1), [b.x1 + 3.2, b.y0], [b.x0 - 3.2, b.y0]].find((q) => { const t = triAt(q); return t.x0 > 11 && t.x1 < SHEET.w - 11 && t.y0 > 11 && t.y1 < SHEET.h - 11 && !words.some((w) => overlap(w, t)) && !clouds.some((c) => overlap(c.tri, t)); }) || [b.x1, b.y1 + 0.6];
     S.P([[tx - 2.6, ty], [tx + 2.6, ty], [tx, ty + 4.5]], { w: 0.25, closed: true });
     S.T(base.rev, tx, ty + 0.9, 2, { align: 'center' });
-    clouds.push({ key, ...b });
+    clouds.push({ key, ...b, tri: triAt([tx, ty]) });
   }
   return clouds;
 }
-const CLOUD_REACH = 10;   // mm a side of a cloud goes out at most, not to run through words
+const CLOUD_REACH = 16;   // mm a side of a cloud goes out at most, not to run through words
 /** The box of a cloud with its sides moved out past the words they would run through, where that is not far. */
 function roundWords(b0, words) {
   let b = b0;
