@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: dc3bc483
+from: 113f6017
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -64,7 +64,7 @@ Placas, ángulos y otras piezas cortas pueden compartir una hoja, cada una en su
 - Cuando una pieza cambia y ya no cabe en su espacio, vuelve a tener su propio plano. Su espacio dice entonces dónde está, y la barra debajo de su plano dice por qué. Cuando se elimina una pieza, su espacio queda vacío.
 - Cuando se cambia una de varias piezas iguales, la hoja emitida conserva la marca con la que se emitió, con una pieza menos, y la pieza cambiada recibe su propia marca y su propio plano.
 - Un bisel se describe con palabras, con su lugar marcado en la placa; el croquis del borde solo está en el plano propio de la placa.
-- {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja.
+- {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja. Las notas, las soldaduras cambiadas en ella y lo que ocultó o agregó van con cada pieza; las vistas y las filas de cotas que movió vuelven a su lugar de costumbre.
 - Las placas dobladas, los miembros rolados o con contraflecha, los extremos de tubo con plantilla y los contornos de más de 12 esquinas conservan siempre su propio plano, y también una pieza cuyo plano usted cambió.
 ## Símbolos de soldadura en el plano de un miembro
 Una viga, una columna o un arriostramiento primero se corta y se perfora, y recibe sus placas en el ensamble, así que su propio plano dice poco de las soldaduras. Si su taller traza las placas con el plano de pieza, active {{ui:Símbolos de soldadura en miembros}} debajo de la hoja. Es un ajuste del proyecto, se guarda en el archivo del modelo y está desactivado en un proyecto nuevo.

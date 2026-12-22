@@ -38,6 +38,7 @@ import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
 import { endX, toLocal, toWorld, mul } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
+import { fullPages } from './user-views.js';
 import { finishSheet } from './sheet-finish.js';
 import { packPlan, packSheets } from './part-sheets.js';
 import { shopWelds, drawMemberWelds } from './member-welds.js';
@@ -667,23 +668,28 @@ export function weldWays(weldsOf, marks, row) {
   return [...ways.values()].map((w) => ({ asm: names(w.asm), welds: w.welds }));
 }
 const WAY_LINES = 6;   // lines of welds on a plate's sheet, 3 on a small one, 1 beside a list of its bevels; the assembly drawings have them all
-/** Those ways in words, for a plate each; a member's sheet only says that they differ. */
-export function weldLines(ways, marks, plate, w, most) {
+/** Those ways in words, for a plate each; a member's sheet only says that they differ. here: Set of the weldIds whose symbol is changed on this sheet only (sheet-context.js optionsFor): the words send to it. */
+export function weldLines(ways, marks, plate, w, most, here = null) {
   if (!plate) return new Set(ways.filter((w) => w.welds.length).map((w) => w.welds.map((x) => JSON.stringify(weldForm(x))).sort().join())).size > 1 ? [t('shopdwg.weld.differ')] : [];
   if (ways.length < 2) return [];
   const out = [];
   for (const [i, q] of ways.entries()) {
-    const l = wrapped(unitText(t('shopdwg.weld.in', { asm: q.asm, weld: [...new Set(q.welds.map((x) => weldWords(x, marks)))].join('; ') || '-' })), w, 2.3);
+    const l = wrapped(unitText(t('shopdwg.weld.in', { asm: q.asm, weld: [...new Set(q.welds.map((x) => (here?.has(weldId(x)) ? t('shopdwg.weld.here') : weldWords(x, marks))))].join('; ') || '-' })), w, 2.3);
     if (i && out.length + l.length > most) return [...out, t('shopdwg.weld.differ')];
     out.push(...l);
   }
   return out;
 }
+/** The one line about a part's weld that info.weld gives, for when all its pieces are welded alike; likewise. */
+export function weldLine(info, part, welds, here = null) {
+  const changed = here && welds?.some((w) => here.has(weldId(w)));
+  return !info.weld ? '' : changed ? [info.weld(part, (w) => here.has(weldId(w))), t('shopdwg.weld.here')].filter(Boolean).join('; ') : info.weld(part);
+}
 
 /**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
  * Each sheet is drawn with what it has of its own (sheet-context.js optionsFor: paper, dims, scale), and packSheets (part-sheets.js) may then put several parts on one.
- * info: state (the model's, with built and marks from here), model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
+ * info: state (the model's, with built and marks from here), model, date, paper, weld(part, skip?) → the weld line for that part or '', of its first weld that is not skip(weld), issues (state.issues: each sheet's revision).
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
@@ -694,13 +700,14 @@ export function shopSet(built, marks, info = {}) {
   const good = rows.filter((r) => !refused.includes(r.mark)), weldsOf = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
   const ctx = contextOf({ ...info, built, marks });
+  if (ctx.state && ctx.recs.userCuts?.size) ctx.noRoom = fullPages(ctx, { paper: info.paper, block: info.block, office: info.office || null, dims: info.dims || dimStyle(), scale: null });   // no mark to a view that its sheet has no room for
   const pack = packPlan(good, byId, ctx);   // the parts on a sheet with others are drawn there (packSheets); null without any
   const sheets = (pack?.alone || good).map((r, i) => {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, o = optionsFor(ctx, id, { kind: 'shop', part }), paper = o.paper ?? info.paper, dims = o.dims || info.dims || null, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
-    const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3));
+    const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3, o.welds));
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
-    const sheet = shopDrawing(part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: info.weld && !lines.length ? info.weld(part) : '', weldLines: lines, sheet: i + 1, sheets: pack?.total || good.length });
+    const sheet = shopDrawing(part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: lines, sheet: i + 1, sheets: pack?.total || good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })

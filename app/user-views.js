@@ -585,9 +585,10 @@ function hidden(prims) {
 const fitted = (s, w, h) => Math.min(h, h * w / Math.max(0.1, textWidth(s, h, true)));
 /** What a list of items looks like, from a corner of it. */
 function printOf(items, { x0, y0 }, more = []) {
-  const r = (v) => Math.round(v * 10) / 10 + 0, p = ([x, y]) => [r(x - x0), r(y - y0)];
-  return crc32(new TextEncoder().encode(JSON.stringify([more, ...items.map((it) => (it.k === 'text' ? [it.s, p([it.x, it.y])] : it.k === 'circle' ? [p(it.c), r(it.r)] : [it.pts.map(p), it.dash]))])))
-    .toString(16).toUpperCase().padStart(8, '0');
+  const r = (v) => Math.round(Math.round(v * 1e6) / 1e5) / 10 + 0, p = ([x, y]) => [r(x - x0), r(y - y0)];   // a hair more or less is the same place
+  // of the marks their words only: where there was room for them is not what a reader compares, and nothing hangs on which piece came first
+  const say = [...items.map((it) => (it.mk ? (it.k === 'text' ? [it.s] : null) : it.k === 'text' ? [it.s, p([it.x, it.y])] : it.k === 'circle' ? [p(it.c), r(it.r)] : [it.pts.map(p), it.dash])).filter(Boolean).map((q) => JSON.stringify(q)).sort()];
+  return crc32(new TextEncoder().encode(JSON.stringify([more, ...say]))).toString(16).toUpperCase().padStart(8, '0');
 }
 /** A drawn piece of a plan or elevation kept to the window: its mark goes along what shows of it. Null when nothing does. */
 function trim(pr, win) {
@@ -613,8 +614,8 @@ function settle(v, id, ctx, boxes) {
     const c = size(n), keep = (x, half, top) => Math.min(top - 12 - half, Math.max(12 + half, x));
     return { n, at: [keep(rec.at[0], c.W / 2, W), keep(rec.at[1], c.H / 2, H)] };
   }
-  // the first scale at which the paper could take it at all; without a scale of its own, a smaller one too when the sheet is that full
-  for (const n of scalesFrom(n0, kit).filter((k) => fits(size(k))).slice(0, rec.scale ? 1 : 4)) {
+  // the first scale at which the paper could take it at all; without a scale of its own, a smaller one too when the sheet is that full. A detail keeps the scale it was made with
+  for (const n of scalesFrom(n0, kit).filter((k) => fits(size(k))).slice(0, rec.scale || (rec.kind === 'detail' && rec.auto) ? 1 : 4)) {
     const c = size(n);
     if (pageOf(id)) {   // a sheet of views fills up from its top left corner
       const area = kit.area(), taken = boxes();
@@ -634,10 +635,22 @@ export function placeFor(rec, ctx, items, views, id = '') {
   const v = seen(rec, ctx);
   return v.ok ? settle(v, id, ctx, () => takenOn(items, views, ctx, id)) : null;
 }
+const roomOn = (rec, ctx, o, p) => !!ctx.kit.withSheet({ ...o, ...p.opts }, () => { drawUserViews(p, ctx); return placeFor({ ...rec, at: null }, ctx, p.S.items, p.S.views, p.id); });
+/**
+ * The scale (1:n) of a new detail that no one gave one, for the sheet it goes on: the one that suits it, or the nearest smaller one with room, never smaller than the view it was cut
+ * in; null when there is none. here: { items, views } of the sheet `on` when it is a drawing, as it is; a sheet of views is looked up. The kit has the sheet's paper in the first case; o as findSheet's.
+ */
+export function roomScale(rec, view, on, ctx, here = null, o = {}) {
+  const src = 1 / Math.max(Math.abs(view.bx), Math.abs(view.by)), own = 'uv:' + rec.id, page = here ? null : extraSheets(ctx, o).find((p) => p.id === on);
+  return [rec.auto, ...ctx.kit.SCALES.filter((n) => n > rec.auto && n <= src + 0.01)].find((n) => {
+    const r = { ...rec, auto: n };
+    return here ? placeFor(r, ctx, here.items.filter((it) => it.vw !== own), here.views.filter((v) => v.id !== own), on)?.n === n : !page || roomOn(r, ctx, o, extraSheets(ctx, o).find((p) => p.id === on));
+  }) || null;
+}
 /** The first sheet of views with room for the record, D-01 on, else a new one. o: what kit.withSheet takes for the set's paper and title block. */
 export function findSheet(rec, ctx, o = {}) {
   const pages = extraSheets(ctx, o), used = new Set(pages.map((p) => pageOf(p.id)));
-  for (const p of pages) if (ctx.kit.withSheet({ ...o, ...p.opts }, () => { drawUserViews(p, ctx); return placeFor({ ...rec, at: null }, ctx, p.S.items, p.S.views, p.id); })) return p.id;
+  for (const p of pages) if (roomOn(rec, ctx, o, p)) return p.id;
   let n = 1;
   while (used.has(n)) n++;
   return viewSheet(n);
@@ -744,6 +757,7 @@ export function drawUserViews(sheet, ctx) {
   const say = (rec, why) => { if (!S.orphans.some((o) => o.list === 'userViews' && o.id === rec.id)) S.orphans.push({ list: 'userViews', id: rec.id, why }); };
   const drawn = new Map(), mark = (nested) => { for (const rec of cuts) if (rec.src.view.startsWith('uv:') === nested) {
     if (homeless(rec, ctx)) { say(rec, 'on'); continue; }   // no arrow to a sheet that is not there
+    if (ctx.noRoom?.has(rec.id)) { say(rec, 'full'); continue; }   // nor to one that has no room for the view
     const v = resolveView(rec, ctx), q = v.ok ? cutOn(rec, ctx, S.views) : null;
     if (q) { const i0 = S.items.length; drawCut(S, rec, q, sheet.id, ctx); drawn.set(rec.id, S.items.slice(i0)); } else say(rec, v.ok ? 'cut' : v.why);
   } };
@@ -756,7 +770,7 @@ export function drawUserViews(sheet, ctx) {
   for (const rec of [...here.filter((r) => r.at), ...here.filter((r) => !r.at)]) {   // those put by hand first: the others keep clear of them
     const v = seen(rec, ctx);
     if (!v.ok) { say(rec, v.why); continue; }
-    const p = settle(v, sheet.id, ctx, () => takenOn(placed(), S.views, ctx, sheet.id));
+    const p = ctx.noRoom?.has(rec.id) ? null : settle(v, sheet.id, ctx, () => takenOn(placed(), S.views, ctx, sheet.id));
     if (!p) { say(rec, 'room'); erase(rec.id); continue; }
     const want = rec.scale || rec.auto;
     if (want && p.n !== want) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want, used: p.n });
@@ -768,6 +782,20 @@ export function drawUserViews(sheet, ctx) {
   // the marks it shows are kept when it is issued (kept-marks.js reads `field`)
   const asm = [...new Set(shown.map((p) => ctx.marks.asmMark.get(ctx.marks.asmOf.get(p.id))).filter(Boolean))].sort();
   if (asm.length) sheet.field = [...(sheet.field || []), { type: 'uview', count: 0, places: asm.map((m) => ({ a: m, b: m, n: 1 })) }];
+}
+
+/**
+ * The views that found no room on their sheet and are cut on another one: Set of ids. Their marks cannot be drawn where they are cut, nor the sheet that has them issued without a word
+ * (ctx.noRoom). sheets: finished ones. fullPages: the same for a set without the sheets of views (the part drawings), which are made to see; base as findSheet's.
+ */
+export function fullViews(sheets, ctx) {
+  const out = new Set(), full = new Map(sheets.flatMap((s) => (s.orphans || s.S?.orphans || []).filter((o) => o.list === 'userViews' && o.why === 'room').map((o) => [o.id, s.id])));
+  if (full.size) for (const [id, l] of ctx.recs.userCuts) for (const r of l) if (r.kind !== 'saved' && full.has(r.id) && full.get(r.id) !== id) out.add(r.id);
+  return out;
+}
+export function fullPages(ctx, base = {}) {
+  if (![...(ctx.recs.userCuts || [])].some(([id, l]) => !pageOf(id) && l.some((r) => r.kind !== 'saved' && (!r.on || pageOf(r.on))))) return new Set();
+  return fullViews(extraSheets(ctx, base).map((p) => ctx.kit.withSheet({ ...base, ...p.opts }, () => { drawUserViews(p, ctx); return p; })), ctx);
 }
 
 export function extraSheets(ctx, base = {}) {

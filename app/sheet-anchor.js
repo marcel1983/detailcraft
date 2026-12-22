@@ -8,8 +8,12 @@
  *       Without own, `sheet` as it was written
  *   rehome(tx, state, { marks, built, after }) → how many records it changed. Called with every edit of the model (model.js `follow`), before it is a step: state as it is now, marks and
  *       built as they were before it, after() → { marks, built } as they will be (without it only what is deleted is seen). It writes `piece` in the records made by the edit, and in those
- *       whose piece the edit changed. What is on the drawing of a piece that is deleted, or that is no more like the others with its mark, goes to one of those that are as it was, its
- *       arrows, cuts and marks on the same places of that one (which may lie turned over)
+ *       whose piece the edit changed. What is on the drawing of a piece that is deleted, or that is no more like the others with its mark, or in another phase than they are, goes to one of
+ *       those that are as it was. When the drawing is made from another piece than before, its arrows, points in a view, cuts, marks and moved dimensions go to the same places of that one,
+ *       which may lie turned over; what cannot be told is listed as lost. A cell of a packed sheet (partSheets) is named by the piece that stays as it was likewise
+ *   viewId(kind, part) → the name of a view of a part in a packed sheet's cell (small-part.js): 'part' its face or elevation, 'leg' its flange or other leg, 'sect' its section
+ *   mover(kind, from, to, world) → the same places of one piece on another, equal one: { turn, anchor(a) → the anchor there (null: that part has none),
+ *       view(id), dim(record), edit(record) → the dimEdits or sheetEdits record with its key there (null: it has no place there), frame(f) }, or null. world: the { built, marks } both are in
  *   resolveAnchor(anchor, viewId, views, ctx) → { ok: true, at: [x, y] paper mm, view, part? } or { ok: false, why }
  *       why: 'view' the view is not on the sheet · 'part' the part is gone and no equal piece stands in its place · 'outside' the part is there but
  *       no longer reaches the point · 'grid' the grid line is gone. An anchor that is not found is an orphan: it is never put on the nearest thing.
@@ -31,6 +35,7 @@ import { crc32 } from './zip.js';
 import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
 import { turnsOnto } from './marks.js';
+import { sigOf } from './dim-adjust.js';
 
 const TOL = 2;   // mm
 const r2 = (v) => Math.round(v * 100) / 100 + 0;
@@ -48,6 +53,9 @@ export function sheetOf(rec, marks) {
 }
 /** Where a view asked for is put, as a record of that sheet. */
 export const onOf = (v) => ({ sheet: v.on, own: v.onOwn, piece: v.onPiece });
+
+/** Known by the piece its record names, not by the cell or by the equal piece drawn when that one is gone, so dimensions and notes stay with it; dim-adjust.js keeps names of up to 40 letters. */
+export const viewId = (kind, part) => kind + ':' + (part.id.length <= 34 ? part.id : crc32(new TextEncoder().encode(part.id)).toString(16));
 
 const LISTS = ['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits'];
 /** Is a main part drawn with its face to the front (drawings.js assemblyGeometry): a plate that is the main part of a built-up member, or has its own outline? */
@@ -77,23 +85,106 @@ function twinKey(key, on, { marks }, from) {
   return now.every(Boolean) ? [kind, view, now.sort().join('+') + n, ...rest].join('|') : null;
 }
 
+/** What a turn (TURNS) does to the coordinates a view measures: how its two axes lie in the piece (0 along it, 1 across, 2 the other way across), by the view's name. */
+function axesOf(view, shop, plate, face) {
+  if (/^(part|leg|sect|flange|section)(:|$)/.test(view) && shop) return /^(leg|flange)/.test(view) ? [0, 1] : /^sect/.test(view) ? [1, 2] : [0, plate ? 1 : 2];
+  const [hi, lo] = face ? [1, 2] : [2, 1];   // a built-up member seen on its face: u stands up in the elevation
+  return view === 'front' || view === 'stack:F' ? [0, hi] : ['top', 'bottom', 'stack:T', 'stack:B'].includes(view) ? [0, lo] : /^(end|sec)(:|$)/.test(view) ? [lo, hi] : null;
+}
+export function mover(kind, from, to, w) {
+  const m = matchOf(kind, from, to, w), a = w.built.byId.get(from), main = w.built.byId.get(to);
+  if (!m) return null;
+  const { built, marks } = w, shop = kind === 'shop', turn = m.turn, L = straight(main).length, v = { space: 'asm', ids: new Set() };
+  const subs = shop ? [] : built.parts.filter((q) => q.id !== to && marks.asmOf.get(q.id) === to), face = !shop && onFace(main, subs.length), plate = main.profile.kind === 'PL';
+  // which marks stand at each end: an end view's row is the second of its name only where both ends have one
+  const at = shop ? [] : subs.map((q) => [placeOf(v, w, q, [q.length / 2, 0, 0])[0] > L / 2, marks.partMark.get(q.id)]), ends = [false, true].map((e) => at.filter((q) => q[0] === e).map((q) => q[1]).sort().join());
+  const swaps = (n) => turn[0] && (/^end:(start|end)$/.test(n) || (n === 'end' && !!at.length)), other = (n) => (swaps(n) && n !== 'end' ? (n === 'end:end' ? 'end:start' : 'end:end') : n);
+  /** Its view there: the other end's when it lies end for end. A lettered section of such a piece has another letter, not known here: no view has the name it gets, unless what is in it is known by its part. */
+  const view = (n, byPart = false) => (turn[0] && !byPart && n?.startsWith('sec:') ? 'sec:~' + n.slice(4).replace(/^~/, '') : other(n || ''));
+  /** What becomes of a view's two coordinates: 0 as they are, -1 the other way, the length: measured from the other end. The two ends are seen from opposite sides. */
+  const flips = (n) => axesOf(n, shop, plate, face)?.map((i, k) => (i === 0 ? (turn[0] ? L : 0) : turn[i] !== (k === 0 && swaps(n)) ? -1 : 0));
+  const put = (c, f) => (f === 0 ? c : f < 0 ? -c + 0 : f - c);
+  const point = (n, q) => { const f = flips(n); return f ? q.map((c, k) => put(c, f[k])) : q; };
+  const anchor = (x) => {
+    if (x?.t === 'view') { const n = view(x.view), p = point(x.view, x.m); return n === x.view && p === x.m ? x : { ...x, view: n, m: p.map(r2) }; }
+    const id = x?.t === 'part' ? m.id(x.part) : null;
+    if (!id) return x?.t === 'part' ? null : x;
+    const part = built.byId.get(x.part), there = built.byId.get(id), p0 = x.from === 'end' ? [part.length - x.p[0], x.p[1], x.p[2]] : x.p;
+    let p = turned(shop ? straight(there) : there, p0, turn);
+    if (!shop) { const goal = turned(straight(main), placeOf(v, w, part, p0), turn); p = TURNS.map((q) => turned(there, p0, q)).find((q) => apart(placeOf(v, w, there, q), goal) <= TOL); }
+    if (!p) return null;
+    const asm = shop ? p : placeOf({ ...v, face }, w, there, p), end = p[0] > there.length / 2 ? 'end' : 'start';
+    return { ...x, part: id, p: [end === 'end' ? there.length - p[0] : p[0], p[1], p[2]].map(r2), from: end, asm: asm.map(r2), mark: marks.partMark.get(id), piece: marks.piece(id), sig: layoutSig(there) };
+  };
+  /** A moved or added dimension: the row's name has the places it goes through (dim-adjust.js), in the order they lie. */
+  const dim = (x) => {
+    if (x.add) {
+      const { view: n, dir, off } = x.add, k = dir === 'h' ? 0 : 1, f = flips(n) || [0, 0], [p, q] = [x.add.a, x.add.b].map((c) => point(n, c)).sort((i, j) => i[k] - j[k]), add = { view: view(n), dir, a: p, b: q, off: f[1 - k] ? -off + 0 : off };
+      return { ...x, key: '+' + add.view + '|' + dir + '|' + sigOf(p) + '|' + sigOf(q), add };
+    }
+    const [n, dir, name, ...rest] = x.key.split('|'), q = /^([crd])([^#]*)(#\d+)?$/.exec(name || ''), f = flips(n)?.[dir === 'h' ? 0 : 1] || 0;
+    if (!q) return { ...x, key: [view(n), dir, name, ...rest].filter((s) => s !== undefined).join('|') };
+    const sig = q[1] === 'd' || !f ? q[2] : sigOf(q[2].split(',').map((c) => put(Number(c), f)).reverse());
+    let no = q[3] || '';
+    if (n === 'end' && turn[0] && ends[0] && ends[1] && (ends[0] === ends[1] || q[1] === 'd') && (!no || no === '#1')) no = no ? '' : '#1';   // the other end's
+    return { ...x, key: [view(n), dir, q[1] + sig + no, ...rest].join('|') };
+  };
+  /** A moved mark or weld symbol, or a moved view; null when it has no place there. */
+  const edit = (x) => {
+    if (x.kind === 'view') return { ...x, key: view(x.key) };
+    const key = twinKey(x.key, m, w, from), [k, n, ...rest] = key ? key.split('|') : [];
+    return key ? { ...x, key: [k, view(n, true), ...rest].join('|') } : null;
+  };
+  const frame = (f) => { const dir = (d) => d.map((q, i) => (turn[i] ? -q : q) + 0); return turn.some(Boolean) ? { ...f, o: turned(straight(main), f.o, turn), R: dir(f.R), U: dir(f.U), N: dir(f.N) } : f; };
+  return { turn, anchor, view, dim, edit, frame };
+}
+
 export function rehome(tx, s, { marks, built = null, after = null }) {
-  if (!marks || !LISTS.some((k) => s[k]?.length)) return 0;
-  const roots = new Set(), put = tx.put, now = tx.steel === false ? { marks, built } : after?.() || null, ctx = { built, marks }, matches = new Map();
-  for (const [k, l] of Object.entries(s)) if (Array.isArray(l) && !LISTS.includes(k)) for (const x of l) if (x?.id) roots.add(x.id);
+  const packed = s.partSheets?.length;
+  if (!marks || !(packed || LISTS.some((k) => s[k]?.length))) return 0;
+  const roots = new Set(), put = tx.put, now = tx.steel === false ? { marks, built } : after?.() || null, matches = new Map(), rowsOf = new Map(), phases = new Map();
+  for (const [k, l] of Object.entries(s)) if (Array.isArray(l) && !LISTS.includes(k) && k !== 'partSheets') for (const x of l) if (x?.id) roots.add(x.id);
   const alive = (id) => (now ? now.marks.partMark.has(id) : roots.has(String(id).split('.')[0])), was = (id) => marks.partMark.has(id) && !alive(id);
-  const match = (kind, from, to) => { const k = [kind, from, to].join('|'); if (!matches.has(k)) matches.set(k, built ? matchOf(kind, from, to, ctx) : null); return matches.get(k); };
-  /** What changes in a record's sheet and main part: { sheet, own, piece, from?: the piece it was on, when it goes to an equal one } or null. fresh: it was written in this edit. */
+  /** The phases a piece and what is welded to it are made in, where the marks go by them. */
+  const phaseOf = (w, kind, id) => {
+    if (!w.marks.phased || !w.built) return '';
+    const p = w.built.byId.get(id), own = p?.phase || 1;
+    if (kind === 'shop') return String(own);
+    if (!phases.has(w)) { const by = new Map(); for (const q of w.built.parts) { const a = w.marks.asmOf.get(q.id); if (a && a !== q.id) (by.get(a) || by.set(a, []).get(a)).push(q.phase || 1); } phases.set(w, by); }
+    return [own, ...(phases.get(w).get(id) || []).sort()].join();
+  };
+  const old = { built, marks }, phased = !!(built && now?.built && now.marks.phased), before = phased && !marks.phased ? { built, marks: { ...marks, phased: true } } : old;
+  /** Is it as it was: the same form, made in the same phase? */
+  const same = (kind, id) => (now ? now.marks.print(kind, id) === marks.print?.(kind, id) && (!phased || phaseOf(before, kind, id) === phaseOf(now, kind, id)) : alive(id));
+  /** The row a piece is in: its first is the one the drawing is made from. */
+  const rowOf = (w, kind, id) => {
+    const k = kind + (w === now ? '|now' : '|old');
+    if (!rowsOf.has(k)) rowsOf.set(k, new Map((kind === 'shop' ? w.marks.parts : w.marks.assemblies).flatMap((r) => r.ids.map((q) => [q, r]))));
+    return rowsOf.get(k).get(id);
+  };
+  /** The places of one piece on another one, in the model as it was or, when they are equal only since this edit, as it is now. */
+  const match = (kind, from, to) => {
+    const k = [kind, from, to].join('|'), w = marks.print?.(kind, from) && marks.print(kind, from) === marks.print(kind, to) ? old : now;
+    if (!matches.has(k)) matches.set(k, w?.built?.byId.has(from) && w.built.byId.has(to) && w.marks.print(kind, from) === w.marks.print(kind, to) ? mover(kind, from, to, w) : null);
+    return matches.get(k);
+  };
+  /**
+   * What changes in a record's sheet and main part: { sheet, own, piece, moves?: [mover] from the piece it was drawn from, and from the record's own, to the one it is drawn from
+   * now, gone?: there is no telling where things are on that one } or null. fresh: it was written in this edit.
+   */
   const place = (r, fresh) => {
-    const q = r?.own && OWNED.exec(r.sheet), kind = q && q[1], mark = q && (kind === 'shop' ? marks.partMark : marks.asmMark).get(r.own);
-    if (!mark) return null;
-    const is = marks.print ? marks.print(kind, r.own) : undefined, same = (id) => (now ? now.marks.print(kind, id) === is : alive(id)), at = { sheet: r.sheet, own: r.own };
-    if (same(r.own)) return fresh && r.piece !== is ? { ...at, piece: is } : null;
-    // it is gone, or another piece now: what is on its drawing stays with those that are as it was
-    const heir = (kind === 'shop' ? marks.parts : marks.assemblies).find((x) => x.mark === mark)?.ids.find((id) => id !== r.own && same(id));
-    if (heir) return { sheet: kind + ':' + ((kind === 'shop' ? now?.marks.partMark : now?.marks.asmMark)?.get(heir) || mark) + (q[3] || ''), own: heir, piece: is, from: r.own, kind };
-    const next = now?.marks.print(kind, r.own);
-    return next ? { ...at, piece: next } : { ...at, sheet: kind + ':' + mark + (q[3] || ''), piece: is };
+    const q = r?.own && OWNED.exec(r.sheet), kind = q && q[1], row = q && rowOf(old, kind, r.own);
+    if (!row) return null;
+    const is = marks.print ? marks.print(kind, r.own) : undefined, at = { sheet: r.sheet, own: r.own }, drawn = row.ids[0], stays = same(kind, r.own);
+    const heir = stays ? r.own : row.ids.find((id) => id !== r.own && same(kind, id)) || (now?.marks.partMark.has(r.own) ? r.own : null);
+    if (!heir) return { ...at, sheet: kind + ':' + row.mark + (q[3] || ''), piece: is };   // it is gone, and so are all that were like it
+    // the piece its sheet is made from now, which can lie another way than the one it was made from
+    const next = now ? rowOf(now, kind, heir)?.ids[0] || heir : heir, piece = now ? now.marks.print(kind, heir) : is, turns = next !== drawn;
+    const from = [...new Set([drawn, r.own])].filter((id) => id !== next), moves = turns || !stays ? from.map((id) => match(kind, id, next)).filter(Boolean) : [];
+    if (stays && (!turns || (same(kind, drawn) && !(match(kind, drawn, next)?.turn.some(Boolean) ?? true)))) return fresh && r.piece !== is ? { ...at, piece: is } : null;
+    if (heir === r.own && !turns) return piece === r.piece ? null : { ...at, piece };
+    const mark = (kind === 'shop' ? now?.marks.partMark : now?.marks.asmMark)?.get(next) || row.mark;
+    return { sheet: kind + ':' + mark + (q[3] || ''), own: next, piece, moves, gone: turns && !match(kind, drawn, next), turns };
   };
   /** An anchor on a part that goes says what it was: an equal piece in its place is found by it. */
   const hold = (a) => {
@@ -101,34 +192,64 @@ export function rehome(tx, s, { marks, built = null, after = null }) {
     return piece && (a.piece !== piece || a.mark !== mark || a.sig !== sig) ? { ...a, piece, mark, sig } : a;
   };
   /** An anchor on the piece its sheet was drawn from, on the equal one it is drawn from now. */
-  const carried = (at) => (a) => {
-    const m = at?.from && a?.t === 'part' && match(at.kind, at.from, at.own), id = m && m.id(a.part);
-    if (!id) return hold(a);
-    const part = built.byId.get(a.part), other = built.byId.get(id), shop = at.kind === 'shop', p0 = a.from === 'end' ? [part.length - a.p[0], a.p[1], a.p[2]] : a.p, main = built.byId.get(at.own), v = { space: 'asm', ids: new Set() };
-    let p = turned(shop ? straight(other) : other, p0, m.turn);
-    if (!shop) { const goal = turned(straight(main), placeOf(v, ctx, part, p0), m.turn); p = TURNS.map((q) => turned(other, p0, q)).find((q) => apart(placeOf(v, ctx, other, q), goal) <= TOL); }
-    if (!p) return hold(a);
-    const asm = shop ? p : placeOf({ ...v, face: onFace(main, built.parts.some((q) => q.id !== main.id && marks.asmOf.get(q.id) === main.id)) }, ctx, other, p), end = p[0] > other.length / 2 ? 'end' : 'start';
-    return { ...a, part: id, p: [end === 'end' ? other.length - p[0] : p[0], p[1], p[2]].map(r2), from: end, asm: asm.map(r2), mark: now?.marks.partMark.get(id) || marks.partMark.get(id), piece: marks.piece(id), sig: layoutSig(other) };
+  const carried = (moves, turns = true) => (a) => {
+    if (a?.t === 'view') return turns && moves?.[0] ? moves[0].anchor(a) : a;
+    if (a?.t === 'part') for (const m of moves || []) { const b = m.anchor(a); if (b) return now?.marks.partMark.has(b.part) ? { ...b, mark: now.marks.partMark.get(b.part) } : b; }
+    return hold(a);
   };
-  let n = 0;
-  for (const list of LISTS) for (const x of [...(s[list] || [])]) {
-    const fresh = put?.has(list + '|' + x.id), views = list === 'userViews', at = place(views ? x.src : x, fresh), move = carried(at);
-    let y = x;
-    if (at && !views) y = { ...y, sheet: at.sheet, own: at.own, piece: at.piece };
-    if (at?.from && list === 'sheetEdits') { const m = !x.old && match(at.kind, at.from, at.own), key = m ? twinKey(x.key, m, ctx, at.from) : null; y = { ...y, ...(key ? { key } : { old: x.old || x.own }) }; }
-    if (list === 'sheetEdits' && x.kind !== 'view') { const ids = (x.key.split('|')[2] || '').replace(/#\d+$/, '').split('+'); if (ids.some(was)) { const names = ids.map((id) => marks.partMark.get(id)).join(' – '); if (y.names !== names && ids.every((id) => marks.partMark.has(id))) y = { ...y, names }; } }   // what it was about, for the list of what is left out
+  const anchors = (y, move) => {
     for (const k of ['anchor', 'c']) if (y[k]) { const a = move(y[k]); if (a !== y[k]) y = { ...y, [k]: a }; }
     for (const k of ['ends', 'line']) if (y[k]) { const l = y[k].map(move); if (l.some((a, i) => a !== y[k][i])) y = { ...y, [k]: l }; }
+    return y;
+  };
+  const save = (list, y, was) => { if (list === 'dimEdits') tx.setDimEdit(y, was); else tx.setSheetRecord(list, y, was); };
+  let n = 0;
+  // the cells of the packed sheets first: what is on one goes by its piece's name
+  const cells = new Map();
+  if (packed) {
+    const named = new Set(s.partSheets.flatMap((r) => r.parts));
+    for (const r of [...s.partSheets]) {
+      const by = new Map();
+      for (const id of r.parts) {
+        const row = id && !same('shop', id) && rowOf(old, 'shop', id), to = row && row.ids.find((q) => !named.has(q) && same('shop', q)), m = to && match('shop', id, to);
+        if (m && (alive(id) || m.turn.some(Boolean))) { by.set(id, { to, m }); named.add(to); }   // one deleted keeps its name there, unless the equal one lies the other way
+      }
+      if (!by.size) continue;
+      const put = (id) => by.get(id)?.to || id, y = { ...r, parts: r.parts.map(put) };
+      if (r.forms) y.forms = Object.fromEntries(Object.entries(r.forms).map(([id, f]) => [put(id), f]));
+      if (r.moved) y.moved = r.moved.map(put);
+      if (r.movedRev) y.movedRev = Object.fromEntries(Object.entries(r.movedRev).map(([id, f]) => [put(id), f]));
+      cells.set('parts:' + r.id, new Map([...by].flatMap(([id, q]) => ['part', 'leg', 'sect'].map((k) => [viewId(k, { id }), { ...q, id, view: viewId(k, { id: q.to }) }]))));
+      tx.setSheetRecord('partSheets', y, r.id); n++;
+    }
+  }
+  /** A record of a packed sheet, when the cell it is in has another name now. */
+  const inCell = (list, x) => {
+    const by = cells.get(list === 'userViews' ? x.src?.sheet : x.sheet), name = (v) => by.get(v)?.view || v;
+    if (!by || list === 'sheetOpts') return x;
+    const of = (v) => by.get(v), part = (a) => (a?.t === 'part' ? [...by.values()].find((c) => c.id === a.part) : null), move = (a) => { const c = a?.t === 'view' ? of(a.view) : part(a), b = c && c.m.anchor(a); return !b ? a : b.t === 'view' ? { ...b, view: name(b.view) } : { ...b, mark: now?.marks.partMark.get(b.part) || b.mark }; };
+    if (list === 'dimEdits') { const c = of(x.key.replace(/^\+/, '').split('|')[0]); if (!c) return x; const y = c.m.dim(x), v = x.key.replace(/^\+/, '').split('|')[0]; return { ...y, key: y.key.replace(v, c.view), ...(y.add ? { add: { ...y.add, view: c.view } } : {}) }; }
+    if (list === 'sheetEdits') { const v = x.kind === 'view' ? x.key : x.key.split('|')[1], c = of(v), y = c && c.m.edit(x); return y ? anchors({ ...y, key: y.key.replace(v, c.view) }, move) : x; }
+    if (list === 'userViews') { const c = of(x.src.view); return c ? { ...anchors(x, (a) => (a?.t === 'view' ? { ...a, view: name(a.view) } : move(a))), src: { ...x.src, view: c.view }, ...(x.frame ? { frame: c.m.frame(x.frame) } : {}) } : x; }
+    return anchors(of(x.view) ? { ...x, view: name(x.view) } : x, move);
+  };
+  for (const list of LISTS) for (const x of [...(s[list] || [])]) {
+    const fresh = put?.has(list + '|' + x.id), views = list === 'userViews', at = place(views ? x.src : x, fresh), first = at?.moves?.[0] && at.turns && !at.gone ? at.moves[0] : null, move = carried(at?.moves, !!first);
+    let y = inCell(list, x);
+    if (at && !views) y = { ...y, sheet: at.sheet, own: at.own, piece: at.piece };
+    if (list === 'sheetEdits' && at?.moves && (first || at.own !== x.own)) { const to = !x.old && (first || at.moves[0])?.edit(x); y = { ...y, ...(to ? { key: to.key } : { old: x.old || x.own }) }; }
+    if (list === 'dimEdits' && first) { const d = first.dim(x); y = { ...y, key: d.key, ...(d.add ? { add: d.add } : {}) }; }
+    if (list === 'annots' && first && x.view) y = { ...y, view: first.view(x.view, x.anchor?.t === 'part') };
+    if (list === 'sheetEdits' && x.kind !== 'view') { const ids = (x.key.split('|')[2] || '').replace(/#\d+$/, '').split('+'); if (ids.some(was)) { const names = ids.map((id) => marks.partMark.get(id)).join(' – '); if (y.names !== names && ids.every((id) => marks.partMark.has(id))) y = { ...y, names }; } }   // what it was about, for the list of what is left out
+    y = anchors(y, views ? (a) => (a?.t === 'view' ? a : move(a)) : move);   // a cut's own points in a view lie in its frame, which is turned
     if (views) {
-      const on = x.on && place(onOf(x), fresh), m = at?.from && match(at.kind, at.from, at.own);
-      if (at) y = { ...y, src: { ...x.src, sheet: at.sheet, own: at.own, piece: at.piece } };
-      if (m && x.frame && m.turn.some(Boolean)) { const f = x.frame, main = straight(built.byId.get(at.own)), dir = (d) => d.map((q, i) => (m.turn[i] ? -q : q) + 0); y = { ...y, frame: { ...f, o: turned(main, f.o, m.turn), R: dir(f.R), U: dir(f.U), N: dir(f.N) } }; }
+      const on = x.on && place(onOf(x), fresh);
+      if (at) y = { ...y, src: { ...y.src, sheet: at.sheet, own: at.own, piece: at.piece, ...(first ? { view: first.view(x.src.view, x.c?.t === 'part') } : {}) } };
+      if (first && x.frame) y = { ...y, frame: first.frame(x.frame) };
       if (on) y = { ...y, on: on.sheet, onOwn: on.own, onPiece: on.piece };
     }
     if (y === x) continue;
-    n++;
-    if (list === 'dimEdits') tx.setDimEdit(y, x.id); else tx.setSheetRecord(list, y, x.id);
+    n++; save(list, y, x.id);
   }
   return n;
 }

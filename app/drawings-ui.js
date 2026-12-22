@@ -218,7 +218,7 @@ export function mountDrawings(ctx) {
   /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
   function shopInfo(state = ctx.model.state, set = ctx.settings) {
     const date = localDay();
-    const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
+    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }

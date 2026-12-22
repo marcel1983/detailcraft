@@ -59,7 +59,7 @@ import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
-import { extraSheets } from './user-views.js';
+import { extraSheets, fullViews } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -2232,8 +2232,8 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
-function makeSet(state, built, marks, date, ptb = null, approval = false) {
-  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT };
+function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null) {
+  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom };
   const raw = [];
   /** One sheet (or a list of them) with what it has of its own: opts, kept for its title block. */
   const make = (id, what, draw, more = {}) => {
@@ -2279,5 +2279,8 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
       ...(r.own ? { own: r.own } : {}), views: S.views, marks: S.marks, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
+  // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now
+  const full = noRoom ? null : fullViews(sheets, ctx);
+  if (full?.size) return makeSet(state, built, marks, date, ptb, approval, full);
   return { sheets, ref, gaCount: nGa, paper: SHEET.key };
 }

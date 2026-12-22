@@ -144,7 +144,8 @@ export function effectsOf({ state, settings, change = null, next = null, nextSet
         if (!differ(was, then)) continue;
         if (was.every((v) => v === was[0])) dims[k] = was[0]; else split = true;
       }
-      if (split && !x.changed && !LOOSE.some((k) => differ(q.a[k], q.b[k]))) out.stay++;
+      const joins = !z && s.packWhy && !(state.partSheets || []).some((r) => r.number === s.packWhy.number && issuedIds.has('parts:' + r.id));   // its part would fit its cell of a sheet with others, not issued: no setting of its own keeps it
+      if ((split || joins) && !x.changed && !LOOSE.some((k) => differ(q.a[k], q.b[k]))) out.stay++;
       if (Object.keys(dims).length) pin.dims = dims;
       if (!seen.has(id)) { seen.add(id); out.pins.push(pin); }
     }

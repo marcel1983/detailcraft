@@ -18,7 +18,6 @@
 import { textWidth } from './pdf.js';
 import { t } from './i18n.js';
 import { endX } from './geom.js';
-import { crc32 } from './zip.js';
 import { edgeLines, isBent } from './profiles.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { rowH, rowV } from './dimrows.js';
@@ -31,6 +30,8 @@ import { partPreps, partCones, prepText, coneText, prepMark, coneMark } from './
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 import { drawMemberWelds } from './member-welds.js';
 import { weldSpot, partLook } from './shop.js';
+import { viewId } from './sheet-anchor.js';
+export { viewId };
 
 export const CELL_SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25];
 export const MAX_CORNERS = 12;
@@ -53,9 +54,8 @@ export function special(part) {
   if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';
   return part.outline && corners(part.outline) > MAX_CORNERS ? 'corners' : null;
 }
-/** Known by the piece its record names, not by the cell or by the equal piece drawn when that one is gone, so dimensions and notes stay with it; dim-adjust.js keeps names of up to 40 letters. */
+/** A cell's views have the name of the piece its record names. */
 const nameOf = (kind, part, info) => viewId(kind, info.name ? { id: info.name } : part);
-export const viewId = (kind, part) => kind + ':' + (part.id.length <= 34 ? part.id : crc32(new TextEncoder().encode(part.id)).toString(16));
 
 // ---- measuring what was drawn ----
 /** The letters of a text, without the room around them. */

@@ -2,7 +2,7 @@
 title: Crear planos de taller
 summary: Una hoja por marca de pieza, creadas todas a la vez: vista previa de cualquiera y descarga de una hoja o de todo el juego en PDF, en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, rebajes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de una pieza, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: dc3bc483
+from: 113f6017
 ---
 
 DetailCraft crea una hoja por marca de pieza, para cada viga, pilar, diagonal y placa del modelo, todas a la vez: no necesita seleccionarlas una a una. Las piezas idénticas comparten marca, y por tanto comparten hoja. Las hojas se generan en el momento a partir del modelo; no se guardan ni se editan.
@@ -64,7 +64,7 @@ Chapas, angulares y otras piezas cortas pueden compartir una hoja, cada una en s
 - Cuando una pieza cambia y ya no cabe en su espacio, vuelve a tener su propio plano. Su espacio dice entonces dónde está, y la barra debajo de su plano dice por qué. Cuando se elimina una pieza, su espacio queda vacío.
 - Cuando se cambia una de varias piezas iguales, la hoja emitida conserva la marca con la que se emitió, con una pieza menos, y la pieza cambiada recibe su propia marca y su propio plano.
 - Un bisel se describe con palabras, con su lugar marcado en la chapa; el croquis del borde solo está en el plano propio de la chapa.
-- {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja.
+- {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja. Las notas, las soldaduras cambiadas en ella y lo que ocultó o añadió van con cada pieza; las vistas y las filas de cotas que movió vuelven a su lugar de costumbre.
 - Las chapas plegadas, las barras curvadas o con contraflecha, los extremos de tubo con plantilla y los contornos de más de 12 esquinas conservan siempre su propio plano, y también una pieza cuyo plano usted cambió.
 ## Símbolos de soldadura en el plano de un elemento
 Una viga, un pilar o un arriostramiento primero se corta y se perfora, y recibe sus chapas en el conjunto, así que su propio plano dice poco de las soldaduras. Si su taller traza las chapas con el plano de pieza, active {{ui:Símbolos de soldadura en elementos}} debajo de la hoja. Es un ajuste del proyecto, se guarda en el archivo del modelo y está desactivado en un proyecto nuevo.

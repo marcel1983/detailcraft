@@ -95,9 +95,9 @@ export function itemsBox(items) {
 }
 const boxPts = (b) => (b ? corners([b.x0, b.y0], [b.x1, b.y1]) : []);
 
-/** What a reader sees of a note: not where it was last, nor what only helps to find its place again. */
+/** What a reader sees of a note: not where it was last, nor what only helps to find its place again. Which plate its arrow is on goes by where that one stands, not by its id: the drawing can be made from an equal piece. */
 function printOf(rec) {
-  const bare = (a) => { if (!a) return a; const { mark, asm, sig, piece, ...x } = a; return x; }, { id, sheet, own, piece: _, last, anchor, ends, ...x } = rec;
+  const bare = (a) => { if (!a) return a; const { mark, part, asm, sig, piece, ...x } = a; return asm ? { ...x, asm: asm.map((v) => Math.round(v) + 0) } : x; }, { id, sheet, own, piece: _, last, anchor, ends, ...x } = rec;
   return crc([Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)), bare(anchor), (ends || []).map(bare)]);
 }
 
@@ -160,7 +160,9 @@ function inFrame(sheet, { knee, dir }, weld) {
 /** The weld symbols of this sheet that a person changed on it: another weld, another tail, more arrows, or none at all. Moving them is sheet-moves.js. */
 function changeWelds(sheet, ctx, recs) {
   const S = sheet.S;
-  const hidden = new Set((sheet.adjust?.moves?.hidden || []).map((h) => h.rec)), taken = new Set();
+  const hidden = new Set((sheet.adjust?.moves?.hidden || []).map((h) => h.rec)), taken = new Set(), named = new Map();
+  /** Its name for the revision clouds: by the marks of what it joins, the same when the drawing is made from an equal piece. */
+  const nameOf = (key) => { const [k, view, ids = '', ...rest] = key.split('|'), s = crc([k, view, ids.replace(/#\d+$/, '').split('+').map((id) => ctx.marks.partMark.get(id) || id).sort(), rest.join('|').replace(/#\d+$/, '')]), n = named.get(s) || 0; named.set(s, n + 1); return 'note:e' + (n ? crc([s, n]) : s); };
   for (const rec of recs) {
     if (hidden.has(rec.id)) continue;   // sheet-moves.js took it off
     const { mark, stale } = weldEdit(rec, sheet, ctx), known = S.orphans.some((o) => o.id === rec.id);
@@ -185,11 +187,24 @@ function changeWelds(sheet, ctx, recs) {
         else if (rec.tail) drawTail(S, seen.end, seen.dir, rec.tail, WELD_H);
       }
       for (let i = n0; i < S.items.length; i++) S.items[i].mk = mark.key;   // still that weld's symbol
-      const key = 'note:e' + crc(rec.id);
+      const key = nameOf(mark.key);
       S.region(key, boxPts(itemsBox(S.items.filter((it) => it.mk === mark.key && !(it.k === 'path' && it.pts[0] === seen.tip)))));
       S.prints.set(key, crc([over || 0, rec.tail || '', rec.ends?.length || 0]));
     });
   }
+}
+
+/**
+ * A text or a weld symbol that would run off the sheet, back inside its frame as far as it takes: its place is so far from what it is about, and that one moved, or it is on another sheet
+ * now. Its arrows stay where they point. Lines and shapes are left: they are about what is under them.
+ */
+function onSheet(sheet, rec, f) {
+  if (!['note', 'leader', 'weld'].includes(rec.kind)) return rec;
+  const items = [], S = { P(pts) { items.push({ k: 'path', pts }); }, C(c, r) { items.push({ k: 'circle', c, r }); }, T(s, x, y, h, o = {}) { items.push({ k: 'text', s: String(s), x, y, h, align: o.align || 'left', bold: !!o.bold }); } };
+  const b = itemsBox(items.slice(drawNote(S, rec, f.at, f.ends))), e = frameOf(sheet);
+  if (!b || (b.x0 >= e.x0 && b.x1 <= e.x1 && b.y0 >= e.y0 && b.y1 <= e.y1)) return rec;
+  const into = (lo, hi, a, z) => (hi - lo > z - a - 2 ? 0 : lo < a ? a + 1 - lo : hi > z ? z - 1 - hi : 0), off = rec.off || [0, 0];
+  return { ...rec, off: [off[0] + into(b.x0, b.x1, e.x0, e.x1), off[1] + into(b.y0, b.y1, e.y0, e.y1)] };
 }
 
 export function drawAnnots(sheet, ctx) {
@@ -199,7 +214,7 @@ export function drawAnnots(sheet, ctx) {
     const f = findNote(rec, S.views, ctx);
     if (!f.ok) { orphan(sheet, 'annots', rec.id, f.lost[0].why); continue; }
     S.inView(f.view, () => {
-      const n0 = S.items.length, n = drawNote(S, rec, f.at, f.ends);
+      const n0 = S.items.length, n = drawNote(S, onSheet(sheet, rec, f), f.at, f.ends);
       for (let i = n0; i < S.items.length; i++) S.items[i].note = rec.id;
       S.region('note:' + rec.id, boxPts(itemsBox(S.items.slice(n0 + n))));
       S.prints.set('note:' + rec.id, printOf(rec));

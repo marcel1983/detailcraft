@@ -20,7 +20,7 @@ import { withUnits, lenText } from './dim-style.js';
 import { recordsOf } from './sheet-context.js';
 import { inBox } from './sheet-canvas.js';
 import { sheetOf, onOf } from './sheet-anchor.js';
-import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn, scaleFor } from './user-views.js';
+import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn, scaleFor, roomScale } from './user-views.js';
 
 const SCALES = [1, 2, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 500];
 const LOOKS = { top: { R: [1, 0, 0], U: [0, 1, 0] }, bottom: { R: [1, 0, 0], U: [0, -1, 0] }, front: { R: [1, 0, 0], U: [0, 0, 1] }, back: { R: [-1, 0, 0], U: [0, 0, 1] }, right: { R: [0, 1, 0], U: [0, 0, 1] }, left: { R: [0, -1, 0], U: [0, 0, 1] } };
@@ -86,7 +86,7 @@ export function userViewTool(host) {
     const s = sheet(), o = { name: f.name || '', depth: mm(f.depth) > 0 ? mm(f.depth) : 0, scale: Number(f.scale) || 0, shape: x.shape, on: f.on === 'here' ? s.id : f.on || null, ...(f.on === 'here' && s.own ? { onOwn: s.own } : {}) };
     if (x.keep) {   // its words only: it stays where it was cut
       const w = x.was, out = { ...w, name: o.name, scale: o.scale || undefined, on: o.on, onOwn: o.onOwn || (o.on === w.on ? w.onOwn : undefined) };
-      if (w.kind === 'section') Object.assign(out, { depth: o.depth || undefined, dir: x.dir === x.dir0 ? w.dir : -(w.dir || 1) }); else out.shape = x.shape;
+      if (w.kind === 'section') Object.assign(out, { depth: o.depth || undefined, dir: x.dir === x.dir0 ? w.dir : -(w.dir || 1) }); else { out.shape = x.shape; const v = s.views.find((q) => q.id === w.src?.view); if (w.kind === 'detail' && !o.scale && !w.auto && v) out.auto = scaleFor(w.r, v, KIT); }
       return out;
     }
     if (x.kind === 'section') return newSection(s, x.view, [x.a, x.b], x.dir, o, now());
@@ -145,9 +145,15 @@ export function userViewTool(host) {
     r.id = 'v0';
     try {
       const c = now(), s = sheet();
-      if (onIt(() => placeFor(r, c, s.items, s.views, s.id))) return 'here';
+      if (r.kind === 'detail' && !r.scale ? suited(r, s.id) : onIt(() => placeFor(r, c, s.items, s.views, s.id))) return 'here';
       return findSheet(r, c, paper());
     } catch { return viewSheet(1); }
+  }
+  /** A detail with a scale at which its sheet has room for it, where no one gave it one; null when it has none, or there is nothing to choose. */
+  function suited(r, on = r.on) {
+    const s = sheet(), v = r.kind === 'detail' && !r.scale && !r.at && r.auto && s.views.find((q) => q.id === r.src?.view), find = (here) => roomScale({ ...r, id: r.id || 'v0' }, v, on, now(), here, paper());
+    const n = v && (on === s.id ? onIt(() => find(s)) : /^views:/.test(on || '') ? find(null) : null);
+    return n ? { ...r, auto: n } : null;
   }
   const places = () => {
     const c = now(), nums = [...new Set([...c.recs.userViews.keys()].map((id) => (id === '' ? viewSheet(1) : id)).filter((id) => id.startsWith('views:')))].map((id) => Number(id.slice(6))).sort((a, b) => a - b);
@@ -169,7 +175,8 @@ export function userViewTool(host) {
     return twin ? tr('uview.ui.taken', { name }) : '';
   }
   function make() {
-    const x = ask, bad = wrong(x), made = !bad && recordOf(x, x.f), was = x.was;
+    const x = ask, bad = wrong(x), was = x.was;
+    let made = !bad && recordOf(x, x.f);
     if (bad) { note = bad; sync(); return; }
     if (!made) { note = tr('uview.ui.nothing'); sync(); return; }
     if (x.kind === 'saved' && x.f.look === 'kept') made.frame = { ...made.frame, win: was.frame.win };
@@ -177,14 +184,18 @@ export function userViewTool(host) {
     // nothing there: said now, not as an empty place on a sheet
     const seen = resolveView({ ...made, id: made.id || 'v0' }, { ...now() });
     if (!seen.ok) { note = tr(seen.why === 'empty' ? 'uview.ui.empty' : 'uview.ui.nothing'); sync(); return; }
+    if (!was || (was.on || '') !== (made.on || '') || was.auto !== made.auto) made = suited(made) || made;   // it keeps the scale it gets now
     let id = null;
     const ok = commit(tr(was ? 'uview.undo.change' : 'uview.undo.' + x.kind, { name: made.name }), (tx) => { id = tx.setSheetRecord('userViews', made); });
     if (!ok) return;
     letGo();
     pick = { id, part: viewBox(id) ? 'view' : 'cut' };
-    // the sheet chosen may be full at that scale: said at once, whichever sheet it is
-    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && o.why === 'room'))) { note = tr('uview.ui.noroom', { name: made.name }); pick = null; }
+    full(id, made.name);
     paint(); sync(); canvas.focus();
+  }
+  /** The sheet chosen may be full at that scale: said at once, whichever sheet it is. */
+  function full(id, name) {
+    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && /^(room|full)$/.test(o.why)))) { note = tr('uview.ui.noroom', { name }); pick = null; sync(); }
   }
   const words = (r) => ({ section: () => tr('uview.ui.a.section', { name: r.name }), detail: () => tr('uview.ui.a.detail', { name: r.name }), saved: () => r.name })[r.kind]();
   const save = (r, label) => commit(tr(label, { name: r.name }), (tx) => tx.setSheetRecord('userViews', r));
@@ -203,7 +214,9 @@ export function userViewTool(host) {
       made = newSection(s, q.v.id, [a, b], flip, o, c);
     } else { const { c: at, rx } = ends(d); made = newDetail(s, q.v.id, at, rx, o, c); if (made) { made.r = d.grip !== 'edge' ? r.r : r.r * rx / q.rx; if (!r.scale) made.auto = d.grip !== 'edge' ? r.auto : scaleFor(made.r, q.v, c.kit); } }
     if (!made || !dx && !dy) return;
-    save({ ...made, id: r.id, ...(r.at ? { at: r.at } : {}) }, 'uview.undo.cut');
+    made = { ...made, id: r.id, ...(r.at ? { at: r.at } : {}) };
+    if (r.kind === 'detail' && d.grip === 'edge') made = suited(made) || made;
+    if (save(made, 'uview.undo.cut') !== false) full(r.id, r.name);
   }
   function ends({ q, grip, d: [dx, dy], p, e }) {
     const by = (w) => [w[0] + dx, w[1] + dy];
@@ -322,7 +335,7 @@ export function userViewTool(host) {
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); letGo(); paint(); sync(); canvas.focus(); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); make(); } });
     return box;
   }
-  const whyOf = (o) => tr({ on: 'uview.why.on', sheet: 'uview.why.sheet', cut: 'uview.why.cut', empty: 'uview.why.empty', room: 'uview.why.room', view: 'uview.why.view' }[o.why] || 'uview.why.part');
+  const whyOf = (o) => tr({ on: 'uview.why.on', sheet: 'uview.why.sheet', cut: 'uview.why.cut', empty: 'uview.why.empty', room: 'uview.why.room', full: 'uview.why.full', view: 'uview.why.view' }[o.why] || 'uview.why.part');
   function panel(slot) {
     const s = sheet();
     slot.hidden = !s?.views;
@@ -355,7 +368,7 @@ export function userViewTool(host) {
     if (!s?.views) return [];
     const all = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => q.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
     return all.map((o) => {
-      const x = rec(o.id), held = o.why === 'room' || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
+      const x = rec(o.id), held = /^(room|full)$/.test(o.why) || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
       return { title: tr('lost.views'), n: 1, words: words(x), why: whyOf(o), acts: [...(again ? [[tr('uview.ui.again'), () => start(x.kind, x), true]] : []), ...(held ? [[tr('uview.ui.other'), () => away(x)]] : []), [tr('uview.ui.delete'), () => drop([x.id])]] };
     });
   };

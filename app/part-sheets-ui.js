@@ -110,7 +110,7 @@ export function packTool(host) {
     if (!form.kinds.length) { tell(tr('pack.win.nokind')); return; }
     const p = planned(mode), st = state();
     if (!p.sheets.length && !p.drop.length) { tell(tr('pack.win.nothing')); return; }
-    if (!commit(tr(mode === 'add' ? 'pack.undo.add' : 'pack.undo.again'), (tx) => { tx.setSheetSetup({ pack: form }); write(tx, p, { state: st, marks: ctx.marks }); })) return;
+    if (!commit(tr(mode === 'add' ? 'pack.undo.add' : 'pack.undo.again'), (tx) => { tx.setSheetSetup({ pack: form }); write(tx, p, { state: st, marks: ctx.marks, built: ctx.built }); })) return;
     show(); tell(tr('pack.win.done', { parts: tr('pack.win.parts', { n: p.placed }), sheets: tr('pack.win.sheets', { n: p.sheets.length }) })); turnTo(p.sheets[0]?.number);
   }
   /** Shows one sheet in the dialog behind. */
@@ -143,7 +143,8 @@ export function packTool(host) {
         return el('div', { className: 'dc-tb-item' }, el('span', {}, r.number + (rev ? ' ' + tr('issue.tag.rev', { rev }) : '')), el('span', { className: 'dc-note' }, marks || tr('pack.win.empty')),
           el('span', {}, button(tr('pack.win.show'), () => { dlg.close(); turnTo(r.number); }, { off: !marks }), ' ', button(tr('pack.win.apart-b'), () => {
             if (rev && !window.confirm(tr('pack.win.apart-ask', { number: r.number, rev }))) return;
-            if (commit(tr('pack.undo.apart'), (tx) => takeApart(tx, r.id, { state: state(), marks: ctx.marks }))) { show(); tell(tr('pack.win.apart-done', { number: r.number })); }
+            let gone = 0;
+            if (commit(tr('pack.undo.apart'), (tx) => { gone = takeApart(tx, r.id, { state: state(), marks: ctx.marks, built: ctx.built }); })) { show(); tell(tr('pack.win.apart-done', { number: r.number }) + (gone ? ' ' + tr('pack.win.apart-gone', { n: gone }) : '')); }
           })));
       }))] : []));
     out.textContent = tr('pack.win.count'); buttons.again.disabled = true; later();
