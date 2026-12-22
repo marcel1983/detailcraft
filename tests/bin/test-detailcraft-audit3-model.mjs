@@ -249,5 +249,45 @@ await part('origin', () => {
   ok(at(0) === at(500) && !/0, 1, 2\]\.flatMap/.test(fs.readFileSync(path.join(APP, 'plant-ui.js'), 'utf8')), 'the start z of a platform makes nothing, so it is not asked');
 });
 
+// ---- found on review: welds only where the steel meets, whole sizes, a side beside a gap, a move past the record's limits ----
+const boxOf = (p) => { const f = p.frame, w = (p.profile.width ?? p.profile.b) / 2, d = p.profile.depth / 2, q = []; for (const a of [0, p.length]) for (const u of [-w, w]) for (const v of [-d, d]) q.push([0, 1, 2].map((i) => f.o[i] + f.x[i] * a + f.u[i] * u + f.v[i] * v)); return [0, 1, 2].map((i) => [Math.min(...q.map((c) => c[i])), Math.max(...q.map((c) => c[i]))]); };
+const apart = (a, b) => Math.max(...[0, 1, 2].map((i) => Math.max(a[i][0] - b[i][1], b[i][0] - a[i][1])));
+await part('welds at corners', () => {
+  for (const [name, o] of [['all round', { edges: [0, 1, 2, 3], gaps: [] }], ['a gap at a corner', { edges: [0, 1, 2, 3], gaps: [{ edge: 0, at: 0, width: 900 }] }], ['a gap at the far corner', { edges: [0, 1, 2, 3], gaps: [{ edge: 0, at: 5100, width: 900 }] }]]) {
+    const { m, id } = deck();
+    m.change('g', (tx) => { tx.updatePlant(id.g, PS.clean({ ...PS.defaults('guard'), host: { plant: id.p, edges: o.edges }, gaps: o.gaps }), []); tx.removePlant(id.l); });
+    const b = build(m.state), bad = b.welds.filter((w) => w.between[0] === w.between[1] || apart(...w.between.map((i) => boxOf(b.byId.get(i)))) > 0.6);
+    // the lower rails start (40 + 42.4) / 2 + 21.2 = 62.4 from the corner, 42.4 clear of its post
+    ok(b.welds.length > 40 && !bad.length, `${name}: every weld is between parts that touch: ${bad.map((w) => w.where + ' ' + w.between)}`);
+    const held = new Set(b.welds.filter((w) => w.where === 'post to top rail').map((w) => w.between[1])), posts = b.parts.filter((p) => p.role === 'Rail post');
+    ok(posts.every((p) => held.has(p.id) && apart(boxOf(p), boxOf(b.byId.get(p.attachTo))) < 0.6), name + ': every post is welded to a top rail, and goes to the shop with one it touches');
+    ok(b.welds.every((w) => Number.isInteger(w.size) && w.size > 0), name + ': whole sizes: ' + [...new Set(b.welds.map((w) => w.size))]);
+  }
+  const { m } = deck({}, 0), b = build(m.state), two = b.welds.filter((w) => w.where === 'rail to rail');
+  ok(two.length === 4 && b.welds.filter((w) => w.where === 'toe plate to toe plate').length === 2, 'two corners: two lower rails and a toe plate each, welded to one another: ' + two.length);
+  ok(b.welds.filter((w) => w.where === 'post to top rail').every((w) => w.allRound && w.length === 160 && w.size === 3), 'a 40 x 40 x 4 post on a 3.2 rail: 3 mm all round, 4 x 40');
+});
+await part('stair weld sizes and the landing beams', () => {
+  const { m } = stair({ rise: 4500, landings: 1, rails: 'both', treadType: 'grating' }), b = build(m.state);
+  ok(b.welds.length > 100 && b.welds.every((w) => Number.isInteger(w.size)), 'whole sizes: ' + [...new Set(b.welds.map((w) => w.size))]);
+  const beams = b.parts.filter((x) => /beam[LR]$/.test(x.id)), top = beams[0].start[2] + beams[0].profile.depth / 2, end = beams[0].end[0];
+  // the second flight's axis has to be at half its depth over the cut to leave its foot: its lower edge meets the beam's top at the axis point plus (d / 2) / sin A
+  const f2 = b.parts.find((x) => x.id.endsWith('.f2stringerL')), dz = f2.end[2] - f2.start[2], L = dist(f2.start, f2.end), sin = dz / L, tan = dz / (f2.end[0] - f2.start[0]);
+  const foot = f2.start[0] + (top - f2.start[2]) / tan + f2.profile.depth / 2 / sin;
+  ok(end > foot - 0.5, `the landing's beams (${end.toFixed(1)}) go on under the whole foot of the second flight (${foot.toFixed(1)})`);
+  const low = b.parts.filter((x) => x.id.includes('.rl1') && /Rail post|Baluster/.test(x.role));
+  ok(low.length > 4 && low.every((x) => x.start[2] > top - 0.5) && low.some((x) => Math.abs(x.start[2] - top) < 0.5), 'the landing\'s rail stands on the beam at ' + top.toFixed(1));
+});
+await part('a platform moved past its limits, and undo', () => {
+  const q = deck(), { m, id } = q, was = JSON.stringify(m.state);
+  // top of steel 3000 - 2900 = 100, and a platform's has to be 300 at least
+  const p = X.plantMoves(m.state, q.mine(), X.moveXf(0, 0, -2900));
+  ok(p.loose.length === q.mine().length && !p.whole.length, 'is asked about before its members leave it');
+  ok(X.plantMoves(m.state, q.mine(), X.moveXf(0, 0, -2000)).whole.length === 1, 'and one still over 300 goes whole');
+  m.change('mi', (tx) => X.transformRefs(tx, tx.s, q.mine(), X.mirrorXf([100, 0], [700, 430])));
+  ok(JSON.stringify(m.state) !== was && drift(m, id.p) === 0, 'mirrored about a slanted line');
+  m.undo(); ok(JSON.stringify(m.state) === was, 'one undo brings the platform, its members\' names, the rails and the ladder back');
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -165,7 +165,8 @@ export function plantMoves(state, refs, xf) {
   for (const m of state.members) if (m.gen) { const id = m.gen.split(':')[0]; if (!of.has(id)) of.set(id, []); of.get(id).push(m.id); }
   for (const [id, all] of of) {
     const go = all.filter((x) => ids.has(x)), rec = (state.plant || []).find((x) => x.id === id);
-    if (rec && go.length === all.length && xf.A[2][2] > 1 - 1e-9) whole.push(rec); else loose.push(...go);
+    // (a record has its limits: a platform moved to under 300 is none any more)
+    if (rec && go.length === all.length && xf.A[2][2] > 1 - 1e-9 && plantThrough(rec.rec, xf, 0)) whole.push(rec); else loose.push(...go);
   }
   return { whole, loose };
 }

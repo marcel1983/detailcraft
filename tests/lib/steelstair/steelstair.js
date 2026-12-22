@@ -180,8 +180,8 @@ export function solve(rec0) {
 
 /** A part's mass in kg from its section's mass per metre and its length, as the host's weight table does. */
 const thinOf = (p) => (p ? p.t ?? p.tw ?? Math.min(p.width, p.depth) : 6);
-/** A weld between two sections: as thick as the thinner of them, 6 mm at most (a starting value, not design); all round a section's end. */
-const weldOf = (a, b) => Math.min(6, thinOf(a), thinOf(b));
+/** A weld between two sections: as thick as the thinner of them, 6 mm at most, in whole millimeters (a starting value, not design); all round a section's end. */
+const weldOf = (a, b) => Math.max(1, Math.floor(Math.min(6, thinOf(a), thinOf(b)) + 1e-6));
 const roundOf = (p, d0) => (p ? (p.kind === 'CHS' ? Math.PI * p.width : 2 * (p.width + p.depth)) : 4 * d0);
 const massOf = (profileOf, name, length) => { const p = profileOf?.(name); return p && Number.isFinite(p.mass) ? (p.mass * length) / 1000 : 0; };
 
@@ -292,12 +292,12 @@ export function build(rec0, { profileOf = () => null } = {}) {
       for (const [ck, along, role] of [['crossA', s + ch / 2, 'Landing cross angle, near'], ['crossB', s + D - ch / 2, 'Landing cross angle, far']])
         add({ key: lk + ck, type: 'stringer', group: lasm, role, profileName: rec.crossSection, material: rec.material, start: P(along, rec.width / 2, top - deckT - ch / 2), end: P(along, -rec.width / 2, top - deckT - ch / 2), attachTo: lm });
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-      for (const ck of ['crossA', 'crossB']) for (const bk of ['beamL', 'beamR']) welds.push({ between: [lk + bk, lk + ck], size: weldOf(sp, cs), length: roundOf(cs, 76), where: 'cross angle to landing beam' });
+      for (const ck of ['crossA', 'crossB']) for (const bk of ['beamL', 'beamR']) welds.push({ between: [lk + bk, lk + ck], size: weldOf(sp, cs), length: roundOf(cs, 76), allRound: true, where: 'cross angle to landing beam' });
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
       add({ key: lk + 'cover', type: 'plate', group: lasm, role: rec.treadType === 'grating' ? 'Grating landing panel' : 'Landing plate', profileName: 'PL' + tEff + 'x' + r1(D), material: rec.material,
         start: P(s + D / 2, rec.width / 2, top - tEff / 2), end: P(s + D / 2, -rec.width / 2, top - tEff / 2), attachTo: lm, ...bought(D) });
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-      if (!grating) for (const ck of ['crossA', 'crossB']) welds.push({ between: [lk + ck, lk + 'cover'], size: Math.min(6, tr.t, thinOf(cs)), length: rec.width, where: 'landing plate to cross angle' });
+      if (!grating) for (const ck of ['crossA', 'crossB']) welds.push({ between: [lk + ck, lk + 'cover'], size: weldOf({ t: tr.t }, cs), length: rec.width, where: 'landing plate to cross angle' });
       if (rec.landingPosts) {
         const ps = profileOf(rec.postSection), pw = ps ? (ps.width || 100) : 100;
         for (const [pk, sign] of [['postL', 1], ['postR', -1]]) {
@@ -307,7 +307,7 @@ export function build(rec0, { profileOf = () => null } = {}) {
             // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
             add({ key: lk + pk, type: 'column', group: lasm, role: 'Landing post', profileName: rec.postSection, material: rec.material, start: P(px, sign * w2, bt), end: P(px, sign * w2, top2), rotation: rec.dir, attachTo: lm });
             // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-            welds.push({ between: [lk + (sign > 0 ? 'beamL' : 'beamR'), lk + pk], size: weldOf(sp, ps), length: roundOf(ps, pw), where: 'landing post to beam' });
+            welds.push({ between: [lk + (sign > 0 ? 'beamL' : 'beamR'), lk + pk], size: weldOf(sp, ps), length: roundOf(ps, pw), allRound: true, where: 'landing post to beam' });
             if (rec.postBase) {
               // a square base plate under the post: the post's width plus 50 mm each side, to the next 10 mm; four anchor holes 30 mm in from the edges. A starting detail: the anchors, the plate's thickness
               // and the floor are not checked (say so in the help); the numbers are defaults the person can change, not values read from a standard
@@ -339,7 +339,7 @@ export function build(rec0, { profileOf = () => null } = {}) {
     if (hr && (rec.railTop < hr.min - 1e-6 || rec.railTop > hr.max + 1e-6)) problems.push({ code: 'rail-height', fills: { v: rec.railTop, min: r1(hr.min), max: r1(hr.max) } });
     if (!hr) problems.push({ code: 'rail-unruled', fills: { v: rec.railTop } });
     // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-    const hold = (rail, key, own, d0, where) => welds.push({ between: [rail, key], size: weldOf(rp, own), length: roundOf(own, d0), where });
+    const hold = (rail, key, own, d0, where) => welds.push({ between: [rail, key], size: weldOf(rp, own), length: roundOf(own, d0), allRound: true, where });
     const across = rec.width / 2 + sw + 0;   // the rail stands on the outer face of the stringer: outside the clear width plus the stringer's own
     // balusters from post to post: vertical bars, the clear opening beside each at most `balusterGap`, measured in plan (a vertical sphere meets them there)
     const bars = (at) => {

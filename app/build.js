@@ -315,7 +315,7 @@ export function build(state, opts = {}) {
       });
     }
     for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {
@@ -337,7 +337,7 @@ export function build(state, opts = {}) {
           holes: [], cuts: [], setback: { start: 0, end: 0 }, endCuts: null, attachTo: q.attachTo ? pl.id + '.' + q.attachTo : null, phase: pl.phase || 1,
         });
       }
-      for (const w of g.welds) if (w.between.every((k) => byId.has(pl.id + '.' + k))) welds.push({ plant: pl.id, kind: 'fillet', size: w.size, between: w.between.map((k) => pl.id + '.' + k), length: w.length, where: w.where });
+      for (const w of g.welds) if (w.between.every((k) => byId.has(pl.id + '.' + k))) welds.push({ plant: pl.id, kind: 'fillet', size: w.size, between: w.between.map((k) => pl.id + '.' + k), length: w.length, where: w.where, ...(w.allRound ? { allRound: true } : {}) });
     }
   }
   for (let k = 0; k < worldHoles.length; k++) {

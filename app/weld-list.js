@@ -78,6 +78,7 @@ export function effective(state, ref) {
   return { cls: c.cls || a.cls || q.cls || '', treatment: c.treatment || a.treatment || '' };
 }
 
+const BY_NUMBER = new Intl.Collator('en', { numeric: true });   // one for all: a model may hold thousands of welds
 /** The middle of a part: of a shaped plate its centroid, else halfway along it at the middle of its section. */
 export function partMiddle(p) {
   if (p.outline) { const c = centroid(p.outline); return toWorld(p.frame, c[0], c[1], 0, p.voff); }
@@ -120,7 +121,7 @@ export function manyTargets(state, built, marks, refs) {
 export function weldRows(state, built, marks) {
   const asmOf = (id) => marks.asmOf.get(id) || '';
   const markOf = (id) => marks.asmMark.get(asmOf(id)) || '';
-  const byMark = (a, b) => a.mark.localeCompare(b.mark, 'en', { numeric: true }) || a.parts.localeCompare(b.parts, 'en', { numeric: true });
+  const byMark = (a, b) => BY_NUMBER.compare(a.mark, b.mark) || BY_NUMBER.compare(a.parts, b.parts);
   const welds = [];
   for (const w of built.welds) {
     const on = built.byId.get(w.between[1]);

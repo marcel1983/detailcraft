@@ -14,7 +14,7 @@
  *   defaults(kind, { code })           a record with the usual choices ('EN' sections and S355, or 'AISC' sections and A992)
  *   clean(rec)                         -> a checked record or null (untrusted: a saved model)
  *   build(rec, { profileOf, lookup })  -> { members, parts, welds, splices, problems, stats, rec }
- *       id: the record's own, for a platform to find the guard rails on it. welds: what the shop welds in a guard rail or a ladder, { between: [key, key], size, length, where }
+ *       id: the record's own, for a platform to find the guard rails on it. welds: what the shop welds in a guard rail or a ladder, { between: [key, key], size, length, where, allRound? }
  *       splices (platform): [[member key, member key] ...] whose ends meet between supports and need a splice
  *       members (rack, platform): real members in the host's shape { key, type: beam|column|brace, profile, material, start, end, rotation, position, role, group }
  *                                 keys are stable and come from the role and the grid ("C-2-A", "B-T1-3", "S-T1-A-2", "BR-2-A-1", "PC-1-1", "PM-1-2", "PJ-2-1")
@@ -170,9 +170,9 @@ const cum = (spans) => { const o = [0]; for (const v of spans) o.push(o[o.length
 const lenOf = (p) => p.length ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1], p.end[2] - p.start[2]);
 /** The rotation of an upright part whose u axis (a flat bar's wide side) lies along (x, y) in plan; at 0 it lies along -y. */
 const uprightTurn = (x, y) => r3((Math.atan2(x, -y) / R + 360) % 360);
-/** A weld between two sections: as thick as the thinner of them, 6 mm at most (a starting value, not design). */
+/** A weld between two sections: as thick as the thinner of them, 6 mm at most, in whole millimeters (a starting value, not design). */
 const thinOf = (profileOf, name) => { const p = profileOf && profileOf(name); return p ? p.t ?? p.tw ?? Math.min(p.width, p.depth) : 6; };
-const weldOf = (profileOf, a, b) => Math.min(6, thinOf(profileOf, a), thinOf(profileOf, b));
+const weldOf = (profileOf, a, b) => Math.max(1, Math.floor(Math.min(6, thinOf(profileOf, a), thinOf(profileOf, b)) + 1e-6));
 const roundOf = (profileOf, name, d0) => { const p = profileOf && profileOf(name); return p ? (p.kind === 'CHS' ? Math.PI * p.width : 2 * (p.width + p.depth)) : 4 * d0; };
 const depthOf = (profileOf, name, d0) => { const p = profileOf && profileOf(name); return p ? (p.depth || p.width || d0) : d0; };
 
@@ -347,52 +347,63 @@ function buildGuard(rec, ctx) {
   if (opening > G.opening + 1e-6) problems.push({ code: 'opening', fills: { v: r1(opening), max: r1(G.opening) } });
   const spMax = Math.min(rec.postSpacingMax, G.postSpacingMax ?? Infinity);
   const po = ctx.profileOf, seen = new Map();
+  const segsOf = (e) => {
+    const cuts = gaps.filter((g) => g.edge === e.edge).map((g) => [g.at, Math.min(e.len, g.at + g.width)]).sort((a, b) => a[0] - b[0]);
+    const segs = []; let cur = 0;
+    for (const [a, b] of cuts) { if (a > cur + 100) segs.push([cur, a]); cur = Math.max(cur, b); }
+    if (e.len > cur + 100) segs.push([cur, e.len]);
+    return segs;
+  };
   for (const e of edges) {
     const L = e.len, dx = (e.b[0] - e.a[0]) / L, dy = (e.b[1] - e.a[1]) / L, dz = (e.b[2] - e.a[2]) / L, turn = uprightTurn(dy, -dx);
     const Q = (s, up, o = 0) => [r3(e.a[0] + dx * s - dy * o), r3(e.a[1] + dy * s + dx * o), r3(e.a[2] + dz * s + up)];   // o: to the left of the way round, inside a platform
     // where the next edge starts at this one's end (or the last one ends at its start), what runs beside the posts meets there: per mm beside them, this much off (or on, at an inner corner)
     const at = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1, half = (f, g) => { const a = [f.b[0] - f.a[0], f.b[1] - f.a[1]], b = [g.b[0] - g.a[0], g.b[1] - g.a[1]]; return Math.tan(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / 2); };
-    const before = edges.find((f) => f !== e && at(f.b, e.a)), after = edges.find((f) => f !== e && at(e.b, f.a)), off0 = before ? half(before, e) : 0, off1 = after ? half(e, after) : 0;
-    const cuts = gaps.filter((g) => g.edge === e.edge || (!rec.host.plant && g.edge === e.edge)).map((g) => [g.at, Math.min(L, g.at + g.width)]).sort((a, b) => a[0] - b[0]);
-    const segs = []; let cur = 0;
-    for (const [a, b] of cuts) { if (a > cur + 100) segs.push([cur, a]); cur = Math.max(cur, b); }
-    if (L > cur + 100) segs.push([cur, L]);
-    segs.forEach(([s0, s1], si) => {
+    // (a side with a gap at the corner has nothing there to meet)
+    const before = edges.find((f) => f !== e && at(f.b, e.a) && segsOf(f).at(-1)?.[1] > f.len - 1e-6), after = edges.find((f) => f !== e && at(e.b, f.a) && segsOf(f)[0]?.[0] < 1e-6), off0 = before ? half(before, e) : 0, off1 = after ? half(e, after) : 0;
+    segsOf(e).forEach(([s0, s1], si) => {
       const gk = `g${e.edge + 1}s${si + 1}`, n = Math.max(1, Math.ceil((s1 - s0) / spMax - 1e-9));
       const rk = gk + 'rail';
       const zc = railTop - dRail / 2;
       const base = { group: gk, material: rec.material, markAs: 'hr', holes: [] };
       // at a square corner one side's piece (w: its half thickness) runs on to the far face of the other's, which stops at its near face
       const sq = (off) => (Math.abs(Math.abs(off) - 1) < 1e-3 ? 1 : 0);
-      const run = (o, up, w) => ({ start: Q(s0 + (s0 < 1e-6 ? o * off0 + sq(off0) * w : 0), up, o), end: Q(s1 - (s1 > L - 1e-6 ? o * off1 - sq(off1) * w : 0), up, o) });
-      const posts = [];
+      const from = (o, w) => s0 + (s0 < 1e-6 ? o * off0 + sq(off0) * w : 0), to = (o, w) => s1 - (s1 > L - 1e-6 ? o * off1 - sq(off1) * w : 0);
+      const run = (o, up, w) => ({ start: Q(from(o, w), up, o), end: Q(to(o, w), up, o) });
+      const past = (s, o, w) => Math.min(to(o, w), s + dPost / 2) - Math.max(from(o, w), s - dPost / 2) > 1;   // does that piece reach over the post at s: at a corner it may stop short of it
+      const posts = [], corners = [], tops = roundOf(po, rec.railSection, 40);
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
       parts.push({ ...base, key: rk, type: 'stringer', role: 'Top rail', profileName: rec.railSection, ...run(0, zc, dRail / 2), rotation: 0, position: 'middle', attachTo: null });
       for (let i = 0; i <= n; i++) {
         const s = s0 + (s1 - s0) * (i / n), pk = Q(s, 0).map((v) => Math.round(v)).join(',');
         const there = seen.get(pk);
-        if (there) {   // the corner's post: this side's rails are welded to it too, its top rail to the other one
-          posts.push(there);
-          welds.push({ between: [there.replace(/post\d+$/, 'rail'), rk], size: weldOf(po, rec.railSection, rec.railSection), length: roundOf(po, rec.railSection, 40), where: 'top rail to top rail' });   // i18n-ignore
+        const on = past(s, 0, dRail / 2), toRail = (key) => welds.push({ between: [rk, key], size: weldOf(po, rec.railSection, rec.postSection), length: roundOf(po, rec.postSection, 40), allRound: true, where: 'post to top rail' });   // i18n-ignore
+        if (there) {   // the corner's post: this side's pieces are welded to the other side's there, and to the post where they reach it
+          posts.push([there, s]); corners.push(there.replace(/post\d+$/, ''));
+          welds.push({ between: [corners.at(-1) + 'rail', rk], size: weldOf(po, rec.railSection, rec.railSection), length: tops, allRound: true, where: 'top rail to top rail' });   // i18n-ignore
+          if (on) { toRail(there); if (!welds.some((w) => w.between[1] === there && w.between[0] !== rk && w.where === 'post to top rail')) parts.find((p) => p.key === there).attachTo = rk; }   // the rail that lies on it is this one
           continue;
         }
         seen.set(pk, gk + 'post' + (i + 1));
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
         parts.push({ ...base, key: gk + 'post' + (i + 1), type: 'column', role: 'Rail post', profileName: rec.postSection, start: Q(s, -deck), end: Q(s, zc - dRail / 2), rotation: turn, position: 'middle', attachTo: rk });
-        posts.push(gk + 'post' + (i + 1));
-        welds.push({ between: [rk, posts[posts.length - 1]], size: weldOf(po, rec.railSection, rec.postSection), length: roundOf(po, rec.postSection, 40), where: 'post to top rail' });   // i18n-ignore
+        posts.push([gk + 'post' + (i + 1), s]);
+        if (on) toRail(gk + 'post' + (i + 1));
       }
       // what runs below the top rail passes the posts on their inner face, in one piece
-      const past = (key, name, length, where) => { for (const p of posts) welds.push({ between: [p, key], size: weldOf(po, rec.postSection, name), length, where }); };
+      const fix = (key, name, o, w, length, where, end, whereEnd) => {
+        for (const [p, s] of posts) if (past(s, o, w)) welds.push({ between: [p, key], size: weldOf(po, rec.postSection, name), length, where });
+        for (const c of corners) welds.push({ between: [c + key.slice(gk.length), key], size: weldOf(po, name, name), length: end, ...(end === tops ? { allRound: true } : {}), where: whereEnd });
+      };
       for (let m = 1; m <= nInter; m++) {
         const zz = zToe + (zUnder - zToe) * (m / (nInter + 1));
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
         parts.push({ ...base, key: gk + 'mid' + m, type: 'stringer', role: m === 1 && nInter === 2 ? 'Knee rail' : 'Midrail', profileName: rec.railSection, ...run((dPost + dRail) / 2, zz, dRail / 2), rotation: 0, position: 'middle', attachTo: rk });
-        past(gk + 'mid' + m, rec.railSection, 2 * dPost, 'rail to post');   // i18n-ignore
+        fix(gk + 'mid' + m, rec.railSection, (dPost + dRail) / 2, dRail / 2, 2 * dPost, 'rail to post', tops, 'rail to rail');   // i18n-ignore
       }
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
       parts.push({ ...base, key: gk + 'toe', type: 'plate', role: 'Toe plate', profileName: rec.toePlate, ...run((dPost + toeT) / 2, toeH / 2, toeT / 2), rotation: 90, position: 'middle', attachTo: rk });
-      past(gk + 'toe', rec.toePlate, 2 * toeH, 'toe plate to post');   // i18n-ignore
+      fix(gk + 'toe', rec.toePlate, (dPost + toeT) / 2, toeT / 2, 2 * toeH, 'toe plate to post', 2 * toeH, 'toe plate to toe plate');   // i18n-ignore
     });
   }
   return { members: [], parts, welds, problems, _meta: { dPost, toeT, opening: r1(opening) } };
@@ -434,7 +445,7 @@ function buildLadder(rec, ctx) {
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
   for (let k = 1; k <= nr; k++) parts.push({ ...base, key: 'rung' + k, type: 'stringer', role: 'Ladder rung', profileName: rec.rungSection, start: Q(rec.clearWidth / 2, z0 + pitch * k - top.p[2]), end: Q(-rec.clearWidth / 2, z0 + pitch * k - top.p[2]), rotation: 0, position: 'middle', attachTo: 'stileL' });
   const po = ctx.profileOf;
-  for (let k = 1; k <= nr; k++) for (const s of ['stileL', 'stileR']) welds.push({ between: [s, 'rung' + k], size: weldOf(po, rec.stileSection, rec.rungSection), length: roundOf(po, rec.rungSection, 20), where: 'rung to stile' });   // i18n-ignore
+  for (let k = 1; k <= nr; k++) for (const s of ['stileL', 'stileR']) welds.push({ between: [s, 'rung' + k], size: weldOf(po, rec.stileSection, rec.rungSection), length: roundOf(po, rec.rungSection, 20), allRound: true, where: 'rung to stile' });   // i18n-ignore
   // a cage: flat-bar hoops of six sides in a half ring behind the climber (open on the platform side), from 2.2 m above the foot up to the top landing + 1.1 m, joined by vertical bars
   if (cage) {
     const rad = 380, cen = off + Lr.behind / 2 + 100, hw = 50, ht = 6, bt = 6, bw = 30;   // hoops PL6x50, bars PL6x30
