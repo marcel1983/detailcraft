@@ -4122,7 +4122,7 @@
   "rc.lp.free.bot": "Barras inferiores",
   "rc.lp.free.remove": "Quitar",
   "rc.lp.free.added": "Zona agregada. Los traslapes se mantienen fuera de ella; un traslape que no pueda hacerlo se lista en las verificaciones con su ubicación.",
-  "rc.lp.note": "Escalonados: cada dos barras, el traslape queda más adelante, a 1.3 longitudes de traslape de su vecina, de modo que no más de la mitad de las barras se traslapan en una misma sección; la longitud de traslape se calcula para esa proporción (EN 1992-1-1: ρ1 en la Tabla 8.3; ACI 318-19: la clase definida en Configuración; la Clase A se permite solo con no más de la mitad de las barras traslapadas y el doble del acero requerido, lo cual le corresponde confirmar a usted). En posiciones: cada barra se traslapa en los lugares escritos, medidos al centro del traslape. Las posiciones y las zonas se miden a lo largo del elemento (una viga desde su inicio, una columna desde su base, una losa o muro a lo largo de la barra desde el borde). Dibujo: «Lado a lado» coloca la pieza traslapada a un diámetro de barra junto a la otra; las dos opciones de una línea mantienen ambas en una línea y agregan las marcas. Esto cambia las barras en la vista 3D y en el archivo IFC; las longitudes de corte y los pesos no cambian.",
+  "rc.lp.note": "Escalonados: cada dos barras, el traslape queda más adelante, a 1.3 longitudes de traslape de su vecina, de modo que no más de la mitad de las barras se traslapan en una misma sección; la longitud de traslape se calcula para esa proporción (EN 1992-1-1: ρ1 en la Tabla 8.3; ACI 318-19: la clase definida en Configuración; la Clase A se permite solo con no más de la mitad de las barras traslapadas y el doble del acero requerido, lo cual le corresponde confirmar a usted). En posiciones: cada barra se traslapa en los lugares escritos, medidos al centro del traslape. Las posiciones y las zonas se miden a lo largo del elemento (una viga desde su inicio, una columna desde su base, una losa o muro a lo largo de la barra desde el borde). Dibujo: «Lado a lado» coloca la pieza traslapada pegada a la otra, a un diámetro de barra (en una viga, hacia la mitad del peralte); las dos opciones de una línea mantienen ambas en una línea y agregan las marcas. Esto cambia las barras en la vista 3D y en el archivo IFC; las longitudes de corte y los pesos no cambian.",
   "rc.laps.at": "En (mm)",
   "rc.laps.bars": "Barras traslapadas",
   "rc.undo.lapplan": "Cambiar traslapes",
@@ -6190,5 +6190,17 @@
   "prep.err.cone-slot": "Un agujero ranurado no admite avellanado.",
   "cone.slots-only": "Todos los agujeros de esta pieza son ranurados y un agujero ranurado no admite avellanado.",
   "fnd.err.nosize": "No se tomaron cargas para {list}: no se conoce el tamaño de una columna que se apoya ahí. Agregue su carga a mano.",
-  "rep.type.stringer": "Zanca o barandal"
+  "rep.type.stringer": "Zanca o barandal",
+  "model.warn.cut": {"one": "Este archivo trae 1 elemento más de los que esta aplicación abre: se dejó fuera. Guardar pedirá un archivo nuevo, para que el original quede completo.", "other": "Este archivo trae {n} elementos más de los que esta aplicación abre: se dejaron fuera. Guardar pedirá un archivo nuevo, para que el original quede completo."},
+  "build.warn.cut-plated": "Este extremo va soldado a una placa extrema, así que se corta para asentar en ella: el corte de extremo puesto en el miembro no se usa.",
+  "conn.warn.cut-end": "El extremo del miembro tiene un corte en ángulo y esta conexión deja un agujero a {e} mm de ese corte (mínimo {min}). Aleje los pernos del extremo o quite el corte del miembro.",
+  "conn.err.cut-end": "El extremo del miembro tiene un corte en ángulo y un agujero de esta conexión cae sobre ese corte o fuera del alma (a {e} mm; mínimo {min}). Quite el corte del miembro, córtelo a plomo o mueva los pernos.",
+  "corbel.chk.friction-fy": "La fricción por cortante se calcula con fy {used} MPa y no con los {fy} MPa escritos: el código no permite más en esa cuenta.",
+  "ifcimp.warn.no-material": {"one": "{n} pieza no trae material en el archivo y se le puso el habitual de su tipo ({list}): revísela.", "other": "{n} piezas no traen material en el archivo y se les puso el habitual de su tipo ({list}): revíselas."},
+  "ifcimp.warn.rc-settings": {"one": "{n} elemento de concreto llegó sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto.", "other": "{n} elementos de concreto llegaron sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto."},
+  "ifcimp.why.opening-turned": "un recorte rectangular girado respecto a la pieza",
+  "sheet.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas. Hecho a partir del modelo; revíselo antes de usarlo.",
+  "shopdwg.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas",
+  "plant.f.max-piece": "Pieza de viga más larga (mm)",
+  "plant.prob.spliced": "Las vigas que solo se apoyan en las columnas de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} juntas por empalmar. Al conectar la plataforma se agregan los empalmes; pide a un ingeniero que los revise."
 }

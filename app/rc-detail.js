@@ -108,7 +108,7 @@ export function looseGroups(list) {
     const bar = barOf(b.bar);
     if (!bar) continue;
     const shape = classify(b.pts);
-    const dims = outDims(shape === 'T' || shape === 'K' || shape === 'S' || shape === 'L' || shape === 'U' ? shape : 'K', b.pts, bar, b.rc);
+    const dims = outDims(shape, b.pts, bar, b.rc);
     const length = centerLength(b.pts, b.rc);
     const key = [b.bar, shape, b.mark || '', b.host?.guid || '', ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|');
     let g = byKey.get(key);

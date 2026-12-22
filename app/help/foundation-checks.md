@@ -20,7 +20,7 @@ Type the {{ui:Allowable bearing pressure}} and the {{ui:Base friction coefficien
 
 Each footing has a list of column loads. Use {{ui:Add a column load}} and fill in the service row (for bearing, sliding and overturning) and the factored row (for the strength checks): the vertical load P down, the horizontal forces Vx and Vy on the footing's top, the moments Mx and My, the column's place on the footing and its size.
 
-Or run the {{ui:Analysis}} tab and press {{ui:Take column loads from the Analysis}}: every support that stands on a footing becomes a column load, from the service and the factored sets you choose. A footing whose column size is not known keeps the loads it had, and the status bar names it. A positive My loads the +x side of the footing more; a positive Mx loads the −y side more.
+Or run the {{ui:Analysis}} tab and press {{ui:Take column loads from the Analysis}}: every support that stands on a footing becomes a column load, from the service and the factored sets you choose. A footing whose column size is not known keeps the loads it had, and the status bar names it. The column's width and depth are taken the way it is turned on the footing; at an odd angle, as the largest square that fits inside it. A positive My loads the +x side of the footing more; a positive Mx loads the −y side more.
 
 A load can also be a wall. Change the {{ui:Load type}} of a row from {{ui:Column}} to {{ui:Wall, concrete}} or {{ui:Wall, masonry}}: the row then takes the wall's thickness, where its middle stands across the footing (0 = centered) and the loads per meter of wall (P in kN/m, Vy in kN/m, Mx in kN·m/m). The wall runs the whole length of the footing, and the column's place and size, Vx and My are dropped. Give the footing the wall alone.
 

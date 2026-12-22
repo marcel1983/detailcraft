@@ -352,7 +352,7 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
     T(r[2], tb[0] + 92, y + 2.6, 1.9); T(r[3], tb[0] + 92, y - 0.6, 3, { bold: i === 0 });
   });
   P([[tb[0] + 90, tb[1]], [tb[0] + 90, tb[3]]], thin);
-  T(t('shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
+  T(t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
   T(no, tb[2] - 2, tb[1] + 2.5, 1.9, { align: 'right' });
 }
 

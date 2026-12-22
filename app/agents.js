@@ -39,12 +39,15 @@
  * (app.usd(format) → { data, report, name, type } and app.download(name, data, type) are the page's)
  */
 import { constructability } from './constructability.js';   // 0.8 EG.43
-import { panelOf, cutList as framingCutList, cleanPanelSpec } from './framing.js';   // 0.8 EG.6
+import { panelOf, cutList as framingCutList, cleanPanelSpec, newPanelId } from './framing.js';   // 0.8 EG.6
 import { SOIL_DEFAULTS, checkFooting, pileGroup, retainingWall } from './foundation.js';   // 0.8 EG.5
 import { congestion, tightShare } from './congestion.js';   // 0.8 EG.74
 import { propose as autopilotPropose, apply as autopilotApply } from './autopilot.js';   // 0.8 EG.73
 import { plan as erectionPlan, emptySetup, cleanCrane, cleanSetup } from './erection.js';   // 0.8 EG.72
-import { getHost, stackRollback, peekUndo, ToolError } from './host.js';
+import { getHost, peekUndo, ToolError } from './host.js';
+import { Model } from './model.js';
+import { build } from './build.js';
+import { markParts } from './marks.js';
 import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
@@ -206,7 +209,7 @@ export function detailTools(app) {
         openings: { description: 'Wall openings.', type: 'array', maxItems: 40, items: obj({ x: { description: 'Left edge from the wall\'s left end, millimeters.', type: 'number', minimum: 0, maximum: 30000 }, width: { description: 'Opening width in millimetres.', type: 'number', minimum: 200, maximum: 10000 }, height: { description: 'Rough-opening top from the subfloor, millimeters.', type: 'number', minimum: 200, maximum: 6000 }, sill: { description: 'Rough-opening bottom from the subfloor, millimeters (0 for a door).', type: 'number', minimum: 0, maximum: 6000 } }, ['x', 'width', 'height']) } }, ['kind']),
       preview: (a) => { const spec = cleanPanelSpec({ ...a, id: 'preview' }); const pn = panelOf(spec); return { wouldAdd: spec, summary: pn.summary, issues: pn.issues.map((i) => i.code) }; },
       run: (a) => {
-        const spec = cleanPanelSpec({ ...a, id: 'p' + ((M().state.framing?.panels.length || 0) + 1) + a.kind[0] });
+        const spec = cleanPanelSpec({ ...a, id: newPanelId(M().state, a.kind) });
         const pn = panelOf(spec);
         step('add framing panel', (tx) => { tx.s.framing = { panels: [...(tx.s.framing?.panels || []), spec] }; });
         return { panel: spec, summary: pn.summary, issues: pn.issues.map((i) => i.code) };
@@ -518,10 +521,25 @@ export function detailTools(app) {
   ];
 }
 
+/**
+ * A preview is tried on a copy: between begin() and rollback() the tools see a copy of the model, with its own build and marks. The person's
+ * model, their Undo and a live session are never touched (undoing on their stack took their own steps when it was full, or shared).
+ */
+export function trialRun(app) {
+  let doc = null, made = null;
+  const own = () => { if (!made || made.v !== doc.version) { const b = build(doc.state); made = { v: doc.version, b, k: markParts(b, { kept: doc.state.keptMarks, scheme: doc.state.numbering?.scheme }) }; } return made; };
+  const seen = Object.create(app, {
+    model: { value: () => doc || app.model() }, built: { value: () => (doc ? own().b : app.built()) }, marks: { value: () => (doc ? own().k : app.marks()) },
+    select: { value: (...a) => (doc ? undefined : app.select?.(...a)) },
+  });
+  return { app: seen, rollback: { begin: () => { doc = new Model(structuredClone(app.model().state)); made = null; return {}; }, rollback: () => { doc = made = null; } } };
+}
+
 /** Registers the tools on this window's host.control (the page calls it once). */
-export function installAgents(app) {
+export function installAgents(app0) {
+  const { app, rollback } = trialRun(app0);
   const C = getHost({ app: 'detailcraft' }).control;
-  C.configure({ title: 'DetailCraft', rollback: stackRollback(() => app.model()), busy: () => app.busy?.() || null, info: () => modelSummary(app.model(), app.built(), app.marks()) });
+  C.configure({ title: 'DetailCraft', rollback, busy: () => app.busy?.() || null, info: () => modelSummary(app.model(), app.built(), app.marks()) });
   for (const def of detailTools(app)) C.tool(def);
   // 0.8 P.5: the shell's Problems tools (problems_list / _show / _fix / _accept / _unaccept / _report; spec § 8), once the module is there; DetailCraft's own problems_list keeps its rows for older assistants
   { const reg = () => window.ccProblems?.registerTools?.(C, { skip: ['problems_list'] }); if (window.ccProblems) reg(); else document.addEventListener('cc-problems-ready', reg, { once: true }); }

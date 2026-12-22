@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: e69e90f1
+from: a75f29ae
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y cinco exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -55,6 +55,7 @@ Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta
 - Mientras el modelo tenga cambios sin guardar, DetailCraft guarda una copia en este navegador. Si la pestaña o el navegador se cierran antes de guardar, la próxima vez que abra DetailCraft le preguntará **¿Recuperar su trabajo?**: recupere la copia o descártela. Consulte [Recuperar su trabajo](common:recover).
 - Los modelos que abrió recientemente aparecen en la pantalla de inicio cuando el navegador permite volver a abrirlos; haga clic en uno para reabrirlo.
 - En la aplicación de escritorio, {{ui:Guardar}} escribe el modelo en el archivo que abrió (en el navegador descarga una copia), y al hacer doble clic en un modelo de DetailCraft o en un archivo IFC se abre en DetailCraft.
+- Un archivo con más piezas o uniones de las que DetailCraft abre (20 000 de cada una) se abre en parte. Dice cuántas han quedado fuera, y {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo.
 
 ## Exportaciones
 

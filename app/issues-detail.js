@@ -9,6 +9,7 @@
  *   ownHistory(state, titles) → history (DetailCraft's own issues in the shared shape)
  *   mountDetailIssues({ root, t, model() → Model, titles() → Map(sheet id → title), download(data, name, type) }) → { panel, render } | null
  */
+import { localDay } from './numtext.js';
 import { mountIssuePanel } from './issuelog/panel.js';
 import { fileHost } from './issuelog/host.js';
 import { fromSheetIssues } from './issuelog/history.js';
@@ -23,7 +24,7 @@ export function mountDetailIssues({ root, t, model, titles = () => null, downloa
     write: (history, label) => { const m = model(); m.change(label || t('issues.title'), () => { m.state.issuelog = history; }); },
     own: () => ownHistory(model().state, titles()),
     cls: { button: 'btn-line btn-sm-cc', input: 'dc-input', table: 'dc-table', muted: 'dc-muted', note: 'dc-note' },
-    download: (name, data, type) => download(data, name, type), today: () => new Date().toISOString().slice(0, 10), who: () => '',
+    download: (name, data, type) => download(data, name, type), today: () => localDay(), who: () => '',
     fileBase: () => String(model().state.name || 'model'),
   });
   const panel = mountIssuePanel(box, host);

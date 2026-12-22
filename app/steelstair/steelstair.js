@@ -269,7 +269,7 @@ export function build(rec0, { profileOf = () => null } = {}) {
           const bt = rec.postBase ? rec.baseT : 0;
           if (top2 > bt + 100) {
             // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-            add({ key: lk + pk, type: 'column', group: lasm, role: 'Landing post', profileName: rec.postSection, material: rec.material, start: P(px, sign * w2, bt), end: P(px, sign * w2, top2), attachTo: lm });
+            add({ key: lk + pk, type: 'column', group: lasm, role: 'Landing post', profileName: rec.postSection, material: rec.material, start: P(px, sign * w2, bt), end: P(px, sign * w2, top2), rotation: rec.dir, attachTo: lm });
             if (rec.postBase) {
               // a square base plate under the post: the post's width plus 50 mm each side, to the next 10 mm; four anchor holes 30 mm in from the edges. A starting detail: the anchors, the plate's thickness
               // and the floor are not checked (say so in the help); the numbers are defaults the person can change, not values read from a standard
@@ -295,12 +295,24 @@ export function build(rec0, { profileOf = () => null } = {}) {
   const rp = profileOf(rec.railSection), rod = rp ? (rp.width || 48.3) : 48.3;
   if (sides.length) {
     if (!rp) problems.push({ code: 'rail-section', fills: { name: rec.railSection } });
-    const bp = profileOf(rec.balusterBar), bw = bp ? (bp.width || 16) : 16;
-    const pp = profileOf(rec.postSection2), ppw = pp ? (pp.width || 25) : 25;
+    const bp = profileOf(rec.balusterBar), bw = bp ? (bp.depth || 16) : 16;   // along the rail: a post's or a bar's own width stands across it
+    const pp = profileOf(rec.postSection2), ppw = pp ? (pp.depth || 25) : 25;
     const hr = ru.topRailAsHandrail || ru.handrail;
     if (hr && (rec.railTop < hr.min - 1e-6 || rec.railTop > hr.max + 1e-6)) problems.push({ code: 'rail-height', fills: { v: rec.railTop, min: r1(hr.min), max: r1(hr.max) } });
     if (!hr) problems.push({ code: 'rail-unruled', fills: { v: rec.railTop } });
     const across = rec.width / 2 + sw + 0;   // the rail stands on the outer face of the stringer: outside the clear width plus the stringer's own
+    // balusters from post to post: vertical bars, the clear opening beside each at most `balusterGap`, measured in plan (a vertical sphere meets them there)
+    const bars = (at) => {
+      const out = [];
+      let open = 0;
+      for (let i = 0; i + 1 < at.length; i++) {
+        const clear = at[i + 1] - at[i] - ppw, nb = Math.max(0, Math.ceil((clear - rec.balusterGap) / (rec.balusterGap + bw) - 1e-9)), gap = (clear - nb * bw) / (nb + 1);
+        open = Math.max(open, gap);
+        for (let b = 1; b <= nb; b++) out.push(at[i] + ppw / 2 + b * gap + (b - 0.5) * bw);
+      }
+      return { at: out, open };
+    };
+    const spread = (a0, a1, n) => Array.from({ length: n }, (_, i) => a0 + (a1 - a0) * (i / (n - 1)));
     flights.forEach((fl) => {
       for (const [side, sign] of sides) {
         const rk = 'r' + fl.n + side, asm = 'rail' + fl.n + side;
@@ -312,39 +324,38 @@ export function build(rec0, { profileOf = () => null } = {}) {
         const nPost = Math.max(2, Math.ceil(((aEnd - aStart) / cosA) / rec.postSpacing) + 1);
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
         const rail = add({ key: rk + 'rail', type: 'stringer', group: asm, role: 'Top rail', profileName: rec.railSection, material: rec.material, start: P(aStart, sign * across, lineZ(aStart)), end: P(aEnd, sign * across, lineZ(aEnd)) });
-        const posts = [];
+        const posts = [], postAt = spread(aStart, aEnd, nPost);
         for (let i = 0; i < nPost; i++) {
-          const a = aStart + (aEnd - aStart) * (i / (nPost - 1)), top = lineZ(a) - rod / 2, bottom = edgeZ(a);
+          if ((i === 0 && fl.n > 1) || (i === nPost - 1 && fl.n < flights.length)) continue;   // at a landing its rail's post carries this one too
+          const a = postAt[i], top = lineZ(a) - rod / 2, bottom = edgeZ(a);
           // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-          posts.push(add({ key: rk + 'post' + (i + 1), type: 'column', group: asm, role: 'Rail post', profileName: rec.postSection2, material: rec.material, start: P(a, sign * across, bottom), end: P(a, sign * across, top), attachTo: rail }));
+          posts.push(add({ key: rk + 'post' + (i + 1), type: 'column', group: asm, role: 'Rail post', profileName: rec.postSection2, material: rec.material, start: P(a, sign * across, bottom), end: P(a, sign * across, top), rotation: rec.dir, attachTo: rail }));
         }
         let nBal = 0;
         if (rec.infill === 'balusters') {
-          // balusters between the posts: vertical bars, clear gap (centre spacing minus the bar) at most `balusterGap`, from the stringer's top edge to under the rail
-          const total = aEnd - aStart, perAlong = rec.balusterGap + bw;   // the gap is measured in plan, between the bars (a vertical sphere meets them there)
-          const nb = Math.max(0, Math.ceil(total / perAlong) - 1);
-          for (let i = 1; i <= nb; i++) {
-            const a = aStart + (total * i) / (nb + 1);
+          // from the stringer's top edge to under the rail
+          const row = bars(postAt);
+          for (const a of row.at) {
             const bottom = edgeZ(a), top = lineZ(a) - rod / 2;
-            add({ key: rk + 'bal' + i, type: 'stringer', group: asm, role: 'Baluster', profileName: rec.balusterBar, material: rec.material, start: P(a, sign * across, bottom), end: P(a, sign * across, top), rotation: 0, attachTo: rail }); nBal++;
+            add({ key: rk + 'bal' + (++nBal), type: 'stringer', group: asm, role: 'Baluster', profileName: rec.balusterBar, material: rec.material, start: P(a, sign * across, bottom), end: P(a, sign * across, top), rotation: rec.dir, attachTo: rail });
           }
-          if (ru.opening && total / (nb + 1) - bw > ru.opening + 1e-6) problems.push({ code: 'opening', fills: { v: r1(total / (nb + 1) - bw), max: r1(ru.opening) } });
+          if (ru.opening && row.open > ru.opening + 1e-6) problems.push({ code: 'opening', fills: { v: r1(row.open), max: r1(ru.opening) } });
         }
         rails.push({ key: rk, side, flight: fl.n, posts: posts.length, balusters: nBal, group: asm });
       }
     });
-    // the rail along each landing: a pipe on the landing's outer edge at the same height above the landing plate, with posts at the ends and balusters
+    // the rail along each landing: a pipe on the landing's outer edge at the same height above the landing plate, with posts at the ends and balusters. The last post
+    // goes on up to the next flight's rail, which starts one riser higher; the landing's own rail stops at its face
     landings.forEach((ld) => {
       for (const [side, sign] of sides) {
         const rk = 'rl' + ld.n + side, asm = 'rail-landing' + ld.n + side, a0 = ld.along[0], a1 = ld.along[1], zt = ld.up + rec.railTop - rod / 2;
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-        const rail = add({ key: rk + 'rail', type: 'stringer', group: asm, role: 'Landing rail', profileName: rec.railSection, material: rec.material, start: P(a0, sign * across, zt), end: P(a1, sign * across, zt) });
-        const nPost = Math.max(2, Math.ceil((a1 - a0) / rec.postSpacing) + 1);
+        const rail = add({ key: rk + 'rail', type: 'stringer', group: asm, role: 'Landing rail', profileName: rec.railSection, material: rec.material, start: P(a0, sign * across, zt), end: P(a1 - ppw / 2, sign * across, zt) });
+        const nPost = Math.max(2, Math.ceil((a1 - a0) / rec.postSpacing) + 1), postAt = spread(a0, a1, nPost);
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-        for (let i = 0; i < nPost; i++) { const a = a0 + (a1 - a0) * (i / (nPost - 1)); add({ key: rk + 'post' + (i + 1), type: 'column', group: asm, role: 'Rail post', profileName: rec.postSection2, material: rec.material, start: P(a, sign * across, ld.up), end: P(a, sign * across, zt - rod / 2), attachTo: rail }); }
+        postAt.forEach((a, i) => add({ key: rk + 'post' + (i + 1), type: 'column', group: asm, role: 'Rail post', profileName: rec.postSection2, material: rec.material, start: P(a, sign * across, ld.up), end: P(a, sign * across, zt - rod / 2 + (i === nPost - 1 ? r : 0)), rotation: rec.dir, attachTo: rail }));
         if (rec.infill === 'balusters') {
-          const nb = Math.max(0, Math.ceil((a1 - a0) / (rec.balusterGap + bw)) - 1);
-          for (let i = 1; i <= nb; i++) { const a = a0 + ((a1 - a0) * i) / (nb + 1); add({ key: rk + 'bal' + i, type: 'stringer', group: asm, role: 'Baluster', profileName: rec.balusterBar, material: rec.material, start: P(a, sign * across, ld.up), end: P(a, sign * across, zt - rod / 2), attachTo: rail }); }
+          bars(postAt).at.forEach((a, i) => add({ key: rk + 'bal' + (i + 1), type: 'stringer', group: asm, role: 'Baluster', profileName: rec.balusterBar, material: rec.material, start: P(a, sign * across, ld.up), end: P(a, sign * across, zt - rod / 2), rotation: rec.dir, attachTo: rail }));
         }
       }
     });

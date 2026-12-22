@@ -88,9 +88,11 @@ export function checkCorbel(c0) {
     checks.push(mk('shear-max', 'ACI 318-19 16.5.2', c.Vu, PHI * lim / 1000, 'kN', { Vu: r1(c.Vu), lim: r1(PHI * lim / 1000) }));
   } else checks.push(note('shear-max', 'ACI 318-19 16.5.2', { why: mono ? 'light' : 'hardened' }));
   // shear friction (22.9.4)
-  const Avf = Vu / (PHI * fy * mu);
+  const fyf = Math.min(fy, 420);   // ACI 318-19 Table 20.2.2.4(a): fy of shear friction steel is taken as no more than 420 MPa
+  const Avf = Vu / (PHI * fyf * mu);
   figures.mu = mu; figures.Avf = Avf;
-  checks.push(calc('shear-friction', 'ACI 318-19 22.9', 'mm²', { Avf: ri(Avf), mu: r2(mu), fy }));
+  checks.push(calc('shear-friction', 'ACI 318-19 22.9', 'mm²', { Avf: ri(Avf), mu: r2(mu), fy: fyf }));
+  if (fyf < fy) checks.push(note('friction-fy', 'ACI 318-19 20.2.2.4', { fy, used: fyf }));
   // bending at the face, 16.5.4.3
   const Mu = Vu * c.av + Nn * (c.h - d);   // N·mm
   const Af = bendingSteel(Mu, d, bw, fc, fy);
