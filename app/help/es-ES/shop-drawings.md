@@ -2,7 +2,7 @@
 title: Crear planos de taller
 summary: Una hoja por marca de pieza, creadas todas a la vez: vista previa de cualquiera y descarga de una hoja o de todo el juego en PDF, en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, rebajes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de una pieza, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: e7f9e3d8
+from: f76990c2
 ---
 
 DetailCraft crea una hoja por marca de pieza, para cada viga, pilar, diagonal y placa del modelo, todas a la vez: no necesita seleccionarlas una a una. Las piezas idénticas comparten marca, y por tanto comparten hoja. Las hojas se generan en el momento a partir del modelo; no se guardan ni se editan.
@@ -49,7 +49,7 @@ La escala se elige de una lista (de 1:1 a 1:200) para que la pieza quepa en la h
 
 ## Símbolos de soldadura en el plano de un elemento
 
-Una viga, una pilar o un arriostramiento primero se corta y se perfora, y recibe sus chapas en el conjunto, así que su propio plano dice poco de las soldaduras. Si su taller traza las chapas con el plano de pieza, active {{ui:Símbolos de soldadura en elementos}} debajo de la hoja. Es un ajuste del proyecto, se guarda en el archivo del modelo y está desactivado en un proyecto nuevo.
+Una viga, un pilar o un arriostramiento primero se corta y se perfora, y recibe sus chapas en el conjunto, así que su propio plano dice poco de las soldaduras. Si su taller traza las chapas con el plano de pieza, active {{ui:Símbolos de soldadura en elementos}} debajo de la hoja. Es un ajuste del proyecto, se guarda en el archivo del modelo y está desactivado en un proyecto nuevo.
 
 Cada elemento con soldaduras de taller muestra entonces:
 
@@ -57,7 +57,7 @@ Cada elemento con soldaduras de taller muestra entonces:
 - los símbolos de soldadura, con la marca de la pieza soldada en la cola. Las soldaduras iguales de piezas con una misma marca llevan un solo símbolo, con TÍP. y cuántas son.
 - una nota arriba que dice que estas soldaduras se hacen en el conjunto, no antes de cortar o perforar, y en qué plano de conjunto están.
 
-Un plano vale para todas las piezas con esa marca. Una soldadura que no está en el mismo lugar y con la misma forma en todas se deja fuera, y la nota dice cuántas son y qué planos de conjunto ver. Se dibujan 8 símbolos como máximo; la nota cuenta los demás. Las soldaduras de obra no están en este plano.
+Un plano vale para todas las piezas con esa marca. Una soldadura que no está en el mismo lugar y con la misma forma en todas se deja fuera, y la nota dice cuántas son y qué planos de conjunto ver. Se dibujan 8 símbolos como máximo, y solo donde se pueden leer: el que no encuentra sitio libre junto a los demás también se deja fuera. La nota cuenta el resto. Las soldaduras de obra no están en este plano.
 
 Los planos de pieza que ya emitió cambian cuando activa o desactiva este ajuste: la ventana dice cuántos y pregunta antes.
 

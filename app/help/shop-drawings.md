@@ -58,7 +58,7 @@ Each member with shop welds then shows:
 - the weld symbols, the welded part's mark in the tail. Equal welds of parts with one mark have one symbol, with TYP. and how many.
 - a note at the top that these welds are made at the assembly, not before cutting or drilling, and which assembly drawing has them.
 
-One drawing stands for every piece with that mark. A weld that is not at the same place, with the same form, on all of them is left out, and the note says how many and which assembly drawings to see. At most 8 symbols are drawn; the note counts the rest. Welds made on site are not on this drawing.
+One drawing stands for every piece with that mark. A weld that is not at the same place, with the same form, on all of them is left out, and the note says how many and which assembly drawings to see. At most 8 symbols are drawn, and only where they can be read: one that finds no free place beside the others is left out too. The note counts the rest. Welds made on site are not on this drawing.
 
 Part drawings you issued before change when you turn this on or off: the window says how many, and asks first.
 

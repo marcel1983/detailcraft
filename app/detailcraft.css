@@ -352,6 +352,7 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-joint-verdict.is-fail { border-left-width: .5rem; border-left-color: var(--layer-red, #c62828); background: var(--sheet); }
 .dc-joint-verdict.is-fail::before { content: "\2715  "; font-weight: 700; }
 .dc-dimbar-conns:not([hidden]) { display: contents; }
+.dc-dimbar[data-dimbar] .dc-dimbar-conns[data-dimbar-slot] > .btn-line { align-self: center; }   /* a label beside them does not put them at the foot of the line (app-shell.css) */
 .dc-param-hit { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
 label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563eb); }
 /* the Title blocks window (title-block-ui.js) */

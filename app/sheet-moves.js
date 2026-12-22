@@ -19,6 +19,7 @@
  *   markOffset(items, tip, kind) → the d it has now · markBox(items) its box, the leader left out · itemsOf(sheet, key)
  *   viewBoxes(sheet) → Map view id → its box · viewLabel(id) its name · canHide(id) · ALIGNED the views that share their lengths
  *   frameOf(sheet) → the inside of the sheet's frame · clampTo(box, d, frame) → d, no farther out than the box already is
+ *   itemBox(it), strokes(it) an item's box, its lines · meet(box, box) · through(p, q, box), cross(a, b, c, d) → where a stroke meets a box, another stroke, or null
  *   overlaps(sheet, { mark | view }) → [[x, y]] where it runs over something else drawn there
  */
 import { textWidth } from './pdf.js';
@@ -226,8 +227,8 @@ function dropView(sheet, id) {
 }
 
 // ---- what runs over what ----
-const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-function through(p, q, b) {   // a stroke through a box
+export const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+export function through(p, q, b) {   // a stroke through a box
   let t0 = 0, t1 = 1;
   for (const [v, d, lo, hi] of [[p[0], q[0] - p[0], b.x0, b.x1], [p[1], q[1] - p[1], b.y0, b.y1]]) {
     if (Math.abs(d) < 1e-9) { if (v <= lo || v >= hi) return null; continue; }
@@ -236,13 +237,13 @@ function through(p, q, b) {   // a stroke through a box
   const k = (t0 + t1) / 2;
   return t1 > t0 ? [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k] : null;
 }
-function cross(a, b, c, d) {
+export function cross(a, b, c, d) {
   const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
   if (Math.abs(den) < 1e-9) return null;
   const u = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, v = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
   return u > 0.001 && u < 0.999 && v > 0.001 && v < 0.999 ? [a[0] + r[0] * u, a[1] + r[1] * u] : null;
 }
-const strokes = (it) => { const p = it.k === 'circle' ? Array.from({ length: 12 }, (_, i) => [it.c[0] + it.r * Math.cos(i * Math.PI / 6), it.c[1] + it.r * Math.sin(i * Math.PI / 6)]) : it.k === 'path' ? it.pts : null; return p ? p.flatMap((a, i) => (i + 1 < p.length ? [[a, p[i + 1]]] : it.closed || it.k === 'circle' ? [[a, p[0]]] : [])) : []; };
+export const strokes = (it) => { const p = it.k === 'circle' ? Array.from({ length: 12 }, (_, i) => [it.c[0] + it.r * Math.cos(i * Math.PI / 6), it.c[1] + it.r * Math.sin(i * Math.PI / 6)]) : it.k === 'path' ? it.pts : null; return p ? p.flatMap((a, i) => (i + 1 < p.length ? [[a, p[i + 1]]] : it.closed || it.k === 'circle' ? [[a, p[0]]] : [])) : []; };
 const MOST = 12;
 export function overlaps(sheet, { mark = null, view = null }) {
   const items = itemsIn(sheet), frame = frameOf(sheet), out = [], add = (p) => { if (p && out.length < MOST && !out.some((q) => near(p, q, 4))) out.push(p); };

@@ -101,6 +101,13 @@ const clear = (s) => JSON.stringify(s.items.filter((it) => !/^[0-9A-F]{8}$/.test
   const c = sample(), s0 = asmOf(c), rec = { sheet: s0.id, number: s0.number, rev: 'A', date: '2026-01-01', note: '', hash: s0.hash, ...(s0.prints ? { parts: s0.prints } : {}) };
   c.change('issue', (tx) => tx.addIssues([rec])); V(c); const moved = asmOf(c); ok(moved.hash !== rec.hash, 'an issued sheet with a view moved shows as changed');
 }
+{ // on a sheet with the office's own title block
+  const { builtinBlock } = await load('title-block.js');
+  for (const id of ['generic', 'generic-side']) {
+    const o = { ...FULL, office: { block: builtinBlock(id), company: 'Example', logo: null, fields: {} } }, n = sample(), a = asmOf(n, o), k = a.marks.find((q) => q.view === 'front').key; put(n, a, 'mark', k, { d: [900, 900] }); put(n, a, 'view', '3d', { d: [900, 0] });
+    const s = asmOf(n, o), f = Mv.frameOf(s), b = Mv.markBox(Mv.itemsOf(s, k)); ok(f.x1 < s.w - 9 && b.x1 <= f.x1 && b.y1 <= f.y1 && Mv.viewBoxes(s).get('3d').x1 <= f.x1 + 0.01, 'moves stay inside its frame: ' + id, JSON.stringify([f, b]));
+  }
+}
 { // running over something
   const m = sample(), A = asmOf(m), k = A.marks.find((q) => q.view === 'front').key; put(m, A, 'view', 'top', { d: [0, 60] }); put(m, A, 'mark', k, { d: [40, 25] });
   const s = asmOf(m); ok(Mv.overlaps(s, { view: 'top' }).length > 0, 'a view over another is told');
@@ -168,6 +175,25 @@ const texts = (s) => s.items.filter((it) => it.k === 'text').map((it) => it.s);
   const [b] = made(m.state), col = b.byId.get(id.col), w = b.welds.find((q) => q.between.includes(id.col)), sp = Mw.weldSpotOn(col, b.byId.get(w.between.find((x) => x !== id.col)), w); same([sp.on, sp.end], ['end', -1], 'a column\'s base plate is at its foot');
   const arc = b.byId.get(id.arc), wa = b.welds.find((q) => q.between.includes(id.arc)), a = Mw.weldSpotOn(arc, b.byId.get(id.on), wa); ok(a.on === 'web' && Math.abs(a.c[0] - arc.curve.dev / 2) < 20 && Math.abs(a.c[2]) < 20, 'on a rolled beam, where it is on the bar as cut', JSON.stringify([a.on, a.c, arc.curve.dev]));
   ok(sheetFor(m, id.arc)?.marks.some((q) => q.kind === 'weld'), 'and on its drawing');
+}
+{ // many different plates close together: each symbol drawn can be read, the others are counted
+  const { m, id } = fitted((tx, id) => {
+    id.many = id.M({ type: 'beam', profile: 'W21x62', start: [0, 20000, 0], end: [9000, 20000, 0] });
+    for (let i = 0; i < 11; i++) id.P('PL' + (6 + i * 2) + 'x' + (80 + i * 10), [600 + i * 280, 19990 - i, -100], [600 + i * 280, 19990 - i, i * 10], 90, id.many, 4 + i);
+    for (const y of [40, -40]) tx.addHole(id.many, { face: 'top', x: 5000, y, d: 22 });
+    id.P('PL12x120', [7000, 20000, 272], [7300, 20000, 272], 0, id.many);
+  });
+  on(m); const mk = made(m.state), total = mk[0].welds.filter((w) => w.between.includes(id.many)).length;
+  for (const o of [{}, { paper: 'A4' }, { paper: 'A1' }, { block: 'side', dims: { units: 'ftin' } }]) {
+    const s = sheetFor(m, id.many, o), sym = s.marks.filter((q) => q.kind === 'weld'), n = JSON.stringify(o), left = Number(/\+(\d+) more weld/.exec(texts(s).join(' '))?.[1] || 0);
+    ok(sym.length >= 3 && sym.length <= 8, 'some symbols are drawn ' + n, String(sym.length)); same(sym.length + left, total, 'and every other weld is counted ' + n); ok(sym.some((q) => q.view === 'flange'), 'the crowd on the web does not keep out the one on the flange ' + n);
+    const words = s.items.filter((it) => it.k === 'text'), bad = [];
+    for (const q of sym) for (const it of Mv.itemsOf(s, q.key)) {
+      if (it.k === 'text') { for (const w of words) if (w.mk !== q.key && Mv.meet(Mv.itemBox(it), Mv.itemBox(w))) bad.push(it.s + ' on ' + w.s); } else for (const [a, b] of Mv.strokes(it)) for (const w of words) if (w.mk !== q.key && Mv.through(a, b, Mv.itemBox(w))) bad.push('a line of ' + q.key + ' through ' + w.s);
+    }
+    same(bad, [], 'none runs over words ' + n);
+    const lead = sym.map((q) => Mv.itemsOf(s, q.key).find((it) => it.k === 'path' && !it.closed).pts); ok(lead.every((a, i) => lead.every((b, j) => j <= i || !Mv.cross(a[0], a.at(-1), b[0], b.at(-1)))), 'nor do their leaders cross ' + n);
+  }
 }
 { // one mark, welded differently
   const pair = (x) => fitted((tx, id) => { id.two = [0, 1].map((i) => id.M({ type: 'beam', profile: 'W8x18', start: [0, 12000 + 2000 * i, 0], end: [4000, 12000 + 2000 * i, 0] })); id.two.forEach((q, i) => { const y = 12000 + 2000 * i; id.P('PL10x100', [1000, y - 8, -60], [1000, y - 8, 60], 90, q); id.P('PL10x100', [x(i), y - 8, -60], [x(i), y - 8, 60], 90, q); }); });

@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: e7f9e3d8
+from: f76990c2
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -57,7 +57,7 @@ Cada miembro con soldaduras de taller muestra entonces:
 - los símbolos de soldadura, con la marca de la pieza soldada en la cola. Las soldaduras iguales de piezas con una misma marca llevan un solo símbolo, con TÍP. y cuántas son.
 - una nota arriba que dice que estas soldaduras se hacen en el ensamble, no antes de cortar o perforar, y en qué plano de ensamble están.
 
-Un plano vale para todas las piezas con esa marca. Una soldadura que no está en el mismo lugar y con la misma forma en todas se deja fuera, y la nota dice cuántas son y qué planos de ensamble ver. Se dibujan 8 símbolos como máximo; la nota cuenta los demás. Las soldaduras de obra no están en este plano.
+Un plano vale para todas las piezas con esa marca. Una soldadura que no está en el mismo lugar y con la misma forma en todas se deja fuera, y la nota dice cuántas son y qué planos de ensamble ver. Se dibujan 8 símbolos como máximo, y solo donde se pueden leer: el que no encuentra lugar libre junto a los demás también se deja fuera. La nota cuenta el resto. Las soldaduras de obra no están en este plano.
 
 Los planos de pieza que ya emitió cambian cuando activa o desactiva este ajuste: la ventana dice cuántos y pregunta antes.
 

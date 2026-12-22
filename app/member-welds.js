@@ -8,7 +8,7 @@
  *       pieces go in, apart: how many welds are not the same on every piece }. Those are left out: this sheet stands for all the pieces. A weld made on site is on none.
  *   drawMemberWelds(S, part, { ex, ey, fy, info }) → how many are not drawn, for the note of a plate. Called for every part that is not a plate, once its views
  *       are drawn: ex(x), ey(v) the elevation, fy(u) the flange's plan (null when the sheet has none), info.welds what shopWelds gave. Draws where each part
- *       is welded on (its trace, dashed, with its mark: N/S near side, F/S far side, B/S both), the weld symbols, those alike once as TYP., and
+ *       is welded on (its trace, dashed, with its mark: N/S near side, F/S far side, B/S both), the weld symbols, those alike once as TYP. (placedSymbols), and
  *       at the top of the sheet the note that they are made at the assembly. Always 0 here: its own note says what is left out
  *   weldSpotOn(part, other, w) → { on: 'web' | 'top' | 'bottom' | 'end', end: -1 | 0 | 1, side: 'N' | 'F' | '', pts, plan?, c, tip }: where `other` meets a member, in the member's
  *       own x, u, v (a rolled one as cut, before rolling). pts: its trace in the elevation, [x, v]; plan: on a flange, [x, u]; c: the trace's middle, [x, u, v]
@@ -20,7 +20,7 @@ import { worldLoops } from './plate.js';
 import { weldForm, turnsOnto } from './marks.js';
 import { textWidth } from './pdf.js';
 import { DEFAULT_PAPER } from './paper.js';
-import { itemBox } from './sheet-moves.js';
+import { itemBox, strokes, meet, through, cross } from './sheet-moves.js';
 import { t } from './i18n.js';
 
 export const memberWeldsOn = (state) => state?.sheetSetup?.memberWelds === true;
@@ -108,6 +108,54 @@ function within(pts, [x0, y0, x1, y1]) {
   for (const [k, at, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) l = l.flatMap((a, i) => { const b = l[(i + 1) % l.length], ia = (a[k] - at) * s >= -1e-9, ib = (b[k] - at) * s >= -1e-9, f = (at - a[k]) / (b[k] - a[k]); return [...(ia ? [a] : []), ...(ia !== ib ? [[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]] : [])]; });
   return l;
 }
+const ROW = 3.75, ROWS = 10, REACH = [6, 10, 15, 21, 28, 36], AWAY = 18;
+/**
+ * Draws the symbols [{ view, w, tip, top, low, look, dir }], SYMBOLS at most, and gives back those it drew. Each goes to the nearest place over the view (over `top`; a bottom flange's under
+ * `low` too) where neither it nor its leader touches a word, a dimension or another symbol. When not all of them find one, the view's title steps up, AWAY mm at most;
+ * one that still has no place is not drawn, and the note at the top counts it: a symbol nobody can read is worse than the name of the drawing that has it.
+ */
+function placedSymbols(S, kit, all, room) {
+  const done = [];
+  for (const view of ['part', 'flange']) {
+    const mine = all.filter((q) => q.view === view).slice(0, SYMBOLS - done.length); if (!mine.length) continue;
+    // from the middle outwards, each half's lines towards the middle; else, where many stand close together, the first k to the left and the rest to the right, the outermost lowest: then no leader has another symbol in its way
+    const l = [...mine].sort((a, b) => a.tip[0] - b.tip[0]), orders = [[...l.filter((q) => q.dir > 0).reverse(), ...l.filter((q) => q.dir < 0)], ...l.map((_, k) => [...l.slice(0, k).map((q) => ({ ...q, dir: -1, from: q })), ...l.slice(k).reverse().map((q) => ({ ...q, dir: 1, from: q }))])];
+    const title = S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: others.filter((it) => it.k === 'text').map(itemBox), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim }))) };
+    let best = null;
+    for (let up = 0; up <= (title ? AWAY : 0) && best?.length !== mine.length; up += ROW) {
+      const box = title && itemBox({ ...title, y: title.y + up });
+      if (up && (box.y1 > room.y1 || still.words.some((b) => meet(b, box)) || still.lines.some(({ s }) => through(...s, box)))) break;
+      for (const order of orders) { const got = fitted(order, { ...still, words: box ? [...still.words, box] : still.words }, room, kit); if (!best || got.length > best.length) best = Object.assign(got, { up }); if (best.length === mine.length) break; }
+    }
+    if (best.length && best.up) title.y += best.up;
+    for (const { q, at } of best) { S.inView(view, () => S.mark('weld', kit.weldId(q.w), q.tip, () => symbolAt(S, kit, q, at))); done.push(q.from || q); S.taken.push(at.box); for (let i = 1; i < 20; i++) { const x = q.tip[0] + at.dir * at.reach * i / 20, y = q.tip[1] + at.up * i / 20; S.taken.push({ x0: x - 0.4, x1: x + 0.4, y0: y - 0.8, y1: y + 0.8 }); } }
+  }
+  return done;
+}
+/** The symbol just there: the drawing of it would look for a place of its own. */
+const symbolAt = (S, kit, q, { dir, reach, up }) => { const g = q.look.cjp?.angle || q.look.pjp?.angle; kit.drawWeldSymbol({ P: S.P, T: S.T, C: S.C, welds: S.welds, taken: [], open: () => true }, q.tip, q.w.size, { ...q.look, dir, reach, lift: up - (g ? 9.5 : 6) }); };
+function fitted(list, still, room, kit) {
+  const out = [], pad = (b, n) => ({ x0: b.x0 - n, y0: b.y0 - n, x1: b.x1 + n, y1: b.y1 + n });
+  for (const q of list) {
+    const ways = [], g = q.look.cjp?.angle || q.look.pjp?.angle, first = g ? 7.8 : 4;
+    for (let i = 0; i < ROWS; i++) for (const side of q.low === null ? [1] : [1, -1]) for (const reach of REACH) for (const dir of [q.dir, -q.dir]) { const up = side > 0 ? Math.max(q.top + first - q.tip[1], first + 1) + ROW * i : q.low - first - q.tip[1] - ROW * i; if (Math.abs(up) >= reach * 0.4) ways.push({ dir, reach, up, cost: Math.hypot(reach, up) + reach * 0.5 + (dir === q.dir ? 0 : 3) }); }
+    for (const at of ways.sort((a, b) => a.cost - b.cost)) {
+      const knee = [q.tip[0] + at.dir * at.reach, q.tip[1] + at.up], [w, h] = q.size ||= sizeOf(q, kit), box = { x0: at.dir > 0 ? knee[0] : knee[0] - w, x1: at.dir > 0 ? knee[0] + w : knee[0], y0: knee[1] - h[0], y1: knee[1] + h[1] }, wide = pad(box, 0.7);
+      if (box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1) continue;
+      if (still.words.some((b) => meet(b, wide) || through(q.tip, knee, pad(b, 0.5))) || still.lines.some(({ s, dim }) => through(...s, wide) || (dim && cross(q.tip, knee, ...s)))) continue;
+      if (out.some((o) => meet(o.at.box, wide) || through(q.tip, knee, pad(o.at.box, 0.7)) || through(o.q.tip, o.at.knee, wide) || cross(q.tip, knee, o.q.tip, o.at.knee))) continue;
+      out.push({ q, at: { ...at, box, knee } }); break;
+    }
+  }
+  return out;
+}
+/** How long a symbol is from its knee on, and how far it goes under and over its line. */
+function sizeOf(q, kit) {
+  const S = kit.sheetBuilder(), at = { dir: 1, reach: 6, up: 12 }, tip = [0, 0];
+  symbolAt(S, kit, { ...q, tip }, at);
+  const own = S.items.filter((it) => !(it.k === 'path' && it.pts.some((p) => p[0] === 0 && p[1] === 0))).map(itemBox);
+  return [Math.max(...own.map((b) => b.x1)) - 6, [12 - Math.min(...own.map((b) => b.y0)), Math.max(...own.map((b) => b.y1)) - 12]];
+}
 /** A text in lines no wider than w at height h. */
 const broken = (text, w, h) => text.split(' ').reduce((l, s) => { const last = l[l.length - 1]; if (last !== undefined && textWidth(last + ' ' + s, h) <= w) l[l.length - 1] = last + ' ' + s; else l.push(s); return l; }, []);
 
@@ -136,27 +184,25 @@ export function drawMemberWelds(S, part, { ex, ey, fy, info }) {
     // the symbols: those alike (one weld, one mark, one kind of place) once, over the leftmost
     const groups = new Map();
     for (const q of [...joins].sort((a, b) => a.spot.tip[0] - b.spot.tip[0] || b.spot.tip[1] - a.spot.tip[1])) { const k = [inPlan(q.spot) ? 1 : 0, q.spot.on === 'end' ? 1 : 0, q.mark, JSON.stringify(weldForm(q.w))].join('|'); (groups.get(k) || groups.set(k, []).get(k)).push(q); }
-    const list = [...groups.values()], left = list.slice(SYMBOLS).reduce((n, g) => n + g.length, 0);
-    const leader = (from) => { for (const it of S.items.slice(from)) if (it.k === 'path' && !it.closed && !it.dim && it.pts.length > 1) for (let i = 1; i < it.pts.length; i++) { const [p, q] = [it.pts[i - 1], it.pts[i]], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])); for (let j = 0; j < n; j++) { const x = p[0] + (q[0] - p[0]) * j / n, y = p[1] + (q[1] - p[1]) * j / n; S.taken.push({ x0: x - 0.4, x1: x + 0.4, y0: y - 0.4, y1: y + 0.4 }); } } };
-    const half = (g) => g[0].spot.tip[0] < L / 2, order = (a, b) => (half(a) !== half(b) ? (half(a) ? -1 : 1) : (a[0].spot.tip[0] - b[0].spot.tip[0]) * (half(a) ? -1 : 1));   // from the middle outwards: one that has to go higher then passes beside those before it, not over them
-    let last = null, up = 0;
-    for (const g of list.slice(0, SYMBOLS).sort(order)) {
-      const { w, mark, spot } = g[0], plan = inPlan(spot), tip = plan ? [ex(spot.planTip[0]), fy(Math.min(spot.planTip[1], w2))] : [ex(spot.tip[0]), ey(spot.tip[1]) + (spot.plan ? Math.sign(spot.tip[1]) * 0.8 : 0)], top = plan ? fy(w2) : ey(h2), from = S.items.length;
-      up = last && last.plan === plan && last.half === half(g) && Math.abs(last.x - tip[0]) < 26 ? up + 7 : 0; last = { plan, half: half(g), x: tip[0] };
-      S.inView(plan ? 'flange' : 'part', () => S.mark('weld', kit.weldId(w), tip, () => S.weldSymbol(tip, w.size, { ...kit.weldLook(w), tail: g.length > 1 ? t('mweld.typ', { mark, n: g.length }) : mark, dir: spot.tip[0] < L / 2 ? 1 : -1, reach: 6, lift: Math.max(0, top - tip[1] - 2) + up })));
-      leader(from);
-    }
+    const list = [...groups.values()], SY = placedSymbols(S, kit, list.map((g) => {
+      const { w, mark, spot } = g[0], plan = inPlan(spot), under = spot.on === 'bottom' && !plan;
+      return { g, view: plan ? 'flange' : 'part', w, tip: plan ? [ex(spot.planTip[0]), fy(Math.min(spot.planTip[1], w2))] : [ex(spot.tip[0]), ey(spot.tip[1]) + (spot.plan ? Math.sign(spot.tip[1]) * 0.8 : 0)], top: plan ? fy(w2) : ey(h2), low: under ? ey(-h2) : null,
+        look: { ...kit.weldLook(w), tail: g.length > 1 ? t('mweld.typ', { mark, n: g.length }) : mark }, dir: spot.tip[0] < L / 2 ? 1 : -1 };
+    }), { x0: 11, x1: SHEET.w - 48 * Math.max(SHEET.k, 1) - 27.5 * SHEET.k - 16, y1: SHEET.h - 32 });   // the section is drawn at the right, the heading and the notes are at the top
+    const left = list.reduce((n, g) => n + g.length, 0) - SY.reduce((n, q) => n + q.g.length, 0);
     // each trace's mark beside it, clear of what is there already
-    const strokes = S.items.flatMap((it) => (it.k === 'path' && !it.dim ? it.pts.flatMap((p, i) => { const r = it.pts[i + 1] || (it.closed ? it.pts[0] : null); return r ? [[p, r]] : []; }) : []));
+    const lines = S.items.flatMap((it) => (it.dim ? [] : strokes(it)));
     for (const q of traces) {
       const text = q.mark + (q.both ? ' (B/S)' : say(q.spot)), H = 2, tw = textWidth(text, H), xs = q.pts.map((p) => p[0]), ys = q.pts.map((p) => p[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], thin = q.pts.length < 3;
       const sides = (q.spot.end > 0 ? [-1, 1] : [1, -1]), cands = thin ? [[x0, y0 > ey(0) ? y1 + 1 : y0 - 2.6], [x0 - tw - 1.5, y0 > ey(0) ? y1 + 0.6 : y0 - 2.2], [x1 + 1.5, y0 > ey(0) ? y1 + 0.6 : y0 - 2.2]] : [];
       if (!thin) { for (const s of sides) for (const f of [0.18, 0.3, 0.42, 0.62, 0.75, 0.86, 0.06]) cands.push([s > 0 ? x1 + 0.9 : x0 - 0.9 - tw, y0 + (y1 - y0) * f - 0.7]); if (x1 - x0 > tw + 2) for (const f of [0.3, 0.6, 0.8]) cands.unshift([(x0 + x1 - tw) / 2, y0 + (y1 - y0) * f - 0.7]); }
       for (const i of [0, 1, 2, 3, 4]) cands.push([(x0 + x1 - tw) / 2, y0 - 2.4 - 2.6 * i], [(x0 + x1 - tw) / 2, y1 + 1 + 2.6 * i]);   // over or under it, then farther with a line to it
       const box = ([x, y]) => ({ x0: x - 0.3, x1: x + tw + 0.3, y0: y - 0.4, y1: y + 0.8 * H + 0.3 }), free = (b) => !S.taken.some((o) => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1) && b.x0 > 11 && b.x1 < SHEET.w - 11;
-      const clear = (b) => !strokes.some(([p, r]) => { let a = 0, z = 1; for (const [v, d, lo, hi] of [[p[0], r[0] - p[0], b.x0, b.x1], [p[1], r[1] - p[1], b.y0, b.y1]]) { if (Math.abs(d) < 1e-9) { if (v <= lo || v >= hi) return false; continue; } const m = (lo - v) / d, n = (hi - v) / d; a = Math.max(a, Math.min(m, n)); z = Math.min(z, Math.max(m, n)); } return z > a; });
-      const spot = cands.find((p) => free(box(p)) && clear(box(p))) || cands.find((p) => free(box(p))) || cands[0];
-      S.inView(q.view, () => S.mark('mark', q.id, [Math.min(Math.max(spot[0] + tw / 2, x0), x1), Math.min(Math.max(spot[1] + 0.7, y0), y1)], () => { S.T(text, spot[0], spot[1], H); const c = [spot[0] + tw / 2, spot[1] < y0 ? spot[1] + 0.8 * H + 0.4 : spot[1] - 0.5], to = spot[1] < y0 ? y0 : y1; if (Math.abs(c[1] - to) > 1.5 && (spot[1] < y0 || spot[1] > y1) && c[0] >= x0 && c[0] <= x1) S.P([c, [c[0], to]], { w: 0.13 }); }));
+      const clear = (b) => !lines.some((l) => through(...l, b));
+      const tie = (p) => { const c = [p[0] + tw / 2, p[1] < y0 ? p[1] + 0.8 * H + 0.4 : p[1] - 0.5], to = p[1] < y0 ? y0 : y1; return Math.abs(c[1] - to) > 1.5 && (p[1] < y0 || p[1] > y1) && c[0] >= x0 && c[0] <= x1 ? [c, [c[0], to]] : null; };   // its line to the trace, when it is farther off
+      const plain = (p) => { const l = tie(p); return !l || !S.taken.some((b) => through(...l, b)); };
+      const spot = cands.find((p) => free(box(p)) && clear(box(p)) && plain(p)) || cands.find((p) => free(box(p)) && clear(box(p))) || cands.find((p) => free(box(p))) || cands[0];
+      S.inView(q.view, () => S.mark('mark', q.id, [Math.min(Math.max(spot[0] + tw / 2, x0), x1), Math.min(Math.max(spot[1] + 0.7, y0), y1)], () => { S.T(text, spot[0], spot[1], H); const l = tie(spot); if (l) { S.P(l, { w: 0.13 }); lines.push(l); } }));
       S.taken.push(box(spot));
     }
     // the sheet also goes to the saw and the drill: these welds come later
