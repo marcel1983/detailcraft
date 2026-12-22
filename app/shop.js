@@ -143,7 +143,7 @@ function drawPart(part0, info) {
   const copes = part.cuts.filter((c) => c.kind === 'cope');
   const cope = (end, side) => copes.find((c) => c.end === end && c.side === side);
   const h2 = H / 2, saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
-  const side = elevationOutline(part, H), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
+  const side = elevationOutline(part, H, isPlate), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
   P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
@@ -153,6 +153,12 @@ function drawPart(part0, info) {
       const x0 = pastCope(a, L, xs0(y), wall + 1e-9), x1 = pastCope(b, L, xs1(y), wall + 1e-9);
       if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], look);
     }
+  }
+  // a plate's end beveled through its thickness: the edge of the face that is cut back, dashed when that is the face behind
+  if (isPlate) for (const end of ['start', 'end']) {
+    const c = part.endCuts?.[end]; if (!c || Math.abs(c.kv) * p.t < 0.5) continue;
+    const v = (end === 'start') === c.kv > 0 ? p.t / 2 : -p.t / 2;
+    P([-h2, h2].map((u) => [ex(endX(part, end, u, v)), ey(u)]), v > 0 ? { w: 0.3 } : hidden);
   }
   // holes
   for (const h of faceHoles) {
@@ -174,7 +180,7 @@ function drawPart(part0, info) {
   track.using(holeConns(seenHoles, 'x'));
   const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
   track.using(own);
-  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts && !isPlate ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
+  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
   const ys = DS.heights ? uniq(seenHoles.map((h) => h.y)) : [];
   let right = ex(L) + far(18), after = ex(L) + 1;
@@ -199,7 +205,7 @@ function drawPart(part0, info) {
   if (bendList.length) rowH(draw('h'), { vals: uniq([0, ...bendList.map((q) => q.at), L]), at: ex, line: ey(h2) + far(10), from: ey(h2) + 6, ord: 'always', ...endsX });
 
   // an end cut at an angle: how far its corners are from the part's end, over and under the elevation
-  for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end] && !isPlate) for (const v of [h2, -h2]) {
+  for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end]) for (const v of [h2, -h2]) {
     const x0 = end === 'start' ? 0 : L, off = Math.abs(x(v) - x0); if (off < 0.5) continue;
     const y = v > 0 ? ey(h2) + 5 : ey(-h2) - 4.5; dimH(Math.min(ex(x0), ex(x(v))), Math.max(ex(x0), ex(x(v))), y, v > 0 ? ey(h2) + 1 : ey(-h2) - 1, off);
   }
@@ -290,7 +296,7 @@ function drawPart(part0, info) {
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
   if (moreWelds) { ly -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
-  for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
@@ -449,6 +455,7 @@ function shapedDrawing(part, info, g) {
   if (moreWelds) { ny -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), nx0, ny, 2.5); }
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: fmtLen(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
+  for (const line of endCutNotes(part)) { ny -= 4.5; T(line, nx0, ny, 2.4); }   // not in the outline: said
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154

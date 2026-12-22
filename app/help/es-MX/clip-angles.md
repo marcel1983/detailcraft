@@ -4,7 +4,7 @@ summary: Conecte el alma de una viga a una columna o al alma de otra viga con un
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 78ed14ac
+from: 78e581db
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
@@ -64,4 +64,4 @@ Ponga {{ui:Ángulos}} en {{ui:Asiento y ángulo superior (asentada)}} para apoya
 - En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es articulado, como con una placa de cortante.
 - DetailCraft no revisa la resistencia, y la revisión EN de conexiones no cubre los ángulos de alma. Las advertencias usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y dicen cuándo una línea de pernos está demasiado cerca del talón del ángulo o cuándo los ángulos no caben en la viga o en la columna.
 - Los pernos de las dos alas están a las mismas alturas. Ejecute [Constructabilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de pernos si no llega.
-- Dos vigas en lados opuestos de un alma con las mismas líneas de pernos comparten sus pernos: un perno más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de pernos distinta de la de la otra. Los pernos que no coinciden por poco son un problema en la lista.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de pernos comparten sus pernos: un perno más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de pernos distinta de la de la otra. Los pernos que no coinciden por poco son un problema en la lista, y también dos grados de perno o dos medidas de agujero para los pernos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan el grado de la primera y el alma lleva un solo agujero de la medida menor.

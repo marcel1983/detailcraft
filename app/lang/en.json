@@ -6399,5 +6399,10 @@
   "frame.dyn.roof-chart-z": "Vertical movement of the top level ({u}) against time",
   "frame.dyn.roof-y-z": "Vertical movement ({u})",
   "rc.chk.clear-lap": "{role} {bar}: {found} mm clear at the laps set side by side, at least {req} mm needed",
-  "rc.chk.trim-short": "Opening {n}: {each} {bar} trimmers asked for each side; {one} fit on one side and {two} on the other, and they run {reach} mm past the opening of the {ld} mm needed. Add the missing steel or move the opening"
+  "rc.chk.trim-short": "Opening {n}: {each} {bar} trimmers asked for each side; {one} fit on one side and {two} on the other, and they run {reach} mm past the opening of the {ld} mm needed. Add the missing steel or move the opening",
+  "build.warn.bolts-grades": "This joint and {other}, on the other side, share bolts but ask for two grades: {a} here and {b} there. The lists have {a} until that is settled: ask the engineer which grade goes in, and give both joints that one.",
+  "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
+  "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
+  "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
+  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm."
 }
