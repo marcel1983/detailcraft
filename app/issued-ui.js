@@ -26,6 +26,7 @@ export function mountIssued({ model, edit, print, root, formats, draw, pdf, cad 
 
   const issue = () => (model().state.issues || []).find((x) => x.id === revSel.value) || null;
   const text = (x) => (x?.copy ? model().issueCopies.get(x.copy) : null);
+  const stored = (h) => model().issueCopies.get(h);
   /** The last issue of every sheet of this window. */
   const last = () => [...new Map(mine(kind).map((x) => [x.sheet, x])).values()];
   const size = (chars) => (chars >= 1e6 ? tr('issued.size.mb', { n: (chars / 1e6).toFixed(1) }) : tr('issued.size.kb', { n: Math.max(1, Math.round(chars / 1e3)) }));
@@ -48,7 +49,7 @@ export function mountIssued({ model, edit, print, root, formats, draw, pdf, cad 
   }
   async function show() {
     const x = issue(), copy = text(x), my = ++turn;
-    const sh = copy ? await readCopy(copy) : null;
+    const sh = copy ? await readCopy(copy, stored) : null;
     if (my !== turn) return;   // another one was chosen while this one was opened
     shown = sh ? { ...sh, rev: x.rev } : null;
     status.textContent = x ? tr(x.note ? 'issued.st.note' : 'issued.st', { number: x.number, rev: x.rev, date: x.date, note: x.note }) : '';
@@ -67,7 +68,7 @@ export function mountIssued({ model, edit, print, root, formats, draw, pdf, cad 
   one.addEventListener('click', () => { if (shown) save([shown], fileOf(shown), fileOf(shown)); });
   all.addEventListener('click', async () => {
     const list = last(), sheets = [];
-    for (const x of list) { const sh = text(x) && await readCopy(text(x)); if (sh) sheets.push({ ...sh, rev: x.rev }); }
+    for (const x of list) { const sh = text(x) && await readCopy(text(x), stored); if (sh) sheets.push({ ...sh, rev: x.rev }); }
     if (sheets.length) await save(sheets, tr('issued.file.all'), tr('issued.title.all', { name: model().state.name }), list.length - sheets.length);
   });
   drop.addEventListener('click', () => {

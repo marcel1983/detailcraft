@@ -132,6 +132,13 @@ const St = await load('sheet-state.js'), An = await load('sheet-anchor.js'), Cx 
   same(setOf(m.state).sheets.map(bare), before, 'and the next set is as before');
   let inside = null; Dw.withSheet({ paper: 'A1', block: 'side' }, () => { inside = { key: Dw.KIT.SHEET.key, area: Dw.KIT.area() }; });
   ok(inside.key === 'A1' && Dw.KIT.SHEET.key === 'A3' && Dw.KIT.area().x1 < inside.area.x1, 'withSheet puts the paper and its area back');
+  // an office's title block: its room and its data go with the sheet, and leave with it
+  const B = await load('title-block.js'), office = { block: B.builtinBlock('generic-side'), company: 'Example Steel', logo: null, fields: { client: 'Example client' } }, room = () => JSON.stringify([Dw.KIT.SHEET, Dw.KIT.titleRoom(), Dw.KIT.area()]), empty = room();
+  ok(throws(() => Dw.withSheet({ paper: 'A1', office }, () => { inside = room(); throw new Error('x'); })) && inside !== empty && room() === empty, 'the room of a title block is put back after an error');
+  const mk0 = made(m.state), plain = JSON.stringify(setOf(m.state, O, mk0)); ok(throws(() => Dw.drawingSet(Object.defineProperty({ ...m.state }, 'levels', { get() { throw new Error('stop'); } }), ...mk0, { ...O, office })), 'a set with one that cannot be drawn');
+  ok(JSON.stringify(setOf(m.state, O, mk0)) === plain, 'leaves nothing of it on the next set');
+  const pid = m.state.members[0].id, sid = 'assembly:' + mk0[1].asmMark.get(pid), m2 = sample(); m2.change('own paper', (tx) => tx.setSheetRecord('sheetOpts', { sheet: sid, own: pid, paper: 'A2' }));
+  const set2 = setOf(m2.state, { ...O, paper: 'A1', office }).sheets, said = (s) => s.items.filter((it) => it.k === 'text').map((it) => it.s).join('|'); ok(set2.find((s) => s.id === sid)?.paper === 'A2' && set2.some((s) => s.paper === 'A1') && set2.every((s) => said(s).includes('Example client')), 'a sheet with a paper of its own has the office\'s title block too');
 
   // the finish: edits of dimensions, then a view moved with all that is in it
   const S = Dw.sheetBuilder(), ctx = { state: {}, recs: Cx.recordsOf({ dimEdits: [{ id: 'x|k', sheet: 'x', key: 'front|h|c0,10', shift: 5 }, { id: 'x|q', sheet: 'x', key: 'gone', shift: 5 }] }, null), kit: Dw.KIT };
@@ -244,7 +251,7 @@ const fill = (tx) => {
   const calls = [], c2 = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { calls.push([k, ...a]); }), set: (o, k, v) => { o[k] = v; return true; } });
   globalThis.window ??= { devicePixelRatio: 1 };
   const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 210, height: 297 }), getContext: () => c2 };
-  Cv.paintSheet(canvas, sheet, [{ box: { x0: 0, y0: 0, x1: 1, y1: 1 } }, { items: [img], dx: 3 }], (h) => (h === 'logo-0001' ? { h } : null));
+  Cv.paintSheet(canvas, sheet, [{ box: { x0: 0, y0: 0, x1: 1, y1: 1 } }, { items: [img], dx: 3 }], (it) => (it.hash === 'logo-0001' ? { it } : null));
   ok(calls.filter((q) => q[0] === 'drawImage').length === 2, 'the canvas paints it, also in a preview');
   calls.length = 0; Cv.paintSheet(canvas, sheet); ok(calls.some((q) => q[0] === 'strokeRect') && !calls.some((q) => q[0] === 'drawImage'), 'or its outline when it is not there');
   same(Cv.toPaper(canvas, { clientX: 10, clientY: 297 - 20 }).map(Math.round), [10, 20], 'a point of the canvas is a point of the paper');

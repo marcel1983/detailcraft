@@ -33,7 +33,7 @@ export { nextRev };
 /** A sheet's content hash: CRC-32 of what is drawn (pdf.js items), before the title block and revision table. */
 export function contentHash(items) {
   const r = (v) => Math.round(v * 100) / 100;
-  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : it.k === 'image' ? ['i', r(it.x), r(it.y), r(it.w), r(it.h), it.hash] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
+  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : it.k === 'image' ? ['i', r(it.x), r(it.y), r(it.w), r(it.h), it.hash || crc32(new TextEncoder().encode(it.data || ''))] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
   return crc32(new TextEncoder().encode(JSON.stringify(flat))).toString(16).toUpperCase().padStart(8, '0');
 }
 

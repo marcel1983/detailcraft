@@ -334,6 +334,7 @@ $__tools = [
         <select id="dc-dwg-sheet" class="dc-select dc-dwg-sel" data-dwg-sheet></select>
         <label class="visually-hidden" for="dc-dwg-paper"><?= Lang::e('dwg.paper.label') ?></label>
         <select id="dc-dwg-paper" class="dc-select dc-paper-sel" data-dwg-paper title="<?= Lang::e('dwg.paper.title') ?>"></select>
+        <button type="button" class="btn-line btn-sm-dc" data-title-blocks-open><?= Lang::e('tb.open') ?></button>
         <button type="button" class="dc-x" data-dwg-close aria-label="<?= Lang::e('page.dlg.close') ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
       <div class="dc-issue" data-issue>

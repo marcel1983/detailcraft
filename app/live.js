@@ -23,7 +23,7 @@ import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
 import { SHEET_KEYS } from './sheet-state.js';
-import { cleanCopy } from './issue-copies.js';
+import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
@@ -117,17 +117,25 @@ export function createLive(getModel) {
     const has = new Set(), take = (h, store) => { const text = h && !has.has(h) && (!said || said.includes(h)) ? store?.get(h) : null; if (text && text.length <= left) { has.add(h); out.push(text); left -= text.length; } };
     take(m.state.ids?.hash, m.idsTexts);
     for (const p of m.state.pictures || []) take(p.hash, m.pictureSrcs);
-    for (const h of [...m.namedCopies()].reverse()) take(h, m.issueCopies);   // the sheets as issued, the newest first
+    // the sheets as issued, the newest first; an edit names the copies only, and the pictures on those that go with it go too
+    const kept = [...m.namedCopies()].reverse();
+    for (const h of kept) take(h, m.issueCopies);
+    if (said) for (const h of kept) if (has.has(h)) for (const p of copyPictures(m.issueCopies.get(h))) { const text = has.has(p) ? null : m.issueCopies.get(p); if (text && text.length <= left) { has.add(p); out.push(text); left -= text.length; } }
     return out;
   }
   /** Keeps the texts that came with an edit or a snapshot, when the state names them. */
   function keepTexts(list) {
     if (!Array.isArray(list)) return;
-    const m = M(), copies = m.namedCopies();
-    for (const text of list.slice(0, 20000)) {
+    const m = M();
+    let copies = m.namedCopies();
+    const isCopy = (x) => typeof x === 'string' && x.startsWith('DCS1.');
+    let first = list.slice(0, 20000);
+    first = [...first.filter(isCopy), null, ...first.filter((x) => !isCopy(x))];   // the copies, then the pictures they turn out to name
+    for (const text of first) {
+      if (text === null) { copies = m.namedCopies(); continue; }
       if (typeof text !== 'string' || text.length > 8e6) continue;
       const h = idsHash(text);
-      if (copies.has(h)) { if (cleanCopy(text)) m.issueCopies.put(text); }
+      if (copies.has(h)) { if (cleanStored(text)) m.issueCopies.put(text); }
       else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
     }
   }

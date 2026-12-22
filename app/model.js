@@ -80,7 +80,7 @@ import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
-import { readCopies } from './issue-copies.js';   // the sheets as they were issued
+import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { lockGuard } from './lock.js';
@@ -344,12 +344,14 @@ export class Model {
     const refs = [JSON.stringify(this.state.pictures || null), ...this.stepStrings()];
     this.pictureSrcs.prune((h) => refs.some((r) => r.includes(h)));
   }
-  /** The copies of issued sheets some issue names now, by hash. */
-  namedCopies() { return new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean)); }
+  /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
+  namedCopies() { return this._withPictures(new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean))); }
+  _withPictures(named) { for (const h of [...named]) for (const p of copyPictures(this.issueCopies.get(h) || '')) named.add(p); return named; }
   /** Copies no issue of the state or of a snapshot names any more are let go. */
   pruneCopies() {
     const named = this.namedCopies();
     for (const s of this.stepStrings()) for (const h of s.match(/cc53-[0-9a-f]{14}/g) || []) named.add(h);
+    this._withPictures(named);
     this.issueCopies.prune((h) => named.has(h));
   }
   /** The text of the IDS the model refers to now, or null. */

@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: a3d923ab
+from: ee1e6d7c
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -99,6 +99,19 @@ En {{ui:Cuadro de datos}} de la [configuración de DetailCraft](topic:settings#d
 
 El estado es la descripción de la última emisión de la hoja, por ejemplo "Para aprobación" o "Emitido para fabricación". Una hoja que nunca se emitió lo dice, y también una que ha cambiado desde entonces. La franja de un plano de pieza lleva su propia revisión ([emitir un plano de pieza](topic:shop-drawings#issue-a-part-drawing)), pero no el estado. Las hojas de menos de 400 mm de ancho (A4 y A3 vertical) no tienen espacio para la franja y conservan el cuadro de datos en la esquina, igual que los planos de elementos de concreto. El dibujo dispone de menos ancho, así que un ensamble largo puede recibir una escala menor, y las hojas ya emitidas aparecen como cambiadas.
 
+## Usar el cajetín de su oficina
+
+{{ui:Cajetines…}}, en la ventana Planos o junto a {{ui:Cuadro de datos}} en la [configuración de DetailCraft](topic:settings#drawings), abre las plantillas de cajetín. Una plantilla es un dibujo (líneas, textos y el lugar del logo) cuyos campos se llenan en cada hoja: el número de plano, el título, la escala, la hoja, la fecha, la revisión y el estado los pone el programa; la empresa, el proyecto, el cliente, la ubicación y las firmas los escribe usted, una vez por proyecto.
+
+- El programa trae dos plantillas: {{ui:Genérico, con logo (esquina)}} y {{ui:Genérico, con logo (lado derecho)}}.
+- {{ui:Nuevo a partir de este}} copia la plantilla mostrada y la abre para cambiar sus textos, líneas, campos y tamaño.
+- {{ui:Importar…}} lee un DXF de su cajetín. Los textos junto a un rótulo como "Cliente" o "Escala", y los atributos con una etiqueta así, se toman como campos; un texto junto a cualquier otro rótulo terminado en dos puntos ("Contrato:") pasa a ser un campo propio; la lista muestra qué decía cada texto, y usted puede elegir otro campo, uno nuevo o texto fijo. En un DXF de una hoja completa, arrastre sobre el cajetín y elija {{ui:Dejar solo el área marcada}}. No se leen achurados ni curvas. Un DWG debe guardarse antes como DXF.
+- {{ui:Cargar logo…}} acepta una imagen PNG, JPEG, SVG o WebP. Los planos PDF la llevan dentro. Un DWG la enlaza, así que el logo se guarda junto a los planos; un DXF muestra el nombre de la empresa en su lugar.
+
+El logo y los datos del proyecto se quedan en este navegador y no se guardan en una plantilla de proyecto ni en un cajetín exportado. El archivo del modelo solo los tiene como salieron impresos en las hojas que usted emita, en las [copias que se guardan de ellas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): quien reciba el archivo puede ver esas hojas. {{ui:Guardar logo y datos…}} hace una copia privada para usarla en otra computadora. Los datos van con el nombre del modelo, así que un modelo renombrado empieza con los campos vacíos. Un cajetín exportado sí lleva sus textos fijos.
+
+Un cajetín más ancho o más alto que la esquina libre de la hoja se dibuja más pequeño, del mismo tamaño en todo el juego. Lo que su cajetín no incluya (número de plano, hoja, escala, fecha o ref. del modelo) se imprime en pequeño bajo el marco.
+
 ## Emitir planos y revisiones
 
 La línea sobre la vista previa indica en qué situación está la hoja mostrada: **Aún no emitida**, **Rev B, emitida … ; sin cambios desde entonces**, o, en rojo, **Cambió desde la rev B: requiere reemisión**. La lista de hojas marca las hojas emitidas con su revisión y las que requieren reemisión.
@@ -112,7 +125,7 @@ La línea sobre la vista previa indica en qué situación está la hoja mostrada
 
 ### Ver e imprimir una hoja como se emitió
 
-Al emitir se guarda una copia de cada hoja tal como se imprimió, con su cajetín, su tabla de revisiones y sus nubes. Elija {{ui:Como se emitió}} junto a los botones de emisión, en la ventana {{ui:Planos}} o en la de planos de taller, y luego la hoja y su emisión. El modelo puede haber cambiado desde entonces, o la hoja puede ya no estar en el conjunto: la copia sigue igual.
+Al emitir se guarda una copia de cada hoja tal como se imprimió, con su cajetín, su tabla de revisiones y sus nubes. Elija {{ui:Como se emitió}} junto a los botones de emisión, en la ventana {{ui:Planos}} o en la de planos de taller, y luego la hoja y su emisión. El modelo, el cajetín o el logo pueden haber cambiado desde entonces, o la hoja puede ya no estar en el conjunto: la copia sigue igual.
 
 - {{ui:Esta hoja}} descarga la copia mostrada, y {{ui:Última emisión de cada hoja}} la copia más reciente de cada hoja en un solo archivo. Elija PDF para imprimir, o DWG o DXF; la lista es la de la ventana de planos.
 - Una emisión sin copia lo dice. Es el caso de las emisiones hechas antes de que DetailCraft guardara copias, y de los archivos guardados después con una versión anterior, que deja fuera las copias. La hoja como se dibuja hoy no es la que se emitió.

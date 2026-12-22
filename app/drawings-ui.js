@@ -11,7 +11,7 @@ import { t as tr } from './i18n.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
-import { sheetDxf, sheetModel, pictures, LAYER_SETS } from './dwgout.js';
+import { sheetDxf, sheetModel, pictures, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet } from './shop.js';
@@ -30,7 +30,7 @@ export function mountDrawings(ctx) {
 
   /** The drawing settings: the browser's, under the project's own (state.sheetSetup). */
   const opts = () => drawOptions(ctx.model.state, ctx.settings);
-  function makeDrawings(paper = opts().paper, titleBlock = null, state = ctx.model.state) { const o = opts(); return drawingSet(state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: o.block, asmDims: o.asmDims, approval: o.approval, places: o.places, sections: o.sections, below: o.below, layout: o.layout, splices: ctx.splices(), dims: o.dims, titleBlock }); }
+  function makeDrawings(paper = opts().paper, titleBlock = null, state = ctx.model.state) { const o = opts(); return drawingSet(state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: o.block, asmDims: o.asmDims, approval: o.approval, places: o.places, sections: o.sections, below: o.below, layout: o.layout, splices: ctx.splices(), dims: o.dims, office: ctx.office(o.block), titleBlock }); }
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
     const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
@@ -116,11 +116,12 @@ export function mountDrawings(ctx) {
     issuing = true;
     try {
       const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
-      const set = o.make(issuedState(m.state, list, keep(list))), { copies, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
+      const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
       if (m.version !== v) { o.show(); print(tr('issue.copy.moved')); return; }   // a colleague's edit came in: what was drawn is not the model any more
       for (const x of list) if (copies.has(x.sheet)) x.copy = m.issueCopies.put(copies.get(x.sheet));
-      for (const some of batchesOf(list, copies, m.editRoom)) if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(some); tx.keepMarks(keep(some)); })) { o.show(); return; }
+      for (const p of pics) m.issueCopies.put(p);
+      for (const some of batchesOf(list, copies, m.editRoom, pics)) if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(some); tx.keepMarks(keep(some)); })) { o.show(); return; }
       o.show(set);
       print((list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length })) + (full ? ' ' + tr('issue.copy.full', { n: full }) : ''));
     } finally { issuing = false; }
@@ -154,9 +155,11 @@ export function mountDrawings(ctx) {
       try { dwgWriter = await import('./dwg/write.js'); }
       catch { print(tr('dwg.nowriter')); return null; }
     }
-    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), notes = n ? [tr('dxf.note.images', { n })] : [];
-    const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
-    return { files, notes };
+    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), notes = n ? [tr('dxf.note.images', { n })] : [], logos = logoFiles(sheets);
+    const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
+    // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
+    if (logos.size) { files.push(...logos.values()); notes.push(tr('tb.dwg.logo', { file: [...logos.values()].map((q) => q.name).join(', ') })); }
+    return { files, notes, sheets: sheets.length };
   }
   const latin1 = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
   async function saveCad(sheets, all) {
@@ -166,7 +169,7 @@ export function mountDrawings(ctx) {
     if (!r) return;
     const ok = await (r.files.length === 1 ? download(r.files[0].name, new Blob([r.files[0].data], { type: 'application/octet-stream' }))
       : download(safeName() + ' ' + tr('app.dwg.file') + ' ' + ext + '.zip', new Blob([zip(r.files)], { type: 'application/zip' })));
-    if (ok) print(tr(all ? 'dwg.saved.all' : 'dwg.saved.one', { n: r.files.length, format, paper }) + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
+    if (ok) print(tr(all ? 'dwg.saved.all' : 'dwg.saved.one', { n: r.sheets ?? r.files.length, format, paper }) + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
   }
   ui.dwgAll.addEventListener('click', async () => {
     if (!ctx.dwgSet) return;
@@ -198,7 +201,7 @@ export function mountDrawings(ctx) {
     const date = localDay();
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
     const o = opts();
-    return shopSet(ctx.built, ctx.marks, { state, model: state.name, date, paper: o.paper, block: o.block, dims: o.dims, issues: state.issues, weld });
+    return shopSet(ctx.built, ctx.marks, { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld });
   }
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at, set = makeShop()) {
@@ -244,7 +247,15 @@ export function mountDrawings(ctx) {
     if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop();
   });
   function drawShop() { if (shopList) shopAdj.shown(); }
-  const drawList = (c, list, hl = null) => paintSheet(c, list, hl, (hash) => sheetPicture(ctx.model, hash));
+  /** The logo as a picture to paint, or null until it is read (then `ready` runs). */
+  const read = new Map();
+  function pictureOf(data, ready) {
+    let p = read.get(data);
+    if (!p) { if (read.size > 8) read.clear(); p = { img: new Image(), ok: false, wait: [] }; read.set(data, p); p.img.onload = () => { p.ok = true; for (const f of p.wait.splice(0)) f(); }; p.img.src = data; }
+    if (!p.ok) p.wait.push(ready);
+    return p.ok ? p.img : null;
+  }
+  const drawList = (c, list, hl = null) => { if (!list) return; c._list = list; paintSheet(c, list, hl, (it) => (it.data ? pictureOf(it.data, () => { if (c.isConnected && c._list === list) drawList(c, list, hl); }) : sheetPicture(ctx.model, it.hash))); };
   ui.shopPdf.addEventListener('click', async () => {
     if (!shopList) return;
     const mark = shopMark;   // another part can be chosen while this one is written
@@ -284,5 +295,7 @@ export function mountDrawings(ctx) {
   ui.dwg.querySelector('[data-issue-copies]')?.addEventListener('click', () => { if (ctx.dwgSet) issued.open('dwg', ctx.dwgSet.sheets[Number(ui.dwgSheet.value)]?.id); });
   shopIssue('copies')?.addEventListener('click', () => { if (shopList) issued.open('shop', shopList.id); });
 
-  return { makeDrawings, exportSet, openDrawings, openShop, drawList };
+  /** The set again after the title block changed, when a drawings window is open. */
+  function refreshDrawings() { if (ui.dwg.open && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown(); if (ui.shop.open && shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop(); }
+  return { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList };
 }

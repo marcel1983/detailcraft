@@ -90,6 +90,7 @@
       <option value="corner"><?= Lang::e('set.block.corner') ?></option>
       <option value="side"><?= Lang::e('set.block.side') ?></option>
     </select>
+    <button type="button" class="btn-line btn-sm-dc" data-title-blocks-open><?= Lang::e('tb.open') ?></button>
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.paper.hint') ?></p>
   <div class="shell-row">
