@@ -359,7 +359,7 @@
   "clash.do.member": "Agregue la conexión, haga un destaje en uno o muévalo. Un destaje o un cambio de lugar afecta la resistencia: consulte al ingeniero.",
   "clash.do.square": "La viga tiene pendiente y su extremo está cortado a escuadra, así que una esquina pasa la placa extrema y entra en la columna. Corte el extremo a plomo, a lo largo de la placa.",
   "clash.do.end": "El miembro sigue de largo dentro del acero y en ese extremo no hay nada hecho. La propuesta de recortarlo solo libra el acero: el extremo aún necesita su conexión, que define el ingeniero.",
-  "clash.do.bolt": "Un perno atraviesa acero sin agujero, o su cabeza o tuerca queda dentro del acero: no se puede colocar. Mueva los pernos o la placa que estorba.",
+  "clash.do.bolt": "Un perno atraviesa acero sin agujero o con un agujero más chico que el perno, o su cabeza o tuerca queda dentro del acero: no se puede colocar. Corrija el agujero o el diámetro del perno, o mueva los pernos o la placa que estorba.",
   "clash.do.plate": "Reduzca la placa, recórtela o muévala; sus agujeros y soldaduras deben conservar sus distancias al borde. Consulte al ingeniero.",
   "clash.do.cross": "Los dos contravientos están en un mismo plano. La propuesta mueve uno al lado del otro, con sus extremos.",
   "clash.fix.shorten": "Recortar {mark} {by} mm en su {end}",
@@ -6312,5 +6312,14 @@
   "stair.gen.prob.riser.to": "Escalera: las contrahuellas de {v} mm superan los {max} mm de este conjunto de reglas.",
   "stair.gen.prob.going.from": "Escalera: una huella de {v} mm está por debajo de los {min} mm de este conjunto de reglas.",
   "stair.gen.prob.going.to": "Escalera: una huella de {v} mm supera los {max} mm de este conjunto de reglas.",
-  "weld.unlisted": {"one": "1 pieza de una escalera o un barandal va al taller con un ensamblaje pero no tiene soldadura en esta lista: indique en el plano cómo se fija.", "other": "{n} piezas de escaleras o barandales van al taller con un ensamblaje pero no tienen soldadura en esta lista: indique en el plano cómo se fijan."}
+  "weld.unlisted": {"one": "1 pieza de una escalera o un barandal va al taller con un ensamblaje pero no tiene soldadura en esta lista: indique en el plano cómo se fija.", "other": "{n} piezas de escaleras o barandales van al taller con un ensamblaje pero no tienen soldadura en esta lista: indique en el plano cómo se fijan."},
+  "shopdwg.weld.in": "Soldaduras en {asm}: {weld}",
+  "shopdwg.weld.differ": "Las soldaduras no son iguales en todos los ensambles: ver los planos de ensamble",
+  "sheet.stair.stations-ftin": "Estaciones de agujeros a lo largo de la zanca, desde el extremo inferior",
+  "sheet.stair.note-ftin": "Valores de partida, no de diseño: los perfiles no se revisan por resistencia. Medidas en pies y pulgadas, a 1/16 pulg.",
+  "build.warn.bolts-grades": "Esta unión y {other}, del otro lado, comparten pernos pero piden dos grados: {a} aquí y {b} allá. Las listas llevan {a} mientras no se resuelva: pregunte al ingeniero qué grado va, y ponga ese en las dos uniones.",
+  "build.warn.holes-sizes": "Esta unión y {other}, del otro lado, usan los mismos agujeros pero piden dos medidas: {a} mm aquí y {b} mm allá. Se hace un solo agujero de {made} mm en cada lugar: ponga la misma medida de agujero en las dos uniones.",
+  "app.export.nc.unmarked": "Sin los contornos de las placas soldadas, porque hay piezas con la misma marca que las llevan en lugares distintos: {marks}. Coloque esas placas según los planos de ensamble.",
+  "shopdwg.endcut.plate": "{end}: corte a {across}° de la escuadra a lo ancho, {thick}° en el espesor.",
+  "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm."
 }

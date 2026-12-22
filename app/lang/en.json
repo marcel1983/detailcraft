@@ -489,7 +489,7 @@
   "clash.do.member": "Add the connection, cope one of them or move it. A cope or a move changes the strength: ask the engineer.",
   "clash.do.square": "The beam slopes and its end is cut square, so a corner goes past its end plate into the column. Cut the end plumb, along the plate.",
   "clash.do.end": "The member runs on into the steel and nothing is made at that end. A proposal to cut it back only clears the steel: the end still needs its connection, from the engineer.",
-  "clash.do.bolt": "A bolt goes through steel with no hole for it, or its head or nut is in the steel: it cannot be put in. Move the bolts or the plate in their way.",
+  "clash.do.bolt": "A bolt goes through steel with no hole for it or with a hole too small for it, or its head or nut is in the steel: it cannot be put in. Correct the hole or the bolt's size, or move the bolts or the plate in their way.",
   "clash.do.plate": "Make the plate smaller, clip it or move it; its holes and welds must keep their edge distances. Ask the engineer.",
   "clash.do.cross": "Both braces are in one plane. A proposal moves one of them past the other, its ends with it.",
   "clash.fix.shorten": "Cut {mark} back {by} mm at its {end}",
@@ -6417,5 +6417,14 @@
   "stair.gen.prob.riser.to": "Stair: risers of {v} mm are over this rule set's {max} mm.",
   "stair.gen.prob.going.from": "Stair: a going of {v} mm is under this rule set's {min} mm.",
   "stair.gen.prob.going.to": "Stair: a going of {v} mm is over this rule set's {max} mm.",
-  "weld.unlisted": {"one": "1 part of a stair, guard rail or ladder goes to the shop with an assembly but has no weld in this list: say on the drawing how it is fixed.", "other": "{n} parts of stairs, guard rails or ladders go to the shop with an assembly but have no weld in this list: say on the drawing how they are fixed."}
+  "weld.unlisted": {"one": "1 part of a stair, guard rail or ladder goes to the shop with an assembly but has no weld in this list: say on the drawing how it is fixed.", "other": "{n} parts of stairs, guard rails or ladders go to the shop with an assembly but have no weld in this list: say on the drawing how they are fixed."},
+  "shopdwg.weld.in": "Welds in {asm}: {weld}",
+  "shopdwg.weld.differ": "The welds are not the same in every assembly: see the assembly drawings",
+  "sheet.stair.stations-ftin": "Hole stations along the stringer, from the lower end",
+  "sheet.stair.note-ftin": "Starting values, not design: sections are not checked for strength. Dimensions in feet and inches, to 1/16 in.",
+  "build.warn.bolts-grades": "This joint and {other}, on the other side, share bolts but ask for two grades: {a} here and {b} there. The lists have {a} until that is settled: ask the engineer which grade goes in, and give both joints that one.",
+  "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
+  "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
+  "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
+  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm."
 }

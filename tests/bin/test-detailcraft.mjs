@@ -2982,7 +2982,7 @@ section('Dimensions moved or hidden on the sheet, kept in the model (dim-adjust.
   const a1 = asmOf(), txt = (sh) => sh.items.filter((i) => i.k === 'text');
   ok(a1.hash !== a0.hash && !a1.dims.some((d) => d.value === 4000 && d.view === 'front') && a0.dims.some((d) => d.value === 4000 && d.view === 'front'), 'a hidden dimension is gone from the sheet and its list of dimensions; the sheet shows as changed');
   const y0 = txt(a0).find((i) => i.s === '3 @ 75 = 225').y, y1 = txt(a1).find((i) => i.s === '3 @ 75 = 225').y;
-  const figs = (sh) => txt(sh).filter((i) => /^\d+$|@/.test(i.s)).map((i) => i.s).sort().join();
+  const figs = (sh) => txt(sh).filter((i) => /^\d{1,5}$|@/.test(i.s)).map((i) => i.s).sort().join();   // not the model reference, 8 hex digits that now and then are all figures
   ok(Math.abs(y1 - y0 + 12) < 1e-9 && figs(a1) === figs({ items: a0.items.filter((i) => !(i.k === 'text' && i.s === '4000' && Math.abs(i.y - txt(a0).filter((q) => q.s === '4000').sort((p, q) => p.y - q.y)[0].y) < 1e-9)) }), 'a moved row keeps its figures, 12 mm lower; only the hidden 4000 is gone');
   const gRow = a1.adjust.groups.find((g) => g.key === row.key);
   const ext = a1.items.slice(0).filter((i) => i.k === 'path' && i.pts.length === 2 && Math.abs(i.pts[0][0] - i.pts[1][0]) < 1e-9 && i.pts.some((p) => Math.abs(p[1] - gRow.box.y1) < 0.6));

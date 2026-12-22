@@ -4,22 +4,25 @@
  *
  *   plateDxf(part) → DXF R12 text, millimeters, origin at the lower left corner of the plate's box (the same coordinates as
  *       its NC file). Layer OUTLINE: the outer contour as one closed POLYLINE (arcs as vertex bulges); layer CUTOUTS: inner
- *       contours the same way; layer HOLES: one CIRCLE per round hole; layer PREP (only when the plate has an edge preparation or a cone
- *       hole, FX.1153/1154): TEXT notes with the values, nothing to cut. Nothing else is in the file (no border), so a
+ *       contours the same way; layer HOLES: one CIRCLE per round hole; layer PREP (only when the plate has an edge preparation, a cone
+ *       hole (FX.1153/1154) or an end beveled through its thickness): TEXT notes with the values, nothing to cut. Nothing else is in the file (no border), so a
  *       cutting program takes every entity as a cut.
  *   cutFiles(built, marks) → [{ name: '<mark> t<thickness> <material> x<count>.dxf', data }] for every plate mark.
  */
 import { outlineOf } from './plate.js';
 import { dxfNotes } from './prep.js';   // FX.1153/FX.1154: edge preparation and cone notes
 import { slotLoop } from './slot.js';
+import { elevationOutline, endCutNotes } from './end-cut.js';
 
 const num = (v) => { const n = Math.round(v * 1e6) / 1e6 + 0; return Number.isInteger(n) ? n.toFixed(1) : String(n); };
 
 export function plateDxf(part, mark = '') {
-  const o = outlineOf(part), half = part.profile.b / 2;
+  const o = part.endCuts && !part.outline ? { pts: elevationOutline(part, part.profile.b, true).loop } : outlineOf(part), half = part.profile.b / 2;
   const out = [];
   const g = (code, v) => out.push(String(code).padStart(3, ' '), String(v));
-  const notes = dxfNotes(part, mark);   // only when the plate has a preparation or a cone hole: the file stays as it was otherwise
+  const notes = [...dxfNotes(part, mark)];   // only when the plate has a preparation or a cone hole: the file stays as it was otherwise
+  // a cut end the outline cannot show: a bevel, or any on a plate with an outline of its own
+  if (part.endCuts && (part.outline || ['start', 'end'].some((e) => Math.abs(part.endCuts[e]?.kv || 0) > 1e-3))) endCutNotes(part).forEach((s, i) => notes.push({ x: 0, y: -10 - 5 * i - 5 * notes.length, text: s.replace(/°/g, ' deg') }));
   const layers = notes.length ? ['OUTLINE', 'CUTOUTS', 'HOLES', 'PREP'] : ['OUTLINE', 'CUTOUTS', 'HOLES'];
   g(0, 'SECTION'); g(2, 'HEADER');
   g(9, '$ACADVER'); g(1, 'AC1009');
