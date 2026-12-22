@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark
+keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -133,6 +133,22 @@ In the same two windows you can move a mark, a label or a weld symbol where it i
 - **Put it back**: {{ui:Put it back}} for the one picked, {{ui:Everything back}} for the whole sheet.
 Nothing can leave the sheet's frame. When something you moved runs over words or lines, red rings show where and {{ui:Check 1 overlap}} goes from one to the next; it is a warning, and it never stops you. What you did not move is not checked.
 Moves can be undone and are saved in the model file, so they come back every time the set is made, in the PDF, DWG and DXF. A label keeps its distance from the part it names, so it follows the part when the model changes. An issued sheet where you moved something shows as changed. When the part or the view is no longer on the sheet, the bar offers to remove the moves that no longer apply. Labels of a locked part can be moved too: the part does not change.
+## Put notes, weld symbols and shapes on a sheet
+In the {{ui:Drawings}} window and the shop drawing window, {{ui:Add to the sheet…}} under the sheet puts on it what the model does not say.
+- **A note with an arrow, or a weld symbol**: click what the arrow points at, then the place of the text. The arrow goes to a hole, a corner or an edge of the steel when you click near one. {{ui:Add an arrow}} gives the same note a second one.
+- **A note, a cloud, a rectangle, a circle or a line**: click the place of a note; press and drag a shape. {{key:Esc}} cancels.
+- **Move it**: drag it, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Drag the point of an arrow to other steel, or the far corner of a shape to make it bigger. {{key:Enter}} or a double click edits it, {{key:Delete}} takes it away. {{key:Ctrl+Z}} and {{key:Ctrl+Y}} in the window undo and redo what you did in it since it opened, dimensions and issues too; the model's earlier edits are not touched.
+- **What holds it**: a note is held by the steel under its point, else by a crossing of grid lines, its place in the view, or the paper; {{ui:Held by…}} changes that and leaves it where it is. Held by a piece, it goes with the piece when it is moved, made longer or renumbered. A point nearer the far end of a member stays at that end. You can put notes on locked members.
+Notes are in the PDF, DWG and DXF. A new or changed one counts as a change of the sheet and has its revision cloud; one that was deleted has none, and the app says so when you issue.
+{{ui:My standard notes}} keeps texts you use often, in this browser: {{ui:Keep this text}} while you write a note, or save them to a file and read it on another computer.
+### Weld symbols by hand
+The symbol is drawn as you fill it in. The arrow side is under the line and the other side above it. There are fillets, square, V, bevel, U, J and flare grooves, plug and slot, spot, seam, back or backing welds, a backing bar and surfacing, with size, length and pitch, depth and throat, root opening, angle, contour and finish, all around, field weld, staggered and the tail. Type lengths in millimeters or as feet and inches (1/4"). What looks incomplete is pointed out, not refused. A weld symbol put by hand is only drawn: it is not in the model or in the weld list, and not checked.
+### Change a weld symbol of the model
+Double-click it, or choose {{ui:Change a weld symbol…}} and click it.
+- {{ui:Change the weld}} opens the connection it comes from, at its weld sizes: every sheet and the weld list follow. A weld that comes from no connection is changed in the properties of the piece.
+- {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. A taller symbol that would lie on the steel or a text is put farther from it. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
+### Notes with nothing to hold on to
+When the piece, the view or the grid line a note points at is gone, or the piece no longer reaches the point, the note is not put on something else: it is left out of the PDF, DWG, DXF and issues, shows in red where it was, and {{ui:Unattached}} under the sheet lists it. Attach it again, fix it to the paper or delete it. The list also has the notes whose sheet is not in the set any more, and the weld symbols changed on this sheet. {{ui:Issue this sheet}} asks first when there are any.
 
 ## Choose the sheet size
 

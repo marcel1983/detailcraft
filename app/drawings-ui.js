@@ -21,13 +21,27 @@ import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js'
 import { mountIssued } from './issued-ui.js';
 import { paintSheet } from './sheet-canvas.js';
 import { mountTools } from './sheet-tools.js';
+import { askIssue } from './notes-ui.js';
+import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 
 export function mountDrawings(ctx) {
-  const { ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
+  const { ui, print, fillPaper, setSetting, askSetting, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
+
+  // Ctrl+Z and Ctrl+Y in a drawings window go back over the edits made in it, never over what was done to the model before it opened
+  const steps = sheetSteps(() => ctx.model), edit = steps.counted(ctx.edit);
+  for (const dlg of [ui.dwg, ui.shop]) dlg.addEventListener('keydown', (e) => {
+    const how = undoKey(e);
+    if (!how) return;
+    e.preventDefault(); e.stopPropagation();
+    const label = steps[how]();
+    if (label === null) { print(tr('app.' + how + '.nothing')); return; }
+    refreshDrawings();
+    print(tr('app.' + how + '.done', { label }));
+  });
 
   /** The drawing settings: the browser's (`set`), under the project's own (state.sheetSetup). */
   const opts = (state = ctx.model.state, set = ctx.settings) => drawOptions(state, set);
@@ -61,6 +75,7 @@ export function mountDrawings(ctx) {
   function openDrawings() {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     if (!fillDrawings(0)) return;
+    steps.clear();
     ctx.lastFocus = document.activeElement;
     ui.dwg.showModal();
     dwgAdj.clear();
@@ -117,6 +132,7 @@ export function mountDrawings(ctx) {
     if (!list.length) return;
     issuing = true;
     try {
+      if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks }))) return;   // notes left out, weld symbols that are not the model's
       const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
@@ -193,6 +209,7 @@ export function mountDrawings(ctx) {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     const part = selectedPart();
     if (!fillShop(part ? part.id : null, 0)) return;
+    steps.clear();
     ctx.lastFocus = document.activeElement;
     ui.shop.showModal();
     requestAnimationFrame(drawShop);
