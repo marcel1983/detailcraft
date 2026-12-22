@@ -44,7 +44,7 @@ import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet 
 import { treadDetail } from './steelstair/steelstair.js';
 import { crc32 } from './zip.js';
 import { cloudBase, contentHash } from './issues.js';
-import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
+import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText } from './dim-style.js';
@@ -1166,9 +1166,10 @@ export function assemblySheet(built, marks, row, i) {
   frameOfSheet(S);
   const [ex, eu, ev] = ext;
   // the layout from the sheet (A3: length room 262, depth 48, width 32, front view at 192, top view at 168, end views at
-  // x 362 in rooms 62 × 56, part list and notes from y 104 down): rooms grow with k, dimension gaps stay
+  // x 362 in rooms 62 × 56, part list and notes from y 104 down): rooms grow with k, dimension gaps stay;
+  // on a long low sheet (a custom size) the length keeps to what the height has room for
   const k = SHEET.k, W = SHEET.w, Hs = SHEET.h;
-  const roomX = W - 28 - 62 * k - 68, roomV = 48 * k, roomU = 32 * k;
+  const roomX = Math.min(W, 1.6 * Hs) - 28 - 62 * k - 68, roomV = 48 * k, roomU = 32 * k;
   // scales: length, then depth / width across where they would be too thin to read
   const nx = pickScale(ex[1] - ex[0], roomX);
   let nv = nx, nu = nx;
@@ -1967,7 +1968,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
     for (const g of r.S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); }
     const base = cloudBase(log, hash);
     const clouds = base ? revisionClouds(r.S, allPrints, base, weldPrints) : [];
-    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + SHEET.key.replace('-', ' ') };
+    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
     if (SHEET.strip) sideTitle(r.S, tb, log, hash, ptb); else { titleBlock(r.S, tb); revisionTable(r.S, log); }
     return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: r.S.items, dims: r.S.dims, adjust: ed.adjust, labels: r.S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: r.S.welds, hash, rev, prints, clouds };
   });

@@ -169,11 +169,11 @@
     "other": "{n} hojas ({paper}) hechas a partir del modelo tal como está ahora (ref. del modelo {ref}). Si cambia el modelo, se vuelven a hacer."
   },
   "shop.note": {
-    "one": "{part}, 1 pieza. {paper} horizontal, milímetros.",
+    "one": "{part}, 1 pieza. {paper}, milímetros.",
     "other": "{part}, {n} piezas. {paper} horizontal, milímetros."
   },
   "shop.note-ftin": {
-    "one": "{part}, 1 pieza. {paper} horizontal, pies y pulgadas.",
+    "one": "{part}, 1 pieza. {paper}, pies y pulgadas.",
     "other": "{part}, {n} piezas. {paper} horizontal, pies y pulgadas."
   },
   "dwg.format.label": "Formato de archivo",

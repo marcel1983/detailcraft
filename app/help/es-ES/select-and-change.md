@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje
-from: 06ce4a64
+from: cbf118cf
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -59,6 +59,8 @@ Un campo muestra **Varía** cuando los elementos no coinciden. Elija o escriba u
 Los campos numéricos del panel {{ui:Propiedades}} también admiten cálculos: `2*450`, `4500/3`, `(1200-2*25)/2`, `6-1/2`. Un cálculo que no se pueda leer se rechaza, y la barra de estado indica dónde está el error.
 
 Una longitud se puede escribir con su unidad, y se convierte a milímetros: pies y pulgadas (`12'-6 1/2"`, `12'6`, `3/4"`, `6 in`, `3 ft 6 in`) o métricas (`450mm`, `45 cm`, `1.2 m`). Se combinan con un cálculo: `(24'-0")/3`, `12'-6" + 300` (un número sin unidad sumado a una longitud son milímetros). Un número sin unidad se lee como antes. El modelo sigue en milímetros; los planos y las listas pueden ir en pies y pulgadas ([Ajustes de DetailCraft](topic:settings#drawings)).
+
+`24'-6"` es una sola longitud. Ponga espacios alrededor del guion para restar: `24' - 6"` es 23'-6". Escriba una unidad solo en un campo de longitud: un campo de ángulo o de cantidad no la rechaza. Los campos que no aceptan cálculos tampoco aceptan una unidad y siguen en milímetros sin más, como las separaciones de {{ui:Rejillas}}, {{ui:Niveles}} y {{ui:Perfil a medida}} en el panel {{ui:Modelo}} y {{ui:Longitudes comerciales (mm)}} en la lista de corte.
 
 ## Mover, girar o reflejar
 

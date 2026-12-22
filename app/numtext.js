@@ -40,12 +40,12 @@ export function lengthMm(s) {
   return ft === null || inch === null ? null : Math.round((ft * 12 + inch) * 25.4 * 1e6) / 1e6;
 }
 
-/** Every way a foot or an inch mark is typed or pasted (curved quotes, primes, "ft", "feet") as the plain ' and " the calculator knows: 12’-6” and 12ft-6in are lengths, not subtractions. */
-const plainMarks = (s) => s.replace(/[‘’‛′´ʹʼ]/g, "'").replace(/[“”‟″ʺ]/g, '"').replace(/(\d)\s*(?:feet|foot|ft\.?)(?![a-z])/gi, "$1'");
+/** Every way a foot or an inch mark is typed or pasted (curved quotes, primes, "ft", "feet") as the plain ' and " the calculator knows: 12’-6” and 12ft-6in are lengths, not subtractions. The text keeps its length: a refusal's place stays true. */
+const plainMarks = (s) => s.replace(/[‘’‛′´ʹʼ]/g, "'").replace(/[“”‟″ʺ]/g, '"').replace(/(\d)(\s*(?:feet|foot|ft\.?))(?![a-z])/gi, (_, d, w) => d + "'".padStart(w.length));
 
 export function readNum(raw) {
-  const r = calc(plainMarks(String(raw ?? '').trim()), (x) => { const v = one(x); if (v !== null) return { value: v, unit: false }; const L = lengthMm(x); return L === null ? null : { value: L, unit: true }; });
-  return r.ok ? { ok: true, value: r.value } : r;
+  const s = String(raw ?? '').trim(), r = calc(plainMarks(s), (x) => { const v = one(x); if (v !== null) return { value: v, unit: false }; const L = lengthMm(x); return L === null ? null : { value: L, unit: true }; });
+  return r.ok ? { ok: true, value: r.value } : { ...r, text: s.substr(r.pos, r.text.length) };   // the text as it was typed
 }
 
 /** A day as YYYY-MM-DD by this computer's own clock (toISOString gives the day in Greenwich: tomorrow, on an evening in the Americas). */

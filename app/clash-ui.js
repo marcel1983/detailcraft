@@ -9,6 +9,7 @@ import { boltClashes, reviewClashes, fixOf, fixesOf, applyFixes } from './clash-
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { nodeName } from './model.js';
+import { askDetach } from './xf-ui.js';
 
 export function mountClash(ctx) {
   const { hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit } = ctx;
@@ -31,6 +32,7 @@ export function mountClash(ctx) {
     setTimeout(() => {
       const before = ctx.clashRes.clashes.length, fixes = fixesOf(ctx.clashRes.groups, places);
       if (!fixes.length) { print(tr('clash.fix.none')); renderReport(); return; }
+      if (!askDetach(new Set(fixes.map((f) => f.member).filter((id) => id && ctx.model.member(id)?.gen)).size)) { print(''); return; }   // it takes them out of their rack or platform
       if (edit(tr('clash.undo.fix'), (tx) => applyFixes(tx, fixes)) === null) return;
       runClashes();
       print(tr('clash.fix.done', { n: fixes.length, before, after: ctx.clashRes.clashes.length }));
@@ -49,7 +51,7 @@ export function mountClash(ctx) {
         el('td', {}, g.parts.slice(0, 4).map(([a, b]) => (a === '*' ? tr('clash.bolt') : a) + ' · ' + b).join(', ') + (g.parts.length > 4 ? ' …' : '')),
         el('td', { className: 'n' }, String(g.depth)), el('td', {}, nodeName(ctx.model.state, g.at)),
         el('td', {}, fix ? fixText(fix) : FIXABLE.has(cause) ? tr('clash.fix.byhand') : ''),
-        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); print(tr('clash.shown', { a: refLabel(c.a), b: refLabel(c.b), d: c.depth })); } }, tr('clash.show')),
+        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); print(tr('clash.shown', { a: c.kind === 'bolt' ? tr('clash.bolt') : refLabel(c.a, c.aPart), b: refLabel(c.b, c.bPart), d: c.depth })); } }, tr('clash.show')),
           fix ? ' ' : null, fix ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { clashFix: cause }, title: g.places.length > 1 ? tr('clash.fix.places', { n: g.places.length }) : '', onclick: () => make(g.places) }, tr('clash.fix.make')) : null));
     });
     return [
@@ -60,12 +62,8 @@ export function mountClash(ctx) {
       groups.length > ROWS ? el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (open.has(cause)) open.delete(cause); else open.add(cause); renderReport(); } }, tr(open.has(cause) ? 'clash.less' : 'clash.more', { n: groups.length })) : null,
     ].filter(Boolean);
   }
-  const refLabel = (r) => {
-    if (r.kind === 'member') { const m = ctx.model.member(r.id); return (ctx.marks.partMark.get(r.id) || '') + ' ' + (m ? m.profile : ''); }
-    if (r.kind === 'bolt') return tr('clash.bolt');
-    if (r.kind === 'conn') { const p = ctx.built.byId.get(r.id + '.plate') || ctx.built.parts.find((x) => x.conn === r.id); return (p ? ctx.marks.partMark.get(p.id) + ' ' + p.profileName : r.id); }
-    return (ctx.marks.footingMark.get(r.id) || '') + ' ' + tr('clash.footing');
-  };
+  /** One side of a clash, by the part's own mark and section (a stair's or a connection's part too). */
+  const refLabel = (r, id) => (r.kind === 'footing' ? (ctx.marks.footingMark.get(r.id) || '') + ' ' + tr('clash.footing') : (ctx.marks.partMark.get(id) || '') + ' ' + (ctx.built.byId.get(id)?.profileName || ''));
   function clashPanel() {
     const tol = numIn(ctx.clashTol, (v) => { ctx.clashTol = Math.max(0, Math.min(50, v)); }, { min: 0, max: 50, step: 0.5, id: 'dc-clash-tol' });
     tol.dataset.clashTol = '';
