@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Qué escribe DetailCraft en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, encabezado, caras, coordenadas, cnc, formato
-from: d31611b6
+from: db41e2ee
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan con CR LF. Los campos de texto llevan ASCII simple; los demás caracteres se convierten en "?". La segunda línea es un comentario, `** DetailCraft <marca>.nc1`.
@@ -35,6 +35,7 @@ Las placas siguen la columna de la norma "para las láminas". La norma no tiene 
 
 - **Secciones I y canales:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada patín (o y u), acortado en un extremo donde un recorte tenga al menos la profundidad del patín (en un recorte inclinado, hasta el último punto donde la tiene). Los contornos de un perfil I siguen el extremo cortado en ángulo.
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
+- **Tes:** el alma (u) con la muesca de cada recorte, y el patín (v), acortado donde un recorte tiene al menos la profundidad del patín.
 - **Ángulos:** un rectángulo por ala (v y u). Los recortes en ángulos no se escriben: esa pieza aparece como no escrita. Un contraviento de ángulo atornillado a una [cartela](topic:brace-gussets) tiene sus perforaciones en el ala atornillada: v para el ala a lo largo de u de la pieza, u para el ala a lo largo de v.
 - **HSS redondo:** un rectángulo en v, el tubo visto de frente (longitud × diámetro).
 - **Placas:** un rectángulo en la cara v, o el contorno real de una placa con contorno propio, con sus huecos como contornos interiores (IK).
@@ -60,6 +61,7 @@ Cada perfil se coloca como lo dibuja la figura de posiciones de perfiles de la n
 - **Secciones I y HSS rectangulares:** y en el alma o en las paredes laterales se mide desde la cara inferior del perfil; y en un patín o en las paredes superior e inferior se mide desde su borde del lado trasero (el lado +u de la pieza).
 - **Canales:** se apoyan sobre su espalda con las puntas hacia arriba, como en la figura de la norma. Así, y en el alma corre desde la cara exterior del patín superior hacia abajo; el patín superior es la cara u y el inferior la cara o; y y en un patín corre desde la espalda del alma hacia la punta.
 - **Ángulos:** y en cada ala desde el talón.
+- **Tes:** código de perfil T; altura d, ancho del patín bf, espesor del patín tf, espesor del alma tw. El alma es la cara u, con y desde la cara exterior del patín hacia abajo; el patín es la cara v, con y desde su borde del lado trasero. Revise una pieza en su máquina antes de una serie.
 - **Placas:** y desde el borde −u de la placa.
 
 **Tubos HSS rectangulares:** una perforación en el costado se escribe en ambas caras, v y h, salvo que pase por una sola pared (una [placa de larguero](topic:purlin-cleats) en la pared cercana): entonces va en la cara de esa pared.

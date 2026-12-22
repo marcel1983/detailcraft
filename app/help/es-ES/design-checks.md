@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 46467861
+from: e3741284
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -39,7 +39,7 @@ Las comprobaciones, con la cláusula que siguen (figuran en el informe):
 
 ## Qué no se comprueba
 
-Un miembro muestra **no comprobado**, con el motivo, en lugar de un número, cuando su sección no es una forma que conocen las comprobaciones (ángulos, UPN; los tubos rectangulares y redondos se comprueban cuando sus paredes son compactas), cuando es un perfil personalizado (soldado), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión excluye las comprobaciones de compresión, y el miembro aparece como *cumple, comprobado en parte*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras de los nudos tienen [su propia comprobación](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante junto con flexión, uniones atornilladas, fatiga, incendio y detallado sísmico. Los miembros de hormigón y las cargas sísmicas tienen [sus propias comprobaciones](topic:concrete-and-seismic). Véase [Aún no incluido](topic:not-built-yet).
+Un miembro muestra **no comprobado**, con el motivo, en lugar de un número, cuando su sección no es una forma que conocen las comprobaciones (ángulos, perfiles en U y en T, C y Z conformadas en frío; los tubos rectangulares y redondos se comprueban cuando sus paredes son compactas), cuando es un perfil personalizado (soldado), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión excluye las comprobaciones de compresión, y el miembro aparece como *cumple, comprobado en parte*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras de los nudos tienen [su propia comprobación](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante junto con flexión, uniones atornilladas, fatiga, incendio y detallado sísmico. Los miembros de hormigón y las cargas sísmicas tienen [sus propias comprobaciones](topic:concrete-and-seismic). Véase [Aún no incluido](topic:not-built-yet).
 
 ## El informe
 

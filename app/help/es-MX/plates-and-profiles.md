@@ -1,8 +1,8 @@
 ---
 title: Colocar placas y agregar perfiles personalizados
-summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, de tubo o de solera.
+summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, te, C o Z formada en frío, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: e08515ac
+from: faf39d1c
 ---
 
 ## Colocar una placa
@@ -36,7 +36,7 @@ Cuando la sección que necesita no está en el catálogo, créela a partir de su
 
 1. En el panel {{ui:Modelo}} de la izquierda, abra {{ui:Perfil personalizado}}.
 2. Escriba un {{ui:Nombre}}, por ejemplo `W8x18-custom` o `RHS 120x80x5`. No puede ser un nombre del catálogo ni parecerse a un nombre de placa.
-3. Elija una {{ui:Forma}}: {{ui:Sección I}}, {{ui:Canal}}, {{ui:Ángulo de lados iguales}}, {{ui:Tubo rectangular}}, {{ui:Tubo redondo}} o {{ui:Solera}}.
+3. Elija una {{ui:Forma}}: {{ui:Sección I}}, {{ui:Canal}}, {{ui:Ángulo de lados iguales}}, {{ui:Tubo rectangular}}, {{ui:Tubo redondo}}, {{ui:Solera}}, {{ui:Te}}, {{ui:Canal formado en frío}} o {{ui:Z formado en frío}}.
 4. Llene las dimensiones que aparecen, todas en milímetros:
 
 | Forma | Dimensiones |
@@ -47,6 +47,9 @@ Cuando la sección que necesita no está en el catálogo, créela a partir de su
 | Tubo rectangular | Altura h, Ancho b, Espesor t (radio exterior de esquina 2t) |
 | Tubo redondo | Diámetro D, Espesor t |
 | Solera | Ancho b, Espesor t |
+| Te | Peralte d, Ancho del patín bf, Alma tw, Patín tf, Radio de empalme r (puede ser 0) |
+| Canal formado en frío | Peralte d, Ancho del patín bf, Labio c (longitud exterior; 0 = sin labio), Espesor t, Radio interior de doblez R (puede ser 0) |
+| Z formado en frío | Las mismas, y el ángulo del labio respecto al patín, de 30° a 90° |
 
 5. Deje marcada {{ui:Guardar en Mis perfiles}} para tenerlo en todos los modelos nuevos (vea abajo), o desmárquela para conservarlo solo en este modelo.
 6. Elija {{ui:Agregar perfil}}.
@@ -60,9 +63,12 @@ DetailCraft verifica que la forma pueda existir. Verá mensajes como "El alma y 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Las secciones I personalizadas reciben perforaciones, recortes, placas de extremo, archivos NC y planos de taller, como las secciones I del catálogo.
 - Las solera personalizadas se comportan como placas.
+- Las tes personalizadas reciben perforaciones en el alma y el patín, recortes, archivos NC y planos de taller. Las C y Z formadas en frío reciben perforaciones y planos de taller, pero no recortes ni archivo NC.
 - Los canales, ángulos y tubos personalizados reciben perforaciones, y los canales y tubos rectangulares también recortes. Un tubo redondo con perforaciones se queda sin archivo NC.
 
-Una vez agregado, no puede editar ni quitar un perfil personalizado de un modelo (use {{key:Mod+Z}} de inmediato si cometió un error). Dé un nombre nuevo al perfil corregido.
+### Editar o quitar un perfil personalizado
+
+En la lista debajo del formulario, {{ui:Editar}} devuelve las dimensiones de un perfil al formulario: cámbielas, o cambie su nombre, y elija {{ui:Guardar perfil}}. {{ui:Quitar}} lo saca del modelo. Ambos funcionan solo mientras nada en el modelo use el perfil (ni miembro, ni escalera, ni conexión); si no, un mensaje dice que está en uso. Dé antes otro perfil a esos miembros. {{key:Mod+Z}} deshace cualquiera de los dos. Su copia en Mis perfiles no cambia.
 
 ## Guardar un perfil para modelos nuevos
 

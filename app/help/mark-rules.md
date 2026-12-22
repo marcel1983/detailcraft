@@ -33,6 +33,9 @@ A part is compared in every way it could be turned over that maps its section on
 |---|---|
 | I-shapes, rectangular HSS, plates | End for end (about the vertical axis), end for end (about the horizontal axis), and upside down about its own length |
 | Channels | End for end about the horizontal axis only, so the web stays on the same side |
+| Cold-formed Cs | As a channel |
+| Tees | End for end about the vertical axis only, so the flange stays on top |
+| Zs | Upside down about its own length only |
 | Round HSS that are rolled or have a saddle cut | Any turn about their own length, and end for end |
 | Angles, other round HSS | None: compared as placed |
 

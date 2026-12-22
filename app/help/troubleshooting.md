@@ -131,7 +131,7 @@ When a file opens with warnings such as "2 members were not valid and left out."
 |---|---|
 | Nothing to export yet. | {{ui:IFC}} with an empty model |
 | None of the parts can go to an NC file. | Every part is of a kind that gets no file; see [What is not written](topic:nc-export#what-is-not-written) |
-| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a channel, angle, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
+| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a cold-formed C or Z, a channel, angle, tee, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
 | No footings, so no bars to schedule. | {{ui:Bending}} with no footings |
 | … character(s) outside the PDF font printed as "?". | The model name or a grade has characters the PDF font lacks |
 

@@ -2,7 +2,7 @@
 title: Primeros pasos con DetailCraft
 summary: Qué hace DetailCraft hoy, cómo abrirlo y un primer modelo, desde los ejes hasta un plano de taller, en diez minutos.
 keywords: inicio, primer modelo, introducción, detallado de acero, varilla, inicio rápido, tutorial, panorama general
-from: df80e5bc
+from: 67925688
 ---
 
 DetailCraft es la aplicación de detallado de acero y de varilla de la familia CadCraft. Usted construye un modelo 3D de una estructura de acero sobre ejes y niveles, la conecta y obtiene lo que necesita el taller: marcas de pieza y de ensamblaje, una lista de materiales, planos de taller de una pieza, archivos NC DSTV, un modelo IFC y una tabla de doblado para las zapatas.
@@ -12,7 +12,7 @@ Esta es una versión temprana. Hace una lista corta de cosas con cuidado, en lug
 ## Lo que hace hoy
 
 - Ejes y niveles que usted escribe, en milímetros.
-- Columnas, vigas, contraventos y placas a partir de catálogos de perfiles publicados (AISC W, S, C, L, HSS y Tubo; IPE, HEA, HEB y UPN europeos; UB, UC, PFC, EA, UEA, SHS, RHS y CHS del Reino Unido), además de sus propios perfiles paramétricos.
+- Columnas, vigas, contraventos y placas a partir de catálogos de perfiles publicados (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS y Tubo; C y Z formadas en frío de AISI; IPE, HEA, HEB y UPN europeos; UB, UC, PFC, EA, UEA, SHS, RHS y CHS del Reino Unido), además de sus propios perfiles paramétricos.
 - Nueve conexiones: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base de columna con cuatro varillas de anclaje. La mayoría puede copiarse a cada junta similar.
 - Agujeros, agujeros alargados y recortes que usted escribe según la posición.
 - Zapatas aisladas rectangulares con una malla inferior y varillas de arranque, y las varillas de vigas, columnas, losas y muros de concreto.

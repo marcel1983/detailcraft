@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: e3f4b3b7
+from: 32aa83bc
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -130,7 +130,7 @@ Cuando un archivo se abre con avisos como "2 piezas no eran válidas y se han de
 |---|---|
 | Todavía no hay nada que exportar. | {{ui:IFC}} con un modelo vacío |
 | Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; consulte [Qué no se escribe](topic:nc-export#what-is-not-written) |
-| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son una cantonera o un tubo redondo con un corte, un tubo redondo con agujeros, un perfil en U, cantonera, tubo o chapa con un extremo cortado en ángulo, o rejilla, que se compra a medida; consulte [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son una cantonera o un tubo redondo con un corte, un tubo redondo con agujeros, una C o Z conformada en frío, un perfil en U o en T, cantonera, tubo o chapa con un extremo cortado en ángulo, o rejilla, que se compra a medida; consulte [Qué no se escribe](topic:nc-export#what-is-not-written) |
 | No hay zapatas, así que no hay barras que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimen como "?". | El nombre del modelo o una calidad tiene caracteres que la fuente del PDF no tiene |
 

@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 595b234c
+from: 8204910a
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -12,6 +12,7 @@ Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) do
 - El extremo de la diagonal está sobre la línea de un pilar o una viga (con 1 mm de tolerancia), y la diagonal no es casi paralela a esa línea. Si hay pilar como apoyo, se usa; si no, la viga.
 - La cartela está en el plano de la diagonal y en la línea del apoyo. Un **angular** debe tener un ala en ese plano, y una **pletina** su cara: gire la diagonal ({{ui:Giro (°)}}) hasta que lo cumpla. Con las alas del angular a 45° del plano, DetailCraft lo indica y no construye nada.
 - Los perfiles en I y en U como diagonales no se conectan.
+- En un apoyo de **perfil en T**, la cartela va en el exterior del ala o en el costado del alma; en una C conformada en frío, solo en su dorso; en una Z conformada en frío no se construye. El mensaje lo indica.
 
 ## Añadir cartelas
 

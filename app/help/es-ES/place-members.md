@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: a5543387
+from: fa16af8b
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -11,7 +11,7 @@ Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una 
 
 1. Elija {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}) o {{ui:Diagonal}} ({{key:R}}) en el grupo {{ui:Colocar}}.
 2. El panel {{ui:Propiedades}} de la derecha pasa a «Colocar un pilar» (o una viga, o una diagonal) y muestra las opciones de la siguiente pieza:
-   - {{ui:Perfil}}: elíjalo de la lista. Los tamaños se agrupan por catálogo (perfiles W, perfiles en U, cantoneras, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS y sus perfiles a medida). Consulte el [Catálogo de perfiles](topic:profile-catalog).
+   - {{ui:Perfil}}: elíjalo de la lista. Los tamaños se agrupan por catálogo (perfiles W, perfiles en U, cantoneras, perfiles en T, HSS, C y Z conformadas en frío, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS y sus perfiles a medida). Consulte el [Catálogo de perfiles](topic:profile-catalog).
    - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 o S355.
    - {{ui:Posición}}: dónde se sitúa la sección sobre la línea entre los dos puntos: {{ui:Cara superior del acero sobre la línea}}, {{ui:Centrada sobre la línea}} o {{ui:Cara inferior sobre la línea}}.
    - {{ui:Giro (°)}}: gira la sección alrededor del propio eje de la pieza.
