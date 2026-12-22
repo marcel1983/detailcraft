@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * sheet-context.js — what the sheet being drawn has of its own, and the map of the hooks. No DOM.
+ *
+ * A set is made sheet by sheet: drawings.js makeSet (plans, elevations, anchor plan, site details, approval sheets, assemblies, stairs) and
+ * shop.js shopSet (one part mark each). Both call the hooks below at the same places, so a feature lives in its own file and changes neither.
+ * Each hook is a function of its own module that does nothing yet, or nothing without data in the model.
+ *
+ *   when                              function (file)                                      gives
+ *   every sheet, before it is drawn   dimsFor(what, sheetId, ctx)      dim-rules.js        dimension settings of this sheet, or null
+ *   every choice of a scale           sheetScale(which, auto)          here                1:n; the sheet's own when it fits
+ *   a part drawing's welds            shopWelds(part, o)               member-welds.js     [{ w, other, mark }] for its symbols
+ *   a member's own drawing            drawMemberWelds(S, part, o)      member-welds.js     how many welds are not drawn
+ *   after the last sheet of the set   extraSheets(ctx)                 user-views.js       more sheets, numbered after the others
+ *   after the last part drawing       packSheets(sheets, ctx)          part-sheets.js      the part drawings, some on one sheet
+ *   the finish of each sheet (sheet-finish.js finishSheet), in this order:
+ *     1                               drawUserViews(sheet, ctx)        user-views.js       adds only: applyEdits knows the items by position
+ *     2                               applyEdits                       dim-adjust.js       dimensions moved, hidden, added
+ *     3                               moveMarks(sheet, ctx)            sheet-moves.js      marks and weld symbols
+ *     4                               moveViews(sheet, ctx)            sheet-moves.js      whole views (sheet-finish.js shiftView)
+ *     5                               drawAnnots(sheet, ctx)           annotations.js      notes, leaders, welds, lines
+ *     6                               contentHash                      issues.js           from here on nothing counts as a change
+ *     7                               revision clouds                  drawings.js
+ *     8                               drawTitle(S, paper, fields, ctx) title-layout.js     true, or { tbHash }, when it drew the title block itself
+ *   the sheet on the screen           TOOLS                            sheet-tools.js      what the pointer can do on it (sheet-canvas.js)
+ *
+ *   ctx (one per set) = { state, built, marks, recs, kit, info?, finish? }: recs = recordsOf(state, marks); kit = what drawings.js draws with (its KIT); info =
+ *     what shopSet was called with, and finish(r) the last steps of a part drawing (shop.js finished), only there. shopDrawing alone, without a state in its info, has no records and draws as it always did.
+ *   what = { kind, part? }: kind 'plan' | 'elevation' | 'anchor' | 'field' | 'assembly' | 'stair' | 'shop', part the assembly's main part or the part drawn.
+ *   sheet, while it is made = { id, kind, own?, title, scale, S, opts, … }: S as drawings.js sheetBuilder says (items with their tags vw and mk, views,
+ *     marks, regions, prints, orphans); opts = optionsFor's, so what follows is drawn with the same paper and dimensions.
+ *
+ *   recordsOf(state, marks) → { dimEdits, sheetEdits, annots, sheetOpts, userViews, userCuts }: Maps of sheet id → its records, by where their
+ *     sheet is now (sheet-anchor.js sheetOf); sheetOpts one record each; userViews by the sheet they are drawn on (key '' = one of their own),
+ *     userCuts by the sheet they are cut on
+ *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale? }, only what differs from the set's
+ *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
+ *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
+ *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
+ *     'ends', 'details'. auto is the largest scale that fits, so one with a larger denominator does too
+ */
+import { sheetOf } from './sheet-anchor.js';
+import { dimsFor } from './dim-rules.js';
+
+export function recordsOf(state, marks) {
+  const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+  const { dimEdits, sheetEdits, annots, sheetOpts, userViews } = state || {};
+  return { dimEdits: by(dimEdits), sheetEdits: by(sheetEdits), annots: by(annots), sheetOpts: new Map((sheetOpts || []).map((x) => [sheetOf(x, marks), x])),
+    userViews: by(userViews, (v) => (v.on ? sheetOf({ sheet: v.on, own: v.onOwn }, marks) : '')), userCuts: by(userViews, (v) => (v.src ? sheetOf(v.src, marks) : null)) };
+}
+
+export function optionsFor(ctx, id, what) {
+  const rec = ctx.recs?.sheetOpts.get(id), out = {}, dims = dimsFor(what, id, ctx);
+  if (rec) for (const k of ['paper', 'asmDims', 'layout', 'sections', 'below', 'scale']) if (rec[k] !== undefined) out[k] = rec[k];
+  if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
+  return out;
+}
+
+let now = {};
+export const sheetNow = () => now;
+export function onSheet(o, fn) {
+  const was = now;
+  now = o;
+  try { return fn(); } finally { now = was; }
+}
+export function sheetScale(which, auto, fits = (n) => n >= auto) {
+  const want = now.scale?.[which];
+  if (!want || want === auto) return auto;
+  if (fits(want)) return want;
+  if (now.said && !now.said.some((q) => q.which === which)) now.said.push({ which, want, used: auto });
+  return auto;
+}

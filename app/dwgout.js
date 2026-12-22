@@ -17,11 +17,17 @@
  *   sheetDxf(sheet, { title, layers })   → DXF R12 (AC1009) text: LINE / POLYLINE / CIRCLE / TEXT, LTYPE / LAYER / STYLE tables.
  *                                  R12 has no lineweights or hatches: the layers keep the pens' names, fills are left out
  *                                  (said in the result's notes)
+ *   A picture ({ k: 'image', x, y, w, h, hash }, paper mm from its lower left corner) is its outline in both, and is said in notes / counted by
+ *   pictures(sheet): a drawing file has no room for one of its own.
  *   layersOf(sheet, set) → the pens a sheet uses, as layers: [{ name, w, dash, lt }]
  *   layerName(pen, set) → the layer of a pen in a set of names. LAYER_SETS: 'dc' (the pens' own names, the default) and
  *                         'ncs', names in the form of the U.S. National CAD Standard (S-METL, S-ANNO-TEXT …). One pen is
  *                         one layer in every set, so line weights and dashes by layer are the same whichever is chosen.
  */
+
+/** A picture as its outline: what a CAD file has of it. */
+const framed = (sheet) => (sheet.items.some((it) => it.k === 'image') ? { ...sheet, items: sheet.items.map((it) => (it.k === 'image' ? { k: 'path', pts: [[it.x, it.y], [it.x + it.w, it.y], [it.x + it.w, it.y + it.h], [it.x, it.y + it.h]], w: 0.18, dash: null, closed: true, fill: false } : it)) } : sheet);
+export const pictures = (sheet) => sheet.items.filter((it) => it.k === 'image').length;
 
 const CAP = 0.718;                    // Helvetica / Arial capital height per unit of font size
 const KNOWN = [                      // pens drawings.js and shop.js use → layer and linetype names
@@ -49,7 +55,8 @@ export function penOf(it) {
   return { name: key.replace(/_/g, '-'), w: Math.round(w * 100), dash, lt: key };
 }
 
-export function layersOf(sheet, set = 'dc') {
+export function layersOf(sheet0, set = 'dc') {
+  const sheet = framed(sheet0);
   const out = new Map();
   for (const it of sheet.items) {
     const p = it.k === 'text' ? { name: 'DC-TEXT', w: 25, dash: null, lt: 'CONTINUOUS' } : penOf(it);
@@ -92,7 +99,8 @@ const styleName = (lfac) => 'DC-' + String(Math.round(lfac * 1000) / 1000);
 /** Its variables: the look of the sheet's dimensions (oblique ticks, the figure over the line, Arial, whole millimeters). */
 const styleVars = (lfac, h) => ({ DIMLFAC: lfac, DIMSCALE: 1, DIMTXT: r6(h * CAP), DIMTSZ: 1.27, DIMASZ: 1.27, DIMEXO: 0, DIMEXE: 1.5, DIMGAP: 0.8, DIMTAD: 1, DIMTIH: 0, DIMTOH: 0, DIMDEC: 0, DIMZIN: 8, DIMDLE: 0, DIMTXSTY: 'DetailCraft', DIMLUNIT: 2 });
 
-export function sheetModel(sheet, { title = '', layers: set = 'dc' } = {}) {
+export function sheetModel(sheet0, { title = '', layers: set = 'dc' } = {}) {
+  const sheet = framed(sheet0);
   const layers = layersOf(sheet, set);
   const linetypes = layers.filter((l) => l.dash).map((l, i) => ({ handle: 'A' + (i + 1).toString(16).toUpperCase(), name: l.lt, description: l.name + ' ' + l.dash.join(' '), patternLength: l.dash.reduce((s, v) => s + v, 0), elements: lineElements(l.dash) }));
   const base = (pen) => ({ layer: layerName(pen, set), color: { index: 256 }, linetype: 'ByLayer', lineweight: -1 });
@@ -155,7 +163,8 @@ function dxfText(s) {
 }
 const fnum = (v) => { const n = r6(v); return Number.isInteger(n) ? n.toFixed(1) : String(n); };
 
-export function sheetDxf(sheet, { title = '', layers: set = 'dc' } = {}) {
+export function sheetDxf(sheet0, { title = '', layers: set = 'dc' } = {}) {
+  const sheet = framed(sheet0);
   const out = [];
   const g = (code, v) => { out.push(String(code).padStart(3, ' '), typeof v === 'number' ? fnum(v) : String(v)); };
   const gi = (code, v) => { out.push(String(code).padStart(3, ' '), String(Math.round(v)).padStart(6, ' ')); };
@@ -227,6 +236,7 @@ export function sheetDxf(sheet, { title = '', layers: set = 'dc' } = {}) {
   g(0, 'ENDSEC');
   g(0, 'EOF');
   if (fills) notes.push({ key: 'dxf.note.fills', n: fills });
+  if (pictures(sheet0)) notes.push({ key: 'dxf.note.images', n: pictures(sheet0) });
   return { text: out.join('\r\n') + '\r\n', counts, notes, layers: layers.map((l) => l.name), title };
   /** One item as entities; top = on the sheet (counted), else inside a dimension's block. */
   function item(it, top) {

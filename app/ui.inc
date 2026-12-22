@@ -309,6 +309,13 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
         <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-shop-note></span>
@@ -344,6 +351,13 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
         <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
         <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
+        <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-dwg-note></span>

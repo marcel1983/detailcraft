@@ -54,6 +54,7 @@ export function keptFrom(marks, footings, sheets = null) {
     feet = new Set(); parts = new Set();
     for (const sh of sheets) {
       for (const key of Object.keys(sh.prints || {})) {
+        if (key.startsWith('note:')) continue;   // a person's note: no mark
         const id = key.slice(key.indexOf(':') + 1);
         if (key.startsWith('footing:')) feet.add(marks.footingMark?.get(id)); else asm.add(marks.asmMark.get(marks.asmOf.get(id)));
       }

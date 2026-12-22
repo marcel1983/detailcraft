@@ -8,11 +8,13 @@
  *       outer group. dir 'h' (the line runs across, it moves up or down) or 'v' (it moves left or right); from = where its
  *       extension lines start (paper y for 'h', x for 'v'); sig = what it measures (its value, or its stations), in model mm
  *   applyEdits(sheet, groups, edits) → { items, dims, adjust }   the sheet with its edits ({ key, hide?, shift? }) applied;
- *       adjust = { groups: [{ key, dir, label, box, shift, hidden }], lost: [keys of edits with nothing left to apply to] }
+ *       adjust = { groups: [{ key, dir, label, box, shift, hidden, vw?, edit? }], lost: [keys of edits with nothing left to apply to] };
+ *       vw: the view its items are tagged with (drawings.js sheetBuilder), edit: the id of the record that moved it
  *   dimKey(group, n) → the key: view, direction, what it measures and, for two the same, which one (n)
  *   spaceAt(group, c) → the space of a row or chain under paper position c along it: { len, conns at its ends }, or null
  *   paramsFor(params, figs, skip) → the keys of a connection's params whose value is one of a dimension's figures
- *   cleanDimEdit(x) → a valid { id, sheet, key, hide?, shift?, add? } or null
+ *   cleanDimEdit(x) → a valid { id, sheet, own?, key, hide?, shift?, add? } or null. own: the sheet's main part, which finds the sheet when
+ *       its mark changes (sheet-anchor.js sheetOf); an edit made before it was kept has none and stays with the mark
  *   frame(view, X, Y, box) → how a view maps its model coordinates to the paper (X, Y linear, box its paper extents)
  *   using(conns) → the connections the dimensions begun from now on measure (ids; null for none): a builder sets them
  *       around a row of holes or plate edges, so the app can open the connection a dimension comes from (adjust.groups[].conns)
@@ -27,6 +29,7 @@
  */
 import { dimStyle, spread as far, dimRec, lenText } from './dim-style.js';
 import { textWidth } from './pdf.js';
+import { recId } from './sheet-state.js';
 
 export const MAX_SHIFT = 200;   // paper mm a dimension may move
 const SNAP = 0.05;              // paper mm: an added dimension's point is still drawn there
@@ -170,6 +173,7 @@ function boxOf(list) {
   for (const it of list) {
     if (it.k === 'path') for (const p of it.pts) add(p[0], p[1]);
     else if (it.k === 'circle') { add(it.c[0] - it.r, it.c[1] - it.r); add(it.c[0] + it.r, it.c[1] + it.r); }
+    else if (it.k === 'image') { add(it.x, it.y); add(it.x + it.w, it.y + it.h); }
     else if (it.k === 'text') {   // rough: enough to click on it
       const w = it.s.length * it.h * 0.55, rot = Math.abs(Math.sin(it.rot || 0)) > 0.5;
       const dx = it.align === 'center' ? -w / 2 : it.align === 'right' ? -w : 0;
@@ -182,11 +186,12 @@ function boxOf(list) {
 /** A copy of an item moved by `d` across a dimension of direction `dir`; extension lines keep their start at `from`. */
 function moved(it, dir, from, d) {
   const k = dir === 'h' ? 1 : 0;
-  if (it.k === 'text') return dir === 'h' ? { ...it, y: it.y + d } : { ...it, x: it.x + d };
+  if (it.k === 'text' || it.k === 'image') return dir === 'h' ? { ...it, y: it.y + d } : { ...it, x: it.x + d };
   if (it.k === 'circle') { const c = [...it.c]; c[k] += d; return { ...it, c }; }
   return { ...it, pts: it.pts.map((p) => { if (Math.abs(p[k] - from) < 0.01) return p; const q = [...p]; q[k] += d; return q; }) };
 }
 
+const tags = (vw, e) => ({ ...(vw ? { vw } : {}), ...(e?.id ? { edit: e.id } : {}) });
 export function applyEdits(sheet, groups, edits = [], frames = []) {
   const snaps = snapsOf(sheet.items, groups, frames), adds = edits.filter((e) => e.add);
   edits = edits.filter((e) => !e.add);
@@ -201,7 +206,7 @@ export function applyEdits(sheet, groups, edits = [], frames = []) {
   }
   const keys = new Set(keyed.map((g) => g.key));
   const adjust = {
-    groups: keyed.map((g) => { const texts = items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s), box = boxOf(items.slice(g.i0, g.i1)); return { key: g.key, dir: g.dir, shift: g.shift, hidden: g.hidden, box, label: texts.slice(0, 6).join(' '), figs: figures([...texts, ...gaps(g.sig)]), conns: g.conns || [], by: g.by || [], ...stationsOf(g, frames, box) }; }),
+    groups: keyed.map((g) => { const texts = items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s), box = boxOf(items.slice(g.i0, g.i1)); return { key: g.key, dir: g.dir, shift: g.shift, hidden: g.hidden, box, label: texts.slice(0, 6).join(' '), figs: figures([...texts, ...gaps(g.sig)]), conns: g.conns || [], by: g.by || [], ...stationsOf(g, frames, box), ...tags(sheet.items[g.i0]?.vw, by.get(g.key)) }; }),
     lost: edits.filter((e) => !keys.has(e.key)).map((e) => e.key),
     snaps: snaps.map((s) => ({ view: s.view, p: s.p, m: s.m, kind: s.kind })),
   };
@@ -213,9 +218,9 @@ export function applyEdits(sheet, groups, edits = [], frames = []) {
     if (!f || !there(pa) || !there(pb)) { adjust.lost.push(e.key); continue; }
     const k = e.add.dir === 'h' ? 0 : 1, value = Math.abs(e.add.b[k] - e.add.a[k]);
     const d = drawAdded(e, pa, pb, value);
-    extra.push(...d.items);
+    extra.push(...d.items.map((it) => ({ ...it, vw: e.add.view })));
     extraDims.push({ dir: e.add.dir, value: Math.round(value), view: e.add.view, added: true });
-    adjust.groups.push({ key: e.key, dir: e.add.dir, shift: e.shift || 0, hidden: false, box: boxOf(d.items), label: d.label, add: e.add });
+    adjust.groups.push({ key: e.key, dir: e.add.dir, shift: e.shift || 0, hidden: false, box: boxOf(d.items), label: d.label, add: e.add, ...tags(e.add.view, e) });
   }
   if (!drop.size && !edits.some((e) => e.shift) && !extra.length) return { items: sheet.items, dims: sheet.dims, adjust };
   return { items: [...items.filter((_, i) => !drop.has(i)), ...extra], dims: [...(sheet.dims || []).filter((_, i) => !dropDims.has(i)), ...extraDims], adjust };
@@ -225,7 +230,7 @@ export function cleanDimEdit(x) {
   if (!x || typeof x !== 'object') return null;
   const sheet = typeof x.sheet === 'string' ? x.sheet.slice(0, 120) : '', key = typeof x.key === 'string' ? x.key.slice(0, 400) : '';
   if (!sheet || !key) return null;
-  const out = { id: sheet + '|' + key, sheet, key };
+  const own = typeof x.own === 'string' && /^[\w.:-]{1,80}$/.test(x.own) ? x.own : '', out = { id: recId(sheet, own, key), sheet, ...(own ? { own } : {}), key };
   if (x.hide === true) out.hide = true;
   const s = Number(x.shift);
   if (Number.isFinite(s) && Math.abs(s) >= 0.25) out.shift = Math.round(Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, s)) * 2) / 2;

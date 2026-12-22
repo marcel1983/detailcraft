@@ -322,6 +322,10 @@
     "one": "1 sheet downloaded as {format}, full size on {paper}: 1 unit = 1 mm on the paper.",
     "other": "{n} sheets downloaded as {format} in one zip, full size on {paper}: 1 unit = 1 mm on the paper."
   },
+  "dxf.note.images": {"one": "1 picture is only its outline in the file.", "other": "{n} pictures are only their outlines in the file."},
+  "sheet.err.record": "That note or drawing change is not valid.",
+  "sheet.err.many": "The model already has {n} of these on its drawings, the most it can keep.",
+  "model.warn.sheets": {"one": "1 note or change on the drawings was not valid and was left out.", "other": "{n} notes or changes on the drawings were not valid and were left out."},
   "dxf.note.fills": {
     "one": "1 filled shape is left out of the DXF (R12 has no fills).",
     "other": "{n} filled shapes are left out of the DXF (R12 has no fills)."

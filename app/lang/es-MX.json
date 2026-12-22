@@ -192,6 +192,10 @@
     "one": "1 hoja descargada como {format}, a tamaño real en {paper}: 1 unidad = 1 mm en el papel.",
     "other": "{n} hojas descargadas como {format} en un zip, a tamaño real en {paper}: 1 unidad = 1 mm en el papel."
   },
+  "dxf.note.images": {"one": "1 imagen queda solo como su contorno en el archivo.", "other": "{n} imágenes quedan solo como su contorno en el archivo."},
+  "sheet.err.record": "Esa nota o ese cambio en el plano no es válido.",
+  "sheet.err.many": "El modelo ya tiene {n} de estos en sus planos, lo más que puede guardar.",
+  "model.warn.sheets": {"one": "1 nota o cambio en los planos no era válido y se omitió.", "other": "{n} notas o cambios en los planos no eran válidos y se omitieron."},
   "dxf.note.fills": {
     "one": "1 forma rellena queda fuera del DXF (R12 no tiene rellenos).",
     "other": "{n} formas rellenas quedan fuera del DXF (R12 no tiene rellenos)."

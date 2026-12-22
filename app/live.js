@@ -22,17 +22,20 @@ import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
+import { SHEET_KEYS } from './sheet-state.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session
 export const ID_BLOCK = 1e6;
+const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
+const OUTLIVES = new Set(['members', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'guid', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id' },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'guid', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
-  // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts)
-  refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; if (op.path[0] !== 'members' && op.path[0] !== 'keptMarks') walk(op.v); return [...out]; },
+  // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
+  refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v); return [...out]; },
 });
 
 /** Every id in the model, whatever it is of (members, holes, pictures, plant steel, concrete …): a letter and a number. */
@@ -47,7 +50,7 @@ const STEP_TEXT = 600 * 1024, SNAPSHOT_TEXT = 12 * 1024 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id' };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {

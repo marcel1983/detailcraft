@@ -2,7 +2,7 @@
 /**
  * issues.js — the drawing issue log (0.4 D17). No DOM.
  *
- * Every drawing sheet (drawings.js) has a content hash: CRC-32 of what is drawn on it, title block and revision table
+ * Every drawing sheet (drawings.js) has a content hash: CRC-32 of what is drawn on it (not an item's tags, vw and mk), title block and revision table
  * left out, so the date or the sheet count never count as a change. Issuing a sheet stores, in the model,
  *   state.issues: [{ sheet (drawings.js sheet id, e.g. "assembly:B1"), number (e.g. "A-B1"), rev, date (yyyy-mm-dd),
  *                    note, hash }]
@@ -14,11 +14,13 @@
  *   sheetStatus(sheets, issues) → Map(sheet id → { issued, rev, date, note, changed, count })
  *   planIssue(sheets, issues, ids, { date, note }) → the new issue records (one per id; a sheet issued unchanged is left out
  *     unless `force`)
+ *     A sheet may say { covers: [part marks on it], tbHash (what its title block says, when that is kept) }: both go in the record; copies = Map(sheet
+ *     id → the hash its printed copy is kept by) gives the record's `copy`
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
- *   revsByNumber(issues) → Map(drawing number → its latest rev) for the KISS file's revision field
+ *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
  *
  * Revision clouds (0.4 D19): an issue also stores `parts`, a print (CRC-32) of every part and footing drawn on the sheet
- * (drawings.js partPrints), and of the welds of a welded-on part ('part:weld:<id>'). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
+ * (drawings.js partPrints), of the welds of a welded-on part ('part:weld:<id>') and of the notes on it ('note:<id>'). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
  * since its last issue, that issue (the clouds show the coming revision); once it is issued, the issue before it (the
  * clouds stay on the revision that made them, as on a printed sheet). No base → no clouds (the first issue, or issues
  * made before 0.4 D19, which have no prints).
@@ -31,7 +33,7 @@ export { nextRev };
 /** A sheet's content hash: CRC-32 of what is drawn (pdf.js items), before the title block and revision table. */
 export function contentHash(items) {
   const r = (v) => Math.round(v * 100) / 100;
-  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
+  const flat = items.map((it) => it.k === 'text' ? ['t', it.s, r(it.x), r(it.y), r(it.h), r(it.rot || 0), it.align] : it.k === 'circle' ? ['c', r(it.c[0]), r(it.c[1]), r(it.r)] : it.k === 'image' ? ['i', r(it.x), r(it.y), r(it.w), r(it.h), it.hash] : ['p', it.pts.map((p) => [r(p[0]), r(p[1])]), it.closed, it.dash]);
   return crc32(new TextEncoder().encode(JSON.stringify(flat))).toString(16).toUpperCase().padStart(8, '0');
 }
 
@@ -47,13 +49,14 @@ export function sheetStatus(sheets, issues) {
   return out;
 }
 
-export function planIssue(sheets, issues, ids, { date, note = '', force = false } = {}) {
+export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null } = {}) {
   const st = sheetStatus(sheets, issues);
   const out = [];
   for (const id of ids) {
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
-    out.push({ sheet: id, number: sh.number, rev: nextRev(s.rev), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}) });
+    out.push({ sheet: id, number: sh.number, rev: nextRev(s.rev), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}),
+      ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;
 }
@@ -68,6 +71,6 @@ export function cloudBase(log, hash) {
 
 export function revsByNumber(issues) {
   const m = new Map();
-  for (const x of issues || []) m.set(x.number, x.rev);
+  for (const x of issues || []) for (const n of [x.number, ...(x.covers || [])]) m.set(n, x.rev);   // a sheet with several parts: each of them
   return m;
 }
