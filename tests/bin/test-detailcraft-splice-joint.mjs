@@ -61,11 +61,17 @@ const crossings = (s) => {
   ok(overprint(s).length === 0, 'no text over another', overprint(s).join('; '));
   ok(s.dims.some((d) => d.view === 'stack:T' && d.dir === 'v' && d.value === 205) && !all.includes('206') && all.includes('97.5'), 'the flange is 205 wide all over the sheet, 97.5 of the plate at each side');
   ok(texts(Q.sheet({})).some((x) => x.includes(e.pieces.join(' + '))), 'the usual drawing has it in its notes');
+  for (const o of [{ layout: 'stacked' }, {}]) {   // the part list: the pieces under their member, without a weight of their own
+    const S = Q.sheet(o), y = (i) => Math.round(i.y * 100), rows = S.items.filter((i) => i.k === 'text' && /^– TR-/.test(i.s)).map((i) => S.items.filter((j) => j.k === 'text' && y(j) === y(i) && j.x >= i.x && j.x < i.x + 130).sort((p, q) => p.x - q.x).map((j) => j.s).filter(Boolean));
+    ok(rows.length === new Set(e.pieces).size && rows.every((r) => r[1] === String(e.pieces.filter((p) => '– ' + p === r[0]).length) && r.includes('W12x50') && r.includes(String(Math.round(e.cuts[e.pieces.indexOf(r[0].slice(2))]))) && r.length === 5), 'the part list has the pieces, ' + (o.layout || 'usual'), JSON.stringify(rows));
+    const last = (q) => texts(q).filter((x) => /^\d+(\.\d)?$/.test(x)).map(Number).reduce((a, b) => Math.max(a, b), 0); ok(last(S) === last(Q.sheet({ ...o, splices: null })), 'and the same total weight');
+    ok(overprint(S).length === 0, 'no text over another', overprint(S).join('; '));
+  }
   const none = Q.sheet({ layout: 'stacked', splices: null }); ok(!texts(none).some((x) => /splice/i.test(x)), 'nothing said when the cut list has none');
 }
 {   // only some of them
   const Q = job([3900, 3900, 3900]), [e] = Q.list, all = Q.list.length ? texts(Q.sheet({ layout: 'stacked' })) : [];
-  ok(e && e.count === 1 && e.total === 3, 'one of three', JSON.stringify(Q.list)); ok(all.some((x) => /ONLY IN 1 OF 3/.test(x)) && all.some((x) => /others are in one piece/.test(x)), 'said on the view and in the notes');
+  ok(e && e.count === 1 && e.total === 3, 'one of three', JSON.stringify(Q.list)); ok(all.some((x) => /ONLY IN 1 OF 3/.test(x)) && all.some((x) => /others are in one piece/.test(x)), 'said on the view and in the notes'); ok(all.some((x) => /^– TR-\d\d \(in 1 of 3\)$/.test(x)), 'and in the part list');
 }
 {   // other preparations and profiles
   const wps = texts(job([8000], { gap: 3 }).sheet({ layout: 'stacked' }));

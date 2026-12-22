@@ -1130,6 +1130,16 @@ function looseLines(G) {
 /** How the members of a part mark are spliced: [] when they are not. */
 const splicesOf = (mark) => SPLICES?.of.get(mark) || [];
 
+/** Under a spliced member in the part list, the pieces it is made of, by their cut lengths. Their weight is the member's, so none is
+ *  given: it would count twice. When only some of the members with the mark are spliced, how many. */
+function spliceRows({ mark, n, part }) {
+  return splicesOf(mark).flatMap((q) => {
+    const by = new Map();
+    q.pieces.forEach((code, i) => { const p = by.get(code) || by.set(code, { n: 0, cut: q.cuts[i] }).get(code); p.n++; });
+    return [...by].map(([code, p]) => ['– ' + (q.count < q.total ? t('sheet.splice.part-some', { piece: code, n: q.count, total: q.total }) : code), String(p.n * n), plateText(part.profileName), lenText(p.cut), part.material]);
+  });
+}
+
 /** What the shop has to know that the views do not say: welds, slots, cuts, bends, holes and copes, each once per part mark. */
 function shopNotes(G, marks) {
   const { main, holes } = G;
@@ -1341,7 +1351,7 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   const w = weightCols(), rowsT = [['part', 'qty', 'profile', 'length', 'material', ...(w.gross ? ['kg-each', 'kg'] : []), ...(w.net ? ['net-each', 'net'] : []), 'paint'].map((k) => headText(t('sheet.parts.col.' + k)))];
   let total = 0, net = 0, paint = 0;   // paint: gross surface, as in the phase report (m²)
   const weights = (each, all, eachNet, allNet, dec = 1) => [...(w.gross ? [each, all] : []), ...(w.net ? [eachNet, allNet] : [])].map((v, i) => (v === null ? '' : weightText(v, i % 2 ? 1 : dec)));
-  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part), n = w.net ? netWeight(g.part) : 0; total += g.n * g.part.weight; net += g.n * n; paint += m2; rowsT.push([g.mark, String(g.n), plateText(g.part.profileName), lenText(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, ...weights(g.part.weight, g.n * g.part.weight, n, g.n * n), areaText(m2)]); }
+  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part), n = w.net ? netWeight(g.part) : 0; total += g.n * g.part.weight; net += g.n * n; paint += m2; rowsT.push([g.mark, String(g.n), plateText(g.part.profileName), lenText(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, ...weights(g.part.weight, g.n * g.part.weight, n, g.n * n), areaText(m2)]); rowsT.push(...spliceRows(g).map((r) => [...r, ...weights(null, null, null, null), ''])); }
   if (G.studs) { const q = G.studs, k = q.at.length * q.weight; total += k; net += k; rowsT.push([t('sheet.studs.item'), String(q.at.length), 'Ø' + sizeText(q.spec.d), lenText(q.spec.length), '', ...weights(q.weight, k, q.weight, k, 2), '']); }   // studs have no holes: the same gross and net
   rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', ...weights(null, total, null, net), areaText(paint)]);
   // columns as wide as their contents (2.2 mm text), 3 mm apart; numbers right-aligned
