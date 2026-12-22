@@ -80,7 +80,7 @@ export function lbRqd(bar, o) {
   return { value: bar.db / 4 * sigma / f.value, sigma, fbd: f };
 }
 const cdOf = (bar, o) => Math.max(0, Math.min((o.clear ?? Infinity) / 2, o.cover ?? Infinity));
-const alpha2 = (bar, o) => (o.compression ? 1.0 : clamp(1 - 0.15 * (Math.min(cdOf(bar, o), 1e6) - bar.db) / bar.db, 0.7, 1.0));
+const alpha2 = (bar, o) => (o.compression ? 1.0 : clamp(1 - 0.15 * (Math.min(cdOf(bar, o), 1e6) - (o.hooked ? 3 : 1) * bar.db) / bar.db, 0.7, 1.0));   // EN 1992-1-1 Table 8.2: cd − φ for a straight bar, cd − 3φ for any other
 
 /** Development (anchorage) length of a straight bar (mm). */
 export function develop(bar, oIn = {}) {

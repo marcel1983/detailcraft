@@ -63,6 +63,8 @@ The line **Result** shows the count and the true spacing, for example "7 bars at
 Bars longer than the {{ui:Stock bar length (mm)}} (12000 to start with) are cut into pieces, lapped. {{ui:Laps of the bar groups}} below the element's properties sets where the laps go (see "Where the laps go"). The table {{ui:Laps and anchorage}} lists every lap and every anchorage: what is needed, with the clause and its terms, and what the detail has.
 
 - A lap length of 0 means "as needed": the length the code gives, rounded up to 25 mm.
+- A wall's horizontal bars are lapped as top-cast bars (ACI 318-19 ψt = 1.3, EN 1992-1-1 poor bond), for they have more than 300 mm of fresh concrete under them.
+- In a beam, a lapped piece lies against the other toward the middle of the depth, so it does not run into the next bar or the stirrup.
 - Type your own lap length to use it instead. If it is shorter than needed, it is a problem (see below), and it is marked * in the table.
 - Anchorage is measured from the support face to the bar's end inside the support. A beam with no known support says so instead of checking it.
 - A column standing on a footing laps with the footing's starter bars, and on another column with that column's bars: their lap is checked too.

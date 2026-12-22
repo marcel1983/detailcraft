@@ -260,6 +260,10 @@ function collector(bars, settings) {
   };
 }
 
+/** A horizontal bar with `below` mm of concrete cast under it in a member `h` mm high: ACI 318-19 25.4.2.5 (ψt, more than 300 mm) or
+ *  EN 1992-1-1 Figure 8.2 (poor bond: past the lowest 250 mm; in members over 600 mm, the top 300 mm). */
+function castAbove(settings, below, h) { return settings.code === 'ec2' ? (h > 600 ? h - below < 300 : h > 250 && below > 250) : below > 300; }
+
 /** The design-code options of a bar in a situation (anchorage.js `o`). */
 export function codeOpts(settings, extra = {}) {
   return { code: settings.code, fc: settings.fc, fy: settings.fy, lambda: settings.lambda, coating: settings.coating, gammaC: settings.gammaC, gammaS: settings.gammaS, alphaCt: settings.alphaCt, lapClass: settings.lapClass, ...extra };
@@ -347,7 +351,7 @@ export function elementBars(el, ctx) {
         if (r.ok) ys = r.pos.map((p) => -yMax + p); else setIssues.push({ where: role, code: r.code, vars: r.vars });
       }
       const nUse = ys.length;
-      const topBar = role === 'top' && el.h - (c + st.db + b.db / 2) > 300;   // ACI ψt / EN poor bond: more than 300 mm of concrete below
+      const topBar = role === 'top' && castAbove(S, el.h - (c + st.db + b.db / 2), el.h);
       const clear = nUse > 1 ? (2 * yMax) / (nUse - 1) - b.db : Infinity;
       const o = codeOpts(S, { top: topBar, cover: c + st.db, clear, confined: true });
       const share = lapShare(LP, nUse);
@@ -366,12 +370,12 @@ export function elementBars(el, ctx) {
           const pc = runs[bi].pieces[k];
           if (!pc) return;
           const shape = hk && (pc.first || pc.last) ? (pc.first && pc.last ? 'U' : 'L') : 'S';
-          const yy = y + (sideBySide && k % 2 ? -Math.sign(y || 1) * b.db : 0);   // a lapped piece sits beside the one it laps (toward the middle)
+          const zz = zc + (sideBySide && k % 2 ? hookDir * b.db : 0), leg = Math.min(legV + Math.abs(zz - zc), room - b.db / 2);   // a lapped piece lies against the one it laps, toward the beam's middle: beside it there may be another bar, or the stirrup
           const pts = [];
-          if (hk && pc.first) pts.push(P(pc.s + b.db / 2, yy, zc + hookDir * legV), P(pc.s + b.db / 2, yy, zc));
-          else pts.push(P(pc.s, yy, zc));
-          if (hk && pc.last) pts.push(P(pc.e - b.db / 2, yy, zc), P(pc.e - b.db / 2, yy, zc + hookDir * legV));
-          else pts.push(P(pc.e, yy, zc));
+          if (hk && pc.first) pts.push(P(pc.s + b.db / 2, y, zc + hookDir * leg), P(pc.s + b.db / 2, y, zz));
+          else pts.push(P(pc.s, y, zz));
+          if (hk && pc.last) pts.push(P(pc.e - b.db / 2, y, zz), P(pc.e - b.db / 2, y, zc + hookDir * leg));
+          else pts.push(P(pc.e, y, zz));
           if (shape === 'L' && pc.first) pts.reverse();   // the main leg first, the hook at its far end (as rebar.js draws L)
           C.add(role, spec.bar, shape, pts, rcB, { piece: k });
         });
@@ -403,8 +407,8 @@ export function elementBars(el, ctx) {
     const wc = el.w - 2 * c - st.db, hc = el.h - 2 * c - st.db;
     const xs = stations(supInfo[0].near + el.stir.first, supInfo[1].near - el.stir.first, el.stir.ends.len, el.stir.ends.s, el.stir.s, { ends: el.stir.ends.rule, mid: el.stir.rule }, st.db, setIssues);
     for (const x of xs) {
-      const pts = closedTie(P(x, 0, -el.h / 2), ex, ey, ez, wc, hc, tail.value + rcS * Math.tan((el.stir.hook === 90 ? 45 : 67.5) * Math.PI / 180), st.db);
-      C.add('stir', el.stir.bar, 'T', pts, rcS);
+      const pts = closedTie(P(x, 0, -el.h / 2), ex, ey, ez, wc, hc, tail.value + rcS * Math.tan((el.stir.hook === 90 ? 45 : 67.5) * Math.PI / 180), st.db, el.stir.hook);
+      C.add('stir', el.stir.bar, el.stir.hook === 90 ? 'T90' : 'T', pts, rcS);
     }
     info.stations = xs; info.setIssues = setIssues; info.trueS = trueSpacing(xs, supInfo[0].near + el.stir.first, supInfo[1].near - el.stir.first, el.stir.ends.len); info.tail = tail; info.d = el.h - c - st.db - bb.db / 2;
   } else if (el.kind === 'column') {
@@ -450,7 +454,7 @@ export function elementBars(el, ctx) {
     if (el.top === 'splice') laps.push({ role: 'long', bar: el.long.bar, at: r1(H + lapUse / 2), above: true, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: o.compression ? 'compression' : 'tension', noLap: lapReq.noLap });
     const rcS = bend(tb, 'tie').rc, tail = hookTail(tb, el.ties.hook, S.code, 'tie');
     const zs = stations(el.ties.first, H - el.ties.first, el.ties.ends.len, el.ties.ends.s, el.ties.s, { ends: el.ties.ends.rule, mid: el.ties.rule }, tb.db, setIssues);
-    for (const z of zs) C.add('tie', el.ties.bar, 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db), rcS);
+    for (const z of zs) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db, el.ties.hook), rcS);
     info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail;
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
@@ -500,7 +504,6 @@ function panelBars(el, ctx, C, laps, info, W) {
       const d = outer ? ly.cover + db / 2 : ly.cover + bu.db + db / 2;
       return ly.face === 0 ? d : t - d;
     };
-    const top = !wall && ly.face === 1 && t - (ly.cover + bu.db) > 300;
     const L = { face: ly.face, dirs: {} };
     for (const dir of ['u', 'v']) {
       const spec = ly[dir], b = bars.get(spec.bar), outer = dir === 'u';
@@ -508,6 +511,7 @@ function panelBars(el, ctx, C, laps, info, W) {
       const n = nOf(outer, b.db);
       const lay = matLayout(across - 2 * ce - b.db, spec, b.db, setIssues, roleOf(ly, dir, wall));
       const clear = lay.spacing - b.db;
+      const top = wall ? dir === 'u' && castAbove(S, V - ce, V) : ly.face === 1 && castAbove(S, t - (ly.cover + bu.db), t);   // a wall's horizontal bars: one lap for all, the one the high bars need
       const o = codeOpts(S, { top, cover: ly.cover, clear, confined: false, compression: false });
       const share = lapShare(LP, lay.n);
       const lapReq = withShare(lapLen(b, { ...o, lapPct: share }), share, S.code !== 'ec2');
@@ -540,7 +544,7 @@ function panelBars(el, ctx, C, laps, info, W) {
           const run = planRun({ x0: s, x1: e, stock: S.stock, lapL: lapUse, plan: LP, index: i, n: lay.n, role: zoneRole, pieces });
           noteIssues(run.issues, roleOf(ly, dir, wall));
           run.pieces.forEach((pc, k) => {
-            const qq = q + (sideBySide && k % 2 ? b.db : 0);
+            const qq = q + (sideBySide && k % 2 ? (i === lay.n - 1 ? -b.db : b.db) : 0);   // the last bar's toward the middle, not into the cover
             const pts = dir === 'u' ? [P(pc.s, qq, n), P(pc.e, qq, n)] : [P(qq, pc.s, n), P(qq, pc.e, n)];
             C.add(roleOf(ly, dir, wall), spec.bar, 'S', pts, rcB, { piece: k });
           });
