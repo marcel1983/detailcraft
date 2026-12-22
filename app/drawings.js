@@ -924,7 +924,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const all = [[0, -pd.width / 2, -pd.depth / 2], [main.length, pd.width / 2, pd.depth / 2], ...tip, ...boxes.flatMap((b) => b.pts)];
   const ext = [0, 1, 2].map((k) => [Math.min(...all.map((p) => p[k])), Math.max(...all.map((p) => p[k]))]);
   const moved = new Map([...shift].map(([p, d]) => [p.id, d]));
-  return { main, asBuilt, subs, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(handTip(w)) };   // shift: how far along the member a part is drawn from its place, on a rolled one
+  return { main, asBuilt, subs, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
 }
 /** How a view of an assembly looks at it (S.view): R and U in the assembly's own [x, u, v]; ids the parts it shows (all). */
 const asmLook = (G, R, U, ids = [G.main, ...G.subs].map((p) => p.id)) => {
@@ -1557,6 +1557,10 @@ export function assemblySheet(built, marks, row, i) {
     // the same weld at the same spot (a plate on each side of the web) is one symbol; the notes count the places
     if (!w.hand && S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound)) continue;
     // a bottom flange's groove at an end goes under its joint, out past the end, clear of the dimensions under the member
+    if (w.hand && !w.allRound) {   // along the member: the arrow goes to the end the symbol is at, so that what it says is clear of the part
+      const e = G.handEnds(w).map((q) => [X(q[0]), Yf(q[2])]).sort((p, q) => (right ? q[0] - p[0] : p[0] - q[0])), l = Math.hypot(e[0][0] - e[1][0], e[0][1] - e[1][1]);
+      if (Math.abs(e[0][0] - e[1][0]) > 3) tip = [0, 1].map((k) => e[0][k] + (e[1][k] - e[0][k]) * Math.min(0.5, 1.5 / l));
+    }
     S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { ...weldLook(w), dir: (right ? 1 : -1) * (w.zone < 0 ? -1 : 1), ...(w.zone < 0 ? { below: true } : {}) }));
   }
 

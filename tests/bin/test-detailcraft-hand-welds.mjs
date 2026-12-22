@@ -216,6 +216,19 @@ const pathOf = (a, y = a.y) => a.made().built.welds.find((x) => x.hand === y)?.p
 }
 
 // ---- the drawings ----
-//@@more
+{
+  const Dr = await load('drawings.js'), sheets = (a) => { const { built: b, marks: k } = a.made(); return Dr.drawingSet(a.m.state, b, k, {}).sheets; }, words = (s) => s.items.filter((i) => i.s !== undefined || i.t === 'T' || i.text !== undefined).map((i) => String(i.s ?? i.text ?? '')).join('|');
+  const a = set({ sides: 'stagger', sizeFar: 8, len: 50, pitch: 100 }), sh = sheets(a).find((s) => s.id.startsWith('assembly:')), mk = (sh.marks || []).filter((m) => m.kind === 'weld');
+  ok(mk.length === 1 && mk[0].id.endsWith('|' + a.y), 'one symbol on the assembly drawing: ' + JSON.stringify(mk)); ok(words(sh).includes('50-100') && /staggered/.test(words(sh)), 'its pitch, and the note');
+  a.m.change('more', (tx) => tx.addWeld({ on: [a.beam, a.plate], at: { ...a.m.state.welds[0].at, from: 0, to: 80 }, type: 'fillet', size: 10 })); ok(sheets(a).find((s) => s.id.startsWith('assembly:')).marks.filter((m) => m.kind === 'weld').length === 2, 'two welds between the same parts: two symbols');
+  // two assemblies welded on site: a detail of the joint
+  const b = tee(), at = seamsOf(b).find((q) => q.at.kind === 'edge').at, before = sheets(b).length; b.m.change('w', (tx) => tx.addWeld({ on: [b.beam, b.plate], at, type: 'fillet', size: 6, field: true }));
+  const fs2 = sheets(b), fd = fs2.find((s) => (s.marks || []).some((m) => m.kind === 'weld')); ok(fs2.length === before + 1 && fd && /made on site/.test(words(fd)), 'a site weld has a detail on the field connections sheet: ' + fs2.map((s) => s.id));
+  ok(H.cleanHandWeld({ on: [b.plate, b.beam], at: { ...at, edge: -1 }, type: 'fillet', size: 6 }).allRound, 'one round a whole outline says so in its symbol');
+}
+// built edit by edit, as the page does: the same as built at once
+{
+  const a = set(), cache = {}, one = () => build(a.m.state, { cache, dirty: null }).welds.length; ok(one() === 1 && one() === 1, 'no weld twice when built again');
+}
 console.log(`${fail ? 'FAILED' : 'OK'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

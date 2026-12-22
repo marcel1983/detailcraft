@@ -87,7 +87,7 @@ export function cleanHandWeld(raw) {
   if (sides === 'stagger' && !out.pitch) sides = 'both';
   if (sides !== 'near') out.sides = sides;
   if (raw.field === true) out.field = true;
-  if (raw.allRound === true) out.allRound = true;
+  if (raw.allRound === true || at.edge === -1 || (at.kind === 'line' && at.pts.length > 3 && len(sub(at.pts[0], at.pts.at(-1))) < 0.01)) out.allRound = true;   // a line that closes goes all round
   const g = type === 'fillet' ? null : cleanGroove(raw.groove, sides === 'both' && (type === 'cjp' || type === 'pjp'));
   if (g) out.groove = g;
   const tail = String(raw.tail ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);

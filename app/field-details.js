@@ -45,6 +45,10 @@ function mainView(c, parts, plates, bolts, o) {
   if (Math.abs(N[2]) >= 0.9 && N[2] < 0) N = mul(N, -1);
   let R = cross(U, N);
   if (dot(away(as === 'splice' ? parts[1] : parts.find((p) => p.id === c.brace) || parts[1]), R) < -1e-6 && Math.abs(N[2]) < 0.9) { N = mul(N, -1); R = cross(U, N); }
+  if (as === 'welded' && plates.length) {   // from the side the plate is on, which shows it
+    const p = parts[1].frame, z = Math.max(0, Math.min(parts[1].length, dot(sub(o, p.o), p.x))), c = add(p.o, mul(p.x, z)), at = plates.map((q) => dot(sub(mul(add(q.start, q.end), 0.5), c), N)).reduce((s, v) => s + v, 0);
+    if (at < -1) { N = mul(N, -1); R = cross(U, N); }
+  }
   return { R, U, N };
 }
 
@@ -134,6 +138,7 @@ function finish(g, built) {
     const out = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), R), dot(sub(add(b.head, mul(b.axis, b.length)), o), R)]));
     if (as === 'endplate') side = { R: mul(N, -1), U, N: R, near: out + 25, cut: true };
   } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
+  else if (as === 'welded' && plates.length) side = { R, U: mul(N, -1), N: U, near: 10, cut: true };   // just over the weld
   else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
   else if (as === 'bolted' || as === 'purlin' || as === 'moment') {
     const a = mostly(bolts), along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
