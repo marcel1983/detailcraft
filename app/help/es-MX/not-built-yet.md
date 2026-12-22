@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 52c4ff11
+from: e68c0af7
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -42,7 +42,7 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Atiesadores de placa base biselados o ahusados; perforaciones de lechada; el hueco de cimentación para una llave de cortante | Atiesadores rectangulares; vea [Placas base](topic:base-plates) |
 | Cartelas en vigas inclinadas o sesgadas; ingletes soldados con soldadura a tope; atiesadores en un inglete alineados con los patines del otro miembro | Una cartela en una [placa de extremo](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y atiesadores de alma, o un corte de inglete simple; agregue otras placas a mano como piezas sueltas |
 | Verificaciones de diseño de conexiones (resistencia) | Verifique las conexiones con los cálculos de su ingeniero; DetailCraft solo advierte sobre la distancia al borde y el espaciamiento |
-| Perforaciones alargadas en conexiones distintas de la placa de cortante | Agréguelas a mano a miembros y placas sueltas: vea [Agujeros y despatines](topic:holes-and-copes) |
+| Agujeros ranurados en placas extremas, empalmes, cartelas de contraviento, placas de momento y placas base | Las placas de cortante, los ángulos de alma, las conexiones asentadas y las placas de larguero los tienen como ajuste. En las demás agréguelos a mano a miembros y placas sueltas: vea [Agujeros y despatines](topic:holes-and-copes) |
 
 ## Análisis
 

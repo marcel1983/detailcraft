@@ -14,6 +14,7 @@
 import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
+import { slotCheck } from './slot.js';
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
@@ -84,10 +85,12 @@ export function buildPurlinCleat(conn, ctx) {
   const plate = { key: conn.id + '.plate', role: t('conn.role.purlin'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
     start: c0, end: c1, rotation: Math.atan2(-dot(w, f0.u), dot(w, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.support };
   const wall = tube ? pp.t : pp.tw, through = tube && p.walls !== 0, grip = p.tp + (through ? pp.b : wall), length = p.boltL || ceil5(grip + p.allowance);
+  const slotEdge = p.width / 2 - (cols - 1) / 2 * p.gauge, sl = slotCheck(p.slotPu, p.hole, p.boltD, slotEdge, Math.min(p.height - p.edge - (rows - 1) * p.pitch, p.edge), num);
+  for (const q of sl.warn) problems.push(t(...q));
   const holes = [], bolts = [], us = Array.from({ length: cols }, (_, i) => ((cols - 1) / 2 - i) * p.gauge);
   for (let i = 0; i < rows; i++) for (const a of us) {
     const high = p.edge + i * p.pitch;
-    holes.push({ target: plate.key, world: at(a, face + p.tp / 2, high), face: 'plate', d: p.hole });
+    holes.push({ target: plate.key, world: at(a, face + p.tp / 2, high), face: 'plate', d: p.hole, ...(sl.run ? { slot: { run: sl.run, dir: x } } : {}) });
     holes.push({ target: conn.purlin, world: at(a, through ? 0 : face - wall / 2, high), face: 'web', d: p.hole, ...(tube && !through ? { wall: w } : {}) });
     bolts.push({ conn: conn.id, d: p.boltD, length, grip, grade: p.grade, head: at(a, face + p.tp, high), axis: mul(w, -1), kind: 'BOLT' });
   }
@@ -96,7 +99,7 @@ export function buildPurlinCleat(conn, ctx) {
   if (e1 < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
   if (e2 < 1.2 * d0) problems.push(t('conn.warn.pu-side', { e: num(e2), min: num(1.2 * d0) }));
   if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
-  if (cols > 1 && p.gauge < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge), min: num(2.2 * d0) }));
+  if (cols > 1 && p.gauge - sl.run < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge - sl.run), min: num(2.2 * d0) }));
   const flat = tube ? pp.ro || 0 : pp.tf + (pp.r || 0);                       // the flat of the purlin's side
   if (p.edge - c.gap - d0 / 2 < flat || last - c.gap + d0 / 2 > pp.depth - flat) problems.push(t('conn.warn.pu-flat', { lo: num(flat), hi: num(pp.depth - flat) }));
   if (c.gap > 3) problems.push(t('conn.warn.pu-gap', { gap: num(c.gap) }));

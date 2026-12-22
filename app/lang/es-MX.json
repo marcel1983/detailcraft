@@ -6122,5 +6122,11 @@
   "fnd.chk.wall-mixed": "Un muro y otra carga están en esta zapata: no hay valores. Asigne a la zapata solo el muro (un muro con una columna en la misma zapata es un caso combinado que no está cubierto).",
   "assist.window.group": "Presione botones y tome imágenes de la ventana (esto también puede editar, guardar y exportar)",
   "assist.window.short": "ventana",
-  "input.cmd.output.weldlist": "Lista de soldaduras y puntos de soldadura"
+  "input.cmd.output.weldlist": "Lista de soldaduras y puntos de soldadura",
+  "conn.param.slot-col": "Agujeros ranurados en las alas de la columna, largo",
+  "conn.help.slot-col": "Largo total de los agujeros de los ángulos en las alas que van a la columna, ranurados en horizontal para ajustar la viga de lado en obra; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros de la columna quedan redondos.",
+  "conn.param.slot-seat": "Agujeros ranurados en las alas de la viga, largo",
+  "conn.help.slot-seat": "Largo total de los agujeros del asiento y del ángulo superior en las alas que van a la viga, ranurados a lo largo de la viga; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros de la viga quedan redondos.",
+  "conn.param.slot-pu": "Agujeros ranurados en la placa, largo",
+  "conn.help.slot-pu": "Largo total de los agujeros de la placa, ranurados a lo largo del larguero; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros del larguero quedan redondos."
 }

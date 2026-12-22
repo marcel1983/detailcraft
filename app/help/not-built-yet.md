@@ -43,7 +43,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
 | Haunches on sloped or skewed beams; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A haunch on a level, square [end plate](topic:end-plates); a [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
 | Connection design checks (strength) | Check connections with your engineer's calculations; DetailCraft only warns about edge distance and spacing |
-| Slotted holes in connections other than the shear tab | Add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
+| Slotted holes in end plates, splices, brace gussets, moment flange plates and base plates | Shear tabs, clip angles, seated connections and purlin cleats have them as a setting. Elsewhere add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
 
 ## Analysis
 

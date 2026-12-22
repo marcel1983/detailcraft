@@ -41,6 +41,7 @@ import { getProfile, plateName } from './profiles.js';
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop } from './plate.js';
 import { t } from './i18n.js';
+import { slotCheck } from './slot.js';
 
 export const ENDPLATE_DEFAULTS = Object.freeze({
   tp: 20, width: 180, extTop: 0, extBottom: 0,
@@ -87,9 +88,13 @@ export const CLIPANGLE_DEFAULTS = Object.freeze({
   seat: 0, seatAngle: 'L6x4x3/8', seatLen: 200, seatRows: 1, seatGauge: 140, seatG: 64, topAngle: 'L4x4x1/4', topLen: 150,
   // seatStiff 1: a stiffened seat: a plate seatStT thick fitted inside the seat angle, under the beam's web, welded to both legs (seatStWeld)
   seatStiff: 0, seatStT: 10, seatStWeld: 6,
+  // slotted holes, overall length, 0 = round: slotCol in the angles' legs on the column, level (across it); slotSeat in the seat's and the top
+  // angle's legs on the beam, along the beam. The column's and the beam's own holes stay round
+  slotCol: 0, slotSeat: 0,
 });
 export const PURLIN_DEFAULTS = Object.freeze({
   tp: 6, width: 100, height: 125, boltD: 12, hole: 14, grade: 'A325', rows: 2, pitch: 50, cols: 2, gauge: 50, edge: 38,   // edge: the first bolts over the beam's top
+  slotPu: 0,   // the cleat's holes slotted along the purlin, overall length; 0 = round
   walls: 1, side: 0, weld: 5, allowance: 20, boltL: 0, plateGrade: 'A36',   // walls: 1 bolts through the whole tube, 0 through the near wall only; side: 0 downhill, 1 uphill
 });
 export const BASEPLATE_DEFAULTS = Object.freeze({
@@ -205,7 +210,7 @@ function flangeGrooves(conn, p, member, plateKey, prof, out, problems, where) {
   return welds;
 }
 /** Clip angles' settings that say nothing for the kind chosen: web angles or a seat and a top angle. */
-const SEAT_KEYS = new Set(['seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen', 'seatStiff', 'seatStT', 'seatStWeld']), WEB_ANGLE_KEYS = new Set(['angle', 'sides', 'legs', 'rows', 'pitch', 'edge', 'ev', 'gWeb', 'gCol', 'webWeld', 'weld']);
+const SEAT_KEYS = new Set(['seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen', 'seatStiff', 'seatStT', 'seatStWeld', 'slotSeat']), WEB_ANGLE_KEYS = new Set(['angle', 'sides', 'legs', 'rows', 'pitch', 'edge', 'ev', 'gWeb', 'gCol', 'webWeld', 'weld', 'slotCol']);
 /** An end plate's haunch settings say nothing while it has none. */
 export const haunchHides = (p, k) => k.startsWith('haunch') && k !== 'haunchD' && !(p.haunchD > 0);
 export const seatHides = (p, k) => (p.seat === 1 ? (WEB_ANGLE_KEYS.has(k) && !(k === 'pitch' && p.seatRows === 2)) || ((k === 'seatStT' || k === 'seatStWeld') && p.seatStiff !== 1) : SEAT_KEYS.has(k));
@@ -247,7 +252,7 @@ export const PARAM_LABELS = byKey({
   cstSides: 'conn.param.cst-sides', cstT: 'conn.param.cst-t', cstWidth: 'conn.param.cst-width', cstClip: 'conn.param.cst-clip', cstWeld: 'conn.param.cst-weld',
   grout: 'conn.param.grout', stiffeners: 'conn.param.stiffeners', stiffT: 'conn.param.stiff-t', stiffH: 'conn.param.stiff-h',
   lugD: 'conn.param.lug-d', lugT: 'conn.param.lug-t', lugW: 'conn.param.lug-w', washers: 'conn.param.washers', washerSize: 'conn.param.washer-size', washerT: 'conn.param.washer-t',
-  edge: 'conn.param.edge', slot: 'conn.param.slot', ev: 'conn.param.ev', gap: 'conn.param.gap', eh: 'conn.param.eh',
+  edge: 'conn.param.edge', slot: 'conn.param.slot', slotCol: 'conn.param.slot-col', slotSeat: 'conn.param.slot-seat', slotPu: 'conn.param.slot-pu', ev: 'conn.param.ev', gap: 'conn.param.gap', eh: 'conn.param.eh',
   boltClass: 'conn.param.bolt-class', anchorFuk: 'conn.param.anchor-fuk', concrete: 'conn.param.concrete', concMargin: 'conn.param.conc-margin', concDepth: 'conn.param.conc-depth',
 });
 export const PARAM_HELP = byKey({
@@ -266,7 +271,7 @@ export const PARAM_HELP = byKey({
   hole: 'conn.help.hole',
   cstSides: 'conn.help.cst-sides', cstWidth: 'conn.help.cst-width', cstClip: 'conn.help.cst-clip',
   grout: 'conn.help.grout', stiffeners: 'conn.help.stiffeners', lugD: 'conn.help.lug-d', washers: 'conn.help.washers', washerSize: 'conn.help.washer-size', washerT: 'conn.help.washer-size',
-  slot: 'conn.help.slot', ev: 'conn.help.ev', gap: 'conn.help.gap', eh: 'conn.help.eh',
+  slot: 'conn.help.slot', slotCol: 'conn.help.slot-col', slotSeat: 'conn.help.slot-seat', slotPu: 'conn.help.slot-pu', ev: 'conn.help.ev', gap: 'conn.help.gap', eh: 'conn.help.eh',
   boltClass: 'conn.help.bolt-class', anchorFuk: 'conn.help.anchor-fuk', concrete: 'conn.help.concrete', concMargin: 'conn.help.conc-margin', concDepth: 'conn.help.conc-depth',
   lap: 'conn.help.lap', bolts: 'conn.help.gu-bolts', braceGap: 'conn.help.brace-gap', braceGauge: 'conn.help.brace-gauge',
   mGap: 'conn.help.m-gap', mWidth: 'conn.help.m-width', mPitch: 'conn.help.m-pitch', mGauge: 'conn.help.m-gauge', outRow: 'conn.help.out-row', stiffDist: 'conn.help.stiff-dist',
@@ -926,6 +931,8 @@ export function buildClipAngles(conn, ctx) {
   const long = a.h ?? a.b, onBeam = p.legs ? a.b : long, onCol = p.legs ? long : a.b, w2 = bp.tw / 2, sides = p.sides === 1 ? [1] : [1, -1];
   const rows = Math.max(1, Math.round(p.rows)), L = (rows - 1) * p.pitch + 2 * p.edge, vs = Array.from({ length: rows }, (_, i) => ev + ((rows - 1) / 2 - i) * p.pitch);
   const plates = [], holes = [], bolts = [], welds = [], problems = [];
+  const sl = slotCheck(p.slotCol, p.hole, p.boltD, onCol - p.gCol, p.edge, num);
+  for (const w of sl.warn) problems.push(t(...w));
   sides.forEach((sg, i) => {
     const key = conn.id + '.angle' + (i + 1), out = mul(B.frame.u, sg), [u, v] = p.legs ? [n, out] : [out, n], x = cross(u, v);   // the section's own axes, heel at their lower ends
     const c = at(face + onBeam / 2, sg * (w2 + onCol / 2), ev), start = sub(c, mul(x, L / 2)), end = add(c, mul(x, L / 2)), f0 = frame(start, end, 0);
@@ -933,7 +940,7 @@ export function buildClipAngles(conn, ctx) {
     for (const z of vs) {
       if (!p.webWeld) holes.push({ target: key, world: at(face + p.gWeb, sg * (w2 + a.t / 2), z), face: p.legs ? 'bottom' : 'web', d: p.hole });
       const s0 = sg * (w2 + p.gCol);
-      holes.push({ target: key, world: at(face + a.t / 2, s0, z), face: p.legs ? 'web' : 'bottom', d: p.hole }, { target: conn.column, world: at(face, s0, z), face: faceName, d: p.hole });
+      holes.push({ target: key, world: at(face + a.t / 2, s0, z), face: p.legs ? 'web' : 'bottom', d: p.hole, ...(sl.run ? { slot: { run: sl.run, dir: B.frame.u } } : {}) }, { target: conn.column, world: at(face, s0, z), face: faceName, d: p.hole });
       const grip = a.t + tCol;
       bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + a.t, s0, z), axis: mul(n, -1), kind: 'BOLT' });
     }
@@ -956,7 +963,7 @@ export function buildClipAngles(conn, ctx) {
   if (gd && (ev + L / 2 > gd.hi + 1e-6 || ev - L / 2 < gd.lo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(L), clear: num(gd.hi - gd.lo) }));
   if (ev + L / 2 + ride > wHi / cosS + 1e-6 || ev - L / 2 - ride < wLo / cosS - 1e-6) problems.push(t('conn.warn.ca-deep', { l: num(L), clear: num(clear) }));
   // a nut or head 1.7 d across flats, and the angle's fillet about as big as its thickness
-  for (const [g, on] of [[p.gCol, true], [p.gWeb, !p.webWeld]]) if (on && g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
+  for (const [g, on] of [[p.gCol - sl.run / 2, true], [p.gWeb, !p.webWeld]]) if (on && g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
   if (gd) { /* the girder's web is as wide as it is long: room to the sides is its own business */ } else if (onWeb) {
     const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0), need = 2 * (w2 + onCol);
     if (need > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(need), clear: num(room) }));
@@ -1008,15 +1015,17 @@ function buildSeat(conn, p, B, C) {
       holes.push({ target: key, world: at(face + a.t / 2, w, z), face: 'web', d: d0 }, { target: conn.column, world: at(face, w, z), face: faceName, d: d0 });
       bolt(at(face + a.t, w, z), mul(dir, -1), a.t + tCol);
     }
+    const sl = slotCheck(p.slotSeat, d0, p.boltD, short - g, (len - gB) / 2, num);
+    for (const w of sl.warn) problems.push(t(...w));
     for (const e of [-1, 1]) {   // in the beam's flange
       const s0 = face + g, w = e * gB / 2;
-      holes.push({ target: key, world: at(s0, w, sg * (d2 + a.t / 2)), face: 'bottom', d: d0 }, { target: conn.beam, world: at(s0, w, sg * (d2 - bp.tf / 2)), face: sg < 0 ? 'bottom' : 'top', d: d0 });
+      holes.push({ target: key, world: at(s0, w, sg * (d2 + a.t / 2)), face: 'bottom', d: d0, ...(sl.run ? { slot: { run: sl.run, dir } } : {}) }, { target: conn.beam, world: at(s0, w, sg * (d2 - bp.tf / 2)), face: sg < 0 ? 'bottom' : 'top', d: d0 });
       bolt(at(s0, w, sg * (d2 + a.t)), mul(V, -sg), a.t + bp.tf, { shop: false });
     }
     const low = (e, what) => { if (e < 1.2 * d0) problems.push(t('conn.warn.seat-edge', { what, e: num(e), min: num(1.2 * d0) })); };
     const word = t(sg < 0 ? 'conn.role.seat' : 'conn.role.top-angle').toLowerCase();
     low(long - g - (n - 1) * p.pitch, word); low(short - g, word); low((len - Math.max(across, gB)) / 2, word);
-    if (g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
+    if (g - sl.run / 2 - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g - sl.run / 2), min: num(2 * a.t + 0.85 * p.boltD) }));
     if (sg < 0 && p.seatStiff === 1) {
       // a stiffened seat: a plate in the beam web's plane, fitted between the seat's legs, its corner at the heel clipped, a short flat at the
       // toe and at the foot; welded to both legs on both sides, in the shop. It ships with the column, as the seat does

@@ -32,6 +32,7 @@ The numbers it starts with are a place to begin, not a design.
 | Bolt rows, Row pitch | 2, 50 | Up the plate |
 | Bolts in a row, Gauge | 2, 50 | Along the purlin |
 | Edge distance (top and bottom bolts) | 38 | From the beam's top to the first bolts |
+| Slotted holes in the cleat, length | 0 | Overall length of the cleat's holes, slotted along the purlin; the hole diameter is their width. 0 = round. The purlin's holes stay round |
 | Bolts in a tube go through | Both walls | Or the near wall only: see below |
 | Plate on the purlin's side | Downhill | The purlin leans on the plate. A channel always has it on its back |
 
