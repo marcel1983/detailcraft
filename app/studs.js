@@ -24,7 +24,7 @@
 import { t } from './i18n.js';
 import { toWorld, toLocal, endX } from './geom.js';
 import { dimStyle, lenText, sizeText } from './dim-style.js';
-import { STEEL_DENSITY } from './profiles.js';
+import { STEEL_DENSITY, isBent } from './profiles.js';
 
 /** Shank → { D, T }: the head's diameter and least height (AWS D1.1:2020 Figure 9.1, millimeters). */
 export const STUD_HEADS = { 10: { D: 19, T: 7.1 }, 13: { D: 25, T: 7.1 }, 16: { D: 32, T: 7.1 }, 19: { D: 32, T: 9.5 }, 22: { D: 35, T: 9.5 }, 25: { D: 41, T: 12.7 } };
@@ -262,8 +262,8 @@ export function studNote(q) {
 }
 /** A camber on a sheet or in a list: to the 0.1 mm the marks tell apart (marks.js), so two marks never read the same; to 1/16 in with the other lengths in feet and inches. */
 export const camberText = (c) => (dimStyle().units === 'ftin' ? lenText(c) : String(Math.round(c * 10) / 10));
-/** What the shop is told of a beam's camber. */
-export const camberNote = (part) => t('camber.note', { c: camberText(part.camber.c) });
+/** What the shop is told of a beam's camber. Only a mill's section has a natural one to turn up: not a cold-formed one, nor a plate. */
+export const camberNote = (part) => t(isBent(part.profile) || part.profile.kind === 'PL' ? 'camber.note.formed' : 'camber.note', { c: camberText(part.camber.c) });
 
 /** On the framing plan, after the beam's mark: how many studs in brackets, and the camber. '' when it has neither. */
 export function planWords(built, part) {

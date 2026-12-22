@@ -61,7 +61,7 @@ import { pastCope, copeIn, copeSloped } from './cope.js';
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
-import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
+import { holeSize, slotDir, slotForm, slotRing, ringDash } from './slot.js';
 import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop splice of a member
 import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { weldForm } from './marks.js';
@@ -113,7 +113,7 @@ function sheetBuilder() {
     P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) }); },
     T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) }); },
     dimId: () => 'd' + (++nDim),
-    C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null, fill: !!o.fill }); },
+    C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r), fill: !!o.fill }); },
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
     dimH(x1, x2, y, from, value, view, out = 0, avoid = null, label = lenText(value)) {
@@ -475,7 +475,7 @@ function titleBlock(S, tb) {
     S.T(r[0], x0 + 2, y + 5.6, 1.8); S.T(r[1] || '', x0 + 2, y + 1.6, 2.6, { bold: i === 0 });
     S.T(r[2], mid + 2, y + 5.6, 1.8); S.T(r[3] || '', mid + 2, y + 1.6, 2.6);
   });
-  S.P([[mid, y0 + 2.5], [mid, y1 - 12.5]], STYLE.thin);
+  S.P([[mid, y1 - 12.5 - rows.length * 8.5], [mid, y1 - 12.5]], STYLE.thin);   // down to the last row: the footer runs under it
   S.T(t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'), x0 + 2, y0 + 1, 1.7);
 }
 
@@ -757,7 +757,8 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
     S.P([[px0 - 4, y], [px1 + 8, y]], STYLE.level);
     S.P([[px1 + 8, y], [px1 + 10.5, y + 2.5], [px1 + 5.5, y + 2.5]], { w: 0.25, closed: true });
     S.label(l.name, px1 + 12, y + 0.8, 2.5, { bold: true });
-    S.T((l.z >= 0 ? '+' : '') + lenText(l.z), px1 + 12, y - 2.8, 2.2);
+    S.label((l.z >= 0 ? '+' : '') + lenText(l.z), px1 + 12, y - 2.8, 2.2);   // a label too: a part's mark keeps clear of it
+    S.taken.push({ x0: px1 + 5.5, x1: px1 + 10.5, y0: y, y1: y + 2.5 });
   }
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
@@ -1285,7 +1286,7 @@ export function assemblySheet(built, marks, row, i) {
   ].filter((r) => r.vals.length > 2);
   // shop studs: a row of their own; more than this many are given by their equal spaces only
   const ST = G.studs, studX = ST ? uniq(ST.at.map((a) => a.x), tol) : [], many = studX.length > 24;
-  if (ST && DS.edges) rowsX.push({ name: 'studs', clear: true, ord: many ? 'never' : 'need', vals: uniq([ex[0], ex[1], ...(many && DS.style === 'running' ? [studX[0], studX[studX.length - 1]] : studX)], tol) });
+  if (ST && DS.edges) rowsX.push({ name: 'studs', ord: many ? 'never' : 'need', vals: uniq([ex[0], ex[1], ...(many && DS.style === 'running' ? [studX[0], studX[studX.length - 1]] : studX)], tol) });
   // the connections a row of stations measures (dim-adjust.js using): the plates whose faces and the holes whose centres are on it
   const connsAt = (vals, ax, hs = drilled, bs = edges, mir = 1) => {
     const out = [];   // [station, connection]
@@ -1400,7 +1401,7 @@ export function assemblySheet(built, marks, row, i) {
     const line = low - far(i ? 5 : 8), from = i ? line + 1.5 : low - 1;
     S.track.using(connsAt(r.vals, 0, r.name === 'plates' || r.name === 'studs' ? [] : across, r.name === 'holes' || r.name === 'studs' ? [] : edges));
     S.track.begin('front', 'h', from, 'r' + sigOf(r.vals));   // the row's name moves with it
-    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: r.ord || 'always', clear: r.clear, lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
+    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: r.ord || 'always', lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
     if (r.name) S.T(t('sheet.row.' + r.name), X(ex[0]) - 7, line - 5, 1.9, { align: 'right' });
     S.track.end();
     S.track.using(null);
@@ -1526,7 +1527,7 @@ export function assemblySheet(built, marks, row, i) {
   const notes = shopNotes(G, marks);
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
-  else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
+  else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...finishNotes(built, marks, G));
   notes.push(t('sheet.dims-from'));

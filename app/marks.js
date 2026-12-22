@@ -91,9 +91,14 @@ function turnRoll(p, v, tol) {
   return [c.axis, r(c.R, tol), r(c.dev, tol), (c.rise < 0) !== (c.axis === 'weak' ? fu : fv) ? -1 : 1];
 }
 
+/** A square or round tube with nothing cut or drilled in it is the same piece whichever of its sides is bent up. What is on it can still tell the sides apart (markParts). */
+const anyWayUp = (p) => (p.profile.kind === 'CHS' || (p.profile.kind === 'RHS' && Math.abs(p.profile.h - p.profile.b) < 0.01)) && !p.holes.length && !p.cuts.length && !p.endCuts && !p.endBevels && !p.curve;
+/** Which way is up in a cambered part whose own form does not say it, as a direction (x, u, v) of the part; else null. */
+const upOfTube = (p) => (p.camber && anyWayUp(p) ? (p.camber.axis === 'u' ? [0, p.camber.s, 0] : [0, 0, p.camber.s]) : null);
 /** A beam's camber seen after turning it over: how much, and which way is up (studs.js). */
 function turnCamber(p, v) {
   const [, fu, fv] = FLIPS[v], c = p.camber;
+  if (anyWayUp(p)) return [r(c.c, 0.1)];
   return [r(c.c, 0.1), c.axis, (c.s < 0) !== (c.axis === 'u' ? fu : fv) ? -1 : 1];
 }
 
@@ -316,6 +321,8 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
         const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
         const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
         const spot = [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
+        const up = upOfTube(s);
+        if (up) spot.push(dir(up).map((n) => r(n, 0.01)).join());
         spots.set(s.id, spot.join());
         return spot;
       }).sort(cmpArr);
@@ -326,6 +333,8 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       }).sort();
       // shop studs: their size and every place, turned over with the beam; those welded on site are not on the piece
       const studs = st ? [{ studs: [st.spec.d, r(st.spec.length, tol), st.at.map((a) => { const q = turn({ x: a.x, u: a.u, v: st.side }); return [r(q.x, tol), r(q.u, tol), Math.sign(q.v - o.v)]; }).sort(cmpArr)] }] : [];
+      const mainUp = subs.length || st ? upOfTube(p) : null, q = mainUp && turn({ x: mainUp[0], u: mainUp[1], v: mainUp[2] });   // the side bent up, against what is on the tube
+      if (q) studs.push({ up: [r(q.u - o.u, 0.01), r(q.v - o.v, 0.01)] });
       const bare = JSON.stringify([partMark.get(p.id), at, ...studs]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds, ...studs]) : bare;
       if (best === null || s < best) best = s;
       if (plain === null || bare < plain) plain = bare;

@@ -208,9 +208,14 @@ export function holeFaces(p) {
   return [];
 }
 
-/** Is this hole where the section has no steel: a face it does not have (a bottom flange hole left on a beam that became a tee), or the side of a Z a flange does not reach? */
-export function missesSteel(p, h) {
+/**
+ * Is this hole where the section has no steel: a face it does not have (a bottom flange hole left on a beam that became a tee), the side of a Z a
+ * flange does not reach, or wholly past the side of its face? `shaped`: a plate with its own outline, whose sides are not the section's.
+ */
+export function missesSteel(p, h, shaped = false) {
   if (!holeFaces(p).includes(h.face)) return true;
+  const r = h.d / 2 + (h.slot ? h.slot.run / 2 * Math.abs(Math.sin(h.slot.a * Math.PI / 180)) : 0), half = (h.face === 'web' ? p.depth : h.face === 'plate' ? p.b : p.width) / 2;
+  if (!shaped && Math.abs(h.y) - r >= half) return true;
   return p.kind === 'Z' && h.face !== 'web' && (h.face === 'top' ? h.y : -h.y) > p.tw / 2;   // a Z's top flange is at -u, its bottom one at +u
 }
 

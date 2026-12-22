@@ -558,7 +558,7 @@ export function detailTools(app) {
       inputSchema: obj({
         ids: IDS, face: { description: 'auto (default: the web, or the main face), web, top, bottom or plate.', type: 'string', enum: ['auto', 'web', 'top', 'bottom', 'plate'] },
         from: { description: 'start (default), end or middle.', type: 'string', enum: ['start', 'end', 'middle'] }, x: { description: 'To the first hole; from the middle: the pattern’s shift from it (mm).', type: 'number' },
-        y: { description: 'Middle of the rows, across the face (mm, default 0).', type: 'number' }, cols: { type: 'integer', minimum: 1, maximum: 2000 }, rows: { type: 'integer', minimum: 1, maximum: 2000 },
+        y: { description: 'Middle of the rows, across the face (mm). Left out: the middle of the face. 0 is the section’s middle line; a Z’s flanges run to one side of it, the top one to −y, the bottom one to +y.', type: 'number' }, cols: { type: 'integer', minimum: 1, maximum: 2000 }, rows: { type: 'integer', minimum: 1, maximum: 2000 },
         pitch: { description: 'Spacing along (mm).', type: 'number', minimum: 0 }, gauge: { description: 'Spacing across (mm).', type: 'number', minimum: 0 }, d: { description: 'Hole diameter (mm).', type: 'number', minimum: 1, maximum: 200 },
         slot: obj({ run: { description: 'Between the centers of the round ends (mm).', type: 'number', minimum: 0 }, a: { description: '0 along the part, 90 across.', type: 'number' } }, ['run']),
       }, ['ids', 'x', 'd']),

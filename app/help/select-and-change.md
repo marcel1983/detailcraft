@@ -117,6 +117,8 @@ One end of each selected member moves along the member's own line to where it me
 3. Type a gap to leave, if any. Tick **Cut the end along it** to cut a member that comes in at an angle parallel to what it meets, instead of square.
 4. Choose {{ui:Trim or extend}}. If you chose a member to click, click it in the view; {{key:Esc}} cancels.
 
+To add an end plate, a shear tab or another connection at that end, trim to the centerline, not to the face. The connection looks for the other member's line, and cuts the beam to the face itself.
+
 Holes and loads on steel that is cut off go with it, and the status bar counts them. An end with a connection on it does not move: delete the connection first and add it again after. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
 
 ### Split

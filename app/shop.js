@@ -41,7 +41,7 @@ import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js'
 import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
-import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
+import { holeSize, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
@@ -82,7 +82,7 @@ function drawPart(part0, info) {
   track.using(own);
   const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) });
   const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) });
-  const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null });
+  const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r) });
   /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
   const hole = (c, h, r, s, st = { w: 0.3 }) => {
     if (!h.slot) { C(c, r, st); return [r, r]; }

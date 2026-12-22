@@ -73,3 +73,9 @@ export function slotCheck(slot, d, bolt, along, across, num) {
   if (slot > 2.5 * bolt + 1e-6) warn.push(['conn.warn.slot-long', { l: num(slot), max: num(2.5 * bolt) }]);
   return { run, warn };
 }
+/** A dash pattern that goes round a circle of radius r a whole number of times, four at least: a small hidden hole is still a ring, not half of one. */
+export function ringDash(dash, r) {
+  if (!dash) return null;
+  const round = 2 * Math.PI * r, one = dash.reduce((a, v) => a + v, 0), k = round / (Math.max(4, Math.round(round / one)) * one);
+  return dash.map((v) => Math.round(v * k * 1000) / 1000);
+}

@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 6a1df8be
+from: 24ee623e
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -108,6 +108,8 @@ Un extremo de cada miembro seleccionado se mueve a lo largo de la línea del pro
 2. En {{ui:Qué extremo}}, deje {{ui:El más cercano}} o elija el inicio o el final.
 3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un miembro que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
 4. Elija {{ui:Recortar o extender}}. Si eligió un miembro con clic, haga clic en él en la vista; {{key:Esc}} cancela.
+
+Para agregar una placa de extremo, una placa de cortante u otra conexión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La conexión busca la línea del otro miembro, y ella misma corta la viga en la cara.
 
 Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una conexión no se mueve: elimine primero la conexión y agréguela de nuevo después. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
 

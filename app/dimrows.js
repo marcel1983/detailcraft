@@ -10,8 +10,9 @@
  *     ord: 'always' | 'need' = running positions from the first station under the row, always or only when a figure has no room;
  *          'never': a row of too many stations to write each one's place; its equal spaces are always one figure, in feet and inches with ± when the
  *          space is rounded ("9 @ 9 13/16\"± = 7'-4 5/8\""): the total is the one to go by
- *     clear: true = no station of a run is drawn through the run's own figure (rowH; the studs, whose stations stand close)
  *
+ * A run's figure stands over some of the run's own stations ("3 @ 75 = 225" over the two holes in between): those are only marked on the far side of
+ * the line (or up to it, where the figure is on the far side), so nothing is drawn through a figure.
  * A figure with no room between its ticks is left out of the chain, never printed over its neighbour; the running positions then
  * give it. The figures of a chain add up to its overall length: each is the difference of two rounded positions. A repeated space
  * that is not a whole number keeps one decimal ("3 @ 63.5 = 190.5"). In feet and inches positions are rounded to 1/16 in., and equal spaces
@@ -102,11 +103,15 @@ function named(draw, segs) {
   const at = (v) => { const d = segs.flatMap((s, k) => (ids[k] && (s.a === v || s.b === v) ? [ids[k]] : [])); return d.length ? { dim: d } : {}; };
   return { ids, at, own: (k) => (ids[k] ? { dim: [ids[k]] } : {}) };
 }
+/** Is station v under the figure of its own run? → fn(v). `at`: model → paper. */
+function underFigure(segs, at) {
+  const runs = segs.filter((s) => s.n > 1 && s.fits).map((s) => [place(s) - s.tw / 2 - 0.9, place(s) + s.tw / 2 + 0.9, Math.min(s.p, s.q) + 0.01, Math.max(s.p, s.q) - 0.01]);
+  return (v) => runs.some(([a, b, p, q]) => at(v) > a && at(v) < b && at(v) > p && at(v) < q);
+}
 function rowH0(draw, o) {
   const { vals, at, line: y, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), nm = named(draw, segs);
-  // `clear`: a run of many equal spaces has its figure over some of its own stations: those are only marked under the line, so nothing is drawn through it
-  const under = o.clear ? segs.filter((s) => s.n > 1 && s.fits).map((s) => [place(s) - s.tw / 2 - 0.9, place(s) + s.tw / 2 + 0.9, Math.min(s.p, s.q) + 0.01, Math.max(s.p, s.q) - 0.01]) : [];
-  for (const v of vals) if (under.some(([a, b, p, q]) => at(v) > a && at(v) < b && at(v) > p && at(v) < q)) P([[at(v), y], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); else { P([[at(v), from], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], { ...TICK, ...nm.at(v) }); }
+  const under = underFigure(segs, at);
+  for (const v of vals) if (under(v)) P([[at(v), y], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); else { P([[at(v), from], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], { ...TICK, ...nm.at(v) }); }
   if (nm.ids.length) segs.forEach((s, k) => P([[at(s.a), y], [at(s.b), y]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'h', from, s.b - s.a, at(s.b) - at(s.a)) }));
   else P([[at(vals[0]), y], [at(vals[vals.length - 1]), y]], THIN);
   segs.forEach((s, k) => {
@@ -123,8 +128,8 @@ function rowH0(draw, o) {
 }
 
 function rowV0(draw, o) {
-  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1, nm = named(draw, segs);
-  for (const v of vals) { P([[from, at(v)], [x + sg * 1.5, at(v)]], { ...THIN, ...nm.at(v) }); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], { ...TICK, ...nm.at(v) }); }
+  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1, nm = named(draw, segs), under = underFigure(segs, at);   // the figures are on the left of the line, whichever side the row is on
+  for (const v of vals) if (under(v)) P([[sg < 0 ? from : x, at(v)], [sg < 0 ? x : x + 1.5, at(v)]], { ...THIN, ...nm.at(v) }); else { P([[from, at(v)], [x + sg * 1.5, at(v)]], { ...THIN, ...nm.at(v) }); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], { ...TICK, ...nm.at(v) }); }
   if (nm.ids.length) segs.forEach((s, k) => P([[x, at(s.a)], [x, at(s.b)]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'v', from, s.b - s.a, at(s.b) - at(s.a)) }));
   else P([[x, at(vals[0])], [x, at(vals[vals.length - 1])]], THIN);
   segs.forEach((s, k) => {

@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 9c3dca6f
+from: f617cbfa
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -92,7 +92,7 @@ La revisión de choques, la de constructibilidad, el análisis y los archivos IF
 1. Seleccione la viga, o varias.
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Contraflecha al centro (mm, 0 = ninguna)}}: cuánto dobla el taller la viga hacia arriba a media longitud, antes de cargarla. También sirven pies y pulgadas, por ejemplo 3/4".
 
-La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de ensamble la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba; la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga rolada no puede llevar además contraflecha.
+La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de ensamble la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba (no en los perfiles formados en frío, que no la tienen); la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga rolada no puede llevar además contraflecha.
 
 ## Poner pernos de cortante en una viga
 

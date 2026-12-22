@@ -101,10 +101,10 @@ await part('trim: slanted, connected, locked', async () => {
   const ys = [-1, 1].map((k) => k * box.width / 2).map((u) => F.c + F.ku * u).map((x, i) => S.start[1] + f.x[1] * x + f.u[1] * (i ? 1 : -1) * box.width / 2);
   near(ys, [tw / 2, tw / 2], 'both edges of its end lie on the web of the other');
   undoes(m, st, 'fit');
-  refused(m, (tx) => E.trimMembers(tx, [id.B], { kind: 'plane', p: [500, 0, 0], n: [1, 0, 0] }), 'edit.err.trim-conn', { id: m.state.connections[0].id }, 'the end with an end plate');
+  refused(m, (tx) => E.trimMembers(tx, [id.B], { kind: 'plane', p: [500, 0, 0], n: [1, 0, 0] }), 'edit.err.trim-conn', { id: m.state.connections[0].id + ' (End plate connection)' }, 'the end with an end plate');
   refused(m, (tx) => E.trimMembers(tx, [id.F], { kind: 'plane', p: [500, 0, 0], n: [1, 0, 0] }), 'edit.err.locked', {}, 'a locked member');
   refused(m, (tx) => E.trimMembers(tx, [id.K], { kind: 'plane', p: [500, 0, 0], n: [1, 0, 0] }), 'edit.err.curved', {}, 'a rolled member');
-  refused(m, (tx) => E.trimMembers(tx, [id.C], { kind: 'plane', p: [0, 0, 2500], n: [0, 0, 1] }, { end: 'end' }), 'edit.err.trim-off', { id: m.state.connections[0].id }, 'the end plate would hang in the air');
+  refused(m, (tx) => E.trimMembers(tx, [id.C], { kind: 'plane', p: [0, 0, 2500], n: [0, 0, 1] }, { end: 'end' }), 'edit.err.trim-off', { id: m.state.connections[0].id + ' (End plate connection)' }, 'the end plate would hang in the air');
   m.change('trim', (tx) => E.trimMembers(tx, [id.C], { kind: 'plane', p: [0, 0, -300], n: [0, 0, 1] }, { end: 'start' }));
   ok(m.state.connections.length === 2 && Math.abs(Math.min(...build(m.state).parts.filter((q) => q.conn === m.state.connections[1].id && q.kind !== 'member').map((q) => q.frame.o[2])) + 300) < 60, 'the base plate follows the foot of its column');
   const some = m.change('trim', (tx) => E.trimMembers(tx, [id.S, id.F], { kind: 'plane', p: [0, 0, 0], n: [0, 1, 0] }));
@@ -143,7 +143,7 @@ await part('split', async () => {
   const at1 = holeWorld(build(m.state).byId.get(id.B), m.member(id.B).holes[0])[0];
   ok(at1 > 1100 && at1 < 1200, 'the first hole is 1000 from the end plate, not from the column’s middle');
   refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: at1 + 5 }), 'edit.err.split-hole', {}, 'through a hole');
-  refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: 4000 }), 'edit.err.split-conn', { id: c2 }, 'where a beam is connected');
+  refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: 4000 }), 'edit.err.split-conn', { id: c2 + ' (Shear tab)' }, 'where a beam is connected');
   refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: 6100 }), 'edit.err.split-welded', { name: id.P }, 'through a welded plate');
   refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: 200, from: 'end' }), 'edit.err.split-cope', {}, 'through a cope');
   refused(m, (tx) => E.splitMembers(tx, [id.B], { kind: 'distance', x: 9500 }), 'edit.err.split-off', {}, 'past its end');

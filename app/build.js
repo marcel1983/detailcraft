@@ -378,7 +378,7 @@ export function build(state, opts = {}) {
         : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
     problems.push(...(HOLES_TOLD.get(p) || []));
-    if (p.member && p.holes.some((h) => !h.conn && missesSteel(p.profile, h))) problems.push({ ref: p.member, text: t('build.warn.hole-face', { part: p.role + ' ' + (p.name || ''), profile: p.profileName }) });
+    if (p.member && p.holes.some((h) => !h.conn && missesSteel(p.profile, h, !!p.outline))) problems.push({ ref: p.member, text: t('build.warn.hole-face', { part: p.role + ' ' + (p.name || ''), profile: p.profileName }) });
     for (const h of p.holes) if (h.x < -0.5 || h.x > p.length + 0.5) problems.push({ ref: p.member || p.conn || p.stair, text: t('build.err.hole-off', { part: p.role + ' ' + (p.name || '') }) });
     if (p.member && p.endCuts) for (const end of ['start', 'end']) {   // a connection's holes on an end cut at an angle by hand: far enough from the cut itself
       if (!drafts.get(p.member)?.m.cuts.some((c) => c.kind === 'skew' && c.end === end)) continue;

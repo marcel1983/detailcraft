@@ -212,8 +212,9 @@ export function mountMemberProps(ctx) {
   /** The shear studs on a beam's top flange (studs.js). Each change is one undo step; a layout that cannot be made is refused and said. */
   function studEditor(m, upd) {
     const prof = getProfile(m.profile, ST.model.state.profiles), s = m.studs;
-    if (m.type !== 'beam' || m.curve || (!s && !STUD_KINDS.includes(prof?.kind))) return [];
+    if (m.type !== 'beam' || m.curve) return [];
     const box = el('div', { className: 'dc-block', dataset: { studs: '' } }, el('p', { className: 'dc-sub' }, tr('studs.title')));
+    if (!s && !STUD_KINDS.includes(prof?.kind)) { box.append(el('p', { className: 'dc-note' }, tr('studs.none.kind', { profile: m.profile }))); return [box]; }
     if (!s) {
       box.append(el('p', { className: 'dc-note' }, tr('studs.none')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS } }) }, tr('studs.add')));
       return [box];

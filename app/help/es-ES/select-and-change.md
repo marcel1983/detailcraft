@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 6a1df8be
+from: 24ee623e
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -108,6 +108,8 @@ Un extremo de cada elemento seleccionado se mueve a lo largo de la línea del pr
 2. En {{ui:Qué extremo}}, deje {{ui:El más cercano}} o elija el inicio o el final.
 3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un elemento que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
 4. Elija {{ui:Recortar o extender}}. Si eligió un elemento con clic, haga clic en él en la vista; {{key:Esc}} cancela.
+
+Para añadir una chapa de testa, una chapa de cortante u otra unión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La unión busca la línea del otro elemento, y ella misma corta la viga en la cara.
 
 Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una unión no se mueve: elimine primero la unión y añádala de nuevo después. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
 

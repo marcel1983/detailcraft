@@ -15,7 +15,7 @@ import { commitBoxes } from './num-box.js';
 import { askDetach } from './xf-ui.js';
 import { holeFaces, getProfile } from './profiles.js';
 import { MEMBER_TYPES } from './model.js';
-import { trimMembers, splitMembers, joinMembers, addHoleArray, askedGen, MAX_GAP } from './edit-members.js';
+import { trimMembers, splitMembers, joinMembers, addHoleArray, askedGen, faceMiddle, MAX_GAP } from './edit-members.js';
 import { filterMembers, combine, MODES } from './select-filter.js';
 
 export function mountEdit(ctx) {
@@ -23,7 +23,7 @@ export function mountEdit(ctx) {
   const forms = {
     trim: { to: 'click:face', end: 'near', gap: 0, fit: false },
     split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0] },
-    holes: { face: 'auto', from: 'start', x: 100, y: 0, cols: 2, rows: 2, pitch: 80, gauge: 80, d: 22, l: 0, a: 0 },
+    holes: { face: 'auto', from: 'start', x: 100, y: null, cols: 2, rows: 2, pitch: 80, gauge: 80, d: 22, l: 0, a: 0 },
     filter: { match: 'all', types: [], profile: '', material: '', phase: '', mark: '', min: '', max: '', locked: '', connected: '', camber: '', studs: '', mode: 'replace' },
   };
   const nameOf = (id) => { const m = ST.model.member(id); return m ? [ST.marks?.partMark.get(id) || m.name || id, m.profile].join(' ') : id; };
@@ -86,6 +86,8 @@ export function mountEdit(ctx) {
   // ---- the forms ----
   const show = (els, on) => { for (const e of els) e.style.display = on ? '' : 'none'; };
   const num = (o, k, id, opt = {}) => numIn(o[k], (v) => { o[k] = v; }, { id: 'dc-ed-' + id, ...opt });
+  /** A list with long choices, on a line of its own under its name. */
+  const wide = (label, input) => { const els = field(label, input); for (const e of els) e.className = [e.className, 'span'].filter(Boolean).join(' '); return els; };
   const go = (text) => el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, text));
   const form = (name, title, kids, fn) => {
     const f = el('form', { className: 'dc-props', dataset: { [name]: '' } }, el('span', { className: 'span dc-sub2' }, title), ...kids);
@@ -105,9 +107,9 @@ export function mountEdit(ctx) {
     fit.addEventListener('change', () => { o.fit = fit.checked; });
     show(fitEls, !o.to.endsWith(':line'));   // a centerline has no slope to cut to
     return form('editTrim', tr('edit.trim.sub'), [
-      ...field(tr('edit.trim.to'), selectIn(list, o.to, (v) => { o.to = v; show(fitEls, !v.endsWith(':line')); }, { id: 'dc-ed-to' })),
+      ...wide(tr('edit.trim.to'), selectIn(list, o.to, (v) => { o.to = v; show(fitEls, !v.endsWith(':line')); }, { id: 'dc-ed-to' })),
       ...field(tr('edit.trim.end'), selectIn([['near', tr('edit.trim.end.near')], ['start', tr('edit.trim.end.start')], ['end', tr('edit.trim.end.end')]], o.end, (v) => { o.end = v; }, { id: 'dc-ed-end' })),
-      ...field(tr('edit.trim.gap'), num(o, 'gap', 'gap', { min: 0, max: MAX_GAP })), ...fitEls, go(tr('edit.trim.go'))], () => {
+      ...field(tr('edit.trim.gap'), num(o, 'gap', 'gap', { min: 0, max: MAX_GAP })), ...fitEls, el('p', { className: 'dc-note span' }, tr('edit.trim.conn')), go(tr('edit.trim.go'))], () => {
       const at = o.to.endsWith(':line') ? 'line' : 'face';
       if (o.to.startsWith('click:')) return awaitMember(ids, (id) => trim(ids, { kind: 'member', id, at }));
       return trim(ids, o.to.startsWith('last:') ? { kind: 'member', id: last, at } : planeTarget(o.to));
@@ -123,7 +125,7 @@ export function mountEdit(ctx) {
     const fit = () => { show(xEls, o.how === 'start' || o.how === 'end'); show(nEls, o.how === 'equal'); show(pEls, o.how === 'point'); };
     fit();
     return form('editSplit', tr('edit.split.sub'), [
-      ...field(tr('edit.split.how'), selectIn(list, o.how, (v) => { o.how = v; fit(); }, { id: 'dc-ed-how' })), ...xEls, ...nEls, ...pEls,
+      ...wide(tr('edit.split.how'), selectIn(list, o.how, (v) => { o.how = v; fit(); }, { id: 'dc-ed-how' })), ...xEls, ...nEls, ...pEls,
       ...field(tr('edit.split.gap'), num(o, 'gap', 'sgap', { min: 0, max: MAX_GAP })), go(tr('edit.split.go'))], () => {
       if (o.how === 'click') return awaitMember(ids, (id) => split(ids, { kind: 'member', id }));
       if (o.how === 'node') return setTool('split');
@@ -134,13 +136,18 @@ export function mountEdit(ctx) {
     const o = forms.holes, has = new Set(ids.flatMap((id) => holeFaces(getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)) || []));
     const list = ['auto', ...['web', 'top', 'bottom', 'plate'].filter((f) => has.has(f))];
     if (!list.includes(o.face)) o.face = 'auto';
+    // y null: the middle of the face, wherever that is on each member
+    const prof = getProfile(ST.model.member(ids[0])?.profile, ST.model.state.profiles), mid = () => faceMiddle(prof, o.face);
+    const yIn = numIn(o.y ?? mid(), (v) => { o.y = v === mid() ? null : v; }, { id: 'dc-ed-hy' }), yNote = el('p', { className: 'dc-note span', id: 'dc-ed-hy-z' });
+    const yShow = () => { const z = prof?.kind === 'Z' && (o.face === 'top' || o.face === 'bottom'); yIn.value = String(o.y ?? mid()); yNote.textContent = z ? tr('edit.holes.y.z', { y: mid() }) : ''; show([yNote], z); };
+    yShow();
     const xl = field(tr('edit.holes.x'), num(o, 'x', 'hx')), xName = () => { const l = xl[0]; l.textContent = tr(o.from === 'middle' ? 'edit.holes.x.mid' : 'edit.holes.x'); };
     xName();
     return form('editHoles', tr('edit.holes.sub'), [
-      ...field(tr('edit.holes.face'), selectIn(list.map((f) => [f, tr('edit.holes.face.' + f)]), o.face, (v) => { o.face = v; }, { id: 'dc-ed-face' })),
+      ...wide(tr('edit.holes.face'), selectIn(list.map((f) => [f, tr('edit.holes.face.' + f)]), o.face, (v) => { o.face = v; o.y = null; yIn.removeAttribute('aria-invalid'); yShow(); }, { id: 'dc-ed-face' })),
       ...field(tr('edit.holes.from'), selectIn(['start', 'end', 'middle'].map((f) => [f, tr('edit.holes.from.' + f)]), o.from, (v) => { o.from = v; xName(); }, { id: 'dc-ed-from' })), ...xl,
       ...field(tr('edit.holes.cols'), num(o, 'cols', 'cols', { min: 1 })), ...field(tr('edit.holes.pitch'), num(o, 'pitch', 'pitch', { min: 0 })),
-      ...field(tr('edit.holes.rows'), num(o, 'rows', 'rows', { min: 1 })), ...field(tr('edit.holes.gauge'), num(o, 'gauge', 'gauge', { min: 0 })), ...field(tr('edit.holes.y'), num(o, 'y', 'hy')),
+      ...field(tr('edit.holes.rows'), num(o, 'rows', 'rows', { min: 1 })), ...field(tr('edit.holes.gauge'), num(o, 'gauge', 'gauge', { min: 0 })), ...field(tr('edit.holes.y'), yIn), yNote,
       ...field(tr('app.holes.d'), num(o, 'd', 'd', { min: 1, max: 200 })), ...field(tr('app.holes.l'), num(o, 'l', 'len', { min: 0 })),
       ...field(tr('app.holes.a'), selectIn([['0', tr('app.holes.a.along')], ['90', tr('app.holes.a.across')]], String(o.a), (v) => { o.a = Number(v); }, { id: 'dc-ed-a' })),
       go(tr('edit.holes.go'))], () => holes(ids));

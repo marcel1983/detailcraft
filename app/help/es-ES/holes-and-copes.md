@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 1ff14f8e
+from: 862e5449
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -46,7 +46,7 @@ Pone un mismo patrón rectangular de taladros en todos los elementos y chapas se
 1. Seleccione los elementos y chapas (también sirve uno solo).
 2. Bajo **Matriz de taladros** en el panel {{ui:Propiedades}}, elija la cara. {{ui:Alma, o la cara principal}} toma el alma de un perfil en I o en U y la cara de una chapa, así que vigas y chapas pueden compartir un patrón.
 3. Elija desde dónde va {{ui:Medido desde}}: el inicio, el final o el centro de cada pieza, y escriba la distancia al primer taladro.
-4. Escriba cuántos taladros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Para ranuras, escriba su longitud total.
+4. Escriba cuántos taladros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Las alas de una Z van hacia un solo lado de su alma, donde está el 0: el formulario empieza en el centro del ala elegida. Para ranuras, escriba su longitud total.
 5. Elija {{ui:Añadir los taladros}}.
 
 Son taladros normales: cada uno está en la lista de su elemento y allí se puede quitar. Un elemento que no tiene esa cara, o donde un taladro caería fuera del acero, en un recorte o un corte de extremo, o sobre otro taladro, queda como está y la barra de estado dice por qué. Los taladros que ya están en esos lugares no se añaden dos veces.

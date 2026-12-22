@@ -47,7 +47,7 @@ Puts one rectangular pattern of holes on every selected member and plate at once
 1. Select the members and plates (one works too).
 2. Under **Array of holes** in the {{ui:Properties}} panel, pick the face. {{ui:Web, or the main face}} takes the web of an I-shape or channel and the face of a plate, so beams and plates can share a pattern.
 3. Choose what it is {{ui:Measured from}}: the start, the end or the middle of each part, and type the distance to the first hole.
-4. Type how many holes along and their spacing, how many rows across and theirs, and where the middle of the rows is across the face (0 = the center). For slots, type their overall length.
+4. Type how many holes along and their spacing, how many rows across and theirs, and where the middle of the rows is across the face (0 = the center). A Z's flanges run to one side of its web, where 0 is: the form starts at the middle of the flange picked. For slots, type their overall length.
 5. Choose {{ui:Add the holes}}.
 
 The holes are ordinary ones: each is in its member's list and can be removed there. A member without that face, or where a hole would fall off the steel, in a cope or an end cut, or into another hole, is left as it is and the status bar says why. Holes already at those places are not added twice.

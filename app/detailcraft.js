@@ -521,8 +521,11 @@ async function start(root) {
     if (k === 'bolts') applyBolts();
     if (k === 'corner') syncCorner();
     syncSettingsForm();
+    if (k === 'dims') renderReport();   // the open list is in the drawings' units and weights
     if (say) print(say);
   }
+  /** The open list again when what it is written with (units, weights, bar names and shape codes) is not as it was. */
+  function listsFollow(prev) { if (['dims', 'barNames', 'shapeCodes'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(ST.settings[k]))) renderReport(); }
   /** Settings changed elsewhere (another tab, or before the dialog opened): take them, re-applying only what moved. */
   function reloadSettings() {
     const prev = ST.settings;
@@ -531,6 +534,7 @@ async function start(root) {
     if (ST.settings.bolts !== prev.bolts || ST.settings.bars3d !== prev.bars3d) applyBolts();
     if (ST.settings.corner !== prev.corner) syncCorner();
     syncSettingsForm();
+    listsFollow(prev);
   }
   if (settingsDlg) {
     settingsDlg.addEventListener('change', (e) => {
@@ -573,9 +577,11 @@ async function start(root) {
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
     const applyTemplate = (tpl, name) => {
+      const prev = ST.settings;
       ST.settings = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }); persistSettings(); applySteel(); applyBolts(); syncCorner();
       if (ST.tool !== 'select') renderProps();
       syncSettingsForm();
+      listsFollow(prev);
       edit(tr('ptpl.undo', { name }), (tx) => tx.setNumbering({ scheme: tpl.numbering?.scheme || null }));
       print(tr('ptpl.applied', { name }));
     };
@@ -592,7 +598,7 @@ async function start(root) {
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
-    settingsDlg.addEventListener('cc-settings-reset', () => { ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); });
+    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
   }

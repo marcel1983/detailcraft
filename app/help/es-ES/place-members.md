@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 9c3dca6f
+from: f617cbfa
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -92,7 +92,7 @@ La comprobación de colisiones, la de constructibilidad, el análisis y los arch
 1. Seleccione la viga, o varias.
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Contraflecha en el centro (mm, 0 = ninguna)}}: cuánto curva el taller la viga hacia arriba en el centro, antes de cargarla. También sirven pies y pulgadas, por ejemplo 3/4".
 
-La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de conjunto la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba; la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga curvada no puede llevar además contraflecha.
+La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de conjunto la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba (no en los perfiles conformados en frío, que no la tienen); la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga curvada no puede llevar además contraflecha.
 
 ## Poner conectores de perno en una viga
 

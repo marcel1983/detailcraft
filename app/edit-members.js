@@ -14,7 +14,7 @@
  *       gap: opened evenly about each cut; equal pieces stay equal
  *   joinMembers(tx, ids)                                makes members that lie end to end in one line one member
  *   addHoleArray(tx, ids, pattern)                      one rectangular pattern of holes on each member or plate
- *       pattern { face: 'auto' | a face, from: 'start' | 'end' | 'middle', x, y, cols, rows, pitch, gauge, d, slot?: { run, a } }
+ *       pattern { face: 'auto' | a face, from: 'start' | 'end' | 'middle', x, y (left out: the middle of the face, faceMiddle), cols, rows, pitch, gauge, d, slot?: { run, a } }
  *   askedGen(state, ids)                                how many of them a rack or platform made (they are detached by these edits: asked first)
  *
  * All run inside model.change, so each is one undo step, is refused whole when it would change something locked, and goes to a live session
@@ -35,7 +35,7 @@
 import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt, endX } from './geom.js';
 import { getProfile, holeFaces, holeSpot, isBent } from './profiles.js';
 import { copeDepthAt } from './cope.js';
-import { isBeamEnd, membersOf } from './connections.js';
+import { connKind, isBeamEnd, membersOf } from './connections.js';
 import { build } from './build.js';
 import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
@@ -52,6 +52,9 @@ const at = (m, x) => add(m.start, mul(frame(m.start, m.end).x, x)).map(tidy);
 const other = (end) => (end === 'start' ? 'end' : 'start');
 const mm = (v) => String(Math.round(v * 10) / 10);
 const no = (key, fills) => new Error(t('edit.err.' + key, fills));
+
+/** A connection as a refusal names it: "j13 (End plate)". */
+const conn = (c) => ({ id: c.id + ' (' + t('app.props.' + connKind(c)) + ')' });
 
 // ---- what is on a member, and where ----
 
@@ -148,6 +151,8 @@ const gapOf = (g) => { const v = Number(g || 0); if (!(v >= 0 && v <= MAX_GAP)) 
 
 /** The curve of a beam cambered c over L, over a length l of it: an arc's rise goes with the square of its length. 0 when it is too small to give. */
 const curveOver = (c, L, l) => { const v = Math.round(c * (l / L) ** 2 * 1000) / 1000; return v >= 0.5 ? v : 0; };
+/** A joined beam's camber, to the tenth it was given in when it is no farther from one than the pieces' own rounding (off) can take it. */
+const wholeCamber = (c, off = 0) => (Math.abs(c - Math.round(c * 10) / 10) <= Math.max(0.02, off) ? Math.round(c * 10) / 10 : Math.round(c * 1000) / 1000);
 /** The studs of S as places along its line. None when it has no layout, or one with no room on it. */
 const studsOf = (S) => (S.m.studs ? studPlaces(S.m.studs, S.b - S.a).xs.map((x) => S.a + x) : []);
 /** The layout for the studs of S that stand whole on the steel from a to b along its line: { studs (null: none), n (studs that do) }. */
@@ -291,8 +296,8 @@ function planTrim(state, built, S, target, end, gap, fit) {
   for (const c of state.connections) {
     if (!membersOf(c).includes(m.id)) continue;
     const r = connRange(state, built, c, S);
-    if (r.end === which) { if (moved && c.type !== 'baseplate') throw no('trim-conn', { id: c.id }); if (cut !== undefined) throw no('fit-conn', { id: c.id }); continue; }
-    if (cutting && gone(r)) throw no('trim-off', { id: c.id });
+    if (r.end === which) { if (moved && c.type !== 'baseplate') throw no('trim-conn', conn(c)); if (cut !== undefined) throw no('fit-conn', conn(c)); continue; }
+    if (cutting && gone(r)) throw no('trim-off', conn(c));
   }
   if (cutting) for (const w of state.members) if (w.attach === m.id && gone(weldedRange(state, w, S))) throw no('trim-welded', { name: w.name || w.id });
   const holes = [];
@@ -373,7 +378,7 @@ function planSplit(state, built, S, runs, locked) {
   const conns = [];
   for (const c of state.connections) {
     if (!membersOf(c).includes(m.id)) continue;
-    const r = connRange(state, built, c, S), why = no('split-conn', { id: c.id });
+    const r = connRange(state, built, c, S), why = no('split-conn', conn(c));
     conns.push([c, r.end ? (on(r.lo, r.hi, why), r.end === 'start' ? 0 : n) : on(r.lo, r.hi, why)]);
     if (r.end && on(r.lo, r.hi, why) !== (r.end === 'start' ? 0 : n)) throw why;
     if (conns.at(-1)[1]) for (const id of membersOf(c)) { const w = lockedOther(state, locked, id); if (w) throw w; }
@@ -446,8 +451,12 @@ export function joinMembers(tx, ids) {
   if (order.some((m) => !m)) throw new Error(t('model.err.member-gone'));
   order.sort((p, q) => key(p) - key(q) || list.indexOf(p.id) - list.indexOf(q.id));
   let keep = order[0].id, splices = 0;
-  const had = order.filter((m) => m.camber).map((m) => m.camber);
+  const bent = order.filter((m) => m.camber).map((m) => ({ c: m.camber, l: len(sub(m.end, m.start)) })), had = bent.map((q) => q.c);
   for (const m of order.slice(1)) splices += joinTwo(tx, keep, m.id);
+  if (bent.length) {   // worked out once from all the pieces: pair after pair, what each rounding leaves grows with the length
+    const m = tx.s.members.find((q) => q.id === keep), k = len(sub(m.end, m.start)) ** 2 / bent.reduce((s, q) => s + q.l ** 2, 0), c = bent.reduce((s, q) => s + q.c, 0) * k;
+    tx.updateMember(keep, { camber: wholeCamber(c, 0.0005 * bent.length * k) });
+  }
   const now = tx.s.members.find((m) => m.id === keep).camber;
   return { id: keep, joined: order.length, splices, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
 }
@@ -474,12 +483,12 @@ function joinTwo(tx, aId, bId) {
   const splices = [], moves = [];
   for (const c of state.connections) {
     const mine = membersOf(c), hasA = mine.includes(a.id), hasB = mine.includes(b.id);
-    if (hasA && hasB) { if (c.type !== 'splice') throw no('join-conn', { id: c.id }); splices.push(c.id); continue; }
-    if (hasA && endOf(state, c, a.id) === eA) throw no('join-conn', { id: c.id });
+    if (hasA && hasB) { if (c.type !== 'splice') throw no('join-conn', conn(c)); splices.push(c.id); continue; }
+    if (hasA && endOf(state, c, a.id) === eA) throw no('join-conn', conn(c));
     if (!hasB) continue;
     const e = endOf(state, c, b.id);
-    if (e === eB) throw no('join-conn', { id: c.id });
-    if (c.type === 'purlin' && state.connections.some((x) => x.type === 'purlin' && x !== c && (c.purlin === b.id ? x.purlin === a.id && x.support === c.support : x.support === a.id && x.purlin === c.purlin))) throw no('join-conn', { id: c.id });
+    if (e === eB) throw no('join-conn', conn(c));
+    if (c.type === 'purlin' && state.connections.some((x) => x.type === 'purlin' && x !== c && (c.purlin === b.id ? x.purlin === a.id && x.support === c.support : x.support === a.id && x.purlin === c.purlin))) throw no('join-conn', conn(c));
     for (const id of mine) { const w = lockedOther(state, locked, id); if (w) throw w; }
     moves.push([c, e]);
   }
@@ -512,7 +521,7 @@ function joinTwo(tx, aId, bId) {
   if (a.camber || b.camber) {   // one curve, or it is not said which the joined beam has; a piece too short to have a camber of its own agrees with any
     const [S, T] = (a.camber || 0) * B.L ** 2 >= (b.camber || 0) * A.L ** 2 ? [A, B] : [B, A], c = S.m.camber * (L / S.L) ** 2;
     if (Math.abs(S.m.camber * (T.L / S.L) ** 2 - (T.m.camber || 0)) > (T.m.camber ? 0.15 : 0.5) || c > CAMBER_MAX) throw no('join-camber');
-    beam.camber = Math.abs(c - Math.round(c * 10) / 10) < 0.02 ? Math.round(c * 10) / 10 : c;
+    beam.camber = wholeCamber(c);
   }
   if (a.studs || b.studs) {
     const same = (s) => [s.d, s.length, s.rows, s.gage, s.where, s.slab, !!s.clear].join();
@@ -622,6 +631,8 @@ function faceRoom(p, face) {
   if (p.kind === 'L') return { lo: -half + p.t, hi: half, mid: 0 };
   return { lo: -half, hi: half, mid: 0 };
 }
+/** The middle of a face in a hole's y: 0, but on a Z's flanges, which run from the web to one side only (0 is the web's middle there). */
+export function faceMiddle(prof, face) { if (prof?.kind !== 'Z' || (face !== 'top' && face !== 'bottom')) return 0; const r = faceRoom(prof, face); const y = (r.lo + r.hi) / 2; return Math.sign(y) * Math.round(Math.abs(y) * 10) / 10; }
 /** The places of a pattern on a part of length L: [{ x, y }], columns along it, rows across, centered on y. */
 export function holePlaces(p, L) {
   const w = (p.cols - 1) * p.pitch, x0 = p.from === 'end' ? L - p.x - w : p.from === 'middle' ? L / 2 + p.x - w / 2 : p.x, out = [];
@@ -653,7 +664,7 @@ function touching(g, h) {
 }
 export function addHoleArray(tx, ids, pattern) {
   const num = (k, d) => { const v = Number(pattern[k] ?? d); if (!Number.isFinite(v)) throw no('holes-values'); return v; };
-  const p = { face: pattern.face || 'auto', from: pattern.from || 'start', x: num('x', 100), y: num('y', 0), cols: num('cols', 1), rows: num('rows', 1), pitch: num('pitch', 0), gauge: num('gauge', 0), d: num('d', 22) };
+  const p = { face: pattern.face || 'auto', from: pattern.from || 'start', x: num('x', 100), y: pattern.y === undefined || pattern.y === null ? null : num('y'), cols: num('cols', 1), rows: num('rows', 1), pitch: num('pitch', 0), gauge: num('gauge', 0), d: num('d', 22) };
   const slot = pattern.slot && Number(pattern.slot.run) > 0 ? { run: Number(pattern.slot.run), a: Number(pattern.slot.a) || 0 } : null, h0 = { d: p.d, slot }, along = reach(h0), wide = across(h0);
   if (![p.cols, p.rows].every((n) => Number.isInteger(n) && n >= 1) || p.cols * p.rows > MAX_HOLES) throw no('holes-count', { max: MAX_HOLES });
   if (!(p.d > 0 && p.d <= 200)) throw no('holes-values');
@@ -668,7 +679,7 @@ export function addHoleArray(tx, ids, pattern) {
     if (!face || !faces.includes(face)) throw no('holes-face');
     const part = built.byId.get(id), L = part?.length ?? len(sub(m.end, m.start)), room = faceRoom(prof, face), loops = m.outline ? [m.outline.pts, ...(m.outline.inner || [])].map((l) => tessellate(l)) : null;
     const round = (q) => Array.from({ length: 16 }, (_, i) => [q.x + along * Math.cos(i * Math.PI / 8), q.y + wide * Math.sin(i * Math.PI / 8)]);
-    const places = holePlaces(p, L);
+    const places = holePlaces(p.y === null ? { ...p, y: faceMiddle(prof, face) } : p, L);
     for (const q of places) {
       if (q.x - along < 0 || q.x + along > L || q.y - wide < room.lo || q.y + wide > room.hi || (room.mid && Math.abs(q.y) - wide < room.mid)) throw no('holes-off');
       if (part && !onSteel(part, prof, { ...h0, face, ...q })) throw no('holes-off');

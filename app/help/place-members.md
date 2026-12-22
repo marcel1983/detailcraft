@@ -93,7 +93,7 @@ Clash and constructability checks, the analysis and the IFC and USD files still 
 1. Select the beam, or several.
 2. In the {{ui:Properties}} panel, type {{ui:Camber at mid-length (mm, 0 = none)}}: how far the shop bends the beam up at mid-length, before it is loaded. Feet and inches work too, for example 3/4".
 
-Camber is a note for the shop. The beam stays straight in 3D, in the drawings' views, in the cut length and in the NC file. Its part and assembly drawings say it in words, with a small sketch when the sheet has room, and ask for the natural mill camber up; the plan writes c = 20 beside the mark. Two beams that differ only in camber get different marks. A beam rolled to a curve cannot have camber as well.
+Camber is a note for the shop. The beam stays straight in 3D, in the drawings' views, in the cut length and in the NC file. Its part and assembly drawings say it in words, with a small sketch when the sheet has room, and ask for the natural mill camber up (not on cold-formed sections, which have none); the plan writes c = 20 beside the mark. Two beams that differ only in camber get different marks. A beam rolled to a curve cannot have camber as well.
 
 ## Put shear studs on a beam
 
