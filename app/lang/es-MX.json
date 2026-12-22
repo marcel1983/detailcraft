@@ -1163,6 +1163,7 @@
   "sheet.splice.title": "JUNTA DE EMPALME",
   "sheet.splice.label": "EMPALME DE TALLER",
   "sheet.splice.only": "EMPALME SOLO EN {n} DE {total} {mark}",
+  "sheet.splice.part-some": "{piece} (en {n} de {total})",
   "sheet.splice.wps": "SEGÚN WPS",
   "sheet.splice.note": "{mark} se empalma en taller: {pieces}, junta a {at}. Corte {cuts}, abertura de raíz {root}.",
   "sheet.splice.some": "{n} de {total} {mark} se empalman en taller: {pieces}, junta a {at}. Corte {cuts}, abertura de raíz {root}. Las demás van enteras.",
