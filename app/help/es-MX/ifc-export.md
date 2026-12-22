@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: c64eae7b
+from: 57d2cc8a
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -61,6 +61,7 @@ Los archivos IFC de DetailCraft se vuelven a leer con un lector IFC independient
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y vacíos, en cualquier ubicación; vea [Placas de cualquier forma](topic:shaped-plates).
 - **Ensambles:** las partes de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Recortes:** una abertura rectangular que ocupa todo el ancho de un perfil I o de un canal desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
+- **Ranuras en tubos:** una abertura rectangular que atraviesa una o las dos paredes de un tubo rectangular o redondo, en su extremo o a lo largo, y una ranura con el fondo en medio círculo, tal como las escribe DetailCraft.
 - **Pernos:** cada IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (perno o varilla de anclaje), como **perno suelto**. Un sujetador que contiene varios vástagos se importa como otros tantos pernos. Los pernos sueltos se muestran en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su lugar cuando mueve los miembros. Con nada seleccionado, el panel {{ui:Propiedades}} los cuenta y tiene {{ui:Quitar pernos sueltos}} para usarlo cuando agregue conexiones en su lugar.
 
 El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas, zapatas, agujeros rectangulares, aberturas giradas respecto a la pieza, placas dobladas y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó). También avisa cuando algo entró solo en parte: un miembro con un corte que no se pudo leer, un miembro sin material (se busca también en su tipo) y el grado que se puso en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.

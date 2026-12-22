@@ -13,7 +13,7 @@ const bi = process.argv.indexOf('--build');
 const APP = path.join(ROOT, 'public_html/assets/apps/detailcraft', bi >= 0 ? process.argv[bi + 1] : 'dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
-const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), Cl = await load('clash.js'), Fx = await load('clash-fix.js'), Pr = await load('profiles.js'), { sampleModel } = await load('sample.js'), Pl = await load('plantsteel/plantsteel.js');
+const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), Cl = await load('clash.js'), Fx = await load('clash-fix.js'), Pr = await load('profiles.js'), { newOne } = await load('conn-kinds.js'), { sampleModel } = await load('sample.js'), Pl = await load('plantsteel/plantsteel.js');
 const { drawingSet } = await load('drawings.js'), { shopSet } = await load('shop.js'), Nc = await load('nc1.js'), { writeIfc } = await load('ifc.js'), { bendingSchedule } = await load('rebar.js');
 let pass = 0, fail = 0;
 const ok = (c, m, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (extra !== '' ? ' — ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '')); } };
@@ -40,9 +40,9 @@ const W14 = Pr.getProfile('W14x68'), W12 = Pr.getProfile('W12x26');
   ok(JSON.stringify(m.state) === text && JSON.stringify([b.parts, b.bolts, b.welds]) === built && !m.undoStack.length, 'checking and trying change neither the model nor its parts');
   const s = settle(m, q);
   ok(!s.after.l.length, 'with them nothing clashes, bolts and all', s.after.l);
-  // what is written is what an older version knows: two gussets with the sizes a gusset starts with, nothing else
+  // what is written: two gussets with what a new gusset starts with (on a tube its slots are cut), nothing else
   const was = JSON.parse(text), now = JSON.parse(JSON.stringify(m.state)), added = now.connections.splice(was.connections.length), plain = new Md.Model(was);
-  plain.change('same by hand', (tx) => { for (const f of fixes) tx.addConnection({ ...f.conn }); });
+  plain.change('same by hand', (tx) => { for (const f of fixes) tx.addConnection(newOne(tx.s, { ...f.conn })); });
   ok(added.length === 2 && JSON.stringify(plain.state) === JSON.stringify(m.state) && Object.keys(now).join() === Object.keys(JSON.parse(text)).join(), 'the file is the one made with Gusset by hand');
   m.undo(); ok(JSON.stringify(m.state.members) === JSON.stringify(JSON.parse(text).members) && m.state.connections.length === JSON.parse(text).connections.length, 'one undo step takes them back');
 }

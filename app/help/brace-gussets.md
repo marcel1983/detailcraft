@@ -42,9 +42,21 @@ Set {{ui:Tube's end}} to {{ui:A plate in the tube, bolted to the gusset}}. Then 
 
 An imported gusset, or one that two braces share, can stay the plate it is: [Connections from imported joints](topic:imported-joints) bolts the brace to it and leaves its shape alone. DetailCraft then tells you when a bolt is too near the plate's edge or the plate runs into the tube.
 
+## Slots in the tube
+
+A new gusset on a tube cuts the slots in both walls, for the gusset or for the plate in the tube's end. They are real cuts: you see them in the 3D view and on the drawings, with their place, width and depth, and they are in IFC, net weights, part marks and the clash check.
+
+- {{ui:Slots in the tube}}: {{ui:Cut}} or {{ui:Note only}}.
+- {{ui:Slot wider than the plate by}} (3): the slot is this much wider than the plate, and ends this far past it.
+- {{ui:End of the slot}}: {{ui:Square}} or {{ui:Half circle}}. The half circle starts past the plate, so the plate still fits.
+
+In a model from an older version the tube stays whole and its drawing only has a note. To cut the slots there, select the braces (or nothing, for all of them) and choose {{ui:Cut tube slots}} in the {{ui:Connect}} group's {{ui:More}} menu.
+
+A rectangular tube needs a wall square to the gusset: turned otherwise, it is not cut and DetailCraft says so. It also tells you when a slot runs into the tube's rounded corners. DSTV files have no slots in tubes yet: such a tube gets no [NC file](topic:nc-export), so cut it from its shop drawing.
+
 ## Good to know
 
 - The gusset belongs to the support's assembly (shop-welded). The brace ships with its holes drilled, and goes to its own NC file.
-- A tube's slot is not cut in the model; the [clash check](topic:clash-check) leaves the brace and its gusset alone.
+- The [clash check](topic:clash-check) leaves a brace and its own gusset alone.
 - The gusset is not welded to a beam it touches, and corner gussets welded to both beam and column, chamfered corners and the work-point layout of a Uniform Force Method connection are not made yet.
 - DetailCraft does not design the gusset or the bolts (no strength checks); the warnings are spacing and fit.

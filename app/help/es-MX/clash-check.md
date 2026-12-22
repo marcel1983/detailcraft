@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: 531a4d7c
+from: 4ff37702
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -37,7 +37,7 @@ Un perno es una interferencia cuando atraviesa acero que no tiene agujero para �
 ## Lo que no es una interferencia
 
 - Partes que solo se tocan: una placa contra un patín, una placa base sobre su zapata, dos miembros de extremo a extremo. **Tolerancia (mm)** fija cuánto pueden meterse dos partes una en otra antes de contar (1 mm al inicio; hasta 50).
-- Partes que una conexión une: una placa extrema con su viga y con el patín de columna al que está atornillada, la viga y la columna de esa unión, una placa base con su columna, las placas de un empalme con ambas piezas, un contraventeo con su placa de nudo (la ranura de un tubo no se corta en el modelo). La conexión pretende que se encuentren.
+- Partes que una conexión une: una placa extrema con su viga y con el patín de columna al que está atornillada, la viga y la columna de esa unión, una placa base con su columna, las placas de un empalme con ambas piezas, un contraventeo con su placa de nudo. La conexión pretende que se encuentren.
 - La llave de cortante de una placa base en la zapata bajo ella (queda dentro de un hueco de mortero).
 - Un perno en sus propios agujeros, las anclas y las varillas de refuerzo.
 - Las partes de una misma escalera, escalera de mano, baranda o plataforma entre sí.

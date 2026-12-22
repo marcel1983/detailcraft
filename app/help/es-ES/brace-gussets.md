@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 8204910a
+from: 5ce50e41
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -41,9 +41,21 @@ Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la pla
 
 Una cartela importada, o una que comparten dos diagonales, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla la diagonal a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un tornillo está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.
 
+## Ranuras en el tubo
+
+Una cartela nueva en un tubo corta las ranuras en las dos paredes, para la cartela o para la placa en el extremo del tubo. Son cortes reales: se ven en la vista 3D y en los planos, con su lugar, anchura y fondo, y están en IFC, los pesos netos, las marcas de pieza y la comprobación de interferencias.
+
+- {{ui:Ranuras en el tubo}}: {{ui:Cortadas}} o {{ui:Solo nota}}.
+- {{ui:Ranura más ancha que la placa por}} (3): la ranura es más ancha que la placa por esta medida y termina esa distancia más allá de ella.
+- {{ui:Fondo de la ranura}}: {{ui:Recto}} o {{ui:Medio círculo}}. El medio círculo empieza después de la placa, así que la placa cabe.
+
+En un modelo de una versión anterior el tubo queda entero y su plano solo lleva una nota. Para cortar ahí las ranuras, seleccione las diagonales (o nada, para todas) y elija {{ui:Cortar ranuras de tubos}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}.
+
+Un tubo rectangular necesita una pared a escuadra con la cartela: si está girado de otra forma, no se corta y DetailCraft lo dice. También avisa cuando una ranura entra en las esquinas redondeadas del tubo. Los archivos DSTV todavía no llevan ranuras en tubos: ese tubo no tiene [archivo NC](topic:nc-export); córtelo con su plano de taller.
+
 ## Conviene saber
 
 - La cartela pertenece al conjunto del apoyo (soldada en taller). La diagonal se suministra con sus agujeros taladrados y va a su propio archivo NC.
-- La ranura de un tubo no se corta en el modelo; la [comprobación de interferencias](topic:clash-check) deja la diagonal y su cartela sin tocar.
+- La [comprobación de interferencias](topic:clash-check) deja sin tocar una diagonal y su propia cartela.
 - La cartela no se suelda a una viga con la que toque. Las cartelas soldadas a la vez a viga y pilar, las esquinas biseladas y la disposición en punto de trabajo de una unión Uniform Force Method aún no están hechas.
 - DetailCraft no diseña la cartela ni los tornillos (sin comprobaciones de resistencia); los avisos son de separación y ajuste.
