@@ -221,7 +221,8 @@ const isEN = (g) => Boolean(GRADES.en[g]);
  * checkConnection(desc, forces, na) → { ok, checked, rows, governing, notes }.
  *   forces: { VEd, NEd, MEd, VhEd } in N and N·mm. VEd is the end shear (sheartab, endplate; or the base shear), NEd the axial force (tension positive for a
  *   gusset or an end plate; compression positive for a base plate), MEd the moment.
- *   desc: plain numbers from the host (see joint-check-ui.js for DetailCraft). `checked` false = nothing was checked (the reason is in `notes`).
+ *   desc: plain numbers from the host (see joint-check-ui.js for DetailCraft). `checked` false = nothing was checked, or a part of it could not be and
+ *   nothing that was fails: that is no pass (the reason is in `notes`, `notChecked.…`; `rows` keeps what was worked out).
  */
 export function checkConnection(desc, forces = {}, naIn = {}) {
   const na = cleanJointNA(naIn);
@@ -231,7 +232,7 @@ export function checkConnection(desc, forces = {}, naIn = {}) {
     out.rows = out.rows.filter((r) => fin(r.ratio) || r.ratio === Infinity);
     out.governing = out.rows.reduce((g, r) => (!g || r.ratio > g.ratio ? r : g), null);
     out.ok = out.rows.every((r) => r.ratio <= 1 + 1e-9);
-    out.checked = out.rows.length > 0;
+    out.checked = out.rows.length > 0 && !(out.incomplete && out.ok);
     return out;
   };
   const cls = boltClass(desc.boltClass);
@@ -313,10 +314,13 @@ function baseplate(d, F, na, cls, out) {
   const As = an.As ?? boltStressArea(an.d);
   const fuk = an.fuk || cls?.fub;
   const BtRd = 0.9 * fuk * As / na.gammaM2;
+  const bends = M > Math.max(1e3, 1e-6 * Math.abs(N) * col.hc);      // more than the solver's rounding (1 N·m)
+  const notChecked = (why) => { out.incomplete = true; out.notes.push('notChecked.' + why); };
   const nAnch = an.n || 4, nTension = Math.max(1, Math.floor(nAnch / 2));
   if (N < 0) {                                                       // tension: the anchors carry it
     out.rows.push(row('anchorTension', 'EN 1993-1-8 Table 3.4', 90, kN(-N), kN(nAnch * BtRd)));
-  } else if (M <= 0) {
+    if (bends) notChecked('baseTensionMoment');                      // the anchors of one side take more than their share: no rule for it here
+  } else if (N > 0 || !bends) {                                      // the whole of N on the plate, with a moment too: the moment only takes contact away
     out.rows.push(row('concreteBearing', 'EN 1993-1-8 §6.2.5', 127, kN(N), kN(NRd)));
   }
   if (M > 0 && N >= 0) {
@@ -326,7 +330,7 @@ function baseplate(d, F, na, cls, out) {
     const mm = baseMoment({ NEd: N, FT: T.FTRd, rt: col.hc / 2 + an.ec, hc: col.hc, bc: col.bc, tf: col.tf, fy: pf.fy, t: pl.t, fjd }, na);
     out.base = { ...out.base, m, leff, FT12: T.FT12Rd, FT3: T.FT3Rd, MRd: mm.MRd, beff: mm.beff, rc: mm.rc, momentValid: mm.ok };
     if (mm.ok) out.rows.push(row('baseMoment', 'EN 1993-1-8 §6.2.8', 129, M / 1e6, mm.MRd / 1e6, 'kNm'));
-    else out.notes.push('baseMomentInvalid');
+    else if (bends) { out.notes.push('baseMomentInvalid'); notChecked('baseMoment'); }
     const Mpl = col.Wpl * cf.fy / na.gammaM0;
     out.base.Mpl = Mpl;
   }

@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 8d88d30b
+from: 5d7dda18
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -17,7 +17,7 @@ Es una **ayuda de análisis, no una revisión de código**. El análisis no apli
 2. Seleccione uno o más miembros en la vista, elija un {{ui:Caso}}, una {{ui:Carga}} y una {{ui:Dirección}}, escriba el valor y pulse {{ui:Agregar carga}}. Una carga repartida a lo largo de un miembro va en kN/m; una carga puntual, en kN. {{ui:Hacia abajo (gravedad)}} es la habitual.
 3. Pulse {{ui:Ejecutar análisis}}.
 
-La tabla enumera para cada miembro la fuerza axial N mayor, los cortantes Vz y Vy, los momentos flectores My y Mz, la torsión T y su deflexión, con el momento mayor primero; haga clic en el nombre de un miembro para seleccionarlo. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la forma deformada, o una acción como diagrama junto a cada miembro con su valor mayor escrito en su lugar. Los resultados quedan desactualizados en cuanto cambia el modelo: vuelva a ejecutarlo.
+La tabla enumera para cada miembro la fuerza axial N mayor, los cortantes Vz y Vy, los momentos flectores My y Mz, la torsión T y su deflexión, con el momento mayor primero; haga clic en el nombre de un miembro para seleccionarlo. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la forma deformada, o una acción como diagrama junto a cada miembro con su valor mayor escrito en su lugar. Los resultados quedan desactualizados en cuanto cambia el modelo: vuelva a ejecutarlo. Las cargas y los apoyos siguen al extremo del miembro donde se pusieron; los que se quedan sin lugar aparecen con los resultados.
 
 Cada carga, caso y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
@@ -44,7 +44,7 @@ El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a par
 
 - Vigas, columnas y contraventeos, cada uno sobre su línea de trabajo (la línea que dibujó), con las propiedades reales de la sección calculadas a partir de su contorno. Placas, escaleras, zapatas y pernos no forman parte del marco.
 - Un miembro se divide donde termina en él el extremo de otro miembro, así que una viga que llega a una columna a media altura se une allí.
-- **Bases de columna**: empotradas (el inicio) o articuladas (sujetas en su lugar y contra la torsión, libres de girar). Una placa base siempre hace un apoyo.
+- **Bases de columna**: empotradas (el inicio) o articuladas (sujetas en su lugar y contra la torsión, libres de girar). Una placa base siempre hace un apoyo. Una columna que se apoya en una viga no recibe un apoyo propio, salvo que tenga placa base; los resultados lo dicen.
 - **Extremos de viga**: una placa de extremo es rígida; una placa de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Los **contraventeos** están articulados en ambos extremos.
 - Seleccione uno o varios miembros (todo un piso de vigas) para dar a sus extremos, o a las bases de las columnas, una regla propia. Un campo muestra **Mixto** cuando los miembros seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada miembro seleccionado en un paso de deshacer (en la compilación de laboratorio).
 - La distancia de una carga puntual desde el inicio de su miembro se puede escribir: seleccione el miembro y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).

@@ -13,7 +13,7 @@ import { windStories, windCase, EXPOSURES, ENCLOSURES, EDITIONS as WIND_EDITIONS
 import { designValues, SITE_CLASSES, SYSTEMS, systemById, IE, usgsUrl, parseUsgs } from './seismic-asce7.js';
 import { designSpectrum, spectrumPoints } from './spectrum-asce7.js';
 import { asce7Combos } from './combos-asce7.js';
-import { cleanConcrete, suggestFloors } from './frame-concrete.js';
+import { cleanConcrete, suggestFloors, replaceCases } from './frame-concrete.js';
 import { SOURCES, UNCONFIRMED, DATE_READ } from './loads-sources.js';
 
 const WGEN = 'wind';
@@ -102,12 +102,9 @@ export function loadsPanel(ui) {
         cases.push({ id, name: fc.name, kind: 'wind', selfWeight: 0, gen: WGEN, loads: fc.loads.map((l) => { const q = at.get(l.node); return { type: 'node', at: [q.x, q.y, q.z], F: l.F }; }) });
       }
     }
-    ui.change(t('frame.ld.w.undo-make'), (x) => {
-      const gone = new Set(x.cases.filter((q) => q.gen === WGEN).map((q) => q.id));
-      x.cases = [...x.cases.filter((q) => q.gen !== WGEN), ...cases];
-      x.combos = x.combos.map((q) => ({ ...q, factors: q.factors.filter((f) => !gone.has(f.case)) })).filter((q) => q.limit || q.factors.length);
-    });
-    host.print(t('frame.ld.w.made', { n: cases.length, F: f1(Math.max(...now.dirs.map((d) => now.by[d].total)) / 1000, 1) }));
+    let put = null;
+    ui.change(t('frame.ld.w.undo-make'), (x) => { put = replaceCases(x, WGEN, cases); });
+    host.print(t('frame.ld.w.made', { n: cases.length, F: f1(Math.max(...now.dirs.map((d) => now.by[d].total)) / 1000, 1) }) + (put?.removed.length ? ' ' + t('frame.ld.combos-gone', { names: put.removed.map((q) => q.name).join('; ') }) : ''));
   }
   function windNowOf(r) {
     const w = cur().wind, c = conc();
