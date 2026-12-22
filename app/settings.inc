@@ -94,6 +94,22 @@
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>
 </fieldset>
+<fieldset data-sec-group="output" class="shell-set" data-project-template>
+  <legend><?= Lang::e('ptpl.legend') ?></legend>
+  <div class="shell-row">
+    <label for="dc-set-ptpl"><?= Lang::e('ptpl.label') ?></label>
+    <select id="dc-set-ptpl" class="select-cc" name="dcPtpl">
+      <option value="latam-steel-building"><?= Lang::e('ptpl.name.latam-steel-building') ?></option>
+      <option value="default"><?= Lang::e('ptpl.name.default') ?></option>
+    </select>
+    <button type="button" class="btn-line btn-sm-dc" data-ptpl-apply><?= Lang::e('ptpl.apply') ?></button>
+  </div>
+  <div class="shell-row">
+    <button type="button" class="btn-line btn-sm-dc" data-ptpl-import><?= Lang::e('ptpl.import') ?></button>
+    <button type="button" class="btn-line btn-sm-dc" data-ptpl-export><?= Lang::e('ptpl.export') ?></button>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('ptpl.hint') ?></p>
+</fieldset>
 <fieldset data-sec-group="output" class="shell-set" data-dim-options>
   <legend><?= Lang::e('set.dims.legend') ?></legend>
   <div class="shell-row">

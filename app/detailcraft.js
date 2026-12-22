@@ -55,6 +55,8 @@ import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey, customKey, paperOf } from './paper.js';
 import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings are dimensioned
+import { builtinTemplate, cleanTemplate, settingsWith, templateOf } from './project-template.js';
+import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
 import { getHost } from "./host.js";
 import { Autosave } from "./app-autosave.js";
@@ -402,10 +404,11 @@ async function start(root) {
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
   };
   const freshSettings = () => ({ ...SET_DEFAULTS, offset: [...SET_DEFAULTS.offset], dims: { ...DIM_DEFAULTS } });
-  function readSettings() {
+  /** The settings kept in this browser, or `src` (a project template's, settingsWith) checked the same way. */
+  function readSettings(src) {
     const out = freshSettings();
     try {
-      const v = JSON.parse(localStorage.getItem(SET_KEY) || '{}');
+      const v = src ?? JSON.parse(localStorage.getItem(SET_KEY) || '{}');
       if (v && typeof v === 'object') {
         if (v.steel === 'us' || v.steel === 'eu') out.steel = v.steel;
         if (Array.isArray(v.offset) && v.offset.length === 3 && v.offset.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1e6)) out.offset = v.offset.slice();
@@ -429,6 +432,7 @@ async function start(root) {
         }
         if (['imperial', 'metric'].includes(v.barNames)) out.barNames = v.barNames;
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
+        { const sc = cleanScheme(v.scheme); if (sc) out.scheme = sc; }   // the numbering of the last project template: models made here start with it
       }
     } catch { /* private window or a damaged value: the defaults */ }
     return out;
@@ -539,6 +543,27 @@ async function start(root) {
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
       else if (t.name === 'dcBolts') setSetting('bolts', t.checked, tr(t.checked ? 'app.set.bolts.on' : 'app.set.bolts.off'));
     });
+    // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
+    const applyTemplate = (tpl, name) => {
+      ST.settings = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }); persistSettings(); applySteel(); applyBolts(); syncCorner();
+      if (ST.tool !== 'select') renderProps();
+      syncSettingsForm();
+      edit(tr('ptpl.undo', { name }), (tx) => tx.setNumbering({ scheme: tpl.numbering?.scheme || null }));
+      print(tr('ptpl.applied', { name }));
+    };
+    settingsDlg.addEventListener('click', async (e) => {
+      const b = e.target.closest?.('[data-ptpl-apply], [data-ptpl-import], [data-ptpl-export]');
+      if (!b) return;
+      if (b.hasAttribute('data-ptpl-apply')) { const id = setEl('dcPtpl')?.value || 'default', tpl = builtinTemplate(id); if (tpl) applyTemplate(tpl, tr('ptpl.name.' + id)); return; }
+      if (b.hasAttribute('data-ptpl-export')) { download(tr('ptpl.file') + '.json', JSON.stringify(templateOf(ST.settings, ST.model.state.numbering, tr('ptpl.file')), null, 2) + '\n', 'application/json'); print(tr('ptpl.exported')); return; }
+      let files;
+      try { files = await fileHost.openFile({ types: [{ description: 'DetailCraft project templates', extensions: ['.json'] }] }); } catch (err) { print(tr('file.open.failed', { error: err.message || String(err) })); return; }   // i18n-ignore: a file type label
+      if (!files?.[0]) return;
+      let tpl = null;
+      try { tpl = cleanTemplate(JSON.parse(await files[0].text())); } catch { tpl = null; }
+      if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
+      applyTemplate(tpl, tpl.name || files[0].name);
+    });
     settingsDlg.addEventListener('cc-settings-reset', () => { ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
@@ -558,7 +583,7 @@ async function start(root) {
     ST.built = build(ST.model.state, { cache: buildCache, dirty: ST.model.dirtySince?.(ST.buildVer) ?? null });   // 0.11 PERF.36: an edit runs only the connections it touched; the model says which chunks changed since the last build
     ST.buildVer = ST.model.version;
     const perPhase = ST.model.state.numbering?.perPhase !== false;
-    ST.marks = markParts(ST.built, { perPhase, kept: ST.model.state.keptMarks });
+    ST.marks = markParts(ST.built, { perPhase, kept: ST.model.state.keptMarks, scheme: ST.model.state.numbering?.scheme });
     ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;
@@ -601,6 +626,12 @@ async function start(root) {
     catch (err) { print(err.message || String(err)); renderProps(); return null; }
   }
 
+  /** A model made in this browser (new, the sample, an import) starts with the numbering of the last project template. */
+  function withTemplateNumbering(m) {
+    const sc = ST.settings.scheme;
+    if (sc && !m.state.numbering?.scheme) m.state = { ...m.state, numbering: { ...(m.state.numbering || { perPhase: true }), scheme: sc } };
+    return m;
+  }
   function setModel(m) {
     ST.model = m;
     undoHook.attach();
@@ -1381,14 +1412,14 @@ async function start(root) {
   }
   async function newModel(closing = false) {
     if (!(await confirmDiscard())) return;
-    setModel(new Model(freshState()));
+    setModel(withTemplateNumbering(new Model(freshState())));
     setTool('select');
     print(tr(closing ? 'app.file.closed' : 'app.file.new'));
     window.dispatchEvent(new CustomEvent('cc-doc-new'));   // DI.1: the shell starts the model's details today (created = today, author = the signed-in name)
   }
   async function openSample() {
     if (!(await confirmDiscard())) return;
-    setModel(sampleModel());
+    setModel(withTemplateNumbering(sampleModel()));
     setTool('select');
     print(tr('app.file.sample'));
   }
@@ -1416,7 +1447,7 @@ async function start(root) {
       const got = await imp.read(file);
       if (!got || !got.detailcraft) throw new Error(tr('app.file.wrong-type.native'));
       const { model, notes, losses } = modelFromImport(got.detailcraft);
-      setModel(model); setTool('select');
+      setModel(withTemplateNumbering(model)); setTool('select');
       print([tr('app.file.opened', { file: file.name }), ...notes, importLossText(losses)].filter(Boolean).join(' '));
     } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
@@ -1507,7 +1538,7 @@ async function start(root) {
   let ifcImp = null;   // 0.15 PERF.51: mounted on the first IFC file (the module is read then), once
   const openIfc = async (file) => {
     ifcImp ||= (await import('./ifc-import-ui.js')).mountIfcImport({
-      print, setModel, setTool, table, confirmDiscard, bytesOf, restoreFocus, root,
+      print, setModel: (m) => setModel(withTemplateNumbering(m)), setTool, table, confirmDiscard, bytesOf, restoreFocus, root,
       get lastFocus() { return ST.lastFocus; }, set lastFocus(v) { ST.lastFocus = v; },
     });
     return ifcImp.openIfc(file);

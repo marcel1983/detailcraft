@@ -41,7 +41,8 @@
  *   issues: [{ sheet, number, rev, date, note, hash, parts? }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19)
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
- *   numbering: { perPhase }          marks counted per phase ("2-b1") when more than one phase is used
+ *   numbering: { perPhase, scheme? } marks counted per phase ("2-b1") when more than one phase is used; scheme: prefixes and
+ *                                    zero padding of the marks (numbering.js), e.g. from a project template
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
  *           optional (absent = none; an older build drops the key, same file version)
  *   ids: { name, hash }              (0.7.1 71.25) the client's IDS this model's IFC export is checked against (ids-ui.js); optional,
@@ -65,6 +66,7 @@
  */
 import { getProfile, cleanCustom, plateName, holeFaces } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
+import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
@@ -507,7 +509,10 @@ class Tx {
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
   }
-  setNumbering(o) { this._s.numbering = { perPhase: !!o.perPhase }; }
+  setNumbering(o) {
+    const was = this._s.numbering || {}, sc = 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);
+    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}) };
+  }
   /** The problems accepted as intended (the shell's Problems panel; one undo step like any edit). [] removes the key. */
   setAcceptedProblems(list) { const a = cleanAcceptedDc(list); if (a.length) this._s.problems = { accepted: a }; else delete this._s.problems; }
   /** The IDS the IFC export is checked against (0.7.1 71.25): its { name, hash } (put the text in Model.idsTexts first); null forgets it. */
@@ -1253,7 +1258,7 @@ export function readModel(text) {
     if (n && !ph.some((x) => x.n === n)) ph.push({ n, name: cleanText(p?.name, 40) });
   }
   s.phases = withUsedPhases(ph.length ? ph : [{ n: 1, name: '' }], s);
-  s.numbering = { perPhase: j.numbering?.perPhase !== false };
+  { const sc = cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}) }; }
   const keep = new Map((Array.isArray(j.keptMarks) ? j.keptMarks : []).slice(0, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
   const dimEd = new Map((Array.isArray(j.dimEdits) ? j.dimEdits : []).slice(0, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
