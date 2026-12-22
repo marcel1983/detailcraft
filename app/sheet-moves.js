@@ -29,7 +29,7 @@ import { orphan, shiftView } from './sheet-finish.js';
 import { resolveAnchor } from './sheet-anchor.js';
 
 export const LEADER = 6;   // mm: a label nearer than this to what it names needs no line
-export const ALIGNED = [['front', 'top', 'bottom'], ['stack:T', 'stack:F', 'stack:B'], ['part', 'flange']];
+const ALIGNED = [['front', 'top', 'bottom'], ['stack:T', 'stack:F', 'stack:B'], ['part', 'flange']];
 const MAIN = new Set(['plan', 'elevation', 'anchor', 'front', 'stack:F', 'part']);
 /** A sheet keeps its main view (each part's on a sheet with several), and a lettered section its cut marks would point at for nothing. A view asked for is deleted, not hidden. */
 export const canHide = (id) => !MAIN.has(id) && !/^(sec|part|uv):/.test(id);
