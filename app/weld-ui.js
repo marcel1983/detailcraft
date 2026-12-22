@@ -87,7 +87,7 @@ export function mountWelds(ctx) {
     const list = rows();
     if (!list.length) { print(tr('weld.none')); return; }
     const ok = kind === 'json' ? await download(stem() + '.json', weldJson(list, state().name), 'application/json')
-      : await download(stem() + '.csv', '﻿' + weldCsv(list, ST.settings.dims), 'text/csv');
+      : await download(stem() + '.csv', '﻿' + weldCsv(list, ST.inForce.dims), 'text/csv');
     if (ok) print(tr('weld.saved', { n: list.length }));
   }
 
@@ -114,7 +114,7 @@ export function mountWelds(ctx) {
   const head = (title, ...more) => el('div', { className: 'dc-rep-head' }, el('h3', {}, title), ...more);
   const why = { number: 'weld.spot.why.number', diameter: 'weld.spot.why.diameter', off: 'weld.spot.why.off', dup: 'weld.spot.why.dup', max: 'weld.spot.why.max' };
 
-  const inUnits = (fn) => withUnits(ST.settings.dims, fn);   // the list follows the drawings' units
+  const inUnits = (fn) => withUnits(ST.inForce.dims, fn);   // the list follows the drawings' units
   function panel() {
     const s = state(), list = rows(), out = [];
     out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx())));

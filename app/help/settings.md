@@ -54,6 +54,10 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 
 **Add approval sheets** (off at the start): the plans and elevations once more, with the section of each member instead of its mark. **List where each assembly goes** (off at the start): a table on each assembly drawing with the place of every assembly of that mark. **Cut a section at each group of plates** (off at the start): lettered sections on assembly drawings instead of the views of the two ends. See [How the dimensions are written](topic:drawings#how-the-dimensions-are-written).
 
+## Project template
+
+{{ui:Project template}} sets the sheet, dimensions, CAD layers, stock bars and splices for this browser, and in the open model its [dimension rules](topic:drawings#rules-by-kind-of-part-and-sheet), the drawing setup it keeps itself and the mark numbering. When issued sheets would show as changed, it asks first. {{ui:Save these settings as a template}} writes them all to a file for colleagues. A template from before there were rules leaves the model's rules alone.
+
 ## Rebar
 
 - **ASTM bar names**: #3 to #11, or the soft-metric #10 to #36 for the same bars.

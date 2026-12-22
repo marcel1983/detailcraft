@@ -61,10 +61,31 @@ Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft sett
 - {{ui:Dimensions}}: {{ui:As before}} (along the member a chain with the positions from its first station under it; across it, the positions only where a figure has no room), {{ui:Chained}} (the positions only where a figure has no room), {{ui:From one end (ordinates)}} (the positions from the first station, no chain) or {{ui:Chained and from one end}}.
 - {{ui:Units on the drawings and lists}}: {{ui:Millimeters}} (the start) or {{ui:Feet and inches (to 1/16 in.)}}. In feet and inches every length on the part, assembly, plan, elevation and site sheets is written to the nearest 1/16 in.: under a foot in inches (5 5/8"), from a foot in feet and inches (14'-9 3/16"). Weld sizes and plate sizes (PL3/8"x5 9/16") follow. Weights are then in pounds. The material list, the cut list and the plate list, on screen and as CSV, follow the same choice. The model stays in millimeters.
 - {{ui:Figure height}}: 2.2 (the start), 2.5, 3 or 3.5 mm. Larger figures put the dimension lines farther apart.
+- {{ui:Positions count from}}: {{ui:The start of the member}} (the start), {{ui:The far end}} or {{ui:The middle, to both sides}}, which gets a 0 of its own where no hole or edge stands there. From the far end only along the member. The three stacked views keep counting from the cut end, and a note on the assembly drawing says where the positions count from.
+- {{ui:Least space between figures}}: more room where the positions stand close together, or where a figure of the chain only just fits.
 - {{ui:Equal spaces as one figure (3 @ 75 = 225)}}: turned off, every space has its own figure.
 - Which groups are dimensioned: holes; the edges of the welded parts and a plate's corners; heights across the member; the overall length and height. Holes left out are still drawn, and a sheet that leaves a group out says so in a note, so a missing figure is never taken for a forgotten one.
 
-The figures always come from the model: these settings only choose which are shown and how. Plans and elevations keep their own dimensions, in the figure height chosen here. A change redraws every sheet, so sheets already issued show as changed. The settings are kept in this browser, like the sheet size.
+The figures always come from the model: these settings only choose which are shown and how. Plans and elevations keep their own dimensions, in the figure height chosen here. A change redraws every sheet; when sheets you have issued would show as changed, it [asks first](topic:drawings#rules-by-kind-of-part-and-sheet). These settings are kept in this browser, unless the project keeps its own ([Rules by kind of part and sheet](topic:drawings#rules-by-kind-of-part-and-sheet)).
+
+## Rules by kind of part and sheet
+
+The bar under a sheet, in the {{ui:Drawings}} and the shop drawing window, says what sets its dimensions, and {{ui:Dimension rules…}} changes it. In {{ui:Applies to}} choose:
+
+- **This sheet**: its settings hold for this one sheet. **Use for all beams** (or columns, plates …), in the bar, then makes them the rule for its kind and takes them off the sheet.
+- **A kind of part**: beams, columns, braces, plates, angles, tubes or stairs. The rule holds for the part drawings and the assembly drawings whose main part is of that kind.
+- **A kind of sheet**: plans, elevations, anchor plans or field connections. These have fewer settings: plans and elevations take the figure height and the units.
+- **The whole project**.
+
+A sheet follows its own settings first, then the rule for its kind, then the project, then this browser. Each list offers the value that would hold without the rule, and says where it comes from; choose it to leave that setting open. An HSS brace follows the rule for braces, and the one for tubes in what the first leaves open; an angle brace likewise with angles. {{ui:Take this rule out}} removes all of it. Rules are saved in the model file and in [project templates](topic:settings#project-template), and can be undone.
+
+**Issued sheets.** When a change of these rules, of the sheet size or of another drawing setting would make sheets you have issued show as changed, DetailCraft lists them first. {{ui:Only sheets not issued}} leaves them as they are: each keeps, as its own, the settings it had. The title block, the table of places and the shop splices belong to the whole set and cannot be kept for one sheet; the question says how many sheets change even so. For the next revision, open the rules on such a sheet: {{ui:Take this rule out}} and {{ui:Follow the set again}} let go of what it kept.
+
+**Moved dimensions.** When a dimension you moved, hid or added has nothing left to apply to (you moved a row of holes, and the rule leaves holes out), it is listed too. It stays in the file and applies again if the dimension comes back.
+
+### Keep the drawing setup in the project
+
+The sheet size, title block, layout, cut list splices and dimensions start as settings of this browser, so a colleague with other settings gets other sheets from the same file. {{ui:Keep drawing setup in this project}}, in the same window, saves them in the model: everyone who opens the file gets the same sheets. From then on {{ui:Settings}} changes them for the project. {{ui:Use each browser’s settings again}} lets them go. An office title block template made from a DXF file stays in the browser: give its file to your colleagues, or they see the generic title block. The words on the sheets follow each person's language.
 
 ## Move or hide a dimension
 
