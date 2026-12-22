@@ -75,6 +75,15 @@ const texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
   near(Math.max(...e.xs), st.length, 1, 'to its last'); ok(texts(e.s).filter((x) => /across the width/.test(x)).length === 2, 'both cuts said');
 }
 
+// a shaped plate's note of a cut its outline does not show stays inside the sheet's border (410 of 420), in feet and inches too
+{
+  const { withUnits } = await load('dim-style.js'), { textWidth } = await load('pdf.js');
+  const { m, id } = model((tx, id) => { id.p = tx.addMember({ type: 'plate', profile: 'PL20x400', start: [0, 0, 0], end: [1000, 0, 0] }); for (const end of ['start', 'end']) tx.addCut(id.p, { kind: 'skew', end, web: 25, flange: 40, back: 0 }); });
+  const p = { ...build(m.state).byId.get(id.p), outline: { pts: [[0, -200, 0], [1000, -200, 0], [900, 200, 0], [0, 200, 0]], inner: [] } };
+  const notes = withUnits({ units: 'ftin' }, () => Sh.shopDrawing(p, { mark: 'p1' })).items.filter((i) => i.k === 'text' && /across the width/.test(i.s));
+  ok(notes.length === 2 && notes.every((i) => i.x + textWidth(i.s, i.h) <= 410), 'both notes on the sheet: ' + notes.map((i) => Math.round(i.x + textWidth(i.s, i.h))));
+}
+
 // 188: two columns alike as parts, their shear tabs 600 mm apart
 {
   const cols = (z1, z2, flip = false) => model((tx, id) => {
@@ -123,6 +132,9 @@ const texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
   const asm = (x2) => { const k = mark([part('a', 'W12x26', 175, 0), part('b', 'W12x26', 0, 5000), rib('r1', 'a', 1000, 0), rib('r2', 'b', x2, 5000)]); return [k.partMark.get('a') === k.partMark.get('b'), k.asmMark.get('a') === k.asmMark.get('b')].join(); };
   ok(asm(4825) === 'true,true', 'the plate at the mirrored place: one assembly: ' + asm(4825));
   ok(asm(1000) === 'true,false', 'one bar, but its plate 41 mm further along: two assemblies: ' + asm(1000));
+  // nearly a half circle (rise 2999 of 3000): 5 and 60 past the end there is no arc to measure on, and the plates are still 55 apart
+  const round = (id, y) => ({ ...part(id, 'W12x26', 0, y), length: 6000, curve: partCurve({ rise: 2999, axis: 'weak' }, 6000, 0, 6000) });
+  ok(mark([round('a', 0), round('b', 5000), rib('r1', 'a', -5, 0), rib('r2', 'b', -60, 5000)]).assemblies.length === 2, 'plates past the end of the arc: two assemblies');
 }
 
 // 190, 191: two beams on one girder web, 3 rows of clip angle bolts: 6 through the web
@@ -157,6 +169,11 @@ const texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
   near(span(40, 5), 178.5, 0.1, '40 at the end, 5 at the corner: under the flange until 200 (40 - 8.76) / 35');
   near(span(40), 200, 0.01, 'level'); near(span(5, 8), 0, 0.01, 'within the flange all the way: it stays');
   near(pastCope({ end: 'end', side: 'top', length: 200, depth: 40, depthIn: 5 }, 6000, 6000, 8.76), 5821.5, 0.1, 'the other end the same');
+  // 80 long, 40 deep at the end, 5 at the corner, the end also cut 30° across the flanges: the flange starts at 80 (40 - 8.76) / 35 = 71.4, or at the
+  // slanted face where that is farther in, up to 139.7 tan 30 = 80.66; the corner between the two is on both: 139.7 (1 - 71.4 / 80.66) = 16.0 from the edge
+  const { m, id } = model((tx, id) => { id.b = beam(tx, 6000); tx.addCut(id.b, { kind: 'cope', end: 'start', side: 'top', length: 80, depth: 40, depthIn: 5 }); tx.addCut(id.b, { kind: 'skew', end: 'start', web: 0, flange: 30, back: 0 }); });
+  const o = Nc.readNc1(Nc.writeNc1(build(m.state).byId.get(id.b), { order: 'o', mark: 'b1', count: 1 })).blocks.find((x) => x.type === 'AK' && x.rows[0].face === 'o').rows.map((q) => q.nums).filter((q) => q[0] < 1000).sort((p, q) => p[1] - q[1]);
+  near(o[1][0], 80.66, 0.05, 'the slanted face at one edge'); near(o.at(-1)[0], 71.4, 0.05, 'the cope at the other'); near(o.at(-2)[0], 71.4, 0.05, 'and the corner between them on the cope'); near(o.at(-2)[1], 16, 0.1, 'where the face crosses it');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

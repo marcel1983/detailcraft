@@ -185,7 +185,7 @@ export function writeNc1(part0, info) {
       for (const [face, side, v] of [['o', 'top', h / 2], ['u', 'bottom', -h / 2]]) {
         const c = (end) => copes.find((q) => q.end === end && q.side === side), at = (end, y) => pastCope(c(end), L, endX(part, end, w / 2 - y, v), tf);
         // where a skewed face runs into a cope's square cut partway across the flange, the corner between them
-        const bend = (end) => { const a = endX(part, end, w / 2, v), b = endX(part, end, -w / 2, v), q = c(end), k = q && (end === 'start' ? q.length : L - q.length); return q && at(end, 0) !== a !== (at(end, w) !== b) && Math.abs(b - a) > 1e-6 ? [[k, (k - a) / (b - a) * w]] : []; };
+        const bend = (end) => { const a = endX(part, end, w / 2, v), b = endX(part, end, -w / 2, v), q = c(end), k = q && pastCope(q, L, end === 'start' ? 0 : L, tf); return q && at(end, 0) !== a !== (at(end, w) !== b) && Math.abs(b - a) > 1e-6 ? [[k, (k - a) / (b - a) * w]] : []; };
         ak(face, [[at('start', 0), 0], [at('end', 0), 0], ...bend('end'), [at('end', w), w], [at('start', w), w], ...bend('start')]);
       }
     } else {

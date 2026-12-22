@@ -455,7 +455,7 @@ function shapedDrawing(part, info, g) {
   if (moreWelds) { ny -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), nx0, ny, 2.5); }
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: fmtLen(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
-  for (const line of endCutNotes(part)) { ny -= 4.5; T(line, nx0, ny, 2.4); }   // not in the outline: said
+  for (const line of endCutNotes(part)) { ny -= 4.5; T(line, nx0, ny, 2.2); }   // not in the outline: said
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154

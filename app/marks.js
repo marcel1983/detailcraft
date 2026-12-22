@@ -83,6 +83,9 @@ function turnRoll(p, v, tol) {
   return [c.axis, r(c.R, tol), r(c.dev, tol), (c.rise < 0) !== (c.axis === 'weak' ? fu : fv) ? -1 : 1];
 }
 
+/** A place x along a rolled part's chord, along its center line; past its ends as far past them (the arc has nothing there to measure on). */
+const alongRolled = (p, x) => (x <= 0 ? x : x >= p.length ? x - p.length + p.curve.dev : arcBetween(p.curve, 0, x));
+
 /** Where a welded-on part sits: the middle of its line, or a shaped plate's centroid. */
 function centerOf(p) {
   if (p.outline) { const c = centroid(p.outline); return toWorld(p.frame, c[0], c[1], 0, p.voff); }
@@ -265,7 +268,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const turns = waysToLie(p, tol, ownSig.get(p.id));
     for (const turn of turns) {
       const at = subs.map((s) => {
-        const c = toLocal(p.frame, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: arcBetween(p.curve, 0, c.x) } : c), o = turn({ x: 0, u: 0, v: 0 });
+        const c = toLocal(p.frame, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c), o = turn({ x: 0, u: 0, v: 0 });
         const dir = (d) => { const w = [0, 1, 2].map((i) => s.frame.x[i] * d[0] + s.frame.u[i] * d[1] + s.frame.v[i] * d[2]), q = turn({ x: dot(w, p.frame.x), u: dot(w, p.frame.u), v: dot(w, p.frame.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
         return [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
       }).sort(cmpArr);
