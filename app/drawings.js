@@ -230,7 +230,8 @@ export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, 
     const ups = [...(g ? [] : [6]), 9.5, 13, 16.5, 20].map((up) => up + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((up) => [[want, up], [-want, up]]);   // below: a bottom flange's, under its joint first
     const spot = (f, d, u) => ({ x0: tip[0] + d * reach * f, x1: tip[0] + d * reach * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
     const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
-    const open = ways.filter(([d, u]) => S.open(box(d, u)));
+    let open = ways.filter(([d, u]) => S.open(box(d, u)));
+    if (!open.length) open = [23.5, 27, 30.5, 34].flatMap((up) => [[want, up + lift], [-want, up + lift]]).filter(([d, u]) => S.open(box(d, u)));   // a crowded joint: higher still, not over another symbol
     const [dir, up] = open.find(([d, u]) => !through(d, u)) || open[0] || ways[0];
     const kx = tip[0] + dir * reach, ky = tip[1] + up;                     // the leader's knee = the reference line's start
     // a broken leader: only the part the arrow comes from is beveled
