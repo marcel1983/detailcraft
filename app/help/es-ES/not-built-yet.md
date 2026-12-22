@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 52c4ff11
+from: e68c0af7
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -42,7 +42,7 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
 | Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
 | Comprobaciones de diseño de la conexión (resistencia) | Compruebe las conexiones con los cálculos de su ingeniero; DetailCraft solo avisa de la distancia al borde y del espaciamiento |
-| Agujeros alargados en conexiones distintas de la cartela de cortante | Añádalos a mano a elementos y placas sueltas: consulte [Taladros y cortes](topic:holes-and-copes) |
+| Taladros rasgados en chapas de testa, empalmes, cartelas de arriostramiento, chapas de momento y placas de base | Las cartelas de cortante, los ángulos de alma, las uniones apoyadas y las chapas de correa los tienen como ajuste. En las demás añádalos a mano a elementos y placas sueltas: consulte [Taladros y cortes](topic:holes-and-copes) |
 
 ## Análisis
 

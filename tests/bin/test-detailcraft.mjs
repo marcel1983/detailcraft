@@ -1498,6 +1498,11 @@ section('Purlin cleats (purlin.js)');
     const b = build(m.state); return { m, id, js, b, plates: id.j.map((j) => b.byId.get(j + '.plate')).filter(Boolean), k: Mk.markParts(b), text: b.problems.map((x) => x.text).join('|') };
   };
   const a8 = 8 * Math.PI / 180, up = [0, -Math.sin(a8), Math.cos(a8)], down = [0, -Math.cos(a8), -Math.sin(a8)];
+  {   // slotted along the purlin: in the cleat only
+    const q = roof({ params: { slotPu: 20 } }), sl = await load('slot.js'), pl = q.plates[0], h = pl.holes[0], d = sl.slotDir(h), w = [0, 1, 2].map((i) => pl.frame.x[i] * d[0] + pl.frame.u[i] * d[1]);
+    ok(pl.holes.length === 4 && pl.holes.every((x) => x.slot && x.slot.run === 6) && near(Math.abs(w[0]), 1, 1e-6) && q.b.byId.get(q.id.p).holes.every((x) => !x.slot) && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, 'slotted cleat: its four holes run along the purlin, the purlin\'s stay round', w.join() + q.text);
+    ok(/pitch/i.test(roof({ params: { slotPu: 40 } }).text) && /stay round/.test(roof({ params: { slotPu: 14 } }).text), 'slots that nearly meet, and one no longer than the hole, are said');
+  }
   for (const o of [{}, { flip: 1 }, { back: 1 }, { flip: 1, back: 1 }]) {
     const q = roof(o), tag = JSON.stringify(o), ax = q.b.byId.get(q.id.p).frame;
     ok(q.plates.length === 2 && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length && q.plates.every((x) => q.k.partMark.get(x.id) === 'p1'), 'a cleat on each rafter, one mark, no clash ' + tag, q.text);
@@ -3849,6 +3854,25 @@ section('Weld symbols on a plate\'s own drawing (shop.js)');
   ok(arrows(es).length === 1 && words(es).includes(mk.partMark.get(id.b2)) && arrows(cs).length === 0 && words(ts).some((x) => /^Weld: /.test(x)) === false, 'the end plate\'s drawing has its own; a member\'s drawing has none');
   const none = Sh.shopDrawing(tab, { mark: 'p1', count: 1 });
   ok(arrows(none).length === 0, 'a plate drawn with no welds given has no symbol');
+}
+section('Slotted holes in clip angles and seats (slot.js slotCheck)');
+{
+  const Sl = await load('slot.js'), Nc = await load('nc1.js'), Cl = await load('clash.js'), n = (v) => String(v);
+  ok(Sl.slotCheck(0, 22, 20, 40, 40, n).run === 0 && Sl.slotCheck(20, 22, 20, 40, 40, n).warn[0][0] === 'conn.warn.slot-short' && Sl.slotCheck(28, 22, 20, 40, 40, n).run === 6 && !Sl.slotCheck(28, 22, 20, 40, 40, n).warn.length && Sl.slotCheck(28, 22, 20, 35, 40, n).warn[0][1].e === '32' && Sl.slotCheck(60, 22, 20, 90, 40, n).warn[0][0] === 'conn.warn.slot-long', 'slotCheck: round, too short, fits, too near an edge, too long');
+  const make = (params, rot = 0) => { const m = new Md.Model(Md.starterState('Slots')), id = {}; m.change('s', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 5000], rotation: rot }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); id.j = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'start', column: id.c, params }); }); const b = build(m.state); return { m, id, b, k: Mk.markParts(b), mine: b.parts.filter((p) => p.conn === id.j), text: b.problems.map((x) => x.text).join('|') }; };
+  // which way a slot runs, in the model
+  const way = (p, h) => { const d = Sl.slotDir(h), c = h.face === 'web' ? p.frame.v : p.frame.u; return [0, 1, 2].map((i) => Math.abs(p.frame.x[i] * d[0] + c[i] * d[1])); };
+  for (const rot of [0, 90]) for (const legs of [0, 1]) {
+    const q = make({ slotCol: 28, legs, edge: 38 }, rot), sl = q.mine.flatMap((p) => p.holes.filter((h) => h.slot).map((h) => way(p, h))), tag = 'rotation ' + rot + ', legs ' + legs;
+    ok(sl.length === 6 && sl.every((w) => near(w[1], 1, 1e-6)) && q.mine.every((p) => p.holes.filter((h) => !h.slot).length === 3) && [q.id.c, q.id.b].every((i) => q.b.byId.get(i).holes.every((h) => !h.slot)), tag + ': the holes on the column are slotted level, across it; the web\'s and the members\' stay round');
+    ok(!/slot/i.test(q.text) && !Cl.clashCheck(q.m.state, q.b).clashes.length && new Set(q.mine.map((p) => q.k.partMark.get(p.id))).size === 1, tag + ': no clash, both angles still one mark', q.text);
+  }
+  const s = make({ seat: 1, slotSeat: 28 }), ss = s.mine.flatMap((p) => p.holes.filter((h) => h.slot).map((h) => way(p, h)));
+  ok(ss.length === 4 && ss.every((w) => near(w[0], 1, 1e-6)) && s.mine.length === 2 && !s.text && s.b.byId.get(s.id.b).holes.every((h) => !h.slot), 'a seat: two slots in each angle, along the beam; the beam\'s holes stay round', s.text);
+  const nc = Nc.writeNc1(s.mine[0], { mark: 'a1' }), rows = Nc.readNc1(typeof nc === 'string' ? nc : nc.text).blocks.find((x) => x.type === 'BO').rows;
+  ok(rows.filter((r) => Nc.slotOf(r)).length === 2, 'the NC file of the angle has them');
+  ok(/1\.5 d0/.test(make({ slotCol: 28 }).text) && !make({}).mine.some((p) => p.holes.some((h) => h.slot)), 'the edges are checked for slots; round holes unless asked for');
+  ok(Cn.seatHides({ seat: 1 }, 'slotCol') && !Cn.seatHides({ seat: 1 }, 'slotSeat') && Cn.seatHides({ seat: 0 }, 'slotSeat') && !Cn.seatHides({ seat: 0 }, 'slotCol'), 'the properties show the slot that goes with the kind chosen');
 }
 section('view cube copies');
 {

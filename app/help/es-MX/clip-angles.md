@@ -4,7 +4,7 @@ summary: Conecte el alma de una viga a una columna o al alma de otra viga con un
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 1951457f
+from: b211ede5
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
@@ -42,6 +42,7 @@ Los números con los que empieza son un punto de partida, no un diseño.
 | Línea de pernos en la columna, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los pernos quedan a 2 × esto + el alma de separación |
 | Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces ese ala no lleva agujeros |
 | Tamaño de la soldadura de filete | 6 | Cuando se suelda |
+| Agujeros ranurados en las alas de la columna, largo | 0 | Largo total de los agujeros de los ángulos en esas alas, ranurados en horizontal para ajustar la viga de lado en obra; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros de la columna quedan redondos |
 
 ## Conexión asentada (asiento y ángulo superior)
 
@@ -53,6 +54,7 @@ Ponga {{ui:Ángulos}} en {{ui:Asiento y ángulo superior (asentada)}} para apoya
 - {{ui:Pernos desde el talón de los ángulos}} fija la distancia de cada perno al talón de su ángulo, en las dos alas de ambos ángulos. Los pernos en los patines de la viga quedan igual de separados que en la columna, o menos en un patín angosto.
 - La viga conserva su holgura a la columna. Los ángulos se embarcan con la columna, y la viga lleva dos agujeros en cada patín.
 - Funciona en el patín o en el alma de una columna, no en una trabe. Advertencias: una distancia al borde muy pequeña en cualquiera de los ángulos, un gramil que no cabe en el patín de la viga o de la columna, y ángulos demasiado largos entre los patines en el alma de una columna.
+- {{ui:Agujeros ranurados en las alas de la viga, largo}} ranura los agujeros del asiento y del ángulo superior a lo largo de la viga, para absorber su longitud en obra. 0 = redondos; los agujeros de la viga quedan redondos.
 - Los detalles de campo la llaman conexión asentada. DetailCraft no dimensiona el asiento ni su rigidizador (no revisa la flexión del asiento, el rigidizador ni el alma de la viga).
 
 ## Conviene saber

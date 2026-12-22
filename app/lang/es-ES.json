@@ -6129,5 +6129,11 @@
   "frame.ps.class.u": "Clase U: sin fisurar en servicio.",
   "frame.ps.class.t": "Clase T: en transición entre sin fisurar y fisurada.",
   "frame.ps.class.c": "Clase C: fisurada en servicio.",
-  "input.cmd.output.weldlist": "Lista de soldaduras y puntos de soldadura"
+  "input.cmd.output.weldlist": "Lista de soldaduras y puntos de soldadura",
+  "conn.param.slot-col": "Taladros rasgados en las alas del pilar, longitud",
+  "conn.help.slot-col": "Longitud total de los taladros de los angulares en las alas que van al pilar, rasgados en horizontal para ajustar la viga de lado en obra; el ancho es el diámetro del taladro. 0 = redondos. Los taladros del pilar quedan redondos.",
+  "conn.param.slot-seat": "Taladros rasgados en las alas de la viga, longitud",
+  "conn.help.slot-seat": "Longitud total de los taladros del asiento y del angular superior en las alas que van a la viga, rasgados a lo largo de la viga; el ancho es el diámetro del taladro. 0 = redondos. Los taladros de la viga quedan redondos.",
+  "conn.param.slot-pu": "Taladros rasgados en la chapa, longitud",
+  "conn.help.slot-pu": "Longitud total de los taladros de la chapa, rasgados a lo largo de la correa; el ancho es el diámetro del taladro. 0 = redondos. Los taladros de la correa quedan redondos."
 }

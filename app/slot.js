@@ -58,3 +58,17 @@ export function slotOfLoop(loop) {
 }
 /** How much of a web hole's host it goes through, and where its middle is across it: a tube's one wall, or everything. */
 export const wallOf = (p, h) => (h.wall && p.kind === 'RHS' ? { u: h.wall * (p.b / 2 - p.t / 2), t: p.t } : null);
+
+/**
+ * A connection's slotted holes: `slot` their overall length as typed (0 = round), d the hole, bolt the bolt's diameter; along: the room from the
+ * hole's middle to the edge the slot runs toward, across: to the nearest edge beside it. { run, warn: [[i18n key, fills]…] }: run is how much
+ * longer than wide the holes are (0: they stay round); the edges by EN 1993-1-8 Table 3.3 (e3, e4: 1.5 d0 from the slot's axis and round ends).
+ */
+export function slotCheck(slot, d, bolt, along, across, num) {
+  if (!(slot > 0)) return { run: 0, warn: [] };
+  if (slot <= d) return { run: 0, warn: [['conn.warn.slot-short', { l: num(slot), d: num(d) }]] };
+  const run = slot - d, e = Math.min(along - run / 2, across), warn = [];
+  if (e < 1.5 * d - 1e-9) warn.push(['conn.warn.slot-edge', { e: num(e), min: num(1.5 * d) }]);
+  if (slot > 2.5 * bolt + 1e-6) warn.push(['conn.warn.slot-long', { l: num(slot), max: num(2.5 * bolt) }]);
+  return { run, warn };
+}

@@ -6227,5 +6227,11 @@
   "shopdwg.tpl.check": "Check the print: this line is 100 mm long.",
   "shopdwg.tpl.seam": "0° = 360°: the two ends meet here",
   "shopdwg.tpl.join": "join {n}: tape to the next sheet on this line",
-  "shopdwg.tpl.keep": "keep this side: it wraps round the tube"
+  "shopdwg.tpl.keep": "keep this side: it wraps round the tube",
+  "conn.param.slot-col": "Slotted holes in the legs on the column, length",
+  "conn.help.slot-col": "Overall length of the angles' holes in the legs on the column, slotted level so the beam can be adjusted sideways on site; the width is the hole diameter. 0 = round holes. The column's holes stay round.",
+  "conn.param.slot-seat": "Slotted holes in the legs on the beam, length",
+  "conn.help.slot-seat": "Overall length of the seat's and the top angle's holes in the legs on the beam, slotted along the beam; the width is the hole diameter. 0 = round holes. The beam's holes stay round.",
+  "conn.param.slot-pu": "Slotted holes in the cleat, length",
+  "conn.help.slot-pu": "Overall length of the cleat's holes, slotted along the purlin; the width is the hole diameter. 0 = round holes. The purlin's holes stay round."
 }
