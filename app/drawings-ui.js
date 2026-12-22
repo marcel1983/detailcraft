@@ -21,7 +21,7 @@ import { MAX_SHIFT, sigOf, spaceAt } from './dim-adjust.js';
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
 
-  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, places: ctx.settings.places, sections: ctx.settings.sections, dims: ctx.settings.dims, titleBlock }); }
+  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, places: ctx.settings.places, sections: ctx.settings.sections, below: ctx.settings.below, layout: ctx.settings.layout, dims: ctx.settings.dims, titleBlock }); }
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
     const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });

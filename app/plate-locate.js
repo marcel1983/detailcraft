@@ -5,7 +5,7 @@
  *
  *   oneHole(holes, main, boxes, ax)    the main part's holes, and of each plate one row of holes across `ax`: the first, or the
  *                                      first and the last when the holes are not centred on the plate (it could go on turned)
- *   leanStations(box, section)         a plate that leans along x: { contact: [x, x], far: x }: its two faces where it meets the
+ *   leanStations(box, section)         a plate that leans along x: { k, contact: [x, x], far: x }: the axis it leans to (1 = u, 2 = v), its two faces where it meets the
  *                                      member, and its farthest point; null for a plate that stands square or lies along x
  */
 const TOL = 1.5;        // mm: holes this near the mirrored place are centred
@@ -35,5 +35,5 @@ export function leanStations(box, section) {
   const at = lo < 0 && hi > 0 && Math.abs(far) > half + 1 ? Math.sign(far) * half : near;
   const x = (q, side) => box.center[0] + (side * t / 2 - n[k] * (q - box.center[k])) / n[0];
   const xs = box.pts.map((q) => q[0]), contact = [x(at, -1), x(at, 1)].sort((a, b) => a - b);
-  return { contact, far: x(far, 0) > x(at, 0) ? Math.max(...xs) : Math.min(...xs) };
+  return { k, contact, far: x(far, 0) > x(at, 0) ? Math.max(...xs) : Math.min(...xs) };
 }
