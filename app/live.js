@@ -18,7 +18,7 @@
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
-import { readModel, FORMAT, VERSION_FORMED } from './model.js';
+import { readModel, usedProfiles, FORMAT, VERSION_FORMED } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
@@ -168,7 +168,7 @@ export function createLive(getModel) {
     },
     sheetLabel() { return t('live.where.model'); },
     /** The host's checks: the model with the edit in it reads as a file does, nothing refused or changed that was not before; and every member a
-     *  connection, bolt group or stair names is in it. */
+     *  connection, bolt group or stair names is in it, and no custom profile in use changed. */
     validate(ops) {
       if (!Array.isArray(ops) || !ops.every((op) => op && typeof op === 'object' && pathOk(op))) return 'invalid';
       const now = M().state;
@@ -181,6 +181,9 @@ export function createLive(getModel) {
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? Object.values(v).some(bad) : false);
       for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined })) return 'invalid';
+      // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
+      const was = new Map((now.profiles || []).map((p) => [p.name, canonical(p)])), used = (s.profiles || []).some((p) => was.has(p.name) && was.get(p.name) !== canonical(p)) ? usedProfiles(now) : null;
+      if (used && s.profiles.some((p) => used.has(p.name.toUpperCase()) && was.has(p.name) && was.get(p.name) !== canonical(p))) return 'invalid';
       return null;
     },
     /** `lean`: without the pictures' PNGs and the IDS text (a class room's copy has a small limit). An older window reads only `state`. */

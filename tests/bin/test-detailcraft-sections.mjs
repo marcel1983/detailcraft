@@ -32,7 +32,6 @@ const beam = (tx, profile, o = {}) => tx.addMember({ type: 'beam', profile, mate
 const T1 = { name: 'Tee 150', kind: 'T', d: 150, bf: 200, tw: 10, tf: 15, r: 0 };
 const C1 = { name: 'C 200 cold', kind: 'LC', d: 200, bf: 75, c: 20, t: 2.5, ri: 5 };
 const Z1 = { name: 'Z 200 cold', kind: 'Z', d: 200, bf: 75, c: 22, lipA: 50, t: 2.5, ri: 5 };
-const texts = (sheet) => sheet.items.filter((i) => i.k === 'T' || i.kind === 'text' || typeof (i.s ?? i.text) === 'string').map((i) => i.s ?? i.text);
 
 // ---------------------------------------------------------------------------
 section('Tables');
@@ -100,6 +99,15 @@ section('Changing and removing a custom profile');
   ok(Md.usedProfiles({ members: [], stairs: [{ gen: { stringer: 'My C' } }], connections: [{ params: { angle: 'L9' } }] }).has('MY C'), 'a profile a stair or a connection names is in use too');
   const wood = make((tx) => tx.addProfile({ name: 'P', kind: 'FLAT', b: 200, t: 40, density: 500 }));
   wood.change('e', (tx) => tx.updateProfile('P', { name: 'P', kind: 'FLAT', b: 220, t: 40 })); ok(wood.state.profiles[0].density === 500 && wood.state.profiles[0].b === 220, 'a density it had is kept');
+  // together: the host refuses an edit of a profile that a member placed meanwhile uses
+  {
+    const { createLive } = await load('live.js');
+    const host = make((tx) => { tx.addProfile(T1); tx.addProfile(C1); }), L = createLive(() => host), P = (d) => Pr.cleanCustom({ ...T1, d }).profile, was = host.state.profiles[0];
+    const put = [{ o: 'put', path: ['profiles', '#Tee 150', 'd'], v: 160 }], del = [{ o: 'del', path: ['profiles'], id: 'Tee 150' }];
+    const free = [L.validate(put), L.validate(del)];
+    host.change('b', (tx) => beam(tx, 'Tee 150'));
+    ok(was.d === 150 && P(160).d === 160 && free.join() === ',' && L.validate(put) === 'invalid' && L.validate(del) === 'invalid', 'live: a change or removal is taken while the profile is free, and refused once a member uses it', JSON.stringify([free, L.validate(put), L.validate(del)]));
+  }
   // saved and opened again
   const all = make((tx) => { for (const p of [T1, C1, Z1]) { tx.addProfile(p); beam(tx, p.name); } }), re = new Md.Model(Md.readModel ? Md.readModel(JSON.parse(JSON.stringify(all.state))).state : JSON.parse(JSON.stringify(all.state)));
   ok(JSON.stringify(re.state.profiles) === JSON.stringify(all.state.profiles) && re.state.members.length === 3, 'a file with the new shapes opens as it was saved');
@@ -159,6 +167,7 @@ for (const [name, custom, want] of [['WT8x25', null, 2], ['Tee 150', T1, 2], ['C
   const words = [...str.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((q) => q[1]);
   const flange = words.some((q) => /in the flange$/.test(q)), stem = words.some((q) => /in the stem$/.test(q));
   ok(p.profile.kind === 'T' ? flange && stem : !flange && !stem, name + ': the hole list calls a tee\'s faces by their names');
+  if (custom === T1) { const at = (re) => s.items.find((q) => q.k === 'text' && re.test(q.s)), el = at(/^Elevation/), top = at(/^Top flange/); ok(el && top && Math.abs(el.y - top.y) > 60, 'a tee wider than deep: the flange view stays clear of the elevation', JSON.stringify([el?.y, top?.y])); }
   if (Pr.isBent(p.profile)) ok(words.some((q) => q.includes('R = ')) && words.some((q) => /^lip /.test(q)) === p.profile.c > 0, name + ': its section says the bend radius and the lip');
   for (const layout of ['classic', 'stacked']) {
     const set = Dw.drawingSet(m.state, b, marks, { layout }).sheets; ok(set.length > 0 && !/NaN/.test(JSON.stringify(set)), name + " " + layout + ": the drawing set is made", set.length);
@@ -199,6 +208,14 @@ section('Analysis');
     ok(Math.abs(got[0] / a - 1) < tol && Math.abs(got[1] / b - 1) < tol, n + ': moments of inertia as published', got.map((v) => v.toFixed(3)).join());
     ok(Math.abs(q.J / k / J - 1) < (n.startsWith('WT') ? 0.25 : 0.01), n + ': torsion constant', (q.J / k).toFixed(5) + ' vs ' + J);
   }
+}
+
+{
+  // a cantilever of each: solved with its own section, and left "not checked" by the design checks; HP and M are checked as W
+  const Fd = await load('frame/frame-design.js');
+  const shape = (n, c) => { const m = make((tx) => { if (c) tx.addProfile(c); const k = tx.addMember({ type: 'column', profile: n, material: 'A36', start: [0, 0, 0], end: [0, 0, 3000] }); tx.addConnection({ type: 'baseplate', column: k }); }); const f = An.frameOf(m.state, An.ANALYSIS_DEFAULTS()), q = (f.model || f.frame).sections[0]; return { A: q.A, area: Pr.getProfile(n, m.state.profiles).area, shape: Fd.shapeOf(q) }; };
+  for (const [n, c] of [['WT8x25', null], ['MC10x22', null], ['C 200 cold', C1], ['Z 200 cold', Z1]]) { const q = shape(n, c); ok(Math.abs(q.A / q.area - 1) < 0.02 && q.shape === null, n + ': in the frame with its area, with no shape for the design checks', JSON.stringify(q)); }
+  ok(shape('HP10x42').shape?.bf > 250 && shape('M8x6.5').shape !== null, 'HP and M go to the design checks as I-shapes');
 }
 
 // ---------------------------------------------------------------------------
