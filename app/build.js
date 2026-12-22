@@ -11,6 +11,7 @@
  *          main part an end/base plate is welded to), weight (kg) }
  * part.stair: the stair a stringer or tread belongs to (0.4 D23; ids "<stair>.stringerL", "<stair>.tread3" …; type
  * 'stringer' or 'plate'; the treads and the right stringer are attached to the left one, so a stair is one assembly).
+ * A member of two angles back to back ('2L…', double-angle.js) is two parts: <member> and <member>.2, each an angle with its own frame; the second is attached to the first.
  * part.outline: a shaped plate's outline (plate.js; FX.852): its weight is that face × thickness, not the box.
  * part.attachTo also comes from a member's own `attach` (a built-up member, an imported assembly); `weld` makes a fillet.
  * part.phase: the member's phase; a plate's is its main member's (0.4 D13). bolt.phase: its connection's (the main
@@ -42,6 +43,7 @@ import { partCurve } from './curve.js';   // a member rolled to an arc
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
+import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
@@ -56,6 +58,22 @@ function generate(c, parts, conns, profiles, code) {
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size')] };
+}
+
+/** The two parts of a double angle cut from a to b: each angle runs its own way, so a cut or a hole typed on the member is turned to it. */
+function anglesMade(id, d, faces, a, b, problems, drafts) {
+  const { m, profile: P } = d, F = faces, slanted = (q) => q && (q.saddle || Math.abs(q.ku) > 1e-6);
+  if (slanted(F.start) || slanted(F.end) || m.cuts.some((c) => !isEndCut(c)) || d.cuts.length || m.holes.length || m.curve) problems.push({ ref: id, text: t('build.warn.double-cut') });
+  return twoAngles(P, d.frame, d.voff, a, b).map((q, i) => {
+    // a cut in the plane of the gusset is the same on both; x runs back on the one that is turned, and the section's middle is where it was
+    const face = (e) => { const s = F[e]; return s && !slanted(s) ? { x0: i ? b - s.c : s.c - a, ku: 0, kv: 0, [P.slbb ? 'ku' : 'kv']: i ? -s.kv : s.kv } : null; }, s = face('start'), e = face('end');
+    return {
+      id: id + q.suffix, member: id, conn: null, type: m.type, role: ROLE[m.type] && t(ROLE[m.type]), ifc: IFC_CLASS[m.type], name: m.name,
+      profile: P.leg, profileName: P.leg.name, material: m.material, frame: q.frame, voff: 0, length: q.frame.len, start: q.start, end: q.end, position: 'middle', rotation: q.rotation, phase: m.phase || 1,
+      holes: [], cuts: [], setback: i ? { start: d.setback.end, end: d.setback.start } : { ...d.setback }, endCuts: s || e ? (i ? { start: e, end: s } : { start: s, end: e }) : null,
+      attachTo: i ? id : m.attach && drafts.has(m.attach) ? m.attach : null, ...(i ? { loose: true } : {}), ...(m.asmAs && !i ? { asmAs: m.asmAs } : {}), ...(m.noLift ? { noLift: true } : {}),
+    };
+  });
 }
 
 const mm1 = (v) => String(Math.round(v * 10) / 10);
@@ -203,8 +221,9 @@ export function build(state, opts = {}) {
     let pk = null;
     if (cache) {
       pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '');
+      if (d.profile.kind === '2L') pk += '|2|' + (holeSrc.has(id + TWIN) ? holeSrc.get(id + TWIN).join('|') : '');
       const had = cache.parts.get(id);
-      if (had && had.pk === pk) { keep(had.part); seenParts.set(id, had); problems.push(...had.told); continue; }
+      if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); seenParts.set(id, had); problems.push(...had.told); continue; }
     }
     const L0 = d.frame.len, told0 = problems.length;
     // each end: square at its setback, or on a cut plane (the face's x along the full line at section point u, v = c + ku·u + kv·v)
@@ -235,6 +254,12 @@ export function build(state, opts = {}) {
       faces[end] = F;
     }
     if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
+    if (d.profile.kind === '2L') {
+      const two = anglesMade(id, d, faces, a, b, problems, drafts);
+      two.forEach(finish);
+      if (cache) seenParts.set(id, { pk, part: two[0], twin: two[1], told: problems.slice(told0) });
+      continue;
+    }
     const o = add(d.frame.o, mul(d.frame.x, a));
     const f = { ...d.frame, o, len: b - a };
     const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
