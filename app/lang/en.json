@@ -6286,5 +6286,6 @@
   "model.warn.cut": {"one": "This file holds 1 thing more than this app opens: it was left out. Save asks for a new file, so the original stays whole.", "other": "This file holds {n} things more than this app opens: they were left out. Save asks for a new file, so the original stays whole."},
   "build.warn.cut-plated": "This end is welded to an end plate, so it is cut to meet the plate: the end cut set on the member is not used.",
   "conn.warn.cut-end": "The member's end is cut at an angle, and this connection has a hole {e} mm from that cut (at least {min}). Move its bolts away from the end, or take the cut off the member.",
-  "conn.err.cut-end": "The member's end is cut at an angle and a hole of this connection falls on or past that cut ({e} mm from it; at least {min}). Take the cut off the member, cut it plumb, or move the bolts."
+  "conn.err.cut-end": "The member's end is cut at an angle and a hole of this connection falls on or past that cut ({e} mm from it; at least {min}). Take the cut off the member, cut it plumb, or move the bolts.",
+  "corbel.chk.friction-fy": "Shear friction is worked out with fy {used} MPa, not the {fy} MPa typed: the code allows no more there."
 }

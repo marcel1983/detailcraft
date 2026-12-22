@@ -6181,5 +6181,6 @@
   "model.warn.cut": {"one": "Este archivo trae 1 elemento más de los que esta aplicación abre: se dejó fuera. Guardar pedirá un archivo nuevo, para que el original quede completo.", "other": "Este archivo trae {n} elementos más de los que esta aplicación abre: se dejaron fuera. Guardar pedirá un archivo nuevo, para que el original quede completo."},
   "build.warn.cut-plated": "Este extremo va soldado a una placa extrema, así que se corta para asentar en ella: el corte de extremo puesto en el miembro no se usa.",
   "conn.warn.cut-end": "El extremo del miembro tiene un corte en ángulo y esta conexión deja un agujero a {e} mm de ese corte (mínimo {min}). Aleje los pernos del extremo o quite el corte del miembro.",
-  "conn.err.cut-end": "El extremo del miembro tiene un corte en ángulo y un agujero de esta conexión cae sobre ese corte o fuera del alma (a {e} mm; mínimo {min}). Quite el corte del miembro, córtelo a plomo o mueva los pernos."
+  "conn.err.cut-end": "El extremo del miembro tiene un corte en ángulo y un agujero de esta conexión cae sobre ese corte o fuera del alma (a {e} mm; mínimo {min}). Quite el corte del miembro, córtelo a plomo o mueva los pernos.",
+  "corbel.chk.friction-fy": "La fricción por cortante se calcula con fy {used} MPa y no con los {fy} MPa escritos: el código no permite más en esa cuenta."
 }
