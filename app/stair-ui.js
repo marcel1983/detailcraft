@@ -51,6 +51,7 @@ export function genForm(app, x, set, placing) {
   const out = [p];
   const tick = el('label', { className: 'dc-tick' }, check(x.landingPosts, (v) => set({ landingPosts: v })), ' ' + tr('app.stair.gen.landing-posts'));
   out.push(tick);
+  if (x.fix !== 'weld') out.push(el('label', { className: 'dc-tick' }, check(!!x.boltRow, (v) => set({ boltRow: v })), ' ' + tr('app.stair.gen.bolt-row')));
   // 0.11 SU.1814c: the stringers' ends cut level on the lower floor and plumb at the upper floor's edge; a base plate and four anchor holes under each landing post
   out.push(el('label', { className: 'dc-tick' }, check(x.endCuts === 'floor', (v) => set({ endCuts: v ? 'floor' : 'square' })), ' ' + tr('app.stair.gen.end-cuts')));
   if (x.landingPosts) {

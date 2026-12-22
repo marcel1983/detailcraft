@@ -3,7 +3,7 @@ title: Make shop drawings
 summary: One sheet per part mark, made all at once: preview any of them and download one sheet or the whole set as a PDF on A4 to A0, ANSI B to E or a custom sheet, with holes, copes, dimensions and title block.
 section: tasks
 order: 110
-keywords: shop drawing, shop drawings, all parts, batch, whole set, single part drawing, fabrication drawing, pdf, detail drawing, piece drawing, print
+keywords: small parts, several parts on one sheet, pack, group plates, plate sheet, shop drawing, shop drawings, all parts, batch, whole set, single part drawing, fabrication drawing, pdf, detail drawing, piece drawing, print
 ---
 
 DetailCraft makes one sheet per part mark, for every beam, column, brace and plate in the model, all at once: you do not need to select them one by one. Identical pieces share a mark, so they share a sheet. The sheets are made on the spot from the model; they are not stored or edited.
@@ -48,10 +48,40 @@ For a plate: the plate face with its holes, and its edge as the section. An end 
 
 The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A long, shallow part would be too thin to read at one scale, so when the depth would come out under 30 mm on paper the depth is drawn at a larger scale than the length. The view title then says so, for example "length 1:20, depth 1:5 (not to one scale; dimensions govern)". Always read sizes from the dimensions, not by measuring the sheet.
 
+To choose the paper or the scale of one part drawing, see [Give one sheet its own paper or scale](topic:drawings#give-one-sheet-its-own-paper-or-scale).
+
+## Put small parts together on a sheet
+
+Plates, angles and other short pieces can share a sheet, each in a space of its own with its mark, quantity, profile, material, weight, holes, slots, dimensions, bevels and welds.
+
+1. In the shop drawing window choose {{ui:Small parts together…}}.
+2. Choose the kinds of part, the largest size, how many go on a sheet, the smallest scale and the order. {{ui:A sheet for each material and thickness}} keeps unlike parts on different sheets. {{ui:One scale on each sheet, when it fits}} draws all the parts of a sheet at the same scale.
+3. The window says how many parts go on how many sheets. Open the list under it to see which parts keep their own sheet, and why.
+4. Choose {{ui:Pack}}. The new sheets, S-01, S-02 and so on, come after the others in the list. It is one Undo.
+
+- Where each part goes is saved with the model. A new plate gets a sheet of its own until you choose {{ui:Add new parts}}, which uses the free spaces first. {{ui:Pack again}} fills the sheets afresh. It gives them back the paper and the scale of the project.
+- Issued sheets are never filled again: their parts stay where they are. Parts already issued on their own sheet stay there too, unless you tick {{ui:Also parts already issued on their own sheet}}.
+- A sheet is issued like any other, and its revision is the revision of every mark on it. When a mark moves to another sheet, the next revision there comes after the one it had, so a mark never has the same revision on two drawings.
+- When a part changes and no longer fits its space, it gets its own sheet again. Its space then says where it is, and the bar under its sheet says why. When a part is deleted, its space stays empty.
+- When one of several equal pieces is changed, the issued sheet keeps the mark it was issued with, with one piece fewer, and the changed piece gets a mark and a sheet of its own.
+- A bevel is written in words, with its place marked on the plate; the sketch of the edge is only on a plate's own sheet.
+- {{ui:Take apart}} gives the parts of a sheet their own sheets again. The notes, the welds changed on it and what you hid or added go with each part; the views and rows of dimensions you moved go back to their usual places. A note written in the space of a part is that part's. One held by the paper is about no part, so it goes on no sheet: {{ui:Unattached}} lists it.
+- Bent plates, members rolled or with camber, tube ends with a template and outlines with more than 12 corners always keep their own sheet, and so does a part whose own sheet you changed.
+## Weld symbols on a member's drawing
+A beam, a column or a brace is cut and drilled first and gets its plates at the assembly, so its own drawing says little of the welds. When your shop marks out the plates from the part drawing, turn on {{ui:Weld symbols on members}} under the sheet. It is a setting of the project, saved in the model file, and it is off in a new project.
+Each member with shop welds then shows:
+- where each part is welded on, as a dashed outline with its mark: (N/S) on the near side, (F/S) on the far side, (B/S) on both. A part on a flange is in the flange's view when the sheet has one, else a dashed line along the flange.
+- the weld symbols, the welded part's mark in the tail. Equal welds of parts with one mark have one symbol, with TYP. and how many.
+- a note at the top that these welds are made at the assembly, not before cutting or drilling, and which assembly drawing has them.
+One drawing stands for every piece with that mark. A weld that is not at the same place, with the same form, on all of them is left out, and the note says how many and which assembly drawings to see. At most 8 symbols are drawn, and only where they can be read: one that finds no free place beside the others is left out too. The note counts the rest. Welds made on site are not on this drawing.
+Part drawings you issued before change when you turn this on or off: the window says how many, and asks first.
+
 ## Things to know
 
+- To cut a section of the part, draw a detail larger or add a view, see [Cut a section, enlarge a detail or add a view](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view).
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
-- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own, unless you [put small parts together](topic:shop-drawings#put-small-parts-together-on-a-sheet). A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text, and has the symbols too when you turn them on ([Weld symbols on a member's drawing](topic:shop-drawings#weld-symbols-on-a-members-drawing)). When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). Dimensions, marks, weld symbols and views can be moved or hidden by hand ([Move or hide marks, weld symbols and views](topic:drawings#move-or-hide-marks-weld-symbols-and-views)); the model's figures cannot be typed over. To mark the sheet up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".
 - Text uses the standard PDF Helvetica font. Characters outside the Western European set print as "?", and the status bar counts them.
 

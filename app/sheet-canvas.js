@@ -4,7 +4,7 @@
  *
  *   paintSheet(canvas, sheet, hl, picture) paints a display list (pdf.js items, mm, y up), white paper, black ink, and over it hl: one highlight or a list:
  *       { box: { x0, y0, x1, y1 }, dx?, dy? } what is picked, where it would go while dragged · { dots: [[x, y]], marks: [[x, y]] } points that can be
- *       picked, and those that are · { items: [display items], dx?, dy? } a preview, in blue. picture(item) → an image to draw, or null (its outline)
+ *       picked, and those that are · { items: [display items], dx?, dy?, color? } a preview, in blue. picture(item) → an image to draw, or null (its outline)
  *   toPaper(canvas, e) → [x, y] paper mm under a pointer event, or null before the first painting
  *   inBox(p, box, pad) → is the point in the box
  */
@@ -66,7 +66,7 @@ function highlight(ctx, hl, k, dpr, picture) {
   if (hl.items) {
     ctx.save();
     ctx.translate(hl.dx || 0, hl.dy || 0);
-    ctx.strokeStyle = '#1a73e8'; ctx.fillStyle = '#1a73e8';
+    ctx.strokeStyle = ctx.fillStyle = hl.color || '#1a73e8';
     drawItems(ctx, hl.items, k, dpr, picture);
     ctx.restore();
   }

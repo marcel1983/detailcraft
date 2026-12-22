@@ -33,25 +33,42 @@
  *   recordsOf(state, marks) → { dimEdits, sheetEdits, annots, sheetOpts, userViews, userCuts }: Maps of sheet id → its records, by where their
  *     sheet is now (sheet-anchor.js sheetOf); sheetOpts one record each; userViews by the sheet they are drawn on (key '' = one of their own),
  *     userCuts by the sheet they are cut on
- *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale? }, only what differs from the set's
+ *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters?, welds? }, only what differs from the set's.
+ *     letters: the names of the sections a person cut on the sheet or put on it, which its lettered sections skip (node-sections.js)
+ *     welds: weldsChanged(ctx, id), the ids of the welds whose symbol a person changed on this sheet only, which its notes do not say otherwise (not those out of date)
  *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
  *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
  *     'ends', 'details'. auto is the largest scale that fits, so one with a larger denominator does too
  */
-import { sheetOf } from './sheet-anchor.js';
+import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
+import { formOf } from './weld-symbol.js';
 
 export function recordsOf(state, marks) {
   const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
   const { dimEdits, sheetEdits, annots, sheetOpts, userViews } = state || {};
   return { dimEdits: by(dimEdits), sheetEdits: by(sheetEdits), annots: by(annots), sheetOpts: new Map((sheetOpts || []).map((x) => [sheetOf(x, marks), x])),
-    userViews: by(userViews, (v) => (v.on ? sheetOf({ sheet: v.on, own: v.onOwn }, marks) : '')), userCuts: by(userViews, (v) => (v.src ? sheetOf(v.src, marks) : null)) };
+    userViews: by(userViews, (v) => (v.on ? sheetOf(onOf(v), marks) : '')), userCuts: by(userViews, (v) => (v.src ? sheetOf(v.src, marks) : null)) };
+}
+
+/** The welds (drawings.js weldId) whose symbol a person changed on that sheet, by the record's own key and as long as the model says what it said then. Only these are drawn changed (annotations.js), and the words of the sheet send to them. */
+export function weldsChanged(ctx, id) {
+  const out = new Set(), of = ctx.built && ctx.kit?.weldId;
+  for (const r of ctx.recs?.sheetEdits.get(id) || []) if (r.kind === 'weld' && r.over && !r.old) {
+    const key = r.key.split('|').slice(2).join('|').replace(/#\d+$/, ''), now = of ? ctx.built.welds.filter((w) => of(w) === key) : [];
+    if (!now.length || formOf(now) === r.was) out.add(key);
+  }
+  return out;
 }
 
 export function optionsFor(ctx, id, what) {
   const rec = ctx.recs?.sheetOpts.get(id), out = {}, dims = dimsFor(what, id, ctx);
   if (rec) for (const k of ['paper', 'asmDims', 'layout', 'sections', 'below', 'scale']) if (rec[k] !== undefined) out[k] = rec[k];
+  const own = [...(ctx.recs?.userCuts.get(id) || []), ...(ctx.recs?.userViews.get(id) || [])].filter((v) => v.kind === 'section').map((v) => v.name);
+  if (own.length) out.letters = new Set(own);
+  const welds = weldsChanged(ctx, id);
+  if (welds.size) out.welds = welds;
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;
 }

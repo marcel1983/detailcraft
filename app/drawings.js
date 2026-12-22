@@ -56,9 +56,10 @@ import { rowH, rowV, spacings } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
+import { onFace } from './sheet-anchor.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
-import { extraSheets } from './user-views.js';
+import { extraSheets, fullViews } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -499,7 +500,7 @@ export function withSheet(o, fn) {
     if (has('asmDims')) ASM_DIMS = o.asmDims;
     if (has('asm3d')) ASM_3D = o.asm3d;
     if (has('hiddenLines')) HIDDEN = o.hiddenLines;
-    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null }, fn) : fn;
+    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null, welds: o.welds || null }, fn) : fn;
     return o.dims ? withDims(o.dims, run) : run();
   } finally {
     Object.assign(SHEET, was[0]); Object.assign(TB, was[1]);
@@ -886,7 +887,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const f = main.frame;
   // FX.852: a plate that is the main part of a built-up member (or has its own outline) is drawn with its face to the front:
   // the view's (x, u, v) is the plate's (x, −v, u)
-  const face = main.type === 'plate' && !main.conn && !!(main.outline || (subs.length && main.asmAs));
+  const face = onFace(main, subs.length > 0);
   const loc = (w) => { const l = toLocal(f, w, main.voff); return face ? [l.x, -l.v, l.u] : [l.x, l.u, l.v]; };
   const dir = (a) => (face ? [dot(a, f.x), -dot(a, f.v), dot(a, f.u)] : [dot(a, f.x), dot(a, f.u), dot(a, f.v)]);
   const c = asBuilt.curve, L0 = asBuilt.length, along = (x) => (x <= 0 ? x : x >= L0 ? x - L0 + main.length : arcBetween(c, 0, x));
@@ -1148,8 +1149,10 @@ function shopNotes(G, marks) {
   for (const q of joints) notes.push(t(q.count < q.total ? 'sheet.splice.some' : 'sheet.splice.note', { mark, n: q.count, total: q.total, pieces: q.pieces.join(' + '), at: q.at.map(lenText).join(', '), cuts: q.cuts.map(lenText).join(' + '), root: lenText(SPLICES.gap) }));
   if (joints.length) notes.push(t(groove(SPLICES.gap) ? 'sheet.splice.weld' : 'sheet.splice.weld-wps'));
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
-  for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
+  const own = sheetNow().welds, byHand = (w) => !!own?.has(weldId(w));   // a symbol changed on this sheet only: the notes send to it, not to the model's weld
+  for (const [weld, n] of count(G.welds.filter((w) => !byHand(w)).map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
+  for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
@@ -1186,7 +1189,7 @@ function stackedSheet(built, marks, row) {
   const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
-  const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)), asmMark = row.mark;
+  const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters), asmMark = row.mark;
   const NEAR = 15, GAP = DS.h + 1.5, W = SHEET.w, Hs = SHEET.h, X0 = 38, top = Hs - 14, floor = 14;
   const rows = VIEWS.map((v) => { const r = viewRows(G, v); return { ...r, totals: joints.length ? joints.map((q) => [...new Set([...r.total, ...q.at])].sort((a, b) => a - b)) : [r.total] }; }), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
   const at = (n) => {
@@ -1483,7 +1486,7 @@ export function assemblySheet(built, marks, row, i) {
     const at = places.find((q) => Math.abs(q.x - cx) < 1 && Math.abs(q.y - top) < 1);   // a plate on each side of the web: one label for the two
     if (!at) places.push({ x: cx, y: top, marks: [b.mark], ids: [b.part.id] }); else { at.ids.push(b.part.id); if (!at.marks.includes(b.mark)) at.marks.push(b.mark); }
   }
-  const cuts = SECTIONS && !face && boxes.length ? sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)) : [];
+  const cuts = SECTIONS && !face && boxes.length ? sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters) : [];
   if (cuts.length || ST) S.taken.push({ x0: X(ex[1]) + 6, x1: X(ex[1]) + 30, y0: Yf(ev[0]) - 3, y1: Yf(ev[1]) + 4 });   // the row of heights comes here
   for (const c of cuts) for (const nd of c.nodes) {   // cut just past the group's parts, the arrows to the start
     const x = Math.min(X(ex[1]) + 4, X(nd.x1) + 2), hi = Yf(ev[1]) + 1, lo = Yf(ev[0]) - 1;
@@ -1678,7 +1681,7 @@ export function assemblySheet(built, marks, row, i) {
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...finishNotes(built, marks, G));
-  notes.push(t('sheet.dims-from'));
+  notes.push(t({ end: 'drule.sheet.from-end', center: 'drule.sheet.from-center' }[dimStyle().ord] || 'sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list
   const notesX = W - 165, colW = Math.max(...notes.map((n) => textWidth(n, 2.1))) + 6;
@@ -2160,19 +2163,32 @@ function revisionClouds(S, prints, base, welds) {
     if (weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
     (byKey.get(g.key) || byKey.set(g.key, []).get(g.key)).push(g);
   }
+  const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
   const clouds = [];
   for (const [key, list] of byKey) for (const g of list) {
     const pad = 2.5;
-    const b = { x0: Math.max(AREA.x0, g.x0 - pad), y0: Math.max(11, g.y0 - pad), x1: Math.min(SHEET.w - 11, g.x1 + pad), y1: Math.min(SHEET.h - 11, g.y1 + pad) };
+    const b = roundWords({ x0: Math.max(AREA.x0, g.x0 - pad), y0: Math.max(11, g.y0 - pad), x1: Math.min(SHEET.w - 11, g.x1 + pad), y1: Math.min(SHEET.h - 11, g.y1 + pad) }, words);
     if (clouds.some((c) => c.key === key && c.x0 <= b.x0 + 0.1 && c.y0 <= b.y0 + 0.1 && c.x1 >= b.x1 - 0.1 && c.y1 >= b.y1 - 0.1)) continue;
     S.P(cloudPath(b), { w: 0.3, closed: true });
-    // the revision triangle at the cloud's top right corner
-    const tx = b.x1, ty = b.y1 + 0.6;
+    // the revision triangle at the cloud's top right corner, or where no words or other triangle are: along its top, its bottom, or beside it
+    const triAt = ([x, y]) => ({ x0: x - 2.6, x1: x + 2.6, y0: y, y1: y + 4.5 }), row = (y) => Array.from({ length: Math.floor((b.x1 - b.x0) / 2) + 1 }, (_, i) => [b.x1 - 2 * i, y]);
+    const [tx, ty] = [...row(b.y1 + 0.6), ...row(b.y0 - 5.1), [b.x1 + 3.2, b.y0], [b.x0 - 3.2, b.y0]].find((q) => { const t = triAt(q); return t.x0 > 11 && t.x1 < SHEET.w - 11 && t.y0 > 11 && t.y1 < SHEET.h - 11 && !words.some((w) => overlap(w, t)) && !clouds.some((c) => overlap(c.tri, t)); }) || [b.x1, b.y1 + 0.6];
     S.P([[tx - 2.6, ty], [tx + 2.6, ty], [tx, ty + 4.5]], { w: 0.25, closed: true });
     S.T(base.rev, tx, ty + 0.9, 2, { align: 'center' });
-    clouds.push({ key, ...b });
+    clouds.push({ key, ...b, tri: triAt([tx, ty]) });
   }
   return clouds;
+}
+const CLOUD_REACH = 16;   // mm a side of a cloud goes out at most, not to run through words
+/** The box of a cloud with its sides moved out past the words they would run through, where that is not far. */
+function roundWords(b0, words) {
+  let b = b0;
+  for (let i = 0; i < 6; i++) {
+    const cut = words.find((w) => overlap(w, b) && (w.x0 < b.x0 || w.x1 > b.x1 || w.y0 < b.y0 || w.y1 > b.y1) && [w.x0 >= b0.x0 - CLOUD_REACH, w.x1 <= b0.x1 + CLOUD_REACH, w.y0 >= b0.y0 - CLOUD_REACH, w.y1 <= b0.y1 + CLOUD_REACH].every(Boolean) && w.x0 >= 11 && w.y0 >= 11 && w.x1 <= SHEET.w - 11 && w.y1 <= SHEET.h - 11);
+    if (!cut) break;
+    b = { x0: Math.min(b.x0, cut.x0), y0: Math.min(b.y0, cut.y0), x1: Math.max(b.x1, cut.x1), y1: Math.max(b.y1, cut.y1) };
+  }
+  return b;
 }
 /** Under which name a part's weld print is stored with an issue. */
 const weldKey = (key) => key.replace('part:', 'part:weld:');
@@ -2226,8 +2242,8 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
-function makeSet(state, built, marks, date, ptb = null, approval = false) {
-  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT };
+function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null) {
+  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom };
   const raw = [];
   /** One sheet (or a list of them) with what it has of its own: opts, kept for its title block. */
   const make = (id, what, draw, more = {}) => {
@@ -2265,7 +2281,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
     for (const g of S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); }
     const base = cloudBase(log, hash);
     const clouds = base ? revisionClouds(S, allPrints, base, weldPrints) : [];
-    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
+    const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
     const fields = { id: r.id, title: r.title, sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
@@ -2273,5 +2289,8 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
       ...(r.own ? { own: r.own } : {}), views: S.views, marks: S.marks, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
+  // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now
+  const full = noRoom ? null : fullViews(sheets, ctx);
+  if (full?.size) return makeSet(state, built, marks, date, ptb, approval, full);
   return { sheets, ref, gaCount: nGa, paper: SHEET.key };
 }

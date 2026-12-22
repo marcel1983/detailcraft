@@ -120,7 +120,7 @@ export const VERSION = 2;              // 2: phases (0.4 D13)
 export const VERSION_SHAPED = 3;       // FX.852: written only when the model holds a plate with an outline
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
-export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves, so it says it cannot read the file
+export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_LAST = VERSION_SHEETS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
@@ -268,8 +268,10 @@ export class Model {
   change(label, fn) {
     const tx = new Tx(this.state), guard = lockGuard(this.state);   // lock.js: what is locked may not change
     let result;
+    this.made = null;   // what `follow` built of the state as this edit leaves it: { built, marks }, and v: the version that has it
     try {
       result = fn(hintedTx(tx));
+      this.follow?.(hintedTx(tx), this.state);   // what is put on the sheets goes with its piece when this edit deletes or changes it (sheet-anchor.js rehome), in the same step
       const n = guard ? guard.broken(this.state) : 0;
       if (n) throw new Error(t('model.err.locked', { n }));
     }
@@ -282,6 +284,7 @@ export class Model {
     if (this.pictureSrcs.size > (this.state.pictures?.length || 0) + 4) this.prunePictures();   // a few deleted ones kept for undo without searching the snapshots each edit
     if (!this.editRoom && this.issueCopies.size > 100 && this.issueCopies.size > this.namedCopies().size + 100) this.pruneCopies();
     this.version++;
+    if (this.made) this.made.v = this.version;
     this._note([...step.undo.keys()]);
     this.emit('change');
     return result;
@@ -366,7 +369,7 @@ export class Model {
     if (usesRules(this.state.rc)) out.version = VERSION_RULES;   // MW.586
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
-    if (usesSheets(this.state)) out.version = VERSION_SHEETS;   // the highest last
+    if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -441,9 +444,12 @@ function halfTurned(m, g, profiles) {
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
 const HINTED = new Set(['setLocked', 'nextId', 'ensurePhase', 'addMember', 'updateMember', 'removeMembers', 'addConnection', 'addHole', 'removeHole', 'addPrep', 'removePrep', 'setHoleCone', 'addCut', 'removeCut', 'setAttach', 'dropBuiltup']);
+/** What an edit may use and change only the drawings; `steel` of its Tx says that it used something else. */
+const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks']);
 function hintedTx(tx) {
   return new Proxy(tx, { get(target, k) {
     const v = target[k];
+    if (!DRAWN.has(k)) target.steel = true;
     if (typeof v !== 'function' || HINTED.has(k)) return typeof v === 'function' ? v.bind(target) : v;
     return (...a) => { target.full = true; return v.apply(target, a); };
   } });
@@ -458,7 +464,7 @@ export function recoverText(rec) {
 
 /** The edit vocabulary; each checks its input so a bad edit throws before anything is kept. */
 class Tx {
-  constructor(state) { this._s = state; this.keys = new Set(); this.full = false; }
+  constructor(state) { this._s = state; this.keys = new Set(); this.full = false; this.steel = false; this.put = new Set(); }   // put: the records of the drawings written, 'annots|n3' (sheet-anchor.js rehome)
   /** 0.11 PERF.36: member and connection lookups by id, and the "is this end / column taken" checks, through tables made once per change instead of a scan of the list per call
    *  (a 10x paste called addHole and addConnection 29,000 times each). A table is rebuilt when the list was replaced or changed length behind its back (tx.s). */
   _mem(id) {
@@ -604,7 +610,7 @@ class Tx {
    *  had till now (adjust.groups' `edit`), which another mark of the sheet may have named. */
   setDimEdit(x, was = null) {
     const id = recId(String(x?.sheet), x?.own, x?.key), list = (this._s.dimEdits || []).filter((e) => e.id !== was && e.id !== id && !(!e.own && e.sheet === x?.sheet && e.key === x?.key)), c = cleanDimEdit(x);
-    if (c) list.push(c);
+    if (c) { list.push(c); this.put.add('dimEdits|' + c.id); }
     if (list.length) this._s.dimEdits = list; else delete this._s.dimEdits;
   }
   /** Puts back as made every dimension of a sheet (null: of every sheet), or only the keys listed. own: the sheet's main part, whose edits are the sheet's whatever its mark was. */
@@ -625,6 +631,7 @@ class Tx {
     const gone = new Set([was, ...(L.prefix ? [] : [recordId(name, x), recordId(name, { ...x, own: '' })])]), at = old.findIndex((e) => e.id === id || gone.has(e.id));
     const list = old.filter((e) => e.id !== id && !gone.has(e.id));
     if (c && list.length >= L.max) throw new Error(t('sheet.err.many', { n: L.max }));
+    if (c) this.put.add(name + '|' + id);
     if (c) list.splice(at < 0 ? list.length : at, 0, L.prefix ? { id, ...c } : c);   // in its place: the order they are drawn in
     if (list.length) this._s[name] = list; else delete this._s[name];
     return id;

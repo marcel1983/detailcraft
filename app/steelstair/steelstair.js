@@ -109,7 +109,7 @@ export function defaults(ruleId = DEFAULT_RULE) {
   const hr = ru.topRailAsHandrail ? (ru.topRailAsHandrail.min + ru.topRailAsHandrail.max) / 2 : ru.handrail ? (ru.handrail.min + ru.handrail.max) / 2 : 900;
   return {
     gen: 1, rule: ru.id, dir: 0, rise: 3000, run: 0, width: 1000, treadType: 'folded', stringer: 'C10x15.3', material: 'A36',
-    tread: { t: 4, nosing: 25, fold: 40, bolt: 12, barDepth: 25, barT: 5, barPitch: 30 },
+    tread: { t: 4, nosing: 25, fold: 40, bolt: 12, barDepth: 25, barT: 5, barPitch: 30 }, boltRow: true,
     fix: 'auto', endCuts: 'floor', postBase: true, baseT: 12, anchor: 16, landings: -1, landingDepth: 0, landingPosts: true, postSection: 'HSS4x4x1/4', crossSection: 'L3x3x1/4',
     rails: 'both', railTop: Math.round(hr), railSection: 'Pipe1-1/2STD', postSection2: 'PL25x25', postSpacing: 1200, infill: 'balusters', balusterBar: 'PL16x16', balusterGap: ru.opening ? Math.min(ru.opening, 100) : 100,
   };
@@ -126,6 +126,8 @@ export function clean(rec) {
     treadType: TREAD_TYPES.includes(rec.treadType) ? rec.treadType : d.treadType, stringer: str(rec.stringer, d.stringer), material: str(rec.material, d.material, 30),
     tread: { t: num(tr.t, 2, 25, dt.t), nosing: num(tr.nosing, 0, 100, dt.nosing), fold: num(tr.fold, 20, 100, dt.fold), bolt: num(tr.bolt, 6, 24, dt.bolt), barDepth: num(tr.barDepth, 15, 80, dt.barDepth), barT: num(tr.barT, 2, 12, dt.barT), barPitch: num(tr.barPitch, 15, 80, dt.barPitch) },
     fix: ['auto', 'weld', 'bolt'].includes(rec.fix) ? rec.fix : d.fix, landings: num(rec.landings, -1, 4, d.landings), landingDepth: num(rec.landingDepth, 0, 5000, d.landingDepth),
+    // whether a tread's two bolts keep to the spacing of AISC 360-22 J3.6 (boltsAt): a stair stored before that was looked at says nothing, now either, and its holes stay where they were
+    ...(rec.boltRow === true ? { boltRow: true } : {}),
     // 0.11 SU.1814c: a stair stored before the end cuts and base plates existed has neither (its geometry stays as it was); a new one carries both fields
     endCuts: rec.endCuts === 'floor' ? 'floor' : 'square', postBase: rec.postBase === undefined ? false : !!rec.postBase, baseT: num(rec.baseT, 6, 40, d.baseT), anchor: num(rec.anchor, 8, 36, d.anchor),
     landingPosts: rec.landingPosts === undefined ? d.landingPosts : !!rec.landingPosts, postSection: str(rec.postSection, d.postSection), crossSection: str(rec.crossSection, d.crossSection),
@@ -136,6 +138,18 @@ export function clean(rec) {
   if (Object.values(out).some((v) => v === null) || Object.values(out.tread).some((v) => v === null)) return null;
   out.dir = ((out.dir % 360) + 360) % 360;
   return out;
+}
+
+/**
+ * Where a tread's two bolts stand across its depth, from its front edge: at 0.3 and 0.7 of it. With boltRow no farther apart than AISC 360-22 Section J3.6 (a)
+ * lets bolts be that hold a plate to a shape, 24 times the thinner part (the end plate, or the stringer's web where that is known and thinner) and 12 in.
+ * (300 mm for metric bolts); never nearer than 3 diameters (J3.4), and the middle of the two stays where it was.
+ */
+export function boltsAt(rec, depth, webT = Infinity) {
+  const wide = 0.4 * depth, most = Math.floor(Math.min(24 * Math.min(rec.tread.t, webT), 300));
+  if (!rec.boltRow || wide <= most) return [0.3 * depth, 0.7 * depth];
+  const s = Math.min(wide, Math.max(most, 3 * rec.tread.bolt));
+  return [(depth - s) / 2, (depth + s) / 2];
 }
 
 /** Riser and going for a floor-to-floor height and a rule set: the number of risers, split into flights, and the going. Pure arithmetic; see THE RULES. */
@@ -257,11 +271,11 @@ export function build(rec0, { profileOf = () => null } = {}) {
       } else add({ key, type: 'plate', group: asm, role: roleOf.tread, profileName: 'PL' + tEff + 'x' + r1(depth), material: rec.material, start: P(mid, rec.width / 2, top - tEff / 2), end: P(mid, -rec.width / 2, top - tEff / 2), attachTo: mainKey, ...bought(depth) });
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
       if (!fixBolt) for (const sg of [fk + 'stringerL', fk + 'stringerR']) welds.push({ between: [sg, key], size: Math.min(6, tr.t), length: 2 * depth, where: 'treads to stringers' });
-      // bolted treads: a plate on edge under each end of the tread, against the stringer's web, and two bolts through both at 0.3 and 0.7 of the depth.
+      // bolted treads: a plate on edge under each end of the tread, against the stringer's web, and two bolts through both (boltsAt).
       // A grating tread is bought with its end plates on, so they are not parts here; its bolts are
       if (fixBolt) for (const sign of [1, -1]) {
         const stp = sign > 0 ? L : Rr, zf = top - tEff - tr.fold / 2, a0e = front + (isFold ? 2 * tr.t : 0);   // clear of the bend
-        const ek = key + (sign > 0 ? 'n' : 'nR'), ats = [0.3, 0.7].map((f) => front + f * depth);
+        const ek = key + (sign > 0 ? 'n' : 'nR'), ats = boltsAt(rec, depth, webT).map((d) => front + d);
         if (!grating) {
           add({ key: ek, type: 'plate', group: asm, role: roleOf.endPlate, profileName: 'PL' + tr.t + 'x' + tr.fold, material: rec.material, start: P(a0e, sign * (rec.width - tr.t) / 2, zf), end: P(back, sign * (rec.width - tr.t) / 2, zf), rotation: 90, attachTo: key,
             holes: ats.map((a) => ({ face: 'plate', x: r1(a - a0e), y: 0, d: tr.bolt + 2 })) });
@@ -418,7 +432,7 @@ export function build(rec0, { profileOf = () => null } = {}) {
     p.length = p._L ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1], p.end[2] - p.start[2]);
     delete p._L;
   }
-  return { ...so, parts, welds, bolts, flights, landings, rails, steps, stats, problems, rec };
+  return { ...so, webT, parts, welds, bolts, flights, landings, rails, steps, stats, problems, rec };
 }
 
 const lenOf = (p) => p.length ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1], p.end[2] - p.start[2]);
@@ -453,7 +467,7 @@ export function treadDetail(layout) {
   const bolted = rec.fix === 'bolt' || (rec.fix === 'auto' && rec.treadType !== 'chequer');
   const depth = layout.going + tr.nosing;
   return { type: rec.treadType, width: rec.width, depth: Math.round(depth * 10) / 10, t: rec.treadType === 'grating' ? Math.round((tr.barDepth * tr.barT / tr.barPitch) * 100) / 100 : tr.t, nosing: tr.nosing, fold: rec.treadType === 'folded' ? tr.fold : 0, ...(rec.treadType === 'folded' ? { flat: r1(foldOf(depth, tr).flat), radius: foldOf(depth, tr).radius } : {}),
-    bolted, holeD: tr.bolt + 2, holeAt: [0.3, 0.7].map((f) => Math.round((f * depth) * 10) / 10), endT: tr.t, endH: tr.fold, endFrom: rec.treadType === 'folded' ? 2 * tr.t : 0, bar: rec.treadType === 'grating' ? { depth: tr.barDepth, t: tr.barT, pitch: tr.barPitch } : null, count: layout.stats.treadCount };
+    bolted, holeD: tr.bolt + 2, holeAt: boltsAt(rec, depth, layout.webT).map((d) => Math.round(d * 10) / 10), endT: tr.t, endH: tr.fold, endFrom: rec.treadType === 'folded' ? 2 * tr.t : 0, bar: rec.treadType === 'grating' ? { depth: tr.barDepth, t: tr.barT, pitch: tr.barPitch } : null, count: layout.stats.treadCount };
 }
 
 /** One BIM element for a host: the flights, landings and railings with their placement, so a host can write IfcStair / IfcStairFlight / IfcRailing. */

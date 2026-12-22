@@ -302,21 +302,33 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-shop-issue-copies title="<?= Lang::e('issued.open.title') ?>"><?= Lang::e('issued.open') ?></button>
       </div>
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="<?= Lang::e('page.dlg.shop.preview') ?>"></canvas></div>
-      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
-        <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
-        <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('sheet.tab.label') ?>">
+        <?php /* the groups of tools (sheet-tools.js): one at a time shows its buttons, and what was picked on the sheet brings its own */ ?>
+        <div class="dc-dimbar-top">
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="dims" aria-pressed="true"><?= Lang::e('sheet.tab.dims') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="marks" aria-pressed="false"><?= Lang::e('sheet.tab.marks') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="notes" aria-pressed="false"><?= Lang::e('sheet.tab.notes') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="views" aria-pressed="false"><?= Lang::e('sheet.tab.views') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="sheet" aria-pressed="false"><?= Lang::e('sheet.tab.sheet') ?></button>
+          <button type="button" class="btn-line btn-sm-dc dc-dimbar-lost" data-dimbar-review hidden title="<?= Lang::e('lost.title') ?>"></button>
+          <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        </div>
+        <div class="dc-dimbar-in" data-dimbar-group="dims" role="group" aria-label="<?= Lang::e('sheet.tab.dims') ?>">
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
+          <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
+        </div>
+        <div class="dc-dimbar-in" data-dimbar-group="marks" role="group" aria-label="<?= Lang::e('sheet.tab.marks') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="notes" role="group" aria-label="<?= Lang::e('sheet.tab.notes') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="views" role="group" aria-label="<?= Lang::e('sheet.tab.views') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="sheet" role="group" aria-label="<?= Lang::e('sheet.tab.sheet') ?>" hidden>
+          <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
+        </div>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-shop-note></span>
@@ -346,21 +358,33 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-issue-copies title="<?= Lang::e('issued.open.title') ?>"><?= Lang::e('issued.open') ?></button>
       </div>
       <div class="dc-shop-body"><canvas data-dwg-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
-      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
-        <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
-        <button type="button" class="btn-line btn-sm-dc" data-dimbar-lost hidden title="<?= Lang::e('dwg.adj.lost.title') ?>"></button>
-        <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
-        <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+      <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('sheet.tab.label') ?>">
+        <?php /* the groups of tools (sheet-tools.js): one at a time shows its buttons, and what was picked on the sheet brings its own */ ?>
+        <div class="dc-dimbar-top">
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="dims" aria-pressed="true"><?= Lang::e('sheet.tab.dims') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="marks" aria-pressed="false"><?= Lang::e('sheet.tab.marks') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="notes" aria-pressed="false"><?= Lang::e('sheet.tab.notes') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="views" aria-pressed="false"><?= Lang::e('sheet.tab.views') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-tab="sheet" aria-pressed="false"><?= Lang::e('sheet.tab.sheet') ?></button>
+          <button type="button" class="btn-line btn-sm-dc dc-dimbar-lost" data-dimbar-review hidden title="<?= Lang::e('lost.title') ?>"></button>
+          <span class="dc-dimbar-st" data-dimbar-st aria-live="polite"></span>
+        </div>
+        <div class="dc-dimbar-in" data-dimbar-group="dims" role="group" aria-label="<?= Lang::e('sheet.tab.dims') ?>">
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-add aria-pressed="false"><?= Lang::e('dwg.adj.add') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-hide><?= Lang::e('dwg.adj.hide') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-reset><?= Lang::e('dwg.adj.reset') ?></button>
+          <button type="button" class="btn-line btn-sm-dc" data-dimbar-show hidden></button>
+          <span class="dc-dimbar-conns" data-dimbar-conns hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="drule" hidden></span>
+        </div>
+        <div class="dc-dimbar-in" data-dimbar-group="marks" role="group" aria-label="<?= Lang::e('sheet.tab.marks') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="move" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="notes" role="group" aria-label="<?= Lang::e('sheet.tab.notes') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="note" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="views" role="group" aria-label="<?= Lang::e('sheet.tab.views') ?>" hidden><span class="dc-dimbar-conns" data-dimbar-slot="uview" hidden></span></div>
+        <div class="dc-dimbar-in" data-dimbar-group="sheet" role="group" aria-label="<?= Lang::e('sheet.tab.sheet') ?>" hidden>
+          <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
+        </div>
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-dwg-note></span>

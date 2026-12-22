@@ -235,6 +235,7 @@ const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> it
  *   parts: [{ mark, type, profile, material, length, count, unitWeight, ids }],
  *   assemblies: [{ mark, main, count, weight, ids, members: [part marks], studs? (shear studs welded on in the shop) }]
  *   forms: Map('part:<mark>' | 'asm:<mark>' → what the pieces with that mark have in common)
+ *   piece(id), print(kind, id), markOf(kind, print, mark): what tells a piece on a drawing from another one that has its mark later (sheet-anchor.js)
  * }
  */
 export { cleanScheme };
@@ -309,9 +310,8 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const on = asmOf.get(w.between[0]);
     if (on && w.between.every((id) => asmOf.get(id) === on)) (weldsOf.get(on) || weldsOf.set(on, []).get(on)).push(w);
   }
-  const asmSig = new Map(), oldSig = new Map();   // oldSig: the form without its welds, which marks were kept by before they counted
-  for (const p of parts) {
-    if (asmOf.get(p.id) !== p.id) continue;
+  /** An assembly's form: { best, plain (without its welds, which marks were kept by before they counted) }, its parts called by `name`: their marks, or what they are. */
+  const formOfAsm = (p, name) => {
     const subs = attached.get(p.id) || [];
     let best = null, plain = null;
     const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame), st = shopStuds(built, p.id);
@@ -320,7 +320,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       const at = subs.map((s, i) => {
         const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
         const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
-        const spot = [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
+        const spot = [name(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
         const up = upOfTube(s);
         if (up) spot.push(dir(up).map((n) => r(n, 0.01)).join());
         spots.set(s.id, spot.join());
@@ -335,12 +335,14 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       const studs = st ? [{ studs: [st.spec.d, r(st.spec.length, tol), st.at.map((a) => { const q = turn({ x: a.x, u: a.u, v: st.side }); return [r(q.x, tol), r(q.u, tol), Math.sign(q.v - o.v)]; }).sort(cmpArr)] }] : [];
       const mainUp = subs.length || st ? upOfTube(p) : null, q = mainUp && turn({ x: mainUp[0], u: mainUp[1], v: mainUp[2] });   // the side bent up, against what is on the tube
       if (q) studs.push({ up: [r(q.u - o.u, 0.01), r(q.v - o.v, 0.01)] });
-      const bare = JSON.stringify([partMark.get(p.id), at, ...studs]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds, ...studs]) : bare;
+      const bare = JSON.stringify([name(p.id), at, ...studs]), s = welds.length ? JSON.stringify([name(p.id), at, welds, ...studs]) : bare;
       if (best === null || s < best) best = s;
       if (plain === null || bare < plain) plain = bare;
     }
-    asmSig.set(p.id, best); oldSig.set(p.id, plain);
-  }
+    return { best, plain };
+  };
+  const asmSig = new Map(), oldSig = new Map();
+  for (const p of parts) if (asmOf.get(p.id) === p.id) { const { best, plain } = formOfAsm(p, (id) => partMark.get(id)); asmSig.set(p.id, best); oldSig.set(p.id, plain); }
   const agroups = new Map();
   for (const [id, s] of asmSig) {
     if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
@@ -363,7 +365,21 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || a.mark.localeCompare(b.mark, 'en', { numeric: true });
     partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
   }
-  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms };
+  /** What a piece is, for a note on it to be put on the one that stands in its place: profile and length. */
+  const piece = (id) => { const p = built.byId.get(id); return p ? p.profileName + ' x ' + Math.round(p.length) : ''; };
+  const prints = new Map(), homes = {};
+  /** What the piece of a drawing is ('shop': the part, 'assembly': the main part with all that is welded to it), whatever its marks are now; '' when it is not such a piece. */
+  const print = (kind, id) => {
+    const key = kind + '|' + id;
+    if (!prints.has(key)) prints.set(key, kind === 'shop' ? (ownSig.has(id) ? printOf(ownSig.get(id)) : '') : asmOf.get(id) === id ? printOf(formOfAsm(built.byId.get(id), (q) => printOf(ownSig.get(q))).best) : '');
+    return prints.get(key);
+  };
+  /** The mark of the pieces that are what `is` says: `name` when it is one of them, else the only one; null when there is none, or several (a phase each). */
+  const markOf = (kind, is, name) => {
+    const by = homes[kind] ||= (kind === 'shop' ? partRows : asmRows).reduce((m, q) => { const k = print(kind, q.ids[0]); (m.get(k) || m.set(k, []).get(k)).push(q.mark); return m; }, new Map()), l = by.get(is) || [];
+    return l.includes(name) ? name : l.length === 1 ? l[0] : null;
+  };
+  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf };
 }
 
 /** Bolts grouped by kind, diameter, length and grade. */

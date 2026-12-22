@@ -8,14 +8,14 @@
  *   state.annots      [{ id 'n12', sheet, own?, view?, kind, anchor?, ends?, off?, pts?, text?, h?, bold?, align?, box?, wrap?, w?, dash?, weld?, last? }]
  *                     kind: note | leader | weld | line | rect | cloud | circle. off, pts: paper mm from the anchor. wrap: the width a text
  *                     breaks at. last: where it was drawn last (paper mm), to find an orphan again.
- *   state.sheetEdits  [{ id, sheet, own?, kind: view|mark|weld, key, d?, hide?, tail?, ends?, over?, was? }]   key: an item's `mk` for a mark or
+ *   state.sheetEdits  [{ id, sheet, own?, kind: view|mark|weld, key, d?, hide?, tail?, ends?, over?, was?, names? }]   names: the marks its parts had, once one is gone. key: an item's `mk` for a mark or
  *                     a weld, its `vw` for a view (drawings.js sheetBuilder). over: a WELD drawn instead; was: the weldForm it was made over.
  *   state.sheetOpts   [{ id, sheet, own?, paper?, scale?, dims?, asmDims?, layout?, sections?, below?, fields? }]   one sheet's own settings.
  *                     scale: { views, depth, width, sections, ends, details }, 1:n each (sheet-context.js sheetScale). dims: only the keys that differ.
- *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, at? }]
+ *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, auto?, off?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
- *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], paper?, cols? }]
- *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
+ *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, moved?: [part id], movedRev?: { part id: revision }, paper?, cols? }]
+ *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
  *   ANCHOR = { t:'part', part, mark, p:[x,u,v], from:'start'|'end', asm:[..], sig? } | { t:'view', view, m:[a,b] } | { t:'grid', x, y, z } | { t:'paper', at:[x,y] }
@@ -36,9 +36,10 @@
  */
 import { cleanDims } from './dim-style.js';
 import { isPaperKey } from './paper.js';
+import { SETUP_KEYS, cleanNest } from './draw-setup.js';
 
 export const ANNOT_KINDS = ['note', 'leader', 'weld', 'line', 'rect', 'cloud', 'circle'];
-export const WELD_TYPES = ['fillet', 'square', 'v', 'bevel', 'u', 'j', 'flare-v', 'flare-bevel', 'plug', 'spot', 'seam', 'back', 'surfacing'];
+export const WELD_TYPES = ['fillet', 'square', 'v', 'bevel', 'u', 'j', 'flare-v', 'flare-bevel', 'plug', 'spot', 'seam', 'back', 'backing', 'surfacing'];
 export const SCALE_KEYS = ['views', 'depth', 'width', 'sections', 'ends', 'details'];
 const ID = /^[\w.:-]{1,80}$/, KEY = /^[\w-]{1,40}$/, HEX = /^[0-9A-F]{8}$/;
 
@@ -55,14 +56,14 @@ const said = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
 
 /** The id a record about one thing of a sheet has: by the main part where the sheet has one, so two sheets that swap marks keep their own. */
 export const recId = (sheet, own, ...rest) => { const q = /^(assembly|shop):[^:]*(:.*)?$/.exec(sheet); return [own && q ? q[1] + '~' + own + (q[2] || '') : sheet, ...rest].join('|'); };
-const place = (x) => { const sheet = words(x.sheet, 120), own = typeof x.own === 'string' && ID.test(x.own) ? x.own : ''; return sheet ? { sheet, ...(own ? { own } : {}) } : null; };
+const place = (x) => { const sheet = words(x.sheet, 120), own = typeof x.own === 'string' && ID.test(x.own) ? x.own : ''; const piece = own ? words(x.piece, 60) : ''; return sheet ? { sheet, ...(own ? { own } : {}), ...(piece ? { piece } : {}) } : null; };
 
 export function cleanAnchor(a) {
   if (!isObj(a)) return null;
   if (a.t === 'part') {
     const p = vec(a.p, 3), asm = vec(a.asm, 3);
     if (!ID.test(a.part) || !p || !asm) return null;
-    return { t: 'part', part: a.part, mark: words(a.mark, 30), p, from: a.from === 'end' ? 'end' : 'start', asm, ...(HEX.test(a.sig) ? { sig: a.sig } : {}) };
+    return { t: 'part', part: a.part, mark: words(a.mark, 30), p, from: a.from === 'end' ? 'end' : 'start', asm, ...(words(a.piece, 60) ? { piece: words(a.piece, 60) } : {}), ...(HEX.test(a.sig) ? { sig: a.sig } : {}) };
   }
   if (a.t === 'view') { const view = words(a.view, 80), m = vec(a.m, 2); return view && m ? { t: 'view', view, m } : null; }
   if (a.t === 'grid') { const x = words(a.x, 8), y = words(a.y, 8), z = num(a.z ?? 0, -1e7, 1e7); return (x || y) && z !== null ? { t: 'grid', ...said({ x, y }), z } : null; }
@@ -95,7 +96,7 @@ function cleanSheetEdit(x) {
   if (!at || !key || !['view', 'mark', 'weld'].includes(x.kind)) return null;
   const d = vec(x.d, 2, 5000), over = x.kind === 'weld' ? cleanWeld(x.over) : null;
   const out = said({ d: d && (d[0] || d[1]) ? d : null, hide: x.hide === true, tail: x.kind === 'weld' ? words(x.tail, 80) : '', ends: x.kind === 'weld' ? list(x.ends, 20, cleanAnchor) : [], over, was: over ? words(x.was, 600) : '' });
-  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, kind: x.kind, key, ...out } : null;
+  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, ...(at.own && typeof x.old === 'string' && ID.test(x.old) ? { old: x.old } : {}), kind: x.kind, key, ...out, ...said({ names: words(x.names, 120) }) } : null;
 }
 
 /** Dimension settings with only the keys `o` gives (dim-style.js cleanDims says what each may be). */
@@ -125,13 +126,15 @@ function cleanUserView(x) {
   const frame = f && [f.o, f.R, f.U, f.N].every((v) => vec(v, 3)) && vec(f.win, 4) ? { o: vec(f.o, 3), ...Object.fromEntries(['R', 'U', 'N'].map((k) => [k, f[k].map((v) => Math.round(v * 1e6) / 1e6)])), win: vec(f.win, 4), ...Object.fromEntries(['near', 'far'].map((k) => [k, num(f[k], -1e7, 1e7)]).filter(([, v]) => v !== null)) } : null;
   if (!name || (x.kind === 'section' && (!from || line.length !== 2)) || (x.kind === 'detail' && (!from || !c || num(x.r, 1, 1e6) === null)) || (x.kind === 'saved' && !frame)) return null;
   const on = words(x.on, 120) || null;
-  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), at: vec(x.at, 2, 5000) }) };
+  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', onPiece: on && ID.test(x.onOwn) ? words(x.onPiece, 60) : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), auto: x.kind === 'detail' ? num(x.auto, 0.5, 10000) : null, off: x.kind === 'detail' ? vec(x.off, 2, 1e6) : null, at: vec(x.at, 2, 5000) }) };
 }
 
 function cleanPartSheet(x) {
   if (!isObj(x)) return null;
   const seen = new Set(), parts = list(x.parts, 60, (v) => (v === '' ? '' : typeof v === 'string' && ID.test(v) && !seen.has(v) && seen.add(v) ? v : null)), number = words(x.number, 30);
-  return seen.size && number ? { number, parts, ...said({ paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
+  const forms = isObj(x.forms) ? Object.fromEntries(parts.filter((id) => id && Object.hasOwn(x.forms, id) && /^[0-9A-F]{16}$/.test(x.forms[id])).map((id) => [id, x.forms[id]])) : {};
+  const moved = Array.isArray(x.moved) ? parts.filter((id) => id && x.moved.includes(id)) : [], revs = isObj(x.movedRev) ? Object.fromEntries(moved.filter((id) => Object.hasOwn(x.movedRev, id) && words(x.movedRev[id], 10)).map((id) => [id, words(x.movedRev[id], 10)])) : {};
+  return seen.size && number ? { number, parts, ...(Object.keys(forms).length ? { forms } : {}), ...(Object.keys(revs).length ? { movedRev: revs } : {}), ...said({ moved, paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
 }
 
 /** The project's title block: a table in mm whose cells may span rows and columns. A cell outside it, or over another one, is left out. */
@@ -164,13 +167,14 @@ function cleanRules(o) {
 function cleanPack(o) {
   if (!isObj(o)) return null;
   const out = said({ kinds: list(o.kinds, 10, (k) => (typeof k === 'string' && KEY.test(k) ? k : null)), maxSize: vec(o.maxSize, 2, 1e5), minScale: num(o.minScale, 0.5, 1000), perSheet: Number.isInteger(o.perSheet) ? num(o.perSheet, 1, 60) : null, order: oneOf(o.order, ['mark', 'thickness', 'profile', 'size']) });
-  for (const k of ['on', 'sameScale']) if (typeof o[k] === 'boolean') out[k] = o[k];
+  for (const k of ['on', 'sameScale', 'group']) if (typeof o[k] === 'boolean') out[k] = o[k];
   return Object.keys(out).length ? out : null;
 }
 export function cleanSetup(o) {
   if (!isObj(o)) return null;
   const g = isObj(o.logo) ? o.logo : null, names = new Set();
-  const out = { ...drawing(o), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
+  // approval, places and nest are only the project's: they add sheets, a table and the shop splices to the set (draw-setup.js)
+  const out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
     fields: list(o.fields, 60, (f) => { const key = isObj(f) ? words(f.key, 40) : ''; if (!KEY.test(key) || names.has(key)) return null; names.add(key); return { key, label: words(f.label, 60) || key, scope: f.scope === 'sheet' ? 'sheet' : 'project' }; }),
     values: texts(o.values, 400), logo: g && /^[\w-]{8,80}$/.test(g.hash) && vec(g.px, 2, 20000) ? { hash: g.hash, px: vec(g.px, 2, 20000), name: words(g.name, 120) } : null,
     title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}) };
@@ -188,12 +192,11 @@ export const recordId = (list, x) => (list === 'sheetEdits' ? recId(words(x?.she
 export const SHEET_KEYS = Object.freeze(Object.keys(SHEET_LISTS));
 export const usesSheets = (state) => SHEET_KEYS.some((k) => state?.[k]?.length);
 
-const DRAW_KEYS = ['paper', 'block', 'asmDims', 'layout', 'sections', 'below'];
 export function drawOptions(state, settings) {
   const s = state?.sheetSetup;
   if (!s) return settings;
   const out = { ...settings };
-  for (const k of DRAW_KEYS) if (s[k] !== undefined) out[k] = s[k];
+  for (const k of SETUP_KEYS) if (k !== 'dims' && s[k] !== undefined) out[k] = s[k];
   if (s.dims) out.dims = { ...settings.dims, ...s.dims };
   return out;
 }

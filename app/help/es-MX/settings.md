@@ -2,7 +2,7 @@
 title: Configuración de DetailCraft
 summary: Empiece nuevos miembros como perfiles estadounidenses o europeos, defina qué tanto se desplaza una copia con Duplicar, elija si las copias llevan sus conexiones, y muestre u oculte pernos en la vista 3D.
 keywords: configuración, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, grado, s355, a992, desfase de duplicado, desfase al pegar, copiar conexiones, pernos, barras de anclaje, ocultar pernos, restablecer, buscar ajustes, encontrar un ajuste
-from: f2d2d304
+from: 03a2b739
 ---
 
 Abra {{ui:Configuración}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene la configuración propia de esta aplicación; {{ui:General}} contiene la que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). La configuración de DetailCraft existe solo en la aplicación: la cambia aquí, surte efecto de inmediato y este navegador la recuerda. No se guarda en el archivo de su modelo.
@@ -52,6 +52,10 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 **Pesos en las listas y los planos**: {{ui:Bruto}} (el valor inicial), {{ui:Bruto y neto}} o {{ui:Neto}}, para la lista de materiales, el reporte de peso y las listas de piezas de los planos. Vea [Reporte de peso](topic:weight-report).
 
 **Agregar láminas de aprobación** (desactivado al inicio): las plantas y elevaciones otra vez, con la sección de cada miembro en lugar de su marca. **Listar dónde va cada ensamble** (desactivado al inicio): una tabla en cada plano de ensamble con el lugar de todos los ensambles de esa marca. **Cortar una sección en cada grupo de placas** (desactivado al inicio): secciones con letra en los planos de ensamble en lugar de las vistas de los dos extremos. Vea [Cómo se escriben las cotas](topic:drawings#how-the-dimensions-are-written).
+
+## Plantilla de proyecto
+
+{{ui:Plantilla de proyecto}} fija la hoja, las cotas, las capas CAD, las barras de compra y los empalmes en este navegador, y en el modelo abierto sus [reglas de cotas](topic:drawings#rules-by-kind-of-part-and-sheet), la configuración de planos que guarde y la numeración de marcas. Si alguna hoja emitida va a aparecer como cambiada, pregunta antes. {{ui:Guardar estos ajustes como plantilla}} escribe todo en un archivo para sus colegas. Una plantilla de antes de que hubiera reglas no toca las del modelo.
 
 ## Varilla
 

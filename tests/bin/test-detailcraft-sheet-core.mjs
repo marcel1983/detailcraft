@@ -206,7 +206,7 @@ const fill = (tx) => {
 }
 {
   // live: a colleague deletes the member a note is on
-  const { createLive, SCHEMA } = await load('live.js'); ok(SCHEMA === 2, 'a build that does not know the lists is not let in');
+  const { createLive, SCHEMA } = await load('live.js'); ok(SCHEMA === 3, 'a build that does not know the lists is not let in');
   const m = sample(), other = new Md.Model(JSON.parse(JSON.stringify(m.state))), A = createLive(() => m), B = createLive(() => other), wire = [];
   const client = { c: 1, on() {}, localChange: (s) => wire.push(s), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false };
   A.bind(client);

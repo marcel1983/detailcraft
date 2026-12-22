@@ -3,10 +3,14 @@
  * solidview.js — a close view of a few parts with hidden lines removed, for detail drawings. No DOM. Millimeters.
  *
  *   partSolid(part) / boltSolids(bolt) → solids      from the built model (build.js)
- *   viewOf(solids, { o, R, U, N, win, near }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]], hidden: [[a, b]] }
+ *   viewOf(solids, { o, R, U, N, win, near, far, spots }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]], hidden: [[a, b]], tips, seen, top }
  *     o        the point of the model at (0, 0) of the view; R right, U up, N toward the eye (R × U = N)
  *     win      [x0, x1, y0, y1], what the view shows, mm from o
  *     near     cutting plane, mm from o along N: what stands in front is taken away, and what it cuts goes in `cut`
+ *     far      how deep the view looks, mm from o along N (a negative number behind the cut): what is farther is left out, and an edge ends there
+ *     spots    [{ p, … }] points of the model (a hole's middle): `seen` has those nothing hides
+ *     top      (x, y) → the id of the part one sees there, '' for a bolt, null for nothing
+ *     tips     [{ part, p }] for each part that shows: the middle of its longest line, for a mark's leader
  *     behind   id of a part that hides what is wanted (a column's near flange), or a list of them: the edges it covers, its own among them, go in `hidden`
  *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
  *     lines    the edges that can be seen, [x, y] in the view; breaks: where the window cuts a member short
@@ -187,9 +191,18 @@ function without([p, q], others) {
   return left.map((r) => r.map((k) => [p[0] + d[0] * k, p[1] + d[1] * k]));
 }
 
-export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, behind = null }) {
+/** Faces by the cells of the window they reach, so a point is tried only against those over it: covers(x, y) → [face]. */
+function facesAt(faces, win) {
+  if (faces.length < 60) return () => faces;
+  const n = Math.min(64, Math.ceil(Math.sqrt(faces.length))), kx = n / (win[1] - win[0] || 1), ky = n / (win[3] - win[2] || 1), at = (v, lo, k) => Math.max(0, Math.min(n - 1, Math.floor((v - lo) * k)));
+  const cells = Array.from({ length: n * n }, () => []);
+  for (const f of faces) { const i1 = at(f.x1, win[0], kx), j1 = at(f.y1, win[2], ky); for (let j = at(f.y0, win[2], ky); j <= j1; j++) for (let i = at(f.x0, win[0], kx); i <= i1; i++) cells[j * n + i].push(f); }
+  return (x, y) => cells[at(y, win[2], ky) * n + at(x, win[0], kx)];
+}
+
+export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infinity, step = 5, behind = null, spots = [] }) {
   const P = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
-  const lines = [], cut = [], breaks = [], under = [];
+  const lines = [], cut = [], breaks = [], under = [], tips = [];
   const list = solids.map((s) => {
     const faces = new Map(s.faces.map((f) => {
       const loops = f.loops.map((l) => l.map(P)), n = [dot(f.n, R), dot(f.n, U), dot(f.n, N)], c = (k) => loops[0].map((p) => p[k]);
@@ -198,18 +211,36 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, beh
     return { s, faces };
   });
   const covers = list.flatMap((q) => [...q.faces.values()]).filter((f) => Math.abs(f.n[2]) > 0.02 && f.x1 > win[0] && f.x0 < win[1] && f.y1 > win[2] && f.y0 < win[3]);
+  const whose = new Map(list.flatMap((q) => [...q.faces.values()].map((f) => [f, q.s])));
   const own = behind ? new Set(list.filter((q) => q.s.part && [].concat(behind).includes(q.s.part.id)).flatMap((q) => [...q.faces.values()])) : null, fronts = own ? covers.filter((f) => own.has(f)) : [];
-  const covered = (x, y, z, by = covers) => by.some((f) => {
+  const over = facesAt(covers, win);
+  const covered = (x, y, z, by = over(x, y)) => by.some((f) => {
     if (f.z1 < z || x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) return false;
     const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];
     return d > z + 0.5 && d < near - 1e-6 && inside(x, y, f.loops);
   });
+  /** The part one sees at a place of the view: its id, '' for a bolt, null for nothing. */
+  const top = (x, y) => {
+    let best = null, z = -Infinity;
+    const under = new Map();   // solid → its faces there before the cut: an odd count is a cut through it
+    for (const f of over(x, y)) {
+      if (x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) continue;
+      const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];
+      if (d >= near - 1e-6 || !inside(x, y, f.loops)) continue;
+      const s = whose.get(f);
+      under.set(s, (under.get(s) || 0) + 1);
+      if (d > z) { z = d; best = s; }
+    }
+    return best && (z > far || under.get(best) % 2) ? best.part?.id || '' : null;
+  };
   const trace = (a, b, out, by = null) => {   // by: the faces that must hide it, for a hidden line
     const t = within(a, b, win);
     if (!t) return;
     let [s0, s1] = t;
     if (a[2] > near - 1e-6 && b[2] > near - 1e-6) return;
     if (a[2] > near || b[2] > near) { const k = (near - a[2]) / (b[2] - a[2]); if (a[2] > near) s0 = Math.max(s0, k); else s1 = Math.min(s1, k); }
+    if (a[2] < far && b[2] < far) return;
+    if (a[2] < far || b[2] < far) { const k = (far - a[2]) / (b[2] - a[2]); if (a[2] < far) s0 = Math.max(s0, k); else s1 = Math.min(s1, k); }
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), long = L * (s1 - s0);
     if (long < 0.5) return;
     const nx = -(b[1] - a[1]) / L * 0.25, ny = (b[0] - a[0]) / L * 0.25;   // seen when either side of the line is
@@ -245,6 +276,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, beh
       for (let i = 0; i + 1 < X.length; i += 2) { const t = within(X[i], X[i + 1], win); if (t) ownCut.push([at(X[i], X[i + 1], t[0]), at(X[i], X[i + 1], t[1])]); }
     }
     lines.push(...own); cut.push(...ownCut);
+    if (s.part) { const size = ([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]), top = [...own, ...ownCut].reduce((m, l) => (!m || size(l) > size(m) ? l : m), null); if (top) tips.push({ part: s.part, p: [(top[0][0] + top[1][0]) / 2, (top[0][1] + top[1][1]) / 2] }); }
     if (!s.part || s.plate) continue;
     const ext = [Math.min(...fs.map((f) => f.x0)), Math.max(...fs.map((f) => f.x1)), Math.min(...fs.map((f) => f.y0)), Math.max(...fs.map((f) => f.y1))];
     [0, 1, 2, 3].forEach((i) => {
@@ -256,5 +288,6 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, step = 5, beh
     });
   }
   const shown = merge(lines);
-  return { lines: shown, cut: merge(cut), breaks, hidden: merge(under).flatMap((l) => without(l, shown)) };
+  const seen = spots.filter((q) => { const [x, y, z] = P(q.p); return x > win[0] && x < win[1] && y > win[2] && y < win[3] && z < near && z > far && !covered(x, y, z); });
+  return { lines: shown, cut: merge(cut), breaks, hidden: merge(under).flatMap((l) => without(l, shown)), tips, seen, top };
 }

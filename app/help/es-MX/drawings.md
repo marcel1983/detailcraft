@@ -1,8 +1,8 @@
 ---
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
-keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: ee1e6d7c
+keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
+from: 0c03ac3e
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -33,6 +33,15 @@ Elija el tamaño en la lista de la parte superior de la ventana {{ui:Planos}}: {
 - Una hoja más grande se dibuja a una escala mayor. Las escalas siempre son estándar (1:10, 1:20, 1:25, 1:50, 1:100 y así sucesivamente).
 - El texto mantiene el mismo tamaño en cada hoja, para que se lea bien al imprimir.
 - En una hoja pequeña, un ensamble largo y delgado puede tener una escala mayor en su profundidad que a lo largo. El título de la vista indica entonces ambas escalas, y las cotas prevalecen.
+
+### Dar a una hoja su propio papel o escala
+
+Cada hoja, en la ventana {{ui:Planos}} y entre los [planos de taller](topic:shop-drawings), puede ser distinta del resto del juego. Muéstrela y use las listas de la barra que está debajo:
+
+- **Papel**: otro tamaño solo para esta hoja. {{ui:Papel: el del proyecto}} le devuelve el tamaño del juego. Un mismo PDF puede tener páginas de varios tamaños.
+- **Escala**: de 1:1 a 1:500, u {{ui:Otra…}} para escribirla, como 1:12 o como 1 1/2" = 1'. Algunas hojas tienen más de una escala; la lista anterior elige cuál: {{ui:Vistas}}, {{ui:Peralte}}, {{ui:Ancho}}, {{ui:Secciones}}, {{ui:Vistas de extremo}} o {{ui:Detalles}}.
+
+Una escala a la que el dibujo no cabe no se usa: la barra lo dice, y dice cuál se usa en su lugar. El papel y la escala se guardan con el modelo, y cambiarlos en una hoja emitida obliga a emitirla de nuevo.
 
 ## Cómo se escriben las cotas
 
@@ -68,22 +77,100 @@ En {{ui:Cómo se acotan los planos de pieza y de ensamble}}, en la [configuraci�
 - {{ui:Cotas}}: {{ui:Como hasta ahora}} (a lo largo, una cadena con las posiciones desde su primera estación debajo; a lo ancho, las posiciones solo donde una cifra no cabe), {{ui:En cadena}} (las posiciones solo donde una cifra no cabe), {{ui:Desde un extremo (ordenadas)}} (las posiciones desde la primera estación, sin cadena) o {{ui:En cadena y desde un extremo}}.
 - {{ui:Unidades de los planos y listas}}: {{ui:Milímetros}} (la inicial) o {{ui:Pies y pulgadas (a 1/16 pulg.)}}. En pies y pulgadas, todas las longitudes de los planos de pieza, de ensamble, plantas, elevaciones y detalles de campo se escriben al 1/16 de pulgada más cercano: bajo un pie, en pulgadas (5 5/8"); de un pie en adelante, en pies y pulgadas (14'-9 3/16"). Los tamaños de soldadura y de placa (PL3/8"x5 9/16") también. Los pesos van entonces en libras. La lista de materiales, la lista de corte y la lista de placas, en pantalla y en CSV, siguen la misma elección. El modelo sigue en milímetros.
 - {{ui:Altura de las cifras}}: 2.2 (la inicial), 2.5, 3 o 3.5 mm. Con cifras más grandes, las líneas de cota quedan más separadas.
+- {{ui:Las posiciones se cuentan desde}}: {{ui:El inicio del miembro}} (la inicial), {{ui:El extremo final}} o {{ui:El centro, hacia ambos lados}}, que lleva un 0 propio donde no hay agujero ni borde. Desde el extremo final, solo a lo largo del miembro. Las tres vistas apiladas se siguen contando desde el extremo cortado, y una nota en el plano de ensamble dice desde dónde se cuentan las posiciones.
+- {{ui:Espacio mínimo entre cifras}}: más sitio donde las posiciones están muy juntas o donde una cifra de la cadena apenas cabe.
 - {{ui:Espacios iguales en una sola cifra (3 @ 75 = 225)}}: desactivado, cada espacio lleva su propia cifra.
 - Qué grupos se acotan: agujeros; bordes de las piezas soldadas y esquinas de las placas; alturas a lo ancho de la pieza; largo y alto totales. Los agujeros que no se acotan siguen dibujados, y una hoja que deja fuera un grupo lo dice en una nota, para que una cifra que falta nunca se tome por un olvido.
 
-Las cifras siempre salen del modelo: estos ajustes solo eligen cuáles se muestran y cómo. Las plantas y elevaciones conservan sus propias cotas, con la altura de cifra elegida aquí. Un cambio vuelve a dibujar todas las hojas, así que las hojas ya emitidas aparecen como cambiadas. Los ajustes se guardan en este navegador, como el tamaño de hoja.
+Las cifras siempre salen del modelo: estos ajustes solo eligen cuáles se muestran y cómo. Las plantas y elevaciones conservan sus propias cotas, con la altura de cifra elegida aquí. Un cambio vuelve a dibujar todas las hojas; si hojas ya emitidas aparecerían como cambiadas, [pregunta antes](topic:drawings#rules-by-kind-of-part-and-sheet). Se guardan en este navegador, salvo que el proyecto tenga los suyos ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)).
+
+## Reglas por tipo de pieza y de hoja
+
+Bajo cada hoja, en la ventana {{ui:Planos}} y en la de planos de taller, {{ui:Cotas}} dice de dónde vienen sus cotas, y {{ui:Reglas de cotas…}} las cambia. En {{ui:Se aplica a}} elija:
+
+- **Esta hoja**: los ajustes valen solo para ella. **Usar en las vigas** (o las columnas, las placas…), en la barra, los convierte después en la regla de su tipo y los quita de la hoja.
+- **Un tipo de pieza**: vigas, columnas, contravientos, placas, ángulos, tubos o escaleras. La regla vale para los planos de pieza y para los de ensamble cuya pieza principal es de ese tipo.
+- **Un tipo de hoja**: plantas, elevaciones, plantas de anclajes o conexiones de campo. Tienen menos ajustes: las plantas y elevaciones, la altura de las cifras y las unidades.
+- **Todo el proyecto**.
+
+En una hoja con varias piezas chicas, cada una sigue la regla de su tipo, y lo que fije en {{ui:Esta hoja}} vale para todas. Las hojas de secciones y detalles (D-01 en adelante) siguen los ajustes del proyecto, con la altura de las cifras y las unidades.
+
+Una hoja sigue primero sus propios ajustes, luego la regla de su tipo, luego el proyecto y por último este navegador. Cada lista ofrece el valor que valdría sin la regla y dice de dónde viene; elíjalo para dejar ese ajuste abierto. Un contraviento de HSS sigue la regla de los contravientos y, en lo que esta no dice, la de los tubos; uno de ángulo, igual con la de los ángulos. {{ui:Quitar esta regla}} la elimina entera. Las reglas se guardan en el archivo del modelo y en las [plantillas de proyecto](topic:settings#project-template), y se pueden deshacer.
+
+**Hojas emitidas.** Cuando un cambio de estas reglas, del tamaño de hoja o de otro ajuste de los planos haría aparecer como cambiadas hojas que ya emitió, DetailCraft primero las enumera. {{ui:Solo las hojas no emitidas}} las deja como están: cada una conserva, como propios, los ajustes que tenía. El cajetín, la tabla de ubicaciones y los empalmes de taller son de todo el juego y no se pueden conservar en una sola hoja; la pregunta dice cuántas hojas cambian de todos modos. Para la siguiente revisión, abra las reglas en una de esas hojas: {{ui:Quitar esta regla}} y {{ui:Seguir de nuevo al juego}} sueltan lo que conservó.
+
+**Cotas movidas.** Cuando una cota que movió, ocultó o agregó se queda sin nada a que aplicarse (movió una fila de agujeros y la regla deja fuera los agujeros), también se enumera. Queda en el archivo y se aplica de nuevo si la cota vuelve.
+
+### Guardar la configuración de los planos en el proyecto
+
+El tamaño de hoja, el cajetín, la disposición, los empalmes de la lista de corte y las cotas empiezan como ajustes de este navegador, así que un colega con otros ajustes obtiene otras hojas del mismo archivo. {{ui:Guardar la configuración de los planos en este proyecto}}, en la misma ventana, los guarda en el modelo: todos los que abran el archivo obtienen las mismas hojas. Desde entonces, la configuración de DetailCraft los cambia para el proyecto. {{ui:Volver a usar los ajustes de cada navegador}} los suelta. Una plantilla de cajetín de su oficina hecha de un archivo DXF se queda en el navegador: entregue el archivo a sus colegas, o verán el cajetín genérico. Los textos de las hojas siguen el idioma de cada persona.
 
 ## Mover u ocultar una cota
 
-En la ventana {{ui:Planos}} y en la de plano de taller, haga clic en una cota de la hoja: un recuadro muestra lo elegido y la barra bajo la hoja lo nombra. Luego:
+La barra bajo la hoja, en la ventana {{ui:Planos}} y en la de plano de taller, tiene sus botones en grupos: {{ui:Cotas}}, {{ui:Marcas y vistas}}, {{ui:Notas y soldaduras}}, {{ui:Secciones y detalles}} y {{ui:Hoja}}. Elija un grupo para ver sus botones, o haga clic en algo de la hoja: se abre su grupo.
+
+Haga clic en una cota: un recuadro muestra lo elegido y la barra lo nombra. Luego:
 
 - **Moverla**: arrástrela a través de su línea, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Una cadena o una fila se mueve entera, con su nombre; las líneas de referencia siguen saliendo del acero.
-- **Ocultarla**: {{ui:Ocultar}}, o {{key:Delete}}. {{ui:Mostrar las ocultas}} devuelve todas las ocultas de la hoja.
-- **Devolverla**: {{ui:Devolver a su lugar}}.
+- **Ocultarla**: {{ui:Ocultar cota}}, o {{key:Delete}}. {{ui:Mostrar las cotas ocultas}} devuelve todas las ocultas de la hoja.
+- **Devolverla**: {{ui:Cota a su lugar}}.
 - **Agregar una**: {{ui:Agregar cota}}, luego haga clic en dos puntos del acero en una misma vista: los puntos azules son los centros de agujeros y las esquinas de las piezas. Corre en la dirección en que los puntos están más separados, horizontal o vertical, y queda fuera de la vista por el lado más cercano; se mueve como cualquier otra, y {{ui:Quitar}} la elimina. {{key:Esc}} deja de agregar.
 - **Ir a su conexión**: una cota de los agujeros o las placas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de agujeros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
-Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un agujero más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y la barra ofrece quitar los ajustes que ya no aplican; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un agujero más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y {{ui:Sin sujetar}}, en la barra, muestra el ajuste para quitarlo; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+
+## Cortar una sección, ampliar un detalle o agregar una vista
+
+{{ui:Secciones y detalles}}, bajo la hoja en la ventana {{ui:Planos}} y en la de plano de taller, tiene tres botones para las vistas que quiera además de las que el conjunto hace por su cuenta.
+
+**{{ui:Sección}}**
+
+1. Haga clic donde empieza el corte y donde termina, en cualquier vista de la hoja, o arrastre de un punto al otro. Una línea casi horizontal o vertical queda así; mantenga {{key:Alt}} para otro ángulo.
+2. Haga clic en el lado hacia el que se mira, o pulse {{ui:Invertir}}.
+3. Escriba la {{ui:Profundidad}}: hasta dónde muestra la sección detrás del corte. Vacía muestra todo lo que hay.
+4. Elija la {{ui:Escala}} y la hoja, y pulse {{ui:Agregar}}.
+
+Lo que el corte atraviesa se dibuja con línea gruesa y rayado. La sección muestra lo que cruza su línea, sin pasar del ancho de la línea. Un corte corto en una planta o elevación, en torno a un miembro, muestra solo la parte del edificio que está en esa hoja; uno más largo muestra todo lo que cruza.
+
+**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. {{ui:Automática}} elige una, nunca menor que la de la vista, y el detalle la conserva: cuando la hoja se llena y ya no cabe, no se hace más pequeño, sino que queda fuera y en la lista, para ponerlo en otra hoja. Si el centro queda justo fuera del acero, el detalle se sujeta a la pieza más cercana. El círculo o el rectángulo queda en la vista con su número. Un detalle de un ensamble o de una parte lleva a trazos sus aristas ocultas y sus agujeros.
+
+**{{ui:Vista}}**: el modelo, o en la hoja de un ensamble o de una parte solo esa pieza, como está ahora la vista 3D, como planta en un nivel, elevación en un eje o desde un lado. Active {{ui:Cortar}} para quitar lo que está delante de un plano, y dé una profundidad desde ahí.
+
+Una vista nueva va donde la hoja tiene lugar. Si no lo tiene, va a una hoja propia: D-01, D-02, etcétera, al final del conjunto. La hoja se elige en {{ui:En la hoja}}. El corte o el círculo dice en qué hoja está su vista cuando es otra, y la vista dice de dónde viene. Las vistas cortadas en planos de partes que van a una hoja D están en la ventana {{ui:Planos}}.
+
+Haga clic en una vista para arrastrarla a su lugar, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Haga clic en un corte o un círculo para arrastrarlo, entero o por un extremo o borde. {{ui:Editar vista}} cambia el nombre, la profundidad, la escala y la hoja; {{key:Delete}} quita la vista. En estas vistas puede agregar cotas, y cortar una sección o un detalle de una de ellas.
+
+- **Siguen al modelo.** Un corte se fija al miembro que cruza, y uno largo que cruza varias piezas de una planta o elevación, al eje más cercano. Se mueve con él, y una viga más peraltada tiene un corte más largo. El nombre no cambia cuando se agregan o quitan placas u otras secciones; las secciones con letra de un plano de ensamble saltan las letras que usted usa.
+- **Cuando su pieza, nivel o eje ya no existe**, la vista no se dibuja. {{ui:Sin sujetar}}, en la barra, la muestra con su motivo y ofrece {{ui:Volver a fijar}} o {{ui:Eliminar vista}}. La que se quedó sin hoja, o no cabe en la suya, tiene {{ui:Poner en otra hoja}}; hasta entonces tampoco se dibuja su marca donde se cortó.
+- Se guardan en el archivo del modelo, van en el PDF, DWG y DXF, se pueden deshacer y cuentan como parte de la hoja cuando se emite: la que cambia lleva una nube de revisión.
+- Una vista solo lleva las marcas que caben, y la línea bajo ella dice cuántas no caben. Una de más de 300 partes se dibuja como las plantas y elevaciones.
+- Las soldaduras no llevan símbolo en estas vistas, y no se les pone ninguna cota por usted.
+## Mover u ocultar marcas, símbolos de soldadura y vistas
+En las mismas dos ventanas puede mover una marca, una etiqueta o un símbolo de soldadura que estorbe, y también vistas completas.
+- **Una marca o un símbolo de soldadura**: haga clic y arrástrelo, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Mientras lo arrastra se ve en azul. Una etiqueta a más de 6 mm de su pieza lleva una línea hasta ella; un símbolo de soldadura conserva su flecha en la soldadura y, si lo lleva al otro lado de la flecha, su línea corre hacia ese lado, con la soldadura dibujada como pide la norma. {{key:Esc}} lo suelta.
+- **Una vista**: presione {{ui:Mover vistas}}, haga clic en una vista y arrástrela, o use las flechas. Su título, sus cotas, sus marcas, las marcas de corte y sus notas van con ella. Las vistas frontal, superior e inferior se mueven juntas hacia los lados mientras {{ui:Mantener vistas alineadas}} está activado; desactívelo para mover una sola, y vuelva a activarlo para alinearlas otra vez. {{key:Esc}} termina.
+- **Ocultar**: {{ui:Ocultar marca}}, {{ui:Ocultar símbolo de soldadura}} u {{ui:Ocultar vista}}, o {{key:Delete}}. {{ui:Mostrar la marca o vista oculta}} lo trae de vuelta. La vista principal y las secciones con letra (A-A) se pueden mover pero no ocultar, porque el resto de la hoja las nombra.
+- **Regresar a su sitio**: {{ui:Regresar a su lugar}} para lo que está seleccionado, {{ui:Todas las marcas y vistas a su lugar}} para toda la hoja.
+Nada puede salir del marco de la hoja. Cuando algo que movió queda encima de textos o líneas, unos círculos rojos muestran dónde y {{ui:Revisar 1 traslape}} pasa de uno al siguiente; es un aviso y nunca le impide seguir. Lo que no movió no se revisa.
+Los movimientos se pueden deshacer y se guardan en el archivo del modelo, así que vuelven cada vez que se genera el conjunto, en el PDF, DWG y DXF. Una etiqueta conserva su distancia a la pieza que nombra, así que la sigue cuando el modelo cambia. Una hoja emitida en la que movió algo aparece como modificada. Cuando la pieza o la vista ya no está en la hoja, {{ui:Sin sujetar}}, en la barra, muestra lo que movió para quitarlo. También se pueden mover las etiquetas de una pieza bloqueada: la pieza no cambia.
+## Poner notas, símbolos de soldadura y figuras en una hoja
+En la ventana {{ui:Planos}} y en la de plano de taller, {{ui:Agregar a la hoja…}}, bajo la hoja, pone en ella lo que el modelo no dice.
+- **Una nota con flecha o un símbolo de soldadura**: haga clic en lo que señala la flecha y luego en el lugar del texto. La flecha va a un agujero, una esquina o un borde del acero cuando hace clic cerca. {{ui:Agregar una flecha}} le da otra a la misma nota.
+- **Una nota, una nube, un rectángulo, un círculo o una línea**: haga clic en el lugar de la nota; las figuras se trazan arrastrando. {{key:Esc}} cancela.
+- **Moverla**: arrástrela, o use las flechas del teclado (1 mm; con {{key:Shift}}, 5 mm). Arrastre la punta de una flecha a otro acero, o la esquina de una figura para agrandarla. {{key:Enter}} o un doble clic la edita, {{key:Delete}} la quita. {{key:Ctrl+Z}} y {{key:Ctrl+Y}} en la ventana deshacen y rehacen lo hecho en ella desde que se abrió, también las cotas y las emisiones; lo anterior del modelo no se toca.
+- **Lo que la sujeta**: una nota se sujeta al acero que hay bajo su punta, si no a un cruce de ejes, a su lugar en la vista o al papel; {{ui:Sujeta a…}} lo cambia y la deja donde está. Sujeta a una pieza, va con ella cuando se mueve, se alarga o cambia de marca. Un punto más cercano al extremo final de un elemento se queda en ese extremo. Se pueden poner notas en elementos bloqueados.
+Las notas están en el PDF, el DWG y el DXF. Una nueva o cambiada cuenta como cambio de la hoja y lleva su nube de revisión; una eliminada no lleva ninguna, y la aplicación lo dice al emitir.
+{{ui:Mis notas estándar}} guarda en este navegador los textos que usa a menudo: {{ui:Guardar este texto}} mientras escribe una nota, o guárdelos en un archivo y léalo en otra computadora.
+### Símbolos de soldadura a mano
+El símbolo se dibuja mientras lo llena. El lado de la flecha está debajo de la línea y el otro lado encima. Hay soldaduras de filete, de ranura recta, en V, en bisel, en U, en J y abocinada, de tapón, por puntos, de costura, de respaldo, barra de respaldo y de recubrimiento, con tamaño, longitud y paso, profundidad y garganta, abertura de raíz, ángulo, contorno y acabado, todo alrededor, de campo, alternada y la cola. Escriba las longitudes en milímetros o en pies y pulgadas (1/4"). Lo que parece incompleto se señala, no se rechaza. Un símbolo puesto a mano solo se dibuja: no está en el modelo ni en la lista de soldaduras, y no se verifica.
+### Cambiar un símbolo de soldadura del modelo
+Haga doble clic en él, o elija {{ui:Cambiar un símbolo de soldadura…}} y haga clic en él.
+- {{ui:Cambiar la soldadura}} abre la conexión de la que viene, en sus tamaños de soldadura: todas las hojas y la lista de soldaduras la siguen. Una soldadura que no viene de una conexión se cambia en las propiedades de la pieza.
+- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Las notas de la hoja remiten entonces a su símbolo para esa soldadura y no dan el tamaño del modelo; los planos de sus piezas sí lo dan. Un símbolo más alto que quedaría sobre el acero o un texto se pone más lejos. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Agregar una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
+### Notas sin nada que las sujete
+Lo que pone en una hoja (notas, secciones, detalles, cotas y marcas movidas, su papel y su escala) es de una pieza. Si elimina o cambia esa pieza, o le da otra fase, y otras siguen como era, todo se queda con ellas, en su hoja, en los mismos lugares aunque estén puestas al revés; la pieza cambiada recibe su propia marca y su propia hoja, sin nada de eso. Si cambia todas las piezas iguales, va con ellas. Cuando se elimina la última y otra pieza recibe la marca, su hoja empieza limpia: nada pasa a una pieza de otro perfil, otro largo, otros agujeros u otras piezas soldadas.
+
+Cuando la pieza, la vista o el eje que señala una nota ya no está, o la pieza ya no llega a ese punto, la nota no pasa a otra cosa: queda fuera del PDF, el DWG, el DXF y las emisiones, se ve en rojo donde estaba, y {{ui:Sin sujetar}}, bajo la hoja, la muestra en una lista. Sujétela de nuevo, fíjela al papel o elimínela. La lista también tiene las cotas, las marcas y vistas movidas y las secciones que ya no tienen de qué sujetarse, lo que está en una hoja que ya no es del juego y los símbolos de soldadura cambiados en esta hoja. Al emitir se pregunta antes cuando hay algo, y se dice cuánto de cada cosa.
 
 ## La vista 3D
 

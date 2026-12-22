@@ -73,7 +73,7 @@ export function mountPlant(ctx) {
         if (kind === 'rack' || kind === 'platform') { draft.origin = [s.grids.x[0]?.at ?? 0, s.grids.y[0]?.at ?? 0, lv.z]; draft.baseZ = lv.z; if (kind === 'platform') draft.z = lv.z + 3000; else draft.tiers = draft.tiers.map((t) => ({ ...t })); }
         if (kind === 'guard' || kind === 'ladder') { const p = platformsOf()[0]; if (p) draft.host.plant = p.id; else if (kind === 'ladder') draft.host.plant = ''; }
         if (kind === 'ladder') draft.bottomZ = lv.z;
-        const o = ST.settings?.nest;
+        const o = ST.inForce?.nest;
         if (kind === 'platform' && o) draft.maxPiece = Math.max(1000, ...stockFor({ ...readStockBy(o.stockBy).by, '*': o.stock }, draft.mainSection));   // the longest bar the cut list buys
       }
       const cur = () => { const c = clean(draft); return c; };
