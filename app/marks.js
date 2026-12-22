@@ -108,11 +108,12 @@ function endTrims(p, v, tol) {
     });
   });
 }
-/** A plate's prepared edges (a beveled plate is not the piece a square one is): each with its numbers and the face cut away. */
+/** A plate's prepared edges (a beveled plate is not the piece a square one is): each with its numbers and the face cut away; an arc
+ *  with how far it bulges, so it is not the straight edge between the same two points. */
 function prepsOf(p) {
   if (!p.preps?.length || p.profile.kind !== 'PL') return [];
   const edges = edgesOf(p);
-  return p.preps.filter((g) => g.edge < edges.length).map((g) => { const { a, b } = edges[g.edge]; return { edge: g.edge, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: [g.type, g.angle, g.land, g.gap].join('/'), side: isDouble(g.type) ? 0 : g.side === 'far' ? -1 : 1 }; });
+  return p.preps.filter((g) => g.edge < edges.length).map((g) => { const { a, b } = edges[g.edge]; return { edge: g.edge, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: [g.type, g.angle, g.land, g.gap, ...(a[2] ? [r(Math.abs(a[2]), 0.001)] : [])].join('/'), side: isDouble(g.type) ? 0 : g.side === 'far' ? -1 : 1 }; });
 }
 /** The prepared edges of a rectangular plate seen after turning by variant v: its ends trade, its long edges trade, its faces trade. */
 function turnPreps(p, v) {
