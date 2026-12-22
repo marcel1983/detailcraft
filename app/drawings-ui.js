@@ -44,7 +44,7 @@ export function mountDrawings(ctx) {
    * run(kind, o) → [{ sheets }] for the PDF (one entry per page, in page order). o = { paper: 'iso-a3' | 'A3' … (else the sheet size in Settings) }
    */
   const paperOf = (k) => { const x = k === 'tabloid' ? 'ANSI-B' : String(k || '').replace(/^iso-/i, '').toUpperCase(); return PAPER_KEYS.includes(x) ? x : opts().paper; };   // tabloid is this app's ANSI B
-  const sheetRows = (set, block = false) => { const st = sheetStatus(set.sheets, ctx.model.state.issues); return set.sheets.map((sh) => ({ id: sh.id, number: sh.number, title: sh.title, scale: sh.scale, revision: st.get(sh.id)?.rev || '', paper: set.paper, block })); };
+  const sheetRows = (set, block = false) => { const st = sheetStatus(set.sheets, ctx.model.state.issues); return set.sheets.map((sh) => ({ id: sh.id, number: sh.number, title: sh.title, scale: sh.scale, revision: st.get(sh.id)?.rev || '', paper: sh.paper, block })); };
   const exportSet = {
     kinds: ['pdf', 'dstv', 'ifc'],
     sheets: () => (ctx.built.parts.length ? sheetRows(makeDrawings()) : []),
@@ -55,6 +55,8 @@ export function mountDrawings(ctx) {
       return [];
     },
   };
+  /** The papers of these sheets, for a sentence: a sheet can have its own (part-sheets-ui.js). */
+  const papersOf = (sheets) => [...new Set(sheets.map((sh) => paperLabel(sh.paper)))].join(', ');
   function openDrawings() {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     if (!fillDrawings(0)) return;
@@ -75,7 +77,7 @@ export function mountDrawings(ctx) {
     syncIssue();
     fillPaper(ui.dwgPaper, false, opts().paper);
     ui.dwgLayers.value = ctx.settings.cadLayers;
-    ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: paperLabel(ctx.dwgSet.paper), ref: ctx.dwgSet.ref });
+    ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: papersOf(ctx.dwgSet.sheets), ref: ctx.dwgSet.ref });
     return true;
   }
   /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. */
@@ -164,7 +166,7 @@ export function mountDrawings(ctx) {
   const latin1 = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
   async function saveCad(sheets, all) {
     // read before the wait: the dialog can close, or its format change, while the writer loads
-    const ext = ui.dwgFormat.value === 'dxf' ? 'DXF' : 'DWG', format = fmtName(), paper = paperLabel(ctx.dwgSet.paper);
+    const ext = ui.dwgFormat.value === 'dxf' ? 'DXF' : 'DWG', format = fmtName(), paper = papersOf(sheets);
     const r = await cadFiles(sheets);
     if (!r) return;
     const ok = await (r.files.length === 1 ? download(r.files[0].name, new Blob([r.files[0].data], { type: 'application/octet-stream' }))
@@ -196,20 +198,23 @@ export function mountDrawings(ctx) {
     requestAnimationFrame(drawShop);
     ui.shopPdf.focus();
   }
-  /** The part drawings: one sheet per part mark, on the chosen sheet size. */
-  function makeShop(state = ctx.model.state) {
+  /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
+  function shopInfo(state = ctx.model.state) {
     const date = localDay();
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
     const o = opts();
-    return shopSet(ctx.built, ctx.marks, { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld });
+    return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }
+  ctx.shopInfo = shopInfo;
+  /** The part drawings: one sheet per part mark, on the chosen sheet size; small parts can share one (part-sheets.js). */
+  const makeShop = (state) => shopSet(ctx.built, ctx.marks, shopInfo(state));
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at, set = makeShop()) {
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
     shopSheets = set.sheets;
     const own = partId ? shopSheets.findIndex((s) => s.ids?.includes(partId)) : -1;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
-    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
+    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title + (s.covers ? tag(s) : '') : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper, false, opts().paper);

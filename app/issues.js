@@ -16,6 +16,8 @@
  *     unless `force`)
  *     A sheet may say { covers: [part marks on it], tbHash (what its title block says, when that is kept) }: both go in the record; copies = Map(sheet
  *     id → the hash its printed copy is kept by, issue-copies.js) gives the record's `copy`
+ *     and revAfter: the highest revision its parts had on another sheet (part-sheets.js): its next one comes after it, and until then it counts as changed
+ *   laterRev(a, b) → the later of two revisions
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
  *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
  *
@@ -37,6 +39,9 @@ export function contentHash(items) {
   return crc32(new TextEncoder().encode(JSON.stringify(flat))).toString(16).toUpperCase().padStart(8, '0');
 }
 
+/** The later of two revisions ('' the earliest): B after A, AA after Z. */
+export const laterRev = (a, b) => ((a || '').length !== (b || '').length ? (a || '').length > (b || '').length : a > b) ? a || '' : b || '';
+
 export const sheetLog = (issues, id) => (issues || []).filter((x) => x.sheet === id);
 
 export function sheetStatus(sheets, issues) {
@@ -44,7 +49,7 @@ export function sheetStatus(sheets, issues) {
   for (const sh of sheets) {
     const log = sheetLog(issues, sh.id);
     const last = log[log.length - 1];
-    out.set(sh.id, last ? { issued: true, rev: last.rev, date: last.date, note: last.note, changed: last.hash !== sh.hash, count: log.length } : { issued: false, rev: '', date: '', note: '', changed: true, count: 0 });
+    out.set(sh.id, last ? { issued: true, rev: last.rev, date: last.date, note: last.note, changed: last.hash !== sh.hash || (!!sh.revAfter && laterRev(last.rev, sh.revAfter) !== last.rev), count: log.length } : { issued: false, rev: '', date: '', note: '', changed: true, count: 0 });
   }
   return out;
 }
@@ -55,7 +60,7 @@ export function planIssue(sheets, issues, ids, { date, note = '', force = false,
   for (const id of ids) {
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
-    out.push({ sheet: id, number: sh.number, rev: nextRev(s.rev), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}),
+    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}),
       ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;
