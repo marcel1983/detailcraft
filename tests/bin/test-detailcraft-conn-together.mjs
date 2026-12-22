@@ -192,6 +192,8 @@ for (const [xs, each, flip] of [[[1500, 4000], 2], [[1500], 1], [[1500, 4000], 2
 {
   const { drawWeld, weldFrom } = await load('weld-symbol.js'), said = (w) => { const out = []; drawWeld({ P() {}, C() {}, T: (s) => out.push(s) }, { tips: [[0, 0]], knee: [5, 5], dir: 1, h: 2 }, w); return out; };
   ok(said(weldFrom({ hand: 'y1', kind: 'plug', size: 20, pitch: 100, sides: 'near' })).includes('Ø20') && said(weldFrom({ hand: 'y1', kind: 'plug', size: 20, len: 60, pitch: 100, sides: 'near' })).includes('20'), 'a round plug has its diameter sign, a slot its width');
+  const x = welded('HSS6X6X1/4'), notes = (units) => { const b = x.build(), k = Mk.markParts(b); k.footingMark = new Map(); return Drw.drawingSet(x.m.state, b, k, { date: '2026-01-05', dims: units ? { units } : undefined }).sheets.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s)); };
+  ok(notes().some((q) => /6 mm fillet weld/.test(q) && !/gusset to support/.test(q)), 'the words give the size with its unit'); ok(!notes('ftin').some((q) => /"\s*mm/.test(q)), 'and in feet and inches no mm after it', notes('ftin').filter((q) => /"\s*mm/.test(q)).join());
   ok(said({ arrow: { type: 'plug', size: 20 } }).includes('20'), 'a symbol placed on a sheet before stays as it was');
 }
 
