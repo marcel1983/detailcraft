@@ -1456,7 +1456,8 @@ async function start(root) {
     let text;
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
-    try { const { warnings } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable ? file : null; ST.docFile = file.handle || file.path ? file : null; setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '')); }
+    try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
+      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
   root.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); ui.drop.hidden = false; } });

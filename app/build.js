@@ -23,7 +23,7 @@
  * { start, end } holds each cut face as { x0, ku, kv } (geom.js endX); a square end is null.
  */
 import { getProfile } from './profiles.js';
-import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist } from './geom.js';
+import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
 import { weldPending, zeroSizes, isBeamEnd, PARAM_LABELS, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
@@ -135,7 +135,7 @@ export function build(state, opts = {}) {
       if (cache) cache.base.set(m.id, base);
     }
     if (!base.profile) { problems.push({ ref: m.id, text: t('build.err.profile', { name: m.profile }) }); continue; }
-    drafts.set(m.id, { m, profile: base.profile, frame: base.frame, voff: base.voff, setback: { start: 0, end: 0 }, plane: { start: null, end: null }, bevels: { start: null, end: null }, cuts: [], extraHoles: [] });
+    drafts.set(m.id, { m, profile: base.profile, frame: base.frame, voff: base.voff, setback: { start: 0, end: 0 }, plane: { start: null, end: null }, bevels: { start: null, end: null }, plated: { start: false, end: false }, cuts: [], extraHoles: [] });
   }
   if (cache && !fast && (cache.mver.size > state.members.length || cache.cver.size > state.connections.length)) {   // a member or connection went: let its entries go
     const ids = new Set(state.members.map((m) => m.id));
@@ -162,7 +162,7 @@ export function build(state, opts = {}) {
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
     if (r.welds.some(weldPending)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
-    for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) d.setback[s.end] = Math.max(d.setback[s.end], s.by); }
+    for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) { d.setback[s.end] = Math.max(d.setback[s.end], s.by); if (c.type === 'endplate') d.plated[s.end] = true; } }   // plated: its end is welded to a plate, so it is cut to meet it
     for (const g of r.bevels || []) { const d = drafts.get(g.member); if (d) d.bevels[g.end] = g.groove; }   // an end's flanges beveled for a groove weld to a plate
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
@@ -197,17 +197,19 @@ export function build(state, opts = {}) {
     // a member's part is a function of the member, its section, the cuts connections made on it and the holes they drilled (0.11 PERF.36)
     let pk = null;
     if (cache) {
-      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '');
+      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '');
       const had = cache.parts.get(id);
-      if (had && had.pk === pk) { keep(had.part); seenParts.set(id, had); continue; }
+      if (had && had.pk === pk) { keep(had.part); seenParts.set(id, had); problems.push(...had.told); continue; }
     }
-    const L0 = d.frame.len;
+    const L0 = d.frame.len, told0 = problems.length;
     // each end: square at its setback, or on a cut plane (the face's x along the full line at section point u, v = c + ku·u + kv·v)
     const faces = {};
     let a = d.setback.start, b = L0 - d.setback.end;
     const w2 = d.profile.width / 2, h2 = d.profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]];
     for (const end of ['start', 'end']) {
-      const pl = d.plane[end], cutHere = !pl && d.m.cuts.find((c) => c.kind !== 'cope' && c.end === end), sad = cutHere && cutHere.kind === 'saddle' ? cutHere : null, own = sad ? null : cutHere;
+      const pl = d.plane[end], asked = d.m.cuts.find((c) => c.kind !== 'cope' && c.end === end), cutHere = !pl && !d.plated[end] && asked;
+      if (d.plated[end] && asked && asked.kind !== 'plumb') problems.push({ ref: id, text: t('build.warn.cut-plated') });
+      const sad = cutHere && cutHere.kind === 'saddle' ? cutHere : null, own = sad ? null : cutHere;
       if (sad && d.profile.kind !== 'CHS') problems.push({ ref: id, text: t('build.err.saddle-round') });
       else if (sad) {
         // a saddle cut (saddle.js): the part ends at the cut's longest point, on either wall; the face keeps the other tube's cylinder
@@ -245,7 +247,7 @@ export function build(state, opts = {}) {
     if (cv) made.curve = cv;
     if (d.m.bends && d.profile.kind === 'PL') made.bends = { list: d.m.bends.map((q) => ({ ...q })), ...bendLayout(d.m.bends, d.profile.t, a) };   // bend.js: made flat, drawn bent
     finish(made);
-    if (cache) seenParts.set(id, { pk, part: made });
+    if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
   }
   for (const [id, d] of drafts) {   // FX.852: the fillets of parts welded on by hand or by a built-up member
     if (!(d.m.weld > 0) || !d.m.attach || !byId.has(id) || !byId.has(d.m.attach)) continue;
@@ -348,6 +350,15 @@ export function build(state, opts = {}) {
         : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
     for (const h of p.holes) if (h.x < -0.5 || h.x > p.length + 0.5) problems.push({ ref: p.member || p.conn || p.stair, text: t('build.err.hole-off', { part: p.role + ' ' + (p.name || '') }) });
+    if (p.member && p.endCuts) for (const end of ['start', 'end']) {   // a connection's holes on an end cut at an angle by hand: far enough from the cut itself
+      if (!drafts.get(p.member)?.m.cuts.some((c) => c.kind === 'skew' && c.end === end)) continue;
+      const near = new Map(), h2 = p.profile.depth / 2;
+      for (const h of p.holes) {
+        const [u, v] = h.face === 'web' ? [0, h.y] : [h.y, h.face === 'top' ? h2 : -h2], x = endX(p, end, u, v), e = end === 'start' ? h.x - x : x - h.x;
+        if (h.conn && e < 1.2 * h.d - 1e-6 && Math.abs(e) < p.length / 2 && !(near.get(h.conn)?.e <= e)) near.set(h.conn, { e, d: h.d });
+      }
+      for (const [conn, { e, d }] of near) problems.push({ ref: conn, text: t(e < d / 2 ? 'conn.err.cut-end' : 'conn.warn.cut-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * d) / 10) }), hard: e < d / 2 });
+    }
     if (p.member) for (const h of p.holes) {   // a beam's connection near the end of the column or girder that holds it
       const e = Math.min(h.x, p.length - h.x);
       if (h.conn && heldAt.get(h.conn) === p.member && e >= -0.5 && e < 1.2 * h.d - 1e-6 && !told.has(h.conn)) { told.add(h.conn); problems.push({ ref: h.conn, text: t('conn.warn.support-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * h.d) / 10) }) }); }

@@ -6184,5 +6184,9 @@
   "prep.err.cone-slot": "Un agujero ranurado no admite avellanado.",
   "cone.slots-only": "Todos los agujeros de esta pieza son ranurados y un agujero ranurado no admite avellanado.",
   "fnd.err.nosize": "No se han tomado cargas para {list}: no se conoce el tamaño de un pilar que se apoya ahí. Añada su carga a mano.",
-  "rep.type.stringer": "Zanca o barandilla"
+  "rep.type.stringer": "Zanca o barandilla",
+  "model.warn.cut": {"one": "Este archivo contiene 1 elemento más de los que esta aplicación abre: se ha dejado fuera. Guardar pedirá un archivo nuevo, para que el original quede completo.", "other": "Este archivo contiene {n} elementos más de los que esta aplicación abre: se han dejado fuera. Guardar pedirá un archivo nuevo, para que el original quede completo."},
+  "build.warn.cut-plated": "Este extremo va soldado a una chapa de testa, así que se corta para asentar en ella: el corte de extremo puesto en el elemento no se usa.",
+  "conn.warn.cut-end": "El extremo del elemento tiene un corte en ángulo y esta unión deja un taladro a {e} mm de ese corte (mínimo {min}). Aleje los tornillos del extremo o quite el corte del elemento.",
+  "conn.err.cut-end": "El extremo del elemento tiene un corte en ángulo y un taladro de esta unión cae sobre ese corte o fuera del alma (a {e} mm; mínimo {min}). Quite el corte del elemento, córtelo a plomo o mueva los tornillos."
 }
