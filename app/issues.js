@@ -16,6 +16,7 @@
  *     unless `force`)
  *     A sheet may say { covers: [part marks on it], tbHash (what its title block says, when that is kept) }: both go in the record; copies = Map(sheet
  *     id → the hash its printed copy is kept by, issue-copies.js) gives the record's `copy`
+ *     plain = the set's plain(): the sheets' hashes in no language, kept with the language they are issued in (sheet-lang.js)
  *     and revAfter: the highest revision its parts had on another sheet (part-sheets.js): its next one comes after it, and until then it counts as changed
  *   laterRev(a, b) → the later of two revisions
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
@@ -31,6 +32,7 @@
 // 0.10 BK.48: the revision letters are the shared issue history's (issuelog/history.js: moved there from here, the same rule)
 import { nextRev } from './issuelog/history.js';
 import { crc32 } from './zip.js';
+import { locale } from './i18n.js';
 export { nextRev };
 
 /** A sheet's content hash: CRC-32 of what is drawn (pdf.js items), before the title block and revision table. */
@@ -55,13 +57,13 @@ export function sheetStatus(sheets, issues) {
   return out;
 }
 
-export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null } = {}) {
+export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null, plain = null } = {}) {
   const st = sheetStatus(sheets, issues);
   const out = [];
   for (const id of ids) {
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
-    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}),
+    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.hash, ...(plain?.has(id) ? { lang: locale(), plain: plain.get(id) } : {}), ...(sh.prints ? { parts: sh.prints } : {}),
       ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;

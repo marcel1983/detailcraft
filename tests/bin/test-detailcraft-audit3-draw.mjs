@@ -276,5 +276,30 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   ok(!bad.length, 'no list over a view, no view off the sheet', bad.join(' | '));
 }
 
+// an issued project opened in another language: nothing changed, and what did change is still seen
+{
+  const I = await load('i18n.js'), read = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8')), lang = (l) => I.init({ locale: l, strings: { ...read('en'), ...read(l) } });
+  const Sl = await load('sheet-lang.js'), m = (await load('sample.js')).sampleModel(), o = { places: true, sections: true };
+  m.change('views', (tx) => {
+    tx.setSheetRecord('userViews', { kind: 'section', name: 'S1', src: { sheet: 'assembly:C1', own: 'm2', view: 'front' }, on: null, line: [{ t: 'view', view: 'front', m: [0, 0] }, { t: 'view', view: 'front', m: [0, 100] }], dir: -1, depth: 200, scale: 5 });
+    tx.setSheetRecord('partSheets', { number: 'P-01', parts: [look(m).k.parts.filter((r) => r.type === 'plate')[0].ids[0], ''], paper: 'A3', cols: 2 });
+  });
+  const both = () => { const { b, k } = look(m), weld = (p) => { const w = b.welds.find((x) => x.between.includes(p.id)); return w ? I.t('app.shop.weld', { size: w.size, where: Sl.whereOf(w), length: 100 }) : ''; }; return [Dw.drawingSet(m.state, b, k, { date: '2026-12-21', paper: 'A3', ...o }), Sh.shopSet(b, k, { state: m.state, issues: m.state.issues, paper: 'A3', weld })]; };
+  const issue = (bare) => { for (const set of both()) { const list = Is.planIssue(set.sheets, m.state.issues, set.sheets.map((s) => s.id), { date: '2026-12-21', ...(bare ? {} : { plain: set.plain() }) }); m.change('issue', (tx) => tx.addIssues(list)); } };
+  const changed = () => both().flatMap((set) => [...Is.sheetStatus(set.sheets, m.state.issues)].filter(([, x]) => x.changed).map(([id]) => id)).sort(), clouds = () => both()[0].sheets.concat(both()[1].sheets).filter((s) => s.clouds?.length).map((s) => s.id + ' ' + [...new Set(s.clouds.map((c) => c.key))].join('+'));
+  issue(); const text = m.toJSON(), all = both().flatMap((s) => s.sheets), first = m.state.issues[0];
+  ok(first.lang === 'en' && /^[0-9A-F]{8}$/.test(first.plain) && !changed().length, 'an issue says its language, and the sheets stand as issued');
+  for (const l of ['es-MX', 'de', 'ja', 'ar']) { lang(l); m.load(text); ok(!changed().length && !clouds().length, 'opened in ' + l + ': as issued', changed().join()); }
+  ok(all.length > 15 && both()[0].sheets.find((s) => s.kind === 'assembly').items.some((i) => /[\u0600-\u06ff]/.test(i.s || '')) && I.locale() === 'ar', 'though each is drawn in the language of the page');
+  const drill = (tx) => tx.addHole('m7', { face: 'web', x: 1500, y: 0, d: 22 });
+  m.change('hole', drill); const there = [changed(), clouds()];
+  lang('en'); m.load(text); m.change('hole', drill); const here = [changed(), clouds()];
+  ok(there[0].includes('assembly:B1') && there[0].length < all.length && there.join('|') === here.join('|'), 'a hole more: the same sheets and the same clouds as in its own language', there.join('|') + ' / ' + here.join('|'));
+  lang('es-MX'); issue(); ok(m.state.issues.at(-1).lang === 'es-MX' && !changed().length, 'issued again from there'); lang('en'); m.load(m.toJSON()); ok(!changed().length, 'and opened at home', changed().join());
+  // issues without a language: compared as they were
+  const old = (await load('sample.js')).sampleModel(); m.load(old.toJSON()); issue(true);
+  ok(!m.state.issues[0].lang && !changed().length, 'an issue from before, in the language it was issued in: as issued'); m.change('hole', drill); ok(changed().includes('assembly:B1'), 'and changed when it is');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

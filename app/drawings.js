@@ -59,6 +59,7 @@ import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
+import { issuedElsewhere, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { extraSheets, fullViews, printOf as printItems } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
@@ -320,7 +321,7 @@ function weldTail(S, [x, y], dir, text) {
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
 export const weldWords = (w, marks) => t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
-  ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: w.where.toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
+  ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: whereOf(w).toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
   ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) });
 /** A text in lines no wider than w mm at height h, broken between words; the lines after the first are set in. */
 export function wrapped(text, w, h) {
@@ -1699,7 +1700,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   if (!room) notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
-  S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: lenText(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
+  S.T(t('sheet.asm.sub', { role: roleOf(main), profile: main.profileName, length: lenText(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
   // no room for them all: the sheet again without sections, so no cut mark points at one that is not there
   if (cuts.length && !nodeSections(S, cuts, { G, p, main, holes, noHoles, welds: G.welds, beside: { x0: X(ex[1]) + 40, y0: band + 8, x1: W - 14, y1: Hs - 14 } })) return withSheet({ sections: false }, () => assemblySheet(built, marks, row, i));
   if (PLACES) placesTable(S, placeRows(PLACES, built, row.ids), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
@@ -2113,7 +2114,9 @@ export function modelRef(state) {
  * (title-block.js) in place of `block`.
  */
 export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, office = null, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
-  return withSheet({ paper, block, office, dims: dims ?? dimStyle(), hiddenLines, asmDims, asm3d, places: places ? state : null, sections, below, layout, splices, approval: false, scale: null }, () => makeSet(state, built, marks, date, ptb, approval));
+  const make = (plain = null) => withSheet({ paper, block, office, dims: dims ?? dimStyle(), hiddenLines, asmDims, asm3d, places: places ? state : null, sections, below, layout, splices, approval: false, scale: null }, () => makeSet(state, built, marks, date, ptb, approval, null, plain));
+  const again = () => make().sheets;
+  return { ...make(issuedElsewhere(state.issues, again)), plain: () => plainHashes(again) };   // plain(): for issues.js planIssue
 }
 
 /**
@@ -2273,8 +2276,8 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
-function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null) {
-  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom };
+function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null, plain = null) {
+  const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom, plain };
   const raw = [];
   /** One sheet (or a list of them) with what it has of its own: opts, kept for its title block. */
   const make = (id, what, draw, more = {}) => {
@@ -2324,6 +2327,6 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
   // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now
   const full = noRoom ? null : fullViews(sheets, ctx);
-  if (full?.size) return makeSet(state, built, marks, date, ptb, approval, full);
+  if (full?.size) return makeSet(state, built, marks, date, ptb, approval, full, plain);
   return { sheets, ref, gaCount: nGa, paper: SHEET.key };
 }

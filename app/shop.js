@@ -36,6 +36,7 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
+import { issuedElsewhere, issuedHash, plainHashes, roleOf } from './sheet-lang.js';
 import { endX, toLocal, toWorld, mul } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
 import { fullPages } from './user-views.js';
@@ -426,7 +427,7 @@ function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id
     [t('shopdwg.tb.model'), info.model || '', t('shopdwg.tb.date'), info.date || ''],
   ];
   T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
-  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
+  T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: roleOf(part), profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
   const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + paperName(SHEET.key);
   const own = S && drawTitle(S, SHEET, { id, title: t('shopdwg.title', { mark: info.mark || '' }), sheet: no, number: info.mark || '', rev: info.rev || '', date: info.date || '', scale: info.scale || '', model: info.model || '', ref: '', project: info.office?.fields?.project || '', client: info.office?.fields?.client || '', drawn: info.office?.fields?.drawn || '', status: '', revisions: sheetLog(info.issues, id),
     mark: info.mark || '', assembly: asmText(info.asmMark, 60, 2.5), profile: plateText(part.profileName), material: part.material, length: fmtLen(L), quantity: String(info.count || 1), weight: weigh(1), weightTotal: weigh(info.count || 1) }, ctx);
@@ -709,12 +710,17 @@ export function weldLine(info, part, welds, here = null) {
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
 export function shopSet(built, marks, info = {}) {
+  const again = () => makeShopSet(built, marks, info).sheets;
+  return { ...makeShopSet(built, marks, info, issuedElsewhere(info.issues, again)), plain: () => plainHashes(again) };   // plain(): for issues.js planIssue
+}
+function makeShopSet(built, marks, info, plain = null) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
   const rows = marks.parts.filter((r) => byId.has(r.ids[0]));
   const refused = rows.filter((r) => shopRefusal(byId.get(r.ids[0]))).map((r) => r.mark);
   const good = rows.filter((r) => !refused.includes(r.mark)), weldsOf = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
   const ctx = contextOf({ ...info, built, marks });
+  ctx.plain = plain;
   if (ctx.state && ctx.recs.userCuts?.size) ctx.noRoom = fullPages(ctx, { paper: info.paper, block: info.block, office: info.office || null, dims: info.dims || dimStyle(), scale: null });   // no mark to a view that its sheet has no room for
   const pack = packPlan(good, byId, ctx);   // the parts on a sheet with others are drawn there (packSheets); null without any
   const sheets = (pack?.alone || good).map((r, i) => {
@@ -726,7 +732,7 @@ export function shopSet(built, marks, info = {}) {
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })
-      .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
+      .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), hash: issuedHash(q.hash, id + ':t' + (n + 1), info.issues, plain), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
     return [own, ...tpls];
   }).flat();
   return { sheets: packSheets(sheets, ctx), refused };
