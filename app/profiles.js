@@ -202,6 +202,12 @@ export function holeFaces(p) {
   return [];
 }
 
+/** Is this hole where the section has no steel: a face it does not have (a bottom flange hole left on a beam that became a tee), or the side of a Z a flange does not reach? */
+export function missesSteel(p, h) {
+  if (!holeFaces(p).includes(h.face)) return true;
+  return p.kind === 'Z' && h.face !== 'web' && (h.face === 'top' ? h.y : -h.y) > p.tw / 2;   // a Z's top flange is at -u, its bottom one at +u
+}
+
 /**
  * The long lines inside a tee's, a cold-formed channel's or a Z's outline, for the drawings: [{ at, hidden, side? }]. view 'front' (seen from −u,
  * the web as it is drawn everywhere): heights v; 'top' (from +v) and 'bottom' (from −v): places u. side: the flange the line belongs to, whose
@@ -258,7 +264,7 @@ export function describe(p) {
       [L('thickness'), Number(p.t.toFixed(2)) + ' mm'], [L('bend'), mm(p.ri)]);
   }
   if (p.kind === 'I' || p.kind === 'C' || p.kind === 'T') rows.push([L('depth'), mm(p.d)], [L('flange-width'), mm(p.bf)], [L(p.kind === 'T' ? 'stem' : 'web'), mm(p.tw)], [L('flange'), mm(p.tf)]);
-  if (p.kind === 'I' || p.kind === 'T') rows.push([L('fillet'), mm(p.r) + (p.source === 'aisc' || (p.source === 'aiscm' && p.r > 0) ? ' (kdes − tf)' : '')]);   // i18n-ignore (symbols)
+  if (p.kind === 'I' || p.kind === 'T') rows.push([L('fillet'), mm(p.r) + (p.source === 'aisc' || p.family === 'WT' ? ' (kdes − tf)' : p.source === 'aiscm' && p.r > 0 ? ' (h/tw)' : '')]);   // i18n-ignore (symbols)
   if (p.kind === 'L') rows.push([L('legs'), mm(p.h ?? p.b) + ' × ' + mm(p.b)], [L('thickness'), mm(p.t)]);
   if (p.kind === 'RHS') rows.push([L('size'), mm(p.h) + ' × ' + mm(p.b)], [L('wall'), mm(p.t)]);
   if (p.kind === 'CHS') rows.push([L('diameter'), mm(p.D)], [L('wall'), mm(p.t)]);

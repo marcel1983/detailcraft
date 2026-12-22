@@ -6518,5 +6518,9 @@
   "frame.joint.type.purlin": "Purlin cleat",
   "app.sel.like.hidden": "Nothing like the selection in the phases shown.",
   "app.sel.like.unmarked": "The selected members have no assembly mark: their steel could not be built. See Problems in the report.",
-  "app.export.nc.unsigned": "Without the part mark, because there is no clear place for it on the front face: {marks}."
+  "app.export.nc.unsigned": "Without the part mark, because there is no clear place for it on the front face: {marks}.",
+  "shopdwg.view.tee-flange": "Flange, seen from above (the stem dashed) — width {scale}",
+  "shopdwg.z-flange": "flange {bf}",
+  "build.warn.hole-face": "{part}: a hole is where {profile} has no steel, for example in a flange it does not have. Move it or remove it.",
+  "nc.refusal.hole-face": "{profile} has a hole where it has no steel: DSTV export does not write it in another face. Move the hole or remove it."
 }

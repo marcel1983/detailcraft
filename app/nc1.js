@@ -61,7 +61,7 @@
  * Not written: saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
-import { STEEL_DENSITY as STEEL_KG_PER_M3 } from './profiles.js';
+import { STEEL_DENSITY as STEEL_KG_PER_M3, missesSteel } from './profiles.js';
 import { t } from './i18n.js';
 import { endX, toLocal, toWorld } from './geom.js';
 import { loopArea, radiusOf, reverseLoop, rectOutline, tessellate, worldCorners } from './plate.js';
@@ -108,6 +108,7 @@ export function ncRefusal(part) {
   if (part.endCuts && k !== 'I') return t('nc.refusal.endcut', { profile: part.profileName });
   // a round tube's holes would need their places unrolled on the tube (not written yet): refused, never written as NaN (it was, up to 0.13)
   if (k === 'CHS' && (part.holes || []).length) return t('nc.refusal.tube-holes', { profile: part.profileName });
+  if (CODE[k] && (part.holes || []).some((h) => missesSteel(part.profile, h))) return t('nc.refusal.hole-face', { profile: part.profileName });   // it would be drilled in another face
   if (CODE[k]) return null;
   return t('nc.refusal.profile', { profile: part.profileName });
 }

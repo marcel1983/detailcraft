@@ -225,7 +225,7 @@ function drawPart(part0, info) {
     const Y1 = Y0 - 80 * k;
     const fy = (u) => Y1 + (u + bf / 2) * sf;
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
-    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
+    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     P([[ex(e0(-bf / 2)), fy(-bf / 2)], [ex(e1(-bf / 2)), fy(-bf / 2)], [ex(e1(bf / 2)), fy(bf / 2)], [ex(e0(bf / 2)), fy(bf / 2)]], { w: 0.5, closed: true });
@@ -289,8 +289,10 @@ function drawPart(part0, info) {
       if (p.kind === 'L' || p.kind === 'RHS' || p.kind === 'CHS') T('t = ' + fmt1(p.t), CX + W / 2 * ss + 3, CY - 1, 2.2);
       if (p.kind === 'T') T('tw = ' + fmt1(p.tw) + '   tf = ' + fmt1(p.tf), CX, CY - D / 2 * ss - 13, 2.2, { align: 'center' });   // i18n-ignore (symbols)
       if (isBent(p)) {   // the sizes the outline alone does not say
-        T('t = ' + fmt1(p.t) + '   R = ' + fmt1(p.ri), CX, CY - D / 2 * ss - 13, 2.2, { align: 'center' });   // i18n-ignore (symbols)
-        if (p.c > 0) T(t('shopdwg.lip', { c: fmtLen(p.c), a: fmt1(p.kind === 'Z' ? p.lipA ?? 90 : 90) }), CX, CY - D / 2 * ss - 17, 2.2, { align: 'center' });
+        const under = ['t = ' + gauge(p.t) + '   R = ' + gauge(p.ri)];   // i18n-ignore (symbols)
+        if (p.kind === 'Z') under.push(t('shopdwg.z-flange', { bf: fmt1(p.bf) }));   // the width under the section is over both lips
+        if (p.c > 0) under.push(t('shopdwg.lip', { c: fmt1(p.c), a: String(Math.round((p.kind === 'Z' ? p.lipA ?? 90 : 90) * 10) / 10) }));
+        under.forEach((line, i) => T(line, CX, CY - D / 2 * ss - 13 - 4 * i, 2.2, { align: 'center' }));
       }
     }
   }
@@ -301,7 +303,7 @@ function drawPart(part0, info) {
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
-  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where] || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
+  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = (p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where]) || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
@@ -480,6 +482,8 @@ function shapedDrawing(part, info, g) {
   titleBlock(part, info, g);
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n }, tb0 };
 }
+/** A sheet's thickness or bend radius: gauges are hundredths of a millimeter apart, and sixteenths of an inch would lose them. */
+const gauge = (v) => (dimStyle().units === 'ftin' ? (v / 25.4).toFixed(3) + '"' : String(Math.round(v * 100) / 100 + 0));
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10 + 0));
 
 /**

@@ -182,8 +182,8 @@ export function createLive(getModel) {
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? Object.values(v).some(bad) : false);
       for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined })) return 'invalid';
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
-      const was = new Map((now.profiles || []).map((p) => [p.name, canonical(p)])), used = (s.profiles || []).some((p) => was.has(p.name) && was.get(p.name) !== canonical(p)) ? usedProfiles(now) : null;
-      if (used && s.profiles.some((p) => used.has(p.name.toUpperCase()) && was.has(p.name) && was.get(p.name) !== canonical(p))) return 'invalid';
+      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== undefined && old !== canonical(p); });
+      if (changed.length) { const used = usedProfiles(now); if (changed.some((p) => used.has(p.name.toUpperCase()))) return 'invalid'; }
       return null;
     },
     /** `lean`: without the pictures' PNGs and the IDS text (a class room's copy has a small limit). An older window reads only `state`. */

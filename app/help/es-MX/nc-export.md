@@ -32,7 +32,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 
 ## Qué no se escribe
 
-- Algunas piezas se quedan **sin archivo NC**; la barra de estado enumera sus marcas. Son un tubo redondo con perforaciones, un ángulo o un tubo redondo con un recorte, una C o Z formada en frío (el archivo no tiene lugar para sus labios ni su radio de doblez), y cualquier pieza que no sea un perfil I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
+- Algunas piezas se quedan **sin archivo NC**; la barra de estado enumera sus marcas. Son un tubo redondo con perforaciones, un ángulo o un tubo redondo con un recorte, una C o Z formada en frío (el archivo no tiene lugar para sus labios ni su radio de doblez), una pieza con una perforación donde su perfil no tiene acero (una del patín inferior que quedó en una viga que pasó a ser te), y cualquier pieza que no sea un perfil I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
 - Contornos marcados en lo que no sea un perfil I.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - Los dobleces y el rolado como forma: una placa doblada se escribe plana y un miembro rolado se escribe recto, con los dobleces o el radio como texto de cabecera.

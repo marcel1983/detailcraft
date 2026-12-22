@@ -6413,5 +6413,9 @@
   "frame.joint.type.purlin": "Placa de larguero",
   "app.sel.like.hidden": "No hay nada parecido a lo seleccionado en las fases visibles.",
   "app.sel.like.unmarked": "Los miembros seleccionados no tienen marca de ensamble: su acero no se pudo construir. Vea Problemas en el reporte.",
-  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un lugar libre para ella en la cara del frente: {marks}."
+  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un lugar libre para ella en la cara del frente: {marks}.",
+  "shopdwg.view.tee-flange": "Patín, visto desde arriba (el alma en línea discontinua) — ancho {scale}",
+  "shopdwg.z-flange": "patín {bf}",
+  "build.warn.hole-face": "{part}: un agujero está donde {profile} no tiene acero, por ejemplo en un patín que no tiene. Muévalo o quítelo.",
+  "nc.refusal.hole-face": "{profile} tiene un agujero donde no tiene acero: la exportación DSTV no lo escribe en otra cara. Mueva el agujero o quítelo."
 }

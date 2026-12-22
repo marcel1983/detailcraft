@@ -32,7 +32,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 
 ## Qué no se escribe
 
-- Algunas piezas se quedan **sin archivo NC**; la barra de estado muestra sus marcas. Son un tubo redondo con agujeros, una cantonera o un tubo redondo con recorte, una C o Z conformada en frío (el archivo no tiene sitio para sus labios ni su radio de pliegue), y cualquier pieza que no sea un perfil en I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
+- Algunas piezas se quedan **sin archivo NC**; la barra de estado muestra sus marcas. Son un tubo redondo con agujeros, una cantonera o un tubo redondo con recorte, una C o Z conformada en frío (el archivo no tiene sitio para sus labios ni su radio de pliegue), una pieza con un taladro donde su perfil no tiene acero (uno del ala inferior que quedó en una viga que pasó a ser una T), y cualquier pieza que no sea un perfil en I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
 - Contornos marcados en lo que no sea un perfil en I.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - Los plegados y el curvado como forma: una placa plegada se escribe plana y una barra curvada se escribe recta, con los plegados o el radio como texto de cabecera.

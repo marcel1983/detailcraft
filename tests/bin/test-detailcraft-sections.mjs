@@ -108,6 +108,11 @@ section('Changing and removing a custom profile');
     host.change('b', (tx) => beam(tx, 'Tee 150'));
     ok(was.d === 150 && P(160).d === 160 && free.join() === ',' && L.validate(put) === 'invalid' && L.validate(del) === 'invalid', 'live: a change or removal is taken while the profile is free, and refused once a member uses it', JSON.stringify([free, L.validate(put), L.validate(del)]));
   }
+  {
+    const { createLive } = await load('live.js');
+    const host = make((tx) => { tx.addProfile(T1); beam(tx, 'Tee 150'); }), L = createLive(() => host);
+    ok(L.validate([{ o: 'put', path: ['profiles', '#Tee 150', 'name'], v: 'TEE 150' }, { o: 'put', path: ['profiles', '#TEE 150', 'd'], v: 300 }]) === 'invalid', 'live: nor under the same name in other letters: members find it in any case');
+  }
   // saved and opened again
   const all = make((tx) => { for (const p of [T1, C1, Z1]) { tx.addProfile(p); beam(tx, p.name); } }), re = new Md.Model(Md.readModel ? Md.readModel(JSON.parse(JSON.stringify(all.state))).state : JSON.parse(JSON.stringify(all.state)));
   ok(JSON.stringify(re.state.profiles) === JSON.stringify(all.state.profiles) && re.state.members.length === 3, 'a file with the new shapes opens as it was saved');
@@ -156,6 +161,15 @@ section('NC files');
   ok(Nc.writeNc1(part('MC10x22'), { order: '1', mark: 'a', count: 1 }).split('\r\n')[9].trim() === 'U' && Nc.writeNc1(part('HP10x42'), { order: '1', mark: 'a', count: 1 }).split('\r\n')[9].trim() === 'I', 'MC is written as a channel, HP as an I-shape');
 }
 
+{
+  // a hole where the section has no steel: said, and never drilled somewhere else
+  const holed = (n, holes) => { const m = make((tx) => { const id = beam(tx, 'W12x26'); for (const h of holes) tx.addHole(id, h); }); m.change('p', (tx) => tx.updateMember(m.state.members[0].id, { profile: n })); const b = build(m.state); return { p: b.parts[0], told: b.problems.some((q) => /has no steel/.test(q.text)) }; };
+  const low = { face: 'bottom', x: 300, y: 30, d: 18 }, t = holed('WT8x25', [low]), w = holed('W12x50', [low]), l = holed('L6x6x1/2', [{ ...low, face: 'top' }]);
+  ok(t.told && /has no steel/.test(Nc.ncRefusal(t.p) || ''), "a beam that became a tee: its bottom-flange hole is not drilled in the flange", Nc.ncRefusal(t.p));
+  ok(l.told && /has no steel/.test(Nc.ncRefusal(l.p) || '') && !w.told && Nc.ncRefusal(w.p) === null, 'an angle has no top flange; an I-shape keeps the hole');
+  ok(!holed('8ZS2.75x085', [{ face: 'top', x: 300, y: -30, d: 14 }, { face: 'bottom', x: 300, y: 30, d: 14 }]).told && holed('8ZS2.75x085', [{ face: 'top', x: 300, y: 30, d: 14 }]).told, "a hole on the side a Z's flange does not reach is said");
+}
+
 // ---------------------------------------------------------------------------
 section('Drawings');
 for (const [name, custom, want] of [['WT8x25', null, 2], ['Tee 150', T1, 2], ['C 200 cold', C1, 2], ['8ZS2.25x105', null, 2], ['8ZU1.25x060', null, 2], ['MC10x22', null, 0], ['HP10x42', null, 0]]) {
@@ -167,8 +181,13 @@ for (const [name, custom, want] of [['WT8x25', null, 2], ['Tee 150', T1, 2], ['C
   const words = [...str.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((q) => q[1]);
   const flange = words.some((q) => /in the flange$/.test(q)), stem = words.some((q) => /in the stem$/.test(q));
   ok(p.profile.kind === 'T' ? flange && stem : !flange && !stem, name + ': the hole list calls a tee\'s faces by their names');
-  if (custom === T1) { const at = (re) => s.items.find((q) => q.k === 'text' && re.test(q.s)), el = at(/^Elevation/), top = at(/^Top flange/); ok(el && top && Math.abs(el.y - top.y) > 60, 'a tee wider than deep: the flange view stays clear of the elevation', JSON.stringify([el?.y, top?.y])); }
+  if (custom === T1) { const at = (re) => s.items.find((q) => q.k === 'text' && re.test(q.s)), el = at(/^Elevation/), top = at(/^Flange, seen/); ok(el && top && Math.abs(el.y - top.y) > 60, 'a tee wider than deep: the flange view stays clear of the elevation', JSON.stringify([el?.y, top?.y])); }
   if (Pr.isBent(p.profile)) ok(words.some((q) => q.includes('R = ')) && words.some((q) => /^lip /.test(q)) === p.profile.c > 0, name + ': its section says the bend radius and the lip');
+  if (p.profile.kind === 'T') ok(words.some((q) => /^Flange, seen from above/.test(q)) && !words.some((q) => /bottom flange|bottom-flange/.test(q)), name + ': no word of a bottom flange');
+  if (name === '8ZS2.25x105') {
+    ok(words.includes('flange 57.2') && words.includes('t = 2.67   R = 4.76'), 'a Z says its flange width (the section is dimensioned over the lips) and its gauge to hundredths', words.filter((q) => /flange|t =/.test(q)).join('|'));
+    const inch = JSON.stringify(Sh.shopDrawing(p, { mark: 'b1', count: 1, dims: { units: 'ftin' } })); ok(/turned 50°/.test(inch) && /t = 0\.105/.test(inch), 'in feet and inches the lip still turns 50 degrees and the gauge is in thousandths', inch.match(/"(lip|t =)[^,]*/g)?.join());
+  }
   for (const layout of ['classic', 'stacked']) {
     const set = Dw.drawingSet(m.state, b, marks, { layout }).sheets; ok(set.length > 0 && !/NaN/.test(JSON.stringify(set)), name + " " + layout + ": the drawing set is made", set.length);
   }
@@ -196,6 +215,15 @@ section('IFC and KISS');
   const ks = (n) => Ks.kissShape(Pr.getProfile(n), false).join(' ');
   ok(ks('WT8x25') === 'WT 8X25' && ks('MC10x22') === 'MC 10X22' && ks('HP10x42') === 'HP 10X42' && ks('ST6x25') === 'ST 6X25' && ks('M8x6.5') === 'M 8X6.5' && ks('W12x26') === 'W 12X26' && ks('S12x35') === 'S 12X35', 'KISS: each US shape under its own letters', ks('WT8x25'));
   ok(ks('800S162-54') === 'MI 800S162-54', 'KISS: a cold-formed one as miscellaneous');
+}
+
+{
+  // the lists and the 3D export: every new kind with its own weight and solid
+  const { steelUsd } = await load('usd-detailcraft.js'), Ns = await load('nest.js');
+  const names = ['WT8x25', '800S162-54', '8ZS2.25x105', 'MC10x22', 'HP10x42'], m = make((tx) => names.forEach((n, i) => beam(tx, n, { start: [0, i * 1000, 0], end: [2000, i * 1000, 0] }))), b = build(m.state), marks = Object.assign(Mk.markParts(b), { footingMark: new Map() });
+  ok(marks.parts.length === 5 && names.every((n) => { const r = marks.parts.find((q) => q.profile === n); return r && near(r.unitWeight, Pr.getProfile(n).mass * 2, 0.01); }), 'parts list: each with its published weight', JSON.stringify(marks.parts.map((q) => [q.profile, q.unitWeight])));
+  const cut = JSON.stringify(Ns.nestBars(Ns.piecesFromMarks(marks, b), {})); ok(names.every((n) => cut.includes('"' + n + '"')) && !/NaN/.test(cut), 'cut list: a bar for each');
+  const usd = String(steelUsd(b, marks).data); ok((usd.match(/def Mesh/g) || []).length >= 5 && !/NaN|undefined/.test(usd), 'USD: a solid for each', (usd.match(/def Mesh/g) || []).length);
 }
 
 // ---------------------------------------------------------------------------

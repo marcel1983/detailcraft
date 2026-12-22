@@ -6420,5 +6420,9 @@
   "frame.joint.type.purlin": "Placa de correa",
   "app.sel.like.hidden": "No hay nada parecido a lo seleccionado en las fases visibles.",
   "app.sel.like.unmarked": "Los elementos seleccionados no tienen marca de conjunto: su acero no se ha podido construir. Consulte Problemas en el informe.",
-  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un sitio libre para ella en la cara frontal: {marks}."
+  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un sitio libre para ella en la cara frontal: {marks}.",
+  "shopdwg.view.tee-flange": "Ala, vista desde arriba (el alma en trazos) — ancho {scale}",
+  "shopdwg.z-flange": "ala {bf}",
+  "build.warn.hole-face": "{part}: un taladro está donde {profile} no tiene acero, por ejemplo en un ala que no tiene. Muévalo o quítelo.",
+  "nc.refusal.hole-face": "{profile} tiene un taladro donde no tiene acero: la exportación DSTV no lo escribe en otra cara. Mueva el taladro o quítelo."
 }
