@@ -33,6 +33,7 @@
  *   interaction({ b, h, bars, fc, fy, Es, axis, spiral, n }) → { points: [{ c, Pn, Mn, phi, phiPn, phiMn, epsT }] (compression
  *       to tension), Po, PnMax, phiPnMax, Pnt, phiPnt, Ast, Ag }
  *   pmRatio(diagram, Pu, Mu) → utilisation of (Pu, |Mu|) on the φ diagram (a ray from the origin; ≤ 1 = inside)
+ *   signedOutline({ b, h, bars, fc, fy, axis }) → [{ x: φMn (signed), y: φPn }] · rayRatio(outline, Pu, M)   for bars that differ on the two sides
  *   torsionThreshold({ b, h, fc, lambda }) → φ Tth (N·mm)
  */
 import { forcesAt, neutralAxisForP, layersFor } from './rc-section.js';
@@ -134,9 +135,12 @@ export function interaction({ b, h, bars, layers, fc, fy, Es = ES, axis = 'y', s
 
 /** Utilisation of (Pu, Mu) against the φ diagram: |(Mu, Pu)| over the distance to the diagram along the same ray. */
 export function pmRatio(D, Pu, Mu) {
-  const M = Math.abs(Mu);
   // the closed φ outline: (0, φPn,max cap) … (φMn, φPn) … (0, φPnt), polar about the origin
-  const poly = [{ x: 0, y: D.phiPnMax }, ...D.points.map((p) => ({ x: p.phiMn, y: p.phiPn }))];
+  return rayRatio([{ x: 0, y: D.phiPnMax }, ...D.points.map((p) => ({ x: p.phiMn, y: p.phiPn }))], Pu, Math.abs(Mu));
+}
+
+/** (Pu, M) over the distance to the outline `poly` ([{ x: φMn, y: φPn }]) along the same ray from the origin. */
+export function rayRatio(poly, Pu, M) {
   if (Math.hypot(M, Pu) < 1e-12) return 0;
   const ang = Math.atan2(Pu, M);
   for (let k = 0; k + 1 < poly.length; k++) {
@@ -149,6 +153,21 @@ export function pmRatio(D, Pu, Mu) {
     if (t > 0 && s >= -1e-12 && s <= 1 + 1e-12) return Math.hypot(M, Pu) / t;
   }
   return Infinity;
+}
+
+/**
+ * The φ outline of a section whose bars differ on its two sides (a beam's top and bottom), moments of both signs: the points of the
+ * two diagrams joined into one closed line, x > 0 = compression on the + side. With all the bars in tension the force acts at the bars'
+ * centre, not at mid-depth, so the line does not end on the axis as `interaction` draws it for a cage with equal sides.
+ */
+export function signedOutline({ b, h, bars, fc, fy, Es = ES, axis = 'y' }) {
+  const side = (sign) => {
+    const L = layersFor({ b, h, bars }, axis, sign);
+    return interaction({ b: L.width, h: L.depth, layers: L.layers, fc, fy, Es, axis }).points.filter((p) => p.c > 0).map((p) => ({ x: sign * p.phiMn, y: p.phiPn }));
+  };
+  const up = side(1), down = side(-1).reverse(), T = layersFor({ b, h, bars }, axis, 1);
+  const all = { x: -0.9 * fy * T.layers.reduce((s, l) => s + l.As * (T.depth / 2 - l.d), 0), y: -0.9 * fy * T.layers.reduce((s, l) => s + l.As, 0) };      // every bar yields in tension
+  return [...up, all, ...down, up[0]];
 }
 
 export function torsionThreshold({ b, h, fc, lambda = 1 }) {

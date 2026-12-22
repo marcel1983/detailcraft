@@ -91,6 +91,16 @@ const rows2 = J.checkAll(m2.state, build(m2.state), res2.frame, res2.sol);
 ok(rows2.filter((x) => x.type === 'sheartab').every((x) => x.status === 'fail' && x.util > 1), '300 kN/m: both shear tabs are over 1 (' + rows2.filter((x) => x.type === 'sheartab').map((x) => x.util.toFixed(2)).join(', ') + ')');
 const prob = P.jointProblems(m2.state.connections.find((c) => c.id === rows2.find((x) => x.type === 'sheartab').conn), rows2.find((x) => x.type === 'sheartab').result);
 ok(prob.length > 0, 'Problems for the failing tab');
+// a combination that cannot be checked whole (tension with moment) does not hide one that fails; alone, it is no pass
+{
+  const ends = (N, M) => { const e = new Float64Array(12 * res.frame.model.members.length); for (let k = 0; k < e.length; k += 12) { e[k] = -N; e[k + 6] = N; e[k + 4] = M; } return { ends: e }; };
+  const go = (...sets) => J.checkAll(m2.state, built2, { ...res.frame, model: { ...res.frame.model, combos: sets.map((_, i) => ({ id: 's' + i, name: 's' + i, limit: 'strength' })) } },
+    { ...res.sol, results: Object.fromEntries(sets.map((x, i) => ['combo:s' + i, x])) }).filter((x) => x.type === 'baseplate');
+  const open = ends(50e3, 5e6), crushed = ends(-2e7, 0), light = ends(-50e3, 0);
+  ok(go(open, crushed).every((x) => x.status === 'fail' && x.combo === 's1' && x.util > 1), 'the failing combination is told: ' + go(open, crushed).map((x) => x.status + ' ' + x.combo));
+  ok(go(light, open).every((x) => x.status === 'not-checked' && x.combo === 's1'), 'without a fail: not checked: ' + go(light, open).map((x) => x.status + ' ' + x.combo));
+  ok(go(light).every((x) => x.status === 'ok'), 'the light one alone passes');
+}
 // not in the analysis: no row of forces
 const empty = J.checkAll(m2.state, built2, { ...res.frame, parts: new Map() }, res.sol);
 ok(empty.every((x) => x.status === 'not-checked' || x.status === 'needs-en') && empty.every((x) => x.notes.includes('notInAnalysis')), 'a connection that is not in the analysis says so');
