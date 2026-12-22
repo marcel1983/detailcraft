@@ -121,7 +121,7 @@ export function mountExports(ctx) {
       if (r.kind === 'member') ids.push(r.id);
       else if (r.kind === 'conn') for (const p of ctx.built.parts) if (p.conn === r.id) ids.push(p.id);
     }
-    return { name: safeName(), order: ctx.model.state.name, built: ctx.built, marks: ctx.marks, selection: ids.filter((id) => ctx.built.byId.has(id)), ncRefusal, writeNc: (part, info) => { const data = writeNc1(part, info); if (!hasSign(data)) unsigned.add(info.mark); return data; }, zip };
+    return { name: safeName(), order: ctx.model.state.name, built: ctx.built, marks: ctx.marks, selection: ids.filter((id) => ctx.built.byId.has(id)), ncRefusal, writeNc: (part, info) => { const data = writeNc1(part, info); if (info.sign !== false && !hasSign(data)) unsigned.add(info.mark); return data; }, zip };
   }
   async function exportWith(ex) {
     try {

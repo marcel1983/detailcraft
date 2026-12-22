@@ -30,8 +30,9 @@ export function sameRefs(state, refs, what, marks, hidden = new Set()) {
     phase: (m) => m.phase || 1,
     mark: (m) => marks.asmMark.get(marks.asmOf.get(m.id)) || '',   // a welded-on part goes by the assembly it is in
   }[what];
-  const by = new Map();   // compared without case, told as the model writes it
-  for (const m of picked(state.members, refs, 'member')) { const v = value(m), k = upper(v); if (k && !by.has(k)) by.set(k, v); }
+  const like = what === 'mark' ? String : upper;   // a scheme's prefixes can differ in case only: B1 and b1 are two marks
+  const by = new Map();   // told as the model writes it
+  for (const m of picked(state.members, refs, 'member')) { const v = value(m), k = like(v); if (k && !by.has(k)) by.set(k, v); }
   if (!by.size) return null;
-  return { members: state.members.filter((m) => by.has(upper(value(m))) && (what === 'phase' || !hidden.has(m.phase || 1))), by: [...by.values()] };
+  return { members: state.members.filter((m) => by.has(like(value(m))) && (what === 'phase' || !hidden.has(m.phase || 1))), by: [...by.values()] };
 }

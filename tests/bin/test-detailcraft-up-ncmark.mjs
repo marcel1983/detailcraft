@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * test-detailcraft-ncmark.mjs — markings in NC files: the part mark (SI) and the outlines of the plates welded to an I-shape (KO): the
+ * test-detailcraft-up-ncmark.mjs — markings in NC files: the part mark (SI) and the outlines of the plates welded to an I-shape (KO): the
  * checks of the markings offered to upstream, on the fork's own code. Coordinates worked by hand. Invented examples only.
  *   node bin/test-detailcraft-up-ncmark.mjs [--build dev]
  */
@@ -77,6 +77,14 @@ const ipe = (tx, L = 3000, y = 0) => tx.addMember({ type: 'beam', profile: 'IPE3
   const { m, id } = model((tx, id) => { id.b = ipe(tx); id.t = plate(tx, id.b, 'PL10x100', [400, 0, 155], [700, 0, 155], { outline: { pts: [[0, -50, 0], [300, -50, 0], [100, 50, 0], [0, 50, 0]] } }); });
   const b = build(m.state);
   eq(outl(Nc.ncOutlines(b.byId.get(id.b), b)), [['o', [400, 25], [500, 25], [700, 125], [400, 125]]], 'a four-sided plate keeps its slanted side');
+}
+
+// a plate lying on the front of the web and standing 60 out over it where the top flange is coped away for 400: its outline up to the web's edge.
+// 100 to 300 along, z 60 to 210: file y 210 to 300 (the face ends there), 360 without the cut
+{
+  const { m, id } = model((tx, id) => { id.b = ipe(tx); tx.addCut(id.b, { kind: 'cope', end: 'start', side: 'top', length: 400, depth: 30 }); plate(tx, id.b, 'PL10x200', [200, -8.55, 60], [200, -8.55, 210], { rotation: 90 }); });
+  const b = build(m.state);
+  eq(outl(Nc.ncOutlines(b.byId.get(id.b), b)), [['v', [100, 210], [300, 210], [300, 300], [100, 300]]], 'a plate past the edge of the web is cut off there, not lost');
 }
 
 // a shear tab on a column's flange: welded there; the beam it is bolted to, and a column with a bolted end plate, get none
@@ -193,10 +201,14 @@ const ipe = (tx, L = 3000, y = 0) => tx.addMember({ type: 'beam', profile: 'IPE3
   eq(outl(Nc.ncOutlines(bb.byId.get(be.id.b), bb)), [['o', [500, 25], [688.22, 25], [688.22, 125], [500, 125]]], 'a bent plate: the leg that lies on the flange');
 
   // an add-on's files go through the same words
-  const m = model((tx) => { plate(tx, null, 'PL10x40', [0, 0, 0], [40, 0, 0], { holes: [{ face: 'plate', x: 20, y: 0, d: 22 }] }); }).m, built = build(m.state), marks = Mk.markParts(built), said = [];
-  globalThis.window = { ccAddons: { exporters: () => [{ id: 'a', label: 'A', extension: '.nc', mime: 'text/plain', write: (d) => ({ data: d.writeNc(d.built.parts[0], { order: 'o', mark: 'p1', count: 1 }), message: 'Written.' }) }] } };
-  await mountExports({ built, marks, model: m, settings: { nest: {} }, selection: [], print: (s) => said.push(s), safeName: () => 'x', nestResult: () => null, download: async () => true, ask: async () => 'a' }).exportNc();
+  const m = model((tx) => { plate(tx, null, 'PL10x40', [0, 0, 0], [40, 0, 0], { holes: [{ face: 'plate', x: 20, y: 0, d: 22 }] }); }).m, built = build(m.state), marks = Mk.markParts(built), said = []; let asked = {};
+  globalThis.window = { ccAddons: { exporters: () => [{ id: 'a', label: 'A', extension: '.nc', mime: 'text/plain', write: (d) => ({ data: d.writeNc(d.built.parts[0], { order: 'o', mark: 'p1', count: 1, ...asked }), message: 'Written.' }) }] } };
+  const ex = mountExports({ built, marks, model: m, settings: { nest: {} }, selection: [], print: (s) => said.push(s), safeName: () => 'x', nestResult: () => null, download: async () => true, ask: async () => 'a' });
+  await ex.exportNc();
   ok(/^Written\. Without the part mark.*: p1\.$/.test(said.join(' ')), 'an add-on\'s export says it too: ' + said.join(' '));
+  said.length = 0; asked = { sign: false };
+  await ex.exportNc();
+  eq(said, ['Written.'], 'and not when the add-on wants no mark');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

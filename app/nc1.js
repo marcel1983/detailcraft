@@ -336,7 +336,7 @@ export function ncOutlines(part, built) {
     if (q?.profile?.kind !== 'PL') continue;
     const solids = solidsOf(q).map((s) => s.map((c) => { const l = toLocal(part.frame, c, part.voff || 0); return [l.x, l.u, l.v]; }));
     for (const [face, i, at] of FACES) {
-      const on = (c) => Math.abs(c[i] - at) < TOL && (i === 2 || Math.abs(c[2]) < d2);
+      const on = (c) => Math.abs(c[i] - at) < TOL;   // one past the face's edges, as beyond a coped flange, too: cut off below
       const lies = (l) => [l.slice(0, l.length / 2), l.slice(l.length / 2)].some((h) => h.every(on)) && l.filter(on).length === l.length / 2;   // on the face with one of its own faces
       for (const loc of solids.length > 1 && !lies(solids[0]) ? solids.slice(1) : [solids[0]]) {
         const touch = loc.filter(on);

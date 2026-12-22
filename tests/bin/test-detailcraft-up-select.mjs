@@ -78,6 +78,17 @@ await part('similar', async () => {
   ok(similarRefs(S, [{ kind: 'conn', id: F.id.C1 }]) === null, 'a reference counts only for its own kind');
 });
 
+await part('marks that differ in case only are two marks', async () => {   // the fork's: a numbering scheme can choose such prefixes
+  const m = new Md.Model(Md.starterState('Scheme')), id = {};
+  m.change('set', (tx) => {
+    id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 0], end: [5000, 0, 0] });
+    id.c = tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 3000, 0], end: [0, 3000, 4000] });
+  });
+  const k = markParts(build(m.state), { scheme: { asm: { beam: 'M', column: 'm' } } });
+  same([k.asmMark.get(id.b), k.asmMark.get(id.c)], ['M1', 'm1'], 'the marks');
+  same(sameRefs(m.state, [{ kind: 'member', id: id.b }], 'mark', k).members.map((x) => x.id), [id.b], 'the beam alone');
+});
+
 await part('a seated connection is a kind of its own', async () => {   // the fork's: upstream has no seats
   const m = new Md.Model(Md.starterState('Seats')), id = {};
   m.change('set', (tx) => {
