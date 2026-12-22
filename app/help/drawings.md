@@ -86,6 +86,15 @@ Pick the size in the list at the top of the {{ui:Drawings}} window: {{ui:A4}}, {
 - Text stays the same size on every sheet, so it stays readable when printed.
 - On a small sheet a long, thin assembly can get a larger scale across its depth than along its length. The view title then says both scales, and the dimensions govern.
 
+### Give one sheet its own paper or scale
+
+Every sheet, in the {{ui:Drawings}} window and among the [shop drawings](topic:shop-drawings), can differ from the rest of the set. Show it and use the lists in the bar under it:
+
+- **Paper**: another size for this sheet only. {{ui:Paper: as the project}} gives it back the size of the set. One PDF can have pages of several sizes.
+- **Scale**: from 1:1 to 1:500, or {{ui:Other…}} to type one, as 1:12 or as 1 1/2" = 1'. Some sheets have more than one scale; the list before it chooses which: {{ui:Views}}, {{ui:Depth}}, {{ui:Width}}, {{ui:Sections}}, {{ui:End views}} or {{ui:Details}}.
+
+A scale at which the drawing does not fit is not used: the bar says so and which one is used instead. Paper and scale are saved with the model, and changing them on an issued sheet means issuing it again.
+
 ## The 3D view
 
 An assembly with welded parts also gets a 3D view of it lying as in the front view, seen from its start, front and top. It goes in the largest room left on the sheet and is left out when that room is too small. It is a help to read the sheet, not to measure: the other views have the dimensions.

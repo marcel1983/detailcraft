@@ -34,7 +34,7 @@ const button = (text, onclick, o = {}) => el('button', { type: 'button', classNa
 
 export function packTool(host) {
   const { ctx, kind, sheet, state, commit } = host;
-  let which = 'views', drawn = '', dlg = null;
+  let which = 'views', drawn = '', dlg = null, bad = '';
   const dims = () => drawOptions(state(), ctx.settings).dims;
 
   // ---- a sheet's paper and scale ----
@@ -49,7 +49,7 @@ export function packTool(host) {
       const typed = window.prompt(tr('pack.scale.ask'), '1:' + (record(s)?.scale?.[which] || 10));
       if (typed === null) { drawn = ''; host.sync(); return; }
       n = scaleOf(typed);
-      if (!n) { drawn = ''; host.say(tr('pack.scale.bad', { text: typed })); host.sync(); return; }
+      if (!n) { drawn = ''; bad = tr('pack.scale.bad', { text: typed.slice(0, 40) }); host.sync(); bad = ''; return; }
     }
     put(s, 'pack.undo.scale', (x) => { const scale = { ...x.scale }; if (n) scale[which] = n; else delete scale[which]; return { scale }; });
   }
@@ -58,22 +58,22 @@ export function packTool(host) {
     if (!s || (!can.length && !s.template)) { slot.hidden = true; return; }
     if (!can.includes(which)) which = can[0] || 'views';
     const rec = record(s), own = rec?.paper || '', n = rec?.scale?.[which] || '', miss = (s.scaleNotes || []).map((q) => tr('pack.scale.miss', { what: tr('pack.scale.' + q.which), want: q.want, used: q.used })), why = s.packWhy ? tr('pack.own', { number: s.packWhy.number, why: tr('pack.why.' + s.packWhy.why) }) : '';
-    const now = JSON.stringify([s.id, which, own, n, miss, why, s.paper, kind]);
+    const now = JSON.stringify([s.id, which, own, n, miss, why, s.paper, bad]);
     if (now === drawn && !slot.hidden) return;   // the pointer moved: a list that is open stays open
     drawn = now; slot.hidden = false;
     const option = (v, text, cur) => el('option', { value: v, selected: v === cur }, text), id = 'dc-pack-' + kind + '-';
     const papers = [...new Set([...PAPER_KEYS, ...(own ? [own] : [])])];
-    const paper = el('select', { id: id + 'paper', className: 'dc-select', title: tr('pack.paper.title'), dataset: { pack: 'paper' }, onchange: () => put(sheet(), 'pack.undo.paper', () => ({ paper: paper.value || undefined })) },
+    const paper = el('select', { id: id + 'paper', className: 'dc-select dc-paper-sel', title: tr('pack.paper.title'), dataset: { pack: 'paper' }, onchange: () => put(sheet(), 'pack.undo.paper', () => ({ paper: paper.value || undefined })) },
       option('', tr('pack.paper.project'), own), ...papers.map((k) => option(k, paperLabel(k), own)));
     const list = [...new Set([...LIST, ...(n ? [n] : [])])].sort((a, b) => a - b);
-    const scale = el('select', { id: id + 'scale', className: 'dc-select', title: tr('pack.scale.title'), dataset: { pack: 'scale' }, onchange: () => setScale(sheet(), scale.value) },
+    const scale = el('select', { id: id + 'scale', className: 'dc-select dc-paper-sel', title: tr('pack.scale.title'), dataset: { pack: 'scale' }, onchange: () => setScale(sheet(), scale.value) },
       option('', tr('pack.scale.auto'), String(n)), ...list.map((v) => option(String(v), '1:' + v, String(n))), option('other', tr('pack.scale.other'), String(n)));
-    const of = el('select', { id: id + 'which', className: 'dc-select', dataset: { pack: 'which' }, onchange: () => { which = of.value; host.sync(); } }, ...can.map((k) => option(k, tr('pack.scale.' + k) + (rec?.scale?.[k] ? ' 1:' + rec.scale[k] : ''), which)));
+    const of = el('select', { id: id + 'which', className: 'dc-select dc-paper-sel', dataset: { pack: 'which' }, onchange: () => { which = of.value; host.sync(); } }, ...can.map((k) => option(k, tr('pack.scale.' + k) + (rec?.scale?.[k] ? ' 1:' + rec.scale[k] : ''), which)));
     const hid = (k, text) => el('label', { className: 'visually-hidden', for: id + k }, text);
     slot.replaceChildren(hid('paper', tr('pack.paper.label')), paper,
       ...(can.length > 1 ? [hid('which', tr('pack.scale.which')), of] : []), ...(can.length ? [hid('scale', tr('pack.scale.label')), scale] : []),
       ...(kind === 'shop' ? [button(tr('pack.open'), open, { id: 'open' })] : []),
-      ...(miss.length || why ? [el('span', { className: 'dc-note', dataset: { pack: 'note' } }, [...miss, why].filter(Boolean).join(' '))] : []));
+      ...(miss.length || why || bad ? [el('span', { className: 'dc-note', role: 'status', dataset: { pack: 'note' } }, [bad, ...miss, why].filter(Boolean).join(' '))] : []));
   }
 
   // ---- small parts together ----

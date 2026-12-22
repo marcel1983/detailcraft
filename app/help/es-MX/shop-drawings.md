@@ -1,8 +1,8 @@
 ---
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
-keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: d87ee3d1
+keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
+from: 4e349963
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -47,10 +47,28 @@ Para una placa: la cara de la placa con sus agujeros, y su borde como sección. 
 
 La escala se elige de una lista (de 1:1 hasta 1:200) para que la pieza quepa en la hoja. Una pieza larga y poco peraltada se vería demasiado delgada a una sola escala, así que cuando el peralte saldría en el papel con menos de 30 mm, se dibuja con una escala mayor que la longitud. El título de la vista lo indica, por ejemplo «longitud 1:20, peralte 1:5 (no a una sola escala; mandan las cotas)». Lea siempre las medidas de las cotas, no midiendo la hoja.
 
+Para elegir el papel o la escala de un solo plano de pieza, vea [Dar a una hoja su propio papel o escala](topic:drawings#give-one-sheet-its-own-paper-or-scale).
+
+## Agrupar piezas pequeñas en una hoja
+
+Placas, ángulos y otras piezas cortas pueden compartir una hoja, cada una en su propio espacio con su marca, cantidad, perfil, material, peso, agujeros, agujeros ranurados, cotas, biseles y soldaduras.
+
+1. En la ventana de planos de taller elija {{ui:Agrupar piezas pequeñas…}}.
+2. Elija los tipos de pieza, el tamaño máximo, cuántas van en una hoja, la escala más pequeña y el orden. {{ui:Una hoja por cada material y espesor}} deja en hojas distintas las piezas que no son iguales. {{ui:Una sola escala en cada hoja, si cabe}} dibuja todas las piezas de una hoja a la misma escala.
+3. La ventana dice cuántas piezas van en cuántas hojas. Abra la lista que está debajo para ver qué piezas conservan su propio plano, y por qué.
+4. Elija {{ui:Agrupar}}. Las hojas nuevas, S-01, S-02 y así sucesivamente, van después de las demás en la lista. Se deshace en un solo paso.
+
+- El lugar de cada pieza se guarda con el modelo. Una placa nueva tiene su propio plano hasta que elija {{ui:Agregar piezas nuevas}}, que usa primero los espacios libres. {{ui:Agrupar de nuevo}} llena otra vez las hojas.
+- Las hojas emitidas nunca se vuelven a llenar: sus piezas se quedan donde están. Las piezas ya emitidas en su propio plano también se quedan ahí, salvo que marque {{ui:También las piezas ya emitidas en su propio plano}}.
+- Una hoja se emite como cualquier otra, y su revisión es la de todas las marcas que contiene. Cuando una marca pasa a otra hoja, la siguiente revisión ahí va después de la que tenía, así que una marca nunca tiene la misma revisión en dos planos.
+- Cuando una pieza cambia y ya no cabe en su espacio, vuelve a tener su propio plano. Su espacio dice entonces dónde está, y la barra debajo de su plano dice por qué. Cuando se elimina una pieza, su espacio queda vacío.
+- {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja.
+- Las placas dobladas, los miembros rolados o con contraflecha, los extremos de tubo con plantilla y los contornos de más de 12 esquinas conservan siempre su propio plano, y también una pieza cuyo plano usted cambió.
+
 ## Conviene saber
 
 - La cantidad es el número de piezas con esa marca en el modelo. Las marcas pueden renumerarse después de un cambio; vea [Revisar marcas y la lista de materiales](topic:marks-and-bom).
-- Cada hoja es una sola pieza. La hoja de una placa lleva los símbolos de sus soldaduras; la de un miembro da su soldadura como texto. Cuando las placas de una misma marca llevan soldaduras distintas, la hoja de la placa da las de cada ensamble; la de un miembro avisa que no son iguales. Los planos de ensamble y los planos de arreglo general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para marcarla, abra el PDF en una app de marcado de PDF como MarkupCraft.
+- Cada hoja es una sola pieza, salvo que [agrupe piezas pequeñas](topic:shop-drawings#put-small-parts-together-on-a-sheet). La hoja de una placa lleva los símbolos de sus soldaduras; la de un miembro da su soldadura como texto. Cuando las placas de una misma marca llevan soldaduras distintas, la hoja de la placa da las de cada ensamble; la de un miembro avisa que no son iguales. Los planos de ensamble y los planos de arreglo general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para marcarla, abra el PDF en una app de marcado de PDF como MarkupCraft.
 - El cajetín dice «compilación de laboratorio de DetailCraft — milímetros».
 - El texto usa la fuente estándar Helvetica de PDF. Los caracteres fuera del conjunto de caracteres de Europa occidental se imprimen como «?», y la barra de estado los cuenta.
 
