@@ -96,6 +96,8 @@ if (process.argv.includes('--plate-bar')) {   // run by the check at the end, wh
   // on the two flanges of a small column, 106 deep, each beam has bolts of its own, however long they are
   const flanges = make((tx) => { const c = column(tx, { profile: 'W4x13' }); return [1, -1].map((s) => tx.addConnection({ type: 'endplate', beam: beam(tx, { profile: 'W8x10', end: [s * 4000, 0, 3000] }), end: 'start', column: c, params: { tp: 12, allowance: 60 } })); });
   ok(flanges.b.bolts.length === 16 && flanges.b.bolts.every((b) => !b.also && b.grip < 25), 'bolts on two flanges are not one bolt across the column', flanges.b.bolts.map((b) => b.grip));
+  // plate 12 + W4x13 (4.16 in = 105.66 deep) + plate 12 = 129.7 from head to head, for two bolts of ceil5(12 + 8.76 + 60) = 85
+  ok(flanges.b.problems.filter((p) => /170 mm of bolts in 129\.7 mm/.test(p.text)).length === 1 && !flanges.b.problems.some((p) => /same bolt lines/.test(p.text)), 'and those that run into each other are a problem, said once', flanges.b.problems.map((p) => p.text));
   eq(joints([1, -1], { boltD: 24, hole: 27 }).b.bolts.length, 2 * n, 'bolts of two sizes are left to the person');
 }
 

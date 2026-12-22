@@ -86,14 +86,15 @@ function shareBolts(bolts, problems) {
       if (j <= i || gone.has(j) || gone.has(i) || q.conn === b.conn || dot(b.axis, q.axis) > -0.999) continue;
       const d = sub(q.head, b.head), s = dot(d, b.axis), off = Math.hypot(...sub(d, mul(b.axis, s)));
       if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
-      if (off <= SAME && Math.abs(b.d - q.d) < 0.05 && s < b.grip + q.grip + SAME) {   // steel all the way: not the two flanges of a small column
+      const met = s < b.grip + q.grip + SAME;   // steel all the way: not the two flanges of a small column, where long bolts meet in the air between
+      if (met && off <= SAME && Math.abs(b.d - q.d) < 0.05) {
         bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
         gone.add(j);
         const pair = 'grade' + b.conn + '|' + q.conn;
         if (b.grade !== q.grade && !told.has(pair)) { told.add(pair); problems.push({ ref: b.conn, text: t('build.warn.bolts-grades', { a: b.grade, b: q.grade, other: q.conn }) }); }
         break;
       }
-      if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) }); }
+      if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: met ? t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) : t('build.warn.bolts-meet', { l: mm1(b.length + q.length), s: mm1(s) }) }); }
     }
   }
   if (gone.size) { const left = bolts.filter((b, i) => !gone.has(i)); bolts.length = 0; bolts.push(...left); }
