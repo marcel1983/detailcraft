@@ -1357,7 +1357,7 @@ async function start(root) {
   async function download(name, data, type) { const ok = saved(await fileHost.download(data, name, type), print); if (ok) downloads++; return ok; }
   // ---- AI assistants and scripts (0.4 X.12; agents.js on host.js's control channel): off until Settings › Assistants ----
   window.detailcraftControl = installAgents({
-    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis,
+    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis, hidden: () => hiddenPhases,
     select: (refs) => { setTool('select'); setSelection(refs); return selected().length; },
     busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.pickMember ? 'choosing a member to trim or split at' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
     save: saveModel,

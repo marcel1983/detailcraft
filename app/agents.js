@@ -544,7 +544,7 @@ export function detailTools(app) {
     },
     {
       name: 'selection_filter', group: 'edit', dryRun: true, title: 'Select by properties',
-      description: 'Selects members by several properties at once; members must match all given (default) or any. Texts take commas for several and * for anything (W12*). Changes nothing in the model.',
+      description: 'Selects members by several properties at once; members must match all given (default) or any. Texts take commas for several and * for anything (W12*). Members in phases the person has hidden are left out and counted, unless their phase is asked for. Changes nothing in the model.',
       inputSchema: obj({
         match: { type: 'string', enum: ['all', 'any'] }, types: { type: 'array', items: { type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, maxItems: 4 },
         profile: { type: 'string', maxLength: 400 }, material: { type: 'string', maxLength: 400 }, mark: { description: 'Part or assembly marks.', type: 'string', maxLength: 400 },
@@ -553,10 +553,11 @@ export function detailTools(app) {
         mode: { description: 'replace (default), add, remove, or keep (of the selection, only what matches).', type: 'string', enum: MODES },
       }),
       run: (a, ctx) => {
-        const got = filterMembers(M().state, a, { built: app.built(), marks: app.marks() });
+        const o = { built: app.built(), marks: app.marks() }, hidden = app.hidden?.() || new Set(), got = filterMembers(M().state, a, { ...o, hidden });
         if (!got) throw new Error('Give at least one property.');
         const next = combine(app.selected(), got, a.mode);
-        return { matching: got.length, selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
+        const left = hidden.size ? filterMembers(M().state, a, o).length - got.length : 0;
+        return { matching: got.length, ...(left ? { leftOutHiddenPhases: left } : {}), selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
       },
     },
     {

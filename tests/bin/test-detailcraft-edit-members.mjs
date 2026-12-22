@@ -18,6 +18,7 @@ const strings = JSON.parse(read('lang/en.json'));
 const { init, t } = await load('i18n.js');
 init({ strings });
 const Md = await load('model.js'), { build } = await load('build.js'), { markParts } = await load('marks.js'), { getProfile } = await load('profiles.js'), { holeSpot } = await load('profiles.js');
+const { endX } = await load('geom.js');
 const E = await load('edit-members.js'), { filterMembers, combine } = await load('select-filter.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
@@ -264,6 +265,31 @@ await part('loads', async () => {
   near(m.state.analysis.cases[0].loads.find((l) => l.dir === 'z').w2, -8, 'the load that grows ends at its value there');
 });
 
+await part('the frame carries the same, and a live session gets the same model', async () => {
+  const An = await load('analysis.js'), Lv = await load('live-state.js'), CORE = Lv.stateCore({ lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', spotWelds: 'id' }, personal: ['seq'], depth: 2 });   // as live.js has it
+  const { m } = make((tx) => {
+    for (const x of [0, 6000]) tx.addMember({ type: 'column', profile: 'W12x50', start: [x, 0, 0], end: [x, 0, 4000] });
+    tx.addMember(beam([0, 0, 4000], [6000, 0, 4000])); tx.addMember({ type: 'brace', profile: 'HSS4x4x1/4', start: [0, 0, 0], end: [6000, 0, 4000] });
+    for (const end of ['start', 'end']) tx.addConnection({ type: 'sheartab', beam: 'm3', end, column: end === 'start' ? 'm1' : 'm2' });
+    tx.addHole('m3', { face: 'web', x: 4000, y: 0, d: 22 });
+    const a = An.ANALYSIS_DEFAULTS(); a.beamEnds = 'pinned';
+    a.cases[0].loads.push({ type: 'udl', member: 'm3', dir: 'Z', w: 0, w2: -8, a: 1000, b: 5000 }, { type: 'point', member: 'm3', dir: 'Z', P: -20000, a: 3500 }, { type: 'total', members: ['m3', 'm4'], dir: 'Z', F: -9000, share: 'equal' });
+    tx.s.analysis = An.cleanAnalysis(a);
+  });
+  const held = () => { const { sol } = An.analyse(m.state, An.cleanAnalysis(m.state.analysis)), D = Array.isArray(sol.results) ? sol.results[0] : sol.results?.D || sol.results?.get?.('D') || Object.values(sol.results || {})[0]; return sol.ok ? Object.values(D.reactions).map((v) => Math.round(v / 10) + 0).filter(Boolean).join() : sol.error; };
+  const other = (fn, what) => {
+    const a = structuredClone(m.state); m.change('x', fn);
+    const b = structuredClone(m.state), c = CORE.apply(structuredClone(a), CORE.diff(a, b)), sorted = (s) => { delete s.seq; for (const k of ['members', 'connections']) s[k].sort((p, q) => (p.id < q.id ? -1 : 1)); return Lv.canonical(s); };
+    ok(sorted(b) === sorted(c), what + ': what is sent makes the same model for the others');
+  };
+  const was = held(); ok(was.split(',').length > 4, 'the frame is solved: ' + was);
+  other((tx) => E.splitMembers(tx, ['m3', 'm4'], { kind: 'distance', x: 2500 }), 'split');
+  ok(m.state.members.length === 6 && held() === was, 'the bases carry the same with the beam and the brace in two pieces each: ' + held() + ' | ' + was);
+  other((tx) => E.joinMembers(tx, m.state.members.filter((x) => x.type === 'beam').map((x) => x.id)), 'join');
+  ok(m.state.members.length === 5 && held() === was, 'and with the beam in one again');
+  other((tx) => E.trimMembers(tx, ['m4'], { kind: 'plane', p: [300, 0, 0], n: [1, 0, 0] }, { end: 'start' }), 'trim');
+});
+
 await part('holes', async () => {
   const { m, id } = make((tx, add) => {
     add('A', beam([0, 0, 0], [3000, 0, 0])); add('P', { type: 'plate', profile: 'PL10x200', start: [0, 1000, 0], end: [400, 1000, 0] }); add('S', beam([0, 2000, 0], [150, 2000, 0]));
@@ -280,6 +306,44 @@ await part('holes', async () => {
   refused(m, (tx) => E.addHoleArray(tx, [id.A], { ...pat, face: 'plate' }), 'edit.err.holes-face', {}, 'a face it has not');
   refused(m, (tx) => E.addHoleArray(tx, [id.A], { ...pat, x: 500, rows: 5 }), 'edit.err.holes-off', {}, 'taller than the web');
   refused(m, (tx) => E.addHoleArray(tx, [id.A], { ...pat, cols: 0 }), 'edit.err.holes-count', { max: E.MAX_HOLES }, 'no columns');
+});
+
+await part('cuts at an angle, copes and holes in the way', async () => {
+  const skewed = () => make((tx, add) => { add('A', beam([0, 0, 0], [3000, 0, 0])); add('B', beam([0, 2000, 0], [3000, 2000, 0])); tx.addCut('m1', { kind: 'skew', end: 'end', web: 60, flange: 0, back: 0 }); });
+  const { m, id } = skewed();   // tan 60° × 398.8 deep: the end is cut back 690 mm at one edge
+  refused(m, (tx) => E.splitMembers(tx, [id.A], { kind: 'distance', x: 2600 }), 'edit.err.split-cope', {}, 'a split through a slanted end');
+  refused(m, (tx) => E.trimMembers(tx, [id.A], { kind: 'plane', p: [300, 0, 0], n: [1, 0, 0] }, { end: 'end' }), 'edit.err.trim-cope', {}, 'trimmed to less than its slanted end takes');
+  m.change('split', (tx) => E.splitMembers(tx, [id.A], { kind: 'distance', x: 2200 }));
+  ok(m.state.members.length === 3, 'clear of the slant it is split');
+  refused(m, (tx) => E.addHoleArray(tx, [m.state.members[2].id], { from: 'end', x: 60, y: 0, d: 22 }), 'edit.err.holes-off', {}, 'a hole where the slanted end has no steel');
+  // an end cut along a plane at 45° in plan through x 2910: a flange hole at y 60 is past it (it ends at 2850 there), its pair at -60 is not (2970)
+  const { m: f, id: g } = make((tx, add) => { add('A', beam([0, 0, 0], [3000, 0, 0])); for (const y of [60, -60]) tx.addHole('m1', { face: 'top', x: 2900, y, d: 22 }); });
+  const st = JSON.stringify(f.state), P = (x) => ({ kind: 'plane', p: [x, 0, 0], n: [1, 1, 0] }), r = f.change('fit', (tx) => E.trimMembers(tx, [g.A], P(2910), { end: 'end', fit: true }));
+  ok(r.holes === 1 && f.member(g.A).holes.length === 1, 'the hole past the slanted end goes and is counted');
+  const p = build(f.state).byId.get(g.A), h = p.holes[0]; ok(h.x < endX(p, 'end', h.y, 0) - 50, 'the other is on steel');
+  f.undo(); ok(JSON.stringify(f.state) === st, 'one undo');
+  refused(f, (tx) => E.trimMembers(tx, [g.A], P(2965), { end: 'end', fit: true }), 'edit.err.trim-hole', {}, 'a slanted end through a hole');
+  // copes and holes that are there
+  const { m: c, id: k } = make((tx, add) => { add('A', beam([0, 0, 0], [3000, 0, 0])); tx.addCut('m1', { kind: 'cope', end: 'start', side: 'top', length: 150, depth: 120 }); tx.addHole('m1', { face: 'web', x: 60, y: -100, d: 22 }); });
+  refused(c, (tx) => E.addHoleArray(tx, [k.A], { x: 60, y: 100, d: 22 }), 'edit.err.holes-off', {}, 'a hole in a cope');
+  refused(c, (tx) => E.addHoleArray(tx, [k.A], { x: 60, y: 40, face: 'top', d: 22 }), 'edit.err.holes-off', {}, 'a flange hole where the flange is coped away');
+  refused(c, (tx) => E.addHoleArray(tx, [k.A], { x: 70, y: -100, d: 22 }), 'edit.err.holes-over', {}, 'a hole that runs into another');
+  refused(c, (tx) => E.addHoleArray(tx, [k.A], { x: 60, y: -100, d: 26 }), 'edit.err.holes-over', {}, 'a larger hole over one that is there');
+  ok(c.change('h', (tx) => E.addHoleArray(tx, [k.A], { x: 60, y: -20, d: 22 })).holes === 1 && c.change('h', (tx) => E.addHoleArray(tx, [k.A], { x: 60, y: 40, face: 'bottom', d: 22 })).holes === 1, 'under the cope, and in the other flange, they go in');
+});
+
+await part('neighbours that are locked, and weld settings', async () => {
+  const { m, id } = make((tx, add) => {
+    add('C', { type: 'column', profile: 'W12x50', start: [6000, 0, 0], end: [6000, 0, 4000] }); add('A', beam([0, 0, 3000], [6000, 0, 3000])); add('B', beam([0, 3000, 3000], [6000, 3000, 3000])); add('D', beam([-3000, 3000, 3000], [0, 3000, 3000]));
+    tx.addConnection({ type: 'endplate', beam: 'm2', end: 'end', column: 'm1' }); tx.setLocked(['m1'], true); tx.setWeldOverride('asm', 'm3', { cls: 'EXC4' });
+  });
+  refused(m, (tx) => E.splitMembers(tx, [id.A], { kind: 'equal', n: 2 }), 'edit.err.locked-other', { name: id.C }, 'its connection to a locked column would go to the new piece');
+  const j = m.change('join', (tx) => E.joinMembers(tx, [id.D, id.B]));
+  ok(j.id === id.D && m.state.weldQc?.asm?.[id.D]?.cls === 'EXC4' && !m.state.weldQc.asm[id.B], 'the execution class of the member that goes stays on the joined one');
+  const r = m.change('split', (tx) => E.splitMembers(tx, [id.A, id.D], { kind: 'distance', x: 2000 }));
+  ok(r.done.join() === id.D && r.skipped[0].why === t('edit.err.locked-other', { name: id.C }), 'of two, the one held by a locked member is left and told, the other is split');
+  m.change('cls', (tx) => tx.setWeldOverride('asm', r.pieces[1], { cls: 'EXC2' }));
+  refused(m, (tx) => E.joinMembers(tx, r.pieces), 'edit.err.join-weld', {}, 'two execution classes');
 });
 
 await part('filter', async () => {
@@ -299,6 +363,7 @@ await part('filter', async () => {
   ok(f({ locked: true }) === 'B1,P1' && f({ connected: true }) === 'C1' && f({ connected: false, types: ['beam'] }) === 'B1,B2,B3', 'locked with its assembly; with and without connections');
   ok(f({ mark: marks.partMark.get(id.B2) }) === 'B2' && f({ mark: marks.asmMark.get(id.B1) + ',nothing' }).includes('P1'), 'by part mark, and by assembly mark');
   ok(f({ types: ['beam'] }, { hidden: new Set([2]) }) === 'B1,B2' && f({ phases: [2] }, { hidden: new Set([2]) }) === 'B3', 'a hidden phase is left out unless it is asked for');
+  const t0 = Date.now(); ok(f({ profile: '*'.repeat(200) + 'q' }) === '' && f({ profile: '*1*x*6' }) === 'B1,B2,B3' && f({ profile: 'W16x26*26' }) === '' && Date.now() - t0 < 2000, 'many *s are no trouble, and two words do not share a letter');
   const cur = [{ kind: 'member', id: id.B1 }, { kind: 'footing', id: 'f1' }], got = [m.member(id.B1), m.member(id.B2)], ids = (l) => l.map((r) => name.get(r.id) || r.id).join();
   ok(ids(combine(cur, got, 'replace')) === 'B1,B2' && ids(combine(cur, got, 'add')) === 'B1,f1,B2' && ids(combine(cur, got, 'remove')) === 'f1' && ids(combine(cur, got, 'keep')) === 'B1', 'replace, add, remove, keep');
 });
@@ -314,6 +379,7 @@ await part('the assistant, the page and the words', async () => {
   ok(s.pieces.length === 2 && T.member_join.run({ ids: s.pieces.map((p) => p.id) }).joined === 2, 'member_split and member_join');
   ok(T.hole_array_add.run({ ids: [id.A], x: 100, d: 22, cols: 2, pitch: 80 }).added === 2, 'hole_array_add');
   T.selection_filter.run({ types: ['column'] }); ok(sel.length === 1 && sel[0].id === id.C, 'selection_filter selects');
+  { const F = Ag.detailTools({ model: () => m, built: () => build(m.state), marks: () => markParts(build(m.state)), selected: () => [], select: (x) => x.length, busy: () => null, hidden: () => new Set([1]) }).find((x) => x.name === 'selection_filter'), g = F.run({ types: ['column'] }); ok(g.matching === 0 && g.leftOutHiddenPhases === 1, 'and leaves out, and counts, what is in a hidden phase'); }
   let said = ''; try { T.member_split.run({ ids: [id.A] }); } catch (e) { said = e.message; } ok(/one of/.test(said), 'member_split says what it needs');
   // the file reads back the same
   const back = new Md.Model(Md.readModel(m.toJSON()).state); ok(places(back.state).join() === places(m.state).join() && back.state.members.length === m.state.members.length, 'saved and opened again');

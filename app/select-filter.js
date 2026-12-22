@@ -18,8 +18,16 @@ import { lockedIds } from './lock.js';
 
 export const MODES = ['replace', 'add', 'remove', 'keep'];
 const list = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-const pattern = (w, flags) => new RegExp('^' + w.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', flags);
-const some = (words, flags = 'i') => { const res = words.map((w) => pattern(w, flags)); return (v) => res.some((r) => r.test(v)); };
+/** Does text v fit the words of w between its *s, in order? Counted by hand, not with a regular expression: many *s in one would hold the page up. */
+function fits(w, v) {
+  const bits = w.split('*'), last = bits.pop();
+  if (!bits.length) return v === last;
+  if (!v.startsWith(bits[0])) return false;
+  let at = bits[0].length;
+  for (const b of bits.slice(1)) { const i = v.indexOf(b, at); if (i < 0) return false; at = i + b.length; }
+  return v.length - last.length >= at && v.endsWith(last);
+}
+const some = (words, exact = false) => { const f = exact ? (x) => x : (x) => x.toLowerCase(), W = words.map(f); return (v) => W.some((w) => fits(w, f(v))); };
 
 export function filterMembers(state, crit = {}, { built = null, marks = null, hidden = new Set(), within = null } = {}) {
   const tests = [], has = (v) => v !== undefined && v !== null && v !== '';
@@ -28,7 +36,7 @@ export function filterMembers(state, crit = {}, { built = null, marks = null, hi
   const w = list(crit.mark);
   if (w.length) {
     const of = (m) => [marks?.partMark.get(m.id), marks?.asmMark.get(marks.asmOf.get(m.id))].filter(Boolean);
-    const every = state.members.flatMap(of), is = w.map((x) => { const exact = some([x], ''); return every.some(exact) ? exact : some([x]); });
+    const every = state.members.flatMap(of), is = w.map((x) => { const exact = some([x], true); return every.some(exact) ? exact : some([x]); });
     tests.push((m) => of(m).some((k) => is.some((f) => f(k))));
   }
   if (crit.phases?.length) tests.push((m) => crit.phases.includes(m.phase || 1));
