@@ -399,7 +399,13 @@ export function elementBars(el, ctx) {
     if (el.skin.n > 0) {
       const sb = bars.get(el.skin.bar), y = el.w / 2 - c - st.db - sb.db / 2;
       const zs = spread(-el.h + c + st.db + bb.db, -c - st.db - tb.db, el.skin.n + 2).slice(1, -1);
-      for (const z of zs) for (const yy of [-y, y]) C.add('skin', el.skin.bar, 'S', [P(x0, yy, z), P(x1, yy, z)], bend(sb, 'main').rc);
+      const req = lapLen(sb, { ...codeOpts(S, { cover: c + st.db, clear: zs.length > 1 ? zs[1] - zs[0] - sb.db : Infinity, confined: true, top: castAbove(S, el.h + zs[zs.length - 1], el.h) }), lapPct: 100 }), lapUse = roundUp(req.value);
+      const run = planRun({ x0, x1, stock: S.stock, lapL: lapUse, plan: LP, role: 'skin', pieces });   // longer than the stock bar: in pieces, lapped, as the main bars
+      noteIssues(run.issues, 'skin');
+      for (const z of zs) for (const yy of [-y, y]) {
+        run.pieces.forEach((pc, k) => { const q = yy - (sideBySide && k % 2 ? Math.sign(yy) * sb.db : 0); C.add('skin', el.skin.bar, 'S', [P(pc.s, q, z), P(pc.e, q, z)], bend(sb, 'main').rc, { piece: k }); });
+        run.centres.forEach((cx) => noteLap({ role: 'skin', bar: el.skin.bar, req: req.value, provided: lapUse, auto: true, clause: req.clause, terms: req.terms, kind: 'tension', noLap: req.noLap, share: 100 }, cx));
+      }
       info.skin = { zs };
     }
     // stirrups
@@ -697,8 +703,15 @@ export function checkElement(el, res, ctx) {
     const below = startersBelow(el, ctx);
     if (below) {
       const sb = B(below.bar);
-      const req = lapLen(sb, { ...codeOpts(S, { cover: el.cover + tb.db, clear: info.clear, confined: true, compression: S.colLap === 'compression' }), lapPct: 100 });
+      const o = { ...codeOpts(S, { cover: el.cover + tb.db, clear: info.clear, confined: true, compression: S.colLap === 'compression' }), lapPct: 100 };
+      let req = lapLen(sb, o);
+      if (sb.db !== lb.db) {   // bars of two sizes: the smaller one's lap, but no less than the larger one develops in (ACI 318-19 25.5.2.2, and 25.5.5 in compression); EN: the longer of the two laps
+        const [small, big] = sb.db < lb.db ? [sb, lb] : [lb, sb], a = lapLen(small, o), b = aci ? develop(big, o) : lapLen(big, o);
+        req = b.value > a.value ? b : a;
+      }
       out.push(mk('lap-base', 'lap-base', req.clause, below.provided, req.value, '>=', 'mm', { from: below.from, id: below.id, bar: below.bar }));
+      const steel = 2 * (el.long.nw + el.long.nd - 2) * lb.area, from = below.n * sb.area;
+      if (from < steel - 1e-6) out.push(mk('lap-base-n', 'lap-base-n', '', from, steel, '>=', 'mm²', { n: below.n, bar: below.bar }));
     } else out.push(note('lap-base', 'lap-base-none', '', {}));
   } else {
     const wall = el.kind === 'wall', info = res.info, t = el.t;
@@ -765,12 +778,12 @@ export function startersBelow(el, ctx) {
     if (!f.starters?.on || Math.abs(f.top - el.z0) > 1) continue;
     const r = (f.rotation || 0) * Math.PI / 180, dx = el.x - f.x, dy = el.y - f.y;
     const lx = Math.cos(r) * dx + Math.sin(r) * dy, ly = -Math.sin(r) * dx + Math.cos(r) * dy;
-    if (Math.abs(lx) <= f.L / 2 && Math.abs(ly) <= f.B / 2) return { from: 'footing', id: f.id, bar: f.starters.bar, provided: f.starters.projection };
+    if (Math.abs(lx) <= f.L / 2 && Math.abs(ly) <= f.B / 2) return { from: 'footing', id: f.id, bar: f.starters.bar, n: f.starters.nx * f.starters.ny, provided: f.starters.projection };
   }
   for (const c of ctx.elements || []) {
     if (c.kind !== 'column' || c === el || c.top !== 'splice' || Math.abs(c.z1 - el.z0) > 1 || Math.hypot(c.x - el.x, c.y - el.y) > Math.min(el.w, el.d) / 2) continue;
     const lapUse = c.lap > 0 ? c.lap : roundUp(lapLen(ctx.bars.get(c.long.bar), { ...codeOpts(ctx.settings, { cover: c.cover, clear: 50, confined: true, compression: ctx.settings.colLap === 'compression' }), lapPct: 100 }).value);
-    return { from: 'column', id: c.id, bar: c.long.bar, provided: lapUse };
+    return { from: 'column', id: c.id, bar: c.long.bar, n: 2 * (c.long.nw + c.long.nd - 2), provided: lapUse };
   }
   return null;
 }
