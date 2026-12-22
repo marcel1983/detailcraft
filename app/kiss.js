@@ -54,8 +54,9 @@ export function inchFraction(inches, denom = 16) {
 }
 const decWall = (s) => { const m = String(s).match(/^(\d+)\/(\d+)$/); const v = m ? Number(m[1]) / Number(m[2]) : Number(s); return Number.isFinite(v) ? v.toFixed(3).replace(/^0/, '') : s; };
 
+const US = new Set(['aisc', 'aiscm', 'aisi']);   // the tables in inches
 export function kissMetric(built) {
-  return built.parts.some((p) => !(p.profile.source === 'aisc' || p.profile.kind === 'PL'));
+  return built.parts.some((p) => !(US.has(p.profile.source) || p.profile.kind === 'PL'));
 }
 
 /** [type code, size string] for a part's profile. */
@@ -65,8 +66,8 @@ export function kissShape(profile, metric) {
     const t = p.t, w = p.b;
     return ['PL', metric ? f2c(t) + 'X' + f2c(w) : inchFraction(t / IN) + 'X' + inchFraction(w / IN)];
   }
-  if (p.source === 'aisc') {
-    const m = name.match(/^(W|S|C|L|HSS)(.*)$/);
+  if (p.source === 'aisc' || p.source === 'aiscm') {
+    const m = name.match(/^(HSS|WT|MT|ST|MC|HP|W|S|C|L|M)(.*)$/);   // the longer names first: a WT is not a W
     if (m) {
       if (m[1] === 'HSS') { const parts = m[2].split('X'); parts[parts.length - 1] = decWall(parts[parts.length - 1]); return ['HSS', parts.join('X')]; }
       return [m[1], m[2]];

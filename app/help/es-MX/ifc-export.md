@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 856134c1
+from: 226d24fe
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -56,7 +56,7 @@ Los archivos IFC de DetailCraft se vuelven a leer con un lector IFC independient
 {{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrando un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3, IFC4 o IFC4X3:
 
 - **Vigas, columnas, miembros (contraventeos) y placas** cuyo cuerpo sea un solo perfil extruido que DetailCraft conoce, emparejado con el catálogo o conservado como perfil personalizado; **rejillas** y **niveles** tomados de la rejilla y de los niveles del archivo.
-- **Agujeros:** cada abertura circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: alma o patines de un perfil I o de un canal, paredes de un tubo, una placa o las alas de un ángulo. Las aberturas ranuradas con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o los dos patines, como un agujero en cada una. Una abertura sin profundidad no corta nada y aparece en el informe.
+- **Agujeros:** cada abertura circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: alma o patines de un perfil I, un canal, una te o una Z, paredes de un tubo, una placa o las alas de un ángulo. Las aberturas ranuradas con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o los dos patines, como un agujero en cada una. Una abertura sin profundidad no corta nada y aparece en el informe.
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y vacíos, en cualquier ubicación; vea [Placas de cualquier forma](topic:shaped-plates).
 - **Ensambles:** las partes de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Recortes:** una abertura rectangular que ocupa todo el ancho de un perfil I o de un canal desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.

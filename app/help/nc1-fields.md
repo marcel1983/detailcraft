@@ -36,6 +36,7 @@ Plates follow the standard's column "for the sheets". The standard has no column
 
 - **I-shapes and channels:** the web (v), with a notch for each cope, its inside corner rounded when the cope has a radius and its long edge sloped when the cope is cut at an angle; each flange (o and u), shortened at an end where a cope is at least as deep as the flange (a sloped cope: up to the last place where it is). The outlines of an I-shape follow an end cut at an angle.
 - **Rectangular HSS:** both side walls (v and h), notched for copes, and the top and bottom walls (o and u).
+- **Tees:** the stem (u) with the notch of each cope, and the flange (v), shortened where a cope is at least as deep as the flange.
 - **Angles:** one rectangle per leg (v and u). Copes on angles are not written: such a part is listed as not written. An angle brace bolted to a [gusset](topic:brace-gussets) has its holes on the leg that is bolted: v for the leg along the part's u, u for the leg along its v.
 - **Round HSS:** one rectangle on v, the tube seen from the front (length × diameter).
 - **Plates:** one rectangle on face v, or the true contour of a plate with an outline of its own, with its cutouts as inner contours (IK).
@@ -61,6 +62,7 @@ Each profile is placed as the standard's figure of profile positions draws it (D
 - **I-shapes and rectangular HSS:** y on the web or side walls from the underside of the profile; y on a flange or the top and bottom walls from its edge on the behind side (the part's +u side).
 - **Channels** lie on their back with the toes up, as in the standard's figure. So y on the web runs from the top flange's outside down, the top flange is face u and the bottom flange face o, and y on a flange runs from the back of the web toward the toe.
 - **Angles:** y on each leg from the heel.
+- **Tees:** profile code T; height d, flange width bf, flange thickness tf, web thickness tw. The stem is face u, with y from the flange's outside down; the flange is face v, with y from its edge on the behind side. Check one piece on your machine before a run.
 - **Plates:** y from the plate's −u edge.
 
 **Rectangular HSS:** a hole in the side is written on both faces, v and h, unless it goes through one wall only (a [purlin cleat](topic:purlin-cleats) on the near wall): then on that wall's face.

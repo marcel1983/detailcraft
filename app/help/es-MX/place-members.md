@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: a5543387
+from: fa16af8b
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -11,7 +11,7 @@ Los miembros se colocan en las intersecciones de los ejes: una columna en una, u
 
 1. Elija {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}) o {{ui:Contraviento}} ({{key:R}}) en el grupo {{ui:Colocar}}.
 2. El panel {{ui:Propiedades}} de la derecha cambia a "Colocar una columna" (o viga, o contraviento) y muestra las opciones del siguiente miembro:
-   - {{ui:Perfil}}: elija de la lista. Los tamaños se agrupan por catálogo (perfiles W, Canales, Ángulos, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, y sus perfiles personalizados). Vea [Catálogo de perfiles](topic:profile-catalog).
+   - {{ui:Perfil}}: elija de la lista. Los tamaños se agrupan por catálogo (perfiles W, Canales, Ángulos, tes, HSS, C y Z formadas en frío, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, y sus perfiles personalizados). Vea [Catálogo de perfiles](topic:profile-catalog).
    - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 o S355.
    - {{ui:Posición}}: dónde se ubica la sección sobre la línea entre los dos puntos: {{ui:Parte superior del acero sobre la línea}}, {{ui:Centrado en la línea}} o {{ui:Parte inferior sobre la línea}}.
    - {{ui:Rotación (°)}}: gira la sección sobre el eje propio del miembro.

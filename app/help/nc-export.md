@@ -1,12 +1,12 @@
 ---
 title: Send NC files to the shop
-summary: Export DSTV NC files for every part mark (I-shapes, channels, angles, HSS, plates), zipped, and check them before they reach a machine.
+summary: Export DSTV NC files for every part mark (I-shapes, channels, angles, tees, HSS, plates), zipped, and check them before they reach a machine.
 section: tasks
 order: 120
 keywords: nc, nc1, dstv, cnc, machine, beam line, drill line, plate cutting, export, fabrication, zip
 ---
 
-DetailCraft writes one DSTV NC file (`.nc1`) per part mark, for I-shapes, channels, angles, rectangular and round HSS, and plates, and zips them together. Beam lines and plate machines read these files to saw, drill and cut.
+DetailCraft writes one DSTV NC file (`.nc1`) per part mark, for I-shapes, channels, angles, tees, rectangular and round HSS, and plates, and zips them together. Beam lines and plate machines read these files to saw, drill and cut.
 
 ## Export
 
@@ -33,7 +33,7 @@ Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-f
 
 ## What is not written
 
-- Some parts get **no NC file at all**; the status bar lists their marks. They are a round tube with holes, an angle or a round tube with a cope, and any part other than an I-shape with an end cut at an angle or cut to sit on another tube. Grating has none either: it is bought to size.
+- Some parts get **no NC file at all**; the status bar lists their marks. They are a round tube with holes, an angle or a round tube with a cope, a cold-formed C or Z (the file has no place for its lips and bend radius), a part with a hole where its section has no steel (a bottom-flange hole left on a beam that became a tee), and any part other than an I-shape with an end cut at an angle or cut to sit on another tube. Grating has none either: it is bought to size.
 - Marked outlines on anything but an I-shape.
 - Edge preparations and countersinks go in part as text. A plate's weld edge preparation is written as the standard's angle and distance and as header text; a countersunk hole is a plain hole with a header text line ([Weld edge preparation](topic:weld-preparation)).
 - Bends and rolling as shapes: a bent plate is written flat and a rolled member straight, with the bends or the radius as header text.

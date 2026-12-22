@@ -193,12 +193,13 @@ $__tools = [
         <label for="dc-pname"><?= Lang::e('page.left.profile.name') ?></label><input type="text" id="dc-pname" class="dc-input" maxlength="40" data-pname autocomplete="off">
         <label for="dc-pkind"><?= Lang::e('page.left.profile.shape') ?></label>
         <select id="dc-pkind" class="dc-select" data-pkind>
-          <option value="I"><?= Lang::e('page.left.profile.shape.i') ?></option><option value="C"><?= Lang::e('page.left.profile.shape.c') ?></option><option value="L"><?= Lang::e('page.left.profile.shape.l') ?></option>
+          <option value="I"><?= Lang::e('page.left.profile.shape.i') ?></option><option value="C"><?= Lang::e('page.left.profile.shape.c') ?></option><option value="L"><?= Lang::e('page.left.profile.shape.l') ?></option><option value="T"><?= Lang::e('page.left.profile.shape.t') ?></option>
           <option value="RHS"><?= Lang::e('page.left.profile.shape.rhs') ?></option><option value="CHS"><?= Lang::e('page.left.profile.shape.chs') ?></option><option value="FLAT"><?= Lang::e('page.left.profile.shape.flat') ?></option>
+          <option value="LC"><?= Lang::e('page.left.profile.shape.lc') ?></option><option value="Z"><?= Lang::e('page.left.profile.shape.z') ?></option>
         </select>
         <div class="span dc-props" data-pdims></div>
         <div class="span dc-row"><label class="dc-row"><input type="checkbox" data-pkeep checked> <?= Lang::e('page.left.profile.keep') ?></label></div>
-        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc"><?= Lang::e('page.left.profile.add') ?></button></div>
+        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd><?= Lang::e('page.left.profile.add') ?></button><button type="button" class="btn-line btn-sm-dc" data-pcancel hidden><?= Lang::e('page.left.profile.cancel') ?></button></div>
       </form>
       <ul class="dc-list" data-custom-list></ul>
       <h3 class="dc-h"><?= Lang::e('page.left.mine.title') ?></h3>

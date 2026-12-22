@@ -3,15 +3,16 @@ title: Profile catalog
 summary: Every built-in steel size, how profile names are written, where the dimensions come from, and how plates and custom sections are named.
 section: reference
 order: 20
-keywords: profiles, sections, catalog, sizes, w shapes, wide flange, s shapes, channel, angle, hss, tube, pipe, ipe, hea, heb, upn, uk, british, ub, uc, pfc, ea, uea, unequal angle, shs, rhs, chs, cold formed, hot finished, blue book, plate, aisc, en 10365, naming
+keywords: profiles, sections, catalog, sizes, w shapes, wide flange, s shapes, channel, angle, hss, tube, pipe, ipe, hea, heb, upn, uk, british, ub, uc, pfc, ea, uea, unequal angle, shs, rhs, chs, cold formed, lipped, stud, track, zee, tee, wt, mt, st, mc, hp, m shapes, hot finished, blue book, plate, aisc, en 10365, naming
 ---
 
-DetailCraft has 2,311 built-in sizes, each copied from a published table and checked by the app's tests: the area worked out from the dimensions must match the published area, and the published weight must match that area times the density of steel. Plates and custom profiles are made from their dimensions.
+DetailCraft has 3,137 built-in sizes, each copied from a published table and checked by the app's tests: the area worked out from the dimensions must match the published area, and the published weight must match that area times the density of steel. Plates and custom profiles are made from their dimensions.
 
 ## Naming
 
-- **US shapes** are written the way the AISC Manual prints them, with a lowercase x: W12x50, C10x15.3, L4x4x1/2, HSS6x6x1/4, HSS6.625x0.280. Typing is not case-sensitive.
+- **US shapes** are written the way the AISC Manual prints them, with a lowercase x: W12x50, C10x15.3, L4x4x1/2, HSS6x6x1/4, HSS6.625x0.280, MC12x31, M8x6.5, HP12x53, WT8x25. Typing is not case-sensitive.
 - **Pipe** is written as in the AISC database: Pipe4STD, Pipe4XS, Pipe4XXS (standard, extra strong, double extra strong).
+- **US cold-formed shapes** are written as in the AISI manual: 8CS2.5x105 (C with lips), 800S162-54 (stud), 800T200-54 (track), 8ZS2.25x105 (Z with lips), 8ZU1.25x060 (Z without lips).
 - **European shapes** are written as in EN 10365: IPE200, HEA240, HEB300, UPN200 (no space).
 - **UK shapes** are written with the family first, then the Blue Book's size: UB305x165x40, UC203x203x46, PFC200x90x30, EA100x100x10.0, UEA150x90x10.0, SHS100x100x5.0, RHS200x100x8.0, CHS88.9x5.0. Cold-formed hollow sections start with CF: CFSHS100x100x5.0. Typing the way drawings often say it also works: 305x165x40 UB, L100x100x10, SHS100x5.
 - **Plates** are `PL<thickness>x<width>` in millimeters: PL20x200 is 20 mm thick and 200 mm wide. Any size from the {{ui:Plate}} tool works.
@@ -24,6 +25,8 @@ In the {{ui:Profile}} lists, each group's heading names its source, for example 
 | Group | Source | Notes |
 |---|---|---|
 | W shapes, S shapes, Channels (C), Angles (L), HSS, Pipe | AISC Shapes Database v16.0 | Dimensions converted from inches to millimeters exactly; mass per meter from the published lb/ft |
+| MC, M, HP, WT, MT, ST | AISC Steel Construction Manual, 16th edition, Part 1 | As above |
+| Cold-formed C, stud, track and Z | AISI Cold-Formed Steel Design Manual, 2002 edition, Part I | Dimensions converted from inches; mass per meter from the published lb/ft |
 | IPE, HEA, HEB, UPN | EN 10365:2017 | Millimeters and kg/m as published |
 | UB, UC, PFC, EA, UEA, SHS, RHS, CHS, CFSHS, CFRHS, CFCHS | Steel for Life Blue Book (UK), table v18 (BS EN 10365, BS EN 10056-1, BS EN 10210-2, BS EN 10219-2) | Millimeters and kg/m as published |
 | Plates | Parametric | Mass from area × 7850 kg/m³ |
@@ -33,6 +36,8 @@ How shapes are drawn:
 
 - **W shapes:** the AISC database gives no fillet radius, so DetailCraft draws the fillet as r = kdes − tf.
 - **S shapes and channels (C, UPN):** parallel flanges of the published average thickness, square corners (the real flange is sloped).
+- **M and HP shapes, WT and MT tees:** a tee is half of the shape it is cut from, its flange on top. The Manual gives no fillet radius for M and HP, so it is worked out from the published h/tw; M5x18.9 and the MT cut from it have square corners. MC channels and ST tees are drawn like C and S.
+- **Cold-formed C, stud, track and Z:** one thickness all round, with the inside bend radius of the table and the lips turned as published (50° on the Z).
 - **Angles:** square corners.
 - **Rectangular HSS:** the design wall thickness (0.93 × nominal, as AISC 360-22 B4.2 allows) with an outer corner radius of twice that.
 - **Round HSS and Pipe:** design wall thickness (0.93 × nominal).
@@ -53,6 +58,17 @@ Every size the tables list in these groups, smallest first:
 | HSS, rectangular and square (525) | HSS1-1/2x1-1/2x1/8 to HSS34x10x1 |
 | HSS, round (189) | HSS1.660x0.140 to HSS28.000x1.000 |
 | Pipe (51) | Pipe1/2STD to Pipe26XS |
+| Channels (MC) (40) | MC3x7.1 to MC18x58 |
+| M shapes (16) | M3x2.9 to M12.5x12.4 |
+| HP shapes (22) | HP8x36 to HP18x204 |
+| Tees cut from W (WT) (289) | WT2x6.5 to WT22x204 |
+| Tees cut from M (MT) (14) | MT2x3 to MT6.25x6.2 |
+| Tees cut from S (ST) (28) | ST1.5x2.85 to ST12x60.5 |
+| Cold-formed C with lips (85) | 4CS2x059 to 12CS4x105 |
+| Cold-formed studs (99) | 250S137-33 to 1200S250-97 |
+| Cold-formed tracks (143) | 162T125-18 to 1200T200-97 |
+| Cold-formed Z with lips (60) | 3.5ZS1.5x059 to 12ZS3.25x105 |
+| Cold-formed Z without lips (30) | 1.5ZU1.25x036 to 8ZU1.25x105 |
 | IPE (18) | IPE80 to IPE600 |
 | HEA (24) | HEA100 to HEA1000 |
 | HEB (24) | HEB100 to HEB1000 |
@@ -78,11 +94,13 @@ Choose a placing tool and pick a size to see its depth, flange width, web and fl
 
 | Shape | Holes | Copes | End plates and base plates | NC file | Shop drawing |
 |---|---|---|---|---|---|
-| I-shapes (W, S, IPE, HEA, HEB, UB, UC, custom I) | Web, top flange, bottom flange | Yes | End plates: beam and column. Base plates: yes | Yes | Yes |
-| Channels (C, UPN, PFC) | Web, top flange, bottom flange | Yes | Base plates only | Yes (1) | Yes |
+| I-shapes (W, S, M, HP, IPE, HEA, HEB, UB, UC, custom I) | Web, top flange, bottom flange | Yes | End plates: beam and column. Base plates: yes | Yes | Yes |
+| Channels (C, MC, UPN, PFC) | Web, top flange, bottom flange | Yes | Base plates only | Yes (1) | Yes |
 | Rectangular HSS, SHS, RHS | Side wall (web), top, bottom | Yes | Base plates only | Yes (1) | Yes |
 | Round HSS, Pipe, CHS | Across (web), top, bottom | No | Base plates only | Yes (1), but not with holes | Yes |
 | Angles (L, EA, UEA) | Either leg | No | Base plates only | Yes (1) | Yes |
+| Tees (WT, MT, ST, custom tee) | Stem, flange | Yes | Base plates only | Yes (1) | Yes |
+| Cold-formed C, stud, track and Z | Web, top flange, bottom flange | No | Base plates only | No | Yes |
 | Plates and custom flat bars | Plate face | No | No | Yes (1) | Yes |
 
 (1) A part with an end cut at an angle gets no NC file; only an I-shape does.

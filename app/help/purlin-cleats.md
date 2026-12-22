@@ -1,6 +1,6 @@
 ---
 title: Purlin cleats
-summary: Hold a tube or channel purlin on the beam it crosses with a plate welded to the beam's top and bolted to the purlin's side.
+summary: Hold a tube, channel or Z purlin on the beam it crosses with a plate welded to the beam's top and bolted to the purlin's side.
 section: tasks
 order: 32
 keywords: purlin, cleat, purlin cleat, girt, rafter, roof, slope, joist, hss, box, channel, clip, plate, connect
@@ -10,7 +10,7 @@ A purlin cleat is a small plate that stands on the top of a beam, welded to it i
 
 ## Where it works
 
-- The **purlin** is a beam with a rectangular tube or channel section. It runs over the support, or ends on it.
+- The **purlin** is a beam with a rectangular tube, channel or Z section, rolled or cold-formed. It runs over the support, or ends on it.
 - The **support** is a beam with an I, channel or rectangular tube section, level or on a slope.
 - The purlin rests on the support's top and stands square to its slope. If it does not, the connection is refused and the message gives the {{ui:Rotation (°)}} to type for the purlin.
 
@@ -34,7 +34,7 @@ The numbers it starts with are a place to begin, not a design.
 | Edge distance (top and bottom bolts) | 38 | From the beam's top to the first bolts |
 | Slotted holes in the cleat, length | 0 | Overall length of the cleat's holes, slotted along the purlin; the hole diameter is their width. 0 = round. The purlin's holes stay round |
 | Bolts in a tube go through | Both walls | Or the near wall only: see below |
-| Plate on the purlin's side | Downhill | The purlin leans on the plate. A channel always has it on its back |
+| Plate on the purlin's side | Downhill | The purlin leans on the plate. A channel always has it on its back. On a Z the plate stands against the web under the top flange; one too tall for that room gets a warning |
 
 ## Bolts in a tube
 

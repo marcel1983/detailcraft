@@ -21,7 +21,7 @@ Holes made by connections (end plates, base plates) are added for you; you do no
 ## Add a hole
 
 1. Select the member.
-2. In the {{ui:Holes}} box of the {{ui:Properties}} panel, pick the {{ui:Face}}: {{ui:Web}}, {{ui:Top flange}} or {{ui:Bottom flange}} (for an I-shape, channel or tube), {{ui:Leg of the elevation (along v)}} or {{ui:Other leg (along u)}} (for an angle), or {{ui:Plate face}} (for a plate). On a round tube, {{ui:Web}} goes through both walls across it and a flange face through the top or bottom wall, as on a rectangular tube.
+2. In the {{ui:Holes}} box of the {{ui:Properties}} panel, pick the {{ui:Face}}: {{ui:Web}}, {{ui:Top flange}} or {{ui:Bottom flange}} (for an I-shape, channel, Z or tube), {{ui:Stem}} or {{ui:Flange}} (for a tee), {{ui:Leg of the elevation (along v)}} or {{ui:Other leg (along u)}} (for an angle), or {{ui:Plate face}} (for a plate). On a round tube, {{ui:Web}} goes through both walls across it and a flange face through the top or bottom wall, as on a rectangular tube.
 3. Type {{ui:x along (mm)}}, {{ui:y across (mm)}} and {{ui:Diameter (mm)}}. The form starts at x 100, y 0, diameter 22.
 4. For a slotted hole, type its overall length in {{ui:Slot length (mm, 0 = round)}} and choose which way {{ui:The slot runs}}: {{ui:Along the part}} or {{ui:Across it}}. The diameter is then its width, and x and y are its middle. A length not over the diameter leaves the hole round.
 5. Choose {{ui:Add hole}}.
@@ -42,7 +42,7 @@ A hole whose x is beyond either end of the part shows in the {{ui:Problems}} tab
 
 ## Add a cope
 
-Copes are for I-shapes, channels and rectangular tubes: they cut away the top or bottom flange (and that depth of web) at one end, so the member clears another one. On a tube the cut takes its top or bottom wall and that depth of both side walls. Angles and round tubes are not coped.
+Copes are for I-shapes, channels, tees and rectangular tubes: they cut away the top or bottom flange (and that depth of web) at one end, so the member clears another one. On a tube the cut takes its top or bottom wall and that depth of both side walls. Angles, round tubes and cold-formed Cs and Zs are not coped.
 
 1. Select an I-shape, a channel or a rectangular tube.
 2. In the {{ui:Copes}} box, pick {{ui:End}} ({{ui:Start}} or {{ui:End}}) and {{ui:Side}} ({{ui:Top}} or {{ui:Bottom}}).

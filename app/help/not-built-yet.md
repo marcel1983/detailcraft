@@ -17,12 +17,12 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Points off the grid while clicking | Place on the grid, then type the end coordinates |
 | Elevations along numbered grid lines; saved views; work planes | Use {{ui:3D}}, or {{ui:Add by grid}} |
 | Holes drawn as real cuts in the 3D view | Holes show as dark plugs; they are real in every export |
-| Copes on angles and round tubes, copes cut at an angle in plan, other cuts and fittings | Copes on I-shapes, channels and rectangular tubes: level or cut at an angle in the web, square or with a radius at the inside corner ([Add holes and copes](topic:holes-and-copes#add-a-cope)) |
+| Copes on angles, round tubes and cold-formed Cs and Zs, copes cut at an angle in plan, other cuts and fittings | Copes on I-shapes, channels, tees and rectangular tubes: level or cut at an angle in the web, square or with a radius at the inside corner ([Add holes and copes](topic:holes-and-copes#add-a-cope)) |
 | A saddle cut's hole in the tube it sits on, its bevel through the wall, and its shape in the NC and IFC files; a round tube cut to sit on a rectangular tube | A round tube's end is cut to sit on another round tube, with its template on the shop drawing ([Ends cut plumb or at an angle](topic:end-cuts)) |
 | Curved members in the clash check, the analysis and the IFC and USD files; connections square to a curved member's ends | Roll a member in {{ui:Properties}}: it is drawn on its arc and made from its developed length ([Curve a member](topic:place-members#curve-a-member-rolled)); check its ends by hand |
 | Bent plates in the clash check; bending a plate with an outline of its own; folds along the length | Bend a rectangular plate across its width in {{ui:Properties}} ([Bend a plate](topic:plates-and-profiles#bend-a-plate)) |
 | The {{ui:Erection}} tab and the NC, IFC and KISS files in feet and inches; grids, levels and custom profiles typed in feet and inches | Drawings, the material list, the weight report by phase, the weld list, the cut list and the plate list can be in feet and inches, with weights in pounds ([General-arrangement and assembly drawings](topic:drawings)); most other lengths can be typed in feet and inches, and are turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
-| Editing or removing a custom profile | Add a corrected profile under a new name |
+| Editing or removing a custom profile that something in the model uses | Give those members another profile first, or add the corrected one under a new name ([Edit or remove a custom profile](topic:plates-and-profiles#edit-or-remove-a-custom-profile)) |
 
 ## Stairs
 
@@ -49,7 +49,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 
 | Not yet | Instead, today |
 |---|---|
-| Design checks of steel members beyond I-shapes and tubes: angles, channels, welded shapes, slender or class 4 parts, torsion; concrete: sway slenderness, torsion, seismic detailing, walls, and the deflection and punching of slabs | The {{ui:Analysis}} tab checks steel I-shapes and tubes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)); the rest it leaves marked "not checked"; an engineer reviews it all |
+| Design checks of steel members beyond I-shapes and tubes: angles, channels, tees, cold-formed shapes, welded shapes, slender or class 4 parts, torsion; concrete: sway slenderness, torsion, seismic detailing, walls, and the deflection and punching of slabs | The {{ui:Analysis}} tab checks steel I-shapes and tubes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)); the rest it leaves marked "not checked"; an engineer reviews it all |
 | Buckling analysis, vibration | Second order is P-Delta only (elastic); no buckling analysis (modal, response spectrum, time history and pushover are in the Analysis tab) |
 | Design checks that an engineer has reviewed | They are an aid until then: check two or three members by hand or in your engineer's own software before you rely on them |
 | Floor and snow loads made for you from areas; wind on open or flexible buildings | Put loads on members by hand, in kN/m or kN. Wind on an enclosed, rigid building is made for you ([Wind, seismic site and ASCE 7 combinations](topic:wind-seismic-combinations)) |
@@ -75,7 +75,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Weld symbols on the part drawing of a beam or a column; groove welds other than bevels | Assembly drawings carry fillet, CJP and PJP symbols (single or double bevel). A plate's own drawing has the symbol of each of its welds, its arrow at the edge or on the face where the weld is made and the part it is welded to in the tail; a member's drawing gives the weld as text |
 | Editing a drawing in the app beyond moving, hiding and adding dimensions ([Move or hide a dimension](topic:drawings#move-or-hide-a-dimension)) | Change the model and make the drawing again; mark up the PDF in a PDF app such as MarkupCraft |
 | The model at full scale in model space with the sheets as layouts | Each sheet is a full-size DWG or DXF of the paper, with dimension objects ([General-arrangement and assembly drawings](topic:drawings#download)) |
-| NC files of round tubes with holes, of angles and round tubes with a cope, and of channels, angles, tubes and plates with an end cut at an angle | These parts get no NC file; see [NC export](topic:nc-export#what-is-not-written) |
+| NC files of round tubes with holes, of angles and round tubes with a cope, of cold-formed Cs and Zs, and of channels, angles, tees, tubes and plates with an end cut at an angle | These parts get no NC file; see [NC export](topic:nc-export#what-is-not-written) |
 | Markings in NC files on anything but the part mark and the plates welded to an I-shape | The part mark (SI) and the outlines of the plates welded to an I-shape (KO) are written; see [NC export](topic:nc-export) |
 | Bolt holes, bolts, welds and footings in the USD export | They are in the IFC, NC and BOM outputs; see [Export the steel model as USD](topic:usd) |
 | Bringing connections, footings, rectangular holes, bent plates and holes in only one side wall of a round tube in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round and slotted holes, copes, bolts and reinforcing bars, and its report lists what it left out |

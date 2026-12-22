@@ -16,7 +16,7 @@
  *   moment    — beam to column flange or web, square in plan, level or sloped: a plate on each beam flange, shop-welded to the column and bolted to
  *               the flange on site, and a shear tab for the web. At a column's web the flange plates fill the column between its flanges
  *               and narrow out to the beam
- *   purlin    — a tube or channel running over a beam, bolted to a plate that stands on the beam's top (purlin.js)
+ *   purlin    — a tube, channel or Z running over a beam, bolted to a plate that stands on the beam's top (purlin.js)
  *   baseplate — column base plate with anchor rods
  *   gusset    — a brace end at a column or beam (0.4 D22): a gusset plate shop-welded to that support, in the plane of
  *               the brace and the support's axis; an angle (through the leg lying in that plane) or a flat bar is bolted to
@@ -1133,6 +1133,7 @@ export function buildBasePlate(conn, ctx) {
   const top = Bn[2] + p.tp;
   // stiffeners: vertical plates on the base plate, from the column face out to the plate edge
   if (p.stiffeners && cp.kind === 'L') problems.push(t('conn.warn.stiff-angle'));   // no web to stand in line with
+  else if (p.stiffeners && ['T', 'LC', 'Z'].includes(cp.kind)) problems.push(t('conn.warn.stiff-kind', { profile: cp.name }));
   else if (p.stiffeners === 2 || p.stiffeners === 4) {
     const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2);
     const web = cp.kind === 'C' ? mul(cu, (cp.tw - cp.bf) / 2) : [0, 0, 0];   // the web's middle, from the section's
@@ -1445,6 +1446,11 @@ export function buildGusset(conn, ctx) {
   const sc = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(mul(S.frame.u, a * S.profile.width / 2), mul(S.frame.v, b * S.profile.depth / 2 + S.voff)));
   let w0 = Math.max(...sc.map((c) => dot(c, wv)));
   const sq = S.profile, side = dot(S.frame.u, wv);
+  if (sq.kind === 'T') {   // on the outside of its flange, or on the side of its stem clear of the flange
+    const at = o * dot(nP, S.frame.v) - S.voff, clear = at - tg / 2 >= -sq.d / 2 - 1e-6 && at + tg / 2 <= sq.d / 2 - sq.tf + 1e-6;
+    if (Math.abs(side) > 0.99 && clear) w0 = sq.tw / 2;
+    else if (dot(S.frame.v, wv) < 0.99) return { problems: [...problems, t('conn.err.gu-support', { profile: sq.name })] };
+  } else if (sq.kind === 'Z' || (sq.kind === 'LC' && side > -0.99)) return { problems: [...problems, t('conn.err.gu-support', { profile: sq.name })] };
   if (Math.abs(side) > 0.99 && (sq.kind === 'I' || (sq.kind === 'C' && side > 0))) {   // at a web: in between the flanges to its face (a channel's back is flat)
     const off = Math.abs(o * dot(nP, S.frame.v) - S.voff);                  // the gusset's middle from the section's
     if (off - tg / 2 >= sq.d / 2) return { problems: [...problems, t('conn.err.off-face', { e: num(off - tg / 2 - sq.d / 2) })] };

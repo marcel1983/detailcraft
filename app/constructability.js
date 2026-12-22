@@ -57,7 +57,7 @@ function laps(a, b) {
   if (flat(b)) return Math.abs(dot(n, b.frame.v)) > 0.999 && touch(dot(d, b.frame.v), b.profile.t / 2);
   const { width, depth, tw, kind } = b.profile, u = dot(d, b.frame.u), v = dot(d, b.frame.v);
   if (Math.abs(dot(n, b.frame.v)) > 0.999) return touch(v, depth / 2);
-  return Math.abs(dot(n, b.frame.u)) > 0.999 && Math.abs(v) < depth / 2 && (touch(u, width / 2) || (kind === 'I' && touch(u, tw / 2)));
+  return Math.abs(dot(n, b.frame.u)) > 0.999 && Math.abs(v) < depth / 2 && (touch(u, width / 2) || ((kind === 'I' || kind === 'T' || kind === 'Z') && touch(u, tw / 2)));
 }
 
 /** Does a point lie inside the OBB of a solid (with margin)? */

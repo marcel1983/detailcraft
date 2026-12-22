@@ -1,6 +1,6 @@
 ---
 title: Place plates and add custom profiles
-summary: Place loose plates by thickness and width, and define your own I, channel, angle, tube or flat bar sections.
+summary: Place loose plates by thickness and width, and define your own I, channel, angle, tee, cold-formed C or Z, tube or flat bar sections.
 section: tasks
 order: 50
 keywords: plate, flat, custom profile, user profile, parametric, section, shape, cross section, pl
@@ -37,7 +37,7 @@ When the section you need is not in the catalog, make it from its dimensions. A 
 
 1. In the {{ui:Model}} panel on the left, open {{ui:Custom profile}}.
 2. Type a {{ui:Name}}, for example `W8x18-custom` or `RHS 120x80x5`. It cannot be a catalog name or look like a plate name.
-3. Pick a {{ui:Shape}}: {{ui:I-shape}}, {{ui:Channel}}, {{ui:Equal angle}}, {{ui:Rectangular tube}}, {{ui:Round tube}} or {{ui:Flat bar}}.
+3. Pick a {{ui:Shape}}: {{ui:I-shape}}, {{ui:Channel}}, {{ui:Equal angle}}, {{ui:Rectangular tube}}, {{ui:Round tube}}, {{ui:Flat bar}}, {{ui:Tee}}, {{ui:Cold-formed channel}} or {{ui:Cold-formed Z}}.
 4. Fill in the dimensions that appear, all in millimeters:
 
 | Shape | Dimensions |
@@ -48,6 +48,9 @@ When the section you need is not in the catalog, make it from its dimensions. A 
 | Rectangular tube | Height h, Width b, Thickness t (outer corner radius 2t) |
 | Round tube | Diameter D, Thickness t |
 | Flat bar | Width b, Thickness t |
+| Tee | Depth d, Flange width bf, Stem tw, Flange tf, Fillet radius r (may be 0) |
+| Cold-formed channel | Depth d, Flange width bf, Lip c (outside length; 0 = no lip), Thickness t, Inside bend radius R (may be 0) |
+| Cold-formed Z | The same, and the lip angle from the flange, 30° to 90° |
 
 5. Leave {{ui:Keep in My profiles}} ticked to have it in every new model (see below), or untick it to keep it in this model only.
 6. Choose {{ui:Add profile}}.
@@ -61,9 +64,12 @@ DetailCraft checks that the shape can exist. You will see messages such as "The 
 - Mass per meter from the area × 7850 kg/m³ (catalog sizes use the published weight instead).
 - Custom I-shapes take holes, copes, end plates, NC files and shop drawings like catalog I-shapes.
 - Custom flat bars behave as plates.
+- Custom tees take holes in the stem and the flange, copes, NC files and shop drawings. Cold-formed Cs and Zs take holes and shop drawings, but no copes and no NC file.
 - Custom channels, angles and tubes take holes, and channels and rectangular tubes take copes. A round tube with holes gets no NC file.
 
-You cannot edit or remove a custom profile from a model once it is added (use {{key:Mod+Z}} straight away if you made a mistake). Give a corrected one a new name.
+### Edit or remove a custom profile
+
+In the list under the form, {{ui:Edit}} puts a profile's dimensions back in the form: change them, or its name, and choose {{ui:Save profile}}. {{ui:Remove}} takes it out of the model. Both work only while nothing in the model uses the profile (no member, stair or connection); otherwise a message says it is in use. Give those members another profile first. {{key:Mod+Z}} undoes either. Your copy in My profiles does not change.
 
 ## Keep a profile for new models
 

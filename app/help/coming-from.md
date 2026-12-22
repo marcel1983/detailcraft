@@ -22,13 +22,13 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
-| The profile catalog | A fixed list of 2,311 published sizes (AISC W, S, C, L, HSS, Pipe; European IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS and cold-formed hollow sections), plus parametric plates and your own {{ui:Custom profile}} sections |
+| The profile catalog | A fixed list of 3,137 published sizes (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS, Pipe; AISI C, Z; European IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS and cold-formed hollow sections), plus parametric plates and your own {{ui:Custom profile}} sections |
 | Material catalog | Eight grades in a list: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. There are nine: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, gussets, miters and base plates |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
 | Numbering with series and start numbers | No command: marks update by themselves after every change, with the prefixes c, b, br, p and C, B, BR, P ([Mark rules](topic:mark-rules)) |
 | Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
-| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
+| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
 | NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. A few shapes get no file ([What is not written](topic:nc-export#what-is-not-written)) |

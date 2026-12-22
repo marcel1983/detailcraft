@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos conjuntos comparten marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de barras.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, prefijo, tolerancia, piezas idénticas, marcas de barras, marcas de zapatas
-from: 77281405
+from: fac027e7
 ---
 
 DetailCraft recalcula cada marca tras cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Consulte [Comprobar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -32,6 +32,9 @@ Una pieza se compara en todas las formas en que podría voltearse y que hacen co
 |---|---|
 | Perfiles en I, HSS rectangular, placas | De extremo a extremo (alrededor del eje vertical), de extremo a extremo (alrededor del eje horizontal), y boca abajo alrededor de su propia longitud |
 | Perfiles en U | De extremo a extremo alrededor del eje horizontal solamente, para que el alma quede del mismo lado |
+| C conformadas en frío | Como un perfil en U |
+| Perfiles en T | De extremo a extremo alrededor del eje vertical solamente, para que el ala quede arriba |
+| Perfiles en Z | Boca abajo alrededor de su propia longitud solamente |
 | HSS redondo curvado o con boca de pescado | Cualquier giro alrededor de su propia longitud, y de extremo a extremo |
 | Angulares, otro HSS redondo | Ninguno: se comparan tal como están colocados |
 

@@ -7,8 +7,12 @@
  * (bin/test-shapes.mjs, and bin/test-detailcraft.mjs for the catalog here). Its header says which table each family comes
  * from and how each is drawn:
  *   AISC — "AISC Shapes Database v16.0": W, S, C, equal-leg L, HSS (rectangular, square, round) and Pipe, US units.
+ *   AISC Manual, 16th ed. — MC, M, HP and the tees WT, MT, ST, US units.
+ *   AISI — Cold-Formed Steel Design Manual, 2002: C with lips, studs, tracks, Z with and without lips, US units.
  *   EN   — EN 10365:2017: IPE, HEA, HEB, UPN, mm.
  *   UK   — the Blue Book: UB, UC, PFC, EA, UEA, SHS, RHS, CHS (hot finished), CFSHS, CFRHS, CFCHS (cold formed), mm.
+ * A tee (kind T) has its flange on top and its stem down the middle. A cold-formed channel (LC) has its web at −u like a rolled
+ * one and a Z its web in the middle; both carry one thickness t (as tw and tf too), a lip c (0 = none) and an inside bend radius ri.
  * Angles carry b (the leg along u) and, when the legs differ, h (the leg along v): members, holes, IFC and NC files use both.
  * The 45 sizes DetailCraft listed before the shared table (LEGACY below) resolve exactly as they did. A model saved before
  * a size joined the catalog may carry a custom profile of that name: it still opens, and the model's own profile wins.
@@ -26,6 +30,8 @@ export { outline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY };
 
 export const SOURCES = {
   aisc: 'AISC Shapes Database v16.0',   // i18n-ignore (a published table's title)
+  aiscm: 'AISC Steel Construction Manual, 16th ed.',   // i18n-ignore (a published table's title)
+  aisi: 'AISI Cold-Formed Steel Design Manual, 2002',   // i18n-ignore (a published table's title)
   en: 'EN 10365:2017',
   uk: 'Steel for Life Blue Book (UK)',   // i18n-ignore (a published table's title)
   get param() { return t('prof.source.param'); },
@@ -48,7 +54,7 @@ function build() {
 
 export const CATALOG = build();
 
-const NAMES_BY_FAMILY = new Map();   // the picker is rebuilt on every selection: 2,311 sizes, so do not walk them per family each time
+const NAMES_BY_FAMILY = new Map();   // the picker is rebuilt on every selection: 3,137 sizes, so do not walk them per family each time
 for (const p of CATALOG.values()) { if (!NAMES_BY_FAMILY.has(p.family)) NAMES_BY_FAMILY.set(p.family, []); NAMES_BY_FAMILY.get(p.family).push(p.name); }
 
 /** Catalog groups for pickers: [{label, source, names[]}] in a sensible order. */
@@ -57,6 +63,9 @@ export function catalogGroups(custom = []) {
     [t('prof.group.w'), 'W'], [t('prof.group.c'), 'C'], [t('prof.group.l'), 'L'], ['HSS', 'HSS'],
     ['IPE', 'IPE'], ['HEA', 'HEA'], ['HEB', 'HEB'],
     [t('prof.group.s'), 'S'], [t('prof.group.pipe'), 'Pipe'], ['UPN', 'UPN'],
+    [t('prof.group.mc'), 'MC'], [t('prof.group.m'), 'M'], [t('prof.group.hp'), 'HP'],
+    [t('prof.group.wt'), 'WT'], [t('prof.group.mt'), 'MT'], [t('prof.group.st'), 'ST'],
+    [t('prof.group.cs'), 'CS'], [t('prof.group.stud'), 'STUD'], [t('prof.group.track'), 'TRACK'], [t('prof.group.zs'), 'ZS'], [t('prof.group.zu'), 'ZU'],
     ...['UB', 'UC', 'PFC', 'EA', 'UEA', 'SHS', 'RHS', 'CHS', 'CFSHS', 'CFRHS', 'CFCHS'].map((f) => [f, f]),
   ].map(([label, fam]) => {
     const names = NAMES_BY_FAMILY.get(fam);
@@ -79,7 +88,14 @@ export const CUSTOM_KINDS = {
   RHS: ['h', 'b', 't'],
   CHS: ['D', 't'],
   FLAT: ['b', 't'],
+  T: ['d', 'bf', 'tw', 'tf', 'r'],
+  LC: ['d', 'bf', 'c', 't', 'ri'],
+  Z: ['d', 'bf', 'c', 'lipA', 't', 'ri'],
 };
+/** Sizes that may be 0: no fillet, no lip, a sharp bend. */
+export const ZERO_OK = new Set(['r', 'c', 'ri']);
+/** The two open sections bent from one strip (a lipped channel and a Z). */
+export const isBent = (p) => p?.kind === 'LC' || p?.kind === 'Z';
 
 /**
  * Checks a custom profile definition (untrusted: from a file or a form). Returns { ok, profile | error }.
@@ -95,8 +111,21 @@ export function cleanCustom(c, { saved = false } = {}) {
   const p = { name, kind, family: 'custom', source: 'custom' };
   for (const k of CUSTOM_KINDS[kind]) {
     const v = Number(c[k]);
-    if (!Number.isFinite(v) || v < 0 || v > 5000 || (k !== 'r' && v === 0)) return { ok: false, error: t('prof.err.size', { name: k }) };
+    if (!Number.isFinite(v) || v < 0 || v > 5000 || (!ZERO_OK.has(k) && v === 0)) return { ok: false, error: t('prof.err.size', { name: k }) };
     p[k] = v;
+  }
+  if (kind === 'T') {
+    if (p.tw >= p.bf || p.tf >= p.d) return { ok: false, error: t('prof.err.web-flanges') };
+    if (p.tw / 2 + p.r > p.bf / 2) return { ok: false, error: t('prof.err.fillet-flange') };
+    if (p.tf + p.r >= p.d) return { ok: false, error: t('prof.err.fillet-depth') };
+  }
+  if (kind === 'LC' || kind === 'Z') {   // each flat must be longer than the bends at its ends take of it
+    if (kind === 'Z' && !(p.lipA >= 30 && p.lipA <= 90)) return { ok: false, error: t('prof.err.lip-angle') };
+    const bend = p.ri + p.t, a = (kind === 'Z' ? p.lipA : 90) * Math.PI / 180, turn = Math.tan(a / 2);
+    if (p.d <= 2 * bend || p.bf <= bend * (p.c > 0 ? 1 + turn : 1)) return { ok: false, error: t('prof.err.bend') };
+    if (p.c > 0 && p.c <= bend * turn) return { ok: false, error: t('prof.err.lip-short') };
+    if ((kind === 'LC' ? 2 * p.c : p.c * Math.sin(a) + p.t) >= p.d) return { ok: false, error: t('prof.err.lip-long') };
+    p.tw = p.tf = p.t;
   }
   if (kind === 'I' || kind === 'C') {
     if (p.tw >= p.bf || 2 * p.tf >= p.d) return { ok: false, error: t('prof.err.web-flanges') };
@@ -165,11 +194,33 @@ function withDerived(p) {
 /** Which hole faces a profile has (see geom.js holeFrame). */
 export function holeFaces(p) {
   if (!p) return [];
-  if (p.kind === 'I' || p.kind === 'C') return ['web', 'top', 'bottom'];
+  if (p.kind === 'I' || p.kind === 'C' || isBent(p)) return ['web', 'top', 'bottom'];
+  if (p.kind === 'T') return ['web', 'top'];                                        // web = the stem, top = the flange
   if (p.kind === 'RHS' || p.kind === 'CHS') return ['web', 'top', 'bottom'];   // a round tube as a square one: web = across u through both walls, top / bottom = one wall
   if (p.kind === 'L') return ['web', 'bottom'];                                   // an angle's legs: web = the leg along v (the elevation's), bottom = the leg along u
   if (p.kind === 'PL') return ['plate'];
   return [];
+}
+
+/** Is this hole where the section has no steel: a face it does not have (a bottom flange hole left on a beam that became a tee), or the side of a Z a flange does not reach? */
+export function missesSteel(p, h) {
+  if (!holeFaces(p).includes(h.face)) return true;
+  return p.kind === 'Z' && h.face !== 'web' && (h.face === 'top' ? h.y : -h.y) > p.tw / 2;   // a Z's top flange is at -u, its bottom one at +u
+}
+
+/**
+ * The long lines inside a tee's, a cold-formed channel's or a Z's outline, for the drawings: [{ at, hidden, side? }]. view 'front' (seen from −u,
+ * the web as it is drawn everywhere): heights v; 'top' (from +v) and 'bottom' (from −v): places u. side: the flange the line belongs to, whose
+ * cope takes it. Other kinds: [] (each drawing has its own rule for them).
+ */
+export function edgeLines(p, view) {
+  if (p.kind !== 'T' && !isBent(p)) return [];
+  const h = p.depth / 2, w = p.width / 2, t = p.tw / 2;
+  if (p.kind === 'T') return view === 'front' ? [{ at: h - p.tf, hidden: false, side: 'top' }] : [-t, t].map((at) => ({ at, hidden: view === 'top' }));   // the stem is seen from below only
+  if (p.kind === 'LC') return view === 'front' ? [{ at: h - p.t, hidden: true, side: 'top' }, { at: -h + p.t, hidden: true, side: 'bottom' }] : [{ at: -w + p.t, hidden: true }];   // its back covers the rest
+  // a Z: its top flange (at −u) and the lip that hangs from it are in front of the web, the bottom one behind
+  const lip = p.c > 0 ? p.c * Math.sin((p.lipA ?? 90) * Math.PI / 180) : p.t, near = view === 'top' ? 1 : -1;
+  return view === 'front' ? [{ at: h - lip, hidden: false, side: 'top' }, { at: -h + p.t, hidden: true, side: 'bottom' }] : [{ at: near * t, hidden: false }, { at: -near * t, hidden: true }];
 }
 
 /** Thickness a hole on a face goes through. */
@@ -192,7 +243,7 @@ export function holeSpot(p, h) {
   const one = wallOf(p, h), tube = p.kind === 'RHS' || p.kind === 'CHS';
   if (h.face === 'plate') return { u: h.y, v: 0, axis: 'v', t: p.t, steel: p.t };
   const t = one ? one.t : p.kind === 'CHS' && h.face === 'web' ? p.D : faceThickness(p, h.face);
-  if (h.face === 'web') return { u: one ? one.u : p.kind === 'C' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0, v: h.y, axis: 'u', t, steel: tube && !one ? 2 * p.t : t };   // a channel's web and an angle's leg are at -u
+  if (h.face === 'web') return { u: one ? one.u : p.kind === 'C' || p.kind === 'LC' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0, v: h.y, axis: 'u', t, steel: tube && !one ? 2 * p.t : t };   // a channel's web and an angle's leg are at -u
   const sg = h.face === 'top' ? 1 : -1;
   if (p.kind === 'CHS') {
     const R = p.D / 2, r = h.d / 2 + (h.slot ? h.slot.run / 2 * Math.abs(Math.sin(h.slot.a * Math.PI / 180)) : 0), at = (rad, u) => Math.sqrt(Math.max(0, rad * rad - u * u));
@@ -204,12 +255,16 @@ export function holeSpot(p, h) {
 
 /** Profile summary in published units for the properties panel. */
 export function describe(p) {
-  const KIND = { I: 'i', C: 'c', L: 'l', RHS: 'rhs', CHS: 'chs', PL: 'pl' };
+  const KIND = { I: 'i', C: 'c', L: 'l', RHS: 'rhs', CHS: 'chs', PL: 'pl', T: 't', LC: 'lc', Z: 'z' };
   const L = (k) => t('prof.row.' + k);
   const rows = [[L('shape'), KIND[p.kind] ? t('prof.kind.' + KIND[p.kind]) : p.kind]];
   const mm = (v) => Number(v.toFixed(1)) + ' mm';
-  if (p.kind === 'I' || p.kind === 'C') rows.push([L('depth'), mm(p.d)], [L('flange-width'), mm(p.bf)], [L('web'), mm(p.tw)], [L('flange'), mm(p.tf)]);
-  if (p.kind === 'I') rows.push([L('fillet'), mm(p.r) + (p.source === 'aisc' ? ' (kdes − tf)' : '')]);   // i18n-ignore (symbols)
+  if (isBent(p)) {
+    rows.push([L('depth'), mm(p.d)], [L('flange-width'), mm(p.bf)], [L('lip'), p.c > 0 ? mm(p.c) + (p.kind === 'Z' ? ' · ' + num(p.lipA) + '°' : '') : '—'],
+      [L('thickness'), Number(p.t.toFixed(2)) + ' mm'], [L('bend'), mm(p.ri)]);
+  }
+  if (p.kind === 'I' || p.kind === 'C' || p.kind === 'T') rows.push([L('depth'), mm(p.d)], [L('flange-width'), mm(p.bf)], [L(p.kind === 'T' ? 'stem' : 'web'), mm(p.tw)], [L('flange'), mm(p.tf)]);
+  if (p.kind === 'I' || p.kind === 'T') rows.push([L('fillet'), mm(p.r) + (p.source === 'aisc' || p.family === 'WT' ? ' (kdes − tf)' : p.source === 'aiscm' && p.r > 0 ? ' (h/tw)' : '')]);   // i18n-ignore (symbols)
   if (p.kind === 'L') rows.push([L('legs'), mm(p.h ?? p.b) + ' × ' + mm(p.b)], [L('thickness'), mm(p.t)]);
   if (p.kind === 'RHS') rows.push([L('size'), mm(p.h) + ' × ' + mm(p.b)], [L('wall'), mm(p.t)]);
   if (p.kind === 'CHS') rows.push([L('diameter'), mm(p.D)], [L('wall'), mm(p.t)]);

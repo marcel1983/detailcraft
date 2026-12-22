@@ -1,17 +1,17 @@
 ---
 title: Placas de larguero
-summary: Sujete un larguero de tubo o canal sobre la viga que cruza con una placa soldada a la parte superior de la viga y atornillada al costado del larguero.
+summary: Sujete un larguero de tubo, canal o Z sobre la viga que cruza con una placa soldada a la parte superior de la viga y atornillada al costado del larguero.
 section: tasks
 order: 32
 keywords: larguero, placa de larguero, correa, larguero de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, canal, perfil C, placa, conectar
-from: 6b3f9c66
+from: 98213455
 ---
 
 Una placa de larguero es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra el larguero se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa un larguero sobre una viga, coloca la placa, taladra ambas y agrega los pernos y la soldadura.
 
 ## Dónde funciona
 
-- El **larguero** es una viga de sección de tubo rectangular o canal. Pasa sobre el soporte, o termina en él.
+- El **larguero** es una viga de sección de tubo rectangular, canal o Z, laminada o formada en frío. Pasa sobre el soporte, o termina en él.
 - El **soporte** es una viga de sección en I, canal o tubo rectangular, a nivel o inclinada.
 - El larguero descansa en la parte superior del soporte y está a escuadra con su pendiente. Si no lo está, la conexión se rechaza y el mensaje da la {{ui:Rotación (°)}} que hay que escribir para el larguero.
 
@@ -35,7 +35,7 @@ Los números con los que empieza son un punto de partida, no un diseño.
 | Distancia al borde (pernos superior e inferior) | 38 | Desde la parte superior de la viga hasta los primeros pernos |
 | Agujeros ranurados en la placa, largo | 0 | Largo total de los agujeros de la placa, ranurados a lo largo del larguero; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros del larguero quedan redondos |
 | Los pernos en un tubo atraviesan | Ambas paredes | O solo la pared cercana: véase abajo |
-| Placa en el lado del larguero | Cuesta abajo | El larguero se apoya en la placa. Un canal siempre la lleva en su parte posterior |
+| Placa en el lado del larguero | Cuesta abajo | El larguero se apoya en la placa. Un canal siempre la lleva en su parte posterior. En una Z la placa va contra el alma, bajo el patín superior; si es demasiado alta para ese espacio, sale una advertencia |
 
 ## Pernos en un tubo
 

@@ -121,7 +121,7 @@ export function recognizeJoints(state, built, marks) {
   }
 
   function tryPurlin(j, plate, own, other) {
-    if (own.type !== 'beam' || other.type !== 'beam' || !['RHS', 'C'].includes(other.profile.kind) || plate.outline || taken.has(other.member + '|' + own.member)) return undefined;
+    if (own.type !== 'beam' || other.type !== 'beam' || !['RHS', 'C', 'LC', 'Z'].includes(other.profile.kind) || plate.outline || taken.has(other.member + '|' + own.member)) return undefined;
     const base = common(j, plate), S = own.frame, up = S.v[2] >= 0 ? S.v : mul(S.v, -1);
     if (!base || Math.abs(dot(plate.frame.x, up)) < 0.999 || Math.abs(dot(j.bolts[0].axis, other.frame.u)) < 0.999) return undefined;
     const foot = Math.min(dot(plate.start, up), dot(plate.end, up)), hs = steps(j.bolts.map((b) => dot(b.head, up) - foot)), as = steps(j.bolts.map((b) => dot(b.head, other.frame.x))), pitch = even(hs), gauge = even(as);

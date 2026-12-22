@@ -1,11 +1,11 @@
 ---
 title: Enviar archivos NC al taller
-summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, perfiles en U, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
+summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, en U y en T, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 476a75a6
+from: 866d6559
 ---
 
-DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, perfiles en U, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
+DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, en U y en T, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
 
 ## Exportar
 
@@ -32,7 +32,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 
 ## Qué no se escribe
 
-- Algunas piezas se quedan **sin archivo NC**; la barra de estado muestra sus marcas. Son un tubo redondo con agujeros, una cantonera o un tubo redondo con recorte, y cualquier pieza que no sea un perfil en I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
+- Algunas piezas se quedan **sin archivo NC**; la barra de estado muestra sus marcas. Son un tubo redondo con agujeros, una cantonera o un tubo redondo con recorte, una C o Z conformada en frío (el archivo no tiene sitio para sus labios ni su radio de pliegue), una pieza con un taladro donde su perfil no tiene acero (uno del ala inferior que quedó en una viga que pasó a ser una T), y cualquier pieza que no sea un perfil en I con un extremo cortado en ángulo o cortado para asentar sobre otro tubo. La rejilla tampoco lo lleva: se compra a medida.
 - Contornos marcados en lo que no sea un perfil en I.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - Los plegados y el curvado como forma: una placa plegada se escribe plana y una barra curvada se escribe recta, con los plegados o el radio como texto de cabecera.

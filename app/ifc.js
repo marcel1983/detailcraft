@@ -37,7 +37,7 @@ import { t } from './i18n.js';
 import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop } from './slot.js';
-import { holeSpot } from './profiles.js';
+import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
@@ -140,6 +140,9 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       case 'RHS': return w.add('IFCRECTANGLEHOLLOWPROFILEDEF(.AREA.,' + nm + ',' + pos + ',' + [p.b, p.h, p.t, p.ri, p.ro].map(R).join(',') + ')');
       case 'CHS': return w.add('IFCCIRCLEHOLLOWPROFILEDEF(.AREA.,' + nm + ',' + pos + ',' + R(p.D / 2) + ',' + R(p.t) + ')');
       case 'PL': return w.add('IFCRECTANGLEPROFILEDEF(.AREA.,' + nm + ',' + pos + ',' + R(p.b) + ',' + R(p.t) + ')');
+      case 'T': return w.add('IFCTSHAPEPROFILEDEF(.AREA.,' + nm + ',' + pos + ',' + [p.d, p.bf, p.tw, p.tf].map(R).join(',') + ',' + (p.r > 0 ? R(p.r) : '$') + ',$,$,$,$)');
+      case 'LC': if (p.c > 0) return w.add('IFCCSHAPEPROFILEDEF(.AREA.,' + nm + ',' + pos + ',' + [p.d, p.bf, p.t, p.c].map(R).join(',') + ',' + (p.ri > 0 ? R(p.ri) : '$') + ')');   // falls through: IFC's C has a lip (its Girth is over 0)
+      case 'Z': return w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,' + nm + ',' + loopCurve(p.loops[0].map(([u, v]) => [u, v + voff])) + ')');   // IFC's own Z has no lips and sharp outside corners
       default: throw new Error(t('ifcout.err.profile', { kind: p.kind }));
     }
   };
@@ -205,6 +208,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     if (!materials.has(part.material)) materials.set(part.material, []);
     materials.get(part.material).push(id);
     psets.push([id, [['PartMark', 'IFCLABEL', mark], ['AssemblyMark', 'IFCLABEL', marks.asmMark.get(marks.asmOf.get(part.id)) || ''], ['Profile', 'IFCLABEL', part.profileName], ['Length', 'IFCLENGTHMEASURE', part.curve ? part.curve.dev : part.length], ['Weight', 'IFCMASSMEASURE', part.weight], ['Phase', 'IFCINTEGER', part.phase || 1]]]);
+    if (isBent(part.profile) && part.profile.source === 'custom') psets[psets.length - 1][1].push(['SectionSizes', 'IFCTEXT', JSON.stringify({ kind: part.profile.kind, ...Object.fromEntries(CUSTOM_KINDS[part.profile.kind].map((k) => [k, part.profile[k]])) })]);   // its outline alone would not say them
     const rec = part.member && memberRec.get(part.member);   // FX.852
     if (rec?.weld > 0 && part.attachTo) {
       const props = psets[psets.length - 1][1], wd = built.welds.find((x) => x.member === rec.attach && x.between?.[1] === part.id);

@@ -13,7 +13,7 @@ This is an early build. It does a short list of things carefully rather than eve
 ## What it does today
 
 - Grids and levels you type in, in millimeters.
-- Columns, beams, braces and plates from published profile catalogs (AISC W, S, C, L, HSS and Pipe; European IPE, HEA, HEB and UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS and CHS), plus your own parametric profiles.
+- Columns, beams, braces and plates from published profile catalogs (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS and Pipe; AISI cold-formed C and Z; European IPE, HEA, HEB and UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS and CHS), plus your own parametric profiles.
 - Nine connections: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, brace gussets, miters, and column base plates with four anchor rods. Most can be copied to every similar joint.
 - Holes, slotted holes and copes typed in by position.
 - Rectangular pad footings with a bottom mat and starter bars, and the bars of concrete beams, columns, slabs and walls.

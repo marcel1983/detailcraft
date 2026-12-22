@@ -25,6 +25,7 @@ import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its 
 import { paperOf, withStrip, paperName } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
+import { edgeLines, isBent } from './profiles.js';
 import { rowH, rowV } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
@@ -46,12 +47,13 @@ const fmtLen = (v) => lenText(v);   // a length in the set's units (dim-style.js
 const ratio = (n) => '1:' + String(n);
 const HOLES_IN = { plate: 'shopdwg.holes.plate', web: 'shopdwg.holes.web', top: 'shopdwg.holes.top', bottom: 'shopdwg.holes.bottom' };
 const HOLES_IN_TUBE = { 'web-1': 'shopdwg.holes.wall-near', web1: 'shopdwg.holes.wall-far' };   // a tube drilled through one wall only
+const HOLES_IN_TEE = { web: 'shopdwg.holes.stem', top: 'shopdwg.holes.flange' };
 const HOLES_IN_LEG = { web: 'shopdwg.holes.leg-up', bottom: 'shopdwg.holes.leg-flat' };   // an angle: the leg the elevation shows, and the other one
 
 export function shopRefusal(part) {
   if (!part) return t('shopdwg.err.select');
   if (part.bought) return t('nc.refusal.bought', { profile: part.profileName });
-  if (['I', 'C', 'L', 'RHS', 'CHS', 'PL'].includes(part.profile.kind)) return null;
+  if (['I', 'C', 'L', 'RHS', 'CHS', 'PL', 'T', 'LC', 'Z'].includes(part.profile.kind)) return null;
   return t('shopdwg.err.kind', { profile: part.profileName });
 }
 
@@ -119,7 +121,7 @@ function drawPart(part0, info) {
 
   const p = part.profile, L = part.length, isPlate = p.kind === 'PL';
   const H = isPlate ? p.b : p.depth;                                // height of the face view
-  const wall = p.kind === 'I' || p.kind === 'C' ? p.tf : p.t;       // what a flange hole goes through
+  const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t, inner = edgeLines(p, 'front');       // what a flange hole goes through
   const faceHoles = part.holes.filter((h) => (isPlate ? h.face === 'plate' : h.face === 'web'));
   const flangeHoles = isPlate ? [] : part.holes.filter((h) => h.face === 'top' || h.face === 'bottom');
 
@@ -149,11 +151,12 @@ function drawPart(part0, info) {
   P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
-    for (const [side, y] of [['top', h2 - wall], ['bottom', -h2 + wall]]) {
+    const lines = p.kind === 'T' || isBent(p) ? inner.map((l) => [l.side, l.at, l.hidden ? hidden : { w: 0.3 }]) : [['top', h2 - wall], ['bottom', -h2 + wall]];
+    for (const [side, y, own] of lines) {
       if (p.kind === 'L' && side === 'top') continue;               // an angle's leg along v is the face itself
       const a = cope('start', side), b = cope('end', side);
       const x0 = pastCope(a, L, xs0(y), wall + 1e-9), x1 = pastCope(b, L, xs1(y), wall + 1e-9);
-      if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], look);
+      if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], own || look);
     }
   }
   // a plate's end beveled through its thickness: the edge of the face that is cut back, dashed when that is the face behind
@@ -218,16 +221,17 @@ function drawPart(part0, info) {
 
   // top flange plan (members with flange holes)
   if (flangeHoles.length || slant) {
-    const bf = p.width, nf = pickScale(bf, 40 * k), sf = Math.max(sy, 1 / nf);
+    const bf = p.width, nf = pickScale(bf, 40 * k), sf = p.kind === 'T' ? 1 / nf : Math.max(sy, 1 / nf);   // a tee's flange can be wider than it is deep: at the elevation's scale it would run into it
     const Y1 = Y0 - 80 * k;
     const fy = (u) => Y1 + (u + bf / 2) * sf;
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
-    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
+    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     P([[ex(e0(-bf / 2)), fy(-bf / 2)], [ex(e1(-bf / 2)), fy(-bf / 2)], [ex(e1(bf / 2)), fy(bf / 2)], [ex(e0(bf / 2)), fy(bf / 2)]], { w: 0.5, closed: true });
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
+    for (const l of edgeLines(p, 'top')) P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? hidden : { w: 0.3 });
     for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : hidden);
     const seenF = DS.holes ? flangeHoles : [], us = DS.heights ? uniq(seenF.map((h) => h.y)) : [];
     track.using(holeConns(seenF));
@@ -273,8 +277,8 @@ function drawPart(part0, info) {
     } else {
       for (const loop of p.loops) P(loop.map(([u, v]) => [CX + u * ss, CY + v * ss]), { w: 0.5, closed: true });
       // the web's middle and half its thickness (a tube's hole goes through both walls)
-      const wu = p.kind === 'C' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0;
-      const wh = p.kind === 'I' || p.kind === 'C' ? p.tw / 2 : p.kind === 'L' ? p.t / 2 : W / 2;
+      const wu = p.kind === 'C' || p.kind === 'LC' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0;
+      const wh = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' || isBent(p) ? p.tw / 2 : p.kind === 'L' ? p.t / 2 : W / 2;
       for (const y of uniq(faceHoles.map((h) => h.y))) {
         const at = faceHoles.filter((h) => Math.abs(h.y - y) < 0.5), one = at.every((h) => h.wall === at[0].wall) ? wallOf(p, at[0]) : null, u0 = one ? one.u : wu, half = one ? one.t / 2 : wh;   // through one wall of a tube, or through it all
         P([[CX + (u0 - half) * ss - 3, CY + y * ss], [CX + (u0 + half) * ss + 3, CY + y * ss]], center);
@@ -283,6 +287,13 @@ function drawPart(part0, info) {
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       dimV(CY - D / 2 * ss, CY + D / 2 * ss, CX - W / 2 * ss - 6, CX - W / 2 * ss - 1, D);
       if (p.kind === 'L' || p.kind === 'RHS' || p.kind === 'CHS') T('t = ' + fmt1(p.t), CX + W / 2 * ss + 3, CY - 1, 2.2);
+      if (p.kind === 'T') T('tw = ' + fmt1(p.tw) + '   tf = ' + fmt1(p.tf), CX, CY - D / 2 * ss - 13, 2.2, { align: 'center' });   // i18n-ignore (symbols)
+      if (isBent(p)) {   // the sizes the outline alone does not say
+        const under = ['t = ' + gauge(p.t) + '   R = ' + gauge(p.ri)];   // i18n-ignore (symbols)
+        if (p.kind === 'Z') under.push(t('shopdwg.z-flange', { bf: fmt1(p.bf) }));   // the width under the section is over both lips
+        if (p.c > 0) under.push(t('shopdwg.lip', { c: fmt1(p.c), a: String(Math.round((p.kind === 'Z' ? p.lipA ?? 90 : 90) * 10) / 10) }));
+        under.forEach((line, i) => T(line, CX, CY - D / 2 * ss - 13 - 4 * i, 2.2, { align: 'center' }));
+      }
     }
   }
 
@@ -292,7 +303,7 @@ function drawPart(part0, info) {
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
-  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = p.kind === 'L' ? HOLES_IN_LEG[where] : HOLES_IN_TUBE[where] || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
+  for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = (p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where]) || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
@@ -471,6 +482,8 @@ function shapedDrawing(part, info, g) {
   titleBlock(part, info, g);
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n }, tb0 };
 }
+/** A sheet's thickness or bend radius: gauges are hundredths of a millimeter apart, and sixteenths of an inch would lose them. */
+const gauge = (v) => (dimStyle().units === 'ftin' ? (v / 25.4).toFixed(3) + '"' : String(Math.round(v * 100) / 100 + 0));
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10 + 0));
 
 /**

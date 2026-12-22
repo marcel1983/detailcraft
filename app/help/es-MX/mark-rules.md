@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: 77281405
+from: fac027e7
 ---
 
 DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -32,6 +32,9 @@ Una pieza se compara de todas las formas en que podría voltearse y que hagan co
 |---|---|
 | Perfiles en I, HSS rectangulares, placas | De extremo a extremo (sobre el eje vertical), de extremo a extremo (sobre el eje horizontal), y boca abajo sobre su propia longitud |
 | Canales | De extremo a extremo sobre el eje horizontal únicamente, para que el alma quede del mismo lado |
+| C formadas en frío | Como un canal |
+| Tes | De extremo a extremo sobre el eje vertical únicamente, para que el patín quede arriba |
+| Zs | Boca abajo sobre su propia longitud únicamente |
 | HSS redondos rolados o con boca de pescado | Cualquier giro sobre su propia longitud, y de extremo a extremo |
 | Ángulos, otros HSS redondos | Ninguno: se comparan tal como están colocados |
 
