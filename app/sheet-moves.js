@@ -17,7 +17,8 @@
  *   placeMark(items, tip, kind, d, frame) → the items of a label or symbol at d; its leader is drawn anew, and only past LEADER mm for a label
  *       land: landing(sheet, mark), where the dot of a label without one goes: a main part's label names the middle of its view's top, not a point of the steel
  *   markOffset(items, tip, kind) → the d it has now · markBox(items) its box, the leader left out · itemsOf(sheet, key)
- *   viewBoxes(sheet) → Map view id → its box · viewLabel(id) its name · canHide(id) · ALIGNED the views that share their lengths
+ *   viewBoxes(sheet) → Map view id → its box · viewLabel(id, sheet, state) its name · canHide(id) · alignedIn(ids) the views that share their lengths
+ *   keyNow(record, sheet, ctx) → the key its mark or weld symbol has on the sheet now, or null · roomOf(sheet, view) → where a view may go
  *   frameOf(sheet) → the inside of the sheet's frame · clampTo(box, d, frame) → d, no farther out than the box already is
  *   itemBox(it), strokes(it) an item's box, its lines · meet(box, box) · through(p, q, box), cross(a, b, c, d) → where a stroke meets a box, another stroke, or null
  *   overlaps(sheet, { mark | view }) → [[x, y]] where it runs over something else drawn there
@@ -30,12 +31,19 @@ import { resolveAnchor } from './sheet-anchor.js';
 export const LEADER = 6;   // mm: a label nearer than this to what it names needs no line
 export const ALIGNED = [['front', 'top', 'bottom'], ['stack:T', 'stack:F', 'stack:B'], ['part', 'flange']];
 const MAIN = new Set(['plan', 'elevation', 'anchor', 'front', 'stack:F', 'part']);
-/** A sheet keeps its main view, and a lettered section its cut marks would point at for nothing. */
-export const canHide = (id) => !MAIN.has(id) && !id.startsWith('sec:');
+/** A sheet keeps its main view (each part's on a sheet with several), and a lettered section its cut marks would point at for nothing. A view asked for is deleted, not hidden. */
+export const canHide = (id) => !MAIN.has(id) && !/^(sec|part|uv):/.test(id);
+/** The groups of views, of those a sheet has, that share their lengths: on a sheet with several parts each cell's own. */
+export const alignedIn = (ids) => [...ALIGNED, ...ids.filter((v) => v.startsWith('part:')).map((v) => [v, 'leg:' + v.slice(5)])].map((g) => g.filter((v) => ids.includes(v))).filter((g) => g.length > 1);
+/** Where a view and what is written in it may go: the inside of the frame, or the part's own cell. */
+export function roomOf(sheet, view) { const q = /^(part|leg|sect):(.+)$/.exec(view || ''), c = q && sheet.cells?.find((x) => x && (x.name || x.id) === q[2]); return c ? c.box : frameOf(sheet); }
 
 const PLAIN = { front: 'move.v.front', top: 'move.v.top', bottom: 'move.v.bottom', 'end:start': 'move.v.end-start', 'end:end': 'move.v.end-end', 'end:section': 'move.v.section', section: 'move.v.section', '3d': 'move.v.3d', camber: 'move.v.camber', joint: 'move.v.joint',
   'stack:T': 'move.v.stack-t', 'stack:F': 'move.v.stack-f', 'stack:B': 'move.v.stack-b', plan: 'move.v.plan', elevation: 'move.v.elevation', anchor: 'move.v.anchor', tread: 'move.v.tread', part: 'move.v.part', flange: 'move.v.flange', bent: 'move.v.bent', 'saddle:start': 'move.v.saddle', 'saddle:end': 'move.v.saddle' };
-export function viewLabel(id) {
+export function viewLabel(id, sheet = null, state = null) {
+  const q = /^(part|leg|sect):(.+)$/.exec(id), cell = q && sheet?.cells?.find((c) => c && (c.name || c.id) === q[2]), rec = id.startsWith('uv:') && (state?.userViews || []).find((v) => 'uv:' + v.id === id);
+  if (cell) return t({ part: 'move.v.cell', leg: 'move.v.cell-leg', sect: 'move.v.cell-sect' }[q[1]], { x: cell.mark });
+  if (rec) return rec.kind === 'saved' ? t('move.v.other', { x: rec.name }) : t(rec.kind === 'section' ? 'move.v.sec' : 'move.v.detail', { x: rec.name });
   if (Object.hasOwn(PLAIN, id)) return t(PLAIN[id]);
   const [kind, ...rest] = id.split(':'), name = rest.join(':');
   return kind === 'sec' ? t('move.v.sec', { x: name }) : kind === 'bp' || kind === 'field' ? t('move.v.detail', { x: name.replace(':', ', ') }) : t('move.v.other', { x: name || id });
@@ -159,20 +167,22 @@ export function landing(sheet, m) {
  * mark of the equal part in its place; else, when that piece is gone from the model, the only mark there made the same way (its connection part's name,
  * its kind of weld). The last is good enough to put a label somewhere, not to leave one out.
  */
-function keyNow(rec, sheet, ctx) {
-  const all = sheet.S.marks;
+export function keyNow(rec, sheet, ctx) {
+  const all = sheet.marks || sheet.S?.marks || [], views = sheet.views || sheet.S?.views || [];
   if (all.some((m) => m.key === rec.key)) return rec.key;
   const [kind, view, ids, ...rest] = rec.key.split('|'), built = ctx.built?.byId;
   if (!built || !ids || !['mark', 'weld'].includes(kind)) return null;
   const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), parts = list.split('+');
   if (parts.every((id) => built.has(id))) {
-    const to = parts.map((id) => { const r = resolveAnchor({ t: 'part', part: id, mark: '', p: [built.get(id).length / 2, 0, 0], from: 'start', asm: [0, 0, 0] }, view, sheet.S.views, ctx); return r.ok ? r.part : null; });
+    const to = parts.map((id) => { const r = resolveAnchor({ t: 'part', part: id, mark: '', p: [built.get(id).length / 2, 0, 0], from: 'start', asm: [0, 0, 0] }, view, views, ctx); return r.ok ? r.part : null; });
     const key = to.every(Boolean) && [kind, view, to.sort().join('+') + n, ...rest].join('|');
     return key && all.some((m) => m.key === key) ? key : null;
   }
-  if (rec.hide || !rec.own || built.has(rec.own)) return null;
+  // the piece the key speaks of: the sheet's main one, or on a sheet with several parts the one of its cell; and the one drawn in its place
+  const cell = sheet.id?.startsWith('parts:') && /^(part|leg|sect):(.+)$/.exec(view)?.[2], gone = cell || rec.old || rec.own, now = cell ? [...(views.find((v) => v.id === view)?.ids || [])][0] : sheet.own;
+  if (!gone || !now || built.has(gone) || (rec.hide && !cell && !rec.old)) return null;
   const shape = (key, own) => key.split('|').map((s, i) => (i === 2 ? s.replace(/#\d+$/, '').split('+').map((id) => (id === own ? '*' : id.replace(/^([a-z])\d+/, '$1'))).sort().join('+') : s)).join('|');
-  const want = shape(rec.key, rec.own), like = all.filter((m) => shape(m.key, sheet.own) === want);
+  const want = shape(rec.key, gone), like = all.filter((m) => shape(m.key, now) === want);
   return like.length === 1 ? like[0].key : null;
 }
 
@@ -189,7 +199,7 @@ export function moveMarks(sheet, ctx) {
     if (!items.length) { orphan(sheet, 'sheetEdits', r.id, 'mark'); continue; }
     taken.add(key);
     if (r.hide) { gone.add(key); moves.hidden.push({ rec: r.id, kind: r.kind, key, label: wordsOf(items) }); continue; }
-    const put = placeMark(items, m.tip, m.kind, r.d, frame, landing(sheet, m)), at = S.items.indexOf(items[0]);
+    const put = placeMark(items, m.tip, m.kind, r.d, m.view ? roomOf(sheet, m.view) : frame, landing(sheet, m)), at = S.items.indexOf(items[0]);
     refill(S.items, S.items.flatMap((it, i) => (i === at ? put : it.mk === key ? [] : [it])));
     moves.marks[key] = r.id;
   }
@@ -204,16 +214,16 @@ export const wordsOf = (items) => items.filter((it) => it.k === 'text').map((it)
 export function moveViews(sheet, ctx) {
   const recs = recordsFor(sheet, ctx, true);
   if (!recs.length) return;
-  const S = sheet.S, moves = movesOf(sheet), frame = frameOf(sheet), boxes = viewBoxes(sheet), put = [];
+  const S = sheet.S, moves = movesOf(sheet), boxes = viewBoxes(sheet), groups = alignedIn([...boxes.keys()]), put = [];
   for (const r of recs) {
     // hidden on a piece that is gone: the sheet may be another assembly's that has its mark now, so the view is shown
     if (!boxes.has(r.key) || (r.hide && (!canHide(r.key) || (r.own && ctx.built && !ctx.built.byId.has(r.own))))) { orphan(sheet, 'sheetEdits', r.id, 'view'); continue; }
-    if (r.hide) { dropView(sheet, r.key); moves.hidden.push({ rec: r.id, kind: 'view', key: r.key, label: viewLabel(r.key) }); } else put.push(r);
+    if (r.hide) { dropView(sheet, r.key); moves.hidden.push({ rec: r.id, kind: 'view', key: r.key, label: viewLabel(r.key, sheet, ctx.state) }); } else put.push(r);
   }
-  const held = new Map(put.map((r) => [r.key, clampTo(boxes.get(r.key), r.d, frame)]));
+  const held = new Map(put.map((r) => [r.key, clampTo(boxes.get(r.key), r.d, roomOf(sheet, r.key))]));
   for (const r of put) {
     // views moved along together stay in line where the frame stops one of them
-    const line = put.filter((q) => q === r || (q.d[0] === r.d[0] && ALIGNED.some((g) => g.includes(q.key) && g.includes(r.key)))), dx = line.map((q) => held.get(q.key)[0]).reduce((a, x) => (Math.abs(x) < Math.abs(a) ? x : a)), d = [dx, held.get(r.key)[1]];
+    const line = put.filter((q) => q === r || (q.d[0] === r.d[0] && groups.some((g) => g.includes(q.key) && g.includes(r.key)))), dx = line.map((q) => held.get(q.key)[0]).reduce((a, x) => (Math.abs(x) < Math.abs(a) ? x : a)), d = [dx, held.get(r.key)[1]];
     if (d[0] || d[1]) shiftView(sheet, r.key, d);
     moves.views[r.key] = { d, rec: r.id };
   }

@@ -363,7 +363,9 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || a.mark.localeCompare(b.mark, 'en', { numeric: true });
     partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
   }
-  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms };
+  /** What a piece is, to tell it from another one that gets its mark later: profile and length. */
+  const piece = (id) => { const p = built.byId.get(id); return p ? p.profileName + ' x ' + Math.round(p.length) : ''; };
+  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece };
 }
 
 /** Bolts grouped by kind, diameter, length and grade. */

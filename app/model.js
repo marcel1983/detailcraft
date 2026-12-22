@@ -270,6 +270,7 @@ export class Model {
     let result;
     try {
       result = fn(hintedTx(tx));
+      this.follow?.(tx, this.state);   // what is put on the sheets goes with its piece when this edit deletes it (sheet-anchor.js rehome), in the same step
       const n = guard ? guard.broken(this.state) : 0;
       if (n) throw new Error(t('model.err.locked', { n }));
     }

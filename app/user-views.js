@@ -38,7 +38,8 @@ import { textWidth } from './pdf.js';
 import { lenText } from './dim-style.js';
 import { letterOf } from './node-sections.js';
 import { optionsFor } from './sheet-context.js';
-import { sheetOf, resolveAnchor, partAnchor, toModel, toPaper } from './sheet-anchor.js';
+import { sheetOf, onOf, resolveAnchor, partAnchor, toModel, toPaper } from './sheet-anchor.js';
+import { cellParts, cellBoxes } from './part-sheets.js';
 import { t } from './i18n.js';
 
 export const CLOSE = 300;
@@ -58,9 +59,10 @@ const once = (map, key, fn) => { if (!map.has(key)) map.set(key, fn()); return m
 // ---- where a sheet stands in the model ----
 
 /** The space a sheet's views are measured in: { o, ax: [x, u, v], up, space, parts, face?, part?, off? } (up: its vertical), or null when what it shows is gone. */
-function baseOf(sheetId, ctx) {
-  return once(memo(ctx).base, sheetId, () => {
-    const id = sheetId.replace(/^approval:/, ''), { state, built, marks, kit } = ctx, [kind] = id.split(':'), name = id.slice(kind.length + 1);
+function baseOf(sheetId, ctx, view = '') {
+  const cell = sheetId.startsWith('parts:') ? /^(?:part|leg|sect):(.+)$/.exec(view)?.[1] || '' : null;   // on a sheet with several parts each view is one part's
+  return once(memo(ctx).base, sheetId + (cell ? '|' + cell : ''), () => {
+    const id = sheetId.replace(/^approval:/, ''), { state, built, kit } = ctx, marks = ctx.marks.all || ctx.marks, [kind] = id.split(':'), name = id.slice(kind.length + 1);
     const world = { o: [0, 0, 0], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], up: [0, 0, 1], space: 'world', parts: built.parts };
     if (kind === 'assembly') {
       const row = marks.assemblies.find((a) => a.mark === name), main = row && built.byId.get(row.ids[0]);
@@ -68,8 +70,8 @@ function baseOf(sheetId, ctx) {
       const G = kit.assemblyGeometry(built, marks, main.id), a = kit.asmLook(G, [1, 0, 0], [0, 1, 0]), v = kit.asmLook(G, [1, 0, 0], [0, 0, 1]).U;
       return { o: a.o, ax: [a.R, a.U, v], up: v, space: 'asm', face: a.face, part: a.part, off: a.off, ids: new Set(a.ids), main: main.id, parts: [G.main, ...G.subs] };
     }
-    if (kind === 'shop') {
-      const row = marks.parts.find((r) => r.mark === name), p = row && built.byId.get(row.ids[0]);
+    if (kind === 'shop' || kind === 'parts') {
+      const row = kind === 'shop' && marks.parts.find((r) => r.mark === name), on = kind === 'parts' ? cellParts(name, ctx) : null, p = on ? (cell ? on.find((c) => c.id === cell) : on[0])?.part : row && built.byId.get(row.ids[0]);
       if (!p) return null;
       const s = straight(p), f = s.frame;
       return { o: toWorld(f, 0, 0, 0, s.voff), ax: [f.x, f.u, f.v], up: f.v, space: 'part', part: (q) => (q === s.id ? s : null), ids: new Set([s.id]), main: s.id, parts: [s] };
@@ -96,7 +98,7 @@ const parentOf = (rec, state) => (rec.src?.view.startsWith('uv:') ? (state.userV
 function spaceOf(rec, ctx, seen = new Set()) {
   if (seen.has(rec.id)) return null;
   const up = parentOf(rec, ctx.state);
-  return up ? spaceOf(up, ctx, seen.add(rec.id)) : rec.src?.view.startsWith('uv:') ? null : baseOf(rec.src ? sheetOf(rec.src, ctx.marks) : 'world', ctx);
+  return up ? spaceOf(up, ctx, seen.add(rec.id)) : rec.src?.view.startsWith('uv:') ? null : baseOf(rec.src ? sheetOf(rec.src, ctx.marks) : 'world', ctx, rec.src?.view);
 }
 const local = (B, d) => B.ax.map((a) => dot(d, a));
 const global = (B, k) => B.ax.reduce((s, a, i) => add(s, mul(a, k[i])), [0, 0, 0]);
@@ -109,7 +111,7 @@ const model1 = (B, look, id) => ({ id, ax: 0, bx: 1, ay: 0, by: 1, o: look.o, R:
 /** Is the sheet it is to be drawn on gone with its piece, level or grid line? No sheet can say so then: the tool lists them (user-views-ui.js). */
 export function homeless(rec, ctx) {
   if (!rec.on || pageOf(rec.on)) return false;
-  const on = sheetOf({ sheet: rec.on, own: rec.onOwn }, ctx.marks);
+  const on = sheetOf(onOf(rec), ctx.marks);
   return !on || !baseOf(on, ctx);
 }
 
@@ -588,12 +590,12 @@ function settle(v, id, ctx, boxes) {
   return null;
 }
 /** What is taken on a sheet: all that is drawn, and the whole of each view of its own (a bay of a plan is not free room). */
-const takenOn = (items, views, kit, id = '') => [...(id.startsWith('shop:') && !kit.SHEET.strip ? [{ x0: kit.SHEET.w - 194, x1: kit.SHEET.w, y0: 0, y1: 68 }] : []), ...kit.sheetBoxes({ items }).map((b) => inches(b, 2)), ...views.filter((q) => !q.id.startsWith('uv:')).map((q) => inches(q.box, 4))];
+const takenOn = (items, views, ctx, id = '', kit = ctx.kit) => [...(id.startsWith('parts:') ? cellBoxes(id.slice(6), ctx) : []), ...(/^(shop|parts):/.test(id) && !kit.SHEET.strip ? [{ x0: kit.SHEET.w - 194, x1: kit.SHEET.w, y0: 0, y1: 68 }] : []), ...kit.sheetBoxes({ items }).map((b) => inches(b, 2)), ...views.filter((q) => !q.id.startsWith('uv:')).map((q) => inches(q.box, 4))];
 const seen = (rec, ctx) => { const v = resolveView(rec, ctx); return v.ok ? { ...v, state: ctx.state } : v; };
 
 export function placeFor(rec, ctx, items, views, id = '') {
   const v = seen(rec, ctx);
-  return v.ok ? settle(v, id, ctx, () => takenOn(items, views, ctx.kit, id)) : null;
+  return v.ok ? settle(v, id, ctx, () => takenOn(items, views, ctx, id)) : null;
 }
 /** The first sheet of views with room for the record, D-01 on, else a new one. o: what kit.withSheet takes for the set's paper and title block. */
 export function findSheet(rec, ctx, o = {}) {
@@ -644,7 +646,7 @@ export function cutItems(rec, q, here, ctx) {
   return S.items;
 }
 function drawCut(S, rec, q, here, ctx) {
-  const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf({ sheet: rec.on, own: rec.onOwn }, ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '', i0 = S.items.length;
+  const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf(onOf(rec), ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '', i0 = S.items.length;
   S.inView(q.v.id, () => {
     let box;
     /** The first place with the least under it: what else is written there counts most, then the lines through it. */
@@ -714,7 +716,7 @@ export function drawUserViews(sheet, ctx) {
   for (const rec of [...here.filter((r) => r.at), ...here.filter((r) => !r.at)]) {   // those put by hand first: the others keep clear of them
     const v = seen(rec, ctx);
     if (!v.ok) { say(rec, v.why); continue; }
-    const p = settle(v, sheet.id, ctx, () => takenOn(S.items, S.views, kit, sheet.id));
+    const p = settle(v, sheet.id, ctx, () => takenOn(S.items, S.views, ctx, sheet.id));
     if (!p) { say(rec, 'room'); erase(rec.id); continue; }
     if (rec.scale && p.n !== rec.scale) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want: rec.scale, used: p.n });
     drawView(S, v, p.n, p.at, sheet.id, ctx);

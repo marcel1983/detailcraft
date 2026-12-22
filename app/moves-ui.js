@@ -10,7 +10,8 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { inBox, toPaper } from './sheet-canvas.js';
-import { ALIGNED, canHide, clampTo, frameOf, itemsOf, landing, markBox, markOffset, overlaps, placeMark, viewBoxes, viewLabel, wordsOf } from './sheet-moves.js';
+import { changedWeld } from './sheet-lost.js';
+import { alignedIn, canHide, clampTo, itemsOf, roomOf, landing, markBox, markOffset, overlaps, placeMark, viewBoxes, viewLabel, wordsOf } from './sheet-moves.js';
 
 const half = (v) => Math.round(v * 2) / 2 + 0;
 const size = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
@@ -29,28 +30,36 @@ export function moveTool(host) {
     return known;
   };
   const moves = () => sheet()?.adjust?.moves || { marks: {}, views: {}, hidden: [] };
-  const lost = () => (sheet()?.orphans || []).filter((o) => o.list === 'sheetEdits');
+  /** What was moved or hidden and is not on the sheet now; a weld symbol changed here is with the notes. */
+  const lost = () => (sheet()?.orphans || []).filter((o) => o.list === 'sheetEdits' && record(o.id) && !changedWeld(record(o.id)));
   const record = (id) => (host.state().sheetEdits || []).find((r) => r.id === id);
   const mark = () => (pick?.mark ? seen().marks.find((m) => m.key === pick.mark) : null);
   const recId = () => (pick?.view ? moves().views[pick.view]?.rec : pick ? moves().marks[pick.mark] : null);
-  const at = () => ({ sheet: sheet().id, ...(sheet().own ? { own: sheet().own } : {}) });
+  const at = () => ({ sheet: sheet().id, ...(sheet().own ? { own: sheet().own } : {}), old: null });   // old: its key is as this sheet has it now
+  /** The record of a view asked for (user-views.js): its place is its own, not a move of the sheet's. */
+  const asked = (id) => (id?.startsWith('uv:') ? (host.state().userViews || []).find((v) => 'uv:' + v.id === id) || null : null);
+  const wasMoved = () => (pick?.view && asked(pick.view) ? !!asked(pick.view).at : !!recId());
+  const nameOfView = (id) => viewLabel(id, sheet(), host.state());
   /** Writes how far something is, or that it is hidden, over what its record already says. */
   const write = (tx, kind, key, id, x) => tx.setSheetRecord('sheetEdits', { ...(id && record(id)), ...at(), kind, key, d: null, hide: false, ...x }, id || null);
   /** Takes the place, or the hiding, out of records; what else they say stays. */
   const free = (ids) => (tx) => { for (const id of ids) { const r = record(id); if (r) tx.setSheetRecord('sheetEdits', { ...r, d: null, hide: false }, id); } };
-  const name = () => (pick.view ? viewLabel(pick.view) : tr(mark().kind === 'weld' ? 'move.weld' : 'move.mark', { text: wordsOf(mark().items) }).trim());
+  const name = () => (pick.view ? nameOfView(pick.view) : tr(mark().kind === 'weld' ? 'move.weld' : 'move.mark', { text: wordsOf(mark().items) }).trim());
 
-  const together = (id) => { const g = inLine && ALIGNED.find((l) => l.includes(id)); return g ? g.filter((v) => seen().views.has(v)) : [id]; };
+  const groups = () => alignedIn([...seen().views.keys()]);
+  const together = (id) => (inLine && groups().find((l) => l.includes(id))) || [id];
   /** Where the views go when `id` is taken [dx, dy] along: Map id → [dx, dy], none out of the frame. */
   function viewsTo(id, [dx, dy]) {
-    const frame = frameOf(sheet()), all = together(id), to = all.map((v) => clampTo(seen().views.get(v), [dx, v === id ? dy : 0], frame)), x = to.reduce((a, d) => (Math.abs(d[0]) < Math.abs(a) ? d[0] : a), dx);
+    const all = together(id), to = all.map((v) => clampTo(seen().views.get(v), [dx, v === id ? dy : 0], roomOf(sheet(), v))), x = to.reduce((a, d) => (Math.abs(d[0]) < Math.abs(a) ? d[0] : a), dx);
     return new Map(all.map((v, i) => [v, [x, to[i][1]]]));
   }
-  const markTo = (m, [dx, dy]) => { const d = markOffset(m.items, m.tip, m.kind); return d && placeMark(m.items, m.tip, m.kind, [d[0] + dx, d[1] + dy], frameOf(sheet()), landing(sheet(), m)); };
+  const markTo = (m, [dx, dy]) => { const d = markOffset(m.items, m.tip, m.kind); return d && placeMark(m.items, m.tip, m.kind, [d[0] + dx, d[1] + dy], roomOf(sheet(), m.view), landing(sheet(), m)); };
   function move(by) {
     note = '';
     if (pick.view) {
       const to = [...viewsTo(pick.view, by)].filter(([, d]) => d[0] || d[1]);
+      const own = to.length && asked(pick.view), v = own && sheet().views.find((q) => q.id === pick.view);
+      if (own) { if (v?.mid) commit(tr('move.undo.view'), (tx) => tx.setSheetRecord('userViews', { ...own, at: [v.box.x0 + v.mid[0] + to[0][1][0], v.box.y0 + v.mid[1] + to[0][1][1]].map((x) => Math.round(x * 10) / 10) })); return; }
       if (to.length) commit(tr('move.undo.view'), (tx) => { for (const [v, d] of to) { const was = moves().views[v]; write(tx, 'view', v, was?.rec, { d: [(was?.d[0] || 0) + d[0], (was?.d[1] || 0) + d[1]] }); } });
       return;
     }
@@ -66,7 +75,7 @@ export function moveTool(host) {
   /** What was moved on this sheet and now runs over something: [{ pick, at }]. */
   const over = () => (seen().over ||= sheet()?.items ? [...Object.keys(moves().marks).map((k) => ({ pick: { mark: k }, at: overlaps(sheet(), { mark: k }) })), ...Object.keys(moves().views).map((k) => ({ pick: { view: k }, at: overlaps(sheet(), { view: k }) }))].filter((o) => o.at.length) : []);
   /** The views of a group that no longer share their lengths, when they are to: how far each goes, sideways. */
-  const crooked = () => ALIGNED.map((g) => g.filter((v) => seen().views.has(v))).filter((g) => g.length > 1).flatMap((g) => { const dx = (v) => moves().views[v]?.d[0] || 0, main = g.find((v) => !canHide(v)) || g[0]; return g.filter((v) => Math.abs(dx(v) - dx(main)) > 0.01).map((v) => [v, dx(main)]); });
+  const crooked = () => groups().flatMap((g) => { const dx = (v) => moves().views[v]?.d[0] || 0, main = g.find((v) => !canHide(v)) || g[0]; return g.filter((v) => Math.abs(dx(v) - dx(main)) > 0.01).map((v) => [v, dx(main)]); });
 
   const tool = {
     id: 'move',
@@ -89,6 +98,10 @@ export function moveTool(host) {
     },
     up() { const d = drag; drag = null; if (d && (d.by[0] || d.by[1])) move(d.by); paint(); sync(); },
     cancel() { drag = null; sync(); },
+    lost() {
+      const parts = (key) => (key.split('|')[2] || '').replace(/#\d+$/, '').split('+').filter(Boolean).map((id) => host.ctx.marks?.partMark.get(id) || id).join(' – ');
+      return lost().map((o) => { const r = record(o.id); return { title: tr('lost.moves'), n: 1, words: r.kind === 'view' ? nameOfView(r.key) : tr(r.kind === 'weld' ? 'move.weld' : 'move.mark', { text: parts(r.key) }).trim(), why: tr(r.hide ? 'lost.moves.hidden' : 'lost.moves.moved'), acts: [[tr('lost.remove'), () => commit(tr('move.undo.lost'), free([r.id]))]] }; });
+    },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       if (e.key === 'Escape' && (pick || views)) { if (drag) drag = null; else if (pick) pick = null; else { views = false; host.take(null); } note = ''; paint(); sync(); return true; }
@@ -115,18 +128,18 @@ export function moveTool(host) {
     leave() { pick = null; drag = null; views = false; note = ''; },
     changed() { drag = null; if (pick && !(pick.view ? seen().views.has(pick.view) : mark())) pick = null; },
     panel(slot) {
-      if (!slot.contains(ui.views)) slot.append(ui.views, ui.lineBox, ui.hide, ui.back, ui.over, ui.show, ui.lost, ui.all);
+      if (!slot.contains(ui.views)) slot.append(ui.views, ui.lineBox, ui.hide, ui.back, ui.over, ui.show, ui.all);
       if (drag) return;   // its buttons wait for the end of the drag: another line of the bar would move the sheet under the pointer
-      const { marks, views: boxes } = seen(), m = moves(), done = Object.keys(m.marks).length + Object.keys(m.views).length, gone = lost().length, runs = over();
-      slot.hidden = !marks.length && !boxes.size && !m.hidden.length && !gone;
+      const { marks, views: boxes } = seen(), m = moves(), done = Object.keys(m.marks).length + Object.keys(m.views).length, runs = over();
+      slot.hidden = !marks.length && !boxes.size && !m.hidden.length;
       ui.views.setAttribute('aria-pressed', String(views)); ui.views.disabled = !boxes.size;
-      ui.lineBox.hidden = !views || !ALIGNED.some((g) => g.filter((v) => boxes.has(v)).length > 1); ui.line.checked = inLine;
-      ui.hide.hidden = ui.back.hidden = !pick; ui.hide.disabled = !!pick?.view && !canHide(pick.view); ui.back.disabled = !recId();
+      ui.lineBox.hidden = !views || !groups().length; ui.line.checked = inLine;
+      ui.hide.hidden = ui.back.hidden = !pick; ui.hide.disabled = !!pick?.view && !canHide(pick.view); ui.back.disabled = !wasMoved();
+      ui.hide.textContent = tr(pick?.view ? 'move.hide.view' : mark()?.kind === 'weld' ? 'move.hide.weld' : 'move.hide');
       ui.over.hidden = !runs.length; ui.over.textContent = tr('move.over', { n: runs.length });
       ui.show.hidden = !m.hidden.length; ui.show.textContent = tr('move.show', { n: m.hidden.length }); ui.show.title = m.hidden.map((h) => h.label).join(' · ').slice(0, 300);
-      ui.lost.hidden = !gone; ui.lost.textContent = tr('move.lost', { n: gone });
       ui.all.hidden = done + m.hidden.length < 2;
-      host.say(note || (pick ? tr('move.sel', { name: name() }) + (recId() ? ' ' + tr('move.moved') : '') : views ? tr('move.views.hint') : ''));
+      host.say(note || (pick ? tr('move.sel', { name: name() }) + (wasMoved() ? ' ' + tr('move.moved') : '') : views ? tr('move.views.hint') : ''));
     },
   };
 
@@ -134,10 +147,9 @@ export function moveTool(host) {
   const ui = {
     views: button('move.views', () => { const on = !views; host.take(on ? tool : null); pick = null; note = ''; views = on; paint(); sync(); }),
     hide: button('move.hide', hide),
-    back: button('move.back', () => { const id = recId(); if (id) commit(tr('move.undo.back'), free([id])); }),
+    back: button('move.back', () => { const id = recId(), own = pick?.view && asked(pick.view); if (own?.at) commit(tr('move.undo.back'), (tx) => tx.setSheetRecord('userViews', { ...own, at: undefined })); else if (id) commit(tr('move.undo.back'), free([id])); }),
     over: button('move.over', () => { const l = over(), i = l.findIndex((o) => (o.pick.view ? o.pick.view === pick?.view : o.pick.mark === pick?.mark)), next = l[(i + 1) % l.length]; const v = !!next.pick.view; host.take(tool); if (!v) host.take(null); views = v; pick = next.pick; note = tr('move.over.at', { name: name() }); paint(); sync(); }),
     show: button('move.show', () => { const m = moves(); commit(tr('move.undo.show'), (tx) => { for (const h of m.hidden) { const r = record(h.rec); if (r) tx.setSheetRecord('sheetEdits', { ...r, hide: false }, r.id); } }); }),
-    lost: button('move.lost', () => commit(tr('move.undo.lost'), free(lost().map((o) => o.id)))),
     all: button('move.all', () => { const m = moves(); pick = null; commit(tr('move.undo.all'), free([...Object.values(m.marks), ...Object.values(m.views).map((v) => v.rec), ...m.hidden.map((h) => h.rec)])); }),
     line: el('input', { type: 'checkbox' }),
   };

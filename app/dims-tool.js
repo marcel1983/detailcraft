@@ -2,7 +2,7 @@
 /**
  * dims-tool.js — moving, hiding and adding dimensions on a sheet (dim-adjust.js, kept in the model as state.dimEdits), the first of the sheet's tools
  * (sheet-tools.js): click one on the canvas, drag it (or the arrow keys, Shift for 5 mm) across its line, Delete hides it; the bar under the sheet puts it
- * back, shows the hidden ones again and drops the edits the model no longer matches.
+ * back and shows the hidden ones again; the edits the model no longer matches are listed with all that is unattached (sheet-tools.js).
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
@@ -28,6 +28,7 @@ export function dimsTool(host) {
     move(p) { if (drag) { drag.d = drag.g.dir === 'h' ? p[1] - drag.p[1] : p[0] - drag.p[0]; paint(); } },
     up() { const d = drag; drag = null; if (d && Math.abs(d.d || 0) >= 0.5) move(d.g, d.d); },
     cancel() { drag = null; },
+    again(p) { if (drag) drag.p = p; },
     key(e) {
       if (adding) { if (e.key !== 'Escape') return false; adding = null; host.take(null); say = ''; paint(); sync(); return true; }
       const g = current(); if (!g) return false;
@@ -61,13 +62,12 @@ export function dimsTool(host) {
   const nearest = (p, view) => { let best = null, d = 3; for (const s of sheet()?.adjust?.snaps || []) { if (view && s.view !== view) continue; const e = Math.hypot(s.p[0] - p[0], s.p[1] - p[1]); if (e < d) { d = e; best = s; } } return best; };
   let say = '';   // a passing message in the bar while adding
   function panel() {
-    const s = sheet(), gs = groups(), g = current(), hidden = gs.filter((x) => x.hidden).length, lost = s?.adjust?.lost?.length || 0;
+    const gs = groups(), g = current(), hidden = gs.filter((x) => x.hidden).length;
     host.say(adding ? say || tr(adding.first ? 'dwg.adj.add.second' : 'dwg.adj.add.first') : g ? tr('dwg.adj.sel', { label: g.label || '—' }) + (space ? ' ' + tr('dwg.adj.space', { mm: String(space.len) }) : '') + (g.shift ? ' ' + tr('dwg.adj.moved', { mm: String(g.shift) }) : '') : tr('dwg.adj.hint'));
     q('hide').disabled = !g || !!adding; q('reset').disabled = !g || !g.shift || !!adding;
     q('hide').textContent = tr(g?.add ? 'dwg.adj.remove' : 'dwg.adj.hide');
     q('add').textContent = tr(adding ? 'dwg.adj.add.cancel' : 'dwg.adj.add'); q('add').setAttribute('aria-pressed', adding ? 'true' : 'false');
     q('show').hidden = !hidden; q('show').textContent = tr('dwg.adj.show', { n: hidden });
-    q('lost').hidden = !lost; q('lost').textContent = tr('dwg.adj.lost', { n: lost });
     // the connections the selected dimension measures: one button each opens it, its matching parameters marked
     const cs = !adding && g && !g.hidden ? (space?.conns || g.conns || []).filter((c) => ctx.connName(c)).slice(0, 3) : [];
     const names = cs.map((c) => ctx.connName(c)), twice = (n) => names.filter((x) => x === n).length > 1;
@@ -101,7 +101,8 @@ export function dimsTool(host) {
   q('hide').addEventListener('click', () => { const g = current(); if (g) { pick = null; commit(tr(g.add ? 'dwg.adj.undo.remove' : 'dwg.adj.undo.hide'), (tx) => tx.setDimEdit(g.add ? { ...on(), key: g.key } : { ...on(), key: g.key, hide: true, shift: g.shift }, g.edit)); } });   // an added one is removed
   q('reset').addEventListener('click', () => { const g = current(); if (g) commit(tr('dwg.adj.undo.reset'), (tx) => tx.setDimEdit({ ...on(), key: g.key, ...(g.add ? { add: g.add } : {}) }, g.edit)); });
   q('show').addEventListener('click', () => { const keys = groups().filter((g) => g.hidden).map((g) => g.key); commit(tr('dwg.adj.undo.show'), (tx) => { for (const k of keys) { const g = groups().find((x) => x.key === k); tx.setDimEdit({ ...on(), key: k, shift: g?.shift }, g?.edit); } }); });
-  q('lost').addEventListener('click', () => { const keys = sheet()?.adjust?.lost || []; commit(tr('dwg.adj.undo.lost'), (tx) => tx.clearDimEdits(id(), keys, sheet()?.own || null)); });
+  /** What was moved, hidden or added here and measures nothing now (sheet-tools.js). */
+  tool.lost = () => { const n = sheet()?.adjust?.lost?.length || 0; return n ? [{ title: tr('lost.dims'), n, words: tr('lost.dims.n', { n }), why: tr('dwg.adj.lost.title'), acts: [[tr('lost.remove'), () => commit(tr('dwg.adj.undo.lost'), (tx) => tx.clearDimEdits(id(), sheet()?.adjust?.lost || [], sheet()?.own || null))]] }] : []; };
   tool.panel = panel;
   return tool;
 }

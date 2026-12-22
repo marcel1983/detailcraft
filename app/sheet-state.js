@@ -56,14 +56,14 @@ const said = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
 
 /** The id a record about one thing of a sheet has: by the main part where the sheet has one, so two sheets that swap marks keep their own. */
 export const recId = (sheet, own, ...rest) => { const q = /^(assembly|shop):[^:]*(:.*)?$/.exec(sheet); return [own && q ? q[1] + '~' + own + (q[2] || '') : sheet, ...rest].join('|'); };
-const place = (x) => { const sheet = words(x.sheet, 120), own = typeof x.own === 'string' && ID.test(x.own) ? x.own : ''; return sheet ? { sheet, ...(own ? { own } : {}) } : null; };
+const place = (x) => { const sheet = words(x.sheet, 120), own = typeof x.own === 'string' && ID.test(x.own) ? x.own : ''; const piece = own ? words(x.piece, 60) : ''; return sheet ? { sheet, ...(own ? { own } : {}), ...(piece ? { piece } : {}) } : null; };
 
 export function cleanAnchor(a) {
   if (!isObj(a)) return null;
   if (a.t === 'part') {
     const p = vec(a.p, 3), asm = vec(a.asm, 3);
     if (!ID.test(a.part) || !p || !asm) return null;
-    return { t: 'part', part: a.part, mark: words(a.mark, 30), p, from: a.from === 'end' ? 'end' : 'start', asm, ...(HEX.test(a.sig) ? { sig: a.sig } : {}) };
+    return { t: 'part', part: a.part, mark: words(a.mark, 30), p, from: a.from === 'end' ? 'end' : 'start', asm, ...(words(a.piece, 60) ? { piece: words(a.piece, 60) } : {}), ...(HEX.test(a.sig) ? { sig: a.sig } : {}) };
   }
   if (a.t === 'view') { const view = words(a.view, 80), m = vec(a.m, 2); return view && m ? { t: 'view', view, m } : null; }
   if (a.t === 'grid') { const x = words(a.x, 8), y = words(a.y, 8), z = num(a.z ?? 0, -1e7, 1e7); return (x || y) && z !== null ? { t: 'grid', ...said({ x, y }), z } : null; }
@@ -96,7 +96,7 @@ function cleanSheetEdit(x) {
   if (!at || !key || !['view', 'mark', 'weld'].includes(x.kind)) return null;
   const d = vec(x.d, 2, 5000), over = x.kind === 'weld' ? cleanWeld(x.over) : null;
   const out = said({ d: d && (d[0] || d[1]) ? d : null, hide: x.hide === true, tail: x.kind === 'weld' ? words(x.tail, 80) : '', ends: x.kind === 'weld' ? list(x.ends, 20, cleanAnchor) : [], over, was: over ? words(x.was, 600) : '' });
-  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, kind: x.kind, key, ...out } : null;
+  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, ...(at.own && typeof x.old === 'string' && ID.test(x.old) ? { old: x.old } : {}), kind: x.kind, key, ...out } : null;
 }
 
 /** Dimension settings with only the keys `o` gives (dim-style.js cleanDims says what each may be). */
@@ -126,7 +126,7 @@ function cleanUserView(x) {
   const frame = f && [f.o, f.R, f.U, f.N].every((v) => vec(v, 3)) && vec(f.win, 4) ? { o: vec(f.o, 3), ...Object.fromEntries(['R', 'U', 'N'].map((k) => [k, f[k].map((v) => Math.round(v * 1e6) / 1e6)])), win: vec(f.win, 4), ...Object.fromEntries(['near', 'far'].map((k) => [k, num(f[k], -1e7, 1e7)]).filter(([, v]) => v !== null)) } : null;
   if (!name || (x.kind === 'section' && (!from || line.length !== 2)) || (x.kind === 'detail' && (!from || !c || num(x.r, 1, 1e6) === null)) || (x.kind === 'saved' && !frame)) return null;
   const on = words(x.on, 120) || null;
-  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), at: vec(x.at, 2, 5000) }) };
+  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', onPiece: on && ID.test(x.onOwn) ? words(x.onPiece, 60) : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), at: vec(x.at, 2, 5000) }) };
 }
 
 function cleanPartSheet(x) {

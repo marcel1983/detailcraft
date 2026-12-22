@@ -17,6 +17,7 @@ import { textWidth } from './pdf.js';
 import { crc32 } from './zip.js';
 import { resolveAnchor } from './sheet-anchor.js';
 import { orphan } from './sheet-finish.js';
+import { keyNow, frameOf } from './sheet-moves.js';
 import { drawWeld, drawArrow, drawTail, formOf, sideOf, broken } from './weld-symbol.js';
 
 export const NOTE_H = 2.5, WELD_H = 2;   // mm: the height of a text, and of a weld symbol's figures
@@ -96,7 +97,7 @@ const boxPts = (b) => (b ? corners([b.x0, b.y0], [b.x1, b.y1]) : []);
 
 /** What a reader sees of a note: not where it was last, nor what only helps to find its place again. */
 function printOf(rec) {
-  const bare = (a) => { if (!a) return a; const { mark, asm, sig, ...x } = a; return x; }, { id, sheet, own, last, anchor, ends, ...x } = rec;
+  const bare = (a) => { if (!a) return a; const { mark, asm, sig, piece, ...x } = a; return x; }, { id, sheet, own, piece: _, last, anchor, ends, ...x } = rec;
   return crc([Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)), bare(anchor), (ends || []).map(bare)]);
 }
 
@@ -112,7 +113,7 @@ export function autoWeld(items, key) {
 }
 
 export function weldEdit(rec, sheet, ctx, weldId = ctx.kit?.weldId) {
-  const mark = (sheet.marks || sheet.S?.marks || []).find((m) => m.key === rec.key) || null, welds = mark ? ctx.built.welds.filter((w) => weldId(w) === mark.id) : [], now = welds.length ? formOf(welds) : '';
+  const key = keyNow(rec, sheet, ctx), mark = (sheet.marks || sheet.S?.marks || []).find((m) => m.key === key) || null, welds = mark ? ctx.built.welds.filter((w) => weldId(w) === mark.id) : [], now = welds.length ? formOf(welds) : '';
   return { mark, welds, now, stale: !!(rec.over && mark && rec.was !== now) };
 }
 
@@ -150,14 +151,23 @@ function roomFor(S, { tip, knee, dir }, weld, paper) {
   return [here, ...low.flatMap(([side, y0]) => [0, 1.5, 3, 5, 7, 10, 13, 17, 21, 25].flatMap((more) => [0, 6, 12].flatMap((far) => [dir, -dir].map((d) => at(d, y0 + side * more, far, side)))))].reduce((a, b) => (b.cost < a.cost - 1e-9 ? b : a));
 }
 
+/** A symbol a person moved keeps its place; a longer one drawn there still ends inside the frame. */
+function inFrame(sheet, { knee, dir }, weld) {
+  const b = drawWeld({ P() {}, C() {}, T() {} }, { knee, dir, h: WELD_H }, weld), f = frameOf(sheet), into = (lo, hi, a, z) => (lo < a + 1 ? a + 1 - lo : hi > z - 1 ? z - 1 - hi : 0);
+  return { knee: [knee[0] + into(b.x0, b.x1, f.x0, f.x1), knee[1] + into(b.y0, b.y1, f.y0, f.y1)], dir };
+}
+
 /** The weld symbols of this sheet that a person changed on it: another weld, another tail, more arrows, or none at all. Moving them is sheet-moves.js. */
 function changeWelds(sheet, ctx, recs) {
   const S = sheet.S;
+  const hidden = new Set((sheet.adjust?.moves?.hidden || []).map((h) => h.rec)), taken = new Set();
   for (const rec of recs) {
+    if (hidden.has(rec.id)) continue;   // sheet-moves.js took it off
     const { mark, stale } = weldEdit(rec, sheet, ctx), known = S.orphans.some((o) => o.id === rec.id);
-    if (!mark) { if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
+    if (!mark || taken.has(mark.key)) { if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
     if (stale) orphan(sheet, 'sheetEdits', rec.id, 'stale');   // the model says another weld now: that one is drawn
-    const seen = autoWeld(S.items, rec.key);
+    taken.add(mark.key);
+    const seen = autoWeld(S.items, mark.key);
     if (!seen) continue;   // hidden already
     const drop = (which) => { const rest = S.items.filter((_, i) => !which.has(i)); S.items.length = 0; for (const it of rest) S.items.push(it); };
     if (rec.hide) { drop(new Set(seen.at)); continue; }
@@ -168,15 +178,15 @@ function changeWelds(sheet, ctx, recs) {
     if (over) drop(new Set(seen.at));
     const n0 = S.items.length;
     S.inView(mark.view || null, () => {
-      if (over) drawWeld(S, { tips: [seen.tip, ...found], ...(rec.d ? { knee: seen.knee, dir: seen.dir } : (({ knee, dir }) => ({ knee, dir }))(roomFor(S, seen, over, ctx.kit?.SHEET))), h: WELD_H }, over);
+      if (over) drawWeld(S, { tips: [seen.tip, ...found], ...(rec.d ? inFrame(sheet, seen, over) : (({ knee, dir }) => ({ knee, dir }))(roomFor(S, seen, over, ctx.kit?.SHEET))), h: WELD_H }, over);
       else {
         for (const tip of found) drawArrow(S, tip, seen.knee, WELD_H);
         if (rec.tail && seen.tailAt >= 0) S.items[seen.tailAt] = { ...S.items[seen.tailAt], s: rec.tail };
         else if (rec.tail) drawTail(S, seen.end, seen.dir, rec.tail, WELD_H);
       }
-      for (let i = n0; i < S.items.length; i++) S.items[i].mk = rec.key;   // still that weld's symbol
+      for (let i = n0; i < S.items.length; i++) S.items[i].mk = mark.key;   // still that weld's symbol
       const key = 'note:e' + crc(rec.id);
-      S.region(key, boxPts(itemsBox(S.items.filter((it) => it.mk === rec.key && !(it.k === 'path' && it.pts[0] === seen.tip)))));
+      S.region(key, boxPts(itemsBox(S.items.filter((it) => it.mk === mark.key && !(it.k === 'path' && it.pts[0] === seen.tip)))));
       S.prints.set(key, crc([over || 0, rec.tail || '', rec.ends?.length || 0]));
     });
   }

@@ -7,8 +7,8 @@
  *   sheet in the bar, with the mark in blue on the sheet. Detail: its middle and its reach, a circle or a box. Saved view: the 3D view's direction, a plan or an
  *   elevation, of the model or of the assembly or part of the sheet, cut and with a depth when asked.
  *   On the sheet: a view of these is dragged to its place (arrow keys 1 mm, with Shift 5); a cut line is dragged, by an end or whole, and a detail's circle by its
- *   edge or its middle. Delete takes away what is picked, Edit opens its words again. The ones that lost their hold are listed, those of the sheets of views on every
- *   sheet (there may be no view left on their own to attach them to), to attach again or delete.
+ *   edge or its middle. Delete takes away what is picked, Edit opens its words again. The ones that lost their hold are in the list of all that is unattached
+ *   (sheet-tools.js), those of the sheets of views on every sheet: there may be no view left on their own to attach them to.
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
@@ -19,7 +19,7 @@ import { drawOptions } from './sheet-state.js';
 import { withUnits, lenText } from './dim-style.js';
 import { recordsOf } from './sheet-context.js';
 import { inBox } from './sheet-canvas.js';
-import { sheetOf } from './sheet-anchor.js';
+import { sheetOf, onOf } from './sheet-anchor.js';
 import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn } from './user-views.js';
 
 const SCALES = [1, 2, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 500];
@@ -132,7 +132,7 @@ export function userViewTool(host) {
   function toForm() {
     const s = sheet(), state = app.model.state, w = ask.was;
     ask.step = 'form';
-    ask.f = w ? { name: w.name, depth: w.depth ? len(w.depth) : '', scale: w.scale ? String(w.scale) : '', on: w.on && sheetOf({ sheet: w.on, own: w.onOwn }, app.marks) === s.id ? 'here' : homeless(w, now()) ? 'here' : w.on || viewSheet(1) }
+    ask.f = w ? { name: w.name, depth: w.depth ? len(w.depth) : '', scale: w.scale ? String(w.scale) : '', on: w.on && sheetOf(onOf(w), app.marks) === s.id ? 'here' : homeless(w, now()) ? 'here' : w.on || viewSheet(1) }
       : { name: nextName(ask.kind, state, s), depth: '', scale: '', on: '' };
     if (ask.kind === 'saved') Object.assign(ask.f, w ? { look: 'kept', of: w.src ? 'sheet' : 'model', cut: Number.isFinite(w.frame.near), near: Number.isFinite(w.frame.near) ? len(w.frame.near) : '', depth: Number.isFinite(w.frame.far) && Number.isFinite(w.frame.near) ? len(w.frame.near - w.frame.far) : '' } : { look: app.eye?.() ? 'eye' : 'top', of: 'model', cut: false, near: '1000', depth: '' });
     if (!ask.f.on) ask.f.on = room();
@@ -163,6 +163,7 @@ export function userViewTool(host) {
   function wrong({ kind: k, f, was }) {
     const name = String(f.name || '').trim(), depth = String(f.depth || '').trim(), s = sheet().id, at = (r) => (r.src ? sheetOf(r.src, app.marks) : ''), here = was ? at(was) : s, on = f.on === 'here' ? s : f.on;
     if (!name) return tr('uview.ui.noname');
+    if (k === 'section' && f.on !== undefined && [...(sheet().views || []), ...(app.dwgSet?.sheets.find((q) => q.id === on)?.views || [])].some((v) => v.id.toLowerCase() === 'sec:' + name.toLowerCase())) return tr('uview.ui.taken', { name });   // the sheet letters its own sections too
     if ((k !== 'detail' && (k === 'section' || f.cut) && depth && !(mm(depth) >= 1)) || (k === 'saved' && f.cut && mm(f.near) === null)) return tr('uview.ui.depth.bad');
     const twin = k !== 'saved' && records().some((r) => r.kind === k && r.id !== was?.id && r.name.toLowerCase() === name.toLowerCase() && (at(r) === here || targetOf(r) === on));
     return twin ? tr('uview.ui.taken', { name }) : '';
@@ -182,7 +183,7 @@ export function userViewTool(host) {
     letGo();
     pick = { id, part: viewBox(id) ? 'view' : 'cut' };
     // the sheet chosen may be full at that scale: said at once, whichever sheet it is
-    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && o.why === 'room'))) { note = tr('uview.ui.noroom', { name: made.name }); pick = null; tool.open = true; }
+    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && o.why === 'room'))) { note = tr('uview.ui.noroom', { name: made.name }); pick = null; }
     paint(); sync(); canvas.focus();
   }
   const words = (r) => ({ section: () => tr('uview.ui.a.section', { name: r.name }), detail: () => tr('uview.ui.a.detail', { name: r.name }), saved: () => r.name })[r.kind]();
@@ -219,7 +220,7 @@ export function userViewTool(host) {
     box.value = String(i); box.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }
-  const targetOf = (r) => (r.on ? sheetOf({ sheet: r.on, own: r.onOwn }, app.marks) : viewSheet(1)) || '';
+  const targetOf = (r) => (r.on ? sheetOf(onOf(r), app.marks) : viewSheet(1)) || '';
 
   const tool = {
     id: 'uview',
@@ -259,6 +260,7 @@ export function userViewTool(host) {
       paint();
     },
     cancel() { drag = null; if (ask?.step === 'b') ask.held = false; },
+    again(p) { if (drag) drag.p = p; else if (ask?.step === 'b' && ask.held) { ask.a = p; ask.b = p; } },
     key(e) {
       if (ask) { if (e.key === 'Escape') { letGo(); paint(); sync(); return true; } return false; }
       if (!pick) return false;
@@ -325,10 +327,10 @@ export function userViewTool(host) {
     const s = sheet();
     slot.hidden = !s?.views;
     if (!s?.views) { slot.replaceChildren(); panelKey = ''; return; }
-    const r = pick && rec(pick.id), lost = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => q.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
+    const r = pick && rec(pick.id);
     host.say(note || (ask ? tr(ask.step === 'form' ? 'uview.say.form.' + ask.kind : 'uview.say.' + ask.kind + '.' + ask.step) : r ? tr(pick.part === 'view' ? 'uview.say.view' : 'uview.say.cut', { name: words(r) }) : ''));
     // built again only when something else is to be in it, so what is being typed stays
-    const key = JSON.stringify([s.id, ask && [ask.kind, ask.step, ask.id, ask.f?.look && ask.f.of, !!ask.f?.cut], r && [r.id, r.name, pick.part, targetOf(r)], ask ? 0 : lost.map((o) => [o.id, o.why, rec(o.id).name]), ask ? 0 : tool.open]);
+    const key = JSON.stringify([s.id, ask && [ask.kind, ask.step, ask.id, ask.f?.look && ask.f.of, !!ask.f?.cut], r && [r.id, r.name, pick.part, targetOf(r)], 0]);
     if (key === panelKey && slot.childElementCount) return;
     panelKey = key;
     const kids = [];
@@ -343,17 +345,20 @@ export function userViewTool(host) {
         else if (kind === 'shop' && pick.part === 'cut' && to.startsWith('views:')) kids.push(el('span', {}, tr('uview.ui.inset', { sheet: sheetNumber(to, now()) })));
         kids.push(button(tr('uview.ui.delete'), () => drop([r.id])));
       }
-      if (lost.length) {
-        kids.push(button(tr('uview.ui.lost', { n: lost.length }), () => { tool.open = !tool.open; sync(); }, { pressed: !!tool.open }));
-        if (tool.open) for (const o of lost) {
-          const x = rec(o.id), held = o.why === 'room' || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
-          kids.push(el('span', { className: 'dc-uview' }, words(x) + ': ' + whyOf(o), ...(again ? [button(tr('uview.ui.again'), () => start(x.kind, x))] : []), ...(held ? [button(tr('uview.ui.other'), () => away(x))] : []), button(tr('uview.ui.delete'), () => drop([x.id]))));
-        }
-      }
     }
     slot.replaceChildren(...kids);
     if (ask?.focus) { ask.focus = false; slot.querySelector('[data-uview="' + (ask.kind === 'section' ? 'depth' : 'name') + '"]')?.focus(); }
   }
+  /** The ones with nothing to hold on to, those of the sheets of views on every sheet: to attach again, to put on another sheet, or to delete (sheet-tools.js). */
+  tool.lost = () => {
+    const s = sheet();
+    if (!s?.views) return [];
+    const all = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => q.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
+    return all.map((o) => {
+      const x = rec(o.id), held = o.why === 'room' || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
+      return { title: tr('lost.views'), n: 1, words: words(x), why: whyOf(o), acts: [...(again ? [[tr('uview.ui.again'), () => start(x.kind, x), true]] : []), ...(held ? [[tr('uview.ui.other'), () => away(x)]] : []), [tr('uview.ui.delete'), () => drop([x.id])]] };
+    });
+  };
   /** To a sheet of views with room for it. */
   function away(x) { save({ ...x, on: findSheet(x, now(), paper()), onOwn: undefined, at: undefined }, 'uview.undo.move'); }
   /** The words of one again; where its cut is on this sheet, with its mark. */
@@ -366,7 +371,5 @@ export function userViewTool(host) {
     toForm(); host.take(tool); paint(); sync();
   }
   const keptLook = (r) => { const v = resolveView(r, now()); return v.ok ? { R: v.R, U: v.U, N: v.N } : null; };
-  // the bar grows with what is in it and the canvas gives way: painted again at its new size, so that the pointer is where it seems to be
-  if (globalThis.ResizeObserver) new ResizeObserver(() => { if (canvas._map && canvas.clientWidth) paint(); }).observe(canvas);
   return tool;
 }

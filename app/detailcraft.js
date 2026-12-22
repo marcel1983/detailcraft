@@ -58,6 +58,7 @@ import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings 
 import { builtinTemplate, cleanTemplate, settingsWith, setupWith, templateOf } from './project-template.js';
 import { SETUP_KEYS, browserDims, cleanNest, hasSetup, patchFor } from './draw-setup.js';
 import { drawOptions } from './sheet-state.js';
+import { rehome } from './sheet-anchor.js';
 import { makeChange } from './dim-rules.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
@@ -186,6 +187,8 @@ async function start(root) {
   }
 
   ST.model = new Model(freshState());
+  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks });   // notes, moves and views go with an equal piece when theirs is deleted
+  ST.model.follow = follow;
   const undoHook = mountUndoHook({ getModel: () => ST.model });   // 0.9 EG.77 undo across apps (follows the model when a file opens: attach)
   ST.built = null;
   ST.marks = null;
@@ -526,10 +529,10 @@ async function start(root) {
   const setEl = (n) => settingsDlg.querySelector('[name="' + n + '"]');
   const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420) || ST.inForce.paper;   // nothing from what is no size
   /** One setting changed: the project's when it keeps it itself (one undo step), else this browser's. */
-  function setSetting(k, v, say) {
+  function setSetting(k, v, say, change1 = edit) {
     const own = patchFor(ST.model?.state, k, v, ST.inForce.dims);
     if (own) {
-      const done = edit(tr('drule.undo.setup'), (tx) => tx.setSheetSetup(own));
+      const done = change1(tr('drule.undo.setup'), (tx) => tx.setSheetSetup(own));
       syncSettingsForm();
       if (done && say) print(say);
       return;
@@ -545,17 +548,17 @@ async function start(root) {
     if (say) print(say);
   }
   /** The same, for what the sheets are drawn with: where some are issued, or have dimensions moved by hand, what would become of them is asked first (dim-rules-ui.js). Without any it is done at once. → was it done */
-  async function askSetting(k, v, say) {
+  async function askSetting(k, v, say, change1 = edit) {
     const m = ST.model, at = m.version, s = m.state;
     if (SETUP_KEYS.includes(k) && ST.askChange && (s.issues?.length || s.dimEdits?.length)) {
       const own = patchFor(s, k, v, ST.inForce.dims), change = own ? { setup: own } : {};
       const said = await ST.askChange(change, own ? {} : { nextSettings: { ...ST.settings, [k]: k === 'dims' ? browserDims(s, ST.settings.dims, v, ST.inForce.dims) : v } });
       const moved = ST.model !== m || m.version !== at;
       if (said && moved) print(tr('drule.moved'));
-      if (!said || moved || (said.sheets?.length && !edit(tr('drule.undo.setup'), (tx) => makeChange(tx, said)))) { syncSettingsForm(); return false; }
+      if (!said || moved || (said.sheets?.length && !change1(tr('drule.undo.setup'), (tx) => makeChange(tx, said)))) { syncSettingsForm(); return false; }
       if (own && said.sheets?.length) { syncSettingsForm(); if (say) print(say); return true; }   // both in the one step
     }
-    setSetting(k, v, say);
+    setSetting(k, v, say, change1);
     return true;
   }
   /** The open list again when what it is written with (units, weights, bar names and shape codes) is not as it was. */
@@ -709,6 +712,7 @@ async function start(root) {
     leaveSession(liveNow());   // confirmDiscard asked; one that began since ends too, while the model it is on is still here
     ST.model = m;
     undoHook.attach();
+    ST.model.follow = follow;
     ST.model.on(refresh);
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();

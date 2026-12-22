@@ -99,7 +99,7 @@ export function mountDrawings(ctx) {
   /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. Issued sheets that would change are asked about; the list goes back when it is not done. */
   async function setPaper(sel) {
     const paper = isPaperKey(sel.value) ? sel.value : DEFAULT_PAPER;
-    if (!(await askSetting('paper', paper, tr('dwg.paper.set', { paper: paperLabel(paper) })))) fillPaper(sel, false, opts().paper);
+    if (!(await askSetting('paper', paper, tr('dwg.paper.set', { paper: paperLabel(paper) }), edit))) fillPaper(sel, false, opts().paper);
   }
   ui.dwgPaper.addEventListener('change', async () => {
     await setPaper(ui.dwgPaper);
@@ -132,7 +132,7 @@ export function mountDrawings(ctx) {
     if (!list.length) return;
     issuing = true;
     try {
-      if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks }))) return;   // notes left out, weld symbols that are not the model's
+      if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's
       const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
@@ -223,6 +223,7 @@ export function mountDrawings(ctx) {
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }
   ctx.shopInfo = shopInfo;
+  ctx.shopIds = () => (shopSheets ? new Set(shopSheets.map((s) => s.id)) : null);
   /** The part drawings: one sheet per part mark, on the chosen sheet size; small parts can share one (part-sheets.js). */
   const makeShop = (state = ctx.model.state, marks = ctx.marks, set = ctx.settings) => shopSet(ctx.built, marks, shopInfo(state, set));
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */

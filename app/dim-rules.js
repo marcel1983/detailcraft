@@ -12,9 +12,9 @@
  *
  *   PART_TYPES, SHEET_TYPES, RULE_TYPES    the kinds a rule can be for
  *   RULE_KEYS                              the settings a rule can have (RULE_KEYS_OF[type]: those that show on its sheets)
- *   typesOf(what) → the kinds a sheet is of, the weakest first
+ *   typesOf(what) → the kinds a sheet is of, the weakest first; of a sheet with several parts, the kinds they all are: each part is drawn by its own
  *   baseId(id) → the id a sheet's own settings are kept under: a tube's templates have their part drawing's, the pages of the site details the first one's
- *   whatOf(id, { built, marks }) → what of a sheet id, or null when there is no such sheet or it has no dimension settings (sheet-context.js)
+ *   whatOf(id, { state, built, marks }) → what of a sheet id ({ kind, part?, parts? }, parts: those of a sheet with several, part-sheets.js), or null when there is no such sheet or it has no dimension settings (sheet-context.js)
  *   layersOf(what, id, { state, settings, recs }) → [{ from: 'browser' | 'project' | 'type' | 'sheet', type?, dims }], the weakest first
  *   inForce(layers) → { key: { value, from, type? } } for RULE_KEYS
  *
@@ -31,18 +31,20 @@ import { DIM_DEFAULTS, cleanDims, dimStyle } from './dim-style.js';
 import { SHEET_LISTS, cleanSetup, drawOptions, recordId } from './sheet-state.js';
 import { recordsOf } from './sheet-context.js';
 import { sheetStatus } from './issues.js';
+import { cellParts, marksOn } from './part-sheets.js';
 
 export const PART_TYPES = ['beam', 'column', 'brace', 'plate', 'angle', 'tube', 'stair'];
-export const SHEET_TYPES = ['plan', 'elevation', 'anchor', 'field'];
+export const SHEET_TYPES = ['plan', 'elevation', 'anchor', 'field', 'views'];
 export const RULE_TYPES = [...PART_TYPES, ...SHEET_TYPES];
 export const RULE_KEYS = [...Object.keys(DIM_DEFAULTS), 'asmDims'];
 /** A plan's and an elevation's own dimensions follow only the figures' height and the units; the anchor plan and the site details have rows of holes as well. */
 const GA = ['h', 'units'], ROWS = ['style', 'ord', 'minGap', 'group', 'h', 'units'];
-export const RULE_KEYS_OF = Object.freeze({ ...Object.fromEntries(PART_TYPES.map((k) => [k, RULE_KEYS])), plan: GA, elevation: GA, anchor: ROWS, field: ROWS });
+export const RULE_KEYS_OF = Object.freeze({ ...Object.fromEntries(PART_TYPES.map((k) => [k, RULE_KEYS])), plan: GA, elevation: GA, anchor: ROWS, field: ROWS, views: GA });
 
 const ROLE = { beam: 'beam', column: 'column', brace: 'brace', stringer: 'stair', plate: 'plate', angle: 'angle' };
 export function typesOf(what) {
-  const { kind, part } = what || {};
+  const { kind, part, parts } = what || {};
+  if (parts?.length > 1) { const all = parts.map((p) => typesOf({ kind, part: p })); return all[0].filter((k) => all.every((l) => l.includes(k))); }
   if (SHEET_TYPES.includes(kind) || kind === 'stair') return [kind];
   if (!part) return [];
   const k = part.profile?.kind, made = k === 'L' ? 'angle' : k === 'RHS' || k === 'CHS' ? 'tube' : null, does = ROLE[part.type] || null;
@@ -57,8 +59,9 @@ export function dimsFor(what, sheetId, ctx) {
 }
 
 export const baseId = (id) => String(id).replace(/^(shop:.*):t\d+$/, '$1').replace(/^field:\d+$/, 'field:1');
-export function whatOf(id, { built, marks }) {
-  const [, kind, rest] = /^(plan|elevation|assembly|shop|stair|field|anchor|approval)(?::(.*))?$/s.exec(baseId(id)) || [];
+export function whatOf(id, { state = null, model = null, built, marks }) {
+  if (String(id).startsWith('parts:')) { const parts = cellParts(id.slice(6), { state: state || model?.state, built, marks }).map((c) => c.part); return parts.length ? { kind: 'shop', part: parts[0], parts } : null; }
+  const [, kind, rest] = /^(plan|elevation|assembly|shop|stair|field|anchor|approval|views)(?::(.*))?$/s.exec(baseId(id)) || [];
   if (!kind) return null;
   if (kind === 'approval') { const q = /^(plan|elevation):/.exec(rest); return q ? { kind: q[1] } : null; }
   if (kind !== 'assembly' && kind !== 'shop') return { kind };
@@ -103,6 +106,11 @@ function optionsAt(id, what, at) {
   const o = drawOptions(at.state, at.settings), rec = at.recs.sheetOpts.get(baseId(id)) || {}, L = inForce(layersOf(what, id, at)), dims = {}, asm = what.kind === 'assembly';
   for (const k of Object.keys(DIM_DEFAULTS)) dims[k] = L[k].value;
   const all = { paper: rec.paper ?? o.paper, block: o.block, dims };
+  if (what.parts) {   // each part by the rules of its kind, under what the sheet has of its own
+    const y = (at.state.partSheets || []).find((r) => 'parts:' + r.id === id);
+    all.paper = rec.paper ?? y?.paper ?? o.paper;
+    all.each = what.parts.map((part) => { const own = inForce(layersOf({ kind: 'shop', part }, id, at)); return Object.fromEntries(Object.keys(DIM_DEFAULTS).map((k) => [k, own[k].value])); });
+  }
   if (asm) Object.assign(all, { asmDims: L.asmDims.value, layout: rec.layout ?? o.layout, sections: !!(rec.sections ?? o.sections), below: !!(rec.below ?? o.below), places: !!o.places, nest: o.nest?.splice ? o.nest : null });
   return all;
 }
@@ -112,7 +120,7 @@ export function effectsOf({ state, settings, change = null, next = null, nextSet
   const after = next || nextState(state, change || {}), A = { state, settings, recs: recordsOf(state, marks) }, B = { state: after, settings: nextSettings, recs: recordsOf(after, marks) };
   const issuedIds = new Set((state.issues || []).map((x) => x.sheet)), ids = new Set([...issuedIds, ...A.recs.dimEdits.keys()]), look = [];
   for (const id of ids) {
-    const what = whatOf(id, { built, marks });
+    const what = whatOf(id, { state, built, marks });
     if (!what) continue;
     const a = optionsAt(id, what, A), b = optionsAt(id, what, B);
     if (differ(a, b)) look.push({ id, what, a, b });
@@ -128,9 +136,15 @@ export function effectsOf({ state, settings, change = null, next = null, nextSet
     if (x.issued && other) {
       if (!x.changed) out.issued.push({ id: s.id, number: s.number, rev: x.rev });
       if (!x.changed && LOOSE.some((k) => differ(q.a[k], q.b[k]))) out.stay++;
-      const id = baseId(s.id), rec = A.recs.sheetOpts.get(id) || {}, pin = { ...rec, sheet: id, ...(q.what.part ? { own: q.what.part.id } : {}) }, dims = { ...rec.dims };
+      const id = baseId(s.id), rec = A.recs.sheetOpts.get(id) || {}, pin = { ...rec, sheet: id, ...(q.what.part && !q.what.parts ? { own: q.what.part.id } : {}) }, dims = { ...rec.dims };
       for (const k of PINS) if (q.a[k] !== undefined && differ(q.a[k], q.b[k])) pin[k] = q.a[k];
-      for (const k of Object.keys(q.a.dims)) if (q.a.dims[k] !== q.b.dims[k]) dims[k] = q.a.dims[k];
+      let split = false;   // parts drawn each its own way: one setting for the sheet would change some of them
+      for (const k of Object.keys(q.a.dims)) {
+        const was = q.a.each ? q.a.each.map((d) => d[k]) : [q.a.dims[k]], then = q.b.each ? q.b.each.map((d) => d[k]) : [q.b.dims[k]];
+        if (!differ(was, then)) continue;
+        if (was.every((v) => v === was[0])) dims[k] = was[0]; else split = true;
+      }
+      if (split && !x.changed && !LOOSE.some((k) => differ(q.a[k], q.b[k]))) out.stay++;
       if (Object.keys(dims).length) pin.dims = dims;
       if (!seen.has(id)) { seen.add(id); out.pins.push(pin); }
     }
@@ -141,8 +155,11 @@ export function effectsOf({ state, settings, change = null, next = null, nextSet
 }
 /** Only the sheets looked at, or little more: the assemblies and parts asked for, and the plans, elevations and stairs all together, only when one of them is. */
 function sheetsOf(kind, look, { state, settings }, { marks, draw }) {
-  const of = new Set(look.filter((x) => x.what.part).map((x) => baseId(x.id).replace(/^(assembly|shop):/, ''))), some = (rows) => rows.filter((r) => of.has(r.mark));
-  if (kind === 'shop') return draw('shop', state, { ...marks, parts: some(marks.parts) }, settings);
-  const ga = look.some((x) => !x.what.part) || drawOptions(state, settings).places;   // the table of places names the grid lines and levels
-  return draw('dwg', ga ? state : { ...state, levels: [], grids: { ...state.grids, x: [], y: [] }, footings: [], stairs: [] }, { ...marks, assemblies: some(marks.assemblies) }, settings);
+  const of = new Set(look.filter((x) => x.what.part).map((x) => baseId(x.id).replace(/^(assembly|shop):/, ''))), some = (rows) => rows.filter((r) => of.has(r.mark)), all = marks.all || marks;
+  if (kind === 'shop') {
+    if (look.some((x) => x.what.parts)) for (const r of state.partSheets || []) for (const m of [...marksOn(r, state, marks), ...(state.issues || []).filter((x) => x.sheet === 'parts:' + r.id).flatMap((x) => x.covers || [])]) of.add(m);   // which cell a part has goes by the others
+    return draw('shop', state, { ...marks, all, parts: some(marks.parts) }, settings);
+  }
+  const ga = look.some((x) => !x.what.part) || drawOptions(state, settings).places || !!state.userViews?.length;   // the table of places names the grid lines and levels; a section asked for can be cut on a plan
+  return draw('dwg', ga ? state : { ...state, levels: [], grids: { ...state.grids, x: [], y: [] }, footings: [], stairs: [] }, { ...marks, all, assemblies: some(marks.assemblies) }, settings);
 }

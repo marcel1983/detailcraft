@@ -10,7 +10,7 @@
  *   packPlan(good, byId, ctx) → who is where, or null when nothing is packed. good: shopSet's rows, one per part mark that can be drawn. { alone: the rows that
  *       keep their own sheet, no(row), total: the number of a sheet and how many there are }; the rest is packSheets'
  *   packSheets(sheets, ctx) → the part drawings as they are issued: those of their own, then the packed ones, { id 'parts:<id>', number, kind: 'shop',
- *       covers: [marks], partMarks, cells: [{ id, mark, box, n } | null], … } with the fields every sheet of shopSet has. issues.js planIssue stores
+ *       covers: [marks], partMarks, cells: [{ id: the piece drawn, name: the one the record names, which its views are called by, mark, box, n } | null], … } with the fields every sheet of shopSet has. issues.js planIssue stores
  *       `covers`, and revsByNumber gives each of those marks the sheet's revision. A part that does not fit its cell any more keeps a sheet of its own, which
  *       says why (`packWhy`), and its cell says where it is. revAfter: the highest revision a part of the sheet was issued with on another sheet
  *       A scale asked for that some parts do not fit at is in scaleNotes with their `marks`
@@ -19,6 +19,7 @@
  *       not issued, then on new ones; 'again': the sheets not issued are filled afresh. moved: also the parts issued on a sheet of their own
  *   write(tx, plan, ctx) one undo step's work: the records, and what a person put on the sheets goes with its part. takeApart(tx, id, ctx) the parts of a sheet
  *       back to their own; ctx = { state, marks }
+ *   cellParts(record's id, ctx), cellBoxes(record's id, ctx) → the parts on a sheet, and where
  *   marksOn(rec, state, marks) → the part marks a record's cells stand for
  *   PACK_DEFAULTS, packOf(state) → the project's settings; issuedIds(state) → Set of the packed sheets (their records' ids) with an issue
  *   Why a part keeps its own sheet: 'kind' 'large' 'issued' 'edited' 'alone' and small-part.js special and fitCell's: t('pack.why.<it>')
@@ -28,7 +29,7 @@ import { paperName } from './paper.js';
 import { dimStyle, withDims, plateText, lenText } from './dim-style.js';
 import { sheetLog, laterRev } from './issues.js';
 import { optionsFor, recordsOf, sheetScale } from './sheet-context.js';
-import { sheetOf } from './sheet-anchor.js';
+import { sheetOf, onOf } from './sheet-anchor.js';
 import { shopWelds } from './member-welds.js';
 import { dimsFor } from './dim-rules.js';
 import { drawTitle } from './title-layout.js';
@@ -104,6 +105,29 @@ function allCells(recs, rows, ctx, taken = new Set()) {
   return new Map([...recs].sort((a, b) => done.has(b.id) - done.has(a.id)).map((r) => [r.id, cellsOf(r, rows, ctx, taken)]));
 }
 
+/**
+ * The parts on one packed sheet: [{ row, part, id: the piece its record names }], in the order of its cells; [] when there is no such sheet or nothing is left on it.
+ * A state is not changed in place while its sheets are drawn, so what was found for one is kept.
+ */
+const found = new WeakMap();
+export function cellParts(recId, ctx) {
+  const recs = ctx.state?.partSheets, marks = ctx.marks;
+  if (!recs?.some((r) => r.id === recId)) return [];
+  let k = found.get(recs);
+  if (!k || k.marks !== marks || k.issues !== ctx.state.issues) {
+    const rows = new Map((marks.all || marks).parts.filter((r) => ctx.built.byId.has(r.ids[0]) && !shopRefusal(ctx.built.byId.get(r.ids[0]))).map((r) => [r.mark, r]));
+    found.set(recs, k = { marks, issues: ctx.state.issues, by: allCells(recs, rows, ctx) });
+  }
+  return k.by.get(recId).filter(Boolean);
+}
+/** The boxes of the cells that have a part, inside kit.withSheet of the sheet's paper. */
+export function cellBoxes(recId, ctx) {
+  const rec = ctx.state?.partSheets?.find((r) => r.id === recId), named = new Set(cellParts(recId, ctx).map((c) => c.id));
+  if (!rec) return [];
+  const g = gridOf(ctx.kit, rec.parts.length, rec.cols);
+  return rec.parts.flatMap((id, i) => { if (!named.has(id)) return []; const { x, y } = g.at(i); return [{ x0: x, y0: y, x1: x + g.w, y1: y + g.h }]; });
+}
+
 export function packPlan(good, byId, ctx) {
   const recs = ctx.state?.partSheets;
   if (!recs?.length) return null;
@@ -147,7 +171,7 @@ function drawSheet({ rec, number, cells, said, part }, nth, total, ctx) {
         return null;
       }
       styled(ctx, id, c.part, () => c.fit.draw(S, x, y));
-      return { id: c.part.id, mark: c.row.mark, box, n: c.fit.n };
+      return { id: c.part.id, name: c.id, mark: c.row.mark, box, n: c.fit.n };
     });
     const n = out.filter(Boolean).map((c) => c.n), one = n.every((v) => v === n[0]) ? '1:' + n[0] : t('tb.shown'), covers = on.map((c) => c.row.mark);
     const title = (cx, sid, hash) => {
@@ -156,7 +180,7 @@ function drawSheet({ rec, number, cells, said, part }, nth, total, ctx) {
       return drawTitle(S, kit.SHEET, { id, title: heading, sheet: no, number, rev, date: info.date || '', scale: one, model: info.model || '', ref: '', project: f.project || '', client: f.client || '', drawn: f.drawn || '', status: '', revisions: log, mark: list }, cx)
         || kit.sheetTitle(S, { title: heading, subtitle: list, number: num, plain: number, scale: one, model: info.model || '', ref: '', date: info.date || '', no: nth + ' / ' + total, sheet: no }, log, hash);
     };
-    const sheet = withDims(o.dims || dimStyle(), () => ctx.finish({ id, kind: 'shop', S, scale: { length: n[0], depth: n[0] }, heading: heading + ' (' + list3(covers) + ')', title, said, w: W + kit.SHEET.strip, h: H, paper: kit.SHEET.key }));
+    const sheet = withDims(o.dims || dimStyle(), () => ctx.finish({ id, kind: 'shop', S, scale: { length: n[0], depth: n[0] }, heading: heading + ' (' + list3(covers) + ')', title, said, cells: out, w: W + kit.SHEET.strip, h: H, paper: kit.SHEET.key }));
     return { ...sheet, id, number, rev, covers, partMarks: [...covers], ids: on.flatMap((c) => c.row.ids), count: on.reduce((a, c) => a + c.row.count, 0), cells: out, scaleText: one };
   });
 }
@@ -184,7 +208,7 @@ export function packSheets(sheets, ctx) {
 function edited(ctx) {
   const { state, marks } = ctx, out = new Set();
   for (const k of ['dimEdits', 'sheetEdits', 'annots', 'sheetOpts']) for (const x of state[k] || []) out.add(sheetOf(x, marks));
-  for (const v of state.userViews || []) { if (v.on) out.add(sheetOf({ sheet: v.on, own: v.onOwn }, marks)); if (v.src) out.add(sheetOf(v.src, marks)); }
+  for (const v of state.userViews || []) { if (v.on) out.add(sheetOf(onOf(v), marks)); if (v.src) out.add(sheetOf(v.src, marks)); }
   return (mark) => out.has('shop:' + mark);
 }
 const across = (p) => (p.profile.kind === 'PL' ? p.profile.b : Math.max(p.profile.depth, p.profile.width));
@@ -280,6 +304,24 @@ function rowsNamed(recs, { state, marks }) {
   return new Map(recs.flatMap((r) => all.get(r.id)).filter(Boolean).map((c) => [c.id, c.row]));
 }
 export const marksOn = (rec, state, marks) => [...rowsNamed([rec], { state, marks }).values()].map((r) => r.mark);
+/** The sections and details cut in the cells of these sheets, or put on them, likewise. */
+function carryViews(tx, state, recs, to, left) {
+  const from = new Map(recs.map((r) => [sheetId(r.id), r])), ANOTHER = { part: 'part', leg: 'flange', sect: 'section' };
+  for (const x of state.userViews || []) {
+    const cut = x.src && from.get(x.src.sheet), on = from.get(x.on);
+    if (!cut && !on) continue;
+    const y = structuredClone(x), q = cut && /^(part|leg|sect):(.+)$/.exec(x.src.view), at = q && to(q[2]);
+    if (at) {
+      y.src = { sheet: at.sheet, ...(at.own ? { own: at.own } : {}), view: at.own ? ANOTHER[q[1]] : viewId(q[1], at.id ? at : { id: q[2] }) };
+      for (const a of [y.c, ...(y.line || [])]) if (a?.t === 'view' && a.view === x.src.view) a.view = y.src.view;
+    }
+    if (on && (left.has(on.id) || (at && x.on === x.src.sheet && at.sheet !== x.on))) {   // its sheet goes, or its part leaves it
+      const go = at || on.parts.map((id) => id && to(id)).find(Boolean);
+      y.on = go ? go.sheet : null; delete y.at; delete y.onOwn; delete y.onPiece; if (go?.own) y.onOwn = go.own;
+    }
+    if (JSON.stringify(x) !== JSON.stringify(y)) tx.setSheetRecord('userViews', y);
+  }
+}
 const ownSheet = (rows) => (id) => { const r = rows.get(id); return r ? { sheet: 'shop:' + r.mark, own: r.ids.includes(id) ? id : r.ids[0] } : null; };
 
 export function write(tx, plan, { state, marks }) {
@@ -292,7 +334,8 @@ export function write(tx, plan, { state, marks }) {
   }
   if (redone.length) {
     const back = ownSheet(named), from = new Set(redone.map((r) => sheetId(r.id)));
-    carry(tx, state, redone, (id) => { const now = where.has(id) ? id : named.get(id)?.ids.find((q) => where.has(q)); return now ? { sheet: where.get(now), id: now } : back(id); }, gone);
+    const to = (id) => { const now = where.has(id) ? id : named.get(id)?.ids.find((q) => where.has(q)); return now ? { sheet: where.get(now), id: now } : back(id); };
+    carry(tx, state, redone, to, gone); carryViews(tx, state, redone, to, gone);
     tx.dropSheetRecords('sheetOpts', [...from]);   // filled afresh, they start with the project's paper and scale
   }
   if (gone.size) tx.dropSheetRecords('partSheets', [...gone]);
@@ -300,7 +343,8 @@ export function write(tx, plan, { state, marks }) {
 }
 export function takeApart(tx, id, { state, marks }) {
   const rec = (state.partSheets || []).find((r) => r.id === id); if (!rec) return;
-  carry(tx, state, [rec], ownSheet(rowsNamed([rec], { state, marks })), new Set([id]));
+  const to = ownSheet(rowsNamed([rec], { state, marks }));
+  carry(tx, state, [rec], to, new Set([id])); carryViews(tx, state, [rec], to, new Set([id]));
   tx.dropSheetRecords('sheetOpts', [sheetId(id)]);
   tx.dropSheetRecords('partSheets', [id]);
 }

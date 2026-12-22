@@ -33,7 +33,8 @@ const MANY = 12;   // sheets named in the question; the rest is counted
 /** The settings of a sheet, layer by layer, and what it is. */
 function lookAt(ctx, sheet) {
   const what = sheet && whatOf(sheet.id, ctx), at = { state: ctx.model.state, settings: ctx.settings, recs: recordsOf(ctx.model.state, ctx.marks) };
-  return what ? { what, types: typesOf(what), layers: layersOf(what, sheet.id, at), rec: at.recs.sheetOpts.get(baseId(sheet.id)) || null } : null;
+  const types = what && typesOf(what), rules = at.state.sheetSetup?.dimRules || {}, mixed = !!what?.parts?.some((part) => typesOf({ kind: 'shop', part }).some((k) => rules[k] && !types.includes(k)));   // parts of several kinds on one sheet, and a rule for one of them
+  return what ? { what, types, mixed, layers: layersOf(what, sheet.id, at), rec: at.recs.sheetOpts.get(baseId(sheet.id)) || null } : null;
 }
 /** A sheet's record with these dimension settings and no others; what else it has (paper, scale) stays. */
 const OTHER = ['paper', 'layout', 'sections', 'below'], OTHER_WORDS = { paper: 'set.paper.label', layout: 'set.layout.label', sections: 'set.sections.label', below: 'set.below.label' };
@@ -64,7 +65,7 @@ export function dimRulesTool(host) {
       if (!q) return;
       if (!slot.firstChild) slot.append(from, open, all);
       const top = q.layers.filter((l) => Object.keys(l.dims).length).at(-1), type = topType(q);
-      from.textContent = tr('drule.now', { from: fromWord(top) });
+      from.textContent = tr('drule.now', { from: q.mixed && top.from !== 'sheet' ? tr('drule.from.mixed') : fromWord(top) });
       all.hidden = top.from !== 'sheet' || !type || baseId(sheet().id) === 'field:1';
       if (!all.hidden) all.textContent = tr('drule.for-all', { type: typeWord(type) });
     },
@@ -105,7 +106,7 @@ export function mountRules({ ctx, root, draw }) {
   function build() {
     if (dlg) return;
     parts.target = el('select', { className: 'dc-select', id: 'dc-drule-target', dataset: { druleTarget: '' }, onchange: () => { now.target = parts.target.value; load(); } });
-    parts.form = el('div', { className: 'dc-props dc-drule-form' });
+    parts.form = el('div', { className: 'dc-props dc-drule-form' }); parts.mixed = el('p', { className: 'dc-note', dataset: { druleMixed: '' } }, tr('drule.mixed'));
     parts.other = el('p', { className: 'dc-note', dataset: { druleOther: '' } }); parts.follow = button('follow', follow);
     parts.others = el('div', { className: 'dc-tb-row' }, parts.other, parts.follow);
     parts.setup = el('p', { className: 'dc-note', dataset: { druleSetup: '' } });
@@ -115,7 +116,7 @@ export function mountRules({ ctx, root, draw }) {
     parts.apply = button('apply', apply, true);
     dlg = shell('dc-drule-h', tr('drule.title'), el('div', { className: 'dc-drule-body' },
       el('div', { className: 'dc-tb-row' }, el('label', { for: 'dc-drule-target' }, tr('drule.for')), parts.target),
-      parts.form, parts.others, el('p', { className: 'dc-note' }, tr('drule.hint')),
+      parts.mixed, parts.form, parts.others, el('p', { className: 'dc-note' }, tr('drule.hint')),
       el('fieldset', { className: 'dc-drule-setup' }, el('legend', {}, tr('drule.setup')), parts.setup, el('div', { className: 'dc-tb-row' }, parts.keep, parts.free))),
     el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, parts.note, parts.clear, button('cancel', () => dlg.close()), parts.apply));
     dlg.dataset.druleDlg = '';
@@ -159,6 +160,7 @@ export function mountRules({ ctx, root, draw }) {
       const over = mine && here[k] && (rank(here[k]) > level || (level === 2 && here[k].type && now.look.types.indexOf(here[k].type) > now.look.types.indexOf(now.target)));
       return [el('label', { for: id }, labelOf(k)), el('div', {}, sel, ...(over ? [el('p', { className: 'dc-note' }, tr('drule.over', { value: wordOf(k, here[k].value), from: fromWord(here[k]) }))] : []))];
     }));
+    parts.mixed.hidden = !(now.target === 'sheet' && now.look.what.parts?.length > 1 && new Set(now.look.what.parts.map((part) => typesOf({ kind: 'shop', part }).join())).size > 1);
     parts.clear.disabled = !Object.keys(said()).length;
     const rec = now.look.rec, other = now.target === 'sheet' && rec ? OTHER.filter((k) => rec[k] !== undefined) : [];
     parts.others.hidden = !other.length;

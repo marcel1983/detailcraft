@@ -8,8 +8,8 @@
  *     shapes go from press to release. A note picked is dragged, or moved with the arrow keys (Shift: 5 mm); the point of an arrow is dragged to other steel. Enter or a
  *     double click edits it, Delete takes it away.
  *     A symbol of a weld of the model: a double click on it, or "Change a weld symbol" and a click. Dragging one belongs to moves-ui.js.
- *     "Unattached": the notes of this sheet with nothing to hold on to (red on the sheet, where they were last), the notes whose sheet is not in the set, and the weld symbols
- *     changed on this sheet, with those the model says otherwise now.
+ *     "Unattached": the notes of this sheet with nothing to hold on to (red on the sheet, where they were last), what is on no sheet of the set (sheet-lost.js), what the other
+ *     tools say has lost its hold (host.lost()), and the weld symbols changed on this sheet, with those the model says otherwise now.
  *   askIssue(root, { sheets, ids, state, built, marks }) → Promise<go on?>: what an issue of these sheets leaves out or contradicts, asked first (drawings-ui.js issueCopies)
  */
 import { t as tr } from './i18n.js';
@@ -20,6 +20,8 @@ import { drawOptions } from './sheet-state.js';
 import { sheetOf } from './sheet-anchor.js';
 import { recordsOf } from './sheet-context.js';
 import { weldId } from './drawings.js';
+import { keyNow } from './sheet-moves.js';
+import { strays, shopIds, lostOn, changedWeld, nameOf } from './sheet-lost.js';
 import { drawNote, findNote, itemsBox, autoWeld, weldEdit, WELD_H } from './annotations.js';
 import { weldFrom, formOf } from './weld-symbol.js';
 import { pickPoint, anchorAs, noteAt, weldAt } from './note-pick.js';
@@ -143,9 +145,9 @@ export function noteTool(host) {
   }
 
   // ---- a weld symbol of the model, changed on this sheet ----
-  const editOf = (key) => (state().sheetEdits || []).find((e) => e.kind === 'weld' && e.key === key && sheetOf(e, ctx.marks) === sheet().id) || null;
+  const editOf = (key) => (state().sheetEdits || []).find((e) => e.kind === 'weld' && sheetOf(e, ctx.marks) === sheet().id && (e.key === key || keyNow(e, sheet(), world()) === key)) || null;
   function setWeld(mark, more, label = 'note.undo.weld') {
-    const was = editOf(mark.key), rec = { ...(was || {}), ...here(), kind: 'weld', key: mark.key, ...more };
+    const was = editOf(mark.key), rec = { ...(was || {}), ...here(), old: null, kind: 'weld', key: mark.key, ...more };
     if (host.commit(tr(label), (tx) => tx.setSheetRecord('sheetEdits', rec, was?.id || null))) { paint(); sync(); }
   }
   async function changeWeld(mark) {
@@ -174,23 +176,26 @@ export function noteTool(host) {
 
   // ---- notes with nothing to hold on to ----
   const lostHere = () => (sheet()?.orphans || []).filter((o) => o.list === 'annots').map((o) => ({ ...o, rec: mine().find((a) => a.id === o.id) })).filter((o) => o.rec);
-  function noSheet() {
-    const s = state(), ids = host.kind === 'dwg' ? new Set((ctx.dwgSet?.sheets || []).map((q) => q.id)) : null, shop = (id) => /^(shop|parts):/.test(id);
-    const marks = ids ? null : new Set(ctx.marks.parts.map((q) => q.mark));
-    return (s.annots || []).filter((a) => { const id = sheetOf(a, ctx.marks); return ids ? !shop(id) && !ids.has(id) : shop(id) && id !== sheet()?.id && (id.startsWith('parts:') ? !(s.partSheets || []).some((q) => 'parts:' + q.id === id) : !marks.has(id.split(':')[1])); });
+  /** What was put on a sheet that is not there now, of this window: { annots, dimEdits, sheetEdits, userViews }. */
+  function away() {
+    const shop = host.kind === 'shop', st = state(), ids = shop ? ctx.shopIds?.() || shopIds(st, ctx.marks) : new Set((ctx.dwgSet?.sheets || []).map((q) => q.id));
+    return ids.size ? strays({ ...world(), ids, shop }) : { annots: [], dimEdits: [], sheetEdits: [], userViews: [] };
   }
-  const weldRecs = () => (state().sheetEdits || []).filter((e) => e.kind === 'weld' && (e.over || e.tail || e.ends || e.hide) && sheetOf(e, ctx.marks) === sheet()?.id);
+  const noSheet = () => away().annots;
+  const weldRecs = () => (state().sheetEdits || []).filter((e) => changedWeld(e) && sheetOf(e, ctx.marks) === sheet()?.id);
   const weldWhy = (e) => sheet().orphans?.find((o) => o.list === 'sheetEdits' && o.id === e.id)?.why || null;
   const saying = (rec) => (rec.text ? '“' + rec.text.replace(/\s+/g, ' ').slice(0, 40) + '”' : tr('note.k.' + rec.kind));
   function review() {
     const list = el('div', { className: 'dc-note-list' });
     let d = null;
-    const act = (label, fn, stay = true) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (!stay) d.close(); fn(); if (stay) { fill(); d.dlg.querySelector('.dc-note-list button, .dlg-foot-cc button')?.focus(); } } }, tr(label));
+    const act = (label, fn, stay = true, text = null) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (!stay) d.close(); fn(); if (stay) { fill(); d.dlg.querySelector('.dc-note-list button, .dlg-foot-cc button')?.focus(); } } }, text ?? tr(label));
     const item = (words, why, ...buttons) => el('div', { className: 'dc-note-item' }, el('div', {}, el('strong', {}, words), ' ', why), el('div', { className: 'dc-actions' }, buttons));
     const part = (title, rows) => (rows.length ? [el('h3', { className: 'dc-sub' }, title), ...rows] : []);
     const toPaperHere = (rec) => { const f = found(rec), at = f.at || rec.last || [sheet().w / 2, sheet().h / 2]; return { ...without(rec, 'view', 'ends'), anchor: { t: 'paper', at: at.map(r2) } }; };
     function fill() {
-      const lost = lostHere(), gone = noSheet(), welds = weldRecs();
+      const lost = lostHere(), out = away(), gone = out.annots, welds = weldRecs(), more = new Map(), byName = new Map();
+      for (const x of host.lost?.() || []) more.set(x.title, [...(more.get(x.title) || []), x]);
+      for (const [k, name] of [['dimEdits', 'lost.dims.n'], ['sheetEdits', 'lost.moves.n']]) for (const x of out[k]) { const at = nameOf(sheetOf(x, ctx.marks)), q = byName.get(at + k) || byName.set(at + k, { at, k, name, ids: [] }).get(at + k); q.ids.push(x); }
       list.replaceChildren(
         ...part(tr('note.rev.here'), lost.map(({ rec }) => {
           const f = found(rec), i = f.lost[0].i, rest = [rec.anchor, ...(rec.ends || [])].filter((_, j) => !f.lost.some((q) => q.i === j - 1));
@@ -198,7 +203,9 @@ export function noteTool(host) {
             ...(rest.length ? [act('note.rev.other', () => { const at = f.at || f.ends.find(Boolean), next = { ...rec, anchor: rest[0], ends: rest.slice(1) }; if (!f.at && rec.last) next.off = [r2((rec.off?.[0] || 0) + rec.last[0] - at[0]), r2((rec.off?.[1] || 0) + rec.last[1] - at[1])]; keep('note.undo.attach', next); })] : []),
             act('note.rev.paper', () => keep('note.undo.attach', toPaperHere(rec))), act('note.delete', () => drop([rec.id])));
         })),
-        ...part(tr('note.rev.nosheet'), gone.map((rec) => item(saying(rec), tr('note.rev.was', { sheet: rec.sheet.replace(/^[a-z]+:/, '') }), act('note.rev.move', () => keep('note.undo.attach', toPaperHere(rec))), act('note.delete', () => drop([rec.id]))))),
+        ...part(tr('note.rev.nosheet'), gone.map((rec) => item(saying(rec), tr('note.rev.was', { sheet: nameOf(rec.sheet) }), act('note.rev.move', () => keep('note.undo.attach', toPaperHere(rec))), act('note.delete', () => drop([rec.id]))))),
+        ...part(tr('lost.nosheet'), [...byName.values()].map((q) => item(tr(q.name, { n: q.ids.length }), tr('note.rev.was', { sheet: q.at }), act('lost.remove', () => { if (host.commit(tr('lost.undo'), (tx) => { for (const x of q.ids) if (q.k === 'dimEdits') tx.setDimEdit({ sheet: x.sheet, key: x.key }, x.id); else tx.dropSheetRecords(q.k, [x.id]); })) { paint(); sync(); } })))),
+        ...[...more].flatMap(([title, rows]) => part(title, rows.map((x) => item(x.words, x.why, ...x.acts.map(([label, fn, leave]) => act(null, fn, !leave, label)))))),
         ...part(tr('note.rev.welds'), welds.map((e) => { const why = weldWhy(e), names = e.key.split('|')[2]?.split('+').map((id) => ctx.marks.partMark.get(id) || id).join(' – ') || e.key;
           return item(names, tr(why === 'stale' ? 'note.weld.stale' : why === 'mark' ? 'note.weld.gone' : why === 'end' ? 'note.weld.end' : e.hide ? 'note.weld.hidden' : e.over ? 'note.weld.over' : 'note.weld.more'),
             ...(why === 'stale' ? [act('note.weld.still', () => { const m = weldEdit(e, sheet(), world(), weldId); if (m.mark) setWeld(m.mark, { was: m.now }); })] : []),
@@ -276,7 +283,7 @@ export function noteTool(host) {
     },
     paint() {
       const s = sheet(); if (!s) return null;
-      const out = lostHere().flatMap(({ rec }) => (rec.last ? [{ items: picture(rec, found(rec).at || rec.last), color: RED }] : []));
+      const out = [];
       if (mode) {
         if (mode.do === 'place' && mode.q) out.push({ dots: [mode.q.at] }, ...(mode.p && far(mode.p, mode.from) >= 0.5 ? [{ items: picture(draft(mode, mode.p), mode.q.at) }] : []));
         else if (mode.p && mode.do !== 'weld' && !SHAPES.has(mode.kind) && mode.kind !== 'note') { const q = pickPoint(s, mode.p, world(), { px: px() }); out.push({ dots: q.on === 'view' || q.on === 'paper' ? [] : [q.at], marks: [q.at] }); }
@@ -288,6 +295,11 @@ export function noteTool(host) {
       const b = itemsBox(s.items.filter((it) => it.note === rec.id));
       return [...out, ...(b ? [{ box: b }] : []), { dots: handles(rec).map((h) => h.p) }];
     },
+    /** The ones that lost their place, in red where they were last, whatever tool is at work. */
+    always: () => (sheet()?.views ? lostHere().flatMap(({ rec }) => (rec.last ? [{ items: picture(rec, found(rec).at || rec.last), color: RED }] : [])) : []),
+    /** How many notes and changed weld symbols are unattached, here or without a sheet, with the other things that have none; the list of them all is review(). */
+    lostCount: () => { if (!sheet()) return 0; const o = away(); return lostHere().length + weldRecs().filter(weldWhy).length + o.annots.length + o.dimEdits.length + o.sheetEdits.length; },
+    review,
     leave() { sel = null; drag = null; mode = null; passing = ''; },
     changed() { drag = null; if (sel && !current()) sel = null; },
   };
@@ -308,22 +320,18 @@ export function noteTool(host) {
     remove: btn('remove', () => { if (sel) drop([sel]); }),
     review: btn('review', review),
   };
-  let shownIn = null, redOn = null;
+  let shownIn = null;
   tool.panel = (slot) => {
     if (!slot) return;
     if (shownIn !== slot) { shownIn = slot; slot.replaceChildren(...Object.values(ui)); }
     const s = sheet(); slot.hidden = !s; if (!s) return;
-    // a sheet with notes that lost their place: this tool is the one that paints, so they are seen in red without a press
-    if (redOn !== s.id) { redOn = s.id; if (!mode && lostHere().length) { host.take(tool); host.take(null); paint(); } }
-    const rec = mode ? null : current(), f = rec ? found(rec) : null, lost = lostHere().length + noSheet().length + weldRecs().filter(weldWhy).length, welds = weldRecs().length;
+    const rec = mode ? null : current(), f = rec ? found(rec) : null, welds = weldRecs().length;
     ui.add.hidden = !!mode; ui.cancel.hidden = !mode;
     ui.edit.hidden = ui.remove.hidden = ui.hold.hidden = !rec; ui.arrow.hidden = !rec || !ARROWS.has(rec.kind);
-    ui.review.hidden = !(lost || welds); ui.review.textContent = lost ? tr('note.b.review', { n: lost }) : tr('note.b.changed', { n: welds });
+    ui.review.hidden = !welds; ui.review.textContent = tr('note.b.changed', { n: welds });
     const on = f?.ok && rec.anchor ? (rec.anchor.t === 'part' ? tr('note.on.part', { part: ctx.marks.partMark.get(rec.anchor.part) || rec.anchor.mark }) : rec.anchor.t === 'grid' ? tr('note.on.grid', { grid: [rec.anchor.x, rec.anchor.y].filter(Boolean).join('-') }) : tr('note.on.' + rec.anchor.t)) : '';
     host.say(passing || (mode ? tr(mode.do === 'place' ? (mode.q ? (SHAPES.has(mode.kind) ? 'note.say.end' : 'note.say.text') : mode.kind === 'note' ? 'note.say.note' : SHAPES.has(mode.kind) ? (mode.kind === 'circle' ? 'note.say.center' : 'note.say.start') : 'note.say.arrow') : mode.do === 'weld' ? 'note.say.weld' : 'note.say.arrow') : rec ? tr(rec.kind === 'note' ? 'note.say.picked.text' : SHAPES.has(rec.kind) ? 'note.say.picked.shape' : 'note.say.picked', { what: saying(rec) + (rec.text ? '' : '.'), on }) : ''));
   };
-  // the bar grows and shrinks with its buttons, and the sheet with it: painted again at its size, or a press would land beside what it is on
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const r = canvas.getBoundingClientRect(), m = canvas._map; if (m && r.width && (Math.abs(canvas.width - r.width * m.dpr) > 1 || Math.abs(canvas.height - r.height * m.dpr) > 1)) paint(); }).observe(canvas);
   // a double click is about what was under its first press: picking can make the bar grow, and the sheet move under the second
   let first = null;
   canvas.addEventListener('pointerdown', (e) => {
@@ -338,22 +346,25 @@ export function noteTool(host) {
   return tool;
 }
 
-/** What an issue of these sheets leaves out or contradicts. */
-export function issueWarnings({ sheets, ids, state, marks }) {
-  const out = { lost: 0, stale: 0, over: 0, gone: 0, on: new Set() }, recs = recordsOf(state, marks);
+/**
+ * What an issue of these sheets leaves out or contradicts: how many of each kind, and on: the numbers of the sheets. lost: notes · stale: changed weld symbols the
+ * model says otherwise now · dims, moves, views: dimensions, moved or hidden things and sections with nothing to hold on to · away: anything whose sheet is not there.
+ */
+export function issueWarnings({ sheets, ids, state, marks, built = null }) {
+  const out = { lost: 0, stale: 0, over: 0, gone: 0, dims: 0, moves: 0, views: 0, away: 0, on: new Set() }, recs = recordsOf(state, marks);
   for (const s of sheets) {
     if (!ids.includes(s.id)) continue;
-    const lost = (s.orphans || []).filter((o) => o.list === 'annots').length, stale = (s.orphans || []).filter((o) => o.list === 'sheetEdits' && ['stale', 'end', 'mark'].includes(o.why) && (recs.sheetEdits.get(s.id) || []).some((e) => e.id === o.id && e.kind === 'weld' && (e.over || e.ends || e.tail))).length;
-    const over = (recs.sheetEdits.get(s.id) || []).filter((e) => e.kind === 'weld' && (e.over || e.hide) && !(s.orphans || []).some((o) => o.id === e.id)).length;
+    const l = lostOn(s, state), here = recs.sheetEdits.get(s.id) || [], over = here.filter((e) => e.kind === 'weld' && (e.over || e.hide) && !(s.orphans || []).some((o) => o.id === e.id)).length;
     const last = (state.issues || []).filter((x) => x.sheet === s.id).at(-1), notes = new Set((recs.annots.get(s.id) || []).map((a) => 'note:' + a.id)), gone = Object.keys(last?.parts || {}).filter((k) => /^note:n\d+$/.test(k) && !notes.has(k)).length;
-    out.lost += lost; out.stale += stale; out.over += over; out.gone += gone;
-    if (lost || stale || over || gone) out.on.add(s.number || s.mark || s.id);
+    out.lost += l.notes; out.stale += l.welds; out.over += over; out.gone += gone; out.dims += l.dims; out.moves += l.moves; out.views += l.views;
+    if (Object.values(l).some(Boolean) || over || gone) out.on.add(s.number || s.mark || s.id);
   }
+  if (built && sheets.length) { const w = strays({ state, marks, built, ids: new Set(sheets.map((s) => s.id)), shop: /^(shop|parts):/.test(sheets[0].id) }); out.away = Object.values(w).reduce((n, l) => n + l.length, 0); }
   return out;
 }
 export async function askIssue(root, o) {
   const w = issueWarnings(o);
-  if (!w.on.size) return true;
+  if (!w.on.size && !w.away) return true;
   const names = [...w.on];
-  return await askDialog(root, { title: tr('note.issue.title'), text: [...['lost', 'stale', 'over', 'gone'].filter((k) => w[k]).map((k) => tr('note.issue.' + k, { n: w[k] })), tr('note.issue.on', { list: names.slice(0, 12).join(', ') + (names.length > 12 ? ' …' : '') })], buttons: [[null, tr('note.cancel')], [true, tr('note.issue.go'), true]] }) === true;
+  return await askDialog(root, { title: tr('note.issue.title'), text: [...['lost', 'stale', 'over', 'gone', 'dims', 'moves', 'views'].filter((k) => w[k]).map((k) => tr('note.issue.' + k, { n: w[k] })), ...(names.length ? [tr('note.issue.on', { list: names.slice(0, 12).join(', ') + (names.length > 12 ? ' …' : '') })] : []), ...(w.away ? [tr('note.issue.away', { n: w.away })] : [])], buttons: [[null, tr('note.cancel')], [true, tr('note.issue.go'), true]] }) === true;
 }

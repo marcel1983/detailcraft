@@ -220,8 +220,8 @@ const texts = (s) => s.items.filter((it) => it.k === 'text').map((it) => it.s);
   const hl = T.drag(mid(b0), plus(mid(b0), [-10, 12])); ok(hl.some((h) => h.items?.length > 1), 'while dragged it is shown with its leader');
   near(offset(T.sheet(), label), plus(d0, [-10, 12]), 'dragged, it is there'); same(m.state.sheetEdits.length, 1, 'one record');
   T.tool.key({ key: 'ArrowRight' }); T.tool.key({ key: 'ArrowDown', shiftKey: true }); near(offset(T.sheet(), label), plus(d0, [-9, 7]), 'the arrow keys move it 1 and 5 mm'); same(T.labels.length, 3, 'a step to undo each');
-  ok(/Moved by hand/.test(T.said()), 'the bar says it was moved'); T.button('Put it back').click(); ok(!m.state.sheetEdits, 'back to its place leaves nothing in the model'); m.undo(); ok(m.state.sheetEdits.length === 1, 'and can be undone'); m.redo();
-  T.tool.key({ key: 'Delete' }); ok(!T.sheet().marks.some((q) => q.key === label), 'Delete hides it'); T.button('Show the hidden one').click(); ok(T.sheet().marks.some((q) => q.key === label) && !m.state.sheetEdits, 'and it is shown again');
+  ok(/Moved by hand/.test(T.said()), 'the bar says it was moved'); T.button('Back to its own place').click(); ok(!m.state.sheetEdits, 'back to its place leaves nothing in the model'); m.undo(); ok(m.state.sheetEdits.length === 1, 'and can be undone'); m.redo();
+  T.tool.key({ key: 'Delete' }); ok(!T.sheet().marks.some((q) => q.key === label), 'Delete hides it'); T.button('Show the hidden mark or view').click(); ok(T.sheet().marks.some((q) => q.key === label) && !m.state.sheetEdits, 'and it is shown again');
   T.tool.down([15, 15], {}); ok(!T.tool.key({ key: 'ArrowUp' }), 'with nothing picked the keys are the dialog\'s');
   // views
   const views = () => Mv.viewBoxes(T.sheet()), v0 = views(), into = (b) => [b.x0 + 3, b.y1 - 2];
@@ -231,7 +231,7 @@ const texts = (s) => s.items.filter((it) => it.k === 'text').map((it) => it.s);
   line.checked = true; line.fire('change'); near([views().get('top').x0 - v0.get('top').x0], [5], 'in line again, they are put so');
   T.drag(mid(v0.get('sec:A')), [-500, -500]); const fr = Mv.frameOf(T.sheet()), z = views().get('sec:A'); ok(z.x0 >= fr.x0 && z.y0 >= fr.y0, 'no view goes out of the frame'); ok(/Check \d+ overlap/.test(T.slot.kids.map((k) => (k.hidden ? '' : k.textContent)).join('|')), 'what it runs over is told'); ok(T.tool.paint().some((h) => h.marks?.length), 'and ringed');
   T.tool.key({ key: 'Delete' }); ok(/can be moved but not hidden/.test(T.said()) && views().has('sec:A'), 'a lettered section is not hidden');
-  T.button('Everything back').click(); ok(!m.state.sheetEdits && clear(T.sheet()) === clear(asmOf(sample())), 'everything back'); T.tool.key({ key: 'Escape' }); ok(T.held() === null, 'Esc ends it');
+  T.button('All marks and views back').click(); ok(!m.state.sheetEdits && clear(T.sheet()) === clear(asmOf(sample())), 'everything back'); T.tool.key({ key: 'Escape' }); ok(T.held() === null, 'Esc ends it');
   // a locked member does not hold its label
   const L = sample(); L.change('lock', (tx) => { for (const x of L.state.members) tx.setLocked([x.id], true); }); const U = stage(L, null, moveTool), c = Mv.markBox(Mv.itemsOf(U.sheet(), label)); U.drag(mid(c), plus(mid(c), [-10, 12])); same(L.state.sheetEdits?.length, 1, 'the label of a locked member can be moved');
   // the switch of the member welds

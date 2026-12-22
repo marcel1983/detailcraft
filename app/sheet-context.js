@@ -40,14 +40,14 @@
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
  *     'ends', 'details'. auto is the largest scale that fits, so one with a larger denominator does too
  */
-import { sheetOf } from './sheet-anchor.js';
+import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
 
 export function recordsOf(state, marks) {
   const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
   const { dimEdits, sheetEdits, annots, sheetOpts, userViews } = state || {};
   return { dimEdits: by(dimEdits), sheetEdits: by(sheetEdits), annots: by(annots), sheetOpts: new Map((sheetOpts || []).map((x) => [sheetOf(x, marks), x])),
-    userViews: by(userViews, (v) => (v.on ? sheetOf({ sheet: v.on, own: v.onOwn }, marks) : '')), userCuts: by(userViews, (v) => (v.src ? sheetOf(v.src, marks) : null)) };
+    userViews: by(userViews, (v) => (v.on ? sheetOf(onOf(v), marks) : '')), userCuts: by(userViews, (v) => (v.src ? sheetOf(v.src, marks) : null)) };
 }
 
 export function optionsFor(ctx, id, what) {
