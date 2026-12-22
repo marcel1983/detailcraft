@@ -49,14 +49,14 @@ DetailCraft checks every field of a file before it uses it. Anything it cannot u
 
 ### What it opens
 
-Its own model files (`.detailcraft`, or an older `.json`, up to 50 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). It does not open DWG, DXF or any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc)."
+Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). It does not open DWG, DXF or any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc)."
 
 ## Lost work, recent files, the desktop app
 
 - While the model has changes you have not saved, DetailCraft keeps a copy in this browser. If the tab or the browser stops before you save, the next time you open DetailCraft it asks **Recover your work?**: recover the copy, or let it go. See [Recover your work](common:recover).
 - Models you opened lately are listed on the start screen when the browser lets DetailCraft open them again; click one to reopen it.
 - In the desktop app, {{ui:Save}} writes the model back to the file you opened (in the browser it downloads a copy), and double-clicking a DetailCraft model or an IFC file opens it in DetailCraft.
-- A file with more parts or connections than DetailCraft opens (20 000 of each) opens in part. It says how many were left out, and {{ui:Save}} makes a new file, so the original stays whole.
+- A file with more parts or connections than DetailCraft opens (20 000 of each) opens in part. It says how many were left out, and {{ui:Save}} makes a new file, so the original stays whole. A model that grows past that is named in {{ui:Problems}} and when you save it: split it in two.
 
 ## Exports
 

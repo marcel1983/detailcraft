@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 338d58dd
+from: de04d89a
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -36,7 +36,7 @@ Elija el tamaño en la lista de la parte superior de la ventana {{ui:Planos}}: {
 
 Los planos de conjunto y de pieza dan la longitud en filas bajo la vista:
 
-- Tres o más espacios iguales son una sola cifra: 3 @ 75 = 225. Un espacio que no es un número entero conserva un decimal: 3 @ 63.5 = 190.5.
+- Tres o más espacios iguales son una sola cifra: 3 @ 75 = 225. Un espacio que no es un número entero conserva un decimal: 3 @ 63.5 = 190.5. En pies y pulgadas son una sola cifra únicamente cuando el espacio escrito por su número da el total escrito; si no, se escribe cada espacio, algunos 1/16 pulg. mayores que otros, y juntos dan el total.
 - Una cifra que no cabe entre sus marcas se omite en la fila, no se imprime encima de la siguiente. Las posiciones corridas bajo la fila, medidas desde el extremo izquierdo, la dan.
 - En un conjunto con muchas piezas, los bordes de sus chapas y los agujeros de la pieza principal tienen una fila cada uno, llamadas {{ui:Chapas}} y {{ui:Taladros}}. Los agujeros de una chapa soldada están en el plano de esa chapa, y también sus alturas cuando la vista no tiene sitio para ellas.
 - En un plano de pieza, los agujeros del alma se acotan bajo el alzado y los de las alas bajo la planta de ala. Si el ala inferior tiene sus agujeros en otro sitio, recibe su propia fila.
@@ -47,7 +47,7 @@ Si su taller taladra cada pieza con su propio plano, elija {{ui:Dónde van las c
 
 Elija {{ui:Dónde van las placas, un taladro de cada una}} si quien arma también comprueba cada chapa por un agujero. Cada chapa soldada recibe entonces un agujero en las vistas a lo largo de la pieza, o el primero y el último cuando los agujeros no están centrados en la chapa. Una chapa inclinada recibe dos posiciones: donde toca la pieza y su punto más lejano. La pieza principal conserva todos sus agujeros, y las vistas de extremo conservan la disposición completa.
 
-Active {{ui:Cortar una sección en cada grupo de placas}} para tener secciones con letra en lugar de las vistas de los dos extremos. A–A es la más cercana al extremo final; las flechas de la vista de alzado indican hacia dónde mira cada sección, hacia el inicio. Los grupos con las mismas piezas en los mismos lugares comparten letra y se dibujan una vez. Si no caben todas las secciones en la hoja a 1:20 o mayor, el plano conserva sus vistas de extremo: elija una hoja más grande. Los símbolos de soldadura pasan a las secciones.
+Active {{ui:Cortar una sección en cada grupo de placas}} para tener secciones con letra en lugar de las vistas de los dos extremos. A–A es la más cercana al extremo final; las flechas de la vista de alzado indican hacia dónde mira cada sección, hacia el inicio. Los grupos con las mismas piezas en los mismos lugares, puestas en el mismo sentido y con los mismos taladros y soldaduras comparten letra y se dibujan una vez. Si no caben todas las secciones en la hoja a 1:20 o mayor, el plano conserva sus vistas de extremo: elija una hoja más grande. Los símbolos de soldadura pasan a las secciones.
 
 Active {{ui:Añadir la vista inferior}} para tener una tercera vista debajo de la planta. Muestra la otra ala desde fuera, con su lado lejano arriba. Una hoja sin sitio para ella, como la A3, la omite: elija una más grande.
 
@@ -112,7 +112,7 @@ A partir de la segunda emisión de una hoja, cada pieza o zapata que haya cambia
 
 - Mientras una hoja haya cambiado desde su última emisión, las nubes muestran lo que ha cambiado desde entonces, con la próxima revisión en el triángulo (rev B emitida y cambiada: los triángulos dicen C).
 - Una vez emitida, las nubes permanecen en la hoja de esa revisión, como en un juego impreso, hasta que la hoja cambie de nuevo.
-- Cada hoja solo marca con nubes los cambios que muestra. Las plantas y alzados no dibujan agujeros ni recortes, así que marcan una pieza que se movió, giró o cambió de tamaño, o cuya marca cambió. Los planos de conjunto y la planta de pernos de anclaje también marcan con nubes los agujeros y recortes nuevos o movidos.
+- Cada hoja solo marca con nubes los cambios que muestra. Las plantas y alzados no dibujan agujeros ni recortes, así que marcan una pieza que se movió, giró o cambió de tamaño, o cuya marca cambió. Los planos de conjunto y la planta de pernos de anclaje también marcan con nubes los agujeros y recortes nuevos o movidos. Los planos de conjunto y los detalles de uniones de obra también marcan la chapa cuya soldadura cambió (tipo, tamaño, lados o bisel); una hoja emitida antes de que se guardara este dato lo hace desde su siguiente emisión.
 - Cuenta un cambio de numeración: cuando un cambio convierte una viga en un conjunto nuevo, las vigas cuya marca subió (B1 a B2) se marcan con nube en plantas y alzados.
 - Una pieza borrada no deja nada que marcar.
 - Las hojas emitidas antes de que llegaran las nubes de revisión (DetailCraft 0.4) empiezan a marcarlas en su siguiente emisión.

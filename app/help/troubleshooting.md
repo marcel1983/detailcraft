@@ -121,7 +121,7 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 | This is not a DetailCraft model (not JSON). | The file is damaged or is some other JSON |
 | This is not a DetailCraft model. | A JSON file from another program |
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |
-| That file is too big to be a DetailCraft model. | Over 50 MB |
+| That file is too big to be a DetailCraft model. | Over 400 MB |
 
 When a file opens with warnings such as "2 members were not valid and left out.", the rest of the model is fine. Do not save over the original until you have checked what was left out.
 

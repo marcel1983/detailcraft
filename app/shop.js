@@ -30,7 +30,8 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX, toLocal } from './geom.js';
-import { drawWeldSymbol, weldLook } from './drawings.js';   // the AWS symbol the assembly sheets draw
+import { weldForm } from './marks.js';
+import { drawWeldSymbol, weldLook, weldWords, wrapped } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
@@ -143,7 +144,7 @@ function drawPart(part0, info) {
   const copes = part.cuts.filter((c) => c.kind === 'cope');
   const cope = (end, side) => copes.find((c) => c.end === end && c.side === side);
   const h2 = H / 2, saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
-  const side = elevationOutline(part, H), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
+  const side = elevationOutline(part, H, isPlate), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
   P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
@@ -153,6 +154,12 @@ function drawPart(part0, info) {
       const x0 = pastCope(a, L, xs0(y), wall + 1e-9), x1 = pastCope(b, L, xs1(y), wall + 1e-9);
       if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], look);
     }
+  }
+  // a plate's end beveled through its thickness: the edge of the face that is cut back, dashed when that is the face behind
+  if (isPlate) for (const end of ['start', 'end']) {
+    const c = part.endCuts?.[end]; if (!c || Math.abs(c.kv) * p.t < 0.5) continue;
+    const v = (end === 'start') === c.kv > 0 ? p.t / 2 : -p.t / 2;
+    P([-h2, h2].map((u) => [ex(endX(part, end, u, v)), ey(u)]), v > 0 ? { w: 0.3 } : hidden);
   }
   // holes
   for (const h of faceHoles) {
@@ -174,7 +181,7 @@ function drawPart(part0, info) {
   track.using(holeConns(seenHoles, 'x'));
   const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
   track.using(own);
-  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts && !isPlate ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
+  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
   const ys = DS.heights ? uniq(seenHoles.map((h) => h.y)) : [];
   let right = ex(L) + far(18), after = ex(L) + 1;
@@ -199,7 +206,7 @@ function drawPart(part0, info) {
   if (bendList.length) rowH(draw('h'), { vals: uniq([0, ...bendList.map((q) => q.at), L]), at: ex, line: ey(h2) + far(10), from: ey(h2) + 6, ord: 'always', ...endsX });
 
   // an end cut at an angle: how far its corners are from the part's end, over and under the elevation
-  for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end] && !isPlate) for (const v of [h2, -h2]) {
+  for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end]) for (const v of [h2, -h2]) {
     const x0 = end === 'start' ? 0 : L, off = Math.abs(x(v) - x0); if (off < 0.5) continue;
     const y = v > 0 ? ey(h2) + 5 : ey(-h2) - 4.5; dimH(Math.min(ex(x0), ex(x(v))), Math.max(ex(x0), ex(x(v))), y, v > 0 ? ey(h2) + 1 : ey(-h2) - 1, off);
   }
@@ -288,9 +295,10 @@ function drawPart(part0, info) {
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
+  for (const line of info.weldLines || []) { ly -= 4.2; T(line, 30, ly, 2.3); }
   if (moreWelds) { ly -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
-  for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
@@ -446,9 +454,11 @@ function shapedDrawing(part, info, g) {
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
   for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
+  for (const line of info.weldLines || []) { ny -= 4.2; T(line, nx0, ny, 2.2); }
   if (moreWelds) { ny -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), nx0, ny, 2.5); }
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: fmtLen(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
+  for (const line of endCutNotes(part)) { ny -= 4.5; T(line, nx0, ny, 2.2); }   // not in the outline: said
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
@@ -551,6 +561,34 @@ export function saddleSheets(part, info = {}) {
 }
 
 /**
+ * A part's welds are its assembly's, not its mark's: pieces with one mark can be welded differently. The ways they are, the first being the drawn
+ * piece's: [{ asm: their assembly marks, welds }]; one way = nothing to add to the sheet.
+ */
+function weldWays(weldsOf, marks, row) {
+  const ways = new Map();
+  for (const id of row.ids) {
+    const welds = weldsOf.get(id) || [], key = welds.map((w) => JSON.stringify(weldForm(w))).sort().join();
+    if (!ways.has(key)) ways.set(key, { asm: new Set(), welds });
+    ways.get(key).asm.add(marks.asmMark.get(marks.asmOf.get(id)) || '');
+  }
+  const names = (s) => { const l = [...s].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); return l.slice(0, 4).join(', ') + (l.length > 4 ? ' …' : ''); };
+  return [...ways.values()].map((w) => ({ asm: names(w.asm), welds: w.welds }));
+}
+const WAY_LINES = 6;   // lines of welds on a plate's sheet, 3 on a small one, 1 beside a list of its bevels; the assembly drawings have them all
+/** Those ways in words, for a plate each; a member's sheet only says that they differ. */
+function weldLines(ways, marks, plate, w, most) {
+  if (!plate) return new Set(ways.filter((w) => w.welds.length).map((w) => w.welds.map((x) => JSON.stringify(weldForm(x))).sort().join())).size > 1 ? [t('shopdwg.weld.differ')] : [];
+  if (ways.length < 2) return [];
+  const out = [];
+  for (const [i, q] of ways.entries()) {
+    const l = wrapped(unitText(t('shopdwg.weld.in', { asm: q.asm, weld: [...new Set(q.welds.map((x) => weldWords(x, marks)))].join('; ') || '-' })), w, 2.3);
+    if (i && out.length + l.length > most) return [...out, t('shopdwg.weld.differ')];
+    out.push(...l);
+  }
+  return out;
+}
+
+/**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
  * info: model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
@@ -560,12 +598,14 @@ export function shopSet(built, marks, info = {}) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
   const rows = marks.parts.filter((r) => byId.has(r.ids[0]));
   const refused = rows.filter((r) => shopRefusal(byId.get(r.ids[0]))).map((r) => r.mark);
-  const good = rows.filter((r) => !refused.includes(r.mark));
+  const good = rows.filter((r) => !refused.includes(r.mark)), weldsOf = new Map();
+  for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
-    const welds = part.profile.kind === 'PL' ? built.welds.filter((w) => w.between.includes(part.id)).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [];   // a plate's welds, for their symbols
-    const sheet = shopDrawing(part, { welds, dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld ? info.weld(part) : '', sheet: i + 1, sheets: good.length });
+    const welds = part.profile.kind === 'PL' ? (weldsOf.get(part.id) || []).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [], ways = weldWays(weldsOf, marks, r), lines = withDims(info.dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(info.paper), info.block).w - 206), paperOf(info.paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3));
+    if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
+    const sheet = shopDrawing(part, { welds, dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld && !lines.length ? info.weld(part) : '', weldLines: lines, sheet: i + 1, sheets: good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims: info.dims || null, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, rev })

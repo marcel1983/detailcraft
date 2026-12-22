@@ -40,7 +40,7 @@ For an I-shape:
 
 For a channel, angle or hollow section the sheet is the same, looking at the web or the side: a tube's walls are hidden (dashed) lines, the section gives the wall thickness.
 
-For a plate: the plate face with its holes, and its edge as the section.
+For a plate: the plate face with its holes, and its edge as the section. An end cut at an angle is drawn across the face, with how far each corner is from the end; one beveled through the thickness shows the edge that is cut back. A note gives both angles.
 
 ## Scales
 
@@ -49,7 +49,7 @@ The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A 
 ## Things to know
 
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
-- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".
 - Text uses the standard PDF Helvetica font. Characters outside the Western European set print as "?", and the status bar counts them.
 

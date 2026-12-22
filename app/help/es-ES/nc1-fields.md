@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Lo que DetailCraft escribe en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, cabecera, caras, coordenadas, cnc, formato
-from: c4125598
+from: d31611b6
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
@@ -33,7 +33,7 @@ Las placas siguen la columna de la norma «para chapas». La norma no tiene colu
 
 ## Contornos exteriores (AK)
 
-- **Perfiles en I y en U:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada ala (o y u), acortada en un extremo donde un recorte es al menos tan profundo como el ala. Los contornos de un perfil en I siguen el extremo cortado en ángulo.
+- **Perfiles en I y en U:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada ala (o y u), acortada en un extremo donde un recorte es al menos tan profundo como el ala (en un recorte inclinado, hasta el último punto donde lo es). Los contornos de un perfil en I siguen el extremo cortado en ángulo.
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
 - **Cantoneras:** un rectángulo por ala (v y u). Los recortes en cantoneras no se escriben: una pieza así figura como no escrita. Una diagonal de cantonera atornillada a una [cartela de diagonal](topic:brace-gussets) tiene sus agujeros en el ala atornillada: v para el ala a lo largo de u de la pieza, y u para el ala a lo largo de v.
 - **HSS redondo:** un rectángulo sobre v, el tubo visto de frente (longitud × diámetro).

@@ -27,11 +27,12 @@ import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from
 import { weldPending, zeroSizes, isBeamEnd, PARAM_LABELS, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
+import { overFile } from './model.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
 import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
-import { cleanSlot } from './slot.js';
+import { cleanSlot, holeSize } from './slot.js';
 import { buildPurlinCleat } from './purlin.js';
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
@@ -64,12 +65,15 @@ function generate(c, parts, conns, profiles) {
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size')] };
 }
 
+const mm1 = (v) => String(Math.round(v * 10) / 10);
 const even7 = (v) => Math.round(v * 1e7) / 1e7 + 0;   // a hole at 444.5 is at 444.5, not at 444.49999999: marks are told apart by whole steps
 const SAME = 0.5;
+const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in two sizes, said again while the part is kept
 /**
  * Two joints on the two sides of one web (clip angles, end plates) that drill the same holes have one bolt through both, not two in
  * one hole: the first one stays, long enough for everything between the two heads, and says whose it is as well (`also`). Bolts of two
- * joints that miss each other by little cannot both go in: that is a problem to solve by moving a bolt line.
+ * joints that miss each other by little cannot both go in: that is a problem to solve by moving a bolt line. Two grades for one bolt: which one
+ * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
   const CELL = 100, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();
@@ -84,7 +88,10 @@ function shareBolts(bolts, problems) {
       if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
       if (off <= SAME && Math.abs(b.d - q.d) < 0.05) {
         bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
-        gone.add(j); break;
+        gone.add(j);
+        const pair = 'grade' + b.conn + '|' + q.conn;
+        if (b.grade !== q.grade && !told.has(pair)) { told.add(pair); problems.push({ ref: b.conn, text: t('build.warn.bolts-grades', { a: b.grade, b: q.grade, other: q.conn }) }); }
+        break;
       }
       if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) }); }
     }
@@ -121,6 +128,7 @@ export function build(state, opts = {}) {
     cache.state = state;
   }
   const problems = [];
+  { const n = overFile(state); if (n) problems.push({ ref: null, text: t('build.warn.over-file', { n }), hard: true }); }
   const drafts = new Map();
   for (const m of state.members) {
     let ver;
@@ -277,7 +285,7 @@ export function build(state, opts = {}) {
   for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1 });
   for (const st of state.stairs || []) {
     const g = stairGeometry(st, (name) => getProfile(name, state.profiles));
-    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' });
+    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' || pr.code === 'run' });
     if (g.problems.some((pr) => pr.code === 'stringer')) continue;
     for (const q of g.parts) {
       const profile = getProfile(q.profileName, state.profiles);
@@ -313,7 +321,7 @@ export function build(state, opts = {}) {
       });
     }
     for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {
@@ -323,7 +331,7 @@ export function build(state, opts = {}) {
     const profileOf = (name) => getProfile(name, state.profiles);
     for (const pl of state.plant) {
       if (pl.kind === 'rack') continue;
-      const g = plantBuild(pl.rec, { profileOf, lookup });
+      const g = plantBuild(pl.rec, { profileOf, lookup, id: pl.id });
       for (const pr of g.problems) problems.push({ ref: pl.id, text: t('plant.prob.' + pr.code, pr.fills), hard: false });
       for (const q of g.parts) {
         const profile = getProfile(q.profileName, state.profiles);
@@ -335,6 +343,7 @@ export function build(state, opts = {}) {
           holes: [], cuts: [], setback: { start: 0, end: 0 }, endCuts: null, attachTo: q.attachTo ? pl.id + '.' + q.attachTo : null, phase: pl.phase || 1,
         });
       }
+      for (const w of g.welds) if (w.between.every((k) => byId.has(pl.id + '.' + k))) welds.push({ plant: pl.id, kind: 'fillet', size: w.size, between: w.between.map((k) => pl.id + '.' + k), length: w.length, where: w.where, ...(w.allRound ? { allRound: true } : {}) });
     }
   }
   for (let k = 0; k < worldHoles.length; k++) {
@@ -342,8 +351,17 @@ export function build(state, opts = {}) {
     if (!part || !fresh.has(part)) continue;
     const l = toLocal(part.frame, h.world, part.voff);
     const y0 = h.face === 'web' ? l.v : l.u;
-    if (part.holes.some((x) => x.conn && x.conn !== holeConn[k] && x.face === h.face && Math.abs(x.x - l.x) < 0.5 && Math.abs(x.y - y0) < 0.5 && Math.abs(x.d - h.d) < 0.05 && !x.wall && !h.wall)) continue;   // the joint on the other side drilled it already (shareBolts)
     const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
+    const twin = part.holes.find((x) => x.conn && x.conn !== holeConn[k] && x.face === h.face && Math.abs(x.x - l.x) < SAME && Math.abs(x.y - y0) < SAME && !x.wall && !h.wall);
+    if (twin) {   // the joint on the other side drilled it already (shareBolts): one hole; of two sizes the smaller, which can still be opened up, and it is said
+      const a = holeSize(twin, mm1), b = holeSize({ d: h.d, slot }, mm1);
+      if (a !== b) {
+        if (h.d + (slot?.run || 0) < twin.d + (twin.slot?.run || 0)) { twin.d = h.d; if (slot) twin.slot = slot; else delete twin.slot; }
+        const list = HOLES_TOLD.get(part) || [], text = t('build.warn.holes-sizes', { a, b, other: holeConn[k], made: holeSize(twin, mm1) });
+        if (!list.some((q) => q.ref === twin.conn && q.text === text)) HOLES_TOLD.set(part, [...list, { ref: twin.conn, text }]);
+      }
+      continue;
+    }
     part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
   const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();
@@ -353,6 +371,7 @@ export function build(state, opts = {}) {
       p.weight = p.outline ? outlineArea(p.outline) * p.profile.t * (p.profile.density || STEEL_DENSITY) * 1e-9   // FX.852: the true face
         : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
+    problems.push(...(HOLES_TOLD.get(p) || []));
     for (const h of p.holes) if (h.x < -0.5 || h.x > p.length + 0.5) problems.push({ ref: p.member || p.conn || p.stair, text: t('build.err.hole-off', { part: p.role + ' ' + (p.name || '') }) });
     if (p.member && p.endCuts) for (const end of ['start', 'end']) {   // a connection's holes on an end cut at an angle by hand: far enough from the cut itself
       if (!drafts.get(p.member)?.m.cuts.some((c) => c.kind === 'skew' && c.end === end)) continue;

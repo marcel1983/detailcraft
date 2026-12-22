@@ -2,7 +2,7 @@
 title: Placas de cualquier forma
 summary: Dibuje una placa por su contorno, con arcos, agujeros y recortes, cambie sus esquinas después y envíela al taller.
 keywords: placa, contorno, forma, placa de forma libre, polígono, trapecio, placa de nudo, arco, radio, recorte, esquina, puntos, placa por contorno, dxf, archivo de corte, nc
-from: d34d6549
+from: a1e970eb
 ---
 
 Una placa puede ser cualquier contorno cerrado: bordes rectos y arcos, agujeros redondos y recortes. Su peso se toma de la forma real, y dos placas reciben la misma marca de parte solo cuando son la misma pieza.
@@ -39,7 +39,7 @@ Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura de filete (mm
 
 - {{ui:Plano de taller}}: la forma real con sus esquinas numeradas, cotas, una tabla de puntos con radios y las posiciones de los agujeros.
 - {{ui:Archivos NC}}: el archivo DSTV lleva el contorno real, los arcos por su radio y los recortes como contornos interiores.
-- {{ui:Salida}} › {{ui:Más}} › {{ui:Archivos de corte (DXF)}}: un DXF por marca de placa a tamaño real, en milímetros, con las capas OUTLINE, CUTOUTS y HOLES y nada más.
+- {{ui:Salida}} › {{ui:Más}} › {{ui:Archivos de corte (DXF)}}: un DXF por marca de placa a tamaño real, en milímetros, con las capas OUTLINE, CUTOUTS y HOLES. Lo que un contorno no puede mostrar (una preparación para soldar, un avellanado, un extremo biselado en el espesor) va como nota de texto en una capa PREP.
 - La pestaña {{ui:Lista de corte}} lista las placas en {{ui:Placas por cortar}}. Las placas no se anidan en hojas.
 
 Revise los archivos NC y DXF en su programa de corte antes de cortar.

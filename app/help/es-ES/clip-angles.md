@@ -4,7 +4,7 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 78ed14ac
+from: 78e581db
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -64,4 +64,4 @@ Ponga {{ui:Angulares}} en {{ui:Asiento y angular superior (apoyada)}} para apoya
 - En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga está articulado, como con una cartela de cortante.
 - DetailCraft no comprueba la resistencia, y la comprobación EN de conexiones no cubre los ángulos de alma. Los avisos usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y dicen cuándo una línea de tornillos está demasiado cerca del talón del ángulo o cuándo los ángulos no encajan en la viga o en el pilar.
 - Los tornillos de las dos alas están a las mismas alturas. Ejecute [Constructibilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de tornillos si no llega.
-- Dos vigas en lados opuestos de un alma con las mismas líneas de tornillos comparten sus tornillos: un tornillo más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de tornillos distinta de la de la otra. Los tornillos que no coinciden por poco son un problema en la lista.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de tornillos comparten sus tornillos: un tornillo más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de tornillos distinta de la de la otra. Los tornillos que no coinciden por poco son un problema en la lista, y también dos calidades de tornillo o dos medidas de taladro para los tornillos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan la calidad de la primera y el alma lleva un solo taladro de la medida menor.

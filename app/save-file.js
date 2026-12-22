@@ -21,3 +21,11 @@ export function saved(r, print) {
   if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') }));
   return false;
 }
+
+/** This window's part in a session is over before another model opens here: the host ends it for everyone, anyone else leaves. False when none is running. */
+export function leaveSession(client) {
+  if (!client || client.final) return false;
+  if (client.role === 'host') { try { client.end(); } catch { /* not connected */ } }
+  client.leave();
+  return true;
+}

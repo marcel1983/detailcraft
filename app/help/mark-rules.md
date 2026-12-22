@@ -19,7 +19,7 @@ Two parts share a part mark when all of these match:
 5. Every hole: face, position along and across, within 1 mm, and diameter within 0.1 mm; a slot's length and direction; a countersink's diameter, angle and side; and whether it goes through one wall of a tube or both.
 6. Every cope: end, side, length, depth (at both ends of a cope cut at an angle) and corner radius, within 1 mm.
 7. Every angled end and saddle cut, and which way they are turned from each other round the part.
-8. For a rolled part: the radius, the axis and the side it is rolled to.
+8. For a rolled part: the radius, the axis and the side it is rolled to. Its length, holes and copes are compared along the bar as it is before rolling.
 9. For a plate: its outline and cutouts, its bends (place, angle, radius) and the weld preparation of its edges.
 10. The groove-weld bevels a connection makes at the ends of a member's flanges.
 
@@ -59,7 +59,7 @@ Because numbering follows that order, adding or changing one part can shift the 
 
 - Every part that is not welded to another part is the main part of its own assembly.
 - End plates are welded to their beam, and base plates to their column, so they belong to that member's assembly.
-- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm) and lie the same way, allowing the same turns as the main part.
+- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm) and lie the same way, allowing the same turns as the main part, and the welds between them are the same: kind, size, one or both sides, all round, and the groove. A weld's length and inspection class do not count.
 - The assembly prefix follows the main part: a beam with two end plates is a B assembly.
 
 Plates you place with the {{ui:Plate}} tool are not welded to anything, so each is its own P assembly.

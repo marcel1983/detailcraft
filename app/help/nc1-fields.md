@@ -34,7 +34,7 @@ Plates follow the standard's column "for the sheets". The standard has no column
 
 ## Outer contours (AK)
 
-- **I-shapes and channels:** the web (v), with a notch for each cope, its inside corner rounded when the cope has a radius and its long edge sloped when the cope is cut at an angle; each flange (o and u), shortened at an end where a cope is at least as deep as the flange. The outlines of an I-shape follow an end cut at an angle.
+- **I-shapes and channels:** the web (v), with a notch for each cope, its inside corner rounded when the cope has a radius and its long edge sloped when the cope is cut at an angle; each flange (o and u), shortened at an end where a cope is at least as deep as the flange (a sloped cope: up to the last place where it is). The outlines of an I-shape follow an end cut at an angle.
 - **Rectangular HSS:** both side walls (v and h), notched for copes, and the top and bottom walls (o and u).
 - **Angles:** one rectangle per leg (v and u). Copes on angles are not written: such a part is listed as not written. An angle brace bolted to a [gusset](topic:brace-gussets) has its holes on the leg that is bolted: v for the leg along the part's u, u for the leg along its v.
 - **Round HSS:** one rectangle on v, the tube seen from the front (length × diameter).

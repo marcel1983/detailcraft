@@ -80,8 +80,8 @@ function readBack(s) {
 }
 
 export function createLive(getModel) {
-  let client = null, g = 0, queued = false;
-  const M = () => getModel();
+  let client = null, g = 0, queued = false, bound = null;
+  const M = () => bound || getModel();   // from bind on, the model the session was started on: what comes in late never reaches a file opened since
   const num = (s) => +String(s).replace(/^\D+/, '');
   function claimIds() {
     if (!client || !client.c) return;
@@ -126,7 +126,7 @@ export function createLive(getModel) {
   const live = {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
-    onLocalChange(cb) { live.report = cb; },
+    onLocalChange(cb) { live.report = cb; if (!client) bound = null; },   // a new session starts on the model open now, not on the last one's
     apply(ops, origin) {
       const m = M(), top = m.undoStack.at(-1) || m.redoStack.at(-1);
       if (top?.own && origin === 'remote') { m.undoStack = []; m.redoStack = []; }   // someone else is in this file now: its own steps would take their edits back
@@ -198,7 +198,7 @@ export function createLive(getModel) {
     hash() { const s = JSON.parse(JSON.stringify(M().state)); delete s.seq; return canonical(s); },
     bind(c) {
       client = c;
-      const m = M();
+      const m = bound = getModel();
       m.undoStack = []; m.redoStack = [];
       claimIds();
       c.on('welcome', () => claimIds());

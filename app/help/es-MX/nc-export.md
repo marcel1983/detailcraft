@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 5a010f20
+from: 134df2e5
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -26,7 +26,7 @@ Si el modelo no tiene piezas, la barra de estado lo indica.
 - **Contornos exteriores (AK):** el contorno del alma con los recortes ya retirados, y el contorno de cada patín acortado donde un recorte lo elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK).
 - **Perforaciones (BO):** cada perforación con su cara, posición y diámetro, incluidas las hechas por las conexiones. Una perforación alargada lleva el recorrido y la dirección de la ranura.
 - **Marca de pieza (SI):** la marca de pieza, de 10 mm de alto, en la cara del frente (el alma de un perfil I, la cara de una placa), donde no hay perforaciones ni contornos marcados, indicada para que gire con la pieza.
-- **Contornos marcados (KO):** en un perfil I, dónde va cada placa soldada a él: la huella de un atiesador a ambos lados del alma, una placa en la cara exterior de un patín. Un contorno cerrado para cada una, para que la máquina lo marque.
+- **Contornos marcados (KO):** en un perfil I, dónde va cada placa soldada a él: la huella de un atiesador a ambos lados del alma, una placa en la cara exterior de un patín. Un contorno cerrado para cada una, para que la máquina lo marque. Cuando hay piezas con la misma marca que llevan sus placas en lugares distintos, el archivo que comparten no lleva ninguno de estos contornos, y la barra de estado enumera la marca: coloque esas placas según los planos de ensamble.
 
 Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](topic:nc1-fields).
 
