@@ -103,6 +103,8 @@
   "set.asm-dims.plates": "Dónde van las placas",
   "set.asm-dims.locate": "Dónde van las placas, un agujero de cada una",
   "set.asm-dims.hint": "«Dónde van las placas» conviene si el taller perfora cada pieza con su propio plano: el plano de ensamble solo le dice al armador dónde soldar.",
+  "set.sections.label": "Cortar una sección en cada grupo de placas",
+  "set.sections.hint": "Los planos de ensamble llevan secciones con letra, A–A la más cercana al extremo final, en lugar de las vistas de los dos extremos. Si no caben todas en la hoja a 1:20, quedan las vistas de extremo.",
   "set.approval.label": "Agregar láminas de aprobación",
   "set.approval.hint": "Las plantas y elevaciones otra vez, numeradas desde AP-01, con la sección de cada miembro en lugar de su marca: para que el proyectista revise tamaños y posiciones.",
   "set.places.label": "Listar dónde va cada ensamble",

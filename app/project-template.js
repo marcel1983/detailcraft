@@ -19,7 +19,7 @@ import { cleanScheme } from './numbering.js';
 export const TEMPLATE_FORMAT = 'detailcraft-template';
 export const TEMPLATE_VERSION = 1;
 /** The settings a template may set (the rest stay as the user has them). */
-export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
+export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceNot'];
 const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'units'];
 
@@ -32,12 +32,12 @@ const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall',
  */
 export const BUILTIN_TEMPLATES = Object.freeze({
   default: { id: 'default', settings: {
-    steel: 'us', hss: 'C', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
+    steel: 'us', hss: 'C', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
     dims: { style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, stockBy: '', splice: false, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: null } },
   'latam-steel-building': { id: 'latam-steel-building', settings: {
-    steel: 'us', hss: 'B', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
+    steel: 'us', hss: 'B', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, sections: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
     dims: { style: 'both', group: true, h: 2.5, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000], kerf: 5, trim: 10, keep: 500, stockBy: 'W*: 12000', splice: true, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: {
@@ -62,7 +62,7 @@ export function cleanTemplate(j) {
     const v = j.settings?.[k];
     if (v === undefined) continue;
     if (k === 'dims' || k === 'nest') { const o = pick(v, k === 'dims' ? DIM_KEYS : NEST_KEYS); for (const q of Object.keys(o)) if (!plain(o[q])) delete o[q]; if (Object.keys(o).length) s[k] = o; }
-    else if (k === 'approval' || k === 'places') { if (typeof v === 'boolean') s[k] = v; }
+    else if (k === 'approval' || k === 'places' || k === 'sections') { if (typeof v === 'boolean') s[k] = v; }
     else if (typeof v === 'string' && v.length <= 40) s[k] = v;
   }
   const scheme = cleanScheme(j.numbering?.scheme);
