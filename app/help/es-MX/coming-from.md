@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 36100016
+from: 198b10db
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -56,7 +56,7 @@ La vista {{ui:Elevación}} mira solo a lo largo de las líneas de ejes con letra
 
 ### Selección, copia y desplazamiento
 
-Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, luego copie, corte, pegue (sobre una intersección de ejes, con un desfase escrito, o en el mismo lugar) y duplique, incluidas las conexiones ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos miembros a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). No hay un filtro de selección por cualquier propiedad.
+Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, luego copie, corte, pegue (sobre una intersección de ejes, con un desfase escrito, o en el mismo lugar) y duplique, incluidas las conexiones ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos miembros a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). Recorte, extienda, divida y una miembros, y selecciónelos por varias propiedades a la vez.
 
 ### Los ejes no arrastran las piezas
 

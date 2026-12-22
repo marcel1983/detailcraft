@@ -29,6 +29,10 @@
  *   connection_delete edit   deletes connections; the members stay
  *   member_set       edit    moves a member or changes its profile, material, rotation, position, name or phase (Model.updateMember)
  *   member_delete    edit    deletes members and the connections on them (Model.removeMembers)
+ *   member_trim      edit    trims or extends one end of members to another member, a level, a grid line or a plane (edit-members.js trimMembers)
+ *   member_split     edit    cuts members in pieces (splitMembers) · member_join: makes members end to end in one line one member (joinMembers)
+ *   hole_array_add   edit    a rectangular pattern of holes on members and plates (addHoleArray)
+ *   selection_filter edit    selects members by several properties at once (select-filter.js); changes no model
  *   footing_add      edit    a pad footing with its mat and starters, as Place footing does (Model.addFooting)
  *   footing_set      edit    changes a footing (Model.updateFooting)
  *   bolt_add         edit    loose bolts or anchor rods (Model.addBolt)
@@ -53,6 +57,8 @@ import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
 import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
+import { trimMembers, splitMembers, joinMembers, addHoleArray, MAX_PIECES, MAX_GAP } from './edit-members.js';
+import { filterMembers, combine, MODES } from './select-filter.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 
 const LIMIT = 1000;
@@ -132,6 +138,18 @@ export function detailTools(app) {
     const why = app.busy?.();
     if (why) throw new Error('The person is ' + why + ': try again when they finish.');
     return M().change('Assistant: ' + label, fn);
+  };
+  const IDS = { description: 'Member ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 };
+  const TARGET = obj({ member: { description: 'Member id.', type: 'string', maxLength: 80 }, at: { description: 'With member: face (default) or line.', type: 'string', enum: ['face', 'line'] }, level: { description: 'Level name.', type: 'string', maxLength: 80 },
+    grid: { description: 'Grid line label; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
+  const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
+  /** A TARGET as edit-members.js takes it. */
+  const target = (o) => {
+    if (['member', 'level', 'grid', 'plane'].filter((k) => o[k] !== undefined).length !== 1) throw new Error('Name one target: member, level, grid or plane.');
+    if (o.member !== undefined) return { kind: 'member', id: o.member, at: o.at || 'face' };
+    if (o.level !== undefined) return { kind: 'level', name: o.level };
+    if (o.plane) return { kind: 'plane', p: o.plane.point, n: o.plane.normal };
+    return { kind: 'grid', axis: o.axis || (M().state.grids.x.some((g) => g.label === o.grid) ? 'x' : 'y'), label: o.grid };
   };
   const byMark = (mark) => {
     const p = app.marks().parts.find((x) => x.mark.toLowerCase() === String(mark).toLowerCase());
@@ -496,6 +514,70 @@ export function detailTools(app) {
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
         step('delete members', (tx) => tx.removeMembers(a.ids));
         return { deleted: a.ids };
+      },
+    },
+    {
+      name: 'member_trim', group: 'edit', rollbackPreview: true, title: 'Trim or extend members',
+      description: 'Moves one end of each member along its own line to a target: another member (at face: where it runs into the steel; line: its drawn line), a level, a grid line or a plane. Holes, connections, welded parts and loads stay where they are; those on steel cut off go and are counted. Refused where a connection other than a base plate is on that end. A member that cannot be done is left and listed under skipped. One undo step.',
+      inputSchema: obj({
+        ids: IDS, to: { ...TARGET, description: 'The target: exactly one of member, level, grid or plane.' },
+        end: { description: 'Which end moves: near (default, the end nearest the target), start or end.', type: 'string', enum: ['near', 'start', 'end'] },
+        gap: { description: 'Left short of the target, along the member (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
+        fit: { description: 'Cut the end along the face, level, grid line or plane instead of square. No effect with at: line.', type: 'boolean' },
+      }, ['ids', 'to']),
+      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, skipped: r.skipped }; },
+    },
+    {
+      name: 'member_split', group: 'edit', rollbackPreview: true, title: 'Split members',
+      description: 'Cuts each member square across: at a distance, into equal pieces, at a point, or where it meets a member, level, grid line or plane. Give one of distance, pieces, point or at. The first piece keeps the id; what is on the member stays where it is, on the piece it sits on. Refused where the cut would run through a hole, cope, connection or welded part. One undo step.',
+      inputSchema: obj({
+        ids: IDS, distance: { description: 'Distance from the end named by from, along the member (mm).', type: 'number' }, from: { description: 'start (default) or end.', type: 'string', enum: ['start', 'end'] },
+        pieces: { description: 'Number of equal pieces.', type: 'integer', minimum: 2, maximum: MAX_PIECES }, point: { ...PT, description: 'A point [x, y, z] in mm; the cut is square to the member there.' },
+        at: { ...TARGET, description: 'Where the member meets this: exactly one of member, level, grid or plane.' },
+        gap: { description: 'Opened evenly about each cut (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
+      }, ['ids']),
+      run: (a) => {
+        known(a.ids);
+        if ([a.distance, a.pieces, a.point, a.at].filter((x) => x !== undefined).length !== 1) throw new Error('Give one of distance, pieces, point or at.');
+        const how = a.distance !== undefined ? { kind: 'distance', x: a.distance, from: a.from } : a.pieces !== undefined ? { kind: 'equal', n: a.pieces } : a.point ? { kind: 'point', p: a.point } : target(a.at);
+        const r = step('split members', (tx) => splitMembers(tx, a.ids, how, a));
+        return { pieces: r.pieces.map((id) => describeRef({ kind: 'member', id })), skipped: r.skipped };
+      },
+    },
+    {
+      name: 'member_join', group: 'edit', rollbackPreview: true, title: 'Join members',
+      description: 'Makes one member of two or more that lie end to end in one line with the same type, profile, material, phase and rotation. A splice between them is removed; any other connection, cope or end cut at the joint must be removed first. One undo step.',
+      inputSchema: obj({ ids: { ...IDS, minItems: 2 } }, ['ids']),
+      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices }; },
+    },
+    {
+      name: 'hole_array_add', group: 'edit', rollbackPreview: true, title: 'Add an array of holes',
+      description: 'Adds one rectangular pattern of holes to each member and plate: cols along the part at pitch, rows across it at gauge, centered on y. x is measured from the steel’s own start or end, or from its middle. Members it does not fit on are left and listed under skipped; holes already there are not repeated. One undo step.',
+      inputSchema: obj({
+        ids: IDS, face: { description: 'auto (default: the web, or the main face), web, top, bottom or plate.', type: 'string', enum: ['auto', 'web', 'top', 'bottom', 'plate'] },
+        from: { description: 'start (default), end or middle.', type: 'string', enum: ['start', 'end', 'middle'] }, x: { description: 'To the first hole; from the middle: the pattern’s shift from it (mm).', type: 'number' },
+        y: { description: 'Middle of the rows, across the face (mm, default 0).', type: 'number' }, cols: { type: 'integer', minimum: 1, maximum: 2000 }, rows: { type: 'integer', minimum: 1, maximum: 2000 },
+        pitch: { description: 'Spacing along (mm).', type: 'number', minimum: 0 }, gauge: { description: 'Spacing across (mm).', type: 'number', minimum: 0 }, d: { description: 'Hole diameter (mm).', type: 'number', minimum: 1, maximum: 200 },
+        slot: obj({ run: { description: 'Between the centers of the round ends (mm).', type: 'number', minimum: 0 }, a: { description: '0 along the part, 90 across.', type: 'number' } }, ['run']),
+      }, ['ids', 'x', 'd']),
+      run: (a) => { known(a.ids); const r = step('add an array of holes', (tx) => addHoleArray(tx, a.ids, a)); return { added: r.holes, alreadyThere: r.there, members: r.done, skipped: r.skipped }; },
+    },
+    {
+      name: 'selection_filter', group: 'edit', dryRun: true, title: 'Select by properties',
+      description: 'Selects members by several properties at once; members must match all given (default) or any. Texts take commas for several and * for anything (W12*). Members in phases the person has hidden are left out and counted, unless their phase is asked for. Changes nothing in the model.',
+      inputSchema: obj({
+        match: { type: 'string', enum: ['all', 'any'] }, types: { type: 'array', items: { type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, maxItems: 4 },
+        profile: { type: 'string', maxLength: 400 }, material: { type: 'string', maxLength: 400 }, mark: { description: 'Part or assembly marks.', type: 'string', maxLength: 400 },
+        phases: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 999 }, min: { description: 'Shortest length (mm).', type: 'number' }, max: { description: 'Longest length (mm).', type: 'number' },
+        locked: { type: 'boolean' }, connected: { description: 'Has a connection, or has none.', type: 'boolean' },
+        mode: { description: 'replace (default), add, remove, or keep (of the selection, only what matches).', type: 'string', enum: MODES },
+      }),
+      run: (a, ctx) => {
+        const o = { built: app.built(), marks: app.marks() }, hidden = app.hidden?.() || new Set(), got = filterMembers(M().state, a, { ...o, hidden });
+        if (!got) throw new Error('Give at least one property.');
+        const next = combine(app.selected(), got, a.mode);
+        const left = hidden.size ? filterMembers(M().state, a, o).length - got.length : 0;
+        return { matching: got.length, ...(left ? { leftOutHiddenPhases: left } : {}), selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
       },
     },
     {

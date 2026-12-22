@@ -1,8 +1,8 @@
 ---
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
-summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), o cambie el perfil, material, posición o rotación de varios miembros a la vez.
-keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla
-from: cbf118cf
+summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
+keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
+from: 642760dd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -29,6 +29,16 @@ En una pantalla táctil, un dedo encuadra la planta y la elevación como antes; 
 :::
 
 En {{ui:Planta}} y {{ui:Elevación}}, encuadre la vista con el botón derecho o el central mientras la herramienta {{ui:Seleccionar}} esté activa.
+
+### Seleccionar por propiedades
+
+Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Edición}} › {{ui:Más}} para seleccionar miembros por tipo, perfil, material, fase, marca de pieza o de ensamble, longitud, si están bloqueados y si tienen alguna conexión.
+
+- Indique solo lo que cuenta. {{ui:Miembros que cumplen}} dice si un miembro debe cumplir {{ui:todo lo indicado}} o {{ui:cualquiera de los datos}}. El número de los que cumplen aparece mientras escribe.
+- En una casilla de texto, separe varios valores con comas; `*` vale por cualquier texto. `W12*, HSS4x4*` encuentra todos los W12 y todos los HSS4x4.
+- La longitud es la de corte; en un miembro rolado, a lo largo de su curva. Los dos límites cuentan.
+- {{ui:Los miembros encontrados}} pueden pasar a ser la selección, agregarse a ella, quitarse de ella, o ser lo único que se conserva de ella.
+- Los miembros en fases ocultas quedan fuera, salvo que pida su fase.
 
 ## Arrastrar piezas para desplazarlas
 
@@ -85,6 +95,35 @@ Girar en planta gira alrededor de una línea vertical, y la simetría se aplica 
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus conexiones las acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} está activado en [configuración de DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
+
+## Recortar, dividir y unir miembros
+
+Están en **Recortar, dividir, unir, agujeros** en el panel {{ui:Propiedades}} de uno o varios miembros seleccionados, y en el menú {{ui:Edición}} › {{ui:Más}}. Lo que está en un miembro se queda donde está en el modelo, en la pieza que lo lleva: agujeros, despatines, cortes de extremo, conexiones, piezas soldadas, y las cargas y reglas de extremo del [análisis de marcos](topic:frame-analysis).
+
+### Recortar o extender
+
+Un extremo de cada miembro seleccionado se mueve a lo largo de la línea del propio miembro hasta donde encuentra algo.
+
+1. En {{ui:Hasta}}, elija la cara o la línea de centro de un miembro, un nivel o un eje. En la cara, una viga termina en el primer acero que encuentra: el patín de una columna, o su alma entre los patines.
+2. En {{ui:Qué extremo}}, deje {{ui:El más cercano}} o elija el inicio o el final.
+3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un miembro que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
+4. Elija {{ui:Recortar o extender}}. Si eligió un miembro con clic, haga clic en él en la vista; {{key:Esc}} cancela.
+
+Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una conexión no se mueve: elimine primero la conexión y agréguela de nuevo después. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
+
+### Dividir
+
+Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro miembro, en un punto de la retícula con un clic, en un punto que escriba, o en un nivel o eje. El corte es a escuadra del miembro. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: agregue un [empalme](topic:splices) para conectarlas.
+
+Una división se rechaza donde pasaría por un agujero, un despatín, un corte de extremo, una conexión o una pieza soldada. En el [análisis de marcos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el miembro trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los contravientos, salvo que lo cambie).
+
+### Unir en uno
+
+Seleccione miembros que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo miembro y quita el empalme entre ellos. Cualquier otra conexión, un despatín o un corte de extremo en la junta se debe quitar primero. Si solo uno tiene ajustes de soldadura propios, el miembro unido los conserva; si son distintos, iguálelos primero.
+
+### Cuando algo no se puede hacer
+
+Con varios miembros seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los miembros bloqueados, rolados, doblados y armados y las placas con contorno propio no se recortan, dividen ni unen. Cada comando es un solo paso de deshacer. Para un patrón de agujeros en muchos miembros, vea [Agregar agujeros y despatines](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y ensambles
 

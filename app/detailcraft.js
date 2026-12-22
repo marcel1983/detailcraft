@@ -97,6 +97,7 @@ import { mountUndoHook } from './undo-hook.js';   // 0.9 EG.77: tells Studio eac
 import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach } from './xf-ui.js';
+import { mountEdit } from './edit-ui.js';
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
 import { memberSplices } from './splice-nc.js';
@@ -253,7 +254,7 @@ async function start(root) {
   });
   const { placeAt, placeLine } = mountPlace({
     ST, opts, print, edit, setTool, plateUi, freeUi,
-    get runXf() { return runXf; },
+    get runXf() { return runXf; }, get splitAt() { return editUi.splitAt; },
     get pasteClipAt() { return pasteClipAt; },
     get mm() { return mm; },
     get r1() { return r1; },
@@ -730,6 +731,10 @@ async function start(root) {
       case 'select-mark': return selectSame('mark');
       case 'lock': return lockSelection(true);   // lock.js
       case 'unlock': return lockSelection(false);
+      case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
+      case 'trim': case 'split': return editUi.focusForm(a);
+      case 'holes-array': return editUi.focusForm('holes');
+      case 'join': return editUi.join();
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -780,6 +785,9 @@ async function start(root) {
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
+    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0, tr('app.bar.' + a), tr('app.bar.members.why'));
+    setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
+    setEdit('select-filter', ST.model.state.members.length > 0, tr('app.bar.select-filter'), tr('app.bar.select-filter.why'));
     setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
     setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
     setEdit('select-none', picked.length > 0, tr('app.bar.select-none'), tr('app.bar.select-none.why'));
@@ -802,8 +810,9 @@ async function start(root) {
   }
 
   function setTool(t) {
-    if (t === 'move') {
-      ST.moveRefs = selected().filter((r) => r.kind !== 'conn');
+    ST.pickMember = null;   // edit-ui.js: no longer waiting for a click on a member
+    if (t === 'move' || t === 'split') {
+      ST.moveRefs = selected().filter((r) => (t === 'split' ? r.kind === 'member' : r.kind !== 'conn'));
       if (!ST.moveRefs.length) { print(tr('xf.none')); return; }
     } else ST.moveRefs = null;
     ST.tool = t;
@@ -817,6 +826,7 @@ async function start(root) {
     renderBar();
     renderProps();
     if (t === 'move') { print(tr('xf.move.from')); return; }
+    if (t === 'split') { print(tr('edit.pick.point')); return; }
     if (t === 'select') { print(tr('tool.select.how')); return; }
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld'].includes(t) ? tr('app.tool.how.' + t) : '';
     print(how || '');
@@ -871,6 +881,7 @@ async function start(root) {
   }
   /** Any number of refs (missing ones and repeats dropped): one → sel, several → multi. */
   function setSelection(refs) {
+    ST.pickMember = null;
     const seen = new Set(), list = [];
     for (const r of refs) { if (!r || !exists(r) || seen.has(refKey(r))) continue; seen.add(refKey(r)); list.push(r); }
     if (list.length <= 1) { ST.sel = list[0] || null; ST.multi = []; } else { ST.sel = null; ST.multi = list; }
@@ -883,7 +894,7 @@ async function start(root) {
   }
   /** A click in the view: plain = select that; Shift/Ctrl/Cmd = add it or take it away. */
   function pick(ref, e) {
-    if (ST.tool !== 'select') return;
+    if (ST.tool !== 'select' || editUi.picked(ref)) return;
     if (!(e && (e.shiftKey || e.ctrlKey || e.metaKey))) return select(ref);
     if (!ref) return;
     const cur = selected();
@@ -1195,6 +1206,7 @@ async function start(root) {
     const body = [];
     if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions()); }
     else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help'))); }
+    else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point'))); }
     else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); body.push(...toolOptions()); }
     else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...multiProps()); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
@@ -1245,10 +1257,12 @@ async function start(root) {
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm,
+    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs),
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });
+
+  const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName });
 
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
   const { memberProps } = mountMemberProps({
@@ -1369,9 +1383,9 @@ async function start(root) {
   async function download(name, data, type) { const ok = saved(await fileHost.download(data, name, type), print); if (ok) downloads++; return ok; }
   // ---- AI assistants and scripts (0.4 X.12; agents.js on host.js's control channel): off until Settings › Assistants ----
   window.detailcraftControl = installAgents({
-    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis,
+    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis, hidden: () => hiddenPhases,
     select: (refs) => { setTool('select'); setSelection(refs); return selected().length; },
-    busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
+    busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.pickMember ? 'choosing a member to trim or split at' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
     save: saveModel,
     hasFile: () => !!ST.saveTarget,   // headless (AGENTS-SPEC § 9f): model_save without a path needs a file the model already has
     usd: async (format) => {   // 0.7 AS.6: as Output › USD (exportUsd) makes it
@@ -1712,7 +1726,8 @@ async function start(root) {
     if (e.key === 'Escape') {
       if (ST.view?.cancelWindow()) { print(tr('sel.window.cancel')); return; }
       if (ST.view?.cancelDrag()) return;
-      if (ST.tool === 'move') { const refs = ST.moveRefs; setTool('select'); setSelection(refs || []); print(tr('xf.move.cancel')); return; }
+      if (editUi.cancelPick()) return;
+      if (ST.tool === 'move' || ST.tool === 'split') { const refs = ST.moveRefs, was = ST.tool; setTool('select'); setSelection(refs || []); print(tr(was === 'move' ? 'xf.move.cancel' : 'edit.pick.cancel')); return; }
       if (ST.pending) { ST.pending = null; if (ST.view) { ST.view.rubberFrom = null; ST.view.drawOverlay(); } print(tr('app.place.cancelled')); }
       else if (ST.tool === 'paste') { setTool('select'); print(tr('app.paste.cancelled')); }
       else if (ST.tool !== 'select') setTool('select');
@@ -1745,7 +1760,7 @@ async function start(root) {
   };
   // the menu styles (0.5 IP.3, input-detailcraft.js + the shell's app-input-ui.js): their messages go to the status line, and
   // letters stay DetailCraft's while a placement or a paste is under way
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || !!ST.pickMember };
 
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });

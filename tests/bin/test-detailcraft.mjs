@@ -3465,7 +3465,7 @@ section('Assistants and scripts: DetailCraft\'s live tools (X.12)');
   const call = async (name, a = {}) => { const r = await d.call(name, a); return { r, v: r.structuredContent, text: r.content?.[0]?.text || '' }; };
   ok(d.list().map((t) => t.name).sort().join() === 'app_info,clash_check,connection_get,constructability_check,erection_describe,footing_check,footing_congestion,frame_break,framing_panels,model_describe,parts_list,pile_group_check,problems_list,retaining_wall_check,selection_get', 'read: the 15 read tools (0.8 round 2 added erection_describe, footing_check, footing_congestion, pile_group_check, retaining_wall_check, framing_panels, constructability_check; round 3 added frame_break; then connection_get)');
   allowed = ['read', 'edit', 'save', 'export'];
-  ok(d.list().length === 32, 'with edit, save and export: 32 tools');
+  ok(d.list().length === 37, 'with edit, save and export: 37 tools');
   allowed = ['read'];
   let x = await call('member_add', { type: 'beam', start: [0, 0, 0], end: [1000, 0, 0] });
   ok(x.r.isError && /edit permission/.test(x.text) && model.undoStack.length === 0, 'member_add refused without edit; nothing changes');

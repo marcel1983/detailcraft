@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: aff2cf47
+from: 96749ac0
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -11,7 +11,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Un filtro de selección por cualquier propiedad, o por varias a la vez | {{ui:Seleccionar similares}} (tipo y perfil), {{ui:Seleccionar mismo material}}, {{ui:Seleccionar misma fase}} y {{ui:Seleccionar mismo conjunto}}; o arrastre una ventana y luego {{key:Shift}}+clic para quitar piezas |
+| Recortar, dividir o unir elementos curvados, plegados y armados y chapas con contorno propio; recortar un extremo que tiene una unión | Cambie la curva, los plegados, los tamaños o el contorno en {{ui:Propiedades}}; elimine la unión, recorte y añádala de nuevo ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)) |
 | Reflejar en un plano inclinado; matrices a lo largo de una trayectoria o en dos direcciones a la vez; elegir con el puntero la línea de un giro | Reflejar funciona en planta; girar funciona en planta o alrededor de una línea que usted escribe ([Mover, girar o reflejar](topic:select-and-change#move-rotate-or-mirror)); una matriz hace copias en línea o girando en planta ([Crear una matriz de la selección](topic:select-and-change#array-a-selection)): haga la matriz de la primera fila y luego la de toda la fila |
 | Puntos fuera de la rejilla al hacer clic | Coloque sobre la rejilla y luego escriba las coordenadas de los extremos |
 | Alzados según líneas de rejilla numeradas; vistas guardadas; planos de trabajo | Use {{ui:3D}} o {{ui:Añadir por rejilla}} |

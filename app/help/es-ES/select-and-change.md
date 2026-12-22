@@ -1,8 +1,8 @@
 ---
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
-keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje
-from: cbf118cf
+keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
+from: 642760dd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -29,6 +29,16 @@ En una pantalla táctil, un dedo desplaza la planta y el alzado como antes; sele
 :::
 
 En {{ui:Planta}} y {{ui:Alzado}}, desplace la vista con el botón derecho o central mientras la herramienta {{ui:Seleccionar}} está activa.
+
+### Seleccionar por propiedades
+
+Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Editar}} › {{ui:Más}} para seleccionar elementos por tipo, perfil, material, fase, marca de pieza o de conjunto, longitud, si están bloqueados y si tienen alguna unión.
+
+- Indique solo lo que cuenta. {{ui:Elementos que cumplen}} dice si un elemento debe cumplir {{ui:todo lo indicado}} o {{ui:cualquiera de los datos}}. El número de los que cumplen aparece mientras escribe.
+- En una casilla de texto, separe varios valores con comas; `*` vale por cualquier texto. `W12*, HSS4x4*` encuentra todos los W12 y todos los HSS4x4.
+- La longitud es la de corte; en un elemento curvado, a lo largo de su curva. Los dos límites cuentan.
+- {{ui:Los elementos encontrados}} pueden pasar a ser la selección, añadirse a ella, quitarse de ella, o ser lo único que se conserva de ella.
+- Los elementos en fases ocultas quedan fuera, salvo que pida su fase.
 
 ## Arrastrar piezas para moverlas
 
@@ -85,6 +95,35 @@ Girar en planta se hace alrededor de una línea vertical y la simetría es en un
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus uniones las acompañan cuando {{ui:Copiar chapas de testa y placas de base con sus elementos}} está activado en la configuración de [DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
+
+## Recortar, dividir y unir elementos
+
+Están en **Recortar, dividir, unir, taladros** en el panel {{ui:Propiedades}} de uno o varios elementos seleccionados, y en el menú {{ui:Editar}} › {{ui:Más}}. Lo que está en un elemento se queda donde está en el modelo, en la pieza que lo lleva: taladros, cortes, cortes de extremo, uniones, piezas soldadas, y las cargas y reglas de extremo del [análisis de pórticos](topic:frame-analysis).
+
+### Recortar o extender
+
+Un extremo de cada elemento seleccionado se mueve a lo largo de la línea del propio elemento hasta donde encuentra algo.
+
+1. En {{ui:Hasta}}, elija la cara o la línea de centro de un elemento, un nivel o una línea de rejilla. En la cara, una viga termina en el primer acero que encuentra: el ala de un pilar, o su alma entre las alas.
+2. En {{ui:Qué extremo}}, deje {{ui:El más cercano}} o elija el inicio o el final.
+3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un elemento que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
+4. Elija {{ui:Recortar o extender}}. Si eligió un elemento con clic, haga clic en él en la vista; {{key:Esc}} cancela.
+
+Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una unión no se mueve: elimine primero la unión y añádala de nuevo después. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
+
+### Dividir
+
+Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro elemento, en un punto de la rejilla con un clic, en un punto que escriba, o en un nivel o línea de rejilla. El corte es a escuadra del elemento. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: añada un [empalme](topic:splices) para unirlas.
+
+Una división se rechaza donde pasaría por un taladro, un recorte, un corte de extremo, una unión o una pieza soldada. En el [análisis de pórticos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el elemento trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los arriostramientos, salvo que lo cambie).
+
+### Unir en uno
+
+Seleccione elementos que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo elemento y quita el empalme entre ellos. Cualquier otra unión, un corte de ala o un corte de extremo en la junta se debe quitar primero. Si solo uno tiene ajustes de soldadura propios, el elemento unido los conserva; si son distintos, iguálelos primero.
+
+### Cuando algo no se puede hacer
+
+Con varios elementos seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los elementos bloqueados, curvados, plegados y armados y las chapas con contorno propio no se recortan, dividen ni unen. Cada orden es un solo paso de deshacer. Para un patrón de taladros en muchos elementos, consulte [Añadir taladros y cortes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y conjuntos
 
