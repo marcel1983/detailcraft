@@ -60,7 +60,7 @@ import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
-import { VIEWS, viewRows, viewColumns, labelsOf, rowReach, rowBoth, colChain } from './stacked-rows.js';   // drawingSet's layout 'stacked'
+import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
 import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
@@ -1030,7 +1030,7 @@ function stackedSheet(built, marks, row) {
     notes.forEach((q, i) => { if (q) S.T(q, nb.x0, nb.y1 - 4 - 4.4 * (i + 1), 2.1); });
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) continue;
     let y = top;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes, cuts, lo: wide[i][0], hi: wide[i][1], NEAR, GAP }); y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, lo: wide[i][0], hi: wide[i][1], NEAR, GAP }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), S, sortKey: 0, asm: G };
   }
   return null;
@@ -1082,7 +1082,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
   const bandUp = [Y(h2) + 1.2, Y(hi) + NEAR - 5.5], bandLow = [Y(lo) - NEAR + 3.5, Y(-h2) - 1.2], guides = [];
   const at = (b, up) => { const q = box(b), l = b.pts.map(v.w), cx = q.reduce((a, r) => a + r[0], 0) / q.length, a = Math.min(...l), z = Math.max(...l); if (Math.abs(b.n[v.zk]) > 0.7) { const hs = holes.filter((h) => h.part === b.part).map((h) => [X(h.c[0]), Y(v.w(h.c))]), w = up >= 0 ? [0.86, 0.7, 0.5] : [0.14, 0.3, 0.5]; for (const f of w) for (const g of [0.5, 0.35, 0.65, 0.2, 0.8]) { const x0 = Math.min(...q.map((r) => r[0])), x1 = Math.max(...q.map((r) => r[0])), c = [x0 + (x1 - x0) * g, Y(a + (z - a) * f)]; if (inPoly(c, q) && !hs.some((h) => Math.hypot(h[0] - c[0], h[1] - c[1]) < 2.2)) return c; } } const w = v.id === 'F' ? a + (z - a) * 0.8 : up >= 0 ? z - Math.min(60, (z - a) * 0.25) : a + Math.min(60, (z - a) * 0.25), l2 = q.map((r, i) => [r, q[(i + 1) % q.length]]).filter(([r, o]) => (r[1] - Y(w)) * (o[1] - Y(w)) < 0).map(([r, o]) => r[0] + (o[0] - r[0]) * (Y(w) - r[1]) / (o[1] - r[1])); return [l2.length ? l2.reduce((m, r) => m + r, 0) / l2.length : cx, Y(w)]; };
   const todo = labelsOf(G, v, nodes).map((l) => ({ text: l.text, tips: l.parts.map((b) => at(b, l.up)), bands: l.up > 0 ? [bandUp] : l.up < 0 ? [bandLow] : v.id === 'F' ? [bandUp, bandLow] : [bandUp, bandLow], dash: l.hidden ? [1.8, 1] : null }));
-  for (const nd of nodes) { const by = new Map(); for (const h of holes) if (h.part === main && Math.abs(h.a[v.zk]) > 0.99 && (v.id === 'F' || h.c[2] * v.zs > 0) && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70) (by.get(h.size) || by.set(h.size, []).get(h.size)).push(h); for (const [d, l] of by) { const h = l.reduce((a, q) => (q.c[0] < a.c[0] - 1 || (Math.abs(q.c[0] - a.c[0]) <= 1 && v.w(q.c) < v.w(a.c)) ? q : a)); todo.push({ text: l.length + '- ' + t('sheet.stack.hole', { d }), tips: [[X(h.c[0]), Y(v.w(h.c))]], bands: [bandLow, bandUp] }); } }
+  for (const nd of nodes) { const by = new Map(); for (const h of holes) if (h.part === main && Math.abs(h.a[v.zk]) > 0.99 && (v.id === 'F' || h.c[2] * v.zs > 0) && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70) (by.get(h.size) || by.set(h.size, []).get(h.size)).push(h); for (const [d, l] of by) { const h = l.reduce((a, q) => (q.c[0] < a.c[0] - 1 || (Math.abs(q.c[0] - a.c[0]) <= 1 && v.w(q.c) < v.w(a.c)) ? q : a)); todo.push({ text: l.length + '- ' + t('sheet.stack.hole', { d }), tips: [[X(h.c[0]), Y(v.w(h.c))]], bands: [bandLow, bandUp], slant: true }); } }
   todo.push({ text: marks.partMark.get(main.id), tips: [[X(L * 0.24), Y(h2 * 0.45)]], bands: [bandUp] });
   const clash = (q, r) => { const c = segX(q[0], q[1], r[0], r[1]); return !!c; };
   for (const l of todo.sort((a, b) => b.tips.length - a.tips.length)) {
@@ -1091,6 +1091,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
     for (const [y0, y1] of l.bands) for (let yy = y0; yy <= y1; yy += 2.2) for (let dx = 0; dx <= 46; dx = dx > 0 ? dx + 2 : 2) for (const s1 of dx ? [1, -1] : [1]) for (const sd of [1, -1]) {
       const kx = cx + dx * s1, ky = yy + 0.9, x0 = sd > 0 ? kx + 3 : kx - 3 - tw2, tb = { x0: x0 - 0.4, x1: x0 + tw2 + 0.4, y0: yy - 0.4, y1: yy + 2.3 };
       let cost = dx * 0.12 + Math.min(...l.tips.map((q) => Math.hypot(q[0] - kx, q[1] - ky))) * 0.1;
+      if (l.slant && dx < 5) cost += 50;   // not along the extension line of its own hole
       if (best && cost >= best.cost) continue;
       for (const b of near) if (overlap(b, tb)) cost += 2000;
       if (tb.x0 < 12 || tb.x1 > X(xb) + 34) cost += 2000;

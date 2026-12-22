@@ -71,7 +71,9 @@ const round = (l) => l.map((r) => r.map(Math.round)), [T, F, B] = R.VIEWS;
   ok(stacked(column({ profile: 'HSS8x8x3/8' }).sheet({ layout: 'stacked' })), 'a tube has it too');
 }
 {   // a hole of the main part is in the row of the face it is on
-  const { G } = column({ edit: (tx, id) => { tx.addHole(id, { face: 'web', x: 2000, y: 0, d: 20.6 }); tx.addHole(id, { face: 'top', x: 5000, y: 60, d: 20.6 }); } });
+  const Q = column({ edit: (tx, id) => { tx.addHole(id, { face: 'web', x: 2000, y: 0, d: 20.6 }); tx.addHole(id, { face: 'top', x: 5000, y: 60, d: 20.6 }); } }), { G } = Q, s = Q.sheet({ layout: 'stacked' });
+  ok(s.dims.some((d) => d.dir === 'v' && d.value === 60), 'its distance from the axis, with no plate near it');
+  ok(texts(s).filter((x) => /^1- .*20\.6/.test(x)).length === 2, 'and its size, on each view that sees one', texts(s).filter((x) => /20\.6/.test(x)).join());
   ok(R.viewRows(G, F).above.some((r) => r.some((x) => Math.abs(x - 2000) < 1)), 'web holes over the web view', JSON.stringify(round(R.viewRows(G, F).above)));
   ok([T, B].some((v) => R.viewRows(G, v).below.some((r) => r.some((x) => Math.abs(x - 5000) < 1))), 'flange holes under their flange');
   ok(!R.viewRows(G, F).above.some((r) => r.some((x) => Math.abs(x - 5000) < 1)), 'and not on the web view');

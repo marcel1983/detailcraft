@@ -13,6 +13,7 @@
  *                                 B   above, the plates seen face on past the flange, with one hole; below, the holes of this flange
  *                               a plate that leans gets its faces where it meets the member and its farthest point (plate-locate.js)
  *   viewColumns(G, view, node)  chains across the member beside one group of plates: hole gauges from the axis, then what sticks out
+ *   groupsOf(G, nodes)          the groups of plates, and of holes with no plate by them
  *   labelsOf(G, view, nodes)    [{ text, parts, up, hidden }]: "2- p5" once for like plates of a group, on the web view with the side
  *                               they are on: (N/S) near, (F/S) far, (B/S) both
  *   rowBoth / colChain          draw them (dimrows.js draws the other sheets' rows)
@@ -78,6 +79,17 @@ export function viewColumns(G, view, node) {
   const [a, z] = span(node.boxes.flatMap((b) => b.pts.map(view.w)));
   if (a < -h - 0.6 || z > h + 0.6) cols.push([Math.min(a, -h), -h, h, Math.max(z, h)]);
   return cols.map((c) => uniq(c, 0.6)).filter((c) => c.length > 1);
+}
+
+/** The groups to dimension across the member: those of its plates, and the main part's holes that stand away from all of them. In order. */
+export function groupsOf(G, nodes) {
+  const out = [...nodes];
+  let g = null;
+  for (const x of G.holes.filter((h) => h.part === G.main).map((h) => h.c[0]).sort((a, b) => a - b)) {
+    if (nodes.some((n) => x > n.x0 - 70 && x < n.x1 + 70)) { g = null; continue; }
+    if (g && x - g.x1 < 400) g.x1 = x; else out.push(g = { x0: x, x1: x, boxes: [] });
+  }
+  return out.sort((a, b) => a.x0 - b.x0);
 }
 
 export function labelsOf(G, view, nodes) {
