@@ -4,7 +4,7 @@ summary: Sujete un larguero de tubo o canal sobre la viga que cruza con una plac
 section: tasks
 order: 32
 keywords: larguero, placa de larguero, correa, larguero de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, canal, perfil C, placa, conectar
-from: 6b3f9c66
+from: 283631d2
 ---
 
 Una placa de larguero es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra el larguero se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa un larguero sobre una viga, coloca la placa, taladra ambas y agrega los pernos y la soldadura.
@@ -46,6 +46,6 @@ Atravesando las dos paredes, los pernos son largos y las tuercas quedan fuera. A
 - La placa pertenece al ensamblaje de la viga; el larguero solo tiene agujeros.
 - La placa acompaña a los dos miembros cuando se mueven. Si el larguero ya no descansa sobre la viga, la lista de problemas lo dice.
 - Un larguero a más de 3 mm por encima de la viga recibe una advertencia: necesita un suplemento.
-- DetailCraft no revisa la resistencia, incluido el levantamiento. Las advertencias usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso.
+- DetailCraft no revisa la resistencia, incluido el levantamiento. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 - El [análisis de marcos](topic:frame-analysis) trabaja sobre las líneas de los miembros y no lleva carga de un larguero a la viga bajo él.
 - Dos largueros que terminan en la misma viga reciben cada uno su placa: déles espacio, o use un larguero más largo.

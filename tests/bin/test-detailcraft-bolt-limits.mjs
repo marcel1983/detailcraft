@@ -91,8 +91,8 @@ const plates = (at, { grade = 'A325', d = 20, hole = 22, t = 10, slot = null, si
   ok(!bolts.length || bolts.some((x) => seen.has(x)), 'a stair\'s bolts are looked at too', bolts.length + ' ' + seen.size);
 }
 {   // many: 400 connections in well under a second
-  const { now } = model((tx) => { for (let i = 0; i < 200; i++) { const y = i * 3000, c = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, y, 0], end: [0, y, 6000] }), g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, y, 4500], end: [6000, y, 4500], position: 'top' }); tx.addConnection({ type: 'endplate', beam: g, end: 'start', column: c }); tx.addConnection({ type: 'baseplate', column: c }); } });
-  const b = now(), s = { connections: [], ...{} }, t0 = performance.now(); Bl.boltLimits(s, b); const ms = performance.now() - t0;
+  const { m, now } = model((tx) => { for (let i = 0; i < 200; i++) { const y = i * 3000, c = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, y, 0], end: [0, y, 6000] }), g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, y, 4500], end: [6000, y, 4500], position: 'top' }); tx.addConnection({ type: 'endplate', beam: g, end: 'start', column: c }); tx.addConnection({ type: 'baseplate', column: c }); } });
+  const b = now(), t0 = performance.now(); Bl.boltLimits(m.state, b); const ms = performance.now() - t0;
   ok(ms < 700, 'looked at in ' + Math.round(ms) + ' ms: ' + b.bolts.length + ' bolts'); if (process.env.SHOW) console.log(Math.round(ms) + ' ms');
 }
 console.log(`${pass} passed, ${fail} failed`);

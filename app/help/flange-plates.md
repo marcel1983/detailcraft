@@ -78,5 +78,5 @@ The site detail of a moment connection shows its shop welds too, with their symb
 - The plates lie right on the flanges: there is no gap for shims. If the fabricator wants one, agree on it and note it on the drawing.
 - In the [frame analysis](topic:frame-analysis) the beam end is rigid.
 - DetailCraft does not check strength: not the plates, the bolts, the welds, nor the column. At a column's flange, stiffeners in line with the plates are often needed and are not added. Have the engineer design the joint.
-- Warnings use EN 1993-1-8 Table 3.3 minimums for edge distances and pitch, and say when a nut does not clear the beam's web or the web plate runs into the flange plates. Run [Constructability](topic:constructability) for the wrench.
+- Warnings use the project code's minimums for edge distances and pitch, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)), and say when a nut does not clear the beam's web or the web plate runs into the flange plates. Run [Constructability](topic:constructability) for the wrench.
 - Beams skewed in plan are refused.

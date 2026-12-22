@@ -2,7 +2,7 @@
 title: Revisiones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza y tubos que retienen agua.
 keywords: constructibilidad, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
-from: 42017c67
+from: ee168052
 ---
 
 DetailCraft busca cinco tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
@@ -16,6 +16,21 @@ El dado es un dado de impacto típico. Una llave de tuercas necesita menos espac
 ## Pernos demasiado juntos para el dado
 
 El dado sobre un perno no debe tocar la cabeza del siguiente. Los pernos de una conexión que estén más cerca que el ancho del dado más la cabeza del vecino se listan con la separación encontrada y la separación necesaria.
+
+## Separación de pernos y distancias al borde
+
+Todo perno de una conexión o de una escalera, y todo perno que usted coloque, se compara con la separación y las distancias al borde mínimas de una norma. Cuál: la elegida en {{ui:Código de diseño}}, en la pestaña {{ui:Análisis}}. Si no hay ninguna elegida, decide el grado del perno: un nombre ASTM (A325, A490, A307, F1554) va con AISC 360-22; una clase como 8.8 o 10.9, con EN 1993-1-8 tabla 3.3 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero, 1.5 × agujero en ranuras), como antes.
+
+Con AISC 360-22, cada agujero con perno se mide en la pieza terminada, después de recortes, cortes de extremo y esquinas cortadas:
+
+| Límite | Sección |
+|---|---|
+| Pernos a 2 2/3 diámetros o más entre centros, y un diámetro de acero entre dos agujeros o ranuras; menos de 3 diámetros es una nota, porque se prefieren 3 | J3.4 |
+| Del centro de un agujero a cualquier borde: tabla J3.4 para pernos en pulgadas, tabla J3.4M para métricos; más para un agujero agrandado o una ranura que va hacia el borde (tablas J3.5 y J3.5M) | J3.5 |
+| A menos de un diámetro de un borde: se dice aparte, porque requiere la aprobación del ingeniero responsable | J3.5, nota de la tabla |
+| El perno más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los pernos de una fila entre placas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Son notas, para placas, ángulos y patines | J3.6 |
+
+Cada línea de {{ui:Problemas}} da la pieza, la distancia encontrada, el límite y su sección; de cada pieza, el peor lugar. Una medida métrica que no está en la tabla toma la distancia de la siguiente mayor. La separación más corta para acero intemperizable sin pintar no se revisa, porque el modelo no dice qué va pintado. Son distancias, no resistencia: el aplastamiento y desgarre (J3.11) y el bloque de cortante (J4) son del ingeniero.
 
 ## Tamaños de soldadura de filete
 

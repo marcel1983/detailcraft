@@ -65,15 +65,15 @@ Members keep their coordinates when you change the grid spacing; nothing moves w
 
 ### Connections are not designed
 
-The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (from EN 1993-1-8 Table 3.3). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
+The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
 
 ### Holes are not cut in the 3D view
 
 Holes show as dark plugs. They are true holes in the NC files, the shop drawings and the IFC file. Copes are cut in the view.
 
-### Weights are gross
+### Weights are gross unless you ask
 
-The steel weight does not deduct holes or copes, and the bolt weight is not included.
+The steel weight does not deduct holes or copes at the start. Net weights are a choice in [DetailCraft settings](topic:settings#drawings). Bolts are weighed apart, in the bolt list.
 
 ### The model is in millimeters
 

@@ -2,7 +2,7 @@
 title: Configuración de DetailCraft
 summary: Empiece nuevos miembros como perfiles estadounidenses o europeos, defina qué tanto se desplaza una copia con Duplicar, elija si las copias llevan sus conexiones, y muestre u oculte pernos en la vista 3D.
 keywords: configuración, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, grado, s355, a992, desfase de duplicado, desfase al pegar, copiar conexiones, pernos, barras de anclaje, ocultar pernos, restablecer, buscar ajustes, encontrar un ajuste
-from: a73b660f
+from: f2d2d304
 ---
 
 Abra {{ui:Configuración}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene la configuración propia de esta aplicación; {{ui:General}} contiene la que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). La configuración de DetailCraft existe solo en la aplicación: la cambia aquí, surte efecto de inmediato y este navegador la recuerda. No se guarda en el archivo de su modelo.
@@ -31,7 +31,7 @@ Vea [Copiar, pegar y duplicar](topic:copy-paste).
 
 **Mostrar pernos y barras de anclaje** (activado al inicio). Desmárquelo para ocultarlos en la vista y ver los agujeros y placas de una unión congestionada. Los pernos ocultos no se pueden seleccionar con clic; haga clic en la placa para seleccionar la conexión. La lista de materiales, los planos y cada exportación siguen incluyendo todos los pernos y barras.
 
-Visto de cerca, un perno tiene su cabeza hexagonal, su rondana y su tuerca, con medidas según su diámetro, y una barra de anclaje tiene su rondana y su tuerca sobre la placa base. Sirven para ver cuánto espacio deja una unión; no están en las listas, que cuentan los pernos como antes. De lejos, y en un modelo con más de 25,000 pernos, los pernos son cilindros simples para que la vista se mueva tan rápido como siempre.
+Visto de cerca, un perno tiene su cabeza hexagonal, su rondana y su tuerca, con medidas según su diámetro, y una barra de anclaje tiene su rondana y su tuerca sobre la placa base. Sirven para ver cuánto espacio deja una unión; la [lista de materiales](topic:marks-and-bom) cuenta esas mismas tuercas y rondanas. De lejos, y en un modelo con más de 25,000 pernos, los pernos son cilindros simples para que la vista se mueva tan rápido como siempre.
 
 ## Indicador de esquina
 
@@ -48,6 +48,8 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 **Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (los cuadros de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más angosta no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se acomodan como en una horizontal, a la escala que permite su ancho; el resto de la altura queda libre. En una larga y baja es el ancho lo que queda libre. Vea [Planos de disposición general y de ensamble](topic:drawings).
 
 **Cómo se acotan los planos de pieza y de ensamble**: en cadena, desde un extremo o ambas, la altura de las cifras, los espacios iguales en una sola cifra y qué grupos se acotan (agujeros, bordes de las piezas soldadas, alturas, totales). Vea [Elegir cómo se acotan](topic:drawings#choose-how-dimensions-are-made).
+
+**Pesos en las listas y los planos**: {{ui:Bruto}} (el valor inicial), {{ui:Bruto y neto}} o {{ui:Neto}}, para la lista de materiales, el reporte de peso y las listas de piezas de los planos. Vea [Reporte de peso](topic:weight-report).
 
 **Agregar láminas de aprobación** (desactivado al inicio): las plantas y elevaciones otra vez, con la sección de cada miembro en lugar de su marca. **Listar dónde va cada ensamble** (desactivado al inicio): una tabla en cada plano de ensamble con el lugar de todos los ensambles de esa marca. **Cortar una sección en cada grupo de placas** (desactivado al inicio): secciones con letra en los planos de ensamble en lugar de las vistas de los dos extremos. Vea [Cómo se escriben las cotas](topic:drawings#how-the-dimensions-are-written).
 

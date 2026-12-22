@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una placa en cada patín y una 
 section: tasks
 order: 31
 keywords: conexión a momento, momento, rígido, placa de patín, placas de patín, placa de patín atornillada, eje débil, alma de columna, placa de cortante, placa de refuerzo, conectar
-from: b0d03a14
+from: 1b713570
 ---
 
 Las placas de patín llevan la flexión de la viga a la columna: una placa se apoya en el patín superior y otra bajo el patín inferior, y una placa de cortante sujeta el alma. Las tres se sueldan a la columna en el taller y se atornillan a la viga en obra.
@@ -79,5 +79,5 @@ El detalle de obra de una conexión a momento muestra también sus soldaduras de
 - Las placas se apoyan directamente en los patines: no hay holgura para suplementos. Si el fabricante quiere uno, pónganse de acuerdo y anótelo en el plano.
 - En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es rígido.
 - DetailCraft no revisa la resistencia: ni las placas, ni los pernos, ni las soldaduras, ni la columna. En el patín de una columna suelen hacer falta rigidizadores alineados con las placas y no se agregan. Haga que el ingeniero diseñe la unión.
-- Las advertencias usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y dicen cuándo una tuerca no deja libre el alma de la viga o cuándo la placa del alma choca con las placas de patín. Ejecute [Constructabilidad](topic:constructability) para la llave.
+- Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una tuerca no deja libre el alma de la viga o cuándo la placa del alma choca con las placas de patín. Ejecute [Constructabilidad](topic:constructability) para la llave.
 - Las vigas sesgadas en planta se rechazan.

@@ -45,6 +45,6 @@ Through both walls, the bolts are long and the nuts are outside. Through {{ui:Th
 - The plate belongs to the beam's assembly; the purlin only has holes.
 - The cleat follows the two members when they move. If the purlin no longer rests on the beam, the problem list says so.
 - A purlin more than 3 mm over the beam gets a warning: it needs a packer.
-- DetailCraft does not check strength, uplift included. Warnings use EN 1993-1-8 Table 3.3 minimums for edge distances and pitch.
+- DetailCraft does not check strength, uplift included. Warnings use the project code's minimums for edge distances and pitch, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
 - The [frame analysis](topic:frame-analysis) works on the members' lines and does not carry load from a purlin to the beam under it.
 - Two purlins that end on the same beam each get their own plate: give them room, or use one longer purlin.

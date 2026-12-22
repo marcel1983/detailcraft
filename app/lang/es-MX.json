@@ -6387,16 +6387,16 @@
   "sheet.parts.col.net-each": "kg c/u, neto",
   "sheet.parts.col.net": "kg, neto",
   "fast.nut": "Tuerca",
-  "fast.washer": "Arandela",
+  "fast.washer": "Rondana",
   "fast.col.kg": "Peso estimado (kg)",
-  "fast.note": "Las tuercas y arandelas se cuentan como están en el modelo: una de cada una en todo perno que sujeta acero y en toda ancla, sin arandela redonda bajo una arandela de placa. El peso del perno incluye su tuerca. Los pesos son estimados según el Manual de construcción en acero de AISC, 15.ª edición, tabla 7-18, para pernos A325 y A490 en pulgadas.",
+  "fast.note": "Las tuercas y rondanas se cuentan como están en el modelo: una de cada una en todo perno que sujeta acero y en toda ancla, sin rondana redonda bajo una rondana de placa. El peso del perno incluye su tuerca. Los pesos son estimados según el Manual de construcción en acero de AISC, 15.ª edición, tabla 7-18, para pernos A325 y A490 en pulgadas.",
   "fast.note.unweighed": {
     "one": "1 perno o ancla de {all} no tiene peso aquí: la tabla no lo trae (medida métrica, otro grado, ancla o perno suelto).",
     "other": "{n} pernos y anclas de {all} no tienen peso aquí: la tabla no los trae (medida métrica, otro grado, anclas o pernos sueltos)."
   },
   "fast.note.bare": {
-    "one": "1 perno suelto aparece sin tuerca ni arandela: el modelo no dice qué sujeta.",
-    "other": "{n} pernos sueltos aparecen sin tuercas ni arandelas: el modelo no dice qué sujetan."
+    "one": "1 perno suelto aparece sin tuerca ni rondana: el modelo no dice qué sujeta.",
+    "other": "{n} pernos sueltos aparecen sin tuercas ni rondanas: el modelo no dice qué sujetan."
   },
   "weld.col.kg": "Metal de soldadura, estimado (kg)",
   "weld.metal.note": "Metal de soldadura: {w}, estimado: la sección de la soldadura según su tamaño (filete, pierna al cuadrado entre 2; ranura, según su bisel y abertura de raíz) por su longitud por 7850 kg/m³. Sin sobremonta ni desperdicio: para comprar, agregue el margen del taller.",

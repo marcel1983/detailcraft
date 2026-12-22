@@ -2,7 +2,7 @@
 title: Lista de corte
 summary: Acomode las vigas, columnas, contravientos y zancas en longitudes comerciales de barra con el espesor del corte de sierra, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, anidado, longitud comercial, barra, espesor de corte, sierra, sobrante, recorte, desperdicio, combinar, compra, varios, empalme, empalme de taller
-from: e6bd72e2
+from: cf20e925
 ---
 
 La pestaña {{ui:Lista de corte}}, debajo de la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.
@@ -49,6 +49,6 @@ La lista dice dónde va un empalme, no cómo se hace. Diseñe la soldadura y hag
 - **Resumen:** por perfil y material, las piezas, las barras a comprar (por ejemplo "2 × 12000, 1 × 6000"), los metros comprados y usados, y el desperdicio.
 - **Barras y sus cortes:** cada barra, su longitud comercial, sus cortes como marca de pieza y longitud, y el sobrante, conservado o desperdicio.
 
-{{ui:Descargar CSV}} guarda las tablas como `<name> cut list.csv`.
+{{ui:Descargar CSV}} guarda las tablas como `<name> cut list.csv`. {{ui:Excel, todas las listas}} las guarda con todas las demás listas en un libro.
 
 DetailCraft no acomoda placas en láminas, y no mezcla perfiles ni materiales en una barra.

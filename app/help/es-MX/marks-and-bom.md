@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: f111e2bd
+from: a87a6833
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -59,15 +59,17 @@ La última fila muestra la cantidad y el peso totales.
 
 **Ensambles:** cada marca de ensamble, su pieza principal, todas sus piezas (por ejemplo «b1 + p1 + p1»), cantidad, peso unitario y peso total.
 
-**Pernos y varillas de anclaje:** agrupados por tipo, diámetro, longitud y grado, con su cantidad.
+**Pernos y varillas de anclaje:** agrupados por tipo, diámetro, longitud y grado, con su cantidad, y después sus tuercas y rondanas por diámetro y grado. Se cuentan como están en el modelo: una tuerca y una rondana en todo perno de una conexión o de una escalera y en toda ancla, sin rondana redonda bajo una rondana de placa. Un perno que usted coloque suelto aparece sin ellas, porque el modelo no dice qué sujeta. La última columna es un peso estimado, para pernos A325 y A490 en pulgadas, según la tabla 7-18 del Manual de construcción en acero de AISC, 15.ª edición (el del perno incluye su tuerca). Los demás pernos y las anclas no tienen peso, y una línea bajo la tabla dice cuántos son.
 
 :::note
-Los pesos son brutos: no se descuentan los agujeros ni los recortes. Los pernos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero.
+Al inicio los pesos son brutos: no se descuentan los agujeros ni los recortes. Una línea sobre la tabla dice qué peso se muestra. Para pesos netos, junto a los brutos o en su lugar, use {{ui:Pesos en las listas y los planos}} en la [configuración de DetailCraft](topic:settings#drawings). Los pernos, tuercas, rondanas y soldaduras no están incluidos en el peso del acero.
 :::
 
 ## Descárguela
 
-Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Materiales}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas. Se abre en cualquier programa de hojas de cálculo.
+Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Materiales}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas, y notas que dicen qué pesos son. Se abre en cualquier programa de hojas de cálculo.
+
+{{ui:Excel, todas las listas}}, al lado, guarda un libro, `<name> listas.xlsx`, con cada lista en su hoja: piezas, ensambles, pernos, el reporte de peso por fase, soldaduras, la lista de corte y las placas por cortar, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
 
 ## Revise antes de enviar
 

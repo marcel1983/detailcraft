@@ -90,7 +90,7 @@ An assembly with welded parts also gets a 3D view of it lying as in the front vi
 
 ## Weight and paint area
 
-The part list of an assembly drawing gives the weight and the surface to paint of each part, and their totals for one assembly. Both are gross, as in the phase report: holes, copes and the faces that touch in a joint are not taken off, and a tube counts its outside only.
+The part list of an assembly drawing gives the weight and the surface to paint of each part, and their totals for one assembly. Both are gross, as in the phase report, unless {{ui:Weights on the lists and drawings}} in the [settings](topic:settings#drawings) asks for net weights; the headings then say "net". Gross means that holes, copes and the faces that touch in a joint are not taken off, and a tube counts its outside only.
 
 ## Put the title block down the side
 

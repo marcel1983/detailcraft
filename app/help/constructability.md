@@ -18,6 +18,21 @@ The socket is a typical impact socket. A spanner needs less room and a bigger to
 
 A socket over one bolt must not touch the head of the next. The bolts of a connection that are nearer than the socket's width plus the neighbor's head are listed with the spacing found and the spacing needed.
 
+## Bolt spacing and edge distances
+
+Every bolt of a connection or a stair, and every bolt you place yourself, is held to a code's smallest spacing and edge distances. Which code: the one chosen under {{ui:Design code}} in the {{ui:Analysis}} tab. With none chosen, the bolt's grade says: an ASTM name (A325, A490, A307, F1554) goes to AISC 360-22, a class such as 8.8 or 10.9 to EN 1993-1-8 Table 3.3 (edge 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole, 1.5 × hole for slots), as before.
+
+To AISC 360-22, every hole with a bolt in it is measured on the finished part, after copes, end cuts and clipped corners:
+
+| Limit | Section |
+|---|---|
+| Bolts at least 2 2/3 diameters apart, center to center, and one diameter of steel between two holes or slots; under 3 diameters is a note, because 3 is preferred | J3.4 |
+| Center of a hole to any edge: Table J3.4 for inch bolts, Table J3.4M for metric ones; more for an oversized hole or a slot that runs toward the edge (Tables J3.5 and J3.5M) | J3.5 |
+| Under one diameter from an edge: said apart, because it needs the engineer of record's approval | J3.5, table note |
+| The bolt nearest an edge at most 12 times the thickness from it, 6 in. (150 mm) at most; bolts in a row between plates at most 24 times the thinner one apart, 12 in. (300 mm) at most. Notes, for plates, angles and flanges | J3.6 |
+
+Each line in {{ui:Problems}} gives the part, the distance found, the limit and its section; for each part, the worst place. A metric size that the table does not have takes the next larger one's distance. The shorter spacing for bare weathering steel is not checked, because the model does not say what is painted. These are distances, not strength: bearing and tearout (J3.11) and block shear (J4) are for the engineer.
+
 ## Fillet weld sizes
 
 AISC 360-16 Table J2.4 sets the smallest fillet weld by the thickness of the thinner part (3 mm up to 6.35 mm thick, 5 mm to 12.7, 6 mm to 19.05, 8 mm above), and J2.2b the largest along an edge of material: no bigger than the material when it is thinner than 6.35 mm, otherwise 1.6 mm less. Connections with the same size on the same thickness are listed as one problem.
