@@ -56,6 +56,9 @@ export function readStockBy(text) {
   return { by, bad };
 }
 
+/** A piece of a spliced member as it is sawn: the root openings of its welds (`gap`, each shared by two pieces) taken off; `full` is its share of the member. */
+const openRoot = (c, gap) => (c.of && gap > 0 ? { ...c, full: c.length, length: Math.round((c.length - gap / 2 * ((c.seg > 1) + (c.seg < c.segs))) * 10) / 10 } : c);
+
 export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, keep = 500, splice = null } = {}) {
   const byProfile = new Map();
   for (const p of pieces) {
@@ -71,7 +74,7 @@ export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, ke
     const items = g.items.sort((a, b) => b.length - a.length || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
     const room = (cuts) => max + kerf - barNeed([...cuts.map((c) => c.length), 0], kerf, trim);
     const spliced = splice ? spliceBars(items, { ...splice, max: max - trim, room }) : null;
-    const bars = (spliced?.bars || []).map((b) => ({ stock: max, cuts: b.cuts.sort((x, y) => y.length - x.length).map(({ zones, whole, ...c }) => c) })), tooLong = spliced?.tooLong || [];
+    const bars = (spliced?.bars || []).map((b) => ({ stock: max, cuts: b.cuts.sort((x, y) => y.length - x.length).map(({ zones, whole, ...c }) => openRoot(c, splice.gap)) })), tooLong = spliced?.tooLong || [];
     for (const it of spliced ? [] : items) {
       if (barNeed([it.length], kerf, trim) - kerf > max) { tooLong.push(it.mark); continue; }
       let bar = bars.find((b) => barNeed([...b.cuts.map((c) => c.length), it.length], kerf, trim) <= b.stock + kerf);
@@ -113,7 +116,7 @@ export function spliceList(res) {
   res.groups.forEach((g, gi) => g.bars.forEach((b) => b.cuts.forEach((c) => { if (c.of) { const k = gi + '|' + c.of; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } })));
   for (const segs of by.values()) {
     segs.sort((a, b) => a.seg - b.seg);
-    const row = { mark: segs[0].mark, length: sum(segs.map((c) => c.length)), at: segs.slice(1).map((c) => Math.round(c.at * 10) / 10), count: 1 }, k = row.mark + '|' + row.at.join();
+    const row = { mark: segs[0].mark, length: sum(segs.map((c) => c.full ?? c.length)), at: segs.slice(1).map((c) => Math.round(c.at * 10) / 10), count: 1 }, k = row.mark + '|' + row.at.join();
     if (out.has(k)) out.get(k).count++; else out.set(k, row);
   }
   return [...out.values()].sort((a, b) => a.mark.localeCompare(b.mark, 'en', { numeric: true }) || a.at[0] - b.at[0]);

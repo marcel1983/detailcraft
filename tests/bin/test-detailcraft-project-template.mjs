@@ -27,6 +27,10 @@ t([...a.partMark.keys()].every((id) => { const x = [...a.partMark].filter(([, m]
 t(pb.filter((m) => /^p/i.test(pa[pb.indexOf(m)] || '')).length === 0 || pb.some((m) => /^PL-\d\d$/.test(m)), 'plates numbered PL-nn');
 t([...new Set(b.asmMark.values())].every((m) => /^(C|V|AR|ZE|PS|A|BA|ES)-\d{2}$/.test(m)), 'assemblies with prefix and two digits');
 // templates read from a file
+{
+  const D = T.builtinTemplate('default').settings, Mo = await load('model.js');
+  t(lt.settings.hss === 'B' && D.hss === 'C' && ['A500 Gr B', 'A500 Gr C'].every((x) => Mo.MATERIALS.includes(x)), 'the HSS grade of new members, from the list of materials');
+}
 t(T.cleanTemplate({ format: 'x' }) === null, 'a file of another format is refused');
 t(T.cleanTemplate({ format: T.TEMPLATE_FORMAT, version: 9 }) === null, 'a newer version is refused');
 const c = T.cleanTemplate({ format: T.TEMPLATE_FORMAT, version: 1, name: 'My\noffice', settings: { paper: 'A1', evil: 'x', dims: { style: 'both', h: 2.5, raro: 1, units: { a: 1 } }, nest: { stock: [6000, 'x'] } }, numbering: { scheme: { part: { plate: 'PL-', beam: '<b>' }, pad: 9 } } });
