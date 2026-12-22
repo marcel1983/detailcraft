@@ -72,15 +72,16 @@ function tool(bin, file, extra = []) {
 section('Profiles');
 {
   const cat = [...Pr.CATALOG.values()];
-  // the shared section table (lib/shapes/sections.js, 0.5 MQ.3; the UK ranges and unequal angles since 0.9 SU.1192): every family
-  ok(cat.length === 2311, 'catalog has 2,311 cited sizes from the shared section table', String(cat.length));
+  // the shared section table (lib/shapes/sections.js, 0.5 MQ.3; the UK ranges and unequal angles since 0.9 SU.1192; MC, M, HP, tees and cold-formed since): every family
+  ok(cat.length === 3137, 'catalog has 3,137 cited sizes from the shared section table', String(cat.length));
   const legacy = ['W8x10', 'W10x49', 'W24x55', 'C12x20.7', 'L6x6x1/2', 'HSS8x8x1/2', 'HSS4.500x0.237', 'HSS6.625x0.280', 'IPE100', 'HEA300', 'HEB300'];
   ok(legacy.every((n) => Pr.isLegacyName(n) && Pr.CATALOG.get(n.toUpperCase())?.name === n), 'the 0.4 catalog names are all there, named as before');
   const w49 = Pr.getProfile('W10x49'), h45 = Pr.getProfile('HSS4.500x0.237');
   ok(near(w49.d, 9.98 * 25.4) && near(h45.massPub, 10.79 * 1.48816394) && near(Pr.getProfile('HSS6.625x0.280').D, 6.625 * 25.4), 'the three rows whose database value is rounded keep their 0.4 values (W10x49 d 9.98, HSS4.500x0.237 10.79 lb/ft, OD 6.625)');
   // families drawn with parallel flanges / square corners, and the Pipe rows whose published area the database rounds
-  const famTol = { S: 0.02, UPN: 0.015, Pipe: 0.035, W: 0.008, PFC: 0.035, EA: 0.035, UEA: 0.035, UB: 0.008, UC: 0.008, CFSHS: 0.012, CFRHS: 0.012, CFCHS: 0.012, CHS: 0.012, SHS: 0.012, RHS: 0.012 };
-  const ODD = new Set(['C3x3.5']);   // its nominal weight and area run 6% and 1.6% apart in the database itself
+  const famTol = { S: 0.02, UPN: 0.015, Pipe: 0.035, W: 0.008, PFC: 0.035, EA: 0.035, UEA: 0.035, UB: 0.008, UC: 0.008, CFSHS: 0.012, CFRHS: 0.012, CFCHS: 0.012, CHS: 0.012, SHS: 0.012, RHS: 0.012,
+    MC: 0.018, M: 0.016, HP: 0.004, WT: 0.008, MT: 0.016, ST: 0.02, CS: 0.005, STUD: 0.005, TRACK: 0.005, ZS: 0.005, ZU: 0.005 };
+  const ODD = new Set(['C3x3.5', 'M4x4.08', 'M3x2.9']);   // their nominal weights and areas run 6 to 7% apart in the tables themselves
   const IN2 = 645.16, LBFT_PER_IN2 = 490 / 144;            // steel at 490 lb/ft³: lb/ft per in² of area
   for (const p0 of cat) {
     const p = Pr.getProfile(p0.name);
@@ -90,12 +91,13 @@ section('Profiles');
     if (p.source === 'uk') ok(Math.abs(p.massPub / (p.pub.A * 0.785) - 1) <= 0.007, p.name + ': Blue Book mass = published A × 7850 kg/m³', p.massPub + ' vs ' + (p.pub.A * 0.785).toFixed(2));
     else if (p.source === 'en' && p.kind === 'I') ok(near(ex / 100 * 0.785, p.massPub, 0.051), p.name + ': EN mass = A × 7850 kg/m³ (to its 0.1 kg/m)', p.massPub + ' vs ' + (ex / 100 * 0.785).toFixed(2));
     else if (p.source === 'en') ok(near(p.pub.A * 0.785, p.massPub, 0.1), p.name + ': EN mass = published A × 7850 kg/m³ (both rounded)', p.massPub + ' vs ' + (p.pub.A * 0.785).toFixed(2));
+    else if (p.source === 'aisi') ok(Math.abs(p.pub.W / (p.pub.A * 3.4) - 1) < 0.01, p.name + ': weight = A × 40.8 lb/ft² per inch of thickness', (p.pub.W / (p.pub.A * 3.4)).toFixed(3));
     else if (p.kind === 'RHS' || p.kind === 'CHS') {
       // AISC HSS weights use the NOMINAL wall; areas the design wall (0.93 t)
       const nomArea = p.kind === 'RHS' ? 2 * p.pub.tNom * (p.pub.H + p.pub.B - 2 * p.pub.tNom) - (4 - Math.PI) * ((2 * p.pub.tNom) ** 2 - p.pub.tNom ** 2) : Math.PI * (p.pub.D - p.pub.tNom) * p.pub.tNom;
       ok(Math.abs(p.pub.W / (nomArea * LBFT_PER_IN2) - 1) < 0.005, p.name + ': weight = nominal-wall area × 490 lb/ft³', p.pub.W + ' vs ' + (nomArea * LBFT_PER_IN2).toFixed(2));
       ok(near(p.pub.t, Math.round(p.pub.tNom * 0.93 * 1000) / 1000, p.family === 'Pipe' ? 0.0025 : 0.0015), p.name + ': design wall = 0.93 × nominal');
-    } else ok(Math.abs(p.pub.W / (p.pub.A * LBFT_PER_IN2) - 1) < (ODD.has(p.name) ? 0.06 : 0.025), p.name + ': nominal weight ≈ A × 490 lb/ft³', (p.pub.W / (p.pub.A * LBFT_PER_IN2)).toFixed(3));
+    } else ok(Math.abs(p.pub.W / (p.pub.A * LBFT_PER_IN2) - 1) < (ODD.has(p.name) ? 0.07 : 0.025), p.name + ': nominal weight ≈ A × 490 lb/ft³', (p.pub.W / (p.pub.A * LBFT_PER_IN2)).toFixed(3));
     const outer = p.loops[0];
     ok(Pr.shoelace(outer) > 0, p.name + ': outer loop counter-clockwise');
     const net = p.loops.reduce((s, l) => s + Pr.shoelace(l), 0);
@@ -3782,7 +3784,7 @@ section('Rotate about any line: tip a frame up or lay it down (transform.js)');
 section('Copes on channels and rectangular tubes (cope.js)');
 {
   const Cp = await load('cope.js'), Nc = await load('nc1.js'), { shopDrawing } = await load('shop.js');
-  ok(Cp.COPE_KINDS.join() === 'I,C,RHS', 'a cope can be asked for on an I-shape, a channel or a rectangular tube; not on an angle or a round tube');
+  ok(Cp.COPE_KINDS.join() === 'I,C,RHS,T', 'a cope can be asked for on an I-shape, a channel, a rectangular tube or a tee; not on an angle, a round tube or a cold-formed section');
   for (const [prof, kind] of [['C10x15.3', 'C'], ['HSS8x4x1/4', 'RHS']]) {
     const make = (cuts) => { const m = new Md.Model(Md.starterState('Cope')); let a; m.change('set', (tx) => { a = tx.addMember({ type: 'beam', profile: prof, start: [0, 0, 4000], end: [3000, 0, 4000] }); for (const c of cuts) tx.addCut(a, c); }); const b = build(m.state); return { m, b, p: b.byId.get(a), k: Mk.markParts(b) }; };
     const q = make([{ kind: 'cope', end: 'start', side: 'top', length: 150, depth: 40, r: 13 }, { kind: 'cope', end: 'end', side: 'bottom', length: 100, depth: 30, depthIn: 60 }]), plain = make([]);
