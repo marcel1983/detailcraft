@@ -1642,6 +1642,44 @@ section('Clashes assembly by assembly, with proposals that were tried');
     const b0 = build(m.state), e = b0.bolts.find((x) => x.conn); m.change('w', (tx) => { const at = [0, 1, 2].map((i) => e.head[i] + e.axis[i] * (e.grip + 10)); tx.addMember({ type: 'plate', profile: 'PL10x300', start: [at[0] - 60, at[1], at[2] + 8], end: [at[0] + 60 - 60, at[1], at[2] + 8], position: 'middle' }); });
     const w = look(m).l.filter((c) => c.kind === 'bolt'); ok(w.length >= 1 && w.every((c) => c.bPart !== c.aPart), 'a plate where an end plate\'s nut goes', JSON.stringify(look(m).l.map((c) => [c.kind, c.how, c.depth])));
   }
+  {   // a loose bolt (put in by itself, or read from an IFC file) has its head and nut looked at too
+    const { m, id } = make((tx, i) => {
+      for (const [k, z] of [['a', 1000], ['b', 1010]]) { i[k] = tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, 0, z], end: [400, 0, z], position: 'middle' }); tx.addHole(i[k], { face: 'plate', x: 200, y: 0, d: 22 }); }
+    });
+    const box = build(m.state).parts.reduce((o, p) => [Math.min(o[0], p.frame.o[2] + p.voff - 5), Math.max(o[1], p.frame.o[2] + p.voff + 5)], [1e9, -1e9]), [lo, hi] = box;
+    ok(hi - lo === 20, 'two plates on each other', JSON.stringify(box));
+    const put = (length, z, extra = []) => { const c = new Md.Model(JSON.parse(JSON.stringify(m.state))); c.change('b', (tx) => { tx.addBolt({ d: 20, length, grade: 'A325', head: [200, 0, z], axis: [0, 0, -1] }); for (const at of extra) tx.addMember({ type: 'plate', profile: 'PL10x100', start: [212, 0, at], end: [300, 0, at], position: 'middle' }); }); return Fx.boltClashes(c.state, build(c.state)); };
+    ok(!put(60, hi).length, 'clear on both sides: nothing');
+    const nut = put(60, hi, [lo - 9]); ok(nut.length === 1 && nut[0].how === 'head' && nut[0].bPart !== id.a && nut[0].bPart !== id.b, 'a plate where its nut goes', JSON.stringify(nut));
+    ok(put(60, hi, [hi + 6]).length === 1, 'a plate where its head goes');
+    ok(!put(28, hi, [lo - 9]).length, 'threaded into the last plate: it has no nut');
+    ok(put(72, hi + 12, [hi + 6]).length === 1 && !put(72, hi + 12).length, 'a length measured from the top of its head: the head is still on the steel');
+  }
+  {   // where a loose bolt's steel ends: a part not shown, a slot in the outline, a hole at the edge of a part
+    const plates = (z2, { opening = null, w2 = 'PL10x200', y2 = 0, h2 = 0, phase = 1, by = null } = {}) => { const { m } = make((tx, i) => {
+      i.a = tx.addMember({ type: 'plate', profile: 'PL10x200', start: [0, 0, 1000], end: [400, 0, 1000], position: 'middle' }); tx.addHole(i.a, { face: 'plate', x: 200, y: 0, d: 22 });
+      i.b = tx.addMember({ type: 'plate', profile: w2, start: [0, y2, z2], end: [400, y2, z2], position: 'middle', ...(opening ? { outline: { pts: [[0, -100], [400, -100], [400, 100], [0, 100]], inner: [opening] } } : {}) }); if (!opening) tx.addHole(i.b, { face: 'plate', x: 200, y: h2, d: 22 });
+      if (by) tx.addMember({ type: 'plate', profile: by[1], start: [212, 0, by[0]], end: [300, 0, by[0]], position: 'middle' });
+      tx.addBolt({ d: 20, length: 70, grade: 'A325', head: [200, 0, 1005], axis: [0, 0, -1] }); });
+      const st = JSON.parse(JSON.stringify(m.state)), b = build(st); b.parts.filter((p) => Math.abs(p.frame.o[2] - z2) < 1).slice(0, 1).forEach((p) => { p.phase = phase; });
+      return (phases) => Fx.boltClashes(st, b, { phases }).filter((c) => c.how === 'head').length; };
+    const gap = plates(970, { phase: 2, by: [985, 'PL20x100'] }); ok(gap(null) === 0 && gap(new Set([1])) === 0, 'a plate not shown is still held: no nut between the two', gap(new Set([1])));
+    const beside = plates(990, { phase: 2, by: [976, 'PL10x100'] }); ok(beside(null) === 1 && beside(new Set([1])) === 1, 'and the plate at its nut is found', JSON.stringify([beside(null), beside(new Set([1]))]));
+    const slot = [[179, -11], [221, -11], [221, 11], [179, 11]]; ok(plates(990, { opening: slot })(null) === 0 && plates(990, { opening: slot, by: [976, 'PL10x100'] })(null) === 1, 'a slot in the outline of a plate is a hole of it');
+    ok(plates(990, { w2: 'PL10x100', y2: 52, h2: -52 })(null) === 0, 'a hole on the edge of a plate: the nut is past it');
+  }
+  {   // a crossing rod is not moved into the nut of a loose bolt
+    const { m } = make((tx, i) => { for (const [z0, z1] of [[0, 4000], [4000, 0]]) tx.addMember({ type: 'brace', profile: 'ROD 20', start: [0, 0, z0], end: [4000, 0, z1] }); i.p = tx.addMember({ type: 'plate', profile: 'PL10x100', start: [2300, 39, 1600], end: [2300, 39, 1800], position: 'middle', rotation: 90 }); tx.addHole(i.p, { face: 'plate', x: 100, y: 0, d: 22 }); tx.addBolt({ d: 20, length: 50, grade: 'A325', head: [2300, 34, 1700], axis: [0, 1, 0] }); });
+    const q = look(m), s = settle(m, q); ok(q.l.length === 1 && s.fixes.length === 1 && s.fixes[0].kind === 'shift' && !s.after.l.length, 'the rod goes to the clear side', JSON.stringify([s.fixes, s.after.l]));
+  }
+  {   // the bolts of a connection, taken as loose ones, meet the same parts
+    const { m } = make((tx, i) => { i.a = col(tx, 0); i.g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4500], end: [6000, 0, 4500], position: 'top' }); tx.addConnection({ type: 'endplate', beam: i.g, end: 'start', column: i.a }); });
+    const e = build(m.state).bolts.find((x) => x.conn), at = (g) => [0, 1, 2].map((i) => e.head[i] + e.axis[i] * g);
+    m.change('w', (tx) => { for (const g of [e.grip + 10, -8]) { const w = at(g); tx.addMember({ type: 'plate', profile: 'PL10x300', start: [w[0] - 60, w[1], w[2] + 8], end: [w[0], w[1], w[2] + 8], position: 'middle' }); } });
+    const b = build(m.state), told = (l) => JSON.stringify(l.map((c) => [c.bolt, c.bPart, c.how]).sort()), own = Fx.boltClashes(m.state, b);
+    const loose = Fx.boltClashes(m.state, { ...b, bolts: b.bolts.map((x, i) => ({ ...x, conn: null, loose: 'k' + i, grip: 0 })) });
+    ok(own.length > 0 && told(own) === told(loose), 'loose bolts clash where the same bolts of a connection do', told(own) + ' ' + told(loose));
+  }
   {   // what has something made at its end is left alone
     const { m, id } = make((tx, i) => { i.a = col(tx, 0); i.r = tx.addMember({ type: 'brace', profile: 'ROD 20', start: [0, 0, 500], end: [4000, 0, 3000] }); i.p = tx.addMember({ type: 'plate', profile: 'PL10x100', start: [200, 0, 625], end: [300, 0, 687.5], position: 'middle', rotation: 90 }); tx.setAttach([i.p], i.r, 5); });
     const q = look(m); ok(q.l.length && q.r.every((g) => g.places.every((p) => Fx.fixOf(q.r, p) === null)), 'a rod with a plate near its end: no proposal to cut it', JSON.stringify(q.r.map((g) => g.cause)));
@@ -2902,7 +2940,7 @@ section('Drawings in feet and inches (dim-style.js units)');
   const set = (d) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-21', ...(d ? { dims: d } : {}) }).sheets, col = (d) => set(d).find((x) => x.id === 'assembly:' + mk.asmMark.get(id.c));
   const mm = texts(col()), fi = texts(col({ units: 'ftin' }));
   ok(mm.includes('6000') && !mm.some((x) => /"/.test(x)), 'in millimeters the column sheet is as before');
-  ok(fi.includes(`19'-8 1/4"`) && !fi.includes('6000') && fi.some((x) => /^PL3\/8"x/.test(x)) && !fi.some((x) => /^\d{3,}$/.test(x)), 'in feet and inches its dimensions, lengths and plate sizes are too', fi.filter((x) => /^\d{3,}$/.test(x)).join());
+  ok(fi.includes(`19'-8 1/4"`) && !fi.includes('6000') && fi.some((x) => /^PL3\/8"x/.test(x)) && !fi.some((x) => /^\d{3,7}$/.test(x)), 'in feet and inches its dimensions, lengths and plate sizes are too', fi.filter((x) => /^\d{3,7}$/.test(x)).join());   // the model ref in the title block is 8 characters, now and then all digits
   ok(fi.includes('1/4"') && !fi.some((x) => /\d"\s*mm/.test(x)), 'the weld symbols and notes too, with no "mm" left after a length');
   const sh = texts(shopDrawing(b.byId.get(id.b), { mark: 'b1', count: 1, dims: { units: 'ftin' } }));
   ok(sh.includes(`15'-10 5/16"`) && !sh.some((x) => /^\d{3,}$/.test(x)), 'a part drawing in feet and inches', sh.filter((x) => /^\d{3,}$/.test(x)).join());

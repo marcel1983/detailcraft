@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: bdf2a2b5
+from: 3c1aa533
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -32,7 +32,7 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 
 ## Pernos
 
-Un perno es una interferencia cuando atraviesa acero que no tiene agujero para él, o cuando su cabeza o tuerca quedan dentro del acero: las tuercas de una placa de extremo contra una placa entre los patines de la columna, por ejemplo. Los pernos colocados uno a uno se revisan solo por sus agujeros. Las anclas no se revisan. El espacio para la llave está en [Constructibilidad](topic:constructability).
+Un perno es una interferencia cuando atraviesa acero que no tiene agujero para él, o cuando su cabeza o tuerca quedan dentro del acero: las tuercas de una placa de extremo contra una placa entre los patines de la columna, por ejemplo. Los pernos colocados uno a uno, o leídos de un archivo IFC, se revisan igual: se supone que su tuerca va donde termina el acero de sus agujeros. Un perno que sobresale de ese acero menos de medio diámetro se toma como roscado, sin tuerca. Las anclas no se revisan. El espacio para la llave está en [Constructibilidad](topic:constructability).
 
 ## Lo que no es una interferencia
 
