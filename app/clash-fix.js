@@ -3,7 +3,8 @@
  * clash-fix.js — what a clash check found, read as a person settles it: assembly against assembly, why, and what would clear it.
  * No DOM. Millimeters.
  *
- *   boltClashes(state, built, { tol, phases }) → [clash]   bolts in steel they have no hole in, and heads or nuts in the steel beside their hole.
+ *   boltClashes(state, built, { tol, phases, whole }) → [clash]   bolts in steel they have no hole in, and heads or nuts in the steel beside their hole.
+ *     `whole` = { index, byId, lines }: the model the bolts are in, when `built` is only a part of it.
  *     The clashes of clash.js with kind 'bolt', `bolt` (its index) and `how`: 'hole' | 'head'
  *   reviewClashes(state, built, marks, clashes, { tol, gap }) → [group], the gravest first
  *     group = { marks: [a, b], cause, places: [place], count, depth, parts: [[mark, mark]], at, advice }
@@ -26,6 +27,7 @@ import { solids, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashChec
 import { DEFAULTS_OF, findJoints, findBeamEnds, freeBraceEnds, isBeamEnd, membersOf } from './connections.js';
 import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
+import { pointInRing } from './geom2d.js';
 
 const END = 600;   // mm: what happens this near a member's end is about its end (at most a quarter of its length)
 const MOST = 300;  // mm: an end cut back by more than this is another design, not a clash settled
@@ -38,14 +40,47 @@ function holeLines(p) {
   const { width: w, depth: d } = p.profile;
   return p.holes.map((h) => (h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v })).map((h) => ({ ...h, w }));
 }
-export function boltClashes(state, built, { tol = 1, phases = null } = {}) {
+/** Is the bolt b in a hole of the part p? `lines` keeps the hole lines of the parts asked for. */
+function inHole(lines, p, b) {
+  if (!lines.has(p.id)) lines.set(p.id, holeLines(p));
+  return lines.get(p.id).some((h) => { if (Math.abs(dot(h.n, b.axis)) < 0.99) return false; const q = sub(h.c, b.head); return len(sub(q, mul(b.axis, dot(q, b.axis)))) < 3; });
+}
+/** Is it in an opening of a shaped plate's outline (a slot, or a hole a file gives as part of the shape)? q: the plate's solid. */
+function inOpening(q, b, z) {
+  if (q.loops.length < 2 || Math.abs(dot(q.frame.x, z)) < 0.99) return false;
+  const d = sub(b.head, q.frame.o), t = dot(d, q.frame.x) / dot(z, q.frame.x), at = sub(d, mul(z, t));   // where its line meets the face of the plate
+  return q.loops.slice(1).some((l) => pointInRing(dot(at, q.frame.u), dot(at, q.frame.v), l));
+}
+/**
+ * Where the steel a loose bolt holds begins and ends along it: { from, to }, from its head; null when it is in no hole. A bolt put in by itself,
+ * or read from an IFC file, does not carry its grip, so it is measured in the parts it goes through a hole of: on its line, or round the hole where
+ * the line itself is clear of the part (an opening of the outline, a hole at the part's edge). `whole` is the model with every part in it
+ * ({ index, byId, lines }): a part that is not shown is still held. `to` is 0 when less than half a diameter of the bolt stands out past the
+ * steel: it is threaded into the last part and has no nut.
+ */
+function steelOn(whole, b, z, ring) {
+  const tip = add(b.head, mul(z, b.length)), lo = [0, 1, 2].map((k) => Math.min(b.head[k], tip[k])), hi = [0, 1, 2].map((k) => Math.max(b.head[k], tip[k]));
+  let from = Infinity, to = 0;
+  for (const q of whole.index.within(lo, hi, b.d)) {
+    const p = whole.byId.get(q.id); if (!p || !(inHole(whole.lines, p, b) || (p.outline && inOpening(q, b, z)))) continue;
+    for (const points of [(x) => [add(b.head, mul(z, x))], (x) => ring(x, 0.8 * b.d)]) {
+      let first = null, last = 0;
+      for (let x = 0.5; x < b.length; x++) if (points(x).some((w) => depthIn(q, w) > 0)) { first ??= x - 0.5; last = x + 0.5; }
+      if (first !== null) { from = Math.min(from, first); to = Math.max(to, last); break; }
+    }
+  }
+  return from === Infinity ? null : { from, to: b.length - to < b.d / 2 ? 0 : to };
+}
+export function boltClashes(state, built, { tol = 1, phases = null, whole = null } = {}) {
   const S = solids({ ...state, footings: [] }, built, phases), index = solidIndex(S), lines = new Map(), out = [];
-  const fits = (id, b) => { if (!lines.has(id)) lines.set(id, holeLines(built.byId.get(id))); return lines.get(id).some((h) => { if (Math.abs(dot(h.n, b.axis)) < 0.99) return false; const q = sub(h.c, b.head); return len(sub(q, mul(b.axis, dot(q, b.axis)))) < 3; }); };
+  const fits = (id, b) => inHole(lines, built.byId.get(id), b);
+  const all = whole || (phases && built.bolts.some((b) => b.loose) ? { index: solidIndex(solids({ ...state, footings: [] }, built, null)), byId: built.byId, lines } : { index, byId: built.byId, lines });
   built.bolts.forEach((b, i) => {
     if (b.kind === 'ANCHORBOLT' || (phases && !phases.has(b.phase || 1))) return;
     const z = norm(b.axis), e1 = norm(cross(z, Math.abs(z[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1])), e2 = cross(z, e1), ring = (x, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => add(add(b.head, mul(z, x)), add(mul(e1, r * Math.cos(k * Math.PI / 4)), mul(e2, r * Math.sin(k * Math.PI / 4)))));
     const shank = []; for (let x = 1; x < b.length; x += 4) shank.push(...ring(x, b.d / 2), add(b.head, mul(z, x)));
-    const caps = b.loose ? [] : [...ring(-0.31 * b.d, 0.8 * b.d), ...(b.grip > 0 ? ring(b.grip + 0.45 * b.d, 0.8 * b.d) : [])];   // a bolt put in by itself has no grip to say where its nut is
+    const hold = b.loose ? steelOn(all, b, z, ring) : { from: 0, to: b.grip };
+    const caps = hold ? [...ring(hold.from - 0.31 * b.d, 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + 0.45 * b.d, 0.8 * b.d) : [])] : [];
     const worst = new Map(), own = new Set();
     const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if (how === 'hole' ? fits(q.id, b) : !fits(q.id, b)) { if (how === 'hole') own.add(q.id); if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
     see(shank, 'hole'); see(caps, 'head');
@@ -98,7 +133,8 @@ function context(state, built, marks, tol, gap) {
     if (isBeamEnd(c)) ends.add(c.beam + ':' + c.end); else if (c.type === 'gusset') ends.add(c.brace + ':' + c.end); else if (c.type === 'baseplate') ends.add(c.column + ':start').add(c.column + ':end');
     else if (c.type === 'splice' || c.type === 'mitre') { ends.add(c.a + ':' + c.aEnd); const A = state.members.find((m) => m.id === c.a), B = state.members.find((m) => m.id === c.b); if (A && B) ends.add(B.id + ':' + (dist(B.start, A[c.aEnd]) < dist(B.end, A[c.aEnd]) ? 'start' : 'end')); }
   }
-  return { state, built, marks, tol, gap, S, index: solidIndex(S, { margin: tol + 1 }), skip, subs, ends, joints: null };
+  const index = solidIndex(S, { margin: tol + 1 });
+  return { state, built, marks, tol, gap, S, index, whole: { index, byId: built.byId, lines: new Map() }, skip, subs, ends, joints: null };
 }
 
 /** The end of a member a point is at, when the member runs into something there: 'start', 'end' or null. */
@@ -175,7 +211,7 @@ function shorten(ctx, place) {
 }
 
 /** How many bolts of the model are in a part, or would be in it there. */
-const boltsIn = (ctx, p) => { const q = { ...p, start: p.frame.o, end: add(p.frame.o, mul(p.frame.x, p.length)) }; return boltClashes(ctx.state, { parts: [q], byId: new Map([[p.id, q]]), bolts: ctx.built.bolts.filter((b) => { const d = sub(b.head, p.frame.o), x = dot(d, p.frame.x); return x > -200 && x < p.length + 200 && len(sub(d, mul(p.frame.x, x))) < 400; }) }, { tol: ctx.tol }).length; };
+const boltsIn = (ctx, p) => { const q = { ...p, start: p.frame.o, end: add(p.frame.o, mul(p.frame.x, p.length)) }; return boltClashes(ctx.state, { parts: [q], byId: new Map([[p.id, q]]), bolts: ctx.built.bolts.filter((b) => { const d = sub(b.head, p.frame.o), x = dot(d, p.frame.x); return x > -200 && x < p.length + 200 && len(sub(d, mul(p.frame.x, x))) < 400; }) }, { tol: ctx.tol, whole: ctx.whole }).length; };
 
 /** One of two crossing braces moved across both, just past the other. Neither may have anything made on it. */
 function shift(ctx, place) {

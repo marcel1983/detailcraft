@@ -33,7 +33,7 @@ The tab's title shows how many clashes the last check found. The check does not 
 
 ## Bolts
 
-A bolt is a clash when it goes through steel that has no hole for it, or when its head or nut is in the steel: an end plate's nuts against a plate between the column's flanges, for example. Bolts put in one by one are checked for holes only. Anchor rods are not checked. Room for the wrench is under [Constructability](topic:constructability).
+A bolt is a clash when it goes through steel that has no hole for it, or when its head or nut is in the steel: an end plate's nuts against a plate between the column's flanges, for example. Bolts put in one by one, or read from an IFC file, are checked the same way: their nut is taken to sit where the steel around their holes ends. A bolt that stands out less than half its diameter past that steel is taken as threaded in, with no nut. Anchor rods are not checked. Room for the wrench is under [Constructability](topic:constructability).
 
 ## What is not a clash
 
