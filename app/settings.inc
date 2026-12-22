@@ -101,6 +101,8 @@
     </select>
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>
+  <label class="shell-check"><input type="checkbox" name="dcBelow"> <?= Lang::e('set.below.label') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.below.hint') ?></p>
   <label class="shell-check"><input type="checkbox" name="dcSections"> <?= Lang::e('set.sections.label') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.sections.hint') ?></p>
   <label class="shell-check"><input type="checkbox" name="dcApproval"> <?= Lang::e('set.approval.label') ?></label>
