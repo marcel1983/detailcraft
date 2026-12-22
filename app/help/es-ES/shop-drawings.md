@@ -2,7 +2,7 @@
 title: Crear planos de taller
 summary: Una hoja por marca de pieza, creadas todas a la vez: vista previa de cualquiera y descarga de una hoja o de todo el juego en PDF, en A4 a A1 o ANSI B a D, con agujeros, rebajes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de una pieza, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: c801e265
+from: 0f3bba70
 ---
 
 DetailCraft crea una hoja por marca de pieza, para cada viga, pilar, diagonal y placa del modelo, todas a la vez: no necesita seleccionarlas una a una. Las piezas idénticas comparten marca, y por tanto comparten hoja. Las hojas se generan en el momento a partir del modelo; no se guardan ni se editan.
@@ -39,7 +39,7 @@ Para un perfil en I:
 
 Para un perfil en U, un angular o un perfil hueco, la hoja es la misma, mirando el alma o el lateral: las paredes de un tubo son líneas ocultas (de trazos), y la sección da el espesor de pared.
 
-Para una placa: la cara de la placa con sus agujeros, y su borde como sección.
+Para una chapa: la cara de la chapa con sus taladros, y su borde como sección. Un extremo cortado en ángulo se dibuja a lo ancho de la cara, con lo que le falta a cada esquina para llegar al extremo; si el corte va en el espesor, se ve la arista que queda más atrás. Una nota da los dos ángulos.
 
 ## Escalas
 

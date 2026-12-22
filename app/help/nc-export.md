@@ -27,7 +27,7 @@ If the model has no parts, the status bar says so.
 - **Outer contours (AK):** the web outline with any copes notched out, and each flange outline shortened where a cope removes it. A plate with an outline of its own has its true contour, and its cutouts as inner contours (IK).
 - **Holes (BO):** every hole with its face, position and diameter, including the holes made by connections. A slotted hole has the run and the direction of its slot.
 - **Part mark (SI):** the part mark, 10 mm high, on the front face (the web of an I-shape, the face of a plate), where no hole or marked outline is, flagged to turn with the piece.
-- **Marked outlines (KO):** on an I-shape, where each plate welded to it sits: a stiffener's footprint on both sides of the web, a plate on the outside of a flange. One closed contour each, for the machine to mark.
+- **Marked outlines (KO):** on an I-shape, where each plate welded to it sits: a stiffener's footprint on both sides of the web, a plate on the outside of a flange. One closed contour each, for the machine to mark. When pieces with the same part mark have their plates at different places, the one file they share has none of these outlines, and the status bar lists the mark: set those plates from the assembly drawings.
 
 Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-fields).
 

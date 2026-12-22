@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos conjuntos comparten marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de barras.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, prefijo, tolerancia, piezas idénticas, marcas de barras, marcas de zapatas
-from: c02b6f5c
+from: e82c3dba
 ---
 
 DetailCraft recalcula cada marca tras cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Consulte [Comprobar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -18,7 +18,7 @@ Dos piezas comparten marca de pieza cuando coinciden todos estos puntos:
 5. Cada agujero: cara, posición a lo largo y a través, con 1 mm de tolerancia, y diámetro con 0.1 mm de tolerancia; la longitud y la dirección de una ranura; el diámetro, el ángulo y el lado de un avellanado; y si atraviesa una pared de un tubo o las dos.
 6. Cada recorte: extremo, lado, longitud, profundidad (en los dos extremos de un recorte en ángulo) y radio de la esquina, con 1 mm de tolerancia.
 7. Cada extremo cortado en ángulo y cada boca de pescado, y cuánto están girados entre sí alrededor de la pieza.
-8. En una pieza curvada: el radio, el eje y el lado hacia el que se curva.
+8. En una pieza curvada: el radio, el eje y el lado hacia el que se curva. Su longitud, sus taladros y sus recortes se comparan a lo largo de la barra antes de curvarla.
 9. En una placa: su contorno y sus huecos, sus plegados (lugar, ángulo, radio) y la preparación para soldar de sus bordes.
 10. Los biseles para soldadura a tope que una unión hace en los extremos de las alas de un elemento.
 

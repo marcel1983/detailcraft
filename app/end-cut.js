@@ -10,13 +10,15 @@ const num = (v) => String(Math.round(v * 10) / 10 + 0);   // an angle: never wri
 
 /**
  * A member seen square to its web (from −u): { loop, x0(v), x1(v) }, the outline with its copes and end cuts, heights from the section's
- * middle, and where each end is at a height. A round tube cut to sit on another (saddle.js) shows the farther out of its near and far walls.
+ * middle, and where each end is at a height. flat: a plate seen on its face instead, its heights across its width (u); an end beveled through
+ * the thickness shows the face that goes farther out. A round tube cut to sit on another (saddle.js) shows the farther out of its near and far walls.
  */
-export function elevationOutline(part, depth = part.profile.depth) {
+export function elevationOutline(part, depth = part.profile.depth, flat = false) {
   const h2 = depth / 2, L = part.length, ends = {}, between = {};
   for (const end of ['start', 'end']) {
     const saddled = part.profile.kind === 'CHS' && part.endCuts?.[end]?.saddle;
-    ends[end] = !saddled ? (v) => endX(part, end, 0, v) : (v) => { const u = Math.sqrt(Math.max(0, h2 * h2 - v * v)), a = endX(part, end, u, v), b = endX(part, end, -u, v); return end === 'start' ? Math.min(a, b) : Math.max(a, b); };
+    const w = (part.profile.t || 0) / 2;
+    ends[end] = flat ? (u) => (end === 'start' ? Math.min : Math.max)(endX(part, end, u, w), endX(part, end, u, -w)) : !saddled ? (v) => endX(part, end, 0, v) : (v) => { const u = Math.sqrt(Math.max(0, h2 * h2 - v * v)), a = endX(part, end, u, v), b = endX(part, end, -u, v); return end === 'start' ? Math.min(a, b) : Math.max(a, b); };
     if (saddled) between[end] = Array.from({ length: 23 }, (_, i) => -h2 + (i + 1) * depth / 24).map((v) => [ends[end](v), v]);
   }
   return { loop: copedOutline(L, -h2, h2, (part.cuts || []).filter((c) => c.kind === 'cope'), ends.start, ends.end, between), x0: ends.start, x1: ends.end };
@@ -37,7 +39,12 @@ export function endCutNotes(part) {
   for (const end of ['start', 'end']) {
     const c = part.endCuts && part.endCuts[end];
     if (!c || c.saddle) continue;   // a saddle cut has its own note (saddleNotes) and template (shop.js)
-    const at = (u, v) => fmtLen(Math.abs(endX(part, end, u, v) - (end === 'start' ? 0 : part.length))), both = Math.abs(c.ku) > 1e-3;
+    const plate = part.profile.kind === 'PL';
+    const at = (u, v) => fmtLen(Math.abs(endX(part, end, u, v) - (end === 'start' ? 0 : part.length))), both = Math.abs(plate ? c.kv : c.ku) > 1e-3;
+    if (plate) {   // as its own drawing shows it: the width up the sheet
+      out.push(t('shopdwg.endcut.plate', { end: t('shopdwg.end.' + end), across: deg(c.ku), thick: deg(c.kv) }) + ' ' + (both ? t('shopdwg.endcut.plate-four', { ft: at(w, h), fb: at(-w, h), bt: at(w, -h), bb: at(-w, -h) }) : t('shopdwg.endcut.two', { t: at(w, 0), b: at(-w, 0) })));
+      continue;
+    }
     out.push(t('shopdwg.endcut', { end: t('shopdwg.end.' + end), web: deg(c.kv), flange: deg(c.ku) }) + ' ' + (both ? t('shopdwg.endcut.four', { tf: at(-w, h), tb: at(w, h), bf: at(-w, -h), bb: at(w, -h) }) : t('shopdwg.endcut.two', { t: at(0, h), b: at(0, -h) })));
   }
   return out;

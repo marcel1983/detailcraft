@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Qué escribe DetailCraft en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, encabezado, caras, coordenadas, cnc, formato
-from: c4125598
+from: d31611b6
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan con CR LF. Los campos de texto llevan ASCII simple; los demás caracteres se convierten en "?". La segunda línea es un comentario, `** DetailCraft <marca>.nc1`.
@@ -33,7 +33,7 @@ Las placas siguen la columna de la norma "para las láminas". La norma no tiene 
 
 ## Contornos exteriores (AK)
 
-- **Secciones I y canales:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada patín (o y u), acortado en un extremo donde un recorte tenga al menos la profundidad del patín. Los contornos de un perfil I siguen el extremo cortado en ángulo.
+- **Secciones I y canales:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada patín (o y u), acortado en un extremo donde un recorte tenga al menos la profundidad del patín (en un recorte inclinado, hasta el último punto donde la tiene). Los contornos de un perfil I siguen el extremo cortado en ángulo.
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
 - **Ángulos:** un rectángulo por ala (v y u). Los recortes en ángulos no se escriben: esa pieza aparece como no escrita. Un contraviento de ángulo atornillado a una [cartela](topic:brace-gussets) tiene sus perforaciones en el ala atornillada: v para el ala a lo largo de u de la pieza, u para el ala a lo largo de v.
 - **HSS redondo:** un rectángulo en v, el tubo visto de frente (longitud × diámetro).

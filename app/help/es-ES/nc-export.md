@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, perfiles en U, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 5a010f20
+from: 134df2e5
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, perfiles en U, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
@@ -26,7 +26,7 @@ Si el modelo no tiene piezas, la barra de estado lo indica.
 - **Contornos exteriores (AK):** el alma con los recortes practicados, y cada ala acortada donde un recorte la elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK).
 - **Agujeros (BO):** cada agujero con su cara, posición y diámetro, incluidos los hechos por las uniones. Un agujero alargado lleva el recorrido y la dirección de la ranura.
 - **Marca de pieza (SI):** la marca de pieza, de 10 mm de alto, en la cara frontal (el alma de un perfil I, la cara de una chapa), donde no hay agujeros ni contornos marcados, indicada para que gire con la pieza.
-- **Contornos marcados (KO):** en un perfil I, dónde va cada chapa soldada a él: la huella de un rigidizador a ambos lados del alma, una chapa en la cara exterior de un ala. Un contorno cerrado para cada una, para que la máquina lo marque.
+- **Contornos marcados (KO):** en un perfil I, dónde va cada chapa soldada a él: la huella de un rigidizador a ambos lados del alma, una chapa en la cara exterior de un ala. Un contorno cerrado para cada una, para que la máquina lo marque. Cuando hay piezas con la misma marca que llevan sus chapas en puntos distintos, el archivo que comparten no lleva ninguno de estos contornos, y la barra de estado muestra la marca: coloque esas chapas según los planos de conjunto.
 
 Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](topic:nc1-fields).
 
