@@ -59,6 +59,7 @@ import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing, wallOf } from './slot.js';
+import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
 import { bendPoint, stations } from './curve.js';   // a member rolled to an arc
 import { formed, sideLoop } from './bend.js';   // a plate bent on a press brake
 
@@ -415,7 +416,7 @@ function edgeDist(p, poly) {
   }
   return best;
 }
-let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all', or 'plates' = where the attached parts go, the holes being on each part's drawing
+let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all'; 'plates' = where the attached parts go, the holes being on each part's drawing; 'locate' = the same with one hole of each plate (plate-locate.js)
 let ASM_3D = true;                // a 3D view on assembly drawings with room for one
 let HIDDEN = true;                // hidden-line removal on (drawingSet's hiddenLines; off only to compare in tests)
 /** Draws a polyline with its runs behind occluders left out (hidden = null) or in the hidden style. */
@@ -764,7 +765,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const face = main.type === 'plate' && !main.conn && !!(main.outline || (subs.length && main.asmAs));
   const loc = (w) => { const l = toLocal(f, w, main.voff); return face ? [l.x, -l.v, l.u] : [l.x, l.u, l.v]; };
   const dir = (a) => (face ? [dot(a, f.x), -dot(a, f.v), dot(a, f.u)] : [dot(a, f.x), dot(a, f.u), dot(a, f.v)]);
-  const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map(loc), mark: marks.partMark.get(p.id), center: loc(toWorld(p.frame, p.length / 2, 0, 0, p.voff)) }));
+  const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map(loc), mark: marks.partMark.get(p.id), center: loc(toWorld(p.frame, p.length / 2, 0, 0, p.voff)), n: dir(p.frame.v) }));
   const holes = [];
   for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: loc(g.c), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
@@ -839,15 +840,17 @@ export function assemblySheet(built, marks, row, i) {
   // dimensions along the length: the plates' edges and the holes in one row while every figure has room, else a row each
   const few = (list) => (list.length <= 12 ? list : []);   // a many-cornered outline is dimensioned on its own part drawing
   const DS = dimStyle(), noHoles = ASM_DIMS === 'plates' || !DS.holes;   // the set's dimension style (dim-style.js)
-  const tol = face ? 2 : 0.5, drilled = noHoles ? [] : holes, across = drilled.filter((h) => Math.abs(h.a[0]) < 0.5);
+  const tol = face ? 2 : 0.5, drilled = noHoles ? [] : holes, LOCATE = ASM_DIMS === 'locate', placed = (hs, ax) => (LOCATE ? oneHole(hs, main, boxes, ax) : hs), across = placed(drilled.filter((h) => Math.abs(h.a[0]) < 0.5), 0);
   const span = (b) => { const v = b.pts.map((q) => q[0]); return [Math.min(...v), Math.max(...v)]; };
   const edge = ([a, b]) => (b - a < 30 && a > 0.5 && b < L - 0.5 ? [a] : [a, b]);   // a thin plate between the ends: its near face only
+  const leans = LOCATE && DS.edges ? new Map(boxes.map((b) => [b, leanStations(b, p)]).filter(([, l]) => l)) : new Map();   // where a leaning plate meets the member, and its farthest point
+  const near = (b) => (leans.has(b) ? [...edge(leans.get(b).contact), leans.get(b).far] : edge(span(b)));
   const edges = DS.edges ? boxes : [], outline = DS.edges ? few(corners.map((q) => q[0])) : [];
-  const all = uniq([ex[0], ex[1], ...edges.flatMap((b) => (ASM_DIMS === 'plates' ? edge(span(b)) : span(b))), ...across.map((h) => h.c[0]), ...outline], tol);
+  const all = uniq([ex[0], ex[1], ...edges.flatMap((b) => (LOCATE ? near(b) : ASM_DIMS === 'plates' ? edge(span(b)) : span(b))), ...across.map((h) => h.c[0]), ...outline], tol);
   const tight = spacings(all).slice(1, -1).some((s) => (s.b - s.a) / nx < textWidth(s.label, DS.h) + 1);
   const rowsX = !tight ? [{ vals: all }] : [
-    { name: 'plates', vals: uniq([ex[0], ex[1], ...edges.flatMap((b) => edge(span(b))), ...outline], tol) },
-    { name: 'holes', vals: uniq([ex[0], ex[1], ...across.filter((h) => h.part === main).map((h) => h.c[0])], tol) },
+    { name: 'plates', vals: uniq([ex[0], ex[1], ...edges.flatMap(near), ...outline], tol) },
+    { name: 'holes', vals: uniq([ex[0], ex[1], ...across.filter((h) => LOCATE || h.part === main).map((h) => h.c[0])], tol) },
   ].filter((r) => r.vals.length > 2);
   // the connections a row of stations measures (dim-adjust.js using): the plates whose faces and the holes whose centres are on it
   const connsAt = (vals, ax, hs = drilled, bs = edges, mir = 1) => {
@@ -961,7 +964,7 @@ export function assemblySheet(built, marks, row, i) {
     S.dimV(Yf(ev[0]), Yf(ev[1]), X(ex[1]) + 15, X(ex[1]) + 1, ev[1] - ev[0], 'front');
   } else if (!face) {
     const thick = (b) => { const v = b.pts.map((q) => q[2]), a = Math.min(...v), z = Math.max(...v); return z - a < 30 && a > ev[0] + 0.5 && z < ev[1] - 0.5 ? [a] : [a, z]; };
-    const heights = (hs) => uniq([ev[0], ev[1], ...hs.filter((h) => Math.abs(h.a[1]) > 0.99).map((h) => h.c[2]), ...edges.flatMap(thick)]);
+    const heights = (hs) => uniq([ev[0], ev[1], ...placed(hs.filter((h) => Math.abs(h.a[1]) > 0.99), 2).map((h) => h.c[2]), ...edges.flatMap(thick)]);
     // too many to read: the holes of the attached plates are left to each plate's own drawing
     let vsFront = heights(drilled);
     if (vsFront.length * (DS.h + 0.5) > (ev[1] - ev[0]) / nv + 12) vsFront = heights(drilled.filter((h) => h.part === main));
@@ -1085,6 +1088,7 @@ export function assemblySheet(built, marks, row, i) {
   for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
+  else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
   else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark }))));   // said once per mark, as on the part's own drawing; FX.1153 / FX.1154
