@@ -171,6 +171,12 @@ console.log('the lift');
   const over = 5000 * 0.6 / Math.asin(0.6) - 4000; near(over, 662, 0.05, 'worked');
   near(l.hi[2], 4000, 0.6, 'the hook clears the top of the arc, not the chord'); near(l.cg[2], 3000 + over, 0.6, 'its center of gravity'); near(l.cg[0], 3000, 1e-6, 'half way along'); near(w.cg[1], over, 0.6, 'bent sideways: the load hangs off the line'); eq([t.cg, t.boxes.length], [[3000, 0, 3000], 1], 'a straight one is one box, as before');
   ok(l.id === ids && l.boxes.every((q, i) => !i || dist(q.a, l.boxes[i - 1].b) < 1e-9), 'its boxes run on along the arc');
+  // ends cut at an angle: its boxes are still square ones along the arc, as a straight member's are, so the top and the hook do not change (they leaned over and lost up to 86 of height)
+  for (const web of [30, -40]) for (const curve of [up, down]) {
+    const c = make((tx) => { const id = beam(tx, 0, { curve }); for (const end of ['start', 'end']) tx.addCut(id, { kind: 'skew', end, web, flange: 0, back: 0 }); return id; }), [q] = picks(c.m.state, c.b, c.k), n = one(curve), [sq] = picks(n.m.state, n.b, n.k);
+    near(q.top, sq.top, 1e-6, `ends cut at ${web}, rise ${curve.rise}: the top`); near(q.cg[2], sq.cg[2], 1e-6, 'and the center of gravity');
+    ok(q.boxes.every((x) => { const d = x.b.map((v, i) => v - x.a[i]), L = Math.hypot(...d); return L > 100 && Math.abs(d.reduce((t, v, i) => t + v * x.v[i], 0)) < 1e-3 * L; }), 'and its boxes are square');
+  }
 }
 
 console.log('the solid, a window, a mirror');
