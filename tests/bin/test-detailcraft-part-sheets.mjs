@@ -125,6 +125,40 @@ const texts = (l) => l.filter((it) => it.k === 'text').map((it) => it.s);
   same([own?.packWhy?.why, own?.packWhy?.number], ['room', was.number], 'one that outgrew its cell has its own sheet, which says why'); ok(!was.covers.includes(own.mark) && texts(was.items).some((x) => x.includes('own sheet: ' + own.mark)), 'and its cell says where it is');
 }
 
+// ---- 3b. one of several equal pieces is changed or deleted, the very one its cell names ----
+{
+  const { m, ids } = zoo(); setup(m, ALL); pack(m);
+  const mk = made(m.state)[1], mark = mk.partMark.get(ids.four), row = mk.parts.find((r) => r.mark === mark), rec = m.state.partSheets.find((r) => r.parts.some((x) => row.ids.includes(x))), named = rec.parts.find((x) => row.ids.includes(x)), other = row.ids.find((x) => x !== named), sid = 'parts:' + rec.id, view = Sp.viewId('part', { id: named });
+  const sh = () => find(shopOf(m.state), sid), key = sh().adjust.groups.find((g) => g.key.startsWith(view + '|')).key;
+  m.change('n', (tx) => { tx.setDimEdit({ sheet: sid, key, shift: 3 }); tx.setSheetRecord('annots', { sheet: sid, kind: 'note', text: 'grind', view, off: [5, 5] }); });
+  const free = new Md.Model(JSON.parse(JSON.stringify(m.state)));   // the same, never issued
+  issue(m, [sid]); m.change('hole', (tx) => tx.addHole(named, { face: 'plate', x: 20, y: 0, d: 14 }));
+  const now = made(m.state)[1].partMark.get(named), again = () => { const s = sh(); return [s.covers.includes(mark), s.covers.includes(now), s.cells.find((c) => c?.mark === mark)?.id === named, s.adjust.groups.find((g) => g.key === key)?.shift]; };
+  ok(now !== mark, 'one of four gets another hole: a mark of its own'); same(again(), [true, false, false, 3], 'the issued sheet keeps the mark it was issued with, and what was moved in its cell');
+  same(issue(m, [sid])[0].rev, 'B', 'one fewer: the next revision'); same(again(), [true, false, false, 3], 'which stays so once issued');
+  same(Ps.marksOn(rec, m.state, made(m.state)[1]), sh().covers, 'the window lists the marks that are on it');
+  ok(shopOf(m.state).some((s) => s.mark === now), 'the changed one has a sheet of its own');
+  m.change('new', (tx) => { for (const [L, y] of [[260, 95000], [270, 97000]]) tx.addMember({ type: 'plate', profile: 'PL8x90', material: 'A36', position: 'middle', start: [0, y, 0], end: [L, y, 0] }); });
+  pack(m, { mode: 'add' }); const l = shopOf(m.state), all = l.flatMap((s) => (s.template ? [] : s.covers || [s.mark])); ok(l.some((s) => s.covers?.includes(now) && s.id !== sid) && new Set(all).size === all.length, 'added, it goes on another sheet, and every mark is on one'); same(again(), [true, false, false, 3], 'the issued one is as it was');
+  m.change('apart', (tx) => Ps.takeApart(tx, rec.id, { state: m.state, marks: made(m.state)[1] })); same([m.state.annots[0].sheet, row.ids.includes(m.state.annots[0].own) && m.state.annots[0].own !== named], ['shop:' + mark, true], 'taken apart, the note goes with the mark it was written for');
+  free.change('d', (tx) => tx.removeMembers([named])); const s = find(shopOf(free.state), sid); ok(s.cells.some((c) => c?.id && row.ids.includes(c.id)) && s.adjust.groups.find((g) => g.key === key)?.shift === 3 && !s.adjust.lost?.length, 'the piece named is deleted: a moved dimension stays with the equal piece');
+  setup(free, { ...ALL, order: 'size', perSheet: 4 }); pack(free); const to = free.state.partSheets.find((r) => r.parts.some((x) => row.ids.includes(x))), id = to.parts.find((x) => row.ids.includes(x)), v2 = Sp.viewId('part', { id }), g = find(shopOf(free.state), 'parts:' + to.id).adjust;
+  same([free.state.annots[0].sheet, free.state.annots[0].view, g.groups.filter((q) => q.key.startsWith(v2 + '|') && q.shift === 3).length, g.lost?.length || 0], ['parts:' + to.id, v2, 1, 0], 'and packed again, the note and the dimension go along'); ok(other, 'more than one');
+}
+
+// ---- 3c. what is read on a cell ----
+{
+  const { m, ids } = zoo(); setup(m, ALL); pack(m); const of = (l, id) => { const s = l.find((x) => x.covers && x.ids.includes(id)); return [s, s.cells.find((c) => c && s.covers.includes(c.mark) && c.mark === made(m.state)[1].partMark.get(id))]; };
+  const l = shopOf(m.state), [s, c] = of(l, ids.shape); ok(texts(inBox(s, c.box)).some((x) => /Face area 0\.\d+ m², cut edge \d+ mm/.test(x)), 'the area and the cut edge of a shaped plate');
+  const no = { dims: { holes: false } }, [s0, c0] = of(shopOf(m.state, no), ids.shape); ok(texts(inBox(s0, c0.box)).join(' ').includes('at X 60'), 'and where its holes are when no dimension says it');
+  const id = m.state.partSheets[0].id; m.change('s', (tx) => tx.setSheetRecord('sheetOpts', { sheet: 'parts:' + id, scale: { views: 2 } })); const n = find(shopOf(m.state), 'parts:' + id); ok(n.scaleNotes?.length === 1 && n.scaleNotes[0].marks.length === n.cells.filter((x) => x && x.n !== 2).length, 'a scale that does not fit some parts: which');
+  // the symbol of a weld all around, off the holes of a plate that is mostly holes
+  const big = showcase('site-three-frames'); setup(big, { kinds: ['plate'], maxSize: [2000, 900], minScale: 25 }); const p = plan(big); ok(p.sheets.length > 1, 'plates with welds');
+  big.change('p', (tx) => Ps.write(tx, p, { state: big.state, marks: made(big.state)[1] })); let over = 0, seen = 0;
+  for (const q of packed(shopOf(big.state))) { const holes = q.items.filter((it) => it.k === 'circle' && it.vw && !it.mk); for (const w of q.items.filter((it) => it.k === 'circle' && it.mk?.startsWith('weld'))) { seen++; if (holes.some((h) => Math.hypot(h.c[0] - w.c[0], h.c[1] - w.c[1]) < h.r + w.r)) over++; } }
+  ok(seen > 5 && !over, 'no all-around circle on a hole', over + ' of ' + seen);
+}
+
 // ---- 4. the settings ----
 {
   const { m, ids } = zoo(), parts = (p) => p.sheets.map((s) => s.parts.filter(Boolean)), mk = made(m.state), by = (id) => mk[0].byId.get(id);

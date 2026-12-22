@@ -59,10 +59,12 @@ Plates, angles and other short pieces can share a sheet, each in a space of its 
 3. The window says how many parts go on how many sheets. Open the list under it to see which parts keep their own sheet, and why.
 4. Choose {{ui:Pack}}. The new sheets, S-01, S-02 and so on, come after the others in the list. It is one Undo.
 
-- Where each part goes is saved with the model. A new plate gets a sheet of its own until you choose {{ui:Add new parts}}, which uses the free spaces first. {{ui:Pack again}} fills the sheets afresh.
+- Where each part goes is saved with the model. A new plate gets a sheet of its own until you choose {{ui:Add new parts}}, which uses the free spaces first. {{ui:Pack again}} fills the sheets afresh. It gives them back the paper and the scale of the project.
 - Issued sheets are never filled again: their parts stay where they are. Parts already issued on their own sheet stay there too, unless you tick {{ui:Also parts already issued on their own sheet}}.
 - A sheet is issued like any other, and its revision is the revision of every mark on it. When a mark moves to another sheet, the next revision there comes after the one it had, so a mark never has the same revision on two drawings.
 - When a part changes and no longer fits its space, it gets its own sheet again. Its space then says where it is, and the bar under its sheet says why. When a part is deleted, its space stays empty.
+- When one of several equal pieces is changed, the issued sheet keeps the mark it was issued with, with one piece fewer, and the changed piece gets a mark and a sheet of its own.
+- A bevel is written in words, with its place marked on the plate; the sketch of the edge is only on a plate's own sheet.
 - {{ui:Take apart}} gives the parts of a sheet their own sheets again.
 - Bent plates, members rolled or with camber, tube ends with a template and outlines with more than 12 corners always keep their own sheet, and so does a part whose own sheet you changed.
 

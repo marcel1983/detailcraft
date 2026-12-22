@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: 4e349963
+from: d48b73c8
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -58,10 +58,12 @@ Placas, ángulos y otras piezas cortas pueden compartir una hoja, cada una en su
 3. La ventana dice cuántas piezas van en cuántas hojas. Abra la lista que está debajo para ver qué piezas conservan su propio plano, y por qué.
 4. Elija {{ui:Agrupar}}. Las hojas nuevas, S-01, S-02 y así sucesivamente, van después de las demás en la lista. Se deshace en un solo paso.
 
-- El lugar de cada pieza se guarda con el modelo. Una placa nueva tiene su propio plano hasta que elija {{ui:Agregar piezas nuevas}}, que usa primero los espacios libres. {{ui:Agrupar de nuevo}} llena otra vez las hojas.
+- El lugar de cada pieza se guarda con el modelo. Una placa nueva tiene su propio plano hasta que elija {{ui:Agregar piezas nuevas}}, que usa primero los espacios libres. {{ui:Agrupar de nuevo}} llena otra vez las hojas. Les devuelve el papel y la escala del proyecto.
 - Las hojas emitidas nunca se vuelven a llenar: sus piezas se quedan donde están. Las piezas ya emitidas en su propio plano también se quedan ahí, salvo que marque {{ui:También las piezas ya emitidas en su propio plano}}.
 - Una hoja se emite como cualquier otra, y su revisión es la de todas las marcas que contiene. Cuando una marca pasa a otra hoja, la siguiente revisión ahí va después de la que tenía, así que una marca nunca tiene la misma revisión en dos planos.
 - Cuando una pieza cambia y ya no cabe en su espacio, vuelve a tener su propio plano. Su espacio dice entonces dónde está, y la barra debajo de su plano dice por qué. Cuando se elimina una pieza, su espacio queda vacío.
+- Cuando se cambia una de varias piezas iguales, la hoja emitida conserva la marca con la que se emitió, con una pieza menos, y la pieza cambiada recibe su propia marca y su propio plano.
+- Un bisel se describe con palabras, con su lugar marcado en la placa; el croquis del borde solo está en el plano propio de la placa.
 - {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja.
 - Las placas dobladas, los miembros rolados o con contraflecha, los extremos de tubo con plantilla y los contornos de más de 12 esquinas conservan siempre su propio plano, y también una pieza cuyo plano usted cambió.
 

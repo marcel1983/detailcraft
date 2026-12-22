@@ -7,7 +7,7 @@
  *   fitCell(part, info, { w, h }, o) → { n, draw(S, x0, y0) } the largest scale at which everything fits in a cell of that size, and what draws it with the
  *       cell's lower left corner at x0, y0; or { why }: 'room' it is larger than the cell at every scale tried · 'dims' it goes in, but its figures or
  *       symbols would run over each other · 'welds' it has more weld symbols than stay readable
- *       info: { mark, count, asmMark, welds, weld, weldLines, ctx }, as shop.js shopSet gives a part's own drawing
+ *       info: { mark, count, asmMark, welds, weld, weldLines, ctx }, as shop.js shopSet gives a part's own drawing, and name: the piece its views are named by
  *       o: { scale?: the scale asked for the sheet, coarsest: the last scale tried (1:n), exact?: only this one }
  *   viewId(kind, part) → the name of a cell's view: 'part' its face or elevation, 'leg' its flange or other leg, 'sect' its section
  *
@@ -20,7 +20,7 @@ import { t } from './i18n.js';
 import { endX } from './geom.js';
 import { crc32 } from './zip.js';
 import { edgeLines, isBent } from './profiles.js';
-import { tessellate, radiusOf } from './plate.js';
+import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { rowH, rowV } from './dimrows.js';
 import { dimStyle, offNotes, spread as far, lenText, plateText, sizeText, weightText, weightUnit, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
@@ -53,7 +53,8 @@ export function special(part) {
   if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';
   return part.outline && corners(part.outline) > MAX_CORNERS ? 'corners' : null;
 }
-/** Known by the part, not by the cell, so dimensions and notes stay with it; dim-adjust.js keeps names of up to 40 letters. */
+/** Known by the piece its record names, not by the cell or by the equal piece drawn when that one is gone, so dimensions and notes stay with it; dim-adjust.js keeps names of up to 40 letters. */
+const nameOf = (kind, part, info) => viewId(kind, info.name ? { id: info.name } : part);
 export const viewId = (kind, part) => kind + ':' + (part.id.length <= 34 ? part.id : crc32(new TextEncoder().encode(part.id)).toString(16));
 
 // ---- measuring what was drawn ----
@@ -104,7 +105,7 @@ const since = (S, i) => around(S.items.slice(i).map(boxOf));
 
 /** The face of a plate, or the elevation of a member, its lower left corner at x0, y0, with its dimensions and weld symbols. Returns how many welds are not drawn. */
 function face(S, part, info, n, x0, y0) {
-  const p = part.profile, L = part.length, flat = p.kind === 'PL', H = flat ? p.b : p.depth, h2 = H / 2, s = 1 / n, V = viewId('part', part), o = part.outline, i0 = S.items.length;
+  const p = part.profile, L = part.length, flat = p.kind === 'PL', H = flat ? p.b : p.depth, h2 = H / 2, s = 1 / n, V = nameOf('part', part, info), o = part.outline, i0 = S.items.length;
   const ex = (x) => x0 + x * s, ey = (y) => y0 + (y + h2) * s, DS = dimStyle(), box = [ex(0), ey(-h2), ex(L), ey(h2)];
   const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t;
   const holes = part.holes.filter((h) => (flat ? h.face === 'plate' : h.face === 'web')), across = flat ? [] : part.holes.filter((h) => h.face === 'top' || h.face === 'bottom');
@@ -185,6 +186,8 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
   const lines = sheet.items.slice(i0).filter((it) => it.k === 'path' && !it.dim && it.w >= 0.3), clear = (b) => !S.taken.some((q) => meet(q, b, 0));
   /** Off the plate's edges as well, where there is such a place. */
   const free = (b) => clear(b) && !lines.some((it) => it.pts.some((p, i) => (i || it.closed) && through(it.pts.at(i - 1), p, b)));
+  /** Off its holes too: the circle of a weld all around beside a hole reads as one more hole. */
+  const holes = sheet.items.slice(i0).filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.w === 0.3 || it.dash === HIDDEN.dash && it.closed))).map(boxOf), open = (b) => free(b) && !holes.some((q) => meet(q, b, 0));
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
@@ -192,9 +195,10 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
     const tip = [ex(at.x), ey(at.y)];
-    const look = { ...kit.weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }; let found = false;
-    kit.drawWeldSymbol({ ...kit.sheetBuilder(), taken: [...S.taken], open: (b) => { const ok = free(b); found ||= ok; return ok; } }, tip, w.size, look);
-    S.open = found ? free : clear;
+    const look = { ...kit.weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1 };
+    const fits = (test, reach) => { let found = false; kit.drawWeldSymbol({ ...kit.sheetBuilder(), taken: [...S.taken], open: (b) => { const ok = test(b); found ||= ok; return ok; } }, tip, w.size, { ...look, reach }); return found; };
+    const [test, reach] = [[open, 6], [open, 12], [open, 18], [open, 25], [open, 32], [free, 6]].find((q) => fits(...q)) || [clear, 6];
+    S.open = test; look.reach = reach;
     S.mark('weld', kit.weldId(w), tip, () => kit.drawWeldSymbol(S, tip, w.size, look));
   }
   return left;
@@ -202,8 +206,8 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
 
 const hasLeg = (part) => part.profile.kind !== 'PL' && (part.holes.some((h) => h.face === 'top' || h.face === 'bottom') || ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3));
 /** The flange from above, or an angle's other leg, under the elevation: its middle where yTop leaves room for its title and its upper dimensions. */
-function leg(S, part, n, x0, yTop) {
-  const p = part.profile, L = part.length, h2 = p.depth / 2, bf = p.width, b2 = bf / 2, s = 1 / n, V = viewId('leg', part), DS = dimStyle(), own = part.conn ? [part.conn] : null;
+function leg(S, part, info, n, x0, yTop) {
+  const p = part.profile, L = part.length, h2 = p.depth / 2, bf = p.width, b2 = bf / 2, s = 1 / n, V = nameOf('leg', part, info), DS = dimStyle(), own = part.conn ? [part.conn] : null;
   const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t, holes = part.holes.filter((h) => h.face === 'top' || h.face === 'bottom'), slant = ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);
   const y0 = yTop - (slant ? 11 : 5) - bf * s, ex = (x) => x0 + x * s, fy = (u) => y0 + (u + b2) * s, box = [ex(0), fy(-b2), ex(L), fy(b2)];
   const cope = (end) => part.cuts.find((c) => c.kind === 'cope' && c.end === end && c.side === 'top');
@@ -225,15 +229,15 @@ function leg(S, part, n, x0, yTop) {
     if (vals.length < 3) continue;
     const line = under - far(7), from = under === fy(-b2) ? under - 1 : line + 1.5;
     under = rowH(S.row('h', V), { vals, at: ex, line, from, ord: 'need', lo: ex(0) - 8, hi: ex(L) + 8 });
-    if (!same && p.kind !== 'L') S.T(t('shopdwg.row.' + name), ex(0) - 3, line - 0.8, 1.9, { align: 'right' });
+    if (!same && p.kind !== 'L') S.T(t('shopdwg.row.' + name), ex(0) - 3, line - 3, 1.9, { align: 'right' });
   }
   S.track.using(null); S.toView(null);
   return fy;
 }
 
 /** A member's section with its sizes, no more than 24 mm on the paper; its top at yTop and its left at x0. */
-function section(S, part, x0, yTop) {
-  const p = part.profile, W = p.width, D = p.depth, n = CELL_SCALES.concat([30, 40, 50]).find((q) => Math.max(W, D) / q <= 24) || 100, s = 1 / n, V = viewId('sect', part);
+function section(S, part, info, x0, yTop) {
+  const p = part.profile, W = p.width, D = p.depth, n = CELL_SCALES.concat([30, 40, 50]).find((q) => Math.max(W, D) / q <= 24) || 100, s = 1 / n, V = nameOf('sect', part, info);
   const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t, CX = x0 + 8 + W / 2 * s, CY = yTop - 5 - D / 2 * s, web = part.holes.filter((h) => h.face === 'web');
   S.toView(V);
   S.T(t('shopdwg.view.section', { scale: ratio(n) }), x0, yTop - 2.2, 2.2, { bold: true });
@@ -287,7 +291,11 @@ function notes(part, info, w) {
   if (info.weld) say(t('shopdwg.weld', { weld: info.weld }));
   for (const q of info.weldLines || []) say(q);
   for (const q of offNotes(part.holes.length > 0)) say(t(q));
-  if (part.outline) say(t('shopdwg.origin'));
+  if (part.outline) {
+    if (!dimStyle().holes) for (const h of part.holes) say(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + p.b / 2) }));   // no row says where they are
+    say(t('shopdwg.area', { area: (outlineArea(part.outline) / 1e6).toFixed(4), cut: lenText(outlinePerimeter(part.outline)) }));
+    say(t('shopdwg.origin'));
+  }
   return out;
 }
 const fold = (text, w, h, bold) => { const out = []; for (const q of text.trim().split(/ +/)) { const l = out[out.length - 1]; if (l !== undefined && textWidth(l + ' ' + q, h, bold) <= w) out[out.length - 1] = l + ' ' + q; else out.push(q); } return out; };
@@ -316,14 +324,14 @@ function compose(S, part, info, w, h, n, way, x0, y0) {
     const i = T.items.length, a = face(T, part, info, n, x, yy);
     let fy = null, left = a.left;
     if (!flat) {
-      if (hasLeg(part)) fy = leg(T, part, n, x, since(T, i).y0 - 2.5);
-      const at = { part: viewId('part', part), flange: viewId('leg', part) };   // member-welds.js knows a drawing's views by these names
+      if (hasLeg(part)) fy = leg(T, part, info, n, x, since(T, i).y0 - 2.5);
+      const at = { part: nameOf('part', part, info), flange: nameOf('leg', part, info) };   // member-welds.js knows a drawing's views by these names
       left = drawMemberWelds({ ...T, inView: (id, fn) => T.inView(at[id] || id, fn), toView: (id) => T.toView(at[id] || id) }, part, { ex: a.ex, ey: a.ey, fy, info }) || 0;
     }
     return { b: since(T, i), left };
   };
   const box = (fn) => { const T = info.ctx.kit.sheetBuilder(); const r = fn(T); return { ...r, b: around(T.items.map(boxOf)) }; };
-  const extra = (T, x, yy) => (flat ? points(T, part, x, yy) : section(T, part, x, yy));
+  const extra = (T, x, yy) => (flat ? points(T, part, x, yy) : section(T, part, info, x, yy));
   const v0 = box((T) => views(T, 0, 0)), e0 = side ? box((T) => extra(T, 0, 0)) : null, vw = v0.b.x1 - v0.b.x0, vh = v0.b.y1 - v0.b.y0, ew = e0 ? e0.b.x1 - e0.b.x0 : 0, eh = e0 ? e0.b.y1 - e0.b.y0 : 0;
   const GAP = 4, top = y - 2.5, right = way === 'under' && e0 ? vw + GAP + ew : way === 'beside' ? room : vw;
   const vx = way === 'beside' ? xl : xl + Math.max(0, (room - right) / 2);

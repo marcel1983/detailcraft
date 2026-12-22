@@ -7041,6 +7041,7 @@
   "pack.scale.ends": "End views",
   "pack.scale.details": "Details",
   "pack.scale.miss": "{what}: 1:{want} does not fit, 1:{used} is used.",
+  "pack.scale.miss-parts": "1:{want} is too large for {marks}; each is drawn at the largest scale that does.",
   "pack.undo.paper": "Paper of a sheet",
   "pack.undo.scale": "Scale of a sheet",
   "pack.undo.again": "Pack small parts",

@@ -6936,6 +6936,7 @@
   "pack.scale.ends": "Vistas de extremo",
   "pack.scale.details": "Detalles",
   "pack.scale.miss": "{what}: 1:{want} no cabe, se usa 1:{used}.",
+  "pack.scale.miss-parts": "1:{want} es demasiado grande para {marks}; cada una se dibuja a la escala más grande que cabe.",
   "pack.undo.paper": "Papel de una hoja",
   "pack.undo.scale": "Escala de una hoja",
   "pack.undo.again": "Agrupar piezas pequeñas",

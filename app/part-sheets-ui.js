@@ -15,7 +15,7 @@ import { withUnits, lenText, plateText } from './dim-style.js';
 import { drawOptions } from './sheet-state.js';
 import { recordsOf } from './sheet-context.js';
 import { sheetLog } from './issues.js';
-import { packOf, suggest, write, takeApart } from './part-sheets.js';
+import { packOf, suggest, write, takeApart, marksOn } from './part-sheets.js';
 
 const LIST = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125, 200, 250, 500];
 const KINDS = { plan: ['views'], elevation: ['views'], approval: ['views'], anchor: ['views', 'details'], field: ['views'], assembly: ['views', 'depth', 'width', 'sections', 'ends'], stair: ['views', 'details'], shop: ['views', 'depth', 'width', 'sections'] };
@@ -57,7 +57,7 @@ export function packTool(host) {
     const s = sheet(), can = scalesOf(s);
     if (!s || (!can.length && !s.template)) { slot.hidden = true; return; }
     if (!can.includes(which)) which = can[0] || 'views';
-    const rec = record(s), own = rec?.paper || '', n = rec?.scale?.[which] || '', miss = (s.scaleNotes || []).map((q) => tr('pack.scale.miss', { what: tr('pack.scale.' + q.which), want: q.want, used: q.used })), why = s.packWhy ? tr('pack.own', { number: s.packWhy.number, why: tr('pack.why.' + s.packWhy.why) }) : '';
+    const rec = record(s), own = rec?.paper || '', n = rec?.scale?.[which] || '', miss = (s.scaleNotes || []).map((q) => (q.marks ? tr('pack.scale.miss-parts', { want: q.want, marks: q.marks.join(', ') }) : tr('pack.scale.miss', { what: tr('pack.scale.' + q.which), want: q.want, used: q.used }))), why = s.packWhy ? tr('pack.own', { number: s.packWhy.number, why: tr('pack.why.' + s.packWhy.why) }) : '';
     const now = JSON.stringify([s.id, which, own, n, miss, why, s.paper, bad]);
     if (now === drawn && !slot.hidden) return;   // the pointer moved: a list that is open stays open
     drawn = now; slot.hidden = false;
@@ -139,11 +139,11 @@ export function packTool(host) {
       el('div', { className: 'dc-tb-row' }, el('span', {}), check('moved', tr('pack.win.moved'), moved, (on) => { moved = on; })),
       out, kept, el('div', { className: 'dc-actions' }, buttons.again, buttons.add),
       ...(recs.length ? [el('h3', { className: 'dc-h' }, tr('pack.win.now')), el('div', { className: 'dc-tb-items', dataset: { pack: 'list' } }, ...recs.map((r) => {
-        const log = sheetLog(cur.issues, 'parts:' + r.id), rev = log.length ? log[log.length - 1].rev : '', marks = [...new Set(r.parts.map((q) => ctx.marks.partMark.get(q)).filter(Boolean))].join(', ');
+        const log = sheetLog(cur.issues, 'parts:' + r.id), rev = log.length ? log[log.length - 1].rev : '', marks = marksOn(r, cur, ctx.marks).join(', ');
         return el('div', { className: 'dc-tb-item' }, el('span', {}, r.number + (rev ? ' ' + tr('issue.tag.rev', { rev }) : '')), el('span', { className: 'dc-note' }, marks || tr('pack.win.empty')),
           el('span', {}, button(tr('pack.win.show'), () => { dlg.close(); turnTo(r.number); }, { off: !marks }), ' ', button(tr('pack.win.apart-b'), () => {
             if (rev && !window.confirm(tr('pack.win.apart-ask', { number: r.number, rev }))) return;
-            if (commit(tr('pack.undo.apart'), (tx) => takeApart(tx, r.id, { state: cur, marks: ctx.marks }))) { show(); tell(tr('pack.win.apart-done', { number: r.number })); }
+            if (commit(tr('pack.undo.apart'), (tx) => takeApart(tx, r.id, { state: state(), marks: ctx.marks }))) { show(); tell(tr('pack.win.apart-done', { number: r.number })); }
           })));
       }))] : []));
     out.textContent = tr('pack.win.count'); buttons.again.disabled = true; later();
