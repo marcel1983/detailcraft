@@ -5,6 +5,8 @@
  *   splicePieces(res, taken) → [{ code, profile, material, length, count, of: [{ mark, seg, segs, at, count }] }]
  *       the different pieces to saw, numbered TR-01 on over the whole job, by profile and then the longest first; pieces of one
  *       profile, material and length share a number, whatever member they go to. `taken`: marks in use, never given to a piece
+ *   memberSplices(res, marks, gap) → { gap, of: Map mark → [{ at: [mm from its start], count, total, pieces: [code], cuts: [mm] }] }
+ *       for the assembly drawings: how the members of each mark are spliced, the ones alike together; total = members with the mark
  *   spliceNc(res, built, marks, { order }) → { files: [{ name, data }], pieces, skipped: [codes] }
  *   spliceTable(pieces) → rows for a CSV: what each piece is and which members it goes to
  *
@@ -35,8 +37,22 @@ export function splicePieces(res, taken = []) {
   });
 }
 
+const takenMarks = (marks) => [...marks.parts, ...marks.assemblies].map((r) => r.mark);
+
+export function memberSplices(res, marks, gap = 0) {
+  const code = new Map(splicePieces(res, takenMarks(marks)).map((p) => [[p.profile, p.material, p.length].join('|'), p.code])), members = new Map(), of = new Map();
+  res.groups.forEach((g, i) => g.bars.forEach((b) => b.cuts.forEach((c) => { if (c.of) { const k = i + '|' + c.of; (members.get(k) || members.set(k, []).get(k)).push({ ...c, g }); } })));
+  for (const segs of members.values()) {
+    segs.sort((a, b) => a.seg - b.seg);
+    const mark = segs[0].mark, cuts = segs.map((c) => Math.round(c.length * 10) / 10), at = segs.slice(1).map((c) => Math.round(c.at * 10) / 10), list = of.get(mark) || of.set(mark, []).get(mark), same = list.find((q) => q.at.join() === at.join());
+    if (same) same.count++; else list.push({ at, count: 1, total: marks.parts.find((r) => r.mark === mark)?.count || 1, cuts, pieces: segs.map((c, i) => code.get([c.g.profile, c.g.material, cuts[i]].join('|'))) });
+  }
+  for (const list of of.values()) list.sort((a, b) => b.count - a.count || a.at[0] - b.at[0]);
+  return { gap, of };
+}
+
 export function spliceNc(res, built, marks, { order = '' } = {}) {
-  const pieces = splicePieces(res, [...marks.parts, ...marks.assemblies].map((r) => r.mark)), files = [], skipped = [];
+  const pieces = splicePieces(res, takenMarks(marks)), files = [], skipped = [];
   const row = new Map(marks.parts.map((r) => [r.mark, r]));
   for (const p of pieces) {
     const { rolled, curve, bends, outline, ...bar } = straight(built.byId.get(row.get(p.of[0].mark).ids[0]));

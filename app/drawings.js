@@ -61,7 +61,8 @@ import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
-import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain } from './stacked-rows.js';   // drawingSet's layout 'stacked'
+import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop splice of a member
+import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { weldForm } from './marks.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
 import { placeRows } from './site-places.js';   // drawingSet's `places`
@@ -111,13 +112,13 @@ function sheetBuilder() {
     C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: o.dash || null, fill: !!o.fill }); },
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
-    dimH(x1, x2, y, from, value, view, out = 0, avoid = null) {
+    dimH(x1, x2, y, from, value, view, out = 0, avoid = null, label = lenText(value)) {
       track.begin(view, 'h', from, 'd' + sigOf([value]));
       const sg = y < from ? -1 : 1, id = S.dimId(), dim = [id];
       S.P([[x1, from], [x1, y + sg * 1.5]], { ...STYLE.thin, dim }); S.P([[x2, from], [x2, y + sg * 1.5]], { ...STYLE.thin, dim });
       S.P([[x1, y], [x2, y]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'h', from, value, x2 - x1) });
       for (const x of [x1, x2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
-      const H = dimStyle().h, label = lenText(value), tw = textWidth(label, H), fits = Math.abs(x2 - x1) >= tw + 1;
+      const H = dimStyle().h, tw = textWidth(label, H), fits = Math.abs(x2 - x1) >= tw + 1;
       // too short for its figure: the figure goes outside the end nearer the chain's end
       const tx = fits || !out ? (x1 + x2) / 2 : out < 0 ? Math.min(x1, x2) - tw / 2 - 1.2 : Math.max(x1, x2) + tw / 2 + 1.2;
       let ty = y + (fits || out ? far(0.8) : -far(3.2));
@@ -422,6 +423,7 @@ function edgeDist(p, poly) {
   }
   return best;
 }
+let SPLICES = null;                // how the members are spliced in the shop (splice-nc.js, memberSplices)
 let STACKED = false;              // assembly drawings in stacked views, each with its own dimensions (stacked-rows.js)
 let BELOW = false;                // a third view of the member, from below its main axis, on assembly drawings with room for it
 let SECTIONS = false;             // lettered sections at each group of plates in place of the end views (node-sections.js)
@@ -874,12 +876,12 @@ function nodeSections(S, cuts, { p, main, holes, noHoles, welds, beside, keep = 
     if (axis) {   // from the member's axis: the holes over the section, its edges and the reach to each side under it, heights to the left
       const taken = [], half = (q, w) => q.filter((v) => Math.abs(v) > 0.6 || w), hu = uniq([0, ...s.hs.map((h) => h.c[1]), ...(s.hs.length ? half([s.u0, s.u1].filter((e) => s.hs.some((h) => h.c[1] * e > 0))) : [])], 0.6), hv = uniq([0, ...s.hs.map((h) => h.c[2])], 0.6);
       S.P([[U(0), V(s.v0) - 2], [U(0), V(s.v1) + 2]], STYLE.center); S.P([[U(s.u0) - 2, V(0)], [U(s.u1) + 2, V(0)]], STYLE.center);
-      const flat = (vals, line, from) => { for (let k = 1; k < vals.length; k++) S.dimH(U(vals[k - 1]), U(vals[k]), line, from, Math.round(vals[k]) - Math.round(vals[k - 1]), fr, k === 1 ? -1 : k === vals.length - 1 ? 1 : 0); };
+      const flat = (vals, line, from) => { const f = acrossFigures(vals, b2); for (let k = 1; k < vals.length; k++) S.dimH(U(vals[k - 1]), U(vals[k]), line, from, f[k - 1], fr, k === 1 ? -1 : k === vals.length - 1 ? 1 : 0, null, acrossText(f[k - 1])); };
       if (hu.length > 1) flat(hu, V(s.v1) + 5, V(s.v1) + 1);
       const low1 = uniq([s.u0, -b2, b2, s.u1], 0.6); flat(low1, V(s.v0) - 6, V(s.v0) - 1); if (low1.length > 2) flat(uniq([s.u0, 0, s.u1], 0.6), V(s.v0) - 13, V(s.v0) - 7);
       let xl = U(s.u0) - 6;
-      if (hv.length > 1) { colChain(S.row('v', fr), { vals: uniq([...hv, ...s.c.boxes.filter((b) => s.hs.some((h) => h.part === b.part)).flatMap((b) => { const v = b.pts.map((q) => q[2]); return [Math.min(...v), Math.max(...v)]; })], 0.6), at: V, line: xl, from: U(s.u0) - 1, taken }); xl -= 8; }
-      colChain(S.row('v', fr), { vals: uniq([s.v0, -d2, d2, s.v1], 0.6), at: V, line: xl, from: U(s.u0) - 1, taken });
+      if (hv.length > 1) { colChain(S.row('v', fr), { vals: uniq([...hv, ...s.c.boxes.filter((b) => s.hs.some((h) => h.part === b.part)).flatMap((b) => { const v = b.pts.map((q) => q[2]); return [Math.min(...v), Math.max(...v)]; })], 0.6), at: V, line: xl, from: U(s.u0) - 1, taken, half: d2 }); xl -= 8; }
+      colChain(S.row('v', fr), { vals: uniq([s.v0, -d2, d2, s.v1], 0.6), at: V, line: xl, from: U(s.u0) - 1, taken, half: d2 });
     } else {
     const low = s.us.length > 2 ? rowH(S.row('h', fr), { vals: s.us, at: U, line: V(s.v0) - far(6), from: V(s.v0) - 1, ord: 'need' }) : V(s.v0) - 1;
     if (DS.overall) S.dimH(U(s.u0), U(s.u1), low - far(4), low - 0.5, s.u1 - s.u0, fr);
@@ -983,10 +985,16 @@ function looseLines(G) {
   return [...by].map(([k, n]) => { const [kind, d, len, grade, shop] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : ''); });
 }
 
+/** How the members of a part mark are spliced: [] when they are not. */
+const splicesOf = (mark) => SPLICES?.of.get(mark) || [];
+
 /** What the shop has to know that the views do not say: welds, slots, cuts, bends, holes and copes, each once per part mark. */
 function shopNotes(G, marks) {
   const { main, holes } = G;
   const notes = [];
+  const mark = marks.partMark.get(main.id), joints = splicesOf(mark);
+  for (const q of joints) notes.push(t(q.count < q.total ? 'sheet.splice.some' : 'sheet.splice.note', { mark, n: q.count, total: q.total, pieces: q.pieces.join(' + '), at: q.at.map(lenText).join(', '), cuts: q.cuts.map(lenText).join(' + '), root: lenText(SPLICES.gap) }));
+  if (joints.length) notes.push(t(groove(SPLICES.gap) ? 'sheet.splice.weld' : 'sheet.splice.weld-wps'));
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
   for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
@@ -1016,17 +1024,19 @@ function finishNotes(built, marks, G) {
  */
 function stackedSheet(built, marks, row) {
   const G = assemblyGeometry(built, marks, row.ids[0]), { main, boxes, holes, face } = G, p = G.section, L = main.length;
-  if (face || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate' || !boxes.length) return null;
+  if (face || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
+  const joints = splicesOf(marks.partMark.get(main.id));
+  if (!boxes.length && !joints.length) return null;
   const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
   const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)), asmMark = row.mark;
   const NEAR = 15, GAP = DS.h + 1.5, W = SHEET.w, Hs = SHEET.h, X0 = 38, top = Hs - 14, floor = 14;
-  const rows = VIEWS.map((v) => viewRows(G, v)), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
+  const rows = VIEWS.map((v) => { const r = viewRows(G, v); return { ...r, totals: joints.length ? joints.map((q) => [...new Set([...r.total, ...q.at])].sort((a, b) => a - b)) : [r.total] }; }), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
   for (let n = 5; n <= 40; n++) {
     const X = (x) => X0 + (x - xa) / n, right = X(xb) + 30;
     const plan = rows.map((r, i) => {
-      const above = r.above.reduce((a, v) => a + rowReach(v, X) + GAP, 0) + rowReach(r.total, X), below = r.below.reduce((a, v) => a + rowReach(v, X) + GAP, 0);
+      const above = [...r.above, ...r.totals].reduce((a, v, k) => a + rowReach(v, X) + (k ? GAP : 0), 0), below = r.below.reduce((a, v) => a + rowReach(v, X) + GAP, 0);
       return { up: NEAR + above, down: NEAR + below + 9, h: (wide[i][1] - wide[i][0]) / n };
     });
     const tall = plan.reduce((a, q) => a + q.up + q.down + q.h, 0);
@@ -1040,19 +1050,31 @@ function stackedSheet(built, marks, row) {
     if (!nodeSections(S, cuts, { p, main, holes, noHoles: false, welds: G.welds, beside: { x0: right + 6, y0: 56, x1: W - 13, y1: low }, keep, axis: true })) continue;
     // the notes at the foot of the sheet, to the left of the title block, before the 3D view takes the room
     const nb = { x0: 20, x1: 20 + notesW, y0: 14, y1: 14 + notesH };
+    if (joints.length && jointSize(p, 5) && !spliceDetail(S, G, marks, joints, [...keep, nb])) continue;
     if (nb.y1 > top - tall || nb.x1 > W - 170 || sheetBoxes(S).some((b) => overlap(b, nb))) continue;
     S.T(t('sheet.notes'), nb.x0, nb.y1 - 4, 2.6, { bold: true });
     notes.forEach((q, i) => { if (q) S.T(q, nb.x0, nb.y1 - 4 - 4.4 * (i + 1), 2.1); });
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) continue;
     let y = top;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, lo: wide[i][0], hi: wide[i][1], NEAR, GAP }); y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), S, sortKey: 0, asm: G };
   }
   return null;
 }
 
+/** The joint of a spliced member, where the sheet has room for it, at the largest scale it goes at. False when it has none. */
+function spliceDetail(S, G, marks, joints, keep) {
+  const p = G.section, mark = marks.partMark.get(G.main.id), boxes = [...sheetBoxes(S).map((b) => ({ x0: b.x0 - 3, x1: b.x1 + 3, y0: b.y0 - 3, y1: b.y1 + 3 })), ...keep], area = { x0: 14, y0: 14, x1: SHEET.w - 14, y1: SHEET.h - 14 };
+  const names = [0, 1].map((i) => [...new Set(joints.flatMap((q) => q.at.map((_, k) => q.pieces[k + i])))].slice(0, 2)), ends = names.map((l) => [...(l.length ? [l.join(', ')] : []), mark + ' ' + G.main.profileName]);
+  for (const n of [5, 8, 10, 15, 20]) {
+    const q = jointSize(p, n), room = p.depth / n <= 62 && freeRoom(boxes, area, (w, h) => (w >= q.w && h >= q.h ? 1e6 - w * h : 0));
+    if (room) { drawJoint(S, { p, n, x: (room.x0 + room.x1 - q.w) / 2, y: room.y1, gap: SPLICES.gap, names: ends }); return true; }
+  }
+  return false;
+}
+
 /** One view of a stacked sheet: what it shows, its rows above and below, the chains beside each group of plates, the cut marks and the labels. */
-function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, hi, NEAR, GAP }) {
+function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP }) {
   const { main, boxes, holes } = G, p = G.section, L = main.length, h2 = (v.id === 'F' ? p.depth : p.width) / 2, I = p.kind === 'I' || p.kind === 'C', wall = p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0, vw = 'stack:' + v.id, taken = [];
   const edge = [[0, -h2], [L, -h2], [L, h2], [0, h2]].map(([x, w]) => [X(x), Y(w)]), box = (b) => hull(b.pts.map((q) => [X(q[0]), Y(v.w(q))])), zs = (b) => { const l = b.pts.map(v.z); return [Math.min(...l), Math.max(...l)]; };
   S.track.frame(vw, X, Y, [X(xa), Y(lo), X(xb), Y(hi)]);
@@ -1067,23 +1089,24 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
     const occ = [...(f.z[1] <= skin + 0.5 ? [edge] : []), ...flats.filter((o) => o !== f && o.z[0] >= f.z[1] - 0.5 && Math.abs(o.b.n[v.zk]) > 0.7).map((o) => o.q)];
     drawHidden(S, f.q, STYLE.outline, true, occ, STYLE.hidden); S.region('part:' + f.b.part.id, f.q); f.q.forEach((q, i) => segs.push([q, f.q[(i + 1) % f.q.length]]));
   }
+  for (const x of new Set(joints.flatMap((q) => q.at))) draw([[X(x), Y(-h2) - 1.5], [X(x), Y(h2) + 1.5]], { w: 0.5 });   // a shop splice
   S.P([[X(xa) - 3, Y(0)], [X(xb) + 3, Y(0)]], STYLE.center);
   drawHoles(S, holes.filter((h) => h.part !== main || Math.abs(h.a[v.zk]) < 0.01 || v.id === 'F' || h.c[2] * v.zs > 0).map((h) => ({ ...h, c: [h.c[0], v.w(h.c), v.z(h.c)], a: [h.a[0], v.w(h.a), v.z(h.a)], ...(h.run ? { along: [h.along[0], v.w(h.along), v.z(h.along)] } : {}) })), 0, 1, 2, X, Y, 1 / n);
   for (const h of holes) if (Math.abs(h.a[v.zk]) > 0.99) { const r = h.d / 2 / n + 0.5, c = [X(h.c[0]), Y(v.w(h.c))]; S.taken.push({ x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r }); }
   // the rows, from the nearest out; an extension line starts at the steel it measures
   const from = (d) => (x) => { let w = d > 0 ? h2 : -h2; for (const { b } of flats) { const l = b.pts.map((q) => q[0]); if (x > Math.min(...l) - 1 && x < Math.max(...l) + 1) for (const q of b.pts) w = d > 0 ? Math.max(w, v.w(q)) : Math.min(w, v.w(q)); } return Y(w); };
   let y = Y(hi) + NEAR;
-  for (const [i, vals] of [...rows.above, rows.total].entries()) { y += (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y + (i ? GAP : 0), dir: 1, from: from(1), taken }); }
+  for (const [i, vals] of [...rows.above, ...rows.totals].entries()) { y += (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y + (i ? GAP : 0), dir: 1, from: from(1), taken }); }
   y = Y(lo) - NEAR;
   for (const [i, vals] of rows.below.entries()) { y -= (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y - (i ? GAP : 0), dir: -1, from: from(-1), taken }); }
-  for (const [d, l] of [[1, [...rows.above, rows.total]], [-1, rows.below]]) for (const x of new Set(l.flat())) segs.push([[X(x), from(d)(x)], [X(x), d > 0 ? Y(hi) + NEAR : Y(lo) - NEAR]]);   // the labels keep off the extension lines too
+  for (const [d, l] of [[1, [...rows.above, ...rows.totals]], [-1, rows.below]]) for (const x of new Set(l.flat())) segs.push([[X(x), from(d)(x)], [X(x), d > 0 ? Y(hi) + NEAR : Y(lo) - NEAR]]);   // the labels keep off the extension lines too
   const name = t('sheet.stack.' + v.id), tx = (X(xa) + X(xb)) / 2, tw = textWidth(name, 3.5);
   S.T(name, tx, y - 6, 3.5, { align: 'center' }); S.P([[tx - tw / 2, y - 7], [tx + tw / 2, y - 7]], STYLE.thin); S.T(ratio(n), tx, y - 10.5, 2.6, { align: 'center' });
   // across the member: its own width at the left end, then beside each group of plates
-  colChain(S.row('v', vw), { vals: [-h2, h2], at: Y, line: X(xa) - 7, from: X(xa) - 1, taken });
+  colChain(S.row('v', vw), { vals: [-h2, h2], at: Y, line: X(xa) - 7, from: X(xa) - 1, taken, half: h2 });
   nodes.forEach((nd, i) => {
     const first = i === 0 && nd.x0 < L / 2, last = i === nodes.length - 1 && nd.x1 > L - 700, own = holes.filter((h) => h.part === main && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70).map((h) => h.c[0]), a = Math.min(nd.x0, ...own), z = Math.max(nd.x1, ...own);
-    viewColumns(G, v, nd).forEach((vals, k) => { const line = last ? X(xb) + 7 + k * 7.5 : first ? X(z) + 7 + k * 7.5 : X(a) - 6 - k * 7.5; colChain(S.row('v', vw), { vals, at: Y, line, from: last ? X(xb) + 1 : first ? X(z) + 1 : X(a) - 1, taken, cross: last ? [] : [Y(-h2), Y(0), Y(h2)] }); });
+    viewColumns(G, v, nd).forEach((vals, k) => { const line = last ? X(xb) + 7 + k * 7.5 : first ? X(z) + 7 + k * 7.5 : X(a) - 6 - k * 7.5; colChain(S.row('v', vw), { vals, at: Y, line, from: last ? X(xb) + 1 : first ? X(z) + 1 : X(a) - 1, taken, half: h2, cross: last ? [] : [Y(-h2), Y(0), Y(h2)] }); });
   });
   if (v.id === 'F') for (const c of cuts) for (const nd of c.nodes) {   // cut just past the group's parts, the arrows to the start
     const x = nd.x1 > L - 700 ? X(xb) + 12 : X(nd.x1) + 6;
@@ -1095,15 +1118,26 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
     }
   }
   // labels in the band between the steel and the nearest row, off the figures and each other, no two leaders across
-  const bandUp = [Y(h2) + 1.2, Y(hi) + NEAR - 5.5], bandLow = [Y(lo) - NEAR + 3.5, Y(-h2) - 1.2], guides = [];
+  const bandUp = [Y(h2) + 1.2, Y(hi) + NEAR - 5.5], bandLow = [Y(lo) - NEAR + 3.5, Y(-h2) - 1.2];
   const at = (b, up) => { const q = box(b), l = b.pts.map(v.w), cx = q.reduce((a, r) => a + r[0], 0) / q.length, a = Math.min(...l), z = Math.max(...l); if (Math.abs(b.n[v.zk]) > 0.7) { const hs = holes.filter((h) => h.part === b.part).map((h) => [X(h.c[0]), Y(v.w(h.c))]), w = up >= 0 ? [0.86, 0.7, 0.5] : [0.14, 0.3, 0.5]; for (const f of w) for (const g of [0.5, 0.35, 0.65, 0.2, 0.8]) { const x0 = Math.min(...q.map((r) => r[0])), x1 = Math.max(...q.map((r) => r[0])), c = [x0 + (x1 - x0) * g, Y(a + (z - a) * f)]; if (inPoly(c, q) && !hs.some((h) => Math.hypot(h[0] - c[0], h[1] - c[1]) < 2.2)) return c; } } const w = v.id === 'F' ? a + (z - a) * 0.8 : up >= 0 ? z - Math.min(60, (z - a) * 0.25) : a + Math.min(60, (z - a) * 0.25), l2 = q.map((r, i) => [r, q[(i + 1) % q.length]]).filter(([r, o]) => (r[1] - Y(w)) * (o[1] - Y(w)) < 0).map(([r, o]) => r[0] + (o[0] - r[0]) * (Y(w) - r[1]) / (o[1] - r[1])); return [l2.length ? l2.reduce((m, r) => m + r, 0) / l2.length : cx, Y(w)]; };
   const todo = labelsOf(G, v, nodes).map((l) => ({ text: l.text, tips: l.parts.map((b) => at(b, l.up)), bands: l.up > 0 ? [bandUp] : l.up < 0 ? [bandLow] : v.id === 'F' ? [bandUp, bandLow] : [bandUp, bandLow], dash: l.hidden ? [1.8, 1] : null }));
   for (const nd of nodes) { const by = new Map(); for (const h of holes) if (h.part === main && Math.abs(h.a[v.zk]) > 0.99 && (v.id === 'F' || h.c[2] * v.zs > 0) && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70) (by.get(h.size) || by.set(h.size, []).get(h.size)).push(h); for (const [d, l] of by) { const h = l.reduce((a, q) => (q.c[0] < a.c[0] - 1 || (Math.abs(q.c[0] - a.c[0]) <= 1 && v.w(q.c) < v.w(a.c)) ? q : a)); todo.push({ text: l.length + '- ' + t('sheet.stack.hole', { d }), tips: [[X(h.c[0]), Y(v.w(h.c))]], bands: [bandLow, bandUp], slant: true }); } }
-  todo.push({ text: marks.partMark.get(main.id), tips: [[X(L * 0.24), Y(h2 * 0.45)]], bands: [bandUp] });
-  const clash = (q, r) => { const c = segX(q[0], q[1], r[0], r[1]); return !!c; };
-  for (const l of todo.sort((a, b) => b.tips.length - a.tips.length)) {
+  // the member, or each of its pieces when all are spliced alike, at the middle of the longest stretch of it clear of plates
+  const mark = marks.partMark.get(main.id), all = joints.length === 1 && joints[0].count >= joints[0].total ? joints[0] : null;
+  (all ? [0, ...all.at] : [0]).forEach((a, i) => {
+    const b = all?.at[i] ?? L, busy = nodes.map((q) => [q.x0 - 90, q.x1 + 90]).filter((q) => q[1] > a && q[0] < b); let best = [a, a], u = a;
+    for (const [x0, x1] of [...busy, [b, b]]) { if (x0 - u > best[1] - best[0]) best = [u, x0]; u = Math.max(u, x1); }
+    if (best[1] <= best[0]) best = [a, b];
+    todo.push({ text: all ? all.pieces[i] + ' (' + mark + ')' : mark, tips: [[X((best[0] + best[1]) / 2), Y(h2 * 0.45)]], bands: [bandUp] });
+  });
+  for (const q of joints) for (const x of q.at) todo.push({ text: t(q.count < q.total ? 'sheet.splice.only' : 'sheet.splice.label', { n: q.count, total: q.total, mark }), tips: [[X(x), Y(-h2 * 0.7)]], bands: [bandLow, bandUp], slant: true });
+  const clash = (q, r) => { const c = segX(q[0], q[1], r[0], r[1]); return c !== null && c >= 0 && c <= 1; };   // segX takes its first line as endless
+  const place = (order) => {   // each label at its best place after the ones before it
+  const guides = [], boxes = [...taken], out = [];
+  let total = 0;
+  for (const l of order) {
     const tw2 = textWidth(l.text, 2.4), cx = l.tips.reduce((a, q) => a + q[0], 0) / l.tips.length; let best = null;
-    const near = taken.filter((b) => b.x0 < cx + 60 + tw2 && b.x1 > cx - 60 - tw2).concat(S.taken.filter((b) => b.y0 < Y(hi) + NEAR && b.y1 > Y(lo) - NEAR && b.x0 < cx + 60 && b.x1 > cx - 60)), lines = segs.filter(([a, b]) => Math.min(a[0], b[0]) < cx + 60 && Math.max(a[0], b[0]) > cx - 60);
+    const near = boxes.filter((b) => b.x0 < cx + 60 + tw2 && b.x1 > cx - 60 - tw2).concat(S.taken.filter((b) => b.y0 < Y(hi) + NEAR && b.y1 > Y(lo) - NEAR && b.x0 < cx + 60 && b.x1 > cx - 60)), lines = segs.filter(([a, b]) => Math.min(a[0], b[0]) < cx + 60 && Math.max(a[0], b[0]) > cx - 60);
     for (const [y0, y1] of l.bands) for (let yy = y0; yy <= y1; yy += 2.2) for (let dx = 0; dx <= 46; dx = dx > 0 ? dx + 2 : 2) for (const s1 of dx ? [1, -1] : [1]) for (const sd of [1, -1]) {
       const kx = cx + dx * s1, ky = yy + 0.9, x0 = sd > 0 ? kx + 3 : kx - 3 - tw2, tb = { x0: x0 - 0.4, x1: x0 + tw2 + 0.4, y0: yy - 0.4, y1: yy + 2.3 };
       let cost = dx * 0.12 + Math.min(...l.tips.map((q) => Math.hypot(q[0] - kx, q[1] - ky))) * 0.1;
@@ -1112,15 +1146,25 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
       for (const b of near) if (overlap(b, tb)) cost += 2000;
       if (tb.x0 < 12 || tb.x1 > X(xb) + 34) cost += 2000;
       const arms = [...l.tips.map((q) => [[kx, ky], q]), [[kx, ky], [kx + sd * 2.6, ky]]];
-      for (const g of guides) { if (crossesBox(g[0], g[1], tb)) cost += 400; for (const a of arms) if (clash(a, g)) cost += 300; }
+      for (const g of guides) { if (crossesBox(g[0], g[1], tb)) cost += 400; for (const a of arms) if (clash(a, g)) cost += 900; }
       for (const [a, b] of arms.slice(0, -1)) { const e = [b[0] + (a[0] - b[0]) * 0.12, b[1] + (a[1] - b[1]) * 0.12]; if (crossesBox([kx + (e[0] - kx) * 0.05, ky + (e[1] - ky) * 0.05], e, tb)) cost += 400; for (const q of near) if (crossesBox(a, e, q)) cost += 60; }
       for (const g of lines) if (crossesBox(g[0], g[1], tb)) cost += 90;
       if (!best || cost < best.cost) best = { cost, kx, ky, x0, yy, sd, tb };
       if (cost < 0.8) break;
     }
-    const { kx, ky, x0, yy, sd, tb } = best, st = { w: 0.18, dash: l.dash };
-    S.label(l.text, x0, yy, 2.4); S.P([[kx + sd * 2.6, ky], [kx, ky]], st); guides.push([[kx + sd * 2.6, ky], [kx, ky]]); taken.push(tb);
-    for (const q of l.tips) { S.P([[kx, ky], q], st); guides.push([[kx, ky], q]); const g = Math.atan2(ky - q[1], kx - q[0]), c = Math.cos(g), e = Math.sin(g); S.P([q, [q[0] + 2 * c - 0.4 * e, q[1] + 2 * e + 0.4 * c], [q[0] + 2 * c + 0.4 * e, q[1] + 2 * e - 0.4 * c]], { w: 0.1, closed: true, fill: true }); }
+    const { kx, ky, sd, tb } = best;
+    total += best.cost; out.push({ l, ...best }); boxes.push(tb); guides.push([[kx + sd * 2.6, ky], [kx, ky]], ...l.tips.map((q) => [[kx, ky], q]));
+  }
+  return { total, out };
+  };
+  // the ones with most arrows first; when that leaves a leader over another, other orders are tried and the best one kept
+  const first = [...todo].sort((a, b) => b.tips.length - a.tips.length), byX = (l) => Math.min(...l.tips.map((q) => q[0])), byY = (l) => Math.abs(l.tips[0][1] - Y(0));
+  let done = place(first);
+  for (const cmp of [(a, b) => a.tips.length - b.tips.length, (a, b) => byX(a) - byX(b), (a, b) => byX(b) - byX(a), (a, b) => byY(b) - byY(a)]) { if (done.total < 900) break; const q = place([...todo].sort(cmp)); if (q.total < done.total) done = q; }
+  for (const { l, kx, ky, x0, yy, sd, tb } of done.out) {
+    const st = { w: 0.18, dash: l.dash };
+    S.label(l.text, x0, yy, 2.4); S.P([[kx + sd * 2.6, ky], [kx, ky]], st); taken.push(tb);
+    for (const q of l.tips) { S.P([[kx, ky], q], st); const g = Math.atan2(ky - q[1], kx - q[0]), c = Math.cos(g), e = Math.sin(g); S.P([q, [q[0] + 2 * c - 0.4 * e, q[1] + 2 * e + 0.4 * c], [q[0] + 2 * c + 0.4 * e, q[1] + 2 * e - 0.4 * c]], { w: 0.1, closed: true, fill: true }); }
   }
 }
 
@@ -1831,12 +1875,13 @@ export function modelRef(state) {
  * `sections`: lettered cross-sections at each group of welded parts, instead of the views of the two ends,
  * with the weld symbols on them. `below`: also the view from below, for what is on the other flange, where the sheet has room. `layout: 'stacked'`: the assembly
  * drawings of beams, columns and braces as three stacked views, each with its own rows of dimensions from the member's cut end, sections beside
- * them and the part list at the top right (stackedSheet).
+ * them and the part list at the top right (stackedSheet). `splices` (splice-nc.js, memberSplices): the shop splices of the cut list, told on the
+ * assembly drawings, with their places and the joint on the stacked ones.
  */
-export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   usePaper(paper, block);
-  HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d; PLACES = places ? state : null; SECTIONS = sections; BELOW = below; STACKED = layout === 'stacked';
-  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; PLACES = null; SECTIONS = false; BELOW = false; STACKED = false; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
+  HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d; PLACES = places ? state : null; SECTIONS = sections; BELOW = below; STACKED = layout === 'stacked'; SPLICES = splices;
+  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; PLACES = null; SECTIONS = false; BELOW = false; STACKED = false; SPLICES = null; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
 }
 
 /**

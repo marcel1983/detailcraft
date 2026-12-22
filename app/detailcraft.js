@@ -99,6 +99,7 @@ import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach } from './xf-ui.js';
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
+import { memberSplices } from './splice-nc.js';
 // 0.15 PERF.51: ifc-import-ui.js (and ifc-import.js, 47 KB) is read on the first IFC file opened, not at start
 import { mountFootingStair } from './footing-stair-ui.js';
 import { mountClash } from './clash-ui.js';
@@ -1585,6 +1586,7 @@ async function start(root) {
   ST.dwgSet = null;
   const { makeDrawings, exportSet, openDrawings, openShop, drawList } = mountDrawings({
     ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
+    splices: () => (ST.settings.nest.splice ? memberSplices(nestResult(), ST.marks, ST.settings.nest.spliceGap || 0) : null),
     get settings() { return ST.settings; },
     get model() { return ST.model; },
     get built() { return ST.built; },
