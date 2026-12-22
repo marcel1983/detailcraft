@@ -27,7 +27,7 @@
  * manyPatchable(state, ids) / applyToMany(tx, state, ids, field, value) — one property on several members at once
  * (profile, plate thickness / width, material, position, rotation); members it does not apply to are counted.
  */
-import { frame, voffFor, dot, sub } from './geom.js';
+import { add, frame, voffFor, dot, sub, toWorld } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
@@ -250,7 +250,7 @@ export function transformRefs(tx, state, refs, xf) {
   if (xf.det < 0 && state.welds?.length) {
     const conns = new Map(state.connections.map((c) => [c.id, c])), goes = (own) => memberIds.has(own) || stairIds.has(own) || (conns.has(own) && membersOf(conns.get(own)).every((id) => memberIds.has(id)));
     const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
-    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p))]); } }
+    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p)), was?.get(w.at.part) ? applyPt(xf, middleOf(was.get(w.at.part))) : null]); } }
   }
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
@@ -293,7 +293,12 @@ export function transformRefs(tx, state, refs, xf) {
   }
   if (imaged.length) {
     let now = null; try { now = build(tx.s).byId; } catch { /* as above */ }
-    tx.putWelds(imaged.map(([w, path]) => { const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); return part ? { ...w, at: reseat(w, part, path, m) } : w; }));
+    // a connection's plate is made anew where its kind puts it: a shear tab stays on the same face of the web, so it is not the image of the old one. Its weld goes with the plate
+    tx.putWelds(imaged.map(([w, path, mid]) => {
+      const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
+      const at = reseat(w, part, path, m), by = at.lost && !m && mid ? sub(middleOf(part), mid) : null;
+      return { ...w, at: by ? reseat(w, part, path.map((p) => add(p, by)), m) : at };
+    }));
   }
   let split = 0;
   for (const c of state.connections) {
@@ -304,6 +309,8 @@ export function transformRefs(tx, state, refs, xf) {
   if (split) notes.push({ key: 'xf.note.split', n: split });
   return { members: n, footings: nf, stairs: ns, connections: split, notes };
 }
+
+const middleOf = (p) => toWorld(p.frame, p.length / 2, 0, 0, p.voff || 0);
 
 /** Lines of the selection (members as their axes, footings as their outline at the top) relative to a base point. */
 export function ghostLines(state, refs, base) {
