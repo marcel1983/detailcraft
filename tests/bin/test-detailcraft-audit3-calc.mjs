@@ -150,8 +150,8 @@ await part('anchorage', () => {
   }
   // 420 · 1.6 · 1.25 (28/105 + 0.6) / (23 √28) · 25.4^1.5 = 765.7; 550 · 1.15 / (1.7 √28) · 25.4 = 1785.9
   near(F.hookDevelopment(BARS.get('#8'), 420, 28), 765.7, 0.1, '#8 hook'); near(F.developmentLength(BARS.get('#8'), 550, 28), 1785.9, 0.1, '#8 of Grade 550');
-  // a 2 m footing, 400 column: 725 mm for a #8 hook of 766
-  const r = F.checkFooting(foot({ L: 2000, B: 2000, H: 700, mat: { barX: '#8', sX: 200 } }), [col(700)], {});
+  // a 2 m footing, 400 column: 725 mm for a #8 hook of 766 (bars under 6 db = 152 mm apart: ψr 1.6, Table 25.4.3.2)
+  const r = F.checkFooting(foot({ L: 2000, B: 2000, H: 700, mat: { barX: '#8', sX: 125 } }), [col(700)], {});
   ok(by(r, 'development-x').status === 'fail' && by(r, 'development-x').vars.avail === 725, 'the footing check goes by them: ' + JSON.stringify(by(r, 'development-x').vars));
 });
 
