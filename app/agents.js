@@ -48,7 +48,7 @@ import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
-import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd } from './connections.js';
+import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
@@ -420,7 +420,7 @@ export function detailTools(app) {
     },
     {
       name: 'connection_set', group: 'edit', rollbackPreview: true, title: 'Change connection parameters',
-      description: 'Changes parameters of one or more connections, as the Details panel does. params uses the names from connection_get; for a baseplate: tp, length (along the column depth), width, rodD, hole, grade, sx (rod spacing along the depth), sy (across), projection, embed, weld, plateGrade, grout, stiffeners (0, 2 or 4), stiffT, stiffH, lugD, lugT, lugW, washers (0/1), washerSize, washerT. Numbers are millimeters (0 to 10000). Names the connection does not have are reported and ignored. One undo step.',
+      description: 'Changes parameters of one or more connections, as the Details panel does. params uses the names from connection_get; for a baseplate: tp, length (along the column depth), width, rodD, hole, grade, sx (rod spacing along the depth), sy (across), projection, embed, weld, plateGrade, grout, stiffeners (0, 2 or 4), stiffT, stiffH, lugD, lugT, lugW, washers (0/1), washerSize, washerT. A gusset on a tube also takes tube (0 = slotted over the gusset and welded, 1 = a plate in the tube, bolted to the gusset) and with it tubeT, tubeW (0 = worked out), tubeCols, tubeGauge, tubeEnd, tubeWeld (0 = not decided), tubeSide (0/1). Numbers are millimeters (0 to 10000). Names the connection does not have are reported and ignored. One undo step.',
       inputSchema: obj({
         ids: { description: 'Connection ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 500 },
         params: { description: 'Parameter names and their new values.', type: 'object' },
@@ -429,7 +429,7 @@ export function detailTools(app) {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
-        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => !Object.hasOwn(s.connections.find((c) => c.id === id).params, k))))];
+        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(EN_EXTRA[c.type] || {}, k); })))];
         step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) tx.updateConnection(id, a.params); });
         const st = M().state;
         const probs = app.built().problems.filter((p) => a.ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));

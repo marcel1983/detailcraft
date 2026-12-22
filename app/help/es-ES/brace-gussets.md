@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 67040a1d
+from: 595b234c
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -33,9 +33,9 @@ Seleccione una cartela (haga clic en la placa) para cambiar sus ajustes. {{ui:Ap
 
 Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la placa de nudo}}. Entonces no queda soldadura para la obra:
 
-- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Solape del tubo sobre la cartela}}, y se suelda allí. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
+- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Solape del tubo sobre la cartela}}, y se suelda allí. Atraviesa las dos paredes: con {{ui:Placa del tubo: ancho}} en 0 tiene el ancho que piden sus tornillos, y al menos el del tubo y sus soldaduras. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
 - Sobresale del tubo por sus tornillos: {{ui:Tornillos}} filas a lo largo de la diagonal, {{ui:Tornillos a lo ancho del arriostramiento}} en cada una, y {{ui:De los últimos tornillos al extremo del tubo}} detrás de ellos.
-- La cartela queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con la diagonal para que termine en el tubo.
+- La cartela queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con la diagonal para que termine antes del tubo, a lo que {{ui:De los últimos tornillos al extremo del tubo}} (50) pase de {{ui:Distancia al extremo del tornillo}} (40). Si las dos medidas son iguales, toca el tubo.
 - La placa pertenece al conjunto de la diagonal. El plano de la diagonal dice cómo ranurar el tubo.
 
 Una cartela importada, o una que comparten dos diagonales, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla la diagonal a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un tornillo está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.
