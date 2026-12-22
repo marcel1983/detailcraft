@@ -12,9 +12,9 @@
  *                     a weld, its `vw` for a view (drawings.js sheetBuilder). over: a WELD drawn instead; was: the weldForm it was made over.
  *   state.sheetOpts   [{ id, sheet, own?, paper?, scale?, dims?, asmDims?, layout?, sections?, below?, fields? }]   one sheet's own settings.
  *                     scale: { views, depth, width, sections, ends, details }, 1:n each (sheet-context.js sheetScale). dims: only the keys that differ.
- *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, at? }]
+ *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, auto?, off?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
- *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, paper?, cols? }]
+ *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, moved?: [part id], paper?, cols? }]
  *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
@@ -126,14 +126,14 @@ function cleanUserView(x) {
   const frame = f && [f.o, f.R, f.U, f.N].every((v) => vec(v, 3)) && vec(f.win, 4) ? { o: vec(f.o, 3), ...Object.fromEntries(['R', 'U', 'N'].map((k) => [k, f[k].map((v) => Math.round(v * 1e6) / 1e6)])), win: vec(f.win, 4), ...Object.fromEntries(['near', 'far'].map((k) => [k, num(f[k], -1e7, 1e7)]).filter(([, v]) => v !== null)) } : null;
   if (!name || (x.kind === 'section' && (!from || line.length !== 2)) || (x.kind === 'detail' && (!from || !c || num(x.r, 1, 1e6) === null)) || (x.kind === 'saved' && !frame)) return null;
   const on = words(x.on, 120) || null;
-  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', onPiece: on && ID.test(x.onOwn) ? words(x.onPiece, 60) : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), at: vec(x.at, 2, 5000) }) };
+  return { kind: x.kind, name, ...(from ? { src: { ...from, view: words(x.src.view, 80) } } : {}), on, ...said({ onOwn: on && ID.test(x.onOwn) ? x.onOwn : '', onPiece: on && ID.test(x.onOwn) ? words(x.onPiece, 60) : '', line, dir: x.dir === 1 || x.dir === -1 ? x.dir : null, depth: num(x.depth, 1, 1e7), c, r: num(x.r, 1, 1e6), shape: oneOf(x.shape, ['circle', 'rect']), frame, scale: num(x.scale, 0.5, 10000), auto: x.kind === 'detail' ? num(x.auto, 0.5, 10000) : null, off: x.kind === 'detail' ? vec(x.off, 2, 1e6) : null, at: vec(x.at, 2, 5000) }) };
 }
 
 function cleanPartSheet(x) {
   if (!isObj(x)) return null;
   const seen = new Set(), parts = list(x.parts, 60, (v) => (v === '' ? '' : typeof v === 'string' && ID.test(v) && !seen.has(v) && seen.add(v) ? v : null)), number = words(x.number, 30);
   const forms = isObj(x.forms) ? Object.fromEntries(parts.filter((id) => id && Object.hasOwn(x.forms, id) && /^[0-9A-F]{16}$/.test(x.forms[id])).map((id) => [id, x.forms[id]])) : {};
-  return seen.size && number ? { number, parts, ...(Object.keys(forms).length ? { forms } : {}), ...said({ paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
+  return seen.size && number ? { number, parts, ...(Object.keys(forms).length ? { forms } : {}), ...said({ moved: Array.isArray(x.moved) ? parts.filter((id) => id && x.moved.includes(id)) : [], paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
 }
 
 /** The project's title block: a table in mm whose cells may span rows and columns. A cell outside it, or over another one, is left out. */

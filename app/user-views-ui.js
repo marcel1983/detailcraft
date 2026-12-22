@@ -20,7 +20,7 @@ import { withUnits, lenText } from './dim-style.js';
 import { recordsOf } from './sheet-context.js';
 import { inBox } from './sheet-canvas.js';
 import { sheetOf, onOf } from './sheet-anchor.js';
-import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn } from './user-views.js';
+import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn, scaleFor } from './user-views.js';
 
 const SCALES = [1, 2, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 500];
 const LOOKS = { top: { R: [1, 0, 0], U: [0, 1, 0] }, bottom: { R: [1, 0, 0], U: [0, -1, 0] }, front: { R: [1, 0, 0], U: [0, 0, 1] }, back: { R: [-1, 0, 0], U: [0, 0, 1] }, right: { R: [0, 1, 0], U: [0, 0, 1] }, left: { R: [0, -1, 0], U: [0, 0, 1] } };
@@ -201,7 +201,7 @@ export function userViewTool(host) {
       const { a, b } = ends(d);
       const flip = Math.sign(q.v.bx * q.v.by) * Math.sign(-q.d[1] * q.look[0] + q.d[0] * q.look[1]);
       made = newSection(s, q.v.id, [a, b], flip, o, c);
-    } else { const { c: at, rx } = ends(d); made = newDetail(s, q.v.id, at, rx, o, c); if (made && d.grip !== 'edge') made.r = r.r; else if (made) made.r = r.r * rx / q.rx; }
+    } else { const { c: at, rx } = ends(d); made = newDetail(s, q.v.id, at, rx, o, c); if (made) { made.r = d.grip !== 'edge' ? r.r : r.r * rx / q.rx; if (!r.scale) made.auto = d.grip !== 'edge' ? r.auto : scaleFor(made.r, q.v, c.kit); } }
     if (!made || !dx && !dy) return;
     save({ ...made, id: r.id, ...(r.at ? { at: r.at } : {}) }, 'uview.undo.cut');
   }

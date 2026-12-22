@@ -187,7 +187,8 @@ async function start(root) {
   }
 
   ST.model = new Model(freshState());
-  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built });   // notes, moves and views go with an equal piece when theirs is deleted
+  /** Notes, moves and views stay with the pieces that are as theirs was when an edit deletes or changes it. What the edit makes is built for that, once: recompute takes it from the model. */
+  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built, after: () => { ST.buildVer = -1; return ST.model.made = madeOf(state, null); } });   // buildVer: were the edit refused, all is looked at next
   ST.model.follow = follow;
   const undoHook = mountUndoHook({ getModel: () => ST.model });   // 0.9 EG.77 undo across apps (follows the model when a file opens: attach)
   ST.built = null;
@@ -654,11 +655,16 @@ async function start(root) {
   // ---- model → parts → marks; then redraw ----
   const buildCache = {};
   ST.buildVer = -1;
+  function madeOf(state, dirty) {
+    const built = build(state, { cache: buildCache, dirty });
+    return { built, marks: markParts(built, { perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme }) };
+  }
   function recompute() {
-    ST.built = build(ST.model.state, { cache: buildCache, dirty: ST.model.dirtySince?.(ST.buildVer) ?? null });   // 0.11 PERF.36: an edit runs only the connections it touched; the model says which chunks changed since the last build
+    // 0.11 PERF.36: an edit runs only the connections it touched; the model says which chunks changed since the last build
+    const m = ST.model, made = m.made && m.made.v === m.version ? m.made : madeOf(m.state, m.dirtySince?.(ST.buildVer) ?? null), perPhase = m.state.numbering?.perPhase !== false;
+    m.made = null;
+    ST.built = made.built; ST.marks = made.marks;
     ST.buildVer = ST.model.version;
-    const perPhase = ST.model.state.numbering?.perPhase !== false;
-    ST.marks = markParts(ST.built, { perPhase, kept: ST.model.state.keptMarks, scheme: ST.model.state.numbering?.scheme });
     ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;

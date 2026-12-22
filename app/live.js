@@ -27,9 +27,20 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 2;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session
+export const SCHEMA = 3;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
+/** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
+const OPTIONAL = ['spotWelds', 'keptMarks', 'dimEdits', ...SHEET_KEYS];
+const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
+/** The ops on a state, which is left as the model keeps it: without what is empty. */
+function applyTo(s, ops) {
+  if (!s.sheetSetup && ops.some((op) => op.path?.[0] === 'sheetSetup' && op.path.length > 1)) s.sheetSetup = {};
+  CORE.apply(s, ops);
+  for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
+  if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
+  return s;
+}
 const OUTLIVES = new Set(['members', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
 const CORE = stateCore({
   lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
@@ -146,7 +157,7 @@ export function createLive(getModel) {
     apply(ops, origin) {
       const m = M(), top = m.undoStack.at(-1) || m.redoStack.at(-1);
       if (top?.own && origin === 'remote') { m.undoStack = []; m.redoStack = []; }   // someone else is in this file now: its own steps would take their edits back
-      CORE.apply(m.state, ops.filter(pathOk));
+      applyTo(m.state, ops.filter(pathOk));
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
@@ -190,7 +201,7 @@ export function createLive(getModel) {
       const now = M().state;
       let s;
       try {
-        s = CORE.apply(JSON.parse(JSON.stringify(now)), ops);
+        s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
       } catch { return 'invalid'; }
@@ -223,8 +234,8 @@ export function createLive(getModel) {
       c.on('welcome', () => claimIds());
       m.editRoom = ISSUE_ROOM;
       const orig = { change: m.change, undo: m.undo, redo: m.redo };
-      const send = (label, a, b) => {
-        const ops = CORE.diff(a, b);
+      const send = (label, a0, b0) => {
+        const a = whole(a0), b = whole(b0), ops = CORE.diff(a, b);
         if (!ops.length) return;
         const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...CORE.diff(b, a)] };
         if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)

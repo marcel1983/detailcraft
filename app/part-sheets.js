@@ -5,7 +5,8 @@
  * Which part is on which sheet is stored, never worked out again: a new plate does not move the others, and an issued sheet stays as it is. A record's
  * `parts` are its cells, row by row from the top left: the id of one piece of a part mark, '' for a free cell. A part deleted leaves its cell empty. The cells
  * share the drawing area evenly, so how many there are and the paper say how large each is. `forms` has the print of each piece's form (kept-marks.js),
- * which finds an equal piece when the one named is deleted.
+ * which finds an equal piece when the one named is deleted. `moved`: those a person put on it though they were issued on a sheet of their own; any other part
+ * issued that way keeps its sheet.
  *
  *   packPlan(good, byId, ctx) → who is where, or null when nothing is packed. good: shopSet's rows, one per part mark that can be drawn. { alone: the rows that
  *       keep their own sheet, no(row), total: the number of a sheet and how many there are }; the rest is packSheets'
@@ -132,7 +133,10 @@ export function packPlan(good, byId, ctx) {
   const recs = ctx.state?.partSheets;
   if (!recs?.length) return null;
   const rows = new Map(good.map((r) => [r.mark, r])), numbers = new Set(), sheets = [], why = new Map();
-  const byRec = allCells(recs, rows, ctx);
+  const byRec = allCells(recs, rows, ctx), last = new Map();
+  for (const x of ctx.state.issues || []) for (const m of x.covers || (x.sheet.startsWith('shop:') ? [x.number] : [])) last.set(m, x.sheet);
+  /** Issued on a sheet of its own since (it did not fit its cell then): it stays there, unless a person put it here all the same. */
+  const apart = (c, rec) => last.get(c.row.mark) === 'shop:' + c.row.mark && !rec.moved?.includes(c.id);
   for (const rec of recs) {
     const cells = byRec.get(rec.id), first = cells.find(Boolean), said = [], miss = [];
     if (!first) continue;   // nothing of it is left in the model
@@ -140,7 +144,7 @@ export function packPlan(good, byId, ctx) {
     numbers.add(number);
     onPacked(ctx, rec, first.part, said, () => {
       const g = gridOf(ctx.kit, rec.parts.length, rec.cols);
-      for (const c of cells) if (c) styled(ctx, sheetId(rec.id), c.part, () => { c.info = { ...infoOf(c.row, c.part, ctx), name: c.id }; c.fit = c.part.bought ? { why: 'room' } : special(c.part) ? { why: special(c.part) } : cellOf(c.part, c.info, g); const q = said.splice(0)[0]; if (q && !c.fit.why) miss.push({ ...q, mark: c.row.mark }); if (c.fit.why) why.set(c.row.mark, { why: c.fit.why, number }); });
+      for (const c of cells) if (c) styled(ctx, sheetId(rec.id), c.part, () => { c.info = { ...infoOf(c.row, c.part, ctx), name: c.id }; c.fit = apart(c, rec) ? { why: 'issued' } : c.part.bought ? { why: 'room' } : special(c.part) ? { why: special(c.part) } : cellOf(c.part, c.info, g); const q = said.splice(0)[0]; if (q && !c.fit.why) miss.push({ ...q, mark: c.row.mark }); if (c.fit.why) why.set(c.row.mark, { why: c.fit.why, number }); });
     });
     if (cells.some((c) => c && !c.fit.why)) sheets.push({ rec, number, cells, said: miss.length ? [{ which: miss[0].which, want: miss[0].want, used: Math.max(...miss.map((q) => q.used)), marks: miss.map((q) => q.mark) }] : [], part: first.part });
   }
@@ -156,7 +160,7 @@ function drawSheet({ rec, number, cells, said, part }, nth, total, ctx) {
   return onPacked(ctx, rec, part, [], (o) => {
     const S = kit.sheetBuilder(), g = gridOf(kit, rec.parts.length, rec.cols), A = kit.area(), W = kit.SHEET.w, H = kit.SHEET.h;
     const all = (f) => { const v = [...new Set(on.map(f))]; return v.length === 1 ? v[0] : null; };
-    const heading = t('pack.sheet.title'), what = [all((c) => (c.part.profile.kind === 'PL' ? 't = ' + thickText(c.part.profile.t) : plateText(c.part.profileName))), all((c) => c.part.material)].filter(Boolean).join('   ');
+    const heading = t('pack.sheet.title'), what = withDims(o.dims || dimStyle(), () => [all((c) => (c.part.profile.kind === 'PL' ? 't = ' + thickText(c.part.profile.t) : plateText(c.part.profileName))), all((c) => c.part.material)].filter(Boolean).join('   '));   // in the units of this sheet
     S.P([[10, 10], [W - 10, 10], [W - 10, H - 10], [10, H - 10]], { w: 0.5, closed: true });
     S.T(heading + ' ' + number, A.x0, H - 20, 5, { bold: true });
     S.T(what || t('pack.sheet.sub', { n: on.length }), A.x0, H - 25.5, 2.8);
@@ -249,7 +253,7 @@ export function suggest(built, marks, info, { mode = 'again', moved = false } = 
   const sheets = [], left = [...cands], id = (c) => c.part.id;
   // the free cells of the sheets not issued yet
   for (const { rec, cells } of open) {
-    const first = cells.find(Boolean), kind = first ? group(first) : null, parts = [...rec.parts], forms = { ...rec.forms };
+    const first = cells.find(Boolean), kind = first ? group(first) : null, parts = [...rec.parts], forms = { ...rec.forms }, over = [...(rec.moved || [])];
     let changed = false;
     const g = onPacked(ctx, rec, null, [], () => gridOf(kit, rec.parts.length, rec.cols));
     for (let i = 0; i < parts.length; i++) {
@@ -257,9 +261,9 @@ export function suggest(built, marks, info, { mode = 'again', moved = false } = 
       const k = left.findIndex((c) => (kind === null || group(c) === kind) && !onPacked(ctx, rec, null, [], () => styled(ctx, sheetId(rec.id), c.part, () => cellOf(c.part, c.info, g))).why);
       if (k < 0) continue;
       const [c] = left.splice(k, 1);
-      delete forms[parts[i]]; parts[i] = id(c); forms[id(c)] = formOf(marks, c.row.mark); changed = true;
+      delete forms[parts[i]]; parts[i] = id(c); forms[id(c)] = formOf(marks, c.row.mark); changed = true; if (own.has(c.row.mark)) over.push(id(c));
     }
-    if (changed) sheets.push({ id: rec.id, number: rec.number, parts, forms });
+    if (changed) sheets.push({ id: rec.id, number: rec.number, parts, forms, moved: over });
   }
   const used = new Set([...marks.partMark.values(), ...marks.asmMark.values(), ...keep.map((r) => r.number), ...(state.issues || []).filter((x) => !free.some((r) => sheetId(r.id) === x.sheet)).map((x) => x.number)]);
   let no = 0, alone = 0; const number = () => { let s; do s = 'S-' + String(++no).padStart(2, '0'); while (used.has(s)); return s; };
@@ -268,7 +272,7 @@ export function suggest(built, marks, info, { mode = 'again', moved = false } = 
     while (i < left.length && take.length < pack.perSheet && (!pack.group || group(left[i]) === group(take[0]))) take.push(left[i++]);
     if (take.length < 2 && pack.perSheet > 1) { apart.push({ mark: take[0].row.mark, profile: take[0].part.profileName, why: 'alone' }); alone++; continue; }   // one part on a sheet for several is its own drawing, smaller
     const n = pack.sameScale && take.length > 1 ? CELL_SCALES.find((q) => q >= Math.max(...take.map((c) => c.n)) && q <= pack.minScale && onPacked(ctx, null, null, [], () => take.every((c) => !styled(ctx, 'parts:', c.part, () => fitCell(c.part, c.info, c.g, { scale: q, exact: true })).why))) : 0;
-    sheets.push({ id: free.shift()?.id || null, number: number(), parts: [...take.map(id), ...Array(pack.perSheet - take.length).fill('')], forms: Object.fromEntries(take.map((c) => [id(c), formOf(marks, c.row.mark)])), ...(n ? { scale: { views: n } } : {}) });
+    sheets.push({ id: free.shift()?.id || null, number: number(), parts: [...take.map(id), ...Array(pack.perSheet - take.length).fill('')], forms: Object.fromEntries(take.map((c) => [id(c), formOf(marks, c.row.mark)])), moved: take.filter((c) => own.has(c.row.mark)).map(id), ...(n ? { scale: { views: n } } : {}) });
   }
   return { sheets, drop: free.map((r) => r.id), apart, placed: cands.length - alone, kept: keep.length, mode };
 }
@@ -328,7 +332,7 @@ export function write(tx, plan, { state, marks }) {
   const gone = new Set(plan.drop), redone = (state.partSheets || []).filter((r) => gone.has(r.id) || (plan.mode === 'again' && plan.sheets.some((s) => s.id === r.id)));
   const where = new Map(), scales = [], named = rowsNamed(redone, { state, marks });   // before the records change
   for (const s of plan.sheets) {
-    const id = tx.setSheetRecord('partSheets', { ...(s.id ? { id: s.id } : {}), number: s.number, parts: s.parts, forms: s.forms });
+    const id = tx.setSheetRecord('partSheets', { ...(s.id ? { id: s.id } : {}), number: s.number, parts: s.parts, forms: s.forms, moved: s.moved });
     for (const p of s.parts) if (p) where.set(p, sheetId(id));
     if (s.scale) scales.push({ sheet: sheetId(id), scale: s.scale });
   }

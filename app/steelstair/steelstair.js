@@ -126,8 +126,8 @@ export function clean(rec) {
     treadType: TREAD_TYPES.includes(rec.treadType) ? rec.treadType : d.treadType, stringer: str(rec.stringer, d.stringer), material: str(rec.material, d.material, 30),
     tread: { t: num(tr.t, 2, 25, dt.t), nosing: num(tr.nosing, 0, 100, dt.nosing), fold: num(tr.fold, 20, 100, dt.fold), bolt: num(tr.bolt, 6, 24, dt.bolt), barDepth: num(tr.barDepth, 15, 80, dt.barDepth), barT: num(tr.barT, 2, 12, dt.barT), barPitch: num(tr.barPitch, 15, 80, dt.barPitch) },
     fix: ['auto', 'weld', 'bolt'].includes(rec.fix) ? rec.fix : d.fix, landings: num(rec.landings, -1, 4, d.landings), landingDepth: num(rec.landingDepth, 0, 5000, d.landingDepth),
-    // whether a tread's two bolts keep to the spacing of AISC 360-22 J3.6 (boltsAt): a stair stored before that was looked at says nothing, and its holes stay where they were
-    boltRow: rec.boltRow === true,
+    // whether a tread's two bolts keep to the spacing of AISC 360-22 J3.6 (boltsAt): a stair stored before that was looked at says nothing, now either, and its holes stay where they were
+    ...(rec.boltRow === true ? { boltRow: true } : {}),
     // 0.11 SU.1814c: a stair stored before the end cuts and base plates existed has neither (its geometry stays as it was); a new one carries both fields
     endCuts: rec.endCuts === 'floor' ? 'floor' : 'square', postBase: rec.postBase === undefined ? false : !!rec.postBase, baseT: num(rec.baseT, 6, 40, d.baseT), anchor: num(rec.anchor, 8, 36, d.anchor),
     landingPosts: rec.landingPosts === undefined ? d.landingPosts : !!rec.landingPosts, postSection: str(rec.postSection, d.postSection), crossSection: str(rec.crossSection, d.crossSection),

@@ -3,12 +3,13 @@
  * solidview.js — a close view of a few parts with hidden lines removed, for detail drawings. No DOM. Millimeters.
  *
  *   partSolid(part) / boltSolids(bolt) → solids      from the built model (build.js)
- *   viewOf(solids, { o, R, U, N, win, near, far, spots }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]], hidden: [[a, b]], tips, seen }
+ *   viewOf(solids, { o, R, U, N, win, near, far, spots }) → { lines: [[a, b]], cut: [[a, b]], breaks: [[a, b]], hidden: [[a, b]], tips, seen, top }
  *     o        the point of the model at (0, 0) of the view; R right, U up, N toward the eye (R × U = N)
  *     win      [x0, x1, y0, y1], what the view shows, mm from o
  *     near     cutting plane, mm from o along N: what stands in front is taken away, and what it cuts goes in `cut`
  *     far      how deep the view looks, mm from o along N (a negative number behind the cut): what is farther is left out, and an edge ends there
  *     spots    [{ p, … }] points of the model (a hole's middle): `seen` has those nothing hides
+ *     top      (x, y) → the id of the part one sees there, '' for a bolt, null for nothing
  *     tips     [{ part, p }] for each part that shows: the middle of its longest line, for a mark's leader
  *     behind   id of a part that hides what is wanted (a column's near flange), or a list of them: the edges it covers, its own among them, go in `hidden`
  *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
@@ -210,6 +211,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
     return { s, faces };
   });
   const covers = list.flatMap((q) => [...q.faces.values()]).filter((f) => Math.abs(f.n[2]) > 0.02 && f.x1 > win[0] && f.x0 < win[1] && f.y1 > win[2] && f.y0 < win[3]);
+  const whose = new Map(list.flatMap((q) => [...q.faces.values()].map((f) => [f, q.s])));
   const own = behind ? new Set(list.filter((q) => q.s.part && [].concat(behind).includes(q.s.part.id)).flatMap((q) => [...q.faces.values()])) : null, fronts = own ? covers.filter((f) => own.has(f)) : [];
   const over = facesAt(covers, win);
   const covered = (x, y, z, by = over(x, y)) => by.some((f) => {
@@ -217,6 +219,20 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
     const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];
     return d > z + 0.5 && d < near - 1e-6 && inside(x, y, f.loops);
   });
+  /** The part one sees at a place of the view: its id, '' for a bolt, null for nothing. */
+  const top = (x, y) => {
+    let best = null, z = -Infinity;
+    const under = new Map();   // solid → its faces there before the cut: an odd count is a cut through it
+    for (const f of over(x, y)) {
+      if (x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) continue;
+      const d = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2];
+      if (d >= near - 1e-6 || !inside(x, y, f.loops)) continue;
+      const s = whose.get(f);
+      under.set(s, (under.get(s) || 0) + 1);
+      if (d > z) { z = d; best = s; }
+    }
+    return best && (z > far || under.get(best) % 2) ? best.part?.id || '' : null;
+  };
   const trace = (a, b, out, by = null) => {   // by: the faces that must hide it, for a hidden line
     const t = within(a, b, win);
     if (!t) return;
@@ -273,5 +289,5 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
   }
   const shown = merge(lines);
   const seen = spots.filter((q) => { const [x, y, z] = P(q.p); return x > win[0] && x < win[1] && y > win[2] && y < win[3] && z < near && z > far && !covered(x, y, z); });
-  return { lines: shown, cut: merge(cut), breaks, hidden: merge(under).flatMap((l) => without(l, shown)), tips, seen };
+  return { lines: shown, cut: merge(cut), breaks, hidden: merge(under).flatMap((l) => without(l, shown)), tips, seen, top };
 }

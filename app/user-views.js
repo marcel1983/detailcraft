@@ -20,7 +20,8 @@
  * What a record holds: `frame` is how the view it was cut in looks at the model, in that view's own space (sheet-anchor.js: the world, or the main part's
  * x, u, v), so it turns with the piece. `line` are the ends of a cut in that view's millimeters; `c` what it follows: a part, a grid line, or nothing (a cut
  * across many parts of a plan holds on to the nearest grid line). When c moves, the cut moves by as much. With `r` (half of the piece's size across the
- * cut, when the cut crosses all of it) its ends go out as the piece grows. A detail's `c` is its middle and `r` its reach.
+ * cut, when the cut crosses all of it) its ends go out as the piece grows. A detail's `c` is its middle and `r` its reach;
+ * with a middle beside the steel `c` is on the nearest piece and `off` how far the middle is from there (view mm). `auto` is the scale of a detail made without one.
  * A section shows what its line crosses, no wider than the line, and as high as what is there; it reads (u, v) from the axis of an assembly, or the place in the building.
  *
  * Up to CLOSE parts are drawn as solids with hidden lines removed (solidview.js); more, as the general arrangement draws them.
@@ -202,7 +203,7 @@ function resolved(rec, ctx, seen) {
   const { B, look } = src, by = movedBy(rec, src, ctx);
   if (!by.ok) return lost(by.why, rec);
   if (rec.kind === 'detail') {
-    const c = rec.c.t === 'view' ? rec.c.m : by.at || by.d, z = src.fixed || rec.src.view.startsWith('uv:') ? 0 : by.z;
+    const c0 = rec.c.t === 'view' ? rec.c.m : by.at || by.d, c = rec.off ? [c0[0] + rec.off[0], c0[1] + rec.off[1]] : c0, z = src.fixed || rec.src.view.startsWith('uv:') ? 0 : by.z;
     return fill({ rec, B, src, o: look.o, R: look.R, U: look.U, N: look.N, near: src.near + z, far: src.far + z, win: [c[0] - rec.r, c[0] + rec.r, c[1] - rec.r, c[1] + rec.r], c }, ctx, [false, false]);
   }
   const ends = rec.line.map((a) => (a.t === 'view' ? { ok: true, at: a.m } : resolveAnchor(a, src.view.id, [src.view], ctx))), gone = ends.find((e) => !e.ok);
@@ -382,6 +383,7 @@ function drawView(S, v, n, at, id, ctx) {
     const feet = built.footings.length && v.B.space === 'world' ? { kind: 'section', R: v.R, U: v.U, N: v.N, A: v.N, lo: dot(v.o, v.N) + v.deep[0], hi: dot(v.o, v.N) + v.deep[1], scaleHint: n } : null;
     const shift = ([x, y]) => [x - dot(v.o, v.R), y - dot(v.o, v.U)], move = (pr) => ({ ...pr, pts: pr.pts.map(shift), ...(pr.along ? { along: pr.along.map(shift) } : {}), ...(pr.arc ? { arc: pr.arc.map(shift) } : {}) });
     const upright = feet && Math.abs(v.N[2]) > 0.9, footings = feet ? built.footings.filter((f) => !upright || (f.f.top >= Math.min(feet.lo, feet.hi) && f.f.top - f.f.H <= Math.max(feet.lo, feet.hi))) : [];
+    if (footings.length && parts.length <= CLOSE) for (const pr of kit.gaContent(ctx.state, { ...built, parts: [], footings }, marks, feet).prims.map(move)) P(pr.pts.map(M), { ...pr.style, closed: true });
     if (parts.length <= CLOSE) close(parts); else {
       // many parts: drawn as the plans and elevations are
       const view = feet || { kind: 'section', R: v.R, U: v.U, N: v.N, A: v.N, lo: dot(v.o, v.N) + v.deep[0], hi: dot(v.o, v.N) + v.deep[1], scaleHint: n };
@@ -389,7 +391,6 @@ function drawView(S, v, n, at, id, ctx) {
       many(prims);
       cuts(parts);
     }
-    if (footings.length && parts.length <= CLOSE) for (const pr of kit.gaContent(ctx.state, { ...built, parts: [], footings }, marks, feet).prims.map(move)) P(pr.pts.map(M), { ...pr.style, closed: true });
 
     function close(list) {
       const holes = facing(list.filter((p) => !crosses(p) || Math.abs(near) === Infinity), v.N), bare = new Set(holes.map((h) => h.part)), bolts = v.B.space === 'world' && n <= 25 ? built.bolts.filter((b) => b.d && inWin(b)) : [];
@@ -414,7 +415,7 @@ function drawView(S, v, n, at, id, ctx) {
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]), e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], p = (d, k) => [a[0] + e[0] * d - e[1] * k, a[1] + e[1] * d + e[0] * k];
         S.P([p(-1.5, 0), p(L / 2 - 1, 0), p(L / 2 - 0.4, 1.4), p(L / 2 + 0.4, -1.4), p(L / 2 + 1, 0), p(L + 1.5, 0)], STYLE.thin);
       }
-      labels(r.tips.filter((q) => q.part));
+      labels(r.tips.filter((q) => q.part), r.top);
     }
     /** As drawings.js drawPrims draws a plan, for thousands of pieces: what is nearer hides what is behind it, and marks go only where there is room. */
     function many(prims) {
@@ -436,30 +437,64 @@ function drawView(S, v, n, at, id, ctx) {
       v.unsaid = left;
     }
     function inWin(b) { const c = loc(b.head), z = dot(sub(b.head, v.o), v.N); return c[0] > win[0] && c[0] < win[1] && c[1] > win[2] && c[1] < win[3] && z < near + b.length && z > far - b.length; }
-    /** Its mark by each part one can see: the assembly's with the section in the building, the part's own on a drawing of one assembly. */
-    function labels(tips) {
-      const outside = ([x, y, o], text) => { const b = kit.textBox(text, x, y, 2.2, o); return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].every((p) => isIn(shape, p)) ? 0 : 1; }, l0 = S.labels.length, said = new Set(), world = v.B.space === 'world';
+    /** Its mark on each part one can see, or beside it with a line to it: the assembly's with the section in the building, the part's own on a drawing of one assembly. */
+    function labels(tips, top) {
+      const l0 = S.labels.length, said = new Set(), world = v.B.space === 'world', H = 2.2, at = ([x, y]) => top(win[0] + (x - x0) * n, win[2] + (y - y0) * n), segs = [], rings = [];
+      for (const it of S.items.slice(i0)) if (it.k === 'circle') rings.push(it); else if (it.k === 'path') it.pts.forEach((p, i) => { if (i || it.closed) segs.push([it.pts[(i || it.pts.length) - 1], p]); });
+      const within = (b) => [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].every((p) => isIn(shape, p, 0.5));
+      /** The lines under some words. */
+      const under = (b) => segs.reduce((k, [p, q]) => k + (Math.max(p[0], q[0]) > b.x0 && Math.min(p[0], q[0]) < b.x1 && Math.max(p[1], q[1]) > b.y0 && Math.min(p[1], q[1]) < b.y1 && clipTo(b, p, q) ? 1 : 0), 0)
+        + rings.filter((o) => Math.hypot(Math.max(b.x0 - o.c[0], 0, o.c[0] - b.x1), Math.max(b.y0 - o.c[1], 0, o.c[1] - b.y1)) < o.r && Math.hypot(Math.max(o.c[0] - b.x0, b.x1 - o.c[0]), Math.max(o.c[1] - b.y0, b.y1 - o.c[1])) > o.r).length;
+      const side2 = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), crosses2 = (a, b, p, q) => side2(a, b, p) * side2(a, b, q) < 0 && side2(p, q, a) * side2(p, q, b) < 0;
+      const letters = (text, x, y, o) => { const w = textWidth(text, H), a = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x; return { x0: a - 0.3, x1: a + w + 0.3, y0: y - 0.3, y1: y + 0.72 * H + 0.3 }; };
+      const spots = (b) => { const k = Math.max(2, Math.ceil((b.x1 - b.x0) / 1.5)); return Array.from({ length: k + 1 }, (_, i) => b.x0 + (b.x1 - b.x0) * i / k).flatMap((x) => [b.y0, (b.y0 + b.y1) / 2, b.y1].map((y) => [x, y])); };
+      // one that fills the window has no edge in it: a place where one sees it, nearest the middle
+      const named = new Set(tips.map((q) => q.part.id)), rest = parts.filter((p) => !named.has(p.id));
+      if (rest.length) {
+        const mid = [(win[0] + win[1]) / 2, (win[2] + win[3]) / 2], half = [(win[1] - win[0]) / 2, (win[3] - win[2]) / 2], steps = [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4, 0.55, -0.55, 0.7, -0.7];
+        const seen = steps.flatMap((i) => steps.map((j) => [i, j])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).map(([i, j]) => [mid[0] + half[0] * i, mid[1] + half[1] * j]).map((p) => [p, top(...p)]);
+        for (const part of rest) { const q = seen.find((c) => c[1] === part.id); if (q) tips = [...tips, { part, p: q[0] }]; }
+      }
       let left = 0;
       for (const { part, p } of tips) {
         const main = marks.asmOf.get(part.id) === part.id;
         if (world && !main && n > 20) continue;
-        const text = world && main ? (marks.asmMark.get(part.id) || '') + ' ' + part.profileName : marks.partMark.get(part.id) || '', c = M(p);
-        if (!text.trim() || !isIn(shape, c)) continue;
+        const text = world && main ? (marks.asmMark.get(part.id) || '') + ' ' + part.profileName : marks.partMark.get(part.id) || '', c0 = M(p);
+        if (!text.trim() || !isIn(shape, c0)) continue;
         if (!(world && main) && said.has(text)) continue;
         if (S.labels.length - l0 >= 60) { left++; continue; }
-        const cands = [[3, 1.6, {}], [-3, 1.6, { align: 'right' }], [3, -3.6, {}], [-3, -3.6, { align: 'right' }]].map(([dx, dy, o]) => [c[0] + dx, c[1] + dy, o]).sort((p, q) => outside(p, text) - outside(q, text));
-        const n0 = S.items.length, k0 = S.taken.length, b0 = S.taken.slice();
-        S.mark('mark', part.id, c, () => S.labelFree(text, cands, 2.2, [c]));
-        const it = S.items.find((q, i) => i >= n0 && q.k === 'text'), b = kit.textBox(it.s, it.x, it.y, it.h, it);
-        if (b0.some((q) => q.x0 < b.x1 && q.x1 > b.x0 && q.y0 < b.y1 && q.y1 > b.y0)) {   // no room anywhere near: counted under the view, not printed over another
-          S.items.length = n0; S.taken.length = k0; S.labels.pop(); S.marks.pop(); left++;
-          continue;
+        // where one sees it, a little in from its edge if it is that wide
+        const own = (q) => isIn(shape, q) && at(q) === part.id, round8 = (q, r) => Array.from({ length: 8 }, (_, i) => [q[0] + r * Math.cos(i * Math.PI / 4), q[1] + r * Math.sin(i * Math.PI / 4)]), near8 = [c0, ...[0.05, 0.12, 0.3, 0.8, 1.5, 3].flatMap((r) => round8(c0, r))];
+        const c = near8.find((q) => own(q) && round8(q, 0.6).every(own)) || near8.find(own);
+        if (!c) continue;   // only the edge it has in common with what is before it
+        // its words on itself; else beside it or, where there is nothing else, over another, always with a line to it
+        let best = null;
+        for (let r = 0; r <= 21 && !best; r += 1.5) for (const [dx, dy] of r ? [[0, r / 1.5], [0, -r / 1.5], [r, 0], [-r, 0], [r, 2], [-r, 2], [r, -2], [-r, -2], [r, r / 2], [-r, r / 2], [r, -r / 2], [-r, -r / 2]] : [[0, 0]]) {
+          const x = c[0] + dx, y = c[1] + dy - 0.36 * H, o = { align: 'center' }, b = letters(text, x, y, o);
+          if (at([x, y]) !== part.id || !within(b) || !S.open(kit.textBox(text, x, y, H, o)) || under({ x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1 }) || !spots(b).every((q) => at(q) === part.id)) continue;
+          best = { x, y, o }; break;
         }
+        if (!best) for (let r = 4; r <= 34 && !(best && best.cost < r * 0.4); r += 1.5) for (let i = 0; i < 24; i++) {
+          const a = (i + 0.5) * Math.PI / 12, end = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)], right = end[0] >= c[0], x = end[0] + (right ? 0.6 : -0.6), y = end[1] - 0.36 * H, o = right ? {} : { align: 'right' }, b = letters(text, x, y, o), f = kit.textBox(text, x, y, H, o);
+          if (b.x0 < cell.x0 || b.x1 > cell.x1 || f.y0 < y0 - 2 || b.y1 > cell.y1 || !S.open(f) || S.taken.some((q) => clipTo(q, c, end) && !clipTo(q, [c[0] - 0.01, c[1]], [c[0] + 0.01, c[1]]))) continue;
+          const out = within(b) ? 0 : isIn(shape, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]) ? 6 : 3, cost = r * 0.4 + under({ x0: b.x0 - 0.4, x1: b.x1 + 0.4, y0: b.y0 - 0.4, y1: b.y1 + 0.4 }) * 5 + segs.filter(([p, q]) => crosses2(c, end, p, q)).length * 1.2 + out + (spots(b).some((q) => { const k = isIn(shape, q) ? at(q) : null; return k !== null && k !== part.id; }) ? 5 : 0);
+          if (!best || cost < best.cost) best = { x, y, o, end, cost };
+        }
+        if (!best) { left++; continue; }   // no room anywhere near: counted under the view, not printed over another
+        S.mark('mark', part.id, c, () => {
+          if (best.end) {
+            S.C(c, 0.4, { w: 0.18, fill: true }); S.P([c, best.end], { w: 0.18 });
+            const k = Math.ceil(Math.hypot(best.end[0] - c[0], best.end[1] - c[1]) / 3), on = (i) => [0, 1].map((j) => c[j] + (best.end[j] - c[j]) * i / k);
+            for (let i = 0; i < k; i++) { const [a, b] = [on(i), on(i + 1)]; S.taken.push({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); }   // the next ones keep off the line
+          }
+          S.label(text, best.x, best.y, H, best.o);
+        });
         said.add(text);
       }
       v.unsaid = left;
     }
     if (rec.kind === 'detail') { if (round) S.C(shape.c, shape.r, { w: 0.18 }); else S.rect(box.x0, box.y0, box.x1, box.y1, STYLE.thin); }
+    const drawn = S.items.slice(i0);   // without the words round it, which are in the language of whoever prints it
     if (v.unsaid) S.T(t('uview.sub.unsaid', { n: v.unsaid }), cell.x0 + 2, cell.y0 + 0.6, 1.8);
     const [head, sub1] = titles(v, { ctx, id }, n), tx = cell.x0 + 2, ty = cell.y0 + 7;
     if (rec.kind === 'detail') { S.C([tx + 3, ty + 1], 3, { w: 0.35 }); S.T(rec.name, tx + 3, ty, fitted(rec.name, 5, 2.6), { bold: true, align: 'center' }); }
@@ -468,7 +503,7 @@ function drawView(S, v, n, at, id, ctx) {
     if (sub1) S.T(sub1, hx, ty - 3.8, 2);
     // one cloud round a new or changed view, wherever it is put
     S.region('note:' + vw, [[cell.x0, cell.y0], [cell.x1, cell.y1]]);
-    S.prints.set('note:' + vw, printOf(S.items.slice(i0), cell));
+    S.prints.set('note:' + vw, printOf(drawn, box, [rec.kind, rec.name, n, rec.depth || 0, sheetOf(rec.src || { sheet: '' }, ctx.marks) || '']));
   }));
   S.taken.push(cell);
   return cell;
@@ -548,9 +583,10 @@ function hidden(prims) {
 }
 const fitted = (s, w, h) => Math.min(h, h * w / Math.max(0.1, textWidth(s, h, true)));
 /** What a list of items looks like, from a corner of it. */
-function printOf(items, { x0, y0 }) {
+function printOf(items, { x0, y0 }, more = []) {
   const r = (v) => Math.round(v * 10) / 10 + 0, p = ([x, y]) => [r(x - x0), r(y - y0)];
-  return crc32(new TextEncoder().encode(JSON.stringify(items.map((it) => (it.k === 'text' ? [it.s, p([it.x, it.y])] : it.k === 'circle' ? [p(it.c), r(it.r)] : [it.pts.map(p), it.dash]))))).toString(16).toUpperCase().padStart(8, '0');
+  return crc32(new TextEncoder().encode(JSON.stringify([more, ...items.map((it) => (it.k === 'text' ? [it.s, p([it.x, it.y])] : it.k === 'circle' ? [p(it.c), r(it.r)] : [it.pts.map(p), it.dash]))])))
+    .toString(16).toUpperCase().padStart(8, '0');
 }
 /** A drawn piece of a plan or elevation kept to the window: its mark goes along what shows of it. Null when nothing does. */
 function trim(pr, win) {
@@ -566,7 +602,7 @@ function trim(pr, win) {
 const inches = (b, m) => ({ x0: b.x0 - m, x1: b.x1 + m, y0: b.y0 - m, y1: b.y1 + m });
 /** The scales from the one asked for down. */
 const scalesFrom = (n, kit) => [n, ...kit.SCALES.filter((q) => q > n)];
-const wanted = (rec, v, kit) => rec.scale || kit.SCALES.find((n) => (v.win[1] - v.win[0]) / n <= kit.SHEET.w * 0.4 && (v.win[3] - v.win[2]) / n <= kit.SHEET.h * 0.35) || kit.SCALES[kit.SCALES.length - 1];
+const wanted = (rec, v, kit) => rec.scale || rec.auto || kit.SCALES.find((n) => (v.win[1] - v.win[0]) / n <= kit.SHEET.w * 0.4 && (v.win[3] - v.win[2]) / n <= kit.SHEET.h * 0.35) || kit.SCALES[kit.SCALES.length - 1];
 /** The place of a view: { at, n } where it was put, kept on the sheet and made smaller when that is what it takes; else where there is room at its scale. Null: none. */
 function settle(v, id, ctx, boxes) {
   const { kit } = ctx, { rec } = v, W = kit.SHEET.w, H = kit.SHEET.h, n0 = wanted(rec, v, kit), size = (n) => cellOf({ ...v, at: { ctx, id } }, n), fits = (c) => c.W <= W - 24 && c.H <= H - 24;
@@ -646,7 +682,7 @@ export function cutItems(rec, q, here, ctx) {
   return S.items;
 }
 function drawCut(S, rec, q, here, ctx) {
-  const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf(onOf(rec), ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '', i0 = S.items.length;
+  const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf(onOf(rec), ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '';
   S.inView(q.v.id, () => {
     let box;
     /** The first place with the least under it: what else is written there counts most, then the lines through it. */
@@ -693,8 +729,9 @@ function drawCut(S, rec, q, here, ctx) {
       S.taken.push({ x0: p.m[0] - r, x1: p.m[0] + r, y0: p.m[1] - r, y1: p.m[1] + r });
       box = [[c[0] - rx, c[1] - ry], [c[0] + rx, c[1] + ry], [p.m[0] - r, p.m[1] - r], [p.m[0] + r, p.m[1] + r]];
     }
-    const key = 'note:cut:' + rec.id, b = { x0: Math.min(...box.map((p) => p[0])), y0: Math.min(...box.map((p) => p[1])) };
-    S.region(key, box); S.prints.set(key, printOf(S.items.slice(i0), b));
+    // what it is, not its words: the name of another sheet is in the language of whoever prints it
+    const key = 'note:cut:' + rec.id, r = (l) => l.map((n) => Math.round(n * 10) / 10 + 0);
+    S.region(key, box); S.prints.set(key, printOf([], { x0: 0, y0: 0 }, [rec.kind, rec.name, on === here ? '' : on, rec.shape || '', ...(q.a ? [r([q.b[0] - q.a[0], q.b[1] - q.a[1]]), r(q.look)] : r([q.rx, q.ry]))]));
   });
 }
 
@@ -718,7 +755,8 @@ export function drawUserViews(sheet, ctx) {
     if (!v.ok) { say(rec, v.why); continue; }
     const p = settle(v, sheet.id, ctx, () => takenOn(S.items, S.views, ctx, sheet.id));
     if (!p) { say(rec, 'room'); erase(rec.id); continue; }
-    if (rec.scale && p.n !== rec.scale) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want: rec.scale, used: p.n });
+    const want = rec.scale || rec.auto;
+    if (want && p.n !== want) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want, used: p.n });
     drawView(S, v, p.n, p.at, sheet.id, ctx);
     scales.add(p.n); shown.push(...v.parts);
   }
@@ -810,15 +848,28 @@ export function newDetail(sheet, id, at, r, o, ctx) {
   const s = lookOf(sheet, id, ctx), v = s?.view;
   if (!v) return null;
   const V = model1(s.B, s.look, id), m = toModel(v, at), R = reachIn(v, r), ids = v.ids ? [...v.ids] : s.B.parts.map((x) => x.id);
-  let best = null;
+  let best = null, off = null;
   if (!(R >= 1)) return null;
-  for (const x of ids) {   // the smallest piece under the middle: a plate before the beam it is on
-    const part = s.B.part?.(x) || ctx.built.byId.get(x), q = part && boxIn(part, ctx, { ...s.look, o: s.B.off?.(x) ? sub(s.look.o, s.B.off(x)) : s.look.o }, [m[0] - 0.5, m[0] + 0.5, m[1] - 0.5, m[1] + 0.5], FAR, -FAR);
-    if (!q) continue;
+  const boxes = ids.map((x) => { const part = s.B.part?.(x) || ctx.built.byId.get(x); return [x, part, { ...s.look, o: s.B.off?.(x) ? sub(s.look.o, s.B.off(x)) : s.look.o }]; }).filter((q) => q[1]);
+  for (const [x, part, look] of boxes) {   // the smallest piece under the middle: a plate before the beam it is on
+    if (!boxIn(part, ctx, look, [m[0] - 0.5, m[0] + 0.5, m[1] - 0.5, m[1] + 0.5], FAR, -FAR)) continue;
     const c = partAnchor(x, V, m, ctx), size = Math.min(part.length, 1e6) * Math.max(part.profile.width, part.profile.depth);
     if (c && (!best || size < best.size)) best = { c, size };
   }
-  return { ...recordOf('detail', sheet, id, o, s.B, s.look, s.more), c: best?.c || { t: 'view', view: id, m }, r: R, shape: o.shape === 'rect' ? 'rect' : 'circle' };
+  if (!best) {   // its middle is beside the steel: it holds on to the piece nearest to it that it shows, at the same distance
+    const near = boxes.map(([x, part, look]) => { const q = boxIn(part, ctx, look, [m[0] - R, m[0] + R, m[1] - R, m[1] + R], FAR, -FAR); if (!q) return null; const e = [0, 1].map((k) => Math.min(Math.max(m[k], q[2 * k]), q[2 * k + 1])); return { x, q, e, d: Math.hypot(e[0] - m[0], e[1] - m[1]) }; }).filter((q) => q && q.d < R).sort((p, q) => p.d - q.d);
+    for (const { x, q, e } of near) {   // its edge is where its box is, or farther in
+      const mid = [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2];
+      for (let k = 0; k <= 1 && !best; k += 0.125) { const c = partAnchor(x, V, [0, 1].map((i) => e[i] + (mid[i] - e[i]) * k), ctx), now = c && resolveAnchor(c, id, [V], ctx); if (now?.ok) { best = { c }; off = [m[0] - now.at[0], m[1] - now.at[1]]; } }
+      if (best) break;
+    }
+  }
+  return { ...recordOf('detail', sheet, id, o, s.B, s.look, s.more), c: best?.c || { t: 'view', view: id, m }, ...(off ? { off } : {}), r: R, shape: o.shape === 'rect' ? 'rect' : 'circle', ...(o.scale ? {} : { auto: scaleFor(R, v, ctx.kit) }) };
+}
+/** The scale of a detail that no one gave: what suits the sheet, and no smaller than the view it enlarges. It is kept with it, so the detail does not change its size when the sheets do. */
+export function scaleFor(R, v, kit) {
+  const n = wanted({}, { win: [0, 2 * R, 0, 2 * R] }, kit), src = 1 / Math.max(Math.abs(v.bx), Math.abs(v.by));
+  return n <= src + 0.01 ? n : [...kit.SCALES].reverse().find((k) => k <= src + 0.01) || n;
 }
 /** A view of the whole model, or of one assembly or part when `sheet` is its drawing. look = { R, U, N } in the world; o.near: where it is cut, along N; o.depth from there. */
 export function newSaved(sheet, look, o, ctx) {

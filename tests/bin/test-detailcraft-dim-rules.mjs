@@ -199,7 +199,7 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   const G = await load('steelstair/steelstair.js'), { getProfile } = await load('profiles.js'), profileOf = (n) => getProfile(n, []);
   const gaps = (rec) => { const g = G.build(rec, { profileOf }), l = g.parts.filter((p) => p.holes?.length === 2 && p.type === 'plate').map((p) => Math.round(Math.abs(p.holes[1].x - p.holes[0].x) * 10) / 10); return { g, gap: Math.max(...l), n: l.length }; };
   const d = gaps(G.defaults()); same([d.gap, d.n > 10], [96, true], 'a new stair: 24 × 4 mm');
-  const saved = { ...G.defaults() }; delete saved.boltRow; const o = gaps(saved), depth = o.g.going + 25; ok(Math.abs(o.gap - 0.4 * depth) < 0.11 && o.gap > 120, 'one saved before keeps its holes at 0.3 and 0.7', String(o.gap)); same(G.clean(saved).boltRow, false, 'and says so');
+  const saved = { ...G.defaults() }; delete saved.boltRow; const o = gaps(saved), depth = o.g.going + 25; ok(Math.abs(o.gap - 0.4 * depth) < 0.11 && o.gap > 120, 'one saved before keeps its holes at 0.3 and 0.7', String(o.gap)); ok(!('boltRow' in G.clean(saved)), 'and its record is as it was, so the model\'s reference in the title block does not change');
   const td = G.treadDetail(d.g); ok(Math.abs(td.holeAt[1] - td.holeAt[0] - 96) < 0.11 && Math.abs(td.holeAt[0] + td.holeAt[1] - depth) < 0.21, 'the tread\'s sheet shows them where they are', String(td.holeAt));
   same([gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 3 } }).gap, Math.round(gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 8 } }).gap)], [72, Math.round(0.4 * depth)], 'a thinner plate brings them nearer, a thicker one leaves them at 0.3 and 0.7');
   ok(gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 2, bolt: 20 } }).gap >= 60, 'never nearer than 3 diameters');
@@ -208,6 +208,7 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   const said = (gen) => { const m = new Md.Model(Md.starterState('Stair')); m.change('s', (tx) => tx.addStair({ ...gen, x: 0, y: 0, z: 0 })); const b = build(m.state); return { m, text: b.problems.map((p) => p.text).filter((t) => /24 times/.test(t)) }; };
   const now = said(G.defaults()), before = said(saved); same(now.text, [], 'a new stair has nothing said of it'); ok(before.text.length > 0, 'the old one is still told', String(before.text.length));
   const back = Md.readModel(before.m.toJSON()).state.stairs[0]; ok(back.boltRow !== true && JSON.stringify(gaps(back).gap) === JSON.stringify(o.gap), 'and keeps its holes through the file'); ok(Md.readModel(now.m.toJSON()).state.stairs[0].boltRow === true, 'a new one keeps the limit');
+  same([before.m, now.m].map((m) => JSON.parse(m.toJSON()).version), [2, Md.VERSION_SHEETS], 'a build that would move the holes of the new one refuses its file; the old one\'s is as before');
 }
 console.log(`dimension rules: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
