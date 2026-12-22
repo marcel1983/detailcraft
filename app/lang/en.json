@@ -1294,6 +1294,7 @@
   "sheet.splice.title": "SPLICE JOINT",
   "sheet.splice.label": "SHOP SPLICE",
   "sheet.splice.only": "SPLICE ONLY IN {n} OF {total} {mark}",
+  "sheet.splice.part-some": "{piece} (in {n} of {total})",
   "sheet.splice.wps": "PER WPS",
   "sheet.splice.note": "{mark} is spliced in the shop: {pieces}, joint at {at}. Saw {cuts}, root opening {root}.",
   "sheet.splice.some": "{n} of {total} {mark} are spliced in the shop: {pieces}, joint at {at}. Saw {cuts}, root opening {root}. The others are in one piece.",
