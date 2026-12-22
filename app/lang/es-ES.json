@@ -6194,5 +6194,7 @@
   "ifcimp.warn.rc-settings": {"one": "{n} elemento de hormigón ha llegado sin sus ajustes de diseño, o con otros que los de este modelo. Sus barras y solapes se han calculado con {code}, hormigón de {fc} MPa y acero de {fy} MPa: revise los ajustes del hormigón.", "other": "{n} elementos de hormigón han llegado sin sus ajustes de diseño, o con otros que los de este modelo. Sus barras y solapes se han calculado con {code}, hormigón de {fc} MPa y acero de {fy} MPa: revise los ajustes del hormigón."},
   "ifcimp.why.opening-turned": "un hueco rectangular girado respecto a la pieza",
   "sheet.tb.footer-ftin": "Versión de laboratorio de DetailCraft — pies y pulgadas. Hecho a partir del modelo; compruebe antes de usar.",
-  "shopdwg.tb.footer-ftin": "Versión de laboratorio de DetailCraft — pies y pulgadas"
+  "shopdwg.tb.footer-ftin": "Versión de laboratorio de DetailCraft — pies y pulgadas",
+  "plant.f.max-piece": "Pieza de viga más larga (mm)",
+  "plant.prob.spliced": "Las vigas que solo se apoyan en los pilares de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} uniones por empalmar. Al conectar la plataforma se añaden los empalmes; pide a un ingeniero que los revise."
 }

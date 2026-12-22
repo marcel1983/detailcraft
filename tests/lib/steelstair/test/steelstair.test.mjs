@@ -101,8 +101,8 @@ ok(clean({ stringer: 'C10x15.3\u0000x' }).stringer === 'C10x15.3x', 'clean strip
   ok(b.rails.length === 2 && b.rails.every((r) => r.balusters > 0 && r.posts >= 2), 'posts and balusters on both flights sides');
   // balusters: the clear gap between bars is at most 100 mm (4 in sphere rule is 101.6; the default is min(rule, 100))
   const bal = b.parts.filter((p) => /^r1Lbal\d+$/.test(p.key));
-  const along = bal.map((p) => Math.hypot(p.start[0] - 100 + 533.02 + 0 * 1, p.start[1] - 200)).sort((a, c) => a - c);
-  let gapOk = true; for (let i = 1; i < along.length; i++) if (along[i] - along[i - 1] - 16 > 100.001) gapOk = false;
+  const along = b.parts.filter((p) => /^r1L(bal|post)\d+$/.test(p.key)).map((p) => [Math.hypot(p.start[0] - 100 + 533.02 + 0 * 1, p.start[1] - 200), /bal/.test(p.key) ? 8 : 12.5]).sort((a, c) => a[0] - c[0]);
+  let gapOk = true; for (let i = 1; i < along.length; i++) { const clear = along[i][0] - along[i - 1][0] - along[i][1] - along[i - 1][1]; if (clear > 100.001 || clear < 0) gapOk = false; }
   ok(gapOk && bal.length >= 10, 'balusters: every clear gap at most 100 mm (' + bal.length + ' bars)');
   ok(!b.problems.some((p) => p.code === 'opening' || p.code === 'rail-height'), 'IBC default rail height 914.4 is inside 34..38 in');
   // weights and cut list

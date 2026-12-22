@@ -6292,5 +6292,7 @@
   "ifcimp.warn.rc-settings": {"one": "{n} concrete element came without its design settings, or with others than this model's. Its bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings.", "other": "{n} concrete elements came without their design settings, or with others than this model's. Their bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings."},
   "ifcimp.why.opening-turned": "a rectangular opening turned at an angle to the part",
   "sheet.tb.footer-ftin": "DetailCraft lab build — feet and inches. Made from the model; check before use.",
-  "shopdwg.tb.footer-ftin": "DetailCraft lab build — feet and inches"
+  "shopdwg.tb.footer-ftin": "DetailCraft lab build — feet and inches",
+  "plant.f.max-piece": "Longest beam piece (mm)",
+  "plant.prob.spliced": "Beams that only the corner columns carry are longer than one {max} mm piece: they are made in pieces, with {n} joints to splice. Connecting the platform adds the splices; have an engineer check them."
 }

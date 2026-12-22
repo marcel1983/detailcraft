@@ -38,7 +38,7 @@
  * and their holes drawn.
  */
 import { textWidth } from './pdf.js';
-import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX } from './geom.js';
+import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
 import { getProfile, holeSpot } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { crc32 } from './zip.js';
@@ -1104,7 +1104,8 @@ export function assemblySheet(built, marks, row, i) {
 }
 
 /**
- * The stair sheet of a generator stair (0.10 SU.1814c): the left stringer of each flight drawn straight with its fixing holes (stations from the lower end, written out),
+ * The stair sheet of a generator stair (0.10 SU.1814c): the left stringer of each flight as it is made, its ends cut, drawn straight with its fixing holes
+ * (stations from the lower end's outermost point, as on the part's own drawing, written out),
  * and the tread detail: the section of one tread (a folded pan's return, the nosing) and the end flange with its holes. The assembly sheets of the flights, landings and
  * rails are the ordinary ones (the stringer's holes are in its part); this sheet is what the workshop reads the stair's own numbers from.
  */
@@ -1117,19 +1118,22 @@ export function stairSheet(state, built, marks, st, i) {
   S.T(t('sheet.stair.title', { id: asm }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.stair.sub', { rule: g.rule, n: g.n, r: lenText(g.riser), g: lenText(g.going), pitch: Math.round(g.pitch * 10) / 10, f: g.flights.length, l: g.landings.length }), 22, Hs - 24, 2.6);
   // stringers: one bar per flight, the part's own length and the holes where its web has them
-  const bars = g.parts.filter((p) => /^f\d+stringerL$/.test(p.key)), room = W - 28 - 28;
-  const nx = pickScale(Math.max(...bars.map((b) => b.length)), room);
+  const bars = g.parts.filter((p) => /^f\d+stringerL$/.test(p.key)).map((q) => ({ key: q.key, part: built.byId.get(st.id + '.' + q.key) })).filter((b) => b.part), room = W - 28 - 28;
+  const nx = pickScale(Math.max(...bars.map((b) => b.part.length)), room);
   let y = Hs - 36 * k;
   S.T(t('sheet.stair.stringer'), 28, y, 2.8, { bold: true });
   for (const b of bars) {
-    const part = built.byId.get(st.id + '.' + b.key), sd = part ? part.profile.depth : 250, X = (x) => 28 + x / nx, h = sd / nx;
-    const top = y - 10;
-    S.rect(28, top - h, X(b.length), top, STYLE.outline);
-    for (const hole of b.holes) S.C([X(hole.x), top - h / 2 - hole.y / nx], Math.max(0.5, hole.d / 2 / nx), { w: 0.25 });
-    S.dimH(28, X(b.length), top + 5, top, b.length, 'stringer');
-    if (b.holes.length > 1) S.dimH(X(b.holes[0].x), X(b.holes[Math.min(2, b.holes.length - 1)].x), top - h - 4, top - h, b.holes[Math.min(2, b.holes.length - 1)].x - b.holes[0].x, 'stringer');
-    S.T(`${b.key}  ${b.profileName}  ${lenText(b.length)}`, 28, top - h - 10, 2.2);
-    const xs = b.holes.map((hole) => lenText(hole.x));
+    const part = b.part, L = part.length, X = (x) => 28 + x / nx;
+    // the section's u and v seen from the side, square to the slope: a channel stands on its depth, a flat bar on its width, either way up
+    const N = frame(part.start, part.end).v, su = Math.round(dot(part.frame.u, N)), sv = Math.round(dot(part.frame.v, N)), sd = su ? part.profile.width : part.profile.depth, h = sd / nx;
+    const top = y - 10, end = (e, d) => X(endX(part, e, su * d, sv * d));   // where that end is cut, d above the middle
+    S.P([[end('start', -sd / 2), top - h], [end('end', -sd / 2), top - h], [end('end', sd / 2), top], [end('start', sd / 2), top]], { ...STYLE.outline, closed: true });
+    for (const hole of part.holes) S.C([X(hole.x), top - h / 2 + (su || sv) * hole.y / nx], Math.max(0.5, hole.d / 2 / nx), { w: 0.25 });
+    S.dimH(28, X(L), top + 5, top, L, 'stringer');
+    if (part.holes.length) S.dimH(28, X(part.holes[0].x), top - h - 4, top - h, part.holes[0].x, 'stringer');
+    if (part.holes.length > 1) { const far = part.holes[Math.min(2, part.holes.length - 1)]; S.dimH(X(part.holes[0].x), X(far.x), top - h - 4, top - h, far.x - part.holes[0].x, 'stringer'); }
+    S.T(`${b.key}  ${part.profileName}  ${lenText(L)}`, 28, top - h - 10, 2.2);
+    const xs = part.holes.map((hole) => lenText(hole.x));
     for (let r = 0; r * 14 < xs.length; r++) S.T((r === 0 ? t('sheet.stair.stations') + ': ' : '    ') + xs.slice(r * 14, r * 14 + 14).join('  '), 28, top - h - 14 - r * 3.4, 2);
     y = top - h - 22 - Math.ceil(xs.length / 14) * 3.4;
   }

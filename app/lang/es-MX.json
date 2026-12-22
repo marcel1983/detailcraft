@@ -6187,5 +6187,7 @@
   "ifcimp.warn.rc-settings": {"one": "{n} elemento de concreto llegó sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto.", "other": "{n} elementos de concreto llegaron sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto."},
   "ifcimp.why.opening-turned": "un recorte rectangular girado respecto a la pieza",
   "sheet.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas. Hecho a partir del modelo; revíselo antes de usarlo.",
-  "shopdwg.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas"
+  "shopdwg.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas",
+  "plant.f.max-piece": "Pieza de viga más larga (mm)",
+  "plant.prob.spliced": "Las vigas que solo se apoyan en las columnas de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} juntas por empalmar. Al conectar la plataforma se agregan los empalmes; pide a un ingeniero que los revise."
 }
