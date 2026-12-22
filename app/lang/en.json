@@ -489,7 +489,7 @@
   "clash.do.member": "Add the connection, cope one of them or move it. A cope or a move changes the strength: ask the engineer.",
   "clash.do.square": "The beam slopes and its end is cut square, so a corner goes past its end plate into the column. Cut the end plumb, along the plate.",
   "clash.do.end": "The member runs on into the steel and nothing is made at that end. A proposal to cut it back only clears the steel: the end still needs its connection, from the engineer.",
-  "clash.do.bolt": "A bolt goes through steel with no hole for it, or its head or nut is in the steel: it cannot be put in. Move the bolts or the plate in their way.",
+  "clash.do.bolt": "A bolt goes through steel with no hole for it or with a hole too small for it, or its head or nut is in the steel: it cannot be put in. Correct the hole or the bolt's size, or move the bolts or the plate in their way.",
   "clash.do.plate": "Make the plate smaller, clip it or move it; its holes and welds must keep their edge distances. Ask the engineer.",
   "clash.do.cross": "Both braces are in one plane. A proposal moves one of them past the other, its ends with it.",
   "clash.fix.shorten": "Cut {mark} back {by} mm at its {end}",
@@ -6399,5 +6399,9 @@
   "frame.dyn.roof-chart-z": "Vertical movement of the top level ({u}) against time",
   "frame.dyn.roof-y-z": "Vertical movement ({u})",
   "rc.chk.clear-lap": "{role} {bar}: {found} mm clear at the laps set side by side, at least {req} mm needed",
-  "rc.chk.trim-short": "Opening {n}: {each} {bar} trimmers asked for each side; {one} fit on one side and {two} on the other, and they run {reach} mm past the opening of the {ld} mm needed. Add the missing steel or move the opening"
+  "rc.chk.trim-short": "Opening {n}: {each} {bar} trimmers asked for each side; {one} fit on one side and {two} on the other, and they run {reach} mm past the opening of the {ld} mm needed. Add the missing steel or move the opening",
+  "shopdwg.weld.in": "Welds in {asm}: {weld}",
+  "shopdwg.weld.differ": "The welds are not the same in every assembly: see the assembly drawings",
+  "sheet.stair.stations-ftin": "Hole stations along the stringer, from the lower end",
+  "sheet.stair.note-ftin": "Starting values, not design: sections are not checked for strength. Dimensions in feet and inches, to 1/16 in."
 }

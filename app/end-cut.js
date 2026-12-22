@@ -17,6 +17,7 @@ export function elevationOutline(part, depth = part.profile.depth) {
   for (const end of ['start', 'end']) {
     const saddled = part.profile.kind === 'CHS' && part.endCuts?.[end]?.saddle;
     ends[end] = !saddled ? (v) => endX(part, end, 0, v) : (v) => { const u = Math.sqrt(Math.max(0, h2 * h2 - v * v)), a = endX(part, end, u, v), b = endX(part, end, -u, v); return end === 'start' ? Math.min(a, b) : Math.max(a, b); };
+    if (part.profile.kind === 'C' || part.profile.kind === 'L') ends[end] = (v) => endX(part, end, -part.profile.width / 2, v);   // a channel's web, an angle's leg: at the near edge, not in the middle
     if (saddled) between[end] = Array.from({ length: 23 }, (_, i) => -h2 + (i + 1) * depth / 24).map((v) => [ends[end](v), v]);
   }
   return { loop: copedOutline(L, -h2, h2, (part.cuts || []).filter((c) => c.kind === 'cope'), ends.start, ends.end, between), x0: ends.start, x1: ends.end };

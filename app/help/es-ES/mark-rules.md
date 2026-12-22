@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos conjuntos comparten marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de barras.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, prefijo, tolerancia, piezas idénticas, marcas de barras, marcas de zapatas
-from: c02b6f5c
+from: c8c5a7a1
 ---
 
 DetailCraft recalcula cada marca tras cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Consulte [Comprobar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -58,7 +58,7 @@ Como la numeración sigue ese orden, añadir o cambiar una pieza puede desplazar
 
 - Cada pieza que no está soldada a otra pieza es la pieza principal de su propio conjunto.
 - Las placas de testa van soldadas a su viga, y las placas de base a su pilar, así que pertenecen al conjunto de ese elemento.
-- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal.
+- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal, y las soldaduras entre ellas son iguales: tipo, tamaño, uno o ambos lados, todo alrededor y el bisel. La longitud y la clase de inspección de una soldadura no cuentan.
 - El prefijo del conjunto sigue a la pieza principal: una viga con dos placas de testa es un conjunto B.
 
 Las placas que coloque con la herramienta {{ui:Placa}} no van soldadas a nada, así que cada una es su propio conjunto P.

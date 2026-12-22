@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 3c1aa533
+from: c9cf4701
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -32,7 +32,7 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 
 ## Tornillos
 
-Un tornillo es una interferencia cuando atraviesa acero que no tiene agujero para él, o cuando su cabeza o tuerca quedan dentro del acero: las tuercas de una chapa de testa contra una placa entre las alas del pilar, por ejemplo. Los tornillos colocados uno a uno, o leídos de un archivo IFC, se comprueban igual: se supone que su tuerca va donde termina el acero de sus taladros. Un tornillo que sobresale de ese acero menos de medio diámetro se toma como roscado, sin tuerca. Las barras de anclaje no se comprueban. El sitio para la llave está en [Constructibilidad](topic:constructability).
+Un tornillo es una interferencia cuando atraviesa acero que no tiene agujero para él, cuando su taladro es menor que el tornillo, o cuando su cabeza o tuerca quedan dentro del acero: las tuercas de una chapa de testa contra una placa entre las alas del pilar, por ejemplo. Los tornillos colocados uno a uno, o leídos de un archivo IFC, se comprueban igual: se supone que su tuerca va donde termina el acero de sus taladros. Un tornillo que sobresale de ese acero menos de medio diámetro se toma como roscado, sin tuerca. Las barras de anclaje no se comprueban. El sitio para la llave está en [Constructibilidad](topic:constructability).
 
 ## Lo que no es una interferencia
 

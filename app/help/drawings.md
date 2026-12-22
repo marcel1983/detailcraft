@@ -29,7 +29,7 @@ Each sheet has a title block with the drawing number, the scale, the model name,
 
 Assembly and part drawings give the length in rows under the view:
 
-- Three or more equal spaces are one figure: 3 @ 75 = 225. A space that is not a whole number keeps one decimal: 3 @ 63.5 = 190.5.
+- Three or more equal spaces are one figure: 3 @ 75 = 225. A space that is not a whole number keeps one decimal: 3 @ 63.5 = 190.5. In feet and inches they are one figure only when the space as written times their number is the total as written; otherwise each space is written, some 1/16 in. longer than others, and together they give the total.
 - A figure with no room between its ticks is left out of the row, not printed over the next one. The running positions under the row, measured from the left end, give it.
 - On an assembly with many parts, the edges of its plates and the holes of the main part have a row each, named {{ui:Plates}} and {{ui:Holes}}. The holes of a welded plate are on that plate's own drawing, and so are their heights when the view has no room for them.
 - On a part drawing, the holes of the web are dimensioned under the elevation and those of the flanges under the flange plan. If the bottom flange has its holes elsewhere, it gets its own row.
@@ -40,7 +40,7 @@ If your shop drills every part from its own drawing, choose {{ui:Where the plate
 
 Choose {{ui:Where the plates go, one hole of each}} when the fitter also checks each plate by a hole. Every welded plate then gets one hole on the views along the member, or its first and last when the holes are not centred on the plate. A sloping plate gets two positions: where it meets the member and its farthest point. The main part keeps all its holes, and the end views keep the full pattern.
 
-Turn on {{ui:Cut a section at each group of plates}} for lettered sections instead of the views of the two ends. A–A is nearest the far end; the arrows on the front view point the way each section looks, to the start. Groups with the same parts in the same places share a letter and are drawn once. When the sections do not all fit on the sheet at 1:20 or larger, the drawing keeps its end views: choose a larger sheet. The weld symbols move to the sections.
+Turn on {{ui:Cut a section at each group of plates}} for lettered sections instead of the views of the two ends. A–A is nearest the far end; the arrows on the front view point the way each section looks, to the start. Groups with the same parts in the same places, lying the same way, with the same holes and welds share a letter and are drawn once. When the sections do not all fit on the sheet at 1:20 or larger, the drawing keeps its end views: choose a larger sheet. The weld symbols move to the sections.
 
 Turn on {{ui:Add the view from below}} for a third view under the top view. It shows the other flange from outside, with its far side up. A sheet without room for it, such as A3, leaves it out: choose a larger one.
 
@@ -113,7 +113,7 @@ From the second issue of a sheet on, every part or footing that changed is drawn
 
 - While a sheet has changed since its last issue, the clouds show what changed since then, with the coming revision in the triangle (rev B issued and changed: the triangles say C).
 - Once you issue it, the clouds stay on that revision's sheet, as on a printed set, until the sheet changes again.
-- Each sheet clouds only changes it shows. Plans and elevations draw no holes or copes, so they cloud a member that moved, was turned or resized, or whose mark changed. Assembly drawings and the anchor bolt plan also cloud new or moved holes and copes.
+- Each sheet clouds only changes it shows. Plans and elevations draw no holes or copes, so they cloud a member that moved, was turned or resized, or whose mark changed. Assembly drawings and the anchor bolt plan also cloud new or moved holes and copes. Assembly drawings and site connection details also cloud a plate whose weld changed (kind, size, sides or groove); a sheet issued before these prints were kept does so from its next issue.
 - A renumbered mark counts: when a change makes a beam a new assembly, the beams whose mark moved up (B1 to B2) are clouded on plans and elevations.
 - A part that was deleted leaves nothing to cloud.
 - Sheets issued before revision clouds came in (DetailCraft 0.4) start clouding from their next issue.

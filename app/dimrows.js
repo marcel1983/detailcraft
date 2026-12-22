@@ -11,7 +11,8 @@
  *
  * A figure with no room between its ticks is left out of the chain, never printed over its neighbour; the running positions then
  * give it. The figures of a chain add up to its overall length: each is the difference of two rounded positions. A repeated space
- * that is not a whole number keeps one decimal ("3 @ 63.5 = 190.5").
+ * that is not a whole number keeps one decimal ("3 @ 63.5 = 190.5"). In feet and inches positions are rounded to 1/16 in., and equal spaces
+ * are one figure only where the space written times their number is the total written; else each is written, and they add up to it.
  * How the rows look is the set's style (dim-style.js): the figures' height, the grouping of equal spaces, a chain, the positions or both.
  */
 import { textWidth } from './pdf.js';
@@ -24,19 +25,18 @@ const SAME = 0.3;   // mm: spaces this close are the same space
 const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 
 export function spacings(vals, group = dimStyle().group) {
-  const out = [], zero = vals[0], pos = (v) => Math.round(v - zero);
+  const out = [], zero = vals[0], pos = (v) => Math.round(v - zero), ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16);
+  const text = (a, b) => (ftin ? lenText((in16(pos(b)) - in16(pos(a))) / 16 * 25.4) : lenText(pos(b) - pos(a)));
   for (let i = 1; i < vals.length;) {
     const d = vals[i] - vals[i - 1];
     let j = i;
     while (j + 1 < vals.length && Math.abs(vals[j + 1] - vals[j] - d) <= SAME) j++;
     const n = j - i + 1, a = vals[i - 1], b = vals[j], each = (b - a) / n, whole = Math.abs(each - Math.round(each)) < 0.05;
-    if (group && (n >= 3 || (n === 2 && !whole))) {
-      out.push({ a, b, n, each, label: n + ' @ ' + (whole ? lenText(Math.round(each)) : one(each)) + ' = ' + (whole ? lenText(Math.round(each) * n) : one(b - a)) });
+    const run = group && (n >= 3 || (n === 2 && !whole));
+    if (run && (!ftin || in16(each) * n === in16(pos(b)) - in16(pos(a)))) {
+      out.push({ a, b, n, each, label: n + ' @ ' + (whole && !ftin ? lenText(Math.round(each)) : one(each)) + ' = ' + (ftin ? text(a, b) : whole ? lenText(Math.round(each) * n) : one(b - a)) });
       i = j + 1;
-    } else {
-      out.push({ a, b: vals[i], n: 1, each: d, v: pos(vals[i]) - pos(a), label: lenText(pos(vals[i]) - pos(a)) });
-      i++;
-    }
+    } else for (const last = run ? j : i; i <= last; i++) out.push({ a: vals[i - 1], b: vals[i], n: 1, each: vals[i] - vals[i - 1], v: pos(vals[i]) - pos(vals[i - 1]), label: text(vals[i - 1], vals[i]) });
   }
   return out;
 }
