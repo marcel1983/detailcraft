@@ -89,9 +89,9 @@ The bar under the sheet, in the {{ui:Drawings}} window and in the shop drawing w
 3. Type the {{ui:Depth}}: how far behind the cut the section shows. Empty shows all there is.
 4. Choose the {{ui:Scale}} and the sheet, and press {{ui:Add}}.
 
-What the cut goes through is drawn heavy and hatched. The section shows what its line crosses, no wider than the line.
+What the cut goes through is drawn heavy and hatched. The section shows what its line crosses, no wider than the line. A short cut on a plan or elevation, about one member, shows only the part of the building that is on that sheet; a longer one shows all it crosses.
 
-**{{ui:Detail}}**: click the middle, then how far it reaches, and choose a circle or a box and a scale. The circle or box stays on the view with its number.
+**{{ui:Detail}}**: click the middle, then how far it reaches, and choose a circle or a box and a scale. The circle or box stays on the view with its number. A detail of an assembly or a part has its hidden edges and its holes dashed.
 
 **{{ui:View}}**: the model, or on an assembly or part sheet that piece alone, as the 3D view is now, as a plan at a level, an elevation at a grid line or from one side. Turn on {{ui:Cut}} to take away what stands before a plane, and give a depth from there.
 
@@ -99,10 +99,10 @@ A new view goes where the sheet has room. When it has none, it goes to a sheet o
 
 Click a view to drag it to its place, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Click a cut or a circle to drag it, whole or by an end or edge. {{ui:Edit view}} changes the name, depth, scale and sheet; {{key:Delete}} takes the view away. You can add dimensions in these views, and cut a section or a detail of one of them.
 
-- **They follow the model.** A cut holds on to the member it crosses, and one across several pieces of a plan or elevation to the nearest grid line. It moves with it, and a deeper beam gets a longer cut. The name stays when plates or other sections come and go; the lettered sections of an assembly drawing skip the letters you use.
-- **When its piece, level or grid line is gone**, a view is not drawn. The bar says how many are not drawn, each with its reason, and offers {{ui:Attach again}} or {{ui:Delete view}}.
+- **They follow the model.** A cut holds on to the member it crosses, and a long one across several pieces of a plan or elevation to the nearest grid line. It moves with it, and a deeper beam gets a longer cut. The name stays when plates or other sections come and go; the lettered sections of an assembly drawing skip the letters you use.
+- **When its piece, level or grid line is gone**, a view is not drawn. The bar says how many are not drawn, each with its reason, and offers {{ui:Attach again}} or {{ui:Delete view}}. One whose sheet is gone, or has no room for it, has {{ui:Put on another sheet}}.
 - They are saved in the model file, go in the PDF, DWG and DXF, can be undone, and count as part of the sheet when it is issued: a changed one gets a revision cloud.
-- A view of more than 300 parts is drawn as the plans and elevations are, and marks only the pieces that have room. The line under it says how many have none.
+- A view marks only the pieces that have room for it, and the line under it says how many have none. One of more than 300 parts is drawn as the plans and elevations are.
 - Welds have no symbols in these views, and no dimension is put in them for you.
 
 ## Choose the sheet size

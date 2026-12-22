@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte
-from: 40c65138
+from: 32a6715c
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -96,9 +96,9 @@ La barra bajo la hoja, en la ventana {{ui:Planos}} y en la de plano de taller, t
 3. Escriba la {{ui:Profundidad}}: hasta dónde muestra la sección detrás del corte. Vacía muestra todo lo que hay.
 4. Elija la {{ui:Escala}} y la hoja, y pulse {{ui:Agregar}}.
 
-Lo que el corte atraviesa se dibuja con línea gruesa y rayado. La sección muestra lo que cruza su línea, sin pasar del ancho de la línea.
+Lo que el corte atraviesa se dibuja con línea gruesa y rayado. La sección muestra lo que cruza su línea, sin pasar del ancho de la línea. Un corte corto en una planta o elevación, en torno a un miembro, muestra solo la parte del edificio que está en esa hoja; uno más largo muestra todo lo que cruza.
 
-**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. El círculo o el rectángulo queda en la vista con su número.
+**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. El círculo o el rectángulo queda en la vista con su número. Un detalle de un ensamble o de una parte lleva a trazos sus aristas ocultas y sus agujeros.
 
 **{{ui:Vista}}**: el modelo, o en la hoja de un ensamble o de una parte solo esa pieza, como está ahora la vista 3D, como planta en un nivel, elevación en un eje o desde un lado. Active {{ui:Cortar}} para quitar lo que está delante de un plano, y dé una profundidad desde ahí.
 
@@ -106,10 +106,10 @@ Una vista nueva va donde la hoja tiene lugar. Si no lo tiene, va a una hoja prop
 
 Haga clic en una vista para arrastrarla a su lugar, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Haga clic en un corte o un círculo para arrastrarlo, entero o por un extremo o borde. {{ui:Editar vista}} cambia el nombre, la profundidad, la escala y la hoja; {{key:Delete}} quita la vista. En estas vistas puede agregar cotas, y cortar una sección o un detalle de una de ellas.
 
-- **Siguen al modelo.** Un corte se fija al miembro que cruza, y uno que cruza varias piezas de una planta o elevación, al eje más cercano. Se mueve con él, y una viga más peraltada tiene un corte más largo. El nombre no cambia cuando se agregan o quitan placas u otras secciones; las secciones con letra de un plano de ensamble saltan las letras que usted usa.
-- **Cuando su pieza, nivel o eje ya no existe**, la vista no se dibuja. La barra dice cuántas hay sin dibujar, cada una con su motivo, y ofrece {{ui:Volver a fijar}} o {{ui:Eliminar vista}}.
+- **Siguen al modelo.** Un corte se fija al miembro que cruza, y uno largo que cruza varias piezas de una planta o elevación, al eje más cercano. Se mueve con él, y una viga más peraltada tiene un corte más largo. El nombre no cambia cuando se agregan o quitan placas u otras secciones; las secciones con letra de un plano de ensamble saltan las letras que usted usa.
+- **Cuando su pieza, nivel o eje ya no existe**, la vista no se dibuja. La barra dice cuántas hay sin dibujar, cada una con su motivo, y ofrece {{ui:Volver a fijar}} o {{ui:Eliminar vista}}. La que se quedó sin hoja, o no cabe en la suya, tiene {{ui:Poner en otra hoja}}.
 - Se guardan en el archivo del modelo, van en el PDF, DWG y DXF, se pueden deshacer y cuentan como parte de la hoja cuando se emite: la que cambia lleva una nube de revisión.
-- Una vista de más de 300 partes se dibuja como las plantas y elevaciones, y solo lleva las marcas que caben. La línea bajo ella dice cuántas no caben.
+- Una vista solo lleva las marcas que caben, y la línea bajo ella dice cuántas no caben. Una de más de 300 partes se dibuja como las plantas y elevaciones.
 - Las soldaduras no llevan símbolo en estas vistas, y no se les pone ninguna cota por usted.
 
 ## La vista 3D

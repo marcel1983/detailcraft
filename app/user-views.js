@@ -5,12 +5,12 @@
  *   drawUserViews(sheet, ctx)   step 1 of the finish (sheet-context.js): draws ctx.recs.userViews.get(sheet.id) on this sheet and the cut lines and
  *       circles of ctx.recs.userCuts.get(sheet.id). It only adds items. Each view is in S.inView('uv:<id>') with S.view and S.track.frame of that name, so
  *       dimensions, notes, moves and clouds work in it as in any other. One that has lost its hold goes to sheet.orphans, undrawn: why = resolveAnchor's,
- *       or 'sheet' the sheet, assembly, level or grid it was cut on is gone · 'cut' the view it was cut in is not on the sheet now (the section is still drawn)
+ *       or 'on' the sheet it was put on is gone · 'sheet' the sheet, assembly, level or grid it was cut on is gone · 'cut' the view it was cut in is not on the sheet now (the section is still drawn)
  *       · 'empty' nothing is in it · 'room' it fits nowhere on the sheet
  *   extraSheets(ctx) → [sheet]   the sheets of their own, 'views:<n>', numbered D-01 on: only the empty sheet, finishing it draws its views. The number is
  *       in the record (on: 'views:2'), so it stays when others come and go. A record on no sheet is drawn on D-01
  *   newSection(sheet, viewId, [p, q], dir, o, ctx), newDetail(sheet, viewId, c, r, o, ctx), newSaved(sheet | null, look, o, ctx) → the record for paper
- *       points on a finished sheet (r: paper mm; look: { R, U, N }); o = { name, depth, scale, on, onOwn, shape, near }. null: there is nothing to cut there
+ *       points on a finished sheet (r: paper mm, or [dx, dy] as it was dragged; look: { R, U, N }); o = { name, depth, scale, on, onOwn, shape, near }. null: there is nothing to cut there
  *   resolveView(rec, ctx) → { ok, why?, rec, o, R, U, N, win: [x0, x1, y0, y1], near, far, parts, … } what it looks at in the model as it is now
  *   cutOn(rec, ctx, views) → where its mark goes on the sheet it was cut on: { v, a, b, look, c, rx, ry }, paper mm; or null
  *   placeFor(rec, ctx, items, views) → { at, n } a free place on the sheet (inside kit.withSheet of its paper), or null · findSheet(rec, ctx, o, own) → 'views:<n>' with room for it
@@ -42,6 +42,7 @@ import { sheetOf, resolveAnchor, partAnchor, toModel, toPaper } from './sheet-an
 import { t } from './i18n.js';
 
 export const CLOSE = 300;
+const LONE = 3000;   // mm a cut on a plan or elevation may be longer than the piece it holds on to is wide and still be about it
 const FAR = 1e7, HALF = Math.SQRT1_2;
 const lost = (why, rec) => ({ ok: false, why, rec });
 export const viewSheet = (n) => 'views:' + n;
@@ -212,8 +213,11 @@ function resolved(rec, ctx, seen) {
   if (g) { a = [a[0] - d[0] * g, a[1] - d[1] * g]; b = [b[0] + d[0] * g, b[1] + d[1] * g]; }
   const way = [-d[1] * (rec.dir || 1), d[0] * (rec.dir || 1)], N = mul(add(mul(look.R, way[0]), mul(look.U, way[1])), -1), { R, U } = turnOf(look, B.up, N);
   const on = (m) => add(look.o, add(mul(look.R, m[0]), mul(look.U, m[1]))), o = add(B.o, mul(N, dot(sub(on(a), B.o), N)));   // under the space's own zero, so a point reads the same wherever the cut goes
-  const flat = Math.abs(dot(along, R)) > HALF, span = [a, b].map((q) => dot(sub(on(q), o), flat ? R : U)).sort((x, y) => x - y);
-  return fill({ rec, B, src, o, R, U, N, near: 0, far: rec.depth ? -rec.depth : -Infinity, win: flat ? [...span, -FAR, FAR] : [-FAR, FAR, ...span], a, b, way }, ctx, flat ? [false, true] : [true, false]);
+  // a short cut on a plan or elevation is about what it crosses: no more of the building than that sheet shows, or the frames behind it come in too. A line across the building shows all of it
+  const flat = Math.abs(dot(along, R)) > HALF, lone = src.fixed && L <= 2 * (rec.r || 0) + LONE;
+  const open = lone ? [src.near, src.far].map((z) => dot(sub(add(look.o, mul(look.N, z)), o), flat ? U : R)).sort((x, y) => x - y) : [-FAR, FAR];
+  const span = [a, b].map((q) => dot(sub(on(q), o), flat ? R : U)).sort((x, y) => x - y);
+  return fill({ rec, B, src, o, R, U, N, near: 0, far: rec.depth ? -rec.depth : -Infinity, win: flat ? [...span, ...open] : [...open, ...span], a, b, way }, ctx, flat ? [false, true] : [true, false]);
 }
 /** The parts it shows, and its window drawn in to them where it is open: grow = [across, up]. */
 function fill(v, ctx, grow) {
@@ -231,8 +235,8 @@ function fill(v, ctx, grow) {
     for (let k = 0; k < 6; k += 2) { b[k] = Math.min(b[k], at[k]); b[k + 1] = Math.max(b[k + 1], at[k + 1]); }
   }
   const win = [...v.win];
-  if (grow[0]) { win[0] = b[0] - 1; win[1] = b[1] + 1; }
-  if (grow[1]) { win[2] = b[2] - 1; win[3] = b[3] + 1; }
+  if (grow[0]) { win[0] = Math.max(win[0], b[0] - 1); win[1] = Math.min(win[1], b[1] + 1); }
+  if (grow[1]) { win[2] = Math.max(win[2], b[2] - 1); win[3] = Math.min(win[3], b[3] + 1); }
   if (v.rec.kind === 'section') for (const k of [0, 2]) { win[k] = Math.max(win[k], b[k] - 1); win[k + 1] = Math.min(win[k + 1], b[k + 1] + 1); }   // no empty paper where the line goes past the steel
   return { ...v, ok: true, parts, win, deep: [Math.max(v.far, b[4]) - 1, Math.min(v.near, b[5]) + 1] };
 }
@@ -242,7 +246,7 @@ function fill(v, ctx, grow) {
 /** What a view takes on the paper at 1:n: the box round its lines, and the room for its grid bubbles, levels and title. */
 function cellOf(v, n) {
   const w = (v.win[1] - v.win[0]) / n, h = (v.win[3] - v.win[2]) / n, A = axesOf(v), [head, sub1] = titles(v, v.at || {}, n);
-  const wide = Math.max(textWidth(head, 3, true) + (v.rec.kind === 'detail' ? 10 : 0), textWidth(sub1, 2)), l = A.rows.length ? 14 : 3, r = A.levels.length ? 24 : 3, top = A.grids.length ? 13 : 3, foot = 12;
+  const wide = Math.max(textWidth(head, 3, true) + (v.rec.kind === 'detail' ? 10 : 0), textWidth(sub1, 2)), l = A.rows.length ? 14 : 3, r = A.levels.length ? 24 : 3, top = A.grids.length ? 13 : 3, foot = 13.5;
   const W = Math.max(w + l + r, wide + 4), H = h + top + foot;
   return { W, H, w, h, l: l + (W - w - l - r) / 2, foot };
 }
@@ -274,6 +278,20 @@ function facing(parts, N) {
     const s = holeSpot(p.profile, h), axis = s.axis === 'u' ? p.frame.u : p.frame.v, k = dot(axis, N);
     if (Math.abs(k) < 0.999) continue;
     out.push({ p: add(toWorld(p.frame, h.x, s.u, s.v, p.voff), mul(axis, Math.sign(k) * (s.t / 2 + 0.2))), h, part: p, run: h.slot ? add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null });
+  }
+  return out;
+}
+/** Holes whose axis lies across the view: { p: the place before the part from which one looks at it, c: its middle, ax, t: along its axis, rad: half its width as seen }. */
+function edgewise(parts, v, ctx) {
+  const out = [];
+  for (const p of parts) for (const h of p.holes || []) {
+    if (p.curve && !p.rolled || p.bends) continue;
+    const s = holeSpot(p.profile, h), ax = s.axis === 'u' ? p.frame.u : p.frame.v;
+    if (Math.abs(dot(ax, v.N)) > 0.01) continue;
+    const c = toWorld(p.frame, h.x, s.u, s.v, p.voff), z = dot(sub(c, v.o), v.N), top = boxIn(p, ctx, v, [-FAR, FAR, -FAR, FAR], FAR, -FAR)[5], over = cross(v.N, ax);
+    if (z > v.near || z < v.far) continue;
+    const run = h.slot ? add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null;
+    out.push({ p: add(c, mul(v.N, Math.min(top + 0.6, v.near - 0.1) - z)), c, ax, t: s.t, rad: h.d / 2 + (run ? h.slot.run / 2 * Math.abs(dot(run, over)) : 0) });
   }
   return out;
 }
@@ -374,9 +392,16 @@ function drawView(S, v, n, at, id, ctx) {
     function close(list) {
       const holes = facing(list.filter((p) => !crosses(p) || Math.abs(near) === Infinity), v.N), bare = new Set(holes.map((h) => h.part)), bolts = v.B.space === 'world' && n <= 25 ? built.bolts.filter((b) => b.d && inWin(b)) : [];
       const solids = [...list.map((p) => (bare.has(p) && p.profile.kind === 'PL' ? partSolid({ ...p, holes: p.holes.filter((h) => !holes.some((q) => q.h === h)) }) : solidOf(p, ctx))), ...bolts.flatMap(boltSolids)];
-      const r = viewOf(solids, { o: v.o, R: v.R, U: v.U, N: v.N, win, near, far, step: Math.max(5, n), spots: holes });
+      // the holes seen from the side, where nothing stands before them; and in a detail of one assembly or part its hidden edges, a tube's bore too, as in the view it enlarges
+      const side = v.B.space !== 'world' || list.length <= 20 ? edgewise(list.filter((p) => !crosses(p)), v, ctx) : [], under = rec.kind === 'detail' && v.B.space !== 'world' && list.length <= 20 ? list.map((p) => p.id) : null;
+      const r = viewOf(under ? solids.map((q) => (q.plate ? q : { ...q, edges: q.edges.map((e) => ({ ...e, hole: false })) })) : solids, { ...(under ? { behind: under } : {}), o: v.o, R: v.R, U: v.U, N: v.N, win, near, far, step: Math.max(5, n), spots: [...holes, ...side] });
+      for (const l of r.hidden) P(l.map(M), STYLE.hidden);
       for (const l of r.lines) P(l.map(M), n > 60 ? STYLE.thin : STYLE.outline);
-      for (const h of r.seen) {
+      for (const h of r.seen) if (h.ax) {
+        const c = loc(h.c), e = [dot(h.ax, v.R), dot(h.ax, v.U)], at = (d, w) => M([c[0] + e[0] * d - e[1] * w, c[1] + e[1] * d + e[0] * w]);
+        for (const w of [-h.rad, h.rad]) P([at(-h.t / 2, w), at(h.t / 2, w)], STYLE.hidden);
+        P([at(-h.t / 2 - n, 0), at(h.t / 2 + n, 0)], STYLE.center);
+      } else {
         const c = M(loc(h.p)), rad = h.h.d / 2 / n;
         if (!isIn(shape, c, rad)) continue;
         if (h.run) S.P(slotRing(c, rad, h.h.slot.run / 2 / n, [dot(h.run, v.R), dot(h.run, v.U)]), { w: 0.3, closed: true }); else S.C(c, rad, { w: 0.3 });
@@ -411,23 +436,30 @@ function drawView(S, v, n, at, id, ctx) {
     function inWin(b) { const c = loc(b.head), z = dot(sub(b.head, v.o), v.N); return c[0] > win[0] && c[0] < win[1] && c[1] > win[2] && c[1] < win[3] && z < near + b.length && z > far - b.length; }
     /** Its mark by each part one can see: the assembly's with the section in the building, the part's own on a drawing of one assembly. */
     function labels(tips) {
-      const said = new Map(), world = v.B.space === 'world';
-      let left = 60;
+      const outside = ([x, y, o], text) => { const b = kit.textBox(text, x, y, 2.2, o); return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].every((p) => isIn(shape, p)) ? 0 : 1; }, l0 = S.labels.length, said = new Set(), world = v.B.space === 'world';
+      let left = 0;
       for (const { part, p } of tips) {
         const main = marks.asmOf.get(part.id) === part.id;
         if (world && !main && n > 20) continue;
         const text = world && main ? (marks.asmMark.get(part.id) || '') + ' ' + part.profileName : marks.partMark.get(part.id) || '', c = M(p);
         if (!text.trim() || !isIn(shape, c)) continue;
-        if (world && main ? false : said.has(text)) continue;
-        said.set(text, true);
-        if (left-- <= 0) return;
-        const cands = [[3, 1.6, {}], [-3, 1.6, { align: 'right' }], [3, -3.6, {}], [-3, -3.6, { align: 'right' }]].map(([dx, dy, o]) => [c[0] + dx, c[1] + dy, o]);
+        if (!(world && main) && said.has(text)) continue;
+        if (S.labels.length - l0 >= 60) { left++; continue; }
+        const cands = [[3, 1.6, {}], [-3, 1.6, { align: 'right' }], [3, -3.6, {}], [-3, -3.6, { align: 'right' }]].map(([dx, dy, o]) => [c[0] + dx, c[1] + dy, o]).sort((p, q) => outside(p, text) - outside(q, text));
+        const n0 = S.items.length, k0 = S.taken.length, b0 = S.taken.slice();
         S.mark('mark', part.id, c, () => S.labelFree(text, cands, 2.2, [c]));
+        const it = S.items.find((q, i) => i >= n0 && q.k === 'text'), b = kit.textBox(it.s, it.x, it.y, it.h, it);
+        if (b0.some((q) => q.x0 < b.x1 && q.x1 > b.x0 && q.y0 < b.y1 && q.y1 > b.y0)) {   // no room anywhere near: counted under the view, not printed over another
+          S.items.length = n0; S.taken.length = k0; S.labels.pop(); S.marks.pop(); left++;
+          continue;
+        }
+        said.add(text);
       }
+      v.unsaid = left;
     }
     if (rec.kind === 'detail') { if (round) S.C(shape.c, shape.r, { w: 0.18 }); else S.rect(box.x0, box.y0, box.x1, box.y1, STYLE.thin); }
-    if (v.unsaid) S.T(t('uview.sub.unsaid', { n: v.unsaid }), cell.x0 + 2, cell.y0 - 1, 1.8);
-    const [head, sub1] = titles(v, { ctx, id }, n), tx = cell.x0 + 2, ty = cell.y0 + 5.5;
+    if (v.unsaid) S.T(t('uview.sub.unsaid', { n: v.unsaid }), cell.x0 + 2, cell.y0 + 0.6, 1.8);
+    const [head, sub1] = titles(v, { ctx, id }, n), tx = cell.x0 + 2, ty = cell.y0 + 7;
     if (rec.kind === 'detail') { S.C([tx + 3, ty + 1], 3, { w: 0.35 }); S.T(rec.name, tx + 3, ty, fitted(rec.name, 5, 2.6), { bold: true, align: 'center' }); }
     const hx = tx + (rec.kind === 'detail' ? 8 : 0);
     S.T(head, hx, ty, 3, { bold: true });
@@ -576,6 +608,11 @@ export function findSheet(rec, ctx, o = {}) {
 
 /** Views with the same look on the usual and on the stacked assembly drawings. */
 const SAME = { front: 'stack:F', top: 'stack:T', bottom: 'stack:B', 'stack:F': 'front', 'stack:T': 'top', 'stack:B': 'bottom' };
+/** What a reach of r model mm round the paper point c takes on a view: where its two scales differ, no farther than just past the steel, or the ring runs off the sheet. */
+export function ringOn(on, c, r) {
+  const rx = r * Math.abs(on.bx), ry = r * Math.abs(on.by), lim = (k) => Math.max(c[k] - on.box[k ? 'y0' : 'x0'], on.box[k ? 'y1' : 'x1'] - c[k]) + 4;
+  return Math.abs(rx - ry) < 0.01 ? { rx, ry } : { rx: Math.min(rx, lim(0)), ry: Math.min(ry, lim(1)) };
+}
 export function cutOn(rec, ctx, views) {
   const v = resolveView(rec, ctx);
   if (!v.ok || !v.src) return null;
@@ -584,7 +621,7 @@ export function cutOn(rec, ctx, views) {
   const on = direct || (also && Math.abs(dot(cross(also.R, also.U), src.look.N)) > 0.99 ? also : null);
   if (!on) return null;
   const spot = (m) => { const w = sub(add(src.look.o, add(mul(src.look.R, m[0]), mul(src.look.U, m[1]))), on.o); return toPaper(on, [dot(w, on.R), dot(w, on.U)]); };
-  if (rec.kind === 'detail') return { v: on, c: spot(v.c), rx: rec.r * Math.abs(on.bx), ry: rec.r * Math.abs(on.by) };
+  if (rec.kind === 'detail') return { v: on, c: spot(v.c), ...ringOn(on, spot(v.c), rec.r) };
   const a = spot(v.a), b = spot(v.b), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], far = spot([v.a[0] + v.way[0] * 100, v.a[1] + v.way[1] * 100]);
   let look = [-d[1], d[0]];
   if (look[0] * (far[0] - a[0]) + look[1] * (far[1] - a[1]) < 0) look = [d[1], -d[0]];
@@ -610,6 +647,21 @@ function drawCut(S, rec, q, here, ctx) {
   const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf({ sheet: rec.on, own: rec.onOwn }, ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '', i0 = S.items.length;
   S.inView(q.v.id, () => {
     let box;
+    /** The first place with the least under it: what else is written there counts most, then the lines through it. */
+    const near = S.items.slice(), clearest = (list, boxOf) => {
+      let best = null, least = Infinity;
+      for (const c of list) {
+        const b = boxOf(c), shape = { x0: b.x0 - 0.3, x1: b.x1 + 0.3, y0: b.y0 - 0.3, y1: b.y1 + 0.3 };
+        let cost = S.open(b) ? 0 : 50;
+        for (const it of near) {
+          if (it.k === 'text') { const o = kit.textBox(it.s, it.x, it.y, it.h, it); if (o.x0 < b.x1 + 1 && o.x1 > b.x0 - 1 && o.y0 < b.y1 && o.y1 > b.y0) cost += 10; }
+          else if (it.k === 'circle') { const dx = Math.max(shape.x0 - it.c[0], 0, it.c[0] - shape.x1), dy = Math.max(shape.y0 - it.c[1], 0, it.c[1] - shape.y1), far = Math.hypot(Math.max(it.c[0] - shape.x0, shape.x1 - it.c[0]), Math.max(it.c[1] - shape.y0, shape.y1 - it.c[1])); if (Math.hypot(dx, dy) < it.r && far > it.r) cost += 5; }
+          else if (it.k === 'path') for (let i = 0; i < it.pts.length - (it.closed ? 0 : 1); i++) if (clipTo(shape, it.pts[i], it.pts[(i + 1) % it.pts.length])) { cost++; break; }
+        }
+        if (cost < least) { best = c; least = cost; if (!cost) break; }
+      }
+      return best;
+    };
     if (rec.kind === 'section') {
       S.P([q.a, q.b], STYLE.center);
       const pts = [];
@@ -617,7 +669,8 @@ function drawCut(S, rec, q, here, ctx) {
         const at = (k, m) => [e[0] + q.d[0] * s * k + q.look[0] * m, e[1] + q.d[1] * s * k + q.look[1] * m];
         S.P([at(-3, 0), at(3, 0), at(3, 5)], STYLE.thick);
         S.P([at(3, 7.5), at(2.1, 5), at(3.9, 5)], { w: 0.18, closed: true, fill: true });
-        const w = Math.max(textWidth(rec.name, 3, true), to ? textWidth(to, 2) : 0), low = to ? 0.3 : -1.1, dy = q.d[1] * s, c = at(4 + Math.abs(q.d[0]) * w / 2 + Math.max(0, dy) * (to ? 3 : 1.4) + Math.max(0, -dy) * (low + 2.4), 2.6);   // beyond the arrow, clear of it
+        const w = Math.max(textWidth(rec.name, 3, true), to ? textWidth(to, 2) : 0), low = to ? 0.3 : -1.1, dy = q.d[1] * s, k0 = 4 + Math.abs(q.d[0]) * w / 2 + Math.max(0, dy) * (to ? 3 : 1.4) + Math.max(0, -dy) * (low + 2.4);   // beyond the arrow, clear of it
+        const c = clearest([[0, 0], [7, 0], [-6, 0], [0, 5], [7, 5], [0, 10]].map(([m, k]) => at(k0 + k, 2.6 + m)), (c) => ({ x0: c[0] - w / 2, x1: c[0] + w / 2, y0: c[1] - (to ? 2.7 : 1.1), y1: c[1] + low + 2.2 }))
         S.T(rec.name, c[0], c[1] + low, 3, { bold: true, align: 'center' });
         if (to) S.T(to, c[0], c[1] - 2.6, 2, { align: 'center' });
         S.taken.push({ x0: c[0] - w / 2 - 0.5, x1: c[0] + w / 2 + 0.5, y0: c[1] - 3, y1: c[1] + 3.5 });
@@ -629,8 +682,8 @@ function drawCut(S, rec, q, here, ctx) {
       if (rec.shape === 'rect') S.rect(c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry, { w: 0.25, dash: [4, 1, 0.6, 1] });
       else if (Math.abs(rx - ry) < 0.01) S.C(c, rx, { w: 0.25, dash: [4, 1, 0.6, 1] }); else S.P(Array.from({ length: 48 }, (_, i) => [c[0] + rx * Math.cos(i * Math.PI / 24), c[1] + ry * Math.sin(i * Math.PI / 24)]), { w: 0.25, dash: [4, 1, 0.6, 1], closed: true });
       // its number in a bubble, off the corner with room
-      const r = Math.max(3, to ? textWidth(to, 1.8) / 2 + 0.8 : 0), k = rec.shape === 'rect' ? 1 : HALF, spots = [4, 8, 13, 19].flatMap((g) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sy]) => { const e = [c[0] + sx * rx * k, c[1] + sy * ry * k], m = [e[0] + sx * (g + r) * HALF, e[1] + sy * (g + r) * HALF]; return { e, m, z: [m[0] - sx * r * HALF, m[1] - sy * r * HALF] }; }));
-      const p = spots.find(({ m }) => S.open({ x0: m[0] - r, x1: m[0] + r, y0: m[1] - r, y1: m[1] + r })) || spots[0];
+      const r = Math.max(3, to ? Math.hypot(textWidth(to, 1.8) / 2 + 0.4, 2.3) : 0), k = rec.shape === 'rect' ? 1 : HALF, spots = [4, 8, 13, 19].flatMap((g) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sy]) => { const e = [c[0] + sx * rx * k, c[1] + sy * ry * k], m = [e[0] + sx * (g + r) * HALF, e[1] + sy * (g + r) * HALF]; return { e, m, z: [m[0] - sx * r * HALF, m[1] - sy * r * HALF] }; }));
+      const p = clearest(spots, ({ m }) => ({ x0: m[0] - r, x1: m[0] + r, y0: m[1] - r, y1: m[1] + r }));
       S.P([p.e, p.z], STYLE.thin); S.C(p.m, r, { w: 0.35 });
       if (to) S.P([[p.m[0] - r, p.m[1]], [p.m[0] + r, p.m[1]]], STYLE.thin);
       S.T(rec.name, p.m[0], p.m[1] + (to ? 0.7 : -1), fitted(rec.name, r * 1.5, to ? 2.2 : 2.8), { bold: true, align: 'center' });
@@ -649,17 +702,20 @@ export function drawUserViews(sheet, ctx) {
   const { recs, kit } = ctx, S = sheet.S, page = pageOf(sheet.id), here = [...(recs.userViews.get(sheet.id) || []), ...(page === 1 ? recs.userViews.get('') || [] : [])], cuts = (recs.userCuts.get(sheet.id) || []).filter((r) => r.kind !== 'saved');
   if (!here.length && !cuts.length) return;
   const say = (rec, why) => { if (!S.orphans.some((o) => o.list === 'userViews' && o.id === rec.id)) S.orphans.push({ list: 'userViews', id: rec.id, why }); };
-  const mark = (nested) => { for (const rec of cuts) if (rec.src.view.startsWith('uv:') === nested) {
+  const drawn = new Map(), mark = (nested) => { for (const rec of cuts) if (rec.src.view.startsWith('uv:') === nested) {
+    if (homeless(rec, ctx)) { say(rec, 'on'); continue; }   // no arrow to a sheet that is not there
     const v = resolveView(rec, ctx), q = v.ok ? cutOn(rec, ctx, S.views) : null;
-    if (q) drawCut(S, rec, q, sheet.id, ctx); else say(rec, v.ok ? 'cut' : v.why);
+    if (q) { const i0 = S.items.length; drawCut(S, rec, q, sheet.id, ctx); drawn.set(rec.id, S.items.slice(i0)); } else say(rec, v.ok ? 'cut' : v.why);
   } };
+  /** A view that did not fit here takes its cut with it. */
+  const erase = (id) => { const gone = new Set(drawn.get(id)), key = 'note:cut:' + id; if (!gone.size) return; for (const list of [S.items, S.regions]) for (let i = list.length; i--;) if (gone.has(list[i]) || list[i].key === key) list.splice(i, 1); S.prints.delete(key); };
   mark(false);
   const scales = new Set(), shown = [];
   for (const rec of [...here.filter((r) => r.at), ...here.filter((r) => !r.at)]) {   // those put by hand first: the others keep clear of them
     const v = seen(rec, ctx);
     if (!v.ok) { say(rec, v.why); continue; }
     const p = settle(v, sheet.id, ctx, () => takenOn(S.items, S.views, kit, sheet.id));
-    if (!p) { say(rec, 'room'); continue; }
+    if (!p) { say(rec, 'room'); erase(rec.id); continue; }
     if (rec.scale && p.n !== rec.scale) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want: rec.scale, used: p.n });
     drawView(S, v, p.n, p.at, sheet.id, ctx);
     scales.add(p.n); shown.push(...v.parts);
@@ -731,11 +787,11 @@ export function newSection(sheet, id, [p, q], dir, o, ctx) {
   for (const x of ids) { const part = s.B.part?.(x) || ctx.built.byId.get(x), c = part && crossing(part, V, s.B, a, b); if (c) hit.push({ x, part, c }); }
   let c = null, r = 0, zero = [0, 0];
   if (s.B.main && hit.some((h) => h.x === s.B.main)) hit = hit.filter((h) => h.x === s.B.main);
-  // a cut through one piece is about that piece; one across a building is about its place in it
-  if (hit.length && (!big || hit.length === 1)) {
-    const best = hit.reduce((m, h) => (!m || Math.abs(h.c.k - 0.5) < Math.abs(m.c.k - 0.5) ? h : m), null);
+  // a cut through one piece, or a short one, is about the piece nearest its middle (the nearest to the eye of two in line); one across a building is about its place in it
+  const along = add(mul(s.look.R, (b[0] - a[0]) / L), mul(s.look.U, (b[1] - a[1]) / L)), off = (h) => Math.abs(h.c.k - 0.5) * L, top = (h) => boxIn(h.part, ctx, s.look, [-FAR, FAR, -FAR, FAR], FAR, -FAR)?.[5] ?? -FAR;
+  const best = hit.reduce((m, h) => (!m || off(h) < off(m) - 50 || (off(h) < off(m) + 50 && big && top(h) > top(m)) ? h : m), null), half = best ? halfAcross(best.part, along) : 0;
+  if (best && (!big || hit.length === 1 || L <= 2 * half + LONE)) {
     c = partAnchor(best.x, V, best.c.m, ctx);
-    const along = add(mul(s.look.R, (b[0] - a[0]) / L), mul(s.look.U, (b[1] - a[1]) / L)), half = halfAcross(best.part, along);
     if (c && half >= 1 && best.c.k * L >= half - 1 && (1 - best.c.k) * L >= half - 1) r = half;
   } else if (big) {
     const mid = add(s.look.o, add(mul(s.look.R, (a[0] + b[0]) / 2), mul(s.look.U, (a[1] + b[1]) / 2))), way = add(mul(s.look.R, -(b[1] - a[1]) / L), mul(s.look.U, (b[0] - a[0]) / L));
@@ -746,10 +802,12 @@ export function newSection(sheet, id, [p, q], dir, o, ctx) {
   const m = (w) => ({ t: 'view', view: id, m: [w[0] - zero[0], w[1] - zero[1]] });
   return { ...recordOf('section', sheet, id, o, s.B, s.look, s.more), line: [m(a), m(b)], dir: dir < 0 ? -1 : 1, ...(o.depth ? { depth: o.depth } : {}), ...(c ? { c } : {}), ...(r ? { r } : {}) };
 }
+/** A drag in model mm: [dx, dy] on the paper, each by its own scale; a number reaches as far on the paper either way. */
+export const reachIn = (v, r) => (Array.isArray(r) ? Math.hypot(r[0] / v.bx, r[1] / v.by) : Math.max(r / Math.abs(v.bx), r / Math.abs(v.by)));
 export function newDetail(sheet, id, at, r, o, ctx) {
   const s = lookOf(sheet, id, ctx), v = s?.view;
   if (!v) return null;
-  const V = model1(s.B, s.look, id), m = toModel(v, at), R = Math.max(r / Math.abs(v.bx), r / Math.abs(v.by)), ids = v.ids ? [...v.ids] : s.B.parts.map((x) => x.id);
+  const V = model1(s.B, s.look, id), m = toModel(v, at), R = reachIn(v, r), ids = v.ids ? [...v.ids] : s.B.parts.map((x) => x.id);
   let best = null;
   if (!(R >= 1)) return null;
   for (const x of ids) {   // the smallest piece under the middle: a plate before the beam it is on

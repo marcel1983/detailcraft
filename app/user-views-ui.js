@@ -7,7 +7,8 @@
  *   sheet in the bar, with the mark in blue on the sheet. Detail: its middle and its reach, a circle or a box. Saved view: the 3D view's direction, a plan or an
  *   elevation, of the model or of the assembly or part of the sheet, cut and with a depth when asked.
  *   On the sheet: a view of these is dragged to its place (arrow keys 1 mm, with Shift 5); a cut line is dragged, by an end or whole, and a detail's circle by its
- *   edge or its middle. Delete takes away what is picked, Edit opens its words again. The ones that lost their hold are listed, to attach again or delete.
+ *   edge or its middle. Delete takes away what is picked, Edit opens its words again. The ones that lost their hold are listed, those of the sheets of views on every
+ *   sheet (there may be no view left on their own to attach them to), to attach again or delete.
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
@@ -19,7 +20,7 @@ import { withUnits, lenText } from './dim-style.js';
 import { recordsOf } from './sheet-context.js';
 import { inBox } from './sheet-canvas.js';
 import { sheetOf } from './sheet-anchor.js';
-import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless } from './user-views.js';
+import { newSection, newDetail, newSaved, nextName, cutOn, cutItems, placeFor, findSheet, resolveView, viewSheet, sheetNumber, homeless, reachIn, ringOn } from './user-views.js';
 
 const SCALES = [1, 2, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 500];
 const LOOKS = { top: { R: [1, 0, 0], U: [0, 1, 0] }, bottom: { R: [1, 0, 0], U: [0, -1, 0] }, front: { R: [1, 0, 0], U: [0, 0, 1] }, back: { R: [-1, 0, 0], U: [0, 0, 1] }, right: { R: [0, 1, 0], U: [0, 0, 1] }, left: { R: [0, -1, 0], U: [0, 0, 1] } };
@@ -70,10 +71,12 @@ export function userViewTool(host) {
   // ---- making the record of what was drawn ----
   const level = (a, p, e) => { if (e?.altKey) return p; const dx = Math.abs(p[0] - a[0]), dy = Math.abs(p[1] - a[1]), k = Math.tan(5 * Math.PI / 180); return dy < dx * k ? [p[0], a[1]] : dx < dy * k ? [a[0], p[1]] : p; };
   const mm = (v) => { if (!String(v ?? '').trim()) return null; const n = readNum(v); return n.ok ? n.value : null; };
+  /** How far a detail was drawn, across and up the paper. */
+  const reach = (x) => [x.b[0] - x.a[0], x.b[1] - x.a[1]];
   /** The mark that a cut or a detail being drawn would have. */
   function markOf(x) {
     const v = sheet().views.find((q) => q.id === x.view);
-    if (x.kind === 'detail') { if (x.keep) return x.mark; const r = Math.max(dist(x.a, x.b), 1), k = v ? Math.max(r / Math.abs(v.bx), r / Math.abs(v.by)) : 1; return { v, c: x.a, rx: k * Math.abs(v?.bx || r), ry: k * Math.abs(v?.by || r) }; }
+    if (x.kind === 'detail') { if (x.keep) return x.mark; return { v, c: x.a, ...ringOn(v, x.a, reachIn(v, reach(x))) }; }
     const L = dist(x.a, x.b) || 1, d = [(x.b[0] - x.a[0]) / L, (x.b[1] - x.a[1]) / L];
     // dir 1 looks to the left of a → b in the view's own millimeters; one axis of a view may run the other way on the paper
     const s = x.dir * Math.sign(v ? v.bx * v.by : 1);
@@ -87,7 +90,7 @@ export function userViewTool(host) {
       return out;
     }
     if (x.kind === 'section') return newSection(s, x.view, [x.a, x.b], x.dir, o, now());
-    if (x.kind === 'detail') return newDetail(s, x.view, x.a, Math.max(dist(x.a, x.b), 1), o, now());
+    if (x.kind === 'detail') return newDetail(s, x.view, x.a, reach(x), o, now());
     const look = lookOf(f.look), own = f.of === 'sheet' ? s : null, cut = mm(f.near);
     if (!look) return null;
     if (f.cut && cut !== null) o.near = /^(level|grid):/.test(f.look) ? nearOf(f.look, cut) : cut;
@@ -156,11 +159,18 @@ export function userViewTool(host) {
     if (ask?.f?.on && !out.some((o) => o[0] === ask.f.on)) out.push([ask.f.on, sheetNumber(sheetOf({ sheet: ask.f.on, own: ask.was?.onOwn }, app.marks) || ask.f.on, c) || app.dwgSet?.sheets.find((q) => q.id === ask.f.on)?.number || ask.f.on]);
     return out;
   };
+  /** What is not right in the words typed, or ''. A sheet has each name of a section or detail once, where it is cut and where it is drawn. */
+  function wrong({ kind: k, f, was }) {
+    const name = String(f.name || '').trim(), depth = String(f.depth || '').trim(), s = sheet().id, at = (r) => (r.src ? sheetOf(r.src, app.marks) : ''), here = was ? at(was) : s, on = f.on === 'here' ? s : f.on;
+    if (!name) return tr('uview.ui.noname');
+    if ((k !== 'detail' && (k === 'section' || f.cut) && depth && !(mm(depth) >= 1)) || (k === 'saved' && f.cut && mm(f.near) === null)) return tr('uview.ui.depth.bad');
+    const twin = k !== 'saved' && records().some((r) => r.kind === k && r.id !== was?.id && r.name.toLowerCase() === name.toLowerCase() && (at(r) === here || targetOf(r) === on));
+    return twin ? tr('uview.ui.taken', { name }) : '';
+  }
   function make() {
-    const x = ask, made = recordOf(x, x.f), was = x.was;
+    const x = ask, bad = wrong(x), made = !bad && recordOf(x, x.f), was = x.was;
+    if (bad) { note = bad; sync(); return; }
     if (!made) { note = tr('uview.ui.nothing'); sync(); return; }
-    if (x.f.depth && mm(x.f.depth) === null) { note = tr('uview.ui.depth.bad'); sync(); return; }
-    if (x.f.cut && mm(x.f.near) === null) { note = tr('uview.ui.depth.bad'); sync(); return; }
     if (x.kind === 'saved' && x.f.look === 'kept') made.frame = { ...made.frame, win: was.frame.win };
     if (was) { made.id = was.id; if (was.at && (was.on || '') === (made.on || '')) made.at = was.at; }
     // nothing there: said now, not as an empty place on a sheet
@@ -171,6 +181,8 @@ export function userViewTool(host) {
     if (!ok) return;
     letGo();
     pick = { id, part: viewBox(id) ? 'view' : 'cut' };
+    // the sheet chosen may be full at that scale: said at once, whichever sheet it is
+    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && o.why === 'room'))) { note = tr('uview.ui.noroom', { name: made.name }); pick = null; tool.open = true; }
     paint(); sync(); canvas.focus();
   }
   const words = (r) => ({ section: () => tr('uview.ui.a.section', { name: r.name }), detail: () => tr('uview.ui.a.detail', { name: r.name }), saved: () => r.name })[r.kind]();
@@ -228,6 +240,7 @@ export function userViewTool(host) {
         return finish(p, e), false;
       }
       const h = find(p);
+      note = '';
       pick = h ? { id: h.id, part: h.part } : null;
       if (!h) return false;
       drag = { ...h, p, d: [0, 0], q: h.part === 'cut' ? cutAt(rec(h.id)) : null };
@@ -256,7 +269,7 @@ export function userViewTool(host) {
       return true;
     },
     leave() { if (ask) letGo(); pick = null; drag = null; note = ''; },
-    changed() { cached = null; drag = null; if (pick && (!rec(pick.id) || pick.part === 'view' && !viewBox(pick.id))) pick = null; if (ask?.was && !rec(ask.was.id)) letGo(); if (ask?.view && !sheet()?.views?.some((v) => v.id === ask.view)) letGo(); },
+    changed() { cached = null; drag = null; note = ''; if (pick && (!rec(pick.id) || pick.part === 'view' && !viewBox(pick.id))) pick = null; if (ask?.was && !rec(ask.was.id)) letGo(); if (ask?.view && !sheet()?.views?.some((v) => v.id === ask.view)) letGo(); },
     paint() {
       try {
         if (ask) {
@@ -307,12 +320,12 @@ export function userViewTool(host) {
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); letGo(); paint(); sync(); canvas.focus(); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); make(); } });
     return box;
   }
-  const whyOf = (o) => tr({ sheet: 'uview.why.sheet', cut: 'uview.why.cut', empty: 'uview.why.empty', room: 'uview.why.room', view: 'uview.why.view' }[o.why] || 'uview.why.part');
+  const whyOf = (o) => tr({ on: 'uview.why.on', sheet: 'uview.why.sheet', cut: 'uview.why.cut', empty: 'uview.why.empty', room: 'uview.why.room', view: 'uview.why.view' }[o.why] || 'uview.why.part');
   function panel(slot) {
     const s = sheet();
     slot.hidden = !s?.views;
     if (!s?.views) { slot.replaceChildren(); panelKey = ''; return; }
-    const r = pick && rec(pick.id), lost = [...(s.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'sheet' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
+    const r = pick && rec(pick.id), lost = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => q.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
     host.say(note || (ask ? tr(ask.step === 'form' ? 'uview.say.form.' + ask.kind : 'uview.say.' + ask.kind + '.' + ask.step) : r ? tr(pick.part === 'view' ? 'uview.say.view' : 'uview.say.cut', { name: words(r) }) : ''));
     // built again only when something else is to be in it, so what is being typed stays
     const key = JSON.stringify([s.id, ask && [ask.kind, ask.step, ask.id, ask.f?.look && ask.f.of, !!ask.f?.cut], r && [r.id, r.name, pick.part, targetOf(r)], ask ? 0 : lost.map((o) => [o.id, o.why, rec(o.id).name]), ask ? 0 : tool.open]);
@@ -333,8 +346,8 @@ export function userViewTool(host) {
       if (lost.length) {
         kids.push(button(tr('uview.ui.lost', { n: lost.length }), () => { tool.open = !tool.open; sync(); }, { pressed: !!tool.open }));
         if (tool.open) for (const o of lost) {
-          const x = rec(o.id), again = x.kind !== 'saved' && o.why !== 'room' && o.why !== 'cut';
-          kids.push(el('span', { className: 'dc-uview' }, words(x) + ': ' + whyOf(o), ...(again ? [button(tr('uview.ui.again'), () => start(x.kind, x))] : []), ...(o.why === 'room' ? [button(tr('uview.ui.other'), () => away(x))] : []), button(tr('uview.ui.delete'), () => drop([x.id]))));
+          const x = rec(o.id), held = o.why === 'room' || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
+          kids.push(el('span', { className: 'dc-uview' }, words(x) + ': ' + whyOf(o), ...(again ? [button(tr('uview.ui.again'), () => start(x.kind, x))] : []), ...(held ? [button(tr('uview.ui.other'), () => away(x))] : []), button(tr('uview.ui.delete'), () => drop([x.id]))));
         }
       }
     }

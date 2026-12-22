@@ -210,5 +210,34 @@ same([0, 7, 26].map(Ns.letterOf), ['A', 'H', 'AA'], 'the letters of the sections
   ok(all.n > 5000 && all.items > 1000 && !all.lost && all.ms < 8000, 'a section of the whole site is drawn in seconds', JSON.stringify(all)); ok(slice.n > 10 && slice.n < all.n && !slice.lost && slice.ms < 5000, 'and a slice of it', JSON.stringify(slice));
 }
 
+// ---- 10. what a printed sheet must not do: show too much, lose a hole, run off the paper, overprint, or point to a sheet that is not there ----
+{
+  const m = sampleModel(), mk = made(m.state), set = setOf(m.state, {}, mk), c = ctxOf(m.state, mk), el = set.sheets.find((s) => s.kind !== 'assembly' && s.views.some((v) => v.id === 'elevation' || /^elev/.test(s.id))), V = el.views[0];
+  const beam = mk[0].parts.find((p) => p.profileName === 'W16x26' && V.ids.has(p.id)), o = beam.frame.o, x = beam.frame.x, mid = [0, 1, 2].map((k) => o[k] + x[k] * beam.length / 2), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const at = (q) => [V.ax + (dot(q, V.R) - dot(V.o, V.R)) * V.bx, V.ay + (dot(q, V.U) - dot(V.o, V.U)) * V.by], [px, py] = at(mid);
+  const short = Uv.resolveView({ ...Uv.newSection(el, V.id, [[px, py + 6], [px, py - 6]], 1, { name: 'S', on: null, depth: 500 }, c), id: 'v1' }, c);
+  same(short.parts?.filter((p) => p.profileName === 'W16x26').length, 1, 'a short cut about one beam of an elevation leaves the frame behind out');
+  const long = Uv.resolveView({ ...Uv.newSection(el, V.id, [[px, V.box.y1 + 3], [px, V.box.y0 - 3]], 1, { name: 'L', on: null }, c), id: 'v2' }, c);
+  ok(long.parts.filter((p) => p.profileName === 'W16x26').length > 1, 'one across the building shows all of it');
+}
+{
+  const { m, sheet, v, c } = start(), F = v('front'), [px, py] = P(F, 0.02, 0.5);
+  const oval = Uv.ringOn({ bx: 0.01, by: 0.1, box: { x0: 0, y0: 0, x1: 100, y1: 40 } }, [50, 20], 500); same([oval.rx, oval.ry], [5, 24], 'a ring on a view with two scales ends just past the steel');
+  same(Uv.ringOn({ bx: 0.1, by: 0.1, box: { x0: 0, y0: 0, x1: 100, y1: 40 } }, [50, 20], 500), { rx: 50, ry: 50 }, 'with one scale it is a circle');
+  near(Uv.reachIn({ bx: 0.04, by: 0.1 }, [4, 0]), 100, 1e-9, 'a reach dragged along the length is measured by the scale of the length'); near(Uv.reachIn({ bx: 0.04, by: 0.1 }, [0, 4]), 40, 1e-9, 'and one across it by the other');
+  const id = put(m, Uv.newDetail(sheet, 'front', [px, py], [0, 25], { name: '1', on: 'views:1' }, c)), dash = (s, vw) => s.items.filter((i) => i.vw === vw && i.k === 'path' && i.dash).length, d = get(setOf(m.state), 'views:1');
+  ok(dash(d, 'uv:' + id) >= 8, 'a detail of a beam end has the holes of its end plate, seen from the side', dash(d, 'uv:' + id));
+  const hit = []; const q = d.items.filter((i) => i.k === 'text' && i.vw === 'uv:' + id).map((i) => [Dw.KIT.textBox(i.s, i.x, i.y, i.h, i), i.s]); q.forEach(([a, s], i) => q.slice(i + 1).forEach(([b, t]) => { if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.2 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.2) hit.push(s + ' / ' + t); })); same(hit, [], 'no text of it over another');
+}
+{   // small scale: the marks that have no room are counted
+  const m = sampleModel(), id = put(m, Uv.newSaved(null, { R: [1, 0, 0], U: [0, 0, 1], N: [0, -1, 0] }, { name: 'All', on: 'views:1', scale: 200 }, ctxOf(m.state))), s = get(setOf(m.state), 'views:1'), q = s.items.filter((i) => i.k === 'text' && i.vw === 'uv:' + id && !/^\d+$/.test(i.s)).map((i) => [Dw.KIT.textBox(i.s, i.x, i.y, i.h, i), i.s]);
+  const marks = q.filter(([, s]) => / (W|HSS)\d/.test(s)), over = marks.filter(([a], i) => marks.slice(i + 1).some(([b]) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.2 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.2)); same([marks.length > 0, over.map(([, s]) => s)], [true, []], 'marks are not printed over each other');
+}
+{   // the sheet it was put on is gone, and one that does not fit
+  const q = cutBeam(0.5, { on: 'assembly:C1', onOwn: 'gone' }), id = put(q.m, { ...q.rec, on: 'assembly:ZZ', onOwn: 'zz' }), s = get(setOf(q.m.state), BEAM);
+  same([texts(s, 'front').filter((x) => x === 'A').length, (s.orphans || []).find((o) => o.id === id)?.why], [0, 'on'], 'no arrow to a sheet that is not there, and the reason is told');
+  const r = cutBeam(0.5, { scale: 1, depth: 100 }); put(r.m, r.rec); const t = get(setOf(r.m.state), BEAM); same([texts(t, 'front').filter((x) => x === 'A').length, t.orphans?.[0]?.why, JSON.stringify(t.items).includes('note:cut:') || (t.regions || []).some((x) => /^note:cut:/.test(x.key))], [0, 'room', false], 'nor to a view that did not fit on its own sheet');
+}
+
 console.log(`${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
