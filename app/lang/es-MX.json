@@ -6177,5 +6177,8 @@
   "prep.err.cone-slot": "Un agujero ranurado no admite avellanado.",
   "cone.slots-only": "Todos los agujeros de esta pieza son ranurados y un agujero ranurado no admite avellanado.",
   "fnd.err.nosize": "No se tomaron cargas para {list}: no se conoce el tamaño de una columna que se apoya ahí. Agregue su carga a mano.",
-  "rep.type.stringer": "Zanca o barandal"
+  "rep.type.stringer": "Zanca o barandal",
+  "ifcimp.warn.no-material": {"one": "{n} pieza no trae material en el archivo y se le puso el habitual de su tipo ({list}): revísela.", "other": "{n} piezas no traen material en el archivo y se les puso el habitual de su tipo ({list}): revíselas."},
+  "ifcimp.warn.rc-settings": {"one": "{n} elemento de concreto llegó sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto.", "other": "{n} elementos de concreto llegaron sin sus ajustes de diseño, o con otros que los de este modelo. Sus varillas y traslapes se calcularon con {code}, concreto de {fc} MPa y acero de {fy} MPa: revise los ajustes del concreto."},
+  "ifcimp.why.opening-turned": "un recorte rectangular girado respecto a la pieza"
 }

@@ -6282,5 +6282,8 @@
   "prep.err.cone-slot": "A slotted hole takes no countersink.",
   "cone.slots-only": "Every hole here is slotted, and a slotted hole takes no countersink.",
   "fnd.err.nosize": "No loads were taken for {list}: the size of a column there is not known. Add its load by hand.",
-  "rep.type.stringer": "Stringer or rail"
+  "rep.type.stringer": "Stringer or rail",
+  "ifcimp.warn.no-material": {"one": "{n} part has no material in the file and was given the usual one for its kind ({list}): check it.", "other": "{n} parts have no material in the file and were given the usual one for their kind ({list}): check them."},
+  "ifcimp.warn.rc-settings": {"one": "{n} concrete element came without its design settings, or with others than this model's. Its bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings.", "other": "{n} concrete elements came without their design settings, or with others than this model's. Their bars and laps were worked out with {code}, concrete {fc} MPa and steel {fy} MPa: check the concrete settings."},
+  "ifcimp.why.opening-turned": "a rectangular opening turned at an angle to the part"
 }
