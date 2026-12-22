@@ -2058,7 +2058,9 @@ export function anchorSheet(state, built, marks, i) {
 
 /** The model ref printed in title blocks: CRC-32 of the model text, 8 hex digits. */
 export function modelRef(state) {
-  return crc32(new TextEncoder().encode(JSON.stringify(state))).toString(16).toUpperCase().padStart(8, '0');
+  // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
+  const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
+  return crc32(new TextEncoder().encode(JSON.stringify(s))).toString(16).toUpperCase().padStart(8, '0');
 }
 
 /**

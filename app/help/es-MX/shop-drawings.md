@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: bd73697d
+from: d87ee3d1
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -24,6 +24,7 @@ Un plano de pieza se emite como una hoja del juego de planos ([Emitir planos y r
 - Un plano cuenta como cambiado cuando cambia lo que se dibuja: un agujero, un largo, un despatine, una cota. La fecha y el número de hojas no cuentan.
 - Al emitirlo se fija su marca de pieza ([Fijar las marcas de lo emitido](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 - Sus emisiones van en el mismo registro que las de las demás hojas, así que aparecen en Emisiones y revisiones y en el campo de revisión del archivo KISS.
+- {{ui:Como se emitió}} muestra y descarga cada emisión tal como se imprimió ([Ver e imprimir una hoja como se emitió](topic:drawings#see-and-print-a-sheet-as-it-was-issued)).
 
 ## Qué contiene la hoja
 

@@ -23,15 +23,16 @@ import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
 import { SHEET_KEYS } from './sheet-state.js';
+import { cleanCopy } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
 export const SCHEMA = 2;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
-const OUTLIVES = new Set(['members', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
+const OUTLIVES = new Set(['members', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'guid', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
@@ -44,8 +45,10 @@ function eachId(v, see) {
   else if (v && typeof v === 'object') { if (typeof v.id === 'string' && /^[a-z]\d+$/.test(v.id)) see(v.id); for (const k in v) if (typeof v[k] === 'object') eachId(v[k], see); }
 }
 
-/** Texts the state only names by hash (the pictures' PNGs, the IDS): how much of them goes along with one edit (1 MB at most, its own words taken off) and with a snapshot (one frame). */
+/** Texts the state only names by hash (the pictures' PNGs, the IDS, the sheets as issued): how much of them goes along with one edit (1 MB at most, its own words taken off) and with a snapshot (one frame). */
 const STEP_TEXT = 600 * 1024, SNAPSHOT_TEXT = 12 * 1024 * 1024;
+/** The most one edit of a session should say of issues and their copies, in characters (Model.editRoom while in one): more sheets are issued in several edits. */
+export const ISSUE_ROOM = 400 * 1024;
 
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
@@ -107,23 +110,25 @@ export function createLive(getModel) {
   // next local step is cut against a stale table (its `before` names chunks that are gone, and others' edits look like this person's)
   const adopt = (keys) => { const m = M(); if (m.h && typeof m.h.sync === 'function') m.h.sync(m.state, keys ? { keys } : {}); };
   const changed = () => { const m = M(); m.version++; if (!queued) { queued = true; Promise.resolve().then(() => { queued = false; M().emit('change'); }); } };
-  /** The pictures' PNGs and the IDS text that `ops` (or, without ops, the whole state) names, up to `max` characters in all. */
+  /** The pictures' PNGs, the IDS text and the copies of issued sheets that `ops` (or, without ops, the whole state) names, up to `max` characters in all. */
   function textsOf(max, ops = null) {
     const m = M(), said = ops && JSON.stringify(ops.map((o) => o.v ?? null)), out = [];
     let left = max - (said ? said.length : 0);
-    const take = (h, store) => { const text = h && (!said || said.includes(h)) ? store?.get(h) : null; if (text && text.length <= left && !out.includes(text)) { out.push(text); left -= text.length; } };
+    const has = new Set(), take = (h, store) => { const text = h && !has.has(h) && (!said || said.includes(h)) ? store?.get(h) : null; if (text && text.length <= left) { has.add(h); out.push(text); left -= text.length; } };
     take(m.state.ids?.hash, m.idsTexts);
     for (const p of m.state.pictures || []) take(p.hash, m.pictureSrcs);
+    for (const h of [...m.namedCopies()].reverse()) take(h, m.issueCopies);   // the sheets as issued, the newest first
     return out;
   }
   /** Keeps the texts that came with an edit or a snapshot, when the state names them. */
   function keepTexts(list) {
     if (!Array.isArray(list)) return;
-    const m = M();
-    for (const text of list.slice(0, 60)) {
+    const m = M(), copies = m.namedCopies();
+    for (const text of list.slice(0, 20000)) {
       if (typeof text !== 'string' || text.length > 8e6) continue;
       const h = idsHash(text);
-      if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
+      if (copies.has(h)) { if (cleanCopy(text)) m.issueCopies.put(text); }
+      else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
     }
   }
   const live = {
@@ -208,6 +213,7 @@ export function createLive(getModel) {
       m.undoStack = []; m.redoStack = [];
       claimIds();
       c.on('welcome', () => claimIds());
+      m.editRoom = ISSUE_ROOM;
       const orig = { change: m.change, undo: m.undo, redo: m.redo };
       const send = (label, a, b) => {
         const ops = CORE.diff(a, b);
@@ -238,7 +244,7 @@ export function createLive(getModel) {
       m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); if (!client.redo()) return null; m.emit('redo'); return l; };
       Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? !!m.undoStack.at(-1)?.own : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
       Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? !!m.redoStack.at(-1)?.own : !!client && client.canRedo()) });
-      live.restore = () => { for (const k of ['change', 'undo', 'redo', 'canUndo', 'canRedo']) delete m[k]; };
+      live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo']) delete m[k]; };
       return live;
     },
     unbind() { live.restore?.(); releaseIds(); const m = M(); m.undoStack = []; m.redoStack = []; client = null; },

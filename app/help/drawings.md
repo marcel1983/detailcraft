@@ -3,10 +3,10 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref
+keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref
 ---
 
-Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored: change the model, open {{ui:Drawings}} again, and the set is made again.
+Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
 
 ## What is in the set
 
@@ -110,6 +110,16 @@ The line above the preview says where the sheet shown stands: **Not issued yet**
 - A sheet "changes" when what is drawn on it changes: a moved member, a new hole, a renumbered mark. The date, the sheet count and the revision table itself do not count. Changing the sheet size changes every sheet.
 - Issuing a sheet also keeps the marks it shows: they no longer change when the model does ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 - The issue log is saved in the model file, and issuing is one undo step. The [KISS file](topic:kiss-export) carries each drawing's latest revision.
+
+### See and print a sheet as it was issued
+
+Issuing keeps a copy of each sheet as it was printed, with its title block, revision table and clouds. Choose {{ui:As issued}} beside the issue buttons, in the {{ui:Drawings}} window or the shop drawing window, then the sheet and its issue. The model may have changed since, or the sheet may no longer be in the set: the copy stays the same.
+
+- {{ui:This sheet}} downloads the copy shown, and {{ui:Last issue of every sheet}} the latest copy of every sheet in one file. Choose PDF to print, or DWG or DXF; the list is the one of the drawings window.
+- An issue without a copy says so. That is the case of issues made before DetailCraft kept copies, and of files saved since by an older version, which leaves the copies out. The sheet as drawn today is not the one that was issued.
+- The copies are in the model file and take little room: some 2 to 5 KB a sheet. The 596 A3 sheets of a model with 15,000 parts add 2 MB to a file of 4 MB. The window says how much they take.
+- {{ui:Remove older copies}} keeps only the copy of each sheet's last issue; the issue log stays, and it can be undone. A file holds up to 20 MB of copies; past that, sheets are issued without one, and a message says so.
+- In a live session the copies go to everyone. When you issue many sheets at once, they go in several steps, and undo takes back one step at a time.
 
 ### Revision clouds
 

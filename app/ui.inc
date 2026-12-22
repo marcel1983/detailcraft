@@ -299,6 +299,7 @@ $__tools = [
         <input type="text" id="dc-shop-issue-note" class="dc-input" maxlength="60" data-shop-issue-note placeholder="<?= Lang::e('issue.note.placeholder') ?>" value="<?= Lang::e('issue.note.default') ?>">
         <button type="button" class="btn-line btn-sm-dc" data-shop-issue-one><?= Lang::e('issue.one') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-shop-issue-all></button>
+        <button type="button" class="btn-line btn-sm-dc" data-shop-issue-copies title="<?= Lang::e('issued.open.title') ?>"><?= Lang::e('issued.open') ?></button>
       </div>
       <div class="dc-shop-body"><canvas data-shop-canvas aria-label="<?= Lang::e('page.dlg.shop.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
@@ -341,6 +342,7 @@ $__tools = [
         <input type="text" id="dc-issue-note" class="dc-input" maxlength="60" data-issue-note placeholder="<?= Lang::e('issue.note.placeholder') ?>" value="<?= Lang::e('issue.note.default') ?>">
         <button type="button" class="btn-line btn-sm-dc" data-issue-one><?= Lang::e('issue.one') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-issue-all></button>
+        <button type="button" class="btn-line btn-sm-dc" data-issue-copies title="<?= Lang::e('issued.open.title') ?>"><?= Lang::e('issued.open') ?></button>
       </div>
       <div class="dc-shop-body"><canvas data-dwg-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('dwg.adj.label') ?>">
@@ -378,6 +380,26 @@ $__tools = [
         </select>
         <button type="button" class="btn-line btn-sm-dc" data-dwg-one><i class="bi bi-download" aria-hidden="true"></i> <span data-dwg-one-label><?= Lang::e('page.dlg.drawings.one') ?></span></button>
         <button type="button" class="btn-plot btn-sm-dc" data-dwg-all><i class="bi bi-download" aria-hidden="true"></i> <span data-dwg-all-label><?= Lang::e('page.dlg.drawings.all') ?></span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <?php /* issue-copies.js: the sheets as they were printed at each issue, whatever the model is now */ ?>
+  <dialog class="dc-dialog" data-issued aria-labelledby="dc-issued-h">
+    <div class="dc-dlg">
+      <div class="dc-dlg-head dlg-head-cc">
+        <h2 class="dc-h" id="dc-issued-h"><?= Lang::e('issued.title') ?></h2>
+        <select class="dc-select dc-paper-sel" data-issued-sheet aria-label="<?= Lang::e('page.dlg.drawings.sheet') ?>"></select>
+        <select class="dc-select dc-paper-sel" data-issued-rev aria-label="<?= Lang::e('issued.rev.label') ?>"></select>
+        <button type="button" class="dc-x" data-issued-close aria-label="<?= Lang::e('page.dlg.close') ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <div class="dc-issue"><span class="dc-issue-st" data-issued-status aria-live="polite"></span></div>
+      <div class="dc-shop-body"><p class="dc-issued-none" data-issued-none hidden></p><canvas data-issued-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
+      <div class="dc-dlg-foot dlg-foot-cc">
+        <span class="dc-note"><span data-issued-note></span> <button type="button" class="btn-line btn-sm-dc" data-issued-drop title="<?= Lang::e('issued.drop.title') ?>" hidden><?= Lang::e('issued.drop') ?></button></span>
+        <select class="dc-select dc-paper-sel" data-issued-format aria-label="<?= Lang::e('dwg.format.label') ?>" title="<?= Lang::e('dwg.format.title') ?>"></select>
+        <button type="button" class="btn-line btn-sm-dc" data-issued-one><i class="bi bi-download" aria-hidden="true"></i> <?= Lang::e('issued.one') ?></button>
+        <button type="button" class="btn-plot btn-sm-dc" data-issued-all title="<?= Lang::e('issued.all.title') ?>"><i class="bi bi-files" aria-hidden="true"></i> <?= Lang::e('issued.all') ?></button>
       </div>
     </div>
   </dialog>

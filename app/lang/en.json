@@ -557,6 +557,49 @@
     "other": "{n} sheets issued."
   },
   "issue.err.bad": "That drawing issue is not valid.",
+  "issue.copy.moved": "The model changed while the sheets were being issued, so nothing was issued. Look at the sheets again and issue them.",
+  "issue.copy.full": {
+    "one": "1 sheet has no copy as issued: the file has no room for more. In the window As issued, remove the older copies.",
+    "other": "{n} sheets have no copy as issued: the file has no room for more. In the window As issued, remove the older copies."
+  },
+  "issued.open": "As issued",
+  "issued.open.title": "The sheets as they were printed at each issue",
+  "issued.title": "Sheets as issued",
+  "issued.rev.label": "Issue",
+  "issued.rev": "rev {rev}, {date}",
+  "issued.rev.none": "rev {rev}, {date}, no copy",
+  "issued.st": "{number} rev {rev}, as issued {date}.",
+  "issued.st.note": "{number} rev {rev}, as issued {date}: {note}.",
+  "issued.none": "No copy was kept of this issue, so it cannot be shown as it was printed. It was made before DetailCraft kept copies, the file was saved since by an older version, or the copy was removed or had no room. The sheet as drawn today is in the drawings window.",
+  "issued.away": "The copy of this issue is not in this window: it was too large to come along in the live session. It is in the file of the person who issued the sheet.",
+  "issued.damaged": "The copy of this issue cannot be read.",
+  "issued.note": {
+    "one": "1 copy in the file, {size}.",
+    "other": "{n} copies in the file, {size}."
+  },
+  "issued.size.mb": "{n} MB",
+  "issued.size.kb": "{n} KB",
+  "issued.drop": "Remove older copies",
+  "issued.drop.title": "Keep only the copy of each sheet's last issue, to make the file smaller. The issues stay in the log.",
+  "issued.undo.drop": "Remove older copies of issued sheets",
+  "issued.dropped": {
+    "one": "1 older copy removed. Undo brings it back.",
+    "other": "{n} older copies removed. Undo brings them back."
+  },
+  "issued.one": "This sheet",
+  "issued.all": "Last issue of every sheet",
+  "issued.all.title": "Every sheet as it was last issued, in one file",
+  "issued.file": "{number} rev {rev}",
+  "issued.file.all": "as issued",
+  "issued.title.all": "{name}, sheets as issued",
+  "issued.saved": {
+    "one": "1 sheet saved as it was issued.",
+    "other": "{n} sheets saved as they were issued."
+  },
+  "issued.left": {
+    "one": "1 sheet is left out: its last issue has no copy.",
+    "other": "{n} sheets are left out: their last issue has no copy."
+  },
   "tool.out.more": "More",
   "tool.out.more.title": "More output: the material and weight report by phase, the KISS file",
   "dwg.rev.rev": "Rev",

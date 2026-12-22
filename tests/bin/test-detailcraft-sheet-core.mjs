@@ -221,7 +221,7 @@ const fill = (tx) => {
 {
   const m = sample(), rec = { sheet: 'parts:y1', number: 'P-01', rev: 'A', date: '2026-01-01', note: 'n', hash: '0123ABCD', parts: { 'part:m1': 'AAAAAAAA', 'note:n4': 'BBBBBBBB', 'other:x': 'CCCCCCCC' }, covers: ['p1', 'p2', 'p1', ''], tbHash: '89ABCDEF', copy: 'sha-0123456789', junk: 1 };
   m.change('issue', (tx) => tx.addIssues([rec]));
-  const got = m.state.issues[0]; same(got, { sheet: 'parts:y1', number: 'P-01', rev: 'A', date: '2026-01-01', note: 'n', hash: '0123ABCD', parts: { 'part:m1': 'AAAAAAAA', 'note:n4': 'BBBBBBBB' }, covers: ['p1', 'p2'], tbHash: '89ABCDEF', copy: 'sha-0123456789' }, 'an issue keeps its notes, the parts it covers, its title block and its copy');
+  const got = m.state.issues[0]; same(got, { sheet: 'parts:y1', number: 'P-01', rev: 'A', date: '2026-01-01', note: 'n', hash: '0123ABCD', parts: { 'part:m1': 'AAAAAAAA', 'note:n4': 'BBBBBBBB' }, covers: ['p1', 'p2'], tbHash: '89ABCDEF', copy: 'sha-0123456789', id: 'parts:y1|A' }, 'an issue keeps its notes, the parts it covers, its title block and its copy');
   same(Md.readModel(m.toJSON()).state.issues[0], got, 'also through the file');
   same([...Is.revsByNumber(m.state.issues)], [['P-01', 'A'], ['p1', 'A'], ['p2', 'A']], 'each part on the sheet has its revision');
   const [p] = Is.planIssue([{ id: 'parts:y1', number: 'P-01', hash: '11111111', prints: { 'note:n4': 'DDDDDDDD' }, covers: ['p1'], tbHash: '22222222' }], m.state.issues, ['parts:y1'], { date: '2026-01-02', copies: new Map([['parts:y1', 'copy-0001']]) });

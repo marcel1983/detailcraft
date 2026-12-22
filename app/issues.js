@@ -5,7 +5,7 @@
  * Every drawing sheet (drawings.js) has a content hash: CRC-32 of what is drawn on it (not an item's tags, vw and mk), title block and revision table
  * left out, so the date or the sheet count never count as a change. Issuing a sheet stores, in the model,
  *   state.issues: [{ sheet (drawings.js sheet id, e.g. "assembly:B1"), number (e.g. "A-B1"), rev, date (yyyy-mm-dd),
- *                    note, hash }]
+ *                    note, hash, id }]
  * The first issue of a sheet is revision A, then B, C … (I and O skipped, as drawing practice does; after Z: AA, AB …).
  * A sheet whose hash differs from the one at its last issue "needs re-issue".
  *
@@ -15,7 +15,7 @@
  *   planIssue(sheets, issues, ids, { date, note }) → the new issue records (one per id; a sheet issued unchanged is left out
  *     unless `force`)
  *     A sheet may say { covers: [part marks on it], tbHash (what its title block says, when that is kept) }: both go in the record; copies = Map(sheet
- *     id → the hash its printed copy is kept by) gives the record's `copy`
+ *     id → the hash its printed copy is kept by, issue-copies.js) gives the record's `copy`
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
  *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
  *

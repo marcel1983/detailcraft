@@ -46,7 +46,8 @@
  *   profiles: [custom parametric profiles]
  *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
- *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy? }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19)
+ *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
+ *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -79,6 +80,7 @@ import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
+import { readCopies } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { lockGuard } from './lock.js';
@@ -235,6 +237,7 @@ export class Model {
     this.listeners = new Set();
     this.idsTexts = idsTextStore();   // 0.7.1 71.25: IDS texts by hash, once, outside the undo snapshots (state.ids is { name, hash })
     this.pictureSrcs = idsTextStore();   // 0.8 D8.15: the pictures' PNGs (data URLs) by hash, the same way (state.pictures[].hash)
+    this.issueCopies = idsTextStore();   // the sheets as they were issued, the same way (state.issues[].copy)
   }
   /** The document. Putting a whole new one in starts the history again from it. */
   get state() { return this._state; }
@@ -277,6 +280,7 @@ export class Model {
     Object.defineProperty(step, 'before', { configurable: true, get: () => this.beforeText(step) });   // live.js reads the newest step's `before`
     if (this.idsTexts.size > 1) this.pruneIds();
     if (this.pictureSrcs.size > (this.state.pictures?.length || 0) + 4) this.prunePictures();   // a few deleted ones kept for undo without searching the snapshots each edit
+    if (!this.editRoom && this.issueCopies.size > 100 && this.issueCopies.size > this.namedCopies().size + 100) this.pruneCopies();
     this.version++;
     this._note([...step.undo.keys()]);
     this.emit('change');
@@ -318,6 +322,7 @@ export class Model {
     const want = new Map(), ih = this.state.ids?.hash;
     if (ih) { const text = this.idsTexts.get(ih); if (text) want.set('x:ids:' + ih, text); }
     for (const p of this.state.pictures || []) { const src = this.pictureSrcs.get(p.hash); if (src) want.set('x:pic:' + p.hash, src); }
+    for (const h of this.namedCopies()) { const c = this.issueCopies.get(h); if (c) want.set('x:cop:' + h, c); }
     for (const k of this.h.extraKeys()) if (!want.has(k)) this.h.setExtra(k, null);
     for (const [k, v] of want) this.h.setExtra(k, v);
   }
@@ -339,6 +344,14 @@ export class Model {
     const refs = [JSON.stringify(this.state.pictures || null), ...this.stepStrings()];
     this.pictureSrcs.prune((h) => refs.some((r) => r.includes(h)));
   }
+  /** The copies of issued sheets some issue names now, by hash. */
+  namedCopies() { return new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean)); }
+  /** Copies no issue of the state or of a snapshot names any more are let go. */
+  pruneCopies() {
+    const named = this.namedCopies();
+    for (const s of this.stepStrings()) for (const h of s.match(/cc53-[0-9a-f]{14}/g) || []) named.add(h);
+    this.issueCopies.prune((h) => named.has(h));
+  }
   /** The text of the IDS the model refers to now, or null. */
   idsText() { return this.state.ids ? this.idsTexts.get(this.state.ids.hash) : null; }
 
@@ -354,19 +367,24 @@ export class Model {
     if (usesSheets(this.state)) out.version = VERSION_SHEETS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
+    if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
+    const copies = [...this.namedCopies()].map((h) => this.issueCopies.get(h)).filter(Boolean);
+    if (copies.length) out.issueCopies = copies;   // an older build leaves them out when it saves
     return JSON.stringify(out, null, 1);
   }
   picture(id) { return (this.state.pictures || []).find((p) => p.id === id) || null; }
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
     if (idsText) this.idsTexts.put(idsText);
     this.pictureSrcs = idsTextStore();
     for (const src of pictureSrcs || []) this.pictureSrcs.put(src);
+    this.issueCopies = idsTextStore();
+    for (const c of issueCopies || []) this.issueCopies.put(c);
     this.undoStack = []; this.redoStack = [];
     this.version++; this.savedVersion = this.version;
     this._note(null);
@@ -432,7 +450,7 @@ function hintedTx(tx) {
 /** The file text of a model an autosave journal (base + changes) holds: the app opens it with Model.load, like any file, so it is checked the same way. */
 export function recoverText(rec) {
   const tmp = new Model(recoverState(rec, HISTORY_SPEC));
-  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); }
+  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); }
   return tmp.toJSON();
 }
 
@@ -623,7 +641,13 @@ class Tx {
   /** Adds drawing issues (issues.js planIssue records). */
   addIssues(list) {
     if (!Array.isArray(this._s.issues)) this._s.issues = [];
-    for (const x of list) { const c = cleanIssue(x); if (!c) throw new Error(t('issue.err.bad')); this._s.issues.push(c); }
+    const id = issueIds(this._s.issues);
+    for (const x of list) { const c = cleanIssue(x); if (!c) throw new Error(t('issue.err.bad')); this._s.issues.push(id(c)); }
+  }
+  /** Lets the kept copies of these issues go (by id): the issues stay. */
+  dropIssueCopies(ids) {
+    const gone = new Set(ids);
+    for (const x of this._s.issues || []) if (gone.has(x.id)) delete x.copy;
   }
   /** Puts members and footings (refs) in phase n. */
   setPhaseOf(refs, n) {
@@ -1198,6 +1222,23 @@ function cleanBolt(b) {
   const r = (v) => Math.round(v * 1000) / 1000;
   return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1 };
 }
+/** Gives issues their ids, one after the other: sheet|rev, the same in every window; one said twice gets a number. */
+function issueIds(had = []) {
+  const seen = new Set(had.map((x) => x.id));
+  return ({ id, ...x }) => {
+    const base = x.sheet + '|' + x.rev;
+    let k = base;
+    for (let n = 2; seen.has(k); n++) k = base + '~' + n;
+    seen.add(k);
+    return { ...x, id: k };
+  };
+}
+/** The state as it is once these issues are in it and their marks kept, `state` untouched: what a sheet is drawn from to keep it as issued. */
+export function issuedState(state, list, kept) {
+  const s = { ...state, issues: [...(state.issues || [])] }, tx = new Tx(s);
+  tx.addIssues(list); tx.keepMarks(kept);
+  return s;
+}
 /** One issue record (untrusted). */
 function cleanIssue(x) {
   if (!x || typeof x !== 'object') return null;
@@ -1458,7 +1499,7 @@ export function readModel(text) {
   s.connTemplates = [];   // 0.14 MW.502
   for (const x of first(j.connTemplates, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
   if (!s.connTemplates.length) delete s.connTemplates;
-  s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean);
+  s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean).map(issueIds());
   if (typeof j.regs === 'string' && j.regs.length < 2e5) s.regs = j.regs;   // 0.8 REG.1 step 4: the model's own regulation ticks (JSON text, add-on regs)
   const pa = cleanAcceptedDc(j.problems?.accepted);   // 0.7.1 → 0.8: accepted problems (docs/0.8-PROBLEMS-SPEC.md § File)
   if (pa.length) s.problems = { accepted: pa };
@@ -1494,5 +1535,5 @@ export function readModel(text) {
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [] };
 }

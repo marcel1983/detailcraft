@@ -427,6 +427,49 @@
     "other": "{n} hojas emitidas."
   },
   "issue.err.bad": "Esa emisión de planos no es válida.",
+  "issue.copy.moved": "El modelo cambió mientras se emitían las hojas, así que no se emitió nada. Vuelva a revisar las hojas y emítalas.",
+  "issue.copy.full": {
+    "one": "1 hoja quedó sin copia de lo emitido: ya no cabe en el archivo. En la ventana Como se emitió, quite las copias anteriores.",
+    "other": "{n} hojas quedaron sin copia de lo emitido: ya no caben en el archivo. En la ventana Como se emitió, quite las copias anteriores."
+  },
+  "issued.open": "Como se emitió",
+  "issued.open.title": "Las hojas tal como se imprimieron en cada emisión",
+  "issued.title": "Hojas como se emitieron",
+  "issued.rev.label": "Emisión",
+  "issued.rev": "rev. {rev}, {date}",
+  "issued.rev.none": "rev. {rev}, {date}, sin copia",
+  "issued.st": "{number} rev. {rev}, como se emitió el {date}.",
+  "issued.st.note": "{number} rev. {rev}, como se emitió el {date}: {note}.",
+  "issued.none": "No se guardó copia de esta emisión, así que no se puede mostrar como se imprimió. Se hizo antes de que DetailCraft guardara copias, el archivo se guardó después con una versión anterior, o la copia se quitó o no cupo. La hoja como se dibuja hoy está en la ventana de planos.",
+  "issued.away": "La copia de esta emisión no está en esta ventana: era demasiado grande para llegar en la sesión en vivo. Está en el archivo de quien emitió la hoja.",
+  "issued.damaged": "La copia de esta emisión no se puede leer.",
+  "issued.note": {
+    "one": "1 copia en el archivo, {size}.",
+    "other": "{n} copias en el archivo, {size}."
+  },
+  "issued.size.mb": "{n} MB",
+  "issued.size.kb": "{n} KB",
+  "issued.drop": "Quitar copias anteriores",
+  "issued.drop.title": "Conservar solo la copia de la última emisión de cada hoja, para que el archivo ocupe menos. Las emisiones siguen en el registro.",
+  "issued.undo.drop": "Quitar copias anteriores de hojas emitidas",
+  "issued.dropped": {
+    "one": "Se quitó 1 copia anterior. Deshacer la recupera.",
+    "other": "Se quitaron {n} copias anteriores. Deshacer las recupera."
+  },
+  "issued.one": "Esta hoja",
+  "issued.all": "Última emisión de cada hoja",
+  "issued.all.title": "Todas las hojas como se emitieron por última vez, en un solo archivo",
+  "issued.file": "{number} rev {rev}",
+  "issued.file.all": "como se emitieron",
+  "issued.title.all": "{name}, hojas como se emitieron",
+  "issued.saved": {
+    "one": "1 hoja guardada como se emitió.",
+    "other": "{n} hojas guardadas como se emitieron."
+  },
+  "issued.left": {
+    "one": "1 hoja queda fuera: su última emisión no tiene copia.",
+    "other": "{n} hojas quedan fuera: su última emisión no tiene copia."
+  },
   "tool.out.more": "Más",
   "tool.out.more.title": "Más salidas: el informe de materiales y pesos por fase, el archivo KISS",
   "dwg.rev.rev": "Rev",
