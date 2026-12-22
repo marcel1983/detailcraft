@@ -509,7 +509,7 @@ async function start(root) {
   }
   /** The custom size typed in Settings, as a sheet key. */
   const setEl = (n) => settingsDlg.querySelector('[name="' + n + '"]');
-  const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420);
+  const typedPaper = () => customKey(setEl('dcPaperW')?.value || 594, setEl('dcPaperH')?.value || 420) || ST.settings.paper;   // nothing from what is no size
   function setSetting(k, v, say) {
     ST.settings[k] = v;
     persistSettings();

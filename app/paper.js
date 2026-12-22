@@ -40,7 +40,7 @@ export function isPaperKey(key) {
 export const DEFAULT_PAPER = 'A3';
 /** A sheet by key (unknown → A3), with k. */
 export function paperOf(key) {
-  const m = isPaperKey(key) && /^C-(\d+)x(\d+)$/.exec(key), up = !m && /-P$/.test(key || '') && PAPERS[key.slice(0, -2)];
+  const m = isPaperKey(key) && /^C-(\d+)x(\d+)$/.exec(key), up = !m && isPaperKey(key) && /-P$/.test(key) && PAPERS[key.slice(0, -2)];
   const p = m ? { key, w: Number(m[1]), h: Number(m[2]), family: 'custom' } : up ? { ...up, key, w: up.h, h: up.w, upright: true } : PAPERS[key] || PAPERS[DEFAULT_PAPER];
   return { ...p, k: Math.max(0.6, Math.min(p.h / 297, p.w / 420)) };
 }
@@ -59,4 +59,9 @@ export function paperLabel(key) {
   const up = p.upright ? ', ' + t('paper.upright') : '';
   if (p.family === 'ansi') return n.replace('-', ' ') + ' (' + p.inches + ' in' + up + ')';
   return n + ' (' + p.w + ' × ' + p.h + ' mm' + up + ')';
+}
+/** The same in a title block: "A1", "ANSI D", "A3 upright", "600 × 400 mm". */
+export function paperName(key) {
+  const p = paperOf(key);
+  return p.family === 'custom' ? paperLabel(key) : p.key.replace(/-P$/, '').replace('-', ' ') + (p.upright ? ' ' + t('paper.upright') : '');
 }

@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: c9cf4701
+from: 531a4d7c
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -27,7 +27,7 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 - Una propuesta solo se muestra después de **probarla en una copia**: allí los dos conjuntos quedan libres uno de otro, y lo que se cortó o movió no choca con nada con lo que antes no chocara.
 - {{ui:Aplicar}} la hace en todos los lugares parecidos; {{ui:Aplicar estas propuestas}} hace todas las de una causa. Después la comprobación se ejecuta de nuevo y dice cuántas interferencias había y hay. Es un paso de deshacer.
 - No se propone un corte de más de 300 mm.
-- Nada cambia hasta que lo aplique, y un elemento con una conexión, una placa o un agujero en ese extremo nunca se corta ni se mueve.
+- Nada cambia hasta que lo aplique, y un elemento con una conexión, una placa o un agujero en ese extremo, o soldado a otro elemento, nunca se recorta hacia atrás ni se mueve. Si el elemento lo hizo un bastidor de tuberías o una plataforma, DetailCraft pregunta antes si quiere separarlo ([Acero de planta](topic:plant-steel)).
 - Una propuesta despeja el acero, y nada más. **No se mira la resistencia.** Un extremo que se cortó hacia atrás sigue necesitando su conexión, y una conexión nueva empieza con medidas que no son un cálculo. Haga que el ingeniero las apruebe.
 
 ## Tornillos

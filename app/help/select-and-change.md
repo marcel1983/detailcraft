@@ -65,6 +65,11 @@ A length can be typed with its unit, and it is turned into millimeters: feet and
 number with no unit added to a length is millimeters). A number with no unit is read as before. The model stays in
 millimeters; the drawings and lists can be in feet and inches ([DetailCraft settings](topic:settings#drawings)).
 
+`24'-6"` is one length: put spaces around the dash to subtract, `24' - 6"` is 23'-6". Type a unit only in a box for a
+length: a box for an angle or a count does not refuse it. Boxes that do not take a calculation do not take a unit either and
+stay in plain millimeters, such as the spacings in {{ui:Grids}}, {{ui:Levels}} and {{ui:Custom profile}} in the {{ui:Model}}
+panel and {{ui:Stock lengths (mm)}} in the cut list.
+
 ## Move, rotate or mirror
 
 Select members and footings (a single one works too), then use **Move, rotate, mirror** in the {{ui:Properties}} panel. Connections are not moved on their own: they follow their members. If you move a beam but not its column, the status bar says how many connections now join a moved member to one that stayed, and [Problems](topic:troubleshooting) says if they no longer fit.

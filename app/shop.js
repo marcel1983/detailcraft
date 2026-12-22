@@ -22,7 +22,7 @@
 import { textWidth } from './pdf.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
-import { paperOf, withStrip } from './paper.js';
+import { paperOf, withStrip, paperName } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
@@ -350,7 +350,7 @@ function titleBlock(part, info, { SHEET, P, T, thin }) {
   ];
   T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
   T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
-  const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + SHEET.key.replace('-', ' ');
+  const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + paperName(SHEET.key);
   if (SHEET.strip) {
     const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
     return sideBlock({ P, T }, SHEET, { title: t('shopdwg.title', { mark: info.mark || '' }), project: info.model ? [info.model] : [], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });

@@ -21,7 +21,7 @@
  *   applyFixes(tx, fixes)                   in one edit
  *
  * A fix is only offered after it was tried on a copy: the two assemblies are clear of each other there, and what was moved meets nothing it did
- * not meet before. Members with a connection, a plate, a hole or a bolt at the end in question are left alone: moving those is a design choice.
+ * not meet before. Members with a connection, a plate or a hole at the end in question, or welded to another, are left alone (a square end's plumb cut aside): moving those is a design choice.
  * Strength is not looked at.
  */
 import { solids, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashCheck } from './clash.js';
@@ -116,9 +116,9 @@ export function reviewClashes(state, built, marks, clashes, { tol = 1, gap = 5 }
   for (const p of places.values()) {
     const seen = p.clashes.map((c) => ({ c, ...causeOf(ctx, c) })).sort((x, y) => GRAVE.indexOf(x.cause) - GRAVE.indexOf(y.cause) || y.c.depth - x.c.depth);
     p.cause = seen[0].cause; p.hit = seen[0]; p.all = seen;
-    const names = p.asm.map(nameOf), flip = names[0].localeCompare(names[1], 'en', { numeric: true }) > 0, pairs = [...new Set(p.clashes.map((c) => [c.kind === 'bolt' ? '*' : partName(c.aPart), partName(c.bPart)].sort().join(' ')))].sort();
+    const names = p.asm.map(nameOf), flip = names[0].localeCompare(names[1], 'en', { numeric: true }) > 0, pairs = [...new Set(p.clashes.map((c) => JSON.stringify([c.kind === 'bolt' ? '*' : partName(c.aPart), partName(c.bPart)].sort())))].sort();
     const key = JSON.stringify([flip ? names.reverse() : names, p.cause, pairs]);
-    if (!groups.has(key)) groups.set(key, { marks: names, cause: p.cause, places: [], count: 0, depth: 0, parts: pairs.map((x) => x.split(' ')), at: p.hit.c.at });
+    if (!groups.has(key)) groups.set(key, { marks: names, cause: p.cause, places: [], count: 0, depth: 0, parts: pairs.map((x) => JSON.parse(x)), at: p.hit.c.at });
     const g = groups.get(key); g.places.push(p); g.count += p.clashes.length; g.depth = Math.max(g.depth, ...p.clashes.map((c) => c.depth));
   }
   const out = [...groups.values()];
@@ -148,11 +148,11 @@ function context(state, built, marks, tol, gap) {
 
 /** The end of a member a point is at, when the member runs into something there: 'start', 'end' or null. */
 function endAt(p, at) { const x = toLocal(p.frame, at, p.voff).x, z = endZone(p); return x < z ? 'start' : x > p.length - z ? 'end' : null; }
-/** Is something made at that end: a connection, a plate on it, a hole? */
+/** Is something made at that end: a connection, a hole, a plate on it (also one that runs along the member as far as there)? A member welded to another is held by it. */
 function made(ctx, p, end) {
-  if (ctx.ends.has(p.id + ':' + end)) return true;
+  if (p.attachTo || ctx.ends.has(p.id + ':' + end)) return true;
   const z = endZone(p), near = (x) => (end === 'start' ? x < z : x > p.length - z);
-  return p.holes.some((h) => near(h.x)) || (ctx.subs.get(p.id) || []).some((q) => near(toLocal(p.frame, mul(add(q.start, q.end), 0.5), p.voff).x));
+  return p.holes.some((h) => near(h.x)) || (ctx.subs.get(p.id) || []).some((q) => [q.start, q.end].some((w) => near(toLocal(p.frame, w, p.voff).x)));
 }
 const loose = (p) => p && p.member && (p.type === 'beam' || p.type === 'brace');
 
@@ -226,13 +226,13 @@ const boltsIn = (ctx, p) => { const q = { ...p, start: p.frame.o, end: add(p.fra
 function shift(ctx, place) {
   if (place.clashes.length !== 1) return null;
   const [A, B] = place.hit.pair, n0 = cross(A.frame.x, B.frame.x); if (len(n0) < 0.05) return null;
-  const n = norm(n0), half = (p) => Math.abs(dot(p.frame.u, n)) * p.profile.width / 2 + Math.abs(dot(p.frame.v, n)) * p.profile.depth / 2, apart = dot(sub(B.frame.o, A.frame.o), n);
+  const n = norm(n0), half = (p) => Math.abs(dot(p.frame.u, n)) * p.profile.width / 2 + Math.abs(dot(p.frame.v, n)) * p.profile.depth / 2, mid = (p) => add(p.frame.o, mul(p.frame.v, p.voff)), apart = dot(sub(mid(B), mid(A)), n);   // to the middle of their boxes
   for (const [p, off] of [[B, apart], [A, -apart]]) {
-    if (!p.member || p.holes.length || ctx.subs.has(p.id) || ['start', 'end'].some((e) => ctx.ends.has(p.id + ':' + e))) continue;
+    if (!p.member || p.attachTo || p.holes.length || ctx.subs.has(p.id) || ['start', 'end'].some((e) => ctx.ends.has(p.id + ':' + e))) continue;
     const before = meets(ctx, solidOf(p), p.id), other = p === A ? B : A, w = p.profile.kind === 'CHS' && other.profile.kind === 'CHS' ? (p.profile.D + other.profile.D) / 2 : half(p) + half(other);
     const s0 = off >= 0 ? 1 : -1;
     for (const s of [s0, -s0]) {
-      const by = up(w - s * off + 2, 1), vec = mul(n, (p === A ? -1 : 1) * s * by), after = meets(ctx, solidOf(moved(p, vec)), p.id);
+      const by = up(w - s * off + 2, 1), vec = mul(n, s * by), after = meets(ctx, solidOf(moved(p, vec)), p.id);
       if (!after.has(other.id) && [...after.keys()].every((id) => before.has(id)) && boltsIn(ctx, moved(p, vec)) <= boltsIn(ctx, p)) return { kind: 'shift', member: p.member, by, vec: vec.map((v) => Math.round(v * 1000) / 1000) };
     }
   }
@@ -267,8 +267,10 @@ export function applyFixes(tx, fixes) {
   for (const f of fixes) {
     if (f.kind === 'connect') { tx.addConnection(f.conn); continue; }
     const m = tx.s.members.find((x) => x.id === f.member); if (!m) continue;
+    if (m.gen) tx.detachMember(m.id);   // a member a plant steel record made: the record would put it back at its next change
     if (f.kind === 'plumb') tx.addCut(f.member, { kind: 'plumb', end: f.end });
     else if (f.kind === 'shift') tx.updateMember(f.member, { start: add(m.start, f.vec), end: add(m.end, f.vec) });
-    else { const o = f.end === 'start' ? 'end' : 'start', d = norm(sub(m[o], m[f.end])); tx.updateMember(f.member, { [f.end]: add(m[f.end], mul(d, f.by)) }); }
+    // holes are kept from the start of the member: they stay where they are when it moves
+    else { const o = f.end === 'start' ? 'end' : 'start', d = norm(sub(m[o], m[f.end])); tx.updateMember(f.member, { [f.end]: add(m[f.end], mul(d, f.by)), ...(f.end === 'start' && m.holes.length ? { holes: m.holes.map((h) => ({ ...h, x: h.x - f.by })) } : {}) }); }
   }
 }
