@@ -233,6 +233,8 @@
   "set.asm-dims.plates": "Where the plates go",
   "set.asm-dims.locate": "Where the plates go, one hole of each",
   "set.asm-dims.hint": "“Where the plates go” suits a shop that drills each part from its own drawing: the assembly drawing then tells the fitter only where to weld.",
+  "set.sections.label": "Cut a section at each group of plates",
+  "set.sections.hint": "Assembly drawings get lettered sections, A–A nearest the far end, in place of the views of the two ends. When they do not all fit on the sheet at 1:20, the end views stay.",
   "set.approval.label": "Add approval sheets",
   "set.approval.hint": "The plans and elevations once more, numbered AP-01 on, with the section of each member instead of its mark: for the designer to check sizes and places.",
   "set.places.label": "List where each assembly goes",
