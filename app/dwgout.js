@@ -22,6 +22,7 @@
  *                         'ncs', names in the form of the U.S. National CAD Standard (S-METL, S-ANNO-TEXT …). One pen is
  *                         one layer in every set, so line weights and dashes by layer are the same whichever is chosen.
  */
+import { jpegBytes, fitText } from './title-block.js';
 
 const CAP = 0.718;                    // Helvetica / Arial capital height per unit of font size
 const KNOWN = [                      // pens drawings.js and shop.js use → layer and linetype names
@@ -52,6 +53,7 @@ export function penOf(it) {
 export function layersOf(sheet, set = 'dc') {
   const out = new Map();
   for (const it of sheet.items) {
+    if (it.k === 'image') { if (!out.has('DC-THIN')) out.set('DC-THIN', { name: 'DC-THIN', w: 18, dash: null, lt: 'CONTINUOUS' }); continue; }
     const p = it.k === 'text' ? { name: 'DC-TEXT', w: 25, dash: null, lt: 'CONTINUOUS' } : penOf(it);
     if (!out.has(p.name)) out.set(p.name, p);
     else out.get(p.name).w = Math.max(out.get(p.name).w, p.w);
@@ -92,12 +94,25 @@ const styleName = (lfac) => 'DC-' + String(Math.round(lfac * 1000) / 1000);
 /** Its variables: the look of the sheet's dimensions (oblique ticks, the figure over the line, Arial, whole millimeters). */
 const styleVars = (lfac, h) => ({ DIMLFAC: lfac, DIMSCALE: 1, DIMTXT: r6(h * CAP), DIMTSZ: 1.27, DIMASZ: 1.27, DIMEXO: 0, DIMEXE: 1.5, DIMGAP: 0.8, DIMTAD: 1, DIMTIH: 0, DIMTOH: 0, DIMDEC: 0, DIMZIN: 8, DIMDLE: 0, DIMTXSTY: 'DetailCraft', DIMLUNIT: 2 });
 
+/** The logo's file beside a DWG, which keeps only a link to it: { name, data } or null. */
+export function logoFile(sheets) { for (const s of sheets) for (const it of s.items) if (it.k === 'image') { const data = jpegBytes(it.data); if (data) return { name: LOGO_FILE, data }; } return null; }
+const LOGO_FILE = 'logo.jpg';
+/** What stands for the logo in a DXF R12, which has no pictures: the company's name in its place, or nothing. */
+function logoText(it) { if (!it.alt) return null; const f = fitText(it.alt, Math.min(5, it.h * 0.5), it.w); return { k: 'text', s: f.lines[0], h: f.h, x: it.x + it.w / 2, y: it.y + it.h / 2 - f.h * 0.35, align: 'center' }; }
+
 export function sheetModel(sheet, { title = '', layers: set = 'dc' } = {}) {
   const layers = layersOf(sheet, set);
   const linetypes = layers.filter((l) => l.dash).map((l, i) => ({ handle: 'A' + (i + 1).toString(16).toUpperCase(), name: l.lt, description: l.name + ' ' + l.dash.join(' '), patternLength: l.dash.reduce((s, v) => s + v, 0), elements: lineElements(l.dash) }));
   const base = (pen) => ({ layer: layerName(pen, set), color: { index: 256 }, linetype: 'ByLayer', lineweight: -1 });
   const { loose, dims } = dimsOf(sheet);
+  const objects = [];
   const entsOf = (list) => { const ents = []; for (const it of list) {
+    if (it.k === 'image') {   // a link to logo.jpg, which goes beside the drawing
+      const def = 'F' + (objects.length + 1), size = { x: it.pw, y: it.ph };
+      objects.push({ type: 'IMAGEDEF', handle: def, classVersion: 0, size, fileName: LOGO_FILE, loaded: true, resUnits: 0, pixelSize: { x: r6(1 / it.pw), y: r6(1 / it.pw) } });
+      ents.push({ ...base('DC-THIN'), type: 'IMAGE', def, insert: { x: r6(it.x), y: r6(it.y), z: 0 }, u: { x: it.w / it.pw, y: 0, z: 0 }, v: { x: 0, y: it.h / it.ph, z: 0 }, size, displayFlags: 7, clipping: false, brightness: 50, contrast: 50, fade: 0, clipType: 1, clip: [{ x: -0.5, y: -0.5 }, { x: it.pw - 0.5, y: it.ph - 0.5 }] });
+      continue;
+    }
     if (it.k === 'text') {
       if (!String(it.s).trim()) continue;
       const ha = it.align === 'center' ? 1 : it.align === 'right' ? 2 : 0;
@@ -137,7 +152,7 @@ export function sheetModel(sheet, { title = '', layers: set = 'dc' } = {}) {
       dimstyles: [...styles.values()],
     },
     blocks: [{ name: '*Model_Space', entities: ents }, { name: '*Paper_Space', entities: [] }, ...blocks],
-    layouts: [], objects: [],
+    layouts: [], objects,
   };
 }
 
@@ -230,6 +245,7 @@ export function sheetDxf(sheet, { title = '', layers: set = 'dc' } = {}) {
   return { text: out.join('\r\n') + '\r\n', counts, notes, layers: layers.map((l) => l.name), title };
   /** One item as entities; top = on the sheet (counted), else inside a dimension's block. */
   function item(it, top) {
+    if (it.k === 'image') { const s = logoText(it); if (s) item(s, top); return; }
     const count1 = top ? count : () => {};
     if (it.k === 'text') {
       if (!String(it.s).trim()) return;

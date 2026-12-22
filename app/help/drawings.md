@@ -100,6 +100,19 @@ Under {{ui:Title block}} in [DetailCraft settings](topic:settings#drawings), cho
 
 The status is the description of the sheet's last issue, for example "For approval" or "Issued for fabrication". A sheet never issued says so, and so does one that has changed since. A part drawing's strip carries its own revision ([issue a part drawing](topic:shop-drawings#issue-a-part-drawing)) but no status. Sheets less than 400 mm wide (A4, and A3 upright) have no room for the strip and keep the block in the corner, and so do the drawings of concrete elements. The drawing has less width, so a long assembly may get a smaller scale, and sheets already issued show as changed.
 
+## Use your office's title block
+
+{{ui:Title blocks…}} in the Drawings window, or beside {{ui:Title block}} in [DetailCraft settings](topic:settings#drawings), opens the title block templates. A template is a drawing (lines, texts and the place of the logo) whose fields are filled in on every sheet: the drawing number, title, scale, sheet, date, revision and status by the program; the company, project, client, location and signatures by you, once per project.
+
+- Two templates come with the program: {{ui:Generic, with logo (corner)}} and {{ui:Generic, with logo (right side)}}.
+- {{ui:New from this one}} copies the template shown and opens it to change its texts, lines, fields and size.
+- {{ui:Import…}} reads a DXF of your title block. Texts beside a label such as "Client" or "Scale", and attributes with such a tag, are taken as fields; a text beside any other label that ends in a colon ("Contract:") becomes a field of its own; the list shows what each text said, and you can choose another field, a new one or fixed text. In a DXF of a whole sheet, drag over the title block and choose {{ui:Keep only the marked area}}. Hatches and curves are not read. Save a DWG as DXF first.
+- {{ui:Load logo…}} takes a PNG, JPEG, SVG or WebP picture. PDF drawings carry it inside. A DWG links to it, so the logo is saved beside the drawings; a DXF shows the company's name in its place.
+
+The logo and the project data stay in this browser and are not put in the model, in a project template or in an exported title block. {{ui:Save logo and data…}} makes a private copy to use on another computer. The data belongs to the model's name, so a renamed model starts with empty fields. An exported title block does carry its fixed texts.
+
+A block wider or taller than the free corner of a sheet is drawn smaller, the same size on the whole set. What your block leaves out (drawing number, sheet, scale, date or model ref) is printed small under the frame.
+
 ## Issue drawings and revisions
 
 The line above the preview says where the sheet shown stands: **Not issued yet**, **Rev B, issued … ; unchanged since**, or, in red, **Changed since rev B: needs re-issue**. The sheet list marks issued sheets with their revision and the ones that need re-issue.

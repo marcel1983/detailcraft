@@ -9,6 +9,7 @@
  * (an upright or narrow sheet). The drawing layouts grow their view rooms by it, so a bigger sheet draws the same assembly at a
  * larger standard scale. Text sizes never change with the sheet.
  */
+import { isSide } from './title-block.js';
 import { t } from './i18n.js';
 
 const IN = 25.4;
@@ -48,7 +49,12 @@ export function paperOf(key) {
  * The sheet with room on its right for a title block down the side (sideblock.js): `w` is what is left for the drawing, `strip`
  * the width taken. `block` 'corner' (or a sheet under 400 mm wide, which has no room for it) leaves the sheet as it is.
  */
-export function withStrip(p, block) {
+export function withStrip(p, block, tpl = null) {
+  if (tpl) {   // an office's own block (title-block.js) that stands down the side: as tall as the sheet, and no more than a third of it
+    if (!isSide(tpl)) return { ...p, strip: 0 };
+    const k = Math.min(1.5, (p.h - 20) / tpl.h, p.w / 3 / tpl.w), strip = Math.round(tpl.w * k * 100) / 100;
+    return { ...p, w: p.w - strip, strip };
+  }
   const strip = block === 'side' && p.w >= 400 ? (p.w > 500 ? 80 : 62) : 0;
   return strip ? { ...p, w: p.w - strip, strip } : { ...p, strip: 0 };
 }
