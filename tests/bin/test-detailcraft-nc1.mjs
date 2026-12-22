@@ -58,7 +58,7 @@ const write = (name, part) => {
   const kinds = {};
   for (const p of Pr.CATALOG.values()) (kinds[p.kind] ||= []).push(p.name);
   const HOLES = [{ face: 'web', x: 200, y: 0, d: 14 }, { face: 'top', x: 400, y: 0, d: 14 }, { face: 'bottom', x: 600, y: 0, d: 14 }, { face: 'plate', x: 300, y: 0, d: 14 }];
-  let refused = 0;
+  let refused = 0, bent = 0;
   for (const [k, names] of Object.entries(kinds)) {
     for (const nm of names.filter((_, j) => j % 7 === 0)) {
       const m = new Md.Model(Md.starterState('S'));
@@ -69,11 +69,13 @@ const write = (name, part) => {
         if (k !== 'L' && k !== 'CHS') tx.addCut(id, { kind: 'cope', end: 'start', side: 'top', length: 80, depth: 20 });
       });
       const part = build(m.state).byId.get(id);
+      if (k === 'LC' || k === 'Z') { bent += /lips and bend radius/.test(Nc.ncRefusal(part) || '') ? 1 : -1e6; continue; }
       if (Nc.ncRefusal(part)) { refused++; continue; }
       write(k + '_' + nm, part);
     }
   }
   ok(refused === 0, 'every swept catalog member is written (angles and round HSS without copes, round HSS without holes)', String(refused));
+  ok(bent === 60, 'every swept cold-formed channel and Z is refused with its reason, never written as something else', String(bent));
   {   // up to 0.13 a round tube with a hole was written with NaN for the hole's y (it fell through to the I-shape branch)
     const m = new Md.Model(Md.starterState('T'));
     let id;

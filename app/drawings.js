@@ -39,7 +39,7 @@
  */
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
-import { getProfile, holeSpot } from './profiles.js';
+import { getProfile, holeSpot, edgeLines } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { treadDetail } from './steelstair/steelstair.js';
 import { crc32 } from './zip.js';
@@ -87,6 +87,8 @@ function usePaper(key, block) {
   AREA = { x0: 15, x1: p.w - 15, y0: p.strip ? 16 : 58, y1: p.h - 27 };
 }
 
+/** The kinds whose flange lines the general drawings show where their depth is seen, and on which sides (a tee has its one flange on +v). */
+const FLANGED = { I: [1, -1], C: [1, -1], T: [1] };
 const STYLE = {
   outline: { w: 0.35 }, thick: { w: 0.5 }, thin: { w: 0.18 },
   hidden: { w: 0.18, dash: [1.5, 1] }, center: { w: 0.13, dash: [4, 1, 0.6, 1] },
@@ -542,8 +544,8 @@ function gaContent(state, built, marks, view) {
       const band = bentBand(part, r[0], r[1], P), arc = band.center, label = { along: [arc[0], arc[arc.length - 1]], arc, across: band.width }, deep = depthOf(band.corners);
       if (band.width / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: arc, style: STYLE.thick, part, tag, ...label, depth: deep });
       else prims.push({ kind: 'loop', pts: band.loop, style: STYLE.outline, part, tag, ...label, depth: deep });
-      if ((part.profile.kind === 'I' || part.profile.kind === 'C') && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
-        for (const sg of [1, -1]) prims.push({ kind: 'line', pts: stations(part.curve, r[0], r[1]).map((x) => P(rolledPoint(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth: deep });
+      if (FLANGED[part.profile.kind] && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
+        for (const sg of FLANGED[part.profile.kind]) prims.push({ kind: 'line', pts: stations(part.curve, r[0], r[1]).map((x) => P(rolledPoint(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth: deep });
       }
       continue;
     }
@@ -552,9 +554,9 @@ function gaContent(state, built, marks, view) {
     const across = hullWidth(pts, a, b);
     if (across / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: [a, b], style: STYLE.thick, part, tag, along: [a, b], depth });   // too thin to outline: one heavy line
     else prims.push({ kind: 'loop', pts, style: STYLE.outline, part, tag, along: [a, b], depth });
-    // flange lines where the depth of an I or channel shows
-    if ((part.profile.kind === 'I' || part.profile.kind === 'C') && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
-      for (const sg of [1, -1]) {
+    // flange lines where the depth of an I, a channel or a tee shows
+    if (FLANGED[part.profile.kind] && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
+      for (const sg of FLANGED[part.profile.kind]) {
         const v = sg * (part.profile.depth / 2 - part.profile.tf);
         prims.push({ kind: 'line', pts: [P(toWorld(part.frame, r[0], 0, v, part.voff)), P(toWorld(part.frame, r[1], 0, v, part.voff))], style: STYLE.thin, owner: part.id, depth });
       }
@@ -1075,15 +1077,16 @@ function spliceDetail(S, G, marks, joints, keep) {
 
 /** One view of a stacked sheet: what it shows, its rows above and below, the chains beside each group of plates, the cut marks and the labels. */
 function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP }) {
-  const { main, boxes, holes } = G, p = G.section, L = main.length, h2 = (v.id === 'F' ? p.depth : p.width) / 2, I = p.kind === 'I' || p.kind === 'C', wall = p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0, vw = 'stack:' + v.id, taken = [];
+  const { main, boxes, holes } = G, p = G.section, L = main.length, h2 = (v.id === 'F' ? p.depth : p.width) / 2, I = p.kind === 'I' || p.kind === 'C', wall = p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0, own = edgeLines(p, v.id === 'F' ? 'front' : v.id === 'T' ? 'top' : 'bottom'), vw = 'stack:' + v.id, taken = [];
   const edge = [[0, -h2], [L, -h2], [L, h2], [0, h2]].map(([x, w]) => [X(x), Y(w)]), box = (b) => hull(b.pts.map((q) => [X(q[0]), Y(v.w(q))])), zs = (b) => { const l = b.pts.map(v.z); return [Math.min(...l), Math.max(...l)]; };
   S.track.frame(vw, X, Y, [X(xa), Y(lo), X(xb), Y(hi)]);
   // what is behind the web, or under the flange, is dashed where the member covers it, and so is a plate behind another
-  const skin = v.id === 'F' ? (p.kind === 'C' ? p.width / 2 - p.tw : I ? -p.tw / 2 : wall ? p.width / 2 - wall : -Infinity) : I ? p.depth / 2 - p.tf : wall ? p.depth / 2 - wall : -Infinity, segs = [];
+  const skin = v.id === 'F' ? (p.kind === 'C' || p.kind === 'LC' ? p.width / 2 - p.tw : I || own.length ? -p.tw / 2 : wall ? p.width / 2 - wall : -Infinity) : p.kind === 'T' && v.id === 'B' ? -Infinity : I || own.length ? p.depth / 2 - p.tf : wall ? p.depth / 2 - wall : -Infinity, segs = [];
   const draw = (pts, style, closed) => { S.P(pts, { ...style, closed }); pts.forEach((q, i) => { if (closed || i + 1 < pts.length) segs.push([q, pts[(i + 1) % pts.length]]); }); };
   draw(edge, STYLE.thick, true); S.region('part:' + main.id, edge);
   if (p.kind === 'C' && v.id !== 'F') { const w = Y(v.w([0, -p.width / 2 + p.tw, 0])); S.P([[X(0), w], [X(L), w]], STYLE.hidden); }   // a channel's web is at one edge: its other face is the flange's own line
   else if (I || wall) for (const sg of [-1, 1]) { const w = v.id === 'F' ? sg * (h2 - (p.tf || wall)) : I ? sg * p.tw / 2 : sg * (h2 - wall); S.P([[X(0), Y(w)], [X(L), Y(w)]], v.id === 'F' && I ? STYLE.outline : STYLE.hidden); }
+  for (const l of own) { const w = Y(v.w(v.id === 'F' ? [0, 0, l.at] : [0, l.at, 0])); S.P([[X(0), w], [X(L), w]], l.hidden ? STYLE.hidden : STYLE.outline); }
   const flats = boxes.map((b) => ({ b, q: box(b), z: zs(b) }));
   for (const f of flats) {
     const occ = [...(f.z[1] <= skin + 0.5 ? [edge] : []), ...flats.filter((o) => o !== f && o.z[0] >= f.z[1] - 0.5 && Math.abs(o.b.n[v.zk]) > 0.7).map((o) => o.q)];
@@ -1271,13 +1274,17 @@ export function assemblySheet(built, marks, row, i) {
     const x0 = pastCope(a, L, xs0(v), inner + 1e-9), x1 = pastCope(b, L, xs1(v), inner + 1e-9);
     if (x1 > x0) S.P([[X(x0), Yf(v)], [X(x1), Yf(v)]], p.kind === 'I' || p.kind === 'C' ? STYLE.outline : STYLE.hidden);
   }
+  for (const l of edgeLines(p, 'front')) {
+    const x0 = pastCope(cope('start', l.side), L, xs0(l.at), p.tf + 1e-9), x1 = pastCope(cope('end', l.side), L, xs1(l.at), p.tf + 1e-9);
+    if (x1 > x0) S.P([[X(x0), Yf(l.at)], [X(x1), Yf(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
+  }
   S.P([[X(ex[0]) - 3, Yf(0)], [X(ex[1]) + 3, Yf(0)]], STYLE.center);
   const projBox = (b, i1, i2, Fi, Fj) => hull(b.pts.map((q) => [Fi(q[i1]), Fj(q[i2])]));
   // hidden lines (0.4 D12): the front view looks from −u, the top view from +v; a plate wholly behind the main part's
   // web (front) or top flange (top) is drawn dashed where the main part covers it
   const k0 = p.kind;
-  const webFar = k0 === 'I' ? p.tw / 2 : k0 === 'C' ? -p.width / 2 + p.tw : k0 === 'RHS' || k0 === 'CHS' ? -p.width / 2 + p.t : k0 === 'L' ? -p.width / 2 + p.t : null;
-  const flangeUnder = k0 === 'I' || k0 === 'C' ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
+  const webFar = k0 === 'I' || k0 === 'T' || k0 === 'Z' ? p.tw / 2 : k0 === 'C' || k0 === 'LC' ? -p.width / 2 + p.tw : k0 === 'RHS' || k0 === 'CHS' ? -p.width / 2 + p.t : k0 === 'L' ? -p.width / 2 + p.t : null;
+  const flangeUnder = ['I', 'C', 'T', 'LC', 'Z'].includes(k0) ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
   const frontOcc = webFar === null ? [] : [out.map(([x, v]) => [X(x), Yf(v)])];
   const behindWeb = (b) => webFar !== null && Math.min(...b.pts.map((q) => q[1])) >= webFar - 0.01;
   const places = [];   // where the plates' marks go: { x, y, marks, ids }
@@ -1381,6 +1388,7 @@ export function assemblySheet(built, marks, row, i) {
   const topOut = [[endX(main, 'start', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', p.width / 2, h2), p.width / 2], [endX(main, 'start', p.width / 2, h2), p.width / 2]];
   S.P(topOut.map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
   if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)]], STYLE.hidden);
+  for (const l of edgeLines(p, 'top')) S.P([[X(endX(main, 'start', l.at, h2)), Yt(l.at)], [X(endX(main, 'end', l.at, h2)), Yt(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
   S.region('part:' + main.id, [[X(0), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)]]);
   const topOcc = flangeUnder === null ? [] : [[[X(0), Yt(-p.width / 2)], [X(L), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)], [X(0), Yt(p.width / 2)]]];
   const underFlange = (b) => flangeUnder !== null && Math.max(...b.pts.map((q) => q[2])) <= flangeUnder + 0.01;
@@ -1395,10 +1403,11 @@ export function assemblySheet(built, marks, row, i) {
   // ---- bottom view (from under the main part's −v): the other flange's holes and plates, its far side up ----
   const yu = yt - (eu[1] - eu[0]) / nu - far(16), Yu = (u) => yu - (u - eu[0]) / nu;
   if (BELOW && !face && Yu(eu[1]) - 8 >= band + 6) {
-    const under = [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [X(endX(main, end, sg * p.width / 2, -h2)), Yu(sg * p.width / 2)]), upper = flangeUnder === null ? null : -flangeUnder;
+    const under = [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [X(endX(main, end, sg * p.width / 2, -h2)), Yu(sg * p.width / 2)]), upper = flangeUnder === null || p.kind === 'T' ? null : -flangeUnder;   // nothing is over a tee's stem
     S.track.frame('bottom', (x) => X(x), (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])]);
     S.P(under, { ...STYLE.thick, closed: true });
     if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)]], STYLE.hidden);
+    for (const l of edgeLines(p, 'bottom')) S.P([[X(endX(main, 'start', l.at, -h2)), Yu(l.at)], [X(endX(main, 'end', l.at, -h2)), Yu(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
     const occ = upper === null ? [] : [under];
     for (const b of boxes) { const q = projBox(b, 0, 1, X, Yu); drawHidden(S, q, STYLE.outline, true, upper !== null && Math.min(...b.pts.map((r) => r[2])) >= upper - 0.01 ? occ : [], STYLE.hidden); S.region('part:' + b.part.id, q); }
     drawHoles(S, holes.filter((h) => Math.abs(h.a[2]) < 0.99 || h.c[2] < 0 || h.part !== main), 0, 1, 2, X, Yu, 1 / nu);
