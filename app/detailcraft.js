@@ -1362,6 +1362,7 @@ async function start(root) {
   // MW.1212 (lab): the open model for About > Report a problem's "Attach a copy of the open file": what Save writes now, built only at Send
   window.ccAboutFile = { name: () => safeName() + '.detailcraft', size: () => null, bytes: () => new Blob([ST.model.toJSON()], { type: 'application/json' }) };   // i18n-ignore: a file name
   async function saveModel() {
+    if (globalThis.ccClassLookIn) { print(tr('live.cr.nosave')); return false; }   // the model on screen is a student's: it must not go over the teacher's file
     ST.shellMount?.beforeSave();
     const name = safeName() + '.detailcraft';   // DC.130: was .detailcraft.json
     const was = ST.saveTarget, m = ST.model;

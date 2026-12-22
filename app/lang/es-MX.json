@@ -1461,7 +1461,7 @@
   "app.k.levels": "Niveles",
   "app.unit.kg": "{v} kg",
   "app.model.note": "Haga clic en una pieza para verla y cambiarla. Los pesos son brutos (no se descuentan agujeros ni despatines).",
-  "app.rep.problems.none": "Sin problemas: todas las conexiones se construyen, los agujeros están en sus piezas y las zapatas tienen espacio para sus varillas.",
+  "app.rep.problems.none": "Sin problemas de construcción: todas las conexiones se construyen, los agujeros están en sus piezas y las zapatas tienen espacio para sus varillas. Las demás revisiones, como las de montaje y soldadura, están en el botón de advertencias de arriba.",
   "app.rep.select": "Seleccionar",
   "app.rep.parts": "Piezas — {kg} kg",
   "app.rep.csv": "Descargar CSV",
@@ -6202,5 +6202,6 @@
   "sheet.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas. Hecho a partir del modelo; revíselo antes de usarlo.",
   "shopdwg.tb.footer-ftin": "Compilación de laboratorio de DetailCraft — pies y pulgadas",
   "plant.f.max-piece": "Pieza de viga más larga (mm)",
-  "plant.prob.spliced": "Las vigas que solo se apoyan en las columnas de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} juntas por empalmar. Al conectar la plataforma se agregan los empalmes; pide a un ingeniero que los revise."
+  "plant.prob.spliced": "Las vigas que solo se apoyan en las columnas de las esquinas miden más que una pieza de {max} mm: salen en tramos, con {n} juntas por empalmar. Al conectar la plataforma se agregan los empalmes; pide a un ingeniero que los revise.",
+  "rc.chk.lap-base-n": "Las {n} varillas {bar} que vienen de abajo suman {found} mm² de acero; las de la columna, {req} mm²"
 }
