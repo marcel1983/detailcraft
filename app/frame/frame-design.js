@@ -228,7 +228,9 @@ function joined(ds) {
  * The deflection of one drawn member under one set: `list` = its analysed pieces in order (indices in the model). Of the straight lines between
  * every two of its points, the one with the largest deflection / length: a beam cut by secondary beams counts whole, a continuous
  * beam span by span. An end nothing holds is measured from the point the free part hangs from, over the free length; so is an end other
- * members only load (a balcony's edge beam). That point is the first one from the end that takes off at least half of the shear.
+ * members only load (a balcony's edge beam). That point is the first one from the end that takes off at least half of the shear; when nothing acts
+ * beyond a joint, the nearest one, if it moves less than half as much as the tip. A free part shorter than a tenth of the member is not judged: a beam
+ * that runs a little past its support goes by its span.
  *   → { value (mm), L (mm, the length it is measured over), x (mm from the member's start), free }
  */
 export function partDeflection(sol, key, list, joints = null, { n = 24 } = {}) {
@@ -252,23 +254,26 @@ export function partDeflection(sol, key, list, joints = null, { n = 24 } = {}) {
     }
     if (!dirs.length) continue;
     const pick = (v) => dirs.map((d) => v[0] * d[0] + v[1] * d[1]), size = (v) => Math.hypot(...v);
-    let root = P - tip;
+    let root = P - tip, quiet = null;                          // quiet: the nearest joint with no shear beyond it
     for (let c = 1; c < P; c++) {
       const q = tip === P ? P - c : c, a = ds[q - 1], b = ds[q];
       const V = [pick([last(a.Vy), last(a.Vz)]), pick([b.Vy[0], b.Vz[0]])], [vin, vout] = tip === P ? V : [V[1], V[0]];
       const nd = joints.members[list[q]].i;
       if (!joints.held.has(nd) && joints.parts.get(nd).size < 2) continue;
-      if (size(vout) > 1 && vin.reduce((t, v, i) => t + v * vout[i], 0) < 0.5 * size(vout) ** 2) { root = q; break; }
+      if (!(size(vout) > 1)) quiet ??= q;
+      else if (vin.reduce((t, v, i) => t + v * vout[i], 0) < 0.5 * size(vout) ** 2) { root = q; break; }
     }
-    const ut = pick(disp(tip)), ur = pick(disp(root)), L = Math.abs(s[tip] - s[root]), d = ut.map((v, i) => v - ur[i]);
+    const ut = pick(disp(tip));
+    if (quiet !== null && 2 * size(pick(disp(quiet))) < size(ut)) root = quiet;
+    const ur = pick(disp(root)), L = Math.abs(s[tip] - s[root]), d = ut.map((v, i) => v - ur[i]);
     if (loaded !== false) {
       // loaded, not held: the joint pushes the end the way it went, and the root carries the moment of that force
       const e = tip === P ? ds[root] : ds[root - 1], Mr = tip === P ? [e.My[0], e.Mz[0]] : [last(e.My), last(e.Mz)];
       if (!(loaded * d[0] > 0) || size(Mr) < 0.9 * Math.abs(loaded) * L) continue;
     }
-    take(size(d), L, s[tip], true);
+    if (L >= 0.1 * s[P]) take(size(d), L, s[tip], true);
     if (loaded === false && dirs.length < 2) continue;         // held in one direction: it still spans in that one
-    if (tip === P) hi = Math.min(hi, root); else lo = Math.max(lo, root);
+    if (tip === P) hi = Math.min(hi, quiet ?? root); else lo = Math.max(lo, quiet ?? root);
   }
   for (let a = lo; a < hi; a++) for (let b = a + 1; b <= hi; b++) {
     if (b === a + 1) { ds[a].rel.forEach((v, q) => take(v, s[b] - s[a], s[a] + ds[a].x[q], false)); continue; }

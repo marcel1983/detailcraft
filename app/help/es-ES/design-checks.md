@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: b8abbd94
+from: 46467861
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -33,7 +33,7 @@ Pulse {{ui:Comprobar miembros}}. Para cada perfil en I y tubo de acero, la tabla
 Las comprobaciones, con la cláusula que siguen (figuran en el informe):
 
 - tracción, compresión con pandeo por flexión y por torsión, flexión respecto a los dos ejes con pandeo lateral por torsión, cortante y flexión con axil;
-- flecha de las combinaciones de servicio frente al {{ui:Límite de flecha}} que fije (L/360 para empezar; es un valor del proyecto, no de la norma). Se mide en todo el miembro dibujado, vano por vano; un extremo libre, desde el punto del que cuelga.
+- flecha de las combinaciones de servicio frente al {{ui:Límite de flecha}} que fije (L/360 para empezar; es un valor del proyecto, no de la norma). Se mide en todo el miembro dibujado, vano por vano; un extremo libre, desde el punto del que cuelga. Uno más corto que un décimo del miembro no se juzga por separado: una viga que pasa un poco de su apoyo se mide por su vano.
 
 **Longitudes.** La longitud arriostrada es una fracción de la longitud entre los puntos que sujetan la barra (1 = sin más arriostramientos); los arriostramientos se toman equidistantes desde el inicio. Una barra cuenta como sujeta donde otra barra la cruza y a su vez está apoyada o unida más allá, o donde la sujeta un apoyo o una planta, y solo en la dirección en que la sujetan. Una carga sola no sujeta nada, así que un pilar con una carga a media altura conserva toda su longitud. Los factores K multiplican la longitud para el pandeo. La tabla y el informe muestran las longitudes usadas; no se verifica si esas barras la sujetan de verdad, así que confírmelas. Donde la pieza siguiente sigue en línea más allá del extremo de una barra y nada sujeta esa unión, o las vigas de un pilar van ahí en una sola dirección, la longitud termina en esa unión y la barra queda como comprobada en parte. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
 

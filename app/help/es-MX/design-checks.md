@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: b8abbd94
+from: 46467861
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -33,7 +33,7 @@ Pulse {{ui:Revisar miembros}}. Para cada perfil I y tubo de acero, la tabla mues
 Las revisiones, con la cláusula que sigue cada una (se listan en el informe):
 
 - tensión, compresión con pandeo por flexión y por torsión, flexión alrededor de ambos ejes con pandeo lateral-torsional, cortante, y flexión con fuerza axial;
-- deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código). Se mide en todo el miembro dibujado, claro por claro; un extremo libre, desde el punto del que cuelga.
+- deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código). Se mide en todo el miembro dibujado, claro por claro; un extremo libre, desde el punto del que cuelga. Uno más corto que un décimo del miembro no se juzga por separado: una viga que pasa un poco de su apoyo se mide por su claro.
 
 **Longitudes.** La longitud arriostrada es una proporción de la longitud entre los puntos que sujetan al miembro (1 = sin más arriostramientos); los arriostramientos se toman equidistantes desde el inicio. Un miembro cuenta como sujeto donde otro miembro lo cruza y a su vez está apoyado o unido más allá, o donde lo sujeta un apoyo o un piso, y solo en la dirección en que lo sujetan. Una carga sola no sujeta nada, así que una columna con una carga a media altura conserva toda su longitud. Los factores K multiplican la longitud para el pandeo. La tabla y el reporte muestran las longitudes usadas; no se verifica si esos miembros la sujetan de verdad, así que confírmelas. Donde la pieza siguiente sigue en línea más allá del extremo de un miembro y nada sujeta esa unión, o las vigas de una columna van ahí en una sola dirección, la longitud termina en esa unión y el miembro queda como revisado en parte. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
 
