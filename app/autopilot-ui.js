@@ -21,7 +21,7 @@ export function mountAutopilot(app) {
     return i;
   };
   let of = null;   // the model the moment beams were ticked in
-  const run = () => { if (of !== app.getModel()) { of = app.getModel(); o.moment = []; } return propose(app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 });
+  const run = () => { if (of !== app.getModel()) { of = app.getModel(); o.moment = []; } return propose(app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }); };
   const problems = () => autopilotProblems(run(), { labelOf: app.label, t: (k, v) => t(k, v) });
 
   function panel() {

@@ -86,5 +86,14 @@ for (const type of ['sheartab', 'clipangle']) {
   ok(localDay(d) === '2026-12-21' && localDay(e) === '2026-01-05', 'late and early in the day: ' + localDay(d) + ' ' + localDay(e));
 }
 
+// every module of the app parses: one that does not stops the whole page, and no other test here opens the panels
+{
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (['help', 'lang', 'addons', 'vendor'].includes(e.name) ? [] : walk(path.join(d, e.name))) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const { spawnSync } = await import('node:child_process'), files = walk(APP);
+  const src = "const vm = require('vm'), fs = require('fs'); for (const f of process.argv.slice(1)) try { new vm.SourceTextModule(fs.readFileSync(f, 'utf8'), { identifier: f }); } catch (e) { console.log(f + ': ' + e.message); }";
+  const r = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', src, ...files], { encoding: 'utf8' });
+  ok(files.length > 100 && r.status === 0 && !r.stdout.trim(), files.length + ' modules parse: ' + r.stdout.trim() + r.stderr.slice(0, 200));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

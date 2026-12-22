@@ -72,7 +72,6 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 **Kept**
 
 - The phase of each steel part (not the phase's name), and a part's material; a part with none takes its type's, and when the file has none the usual one for its kind is used and the report says how many.
-
 - Every part: members and plates (plates of any outline), their profiles, levels and grids.
 - Round and slotted holes, and rectangular copes at the end of an I-shape.
 - Bolts, as loose bolts with their diameter, length and grade.
