@@ -10,15 +10,17 @@
  *
  *   inNoLanguage(fn) → fn()'s value, t() giving those names while it runs (fn is not async)
  *   roleOf(part) → the part's role as a sheet says it: build.js wrote it in the language of the page; in no language, its type
- *   whereOf(weld) → where the weld is, likewise: the name of the text it was written with
+ *   whereAt(key) → { where, whereKey } for a weld: the text that says where it is, and its key (two texts can be the same words in a language)
+ *   whereOf(weld) → where the weld is, likewise: in no language, the name of its key
  *   plainHashes(draw) → Map(sheet id → plain hash): draw() makes the sheets again, in no language
  *   issuedElsewhere(issues, draw) → that Map when some issue is of another language and has a plain hash, else null; null too inside inNoLanguage
- *   issuedHash(hash, id, issues, plain) → the hash of the sheet's last issue when `plain` (issuedElsewhere's) says it is the same sheet, else `hash`
+ *   issuedHash(hash, id, issues, plain) → { hash, drawnHash? } of a sheet: the hash of its last issue when `plain` (issuedElsewhere's) says it is the same
+ *       sheet, with its own as drawn here in drawnHash, which is what a new issue from here keeps (issues.js planIssue); else { hash }
  */
-import { init, catalog, locale, fillsOf } from './i18n.js';
+import { t, init, catalog, locale, fillsOf } from './i18n.js';
 import { crc32 } from './zip.js';
 
-let plainly = false, spelled = {}, places = null;   // spelled: the strings of the language left; places: whereOf's
+let plainly = false;
 const NAMES = new Map();
 /** About as short as a word, so that what has room in a language has it here: a cell, a label. */
 const nameOf = (key) => { if (!NAMES.has(key)) NAMES.set(key, 'k' + crc32(new TextEncoder().encode(key)).toString(36).slice(-4)); return NAMES.get(key); };
@@ -27,19 +29,14 @@ export function inNoLanguage(fn) {
   if (plainly) return fn();
   const was = catalog(), text = (k) => nameOf(k) + fillsOf(was.strings[k]).map((n) => ' {' + n + '}').join('');
   try {
-    plainly = true; spelled = was.strings;
+    plainly = true;
     init({ ...was, strings: new Proxy(was.strings, { get: (s, k) => (typeof k === 'string' && Object.hasOwn(s, k) ? text(k) : undefined) }) });
     return fn();
-  } finally { plainly = false; spelled = {}; places = null; init(was); }
+  } finally { plainly = false; init(was); }
 }
 export const roleOf = (part) => (plainly ? part.type : part.role);
-
-export function whereOf(weld) {
-  const said = weld.where || '';
-  if (!plainly) return said;
-  places ||= new Map(Object.keys(spelled).filter((k) => /^(conn|build|stair)\.weld\./.test(k)).map((k) => [spelled[k], nameOf(k)]));
-  return places.get(said) || said;
-}
+export const whereAt = (key) => ({ where: t(key), whereKey: key });
+export const whereOf = (weld) => (plainly && weld.whereKey ? nameOf(weld.whereKey) : weld.where || '');
 
 export const plainHashes = (draw) => new Map(inNoLanguage(draw).map((s) => [s.id, s.hash]));
 export function issuedElsewhere(issues, draw) {
@@ -48,7 +45,7 @@ export function issuedElsewhere(issues, draw) {
   return [...last.values()].some((x) => x.plain && x.lang && x.lang !== here) ? plainHashes(draw) : null;
 }
 export function issuedHash(hash, id, issues, plain) {
-  if (!plain) return hash;
+  if (!plain) return { hash };
   const last = (issues || []).findLast((x) => x.sheet === id);
-  return last?.plain && last.lang !== locale() && last.plain === plain.get(id) ? last.hash : hash;
+  return last?.plain && last.lang !== locale() && last.plain === plain.get(id) ? { hash: last.hash, drawnHash: hash } : { hash };
 }

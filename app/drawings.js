@@ -1515,7 +1515,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     const b = boxes.find((bx) => w.between.includes(bx.part.id));
     if (!b) continue;
     if (w.stair || w.plant) {   // a rail's posts, a ladder's rungs: one symbol for those that are alike; the notes count them
-      const like = [w.where, w.size, ...w.between.map((id) => marks.partMark.get(id))].join('|');
+      const like = [whereOf(w), w.size, ...w.between.map((id) => marks.partMark.get(id))].join('|');
       if (said.has(like)) continue;
       said.add(like);
     }
@@ -2321,7 +2321,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     const fields = { id: r.id, title: r.title, sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
-    return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, clouds,
+    return { id: r.id, kind: r.kind, ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, clouds,
       ...(r.own ? { own: r.own } : {}), views: S.views, marks: S.marks, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));

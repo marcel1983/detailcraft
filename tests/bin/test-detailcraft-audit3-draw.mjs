@@ -289,13 +289,24 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   const changed = () => both().flatMap((set) => [...Is.sheetStatus(set.sheets, m.state.issues)].filter(([, x]) => x.changed).map(([id]) => id)).sort(), clouds = () => both()[0].sheets.concat(both()[1].sheets).filter((s) => s.clouds?.length).map((s) => s.id + ' ' + [...new Set(s.clouds.map((c) => c.key))].join('+'));
   issue(); const text = m.toJSON(), all = both().flatMap((s) => s.sheets), first = m.state.issues[0];
   ok(first.lang === 'en' && /^[0-9A-F]{8}$/.test(first.plain) && !changed().length, 'an issue says its language, and the sheets stand as issued');
-  for (const l of ['es-MX', 'de', 'ja', 'ar']) { lang(l); m.load(text); ok(!changed().length && !clouds().length, 'opened in ' + l + ': as issued', changed().join()); }
+  for (const l of ['es-MX', 'de', 'ja', 'is', 'ar']) { lang(l); m.load(text); ok(!changed().length && !clouds().length, 'opened in ' + l + ': as issued', changed().join()); }
   ok(all.length > 15 && both()[0].sheets.find((s) => s.kind === 'assembly').items.some((i) => /[\u0600-\u06ff]/.test(i.s || '')) && I.locale() === 'ar', 'though each is drawn in the language of the page');
   const drill = (tx) => tx.addHole('m7', { face: 'web', x: 1500, y: 0, d: 22 });
   m.change('hole', drill); const there = [changed(), clouds()];
   lang('en'); m.load(text); m.change('hole', drill); const here = [changed(), clouds()];
   ok(there[0].includes('assembly:B1') && there[0].length < all.length && there.join('|') === here.join('|'), 'a hole more: the same sheets and the same clouds as in its own language', there.join('|') + ' / ' + here.join('|'));
   lang('es-MX'); issue(); ok(m.state.issues.at(-1).lang === 'es-MX' && !changed().length, 'issued again from there'); lang('en'); m.load(m.toJSON()); ok(!changed().length, 'and opened at home', changed().join());
+  // two places of a weld said with the same words: Icelandic says an end plate's and a mitre's alike
+  lang('is'); ok(I.t('conn.weld.beam-end') === I.t('conn.weld.mitre') && Sl.inNoLanguage(() => Sl.whereOf({ where: 'x', whereKey: 'conn.weld.beam-end' }) !== Sl.whereOf({ where: 'x', whereKey: 'conn.weld.mitre' })), 'two places with the same words stay two');
+  ok(look(m).b.welds.every((w) => w.whereKey && w.where === I.t(w.whereKey)), 'every weld of the model knows the text that says where it is');
+  // a sheet that waits for a new issue though its drawing is as issued (a part of it came back later from its own sheet), issued from another language
+  lang('en'); m.load(text);
+  { const p = m.state.partSheets[0].parts[0], k = look(m).k.parts.find((r) => r.ids.includes(p)); m.change('later', (tx) => { tx.addIssues([{ sheet: 'shop:' + k.mark, number: k.mark, rev: 'B', date: '2026-12-21', hash: '0000000A' }]); tx.setSheetRecord('partSheets', { ...m.state.partSheets[0], moved: [p], movedRev: { [p]: 'B' } }); }); }
+  const pid = both()[1].sheets.find((s) => s.id.startsWith('parts:')).id, was = m.state.issues.findLast((x) => x.sheet === pid);
+  lang('es-MX'); m.load(m.toJSON()); ok(changed().join() === pid, 'one packed sheet waits for its next issue', changed().join()); issue();
+  const now = m.state.issues.findLast((x) => x.sheet === pid);
+  ok(now.rev === 'C' && now.lang === 'es-MX' && now.hash !== was.hash && now.plain === was.plain && !changed().length, 'issued once from there it stands as issued, with its hash in that language', [now.rev, now.lang, changed().join()].join(' '));
+  lang('en'); m.load(m.toJSON()); ok(!changed().length, 'and at home', changed().join());
   // issues without a language: compared as they were
   const old = (await load('sample.js')).sampleModel(); m.load(old.toJSON()); issue(true);
   ok(!m.state.issues[0].lang && !changed().length, 'an issue from before, in the language it was issued in: as issued'); m.change('hole', drill); ok(changed().includes('assembly:B1'), 'and changed when it is');

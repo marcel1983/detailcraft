@@ -29,7 +29,7 @@ export function finishSheet(sheet, ctx) {
   moveMarks(sheet, ctx);
   moveViews(sheet, ctx);
   drawAnnots(sheet, ctx);
-  sheet.hash = issuedHash(contentHash(S.items), sheet.id, ctx.info?.issues || ctx.state?.issues, ctx.plain);
+  Object.assign(sheet, issuedHash(contentHash(S.items), sheet.id, ctx.info?.issues || ctx.state?.issues, ctx.plain));
   return sheet;
 }
 

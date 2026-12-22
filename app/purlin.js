@@ -16,6 +16,7 @@ import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
 import { slotCheck } from './slot.js';
+import { whereAt } from './sheet-lang.js';
 import { enMin, edgeMin } from './bolt-code.js';
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
@@ -111,6 +112,6 @@ export function buildPurlinCleat(conn, ctx) {
   if (c.gap > 3) problems.push(t('conn.warn.pu-gap', { gap: num(c.gap) }));
   if (p.width * Math.abs(dot(x, S.frame.u)) > sp.width + 1e-6) problems.push(t('conn.warn.pu-wide', { w: num(p.width), b: num(sp.width) }));
   if (Math.min(c.s, P.frame.len - c.s) < reach + edgeMin(p.boltD, d0)) problems.push(t('conn.warn.pu-end', { e: num(Math.max(0, Math.min(c.s, P.frame.len - c.s) - reach)) }));
-  return { setbacks: [], plates: [plate], holes, bolts, welds: [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, plate.key], length: 2 * p.width, where: t('conn.weld.purlin') }],
+  return { setbacks: [], plates: [plate], holes, bolts, welds: [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, plate.key], length: 2 * p.width, ...whereAt('conn.weld.purlin') }],
     problems: [...new Set(problems)], info: { face: 'top', gap: c.gap, slope: Math.asin(Math.min(1, Math.abs(S.frame.x[2]))) * 180 / Math.PI } };
 }
