@@ -19,7 +19,7 @@ import { cleanScheme } from './numbering.js';
 export const TEMPLATE_FORMAT = 'detailcraft-template';
 export const TEMPLATE_VERSION = 1;
 /** The settings a template may set (the rest stay as the user has them). */
-export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'below', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
+export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'below', 'layout', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceGap', 'spliceNot'];
 const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'units'];
 
@@ -32,12 +32,12 @@ const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall',
  */
 export const BUILTIN_TEMPLATES = Object.freeze({
   default: { id: 'default', settings: {
-    steel: 'us', hss: 'C', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
+    steel: 'us', hss: 'C', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
     dims: { style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, stockBy: '', splice: false, spliceMin: 1000, spliceGap: 0, spliceNot: '' },
   }, numbering: { scheme: null } },
   'latam-steel-building': { id: 'latam-steel-building', settings: {
-    steel: 'us', hss: 'B', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, sections: true, below: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
+    steel: 'us', hss: 'B', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, sections: true, below: true, layout: 'stacked', barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
     dims: { style: 'both', group: true, h: 2.5, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000], kerf: 5, trim: 10, keep: 500, stockBy: 'W*: 12000', splice: true, spliceMin: 1000, spliceGap: 6, spliceNot: '' },
   }, numbering: { scheme: {
