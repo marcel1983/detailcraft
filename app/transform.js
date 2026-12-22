@@ -32,6 +32,7 @@ import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
+import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { solve as stairSolve } from './steelstair/steelstair.js';
@@ -240,8 +241,15 @@ export function transformRefs(tx, state, refs, xf) {
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
   const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose } = plantMoves(state, refs, xf);
-  let made = null;
+  let made = null;   // the steel before the edit
   if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
+  // a mirror image turns a part's own axes over: a weld put in by hand is found again where its line's image is
+  const imaged = [];
+  if (xf.det < 0 && state.welds?.length) {
+    const conns = new Map(state.connections.map((c) => [c.id, c])), goes = (own) => memberIds.has(own) || stairIds.has(own) || (conns.has(own) && membersOf(conns.get(own)).every((id) => memberIds.has(id)));
+    const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
+    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p))]); } }
+  }
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
@@ -280,6 +288,10 @@ export function transformRefs(tx, state, refs, xf) {
     const rails = xf.det < 0 ? { left: 'right', right: 'left' }[x.rails] : null;
     tx.updateStair(x.id, { x: p[0], y: p[1], z: p[2], dir, ...(rails ? { rails } : {}) });
     ns++;
+  }
+  if (imaged.length) {
+    let now = null; try { now = build(tx.s).byId; } catch { /* as above */ }
+    tx.putWelds(imaged.map(([w, path]) => { const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); return part ? { ...w, at: reseat(w, part, path, m) } : w; }));
   }
   let split = 0;
   for (const c of state.connections) {

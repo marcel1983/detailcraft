@@ -18,6 +18,7 @@ import { straight } from './curve.js';
 import { partSolid } from './solidview.js';
 import { worldLoops } from './plate.js';
 import { weldForm, turnsOnto } from './marks.js';
+import { handTip } from './hand-welds.js';
 import { textWidth } from './pdf.js';
 import { DEFAULT_PAPER } from './paper.js';
 import { itemBox, strokes, meet, through, cross } from './sheet-moves.js';
@@ -76,6 +77,7 @@ const TOL = 2;   // mm: a gap left for the weld
 export function weldSpotOn(part, other, w = {}) {
   const c = part.curve, bar = straight(part), L = bar.length, P = part.profile, h2 = P.depth / 2, w2 = P.width / 2;
   const at = (q) => { const l = toLocal(part.frame, q, part.voff || 0); return c && !part.rolled ? unrolled(c, l) : [l.x, l.u, l.v]; };
+  if (w.hand) { const { hand, ...rest } = w, s = weldSpotOn(part, other, rest), q = at(handTip(w)); return s && { ...s, c: q, tip: [q[0], q[2]], ...(s.plan ? { planTip: [q[0], q[1]] } : {}) }; }   // its own place, not the middle of the other part
   const edges = partSolid(other).edges.map((e) => [at(e.a), at(e.b)]), all = edges.flat();
   if (!all.length) return null;
   const lim = (v, m) => Math.max(-m, Math.min(m, v)), beyond = (end) => all.every(([x, u, v]) => (x - endX(bar, end, lim(u, w2), lim(v, h2))) * (end === 'end' ? 1 : -1) >= -TOL);

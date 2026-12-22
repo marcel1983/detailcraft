@@ -7,7 +7,8 @@
  *     main, side  the two views { R, U, N, near, win } for solidview.js; side is null when one view says it all
  *     places      which marks they join and how many times
  *
- * Joints made with bolts put in one by one (loose-joints.js) count as connections of the type 'bolted'.
+ * Joints made with bolts put in one by one (loose-joints.js) count as connections of the type 'bolted', and those made only with welds put in by hand
+ * (hand-welds.js) between two assemblies as 'welded'.
  * The base plates have their own sheet (the anchor bolt plan) and are not repeated here.
  */
 import { add, sub, mul, dot, cross, norm, len, toWorld } from './geom.js';
@@ -15,15 +16,17 @@ import { partSolid, boltSolids } from './solidview.js';
 import { looseJoints } from './loose-joints.js';
 import { membersOf, isBeamEnd, connKind, kindHas, kindTypes } from './conn-kinds.js';
 import { worldCorners } from './plate.js';
+import { handTip } from './hand-welds.js';
+import { weldForm } from './marks.js';
 
 const Z = [0, 0, 1];
 /** The kind whose views a connection has (conn-kinds.js drawnAs): the drawings below are told by it. Loose bolts are 'bolted'. */
-const looks = (c) => (c.type === 'bolted' ? 'bolted' : kindHas(c, 'drawnAs'));
+const looks = (c) => (c.type === 'bolted' || c.type === 'welded' ? c.type : kindHas(c, 'drawnAs'));
 const flat = (v, n) => norm(sub(v, mul(n, dot(v, n))));   // v made square to n
 
 /** Where a connection's bolts are (their middle), else its plates. */
-function middle(bolts, plates) {
-  const pts = bolts.length ? bolts.map((b) => add(b.head, mul(b.axis, b.grip / 2))) : plates.map((p) => mul(add(p.start, p.end), 0.5));
+function middle(bolts, plates, welds = []) {
+  const pts = !bolts.length && welds.length ? welds.map(handTip) : bolts.length ? bolts.map((b) => add(b.head, mul(b.axis, b.grip / 2))) : plates.map((p) => mul(add(p.start, p.end), 0.5));
   return mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length);
 }
 
@@ -68,11 +71,27 @@ function mostly(bolts) {
   return by.sort((p, q) => q.n - p.n)[0].a;
 }
 
+/** The joints between assemblies made by welds put in by hand that no connection's detail shows: { type: 'welded', id, parts, plates, bolts: [], welds }. One where loose bolts join the same two goes to that joint (`welds`). */
+const NEAR = 500;   // mm: farther apart, two welds are two joints
+function weldedJoints(state, built, marks, bolted) {
+  const shown = new Map(state.connections.map((c) => [c.id, looks(c)])), out = [], asm = (id) => marks.asmOf.get(id) || id;
+  for (const w of built.welds) {
+    if (!w.hand || (w.conn && shown.get(w.conn)) || asm(w.between[0]) === asm(w.between[1])) continue;
+    const key = w.between.map(asm).sort().join('|'), at = handTip(w), near = (c) => c.key === key && c.welds.some((q) => len(sub(handTip(q), at)) < NEAR);
+    const old = bolted.find((c) => c.parts.map((p) => p.id).sort().join('|') === key && c.bolts.some((b) => len(sub(b.head, at)) < NEAR)) || out.find(near);
+    if (old) { (old.welds ||= []).push(w); continue; }
+    out.push({ type: 'welded', key, id: 'hand:' + w.hand, bolts: [], welds: [w], parts: w.between.map((id) => built.byId.get(asm(id))) });
+  }
+  for (const c of out) { const mains = new Set(c.parts.map((p) => p.id)); c.plates = [...new Set(c.welds.flatMap((w) => w.between))].filter((id) => !mains.has(id)).map((id) => built.byId.get(id)); c.parts.sort((a, b) => (b.type === 'column') - (a.type === 'column')); }
+  return out;
+}
+
 const round = (v, t = 1) => Math.round(v / t) * t + 0;
 
 export function fieldTypes(state, built, marks) {
   const by = new Map(), seen = [];
-  for (const c of [...state.connections, ...looseJoints(built, marks)]) {
+  const loose = looseJoints(built, marks), hand = built.handWelds ? weldedJoints(state, built, marks, loose) : [];
+  for (const c of [...state.connections, ...loose, ...hand]) {
     const as = looks(c); if (!as) continue;
     let parts = c.parts || membersOf(c).map((id) => built.byId.get(id)), plates = c.plates || built.parts.filter((p) => p.conn === c.id);
     const host = as === 'gusset' && parts[0]?.type === 'plate' && built.byId.get(parts[0].attachTo);   // on a gusset that is a part of its own: shown with what carries it
@@ -80,22 +99,22 @@ export function fieldTypes(state, built, marks) {
     // the doubler the connection's plates stand on
     if (c.params?.pad > 0 && isBeamEnd(c)) { const mine = plates.flatMap(worldCorners); plates = [...plates, ...built.parts.filter((p) => p.attachTo === c.column && p.profile.kind === 'PL' && p.conn !== c.id && Math.abs(p.profile.t - c.params.pad) < 0.1 && mine.some((w) => { const q = sub(w, p.frame.o), n = dot(q, p.frame.v), x = dot(q, p.frame.x), y = dot(q, p.frame.u); return Math.abs(Math.abs(n) - p.profile.t / 2) < 0.5 && x > -1 && x < p.length + 1 && Math.abs(y) < p.profile.b / 2 + 1; }))]; }
     const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id));
-    if (parts.some((p) => !p) || (!bolts.length && !plates.length)) continue;
+    if (parts.some((p) => !p) || (!bolts.length && !plates.length && !c.welds)) continue;
     // a weld between two assemblies is made on site
-    const fieldWelds = built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
+    const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
     const shopWelds = as === 'moment' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w)) : [];   // a moment connection hangs on them: they are shown with it
     if (!bolts.length && !fieldWelds.length) continue;
-    const o = middle(bolts, plates), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
+    const o = middle(bolts, plates, c.welds), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type, parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
-      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size))]);
+      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size)), ...(fieldWelds.concat(shopWelds).some((w) => w.hand) ? [fieldWelds.concat(shopWelds).filter((w) => w.hand).map((w) => [JSON.stringify(weldForm(w)), ...loc(handTip(w)).map((v) => round(v, 5))].join()).sort()] : [])]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
     if (!by.has(key)) by.set(key, { type: connKind(c), as, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, shopWelds, loc });
     const g = by.get(key);
     g.count++; g.at.set(place, (g.at.get(place) || 0) + 1);
   }
-  const first = ['moment', 'endplate', 'sheartab', 'clipangle', 'seat', 'purlin', 'splice', 'mitre', 'gusset'], order = [...first, ...kindTypes().filter((k) => !first.includes(k)), 'bolted'];
+  const first = ['moment', 'endplate', 'sheartab', 'clipangle', 'seat', 'purlin', 'splice', 'mitre', 'gusset'], order = [...first, ...kindTypes().filter((k) => !first.includes(k)), 'bolted', 'welded'];
   return [...by.values()].sort((p, q) => order.indexOf(p.type) - order.indexOf(q.type) || q.count - p.count).map((g) => finish(g, built));
 }
 
@@ -103,7 +122,7 @@ export function fieldTypes(state, built, marks) {
 function finish(g, built) {
   const { o, main, parts, plates, bolts, conn, as } = g;
   const solids = [...parts.map(partSolid), ...plates.map(partSolid), ...bolts.flatMap(boltSolids)];
-  const joint = [...plates.flatMap(worldCorners), ...bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.length))])], pts = [...joint];
+  const joint = [...plates.flatMap(worldCorners), ...bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.length))]), ...g.fieldWelds.filter((w) => w.hand).flatMap((w) => w.path)], pts = [...joint];
   const deep = Math.max(...parts.map((p) => Math.max(p.profile.depth, p.profile.width)));
   // each member's section where the joint is, so its whole depth shows
   for (const p of parts) { const x = Math.max(0, Math.min(p.length, dot(sub(o, p.frame.o), p.frame.x))); for (const u of [-1, 1]) for (const v of [-1, 1]) pts.push(toWorld(p.frame, x, u * p.profile.width / 2, v * p.profile.depth / 2, p.voff || 0)); }
@@ -115,7 +134,7 @@ function finish(g, built) {
     const out = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), R), dot(sub(add(b.head, mul(b.axis, b.length)), o), R)]));
     if (as === 'endplate') side = { R: mul(N, -1), U, N: R, near: out + 25, cut: true };
   } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
-  else if (as === 'splice') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
+  else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
   else if (as === 'bolted' || as === 'purlin' || as === 'moment') {
     const a = mostly(bolts), along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
     if (Math.abs(dot(a, R)) > 0.7) side = { R: mul(N, -1), U, N: R, near: along(R) + 25, cut: true };

@@ -40,6 +40,7 @@ import { build } from './build.js';
 import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
 import { studPlaces, studsAt, CAMBER_MAX } from './studs.js';
+import { bare, lineIn, reseat } from './hand-welds.js';   // welds put in by hand
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
@@ -63,7 +64,7 @@ function builtAround(state, ids) {
   const set = new Set(ids), near = state.connections.filter((c) => membersOf(c).some((id) => set.has(id)));
   const all = near.some((c) => kindHas(c, 'scans'));   // a gusset looks at every member at its joint
   const want = new Set([...ids, ...near.flatMap(membersOf)]);
-  return build({ ...state, members: all ? state.members : state.members.filter((m) => want.has(m.id)), connections: all ? state.connections : near, footings: [], stairs: [], bolts: [], plant: [] });
+  return build({ ...state, members: all ? state.members : state.members.filter((m) => want.has(m.id)), connections: all ? state.connections : near, footings: [], stairs: [], bolts: [], plant: [], welds: [] });
 }
 /** A member as the edits look at it: f its frame, L its line's length, a and b where its steel starts and ends along the line. */
 function look(state, built, m) {
@@ -376,11 +377,18 @@ function planSplit(state, built, S, runs, locked) {
   }
   const welded = state.members.filter((w) => w.attach === m.id).map((w) => { const r = weldedRange(state, w, S); return [w.id, on(r.lo, r.hi, no('split-welded', { name: w.name || w.id }))]; });
   for (const [id, i] of welded) { const w = i ? lockedOther(state, locked, id) : null; if (w) throw w; }
+  // welds put in by hand: each stays whole, on the piece it is on; one that has no place now stays with the first
+  const hand = (state.welds || []).filter((w) => w.on.includes(m.id)).map((w) => {
+    const path = lineIn(w, state, new Map([...(built?.byId || [])].filter(([id]) => id !== m.id))), x = path?.map((p) => dot(sub(p, m.start), S.f.x));
+    const i = x ? on(Math.min(...x), Math.max(...x), no('split-weld', { id: w.id })) : 0, far = i ? w.on.find((id) => id !== m.id) : null, l = far && lockedOther(state, locked, far.split('.')[0]);
+    if (l) throw l;
+    return [w, i, path];
+  });
   const places = studsOf(S), studs = places.length ? runs.map(([a, b], i) => studsOn(S, places, i ? a : S.a, i < n ? b : S.b)) : null;   // no room for any: each piece says so as the beam did
-  return { runs, holes, conns, welded, studs: studs?.map((q) => q.studs), lost: studs ? places.length * m.studs.rows - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
+  return { runs, holes, conns, welded, hand, studs: studs?.map((q) => q.studs), lost: studs ? places.length * m.studs.rows - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
 }
 
-function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
+function applySplit(tx, S, { runs, holes, conns, welded, hand, studs, camber }) {
   const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]);
   if (m.gen) tx.detachMember(id);
   const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m;
@@ -397,6 +405,7 @@ function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
   tx.updateMember(id, { start: P[0][0], end: P[0][1], ...beam(0), holes: holes[0], cuts: src.cuts.filter((c) => c.end !== 'end'), ...(src.preps.length ? { preps: edges(0) } : {}) });
   for (const [c, i] of conns) if (i) repoint(tx, c, id, made[i]);
   for (const [w, i] of welded) if (i) { const x = tx.s.members.find((q) => q.id === w); tx.setAttach([w], made[i], x.weld || 0); }
+  tx.putWelds(hand.map(([w, i, path]) => moveWeld(tx, w, id, made[i], path)));
   const pieceAt = (x) => { let best = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - x, x - b, 0); if (e < d - EPS) { d = e; best = i; } }); return best; };
   for (const w of tx.s.spotWelds || []) if (w.on === id) w.on = made[pieceAt(dot(sub(w.p, m.start), S.f.x))];
   const q = tx.s.weldQc?.asm?.[id];
@@ -422,6 +431,11 @@ function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
     if (o?.[id]) for (const k of made.slice(1)) o[k] = { ...o[id] };
   });
   return made;
+}
+/** A weld put in by hand on member `was`, now on member `id`: at the same place in the model. */
+function moveWeld(tx, w, was, id, path) {
+  const on = w.on.map((k) => (k === was ? id : k)), m = tx.s.members.find((q) => q.id === id);
+  return { ...w, on, at: w.at.part !== was ? w.at : path ? reseat(w, bare(m, tx.s.profiles), path, m) : { ...w.at, part: id } };
 }
 /** A connection's member `was` is now `id`. */
 function repoint(tx, c, was, id) {
@@ -527,6 +541,9 @@ function joinTwo(tx, aId, bId) {
   }
   const loadsOf = joinLoads(state.analysis, a, b, A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
 
+  const between = (w) => w.on.includes(a.id) && w.on.includes(b.id), hand = (state.welds || []).filter((w) => w.on.some((id) => id === a.id || id === b.id)), lines = new Map(hand.map((w) => [w.id, lineIn(w, state)]));
+  for (const w of hand) if (w.on.includes(b.id) && !between(w)) { const l = lockedOther(state, locked, w.on.find((id) => id !== b.id).split('.')[0]); if (l) throw l; }
+
   // nothing is in doubt: change it
   for (const m of [a, b]) if (m.gen) tx.detachMember(m.id);
   const name = a.name || b.name;
@@ -539,6 +556,8 @@ function joinTwo(tx, aId, bId) {
   tx.removeConnections(splices);
   for (const [c, e] of moves) { const x = repoint(tx, c, b.id, a.id); if (e) kindAsk(x, 'setEnd', x, a.id, eA); }
   for (const w of tx.s.spotWelds || []) if (w.on === b.id) w.on = a.id;
+  tx.removeWelds(hand.filter(between).map((w) => w.id));   // the joint itself is gone
+  tx.putWelds(hand.filter((w) => !between(w)).map((w) => moveWeld(tx, w, w.on.includes(b.id) ? b.id : a.id, a.id, lines.get(w.id))));
   tx.removeMembers([b.id]);
   if (loadsOf) withAnalysis(tx, loadsOf);
   if (qb) tx.setWeldOverride('asm', a.id, { ...qb, ...Object.fromEntries(Object.entries(qa || {}).filter(([, v]) => v)) });

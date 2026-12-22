@@ -18,6 +18,7 @@
  * row has no estimate.
  */
 import { STEEL_DENSITY } from './profiles.js';
+import { handMetal } from './hand-welds.js';
 
 const LB = 0.45359237, IN = 25.4;
 /** By sixteenths of an inch: the first row's length in inches, then pounds per 100 every 1/4 in.; pounds per 100 for each inch more; 100 washers. */
@@ -74,6 +75,7 @@ export const fastenerGaps = (bolts) => ({ unweighed: bolts.filter((b) => b.kind 
  * null when the model does not say enough: a complete penetration weld with no bevel given, a weld with no size yet, a spot weld.
  */
 export function weldMetal(w, built) {
+  if (w.hand) { const v = handMetal(w), length = w.length || w.lineLength; return v > 0 ? { area: v / length, length, kg: v * STEEL_DENSITY * 1e-9 } : null; }   // hand-welds.js: both sides are in its length
   const length = w.length * (w.member && w.both ? 2 : 1), g = w.groove, tan = g?.angle > 0 ? Math.tan(g.angle * Math.PI / 180) : 0;
   let area = 0;
   if (w.kind === 'fillet') area = w.size > 0 ? w.size * w.size / 2 : 0;

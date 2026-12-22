@@ -190,7 +190,7 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
   const holes = sheet.items.slice(i0).filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.w === 0.3 || it.dash === HIDDEN.dash && it.closed))).map(boxOf), open = (b) => free(b) && !holes.some((q) => meet(q, b, 0));
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
-    const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
+    const at = other && weldSpot(part, other, w), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size, ...(w.hand ? [w.hand] : [])].join();
     if (!at || seen.has(key)) continue;
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);

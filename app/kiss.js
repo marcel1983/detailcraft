@@ -109,7 +109,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     for (const [k, n] of holes) { const [dd, t, form] = k.split('|'); put('L', 'Holes', n, dd, t, form); }
     for (const c of straight(part).cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
   };
-  const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
+  const weldsOf = (main) => built.welds.filter((w) => !w.field && w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {
     const [type, size] = part.bought ? ['MI', part.profileName.toUpperCase()] : kissShape(part.profile, metric);   // grating: bought, not plate
     put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean((part.role || nameOf(part)) + (part.camber ? ', camber ' + (metric ? f2c(part.camber.c) + ' mm' : inchFraction(part.camber.c / IN) + ' in') + ' up' : ''), 40),
@@ -131,7 +131,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     for (const [ph, n] of [...seq].sort((x, y) => x[0] - y[0])) put('S', clean(String(ph), 10), n, clean('Phase ' + ph, 16));
     labor(main);
     const welds = new Map();
-    for (const w of weldsOf(main)) { const k = f2(w.length || 0) + '|' + f2(w.size || 0) + '|' + (w.kind === 'cjp' ? 'CJP' : w.kind === 'pjp' ? 'PJP' : 'Fillet'); welds.set(k, (welds.get(k) || 0) + 1); }
+    for (const w of weldsOf(main)) { const k = f2(w.length || 0) + '|' + f2(w.size || 0) + '|' + (w.kind === 'cjp' ? 'CJP' : w.kind === 'pjp' ? 'PJP' : w.kind === 'plug' ? 'Plug' : w.kind === 'flare' ? 'Flare' : 'Fillet'); welds.set(k, (welds.get(k) || 0) + 1); }
     for (const [k, n] of welds) { const [len, size, kind] = k.split('|'); put('L', 'Weld', n, len, size, kind); }
     // attached parts by mark: total quantity
     const subs = new Map();

@@ -66,6 +66,7 @@
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
  *   weldQc: { cls, conn: {id:{cls,treatment}}, asm: {main part id:{…}}, treatments }   (MW.659, weld-list.js) what a person says about the derived welds;
+ *   welds: [{ id 'y<n>', on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
  *   seq: next id number
  * }
@@ -107,6 +108,7 @@ import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
+import { cleanHandWeld, ownerOf, followWeld, MAX_HAND_WELDS } from './hand-welds.js';   // welds put in by hand
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
@@ -123,7 +125,7 @@ export const VERSION_SHAPED = 3;       // FX.852: written only when the model ho
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
-export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion): it would leave them out. It says it cannot read the file
+export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_LAST = VERSION_CONN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -140,7 +142,7 @@ function dropIds(connections, members, conns, seen = () => {}) {
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000 });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, welds: MAX_HAND_WELDS });
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -148,7 +150,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -384,7 +386,7 @@ export class Model {
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
-    if (this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion)) out.version = VERSION_CONN;   // the highest last
+    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion)) out.version = VERSION_CONN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -578,6 +580,41 @@ class Tx {
     if (out.length) this._s.spotWelds = out; else delete this._s.spotWelds;
   }
 
+  // ---- welds put in by hand (hand-welds.js) ----
+  _setWelds(list) { this.full = true; if (list.length) this._s.welds = list; else delete this._s.welds; }
+  /** Is there such a part: a member, or something a connection, a stair or a plant record of this model makes? */
+  _hasOwner(id) { const o = ownerOf(id); return !!this._mem(o) || [this._s.connections, this._s.stairs, this._s.plant].some((l) => l?.some((x) => x.id === o)); }
+  addWeld(w) {
+    const c = cleanHandWeld(w), list = this._s.welds || [];
+    if (!c) throw new Error(t('hweld.err.values'));
+    if (!c.on.every((id) => this._hasOwner(id))) throw new Error(t('hweld.err.part'));
+    if (list.length >= MAX_HAND_WELDS) throw new Error(t('hweld.err.max', { n: MAX_HAND_WELDS }));
+    const id = this.nextId('y');
+    this._setWelds([...list, { id, ...c }]);
+    return id;
+  }
+  /** patch: the fields to change; one at undefined or null is taken out. */
+  updateWeld(id, patch) {
+    const list = this._s.welds || [], w = list.find((x) => x.id === id);
+    if (!w) throw new Error(t('hweld.err.gone'));
+    const c = cleanHandWeld({ ...w, ...patch });
+    if (!c || !c.on.every((p) => this._hasOwner(p))) throw new Error(t('hweld.err.values'));
+    this._setWelds(list.map((x) => (x === w ? { id, ...c } : x)));
+  }
+  removeWelds(ids) { const gone = new Set(ids), list = this._s.welds || []; if (list.some((w) => gone.has(w.id))) this._setWelds(list.filter((w) => !gone.has(w.id))); }
+  /** The welds on what is taken out of the model go with it. */
+  _dropWelds(ids) { const list = this._s.welds; if (!list?.length) return; const gone = new Set(ids), left = list.filter((w) => w.on.every((id) => !gone.has(ownerOf(id)))); if (left.length < list.length) this._setWelds(left); }
+  /** Puts these in place of the ones with their ids: a split, a join, a mirror image (edit-members.js, transform.js). */
+  putWelds(list) { const by = new Map(list.map((w) => [w.id, w])), out = (this._s.welds || []).map((w) => { const x = by.get(w.id), c = x && cleanHandWeld(x); return c ? { id: w.id, ...c } : w; }); if (by.size) this._setWelds(out); }
+  /** The welds on a member that changed its length or its outline stay where they are on the steel; one whose edge went is marked, and is a problem (build.js). */
+  _followWelds(was, now) {
+    const list = this._s.welds;
+    if (!list?.length) return;
+    let n = 0;
+    const out = list.map((w) => { const at = w.at.part === now.id ? followWeld(w.at, was, now, this._s.profiles) : null; if (!at) return w; n++; return { ...w, at }; });
+    if (n) this._setWelds(out);
+  }
+
   // ---- phases (D13) ----
   ensurePhase(n) {
     if (!Array.isArray(this._s.phases)) this._s.phases = [{ n: 1, name: '' }];   // a state made before phases (an IFC import, a test)
@@ -741,6 +778,7 @@ class Tx {
     const lostPreps = patch.outline !== undefined && patch.preps === undefined && m.preps?.length ? this._followOutline(m, next, patch.outline) : 0;
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
+    if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
     for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
@@ -804,6 +842,7 @@ class Tx {
     for (const id of set) this.keys.add('e:members:' + id);
     for (const c of gone) this.keys.add('e:connections:' + c.id);
     this._dropConnIds();
+    this._dropWelds([...set, ...gone.map((c) => c.id)]);
   }
   addHole(memberId, h) {
     const m = this._mem(memberId);
@@ -933,7 +972,7 @@ class Tx {
     const c = this._s.connections.find((x) => x.id === cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
     if (was) { kindAsk(c, 'setEnd', c, id, was === 'start' ? 'end' : 'start'); this._ci = null; }
   }
-  removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); }
+  removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); this._dropWelds(ids); }
 
   addFooting(f) {
     const id = this.nextId('f');
@@ -1065,6 +1104,7 @@ class Tx {
     const pre = id + ':', gone = this._s.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => m.id);
     if (gone.length) this.removeMembers(gone);
     this._s.plant = (this._s.plant || []).filter((x) => x.id !== id);
+    this._dropWelds([id]);
   }
   /** Detach one generated member from its record: it stays as an ordinary member the person owns; regeneration no longer touches that key. */
   detachMember(memberId) {
@@ -1088,7 +1128,7 @@ class Tx {
   }
   /** Removes loose bolts (ids), or all of them (null). */
   removeBolts(ids = null) { const set = ids && new Set(ids); this._s.bolts = set ? (this._s.bolts || []).filter((b) => !set.has(b.id)) : []; }
-  removeStairs(ids) { const set = new Set(ids); this._s.stairs = (this._s.stairs || []).filter((x) => !set.has(x.id)); }
+  removeStairs(ids) { const set = new Set(ids); this._s.stairs = (this._s.stairs || []).filter((x) => !set.has(x.id)); this._dropWelds(ids); }
 
   // ---- reference pictures (0.8 D8.15, picture.js): put the PNG in Model.pictureSrcs first, then add it by its hash ----
   addPicture(p) {
@@ -1546,6 +1586,11 @@ export function readModel(text) {
   const spots = [];
   for (const w of first(j.spotWelds, MAX_SPOTS)) { const c = cleanSpot(w); if (c) spots.push({ id: uid(w.id, 'q'), ...c }); }
   if (spots.length) s.spotWelds = spots;
+  const hand = [];   // hand-welds.js; one on a part that is not in the file stays, as a problem (build.js)
+  let badWelds = 0;
+  for (const w of first(j.welds, MAX_HAND_WELDS)) { const c = cleanHandWeld(w); if (c) hand.push({ id: uid(w.id, 'y'), ...c }); else badWelds++; }
+  if (hand.length) s.welds = hand;
+  if (badWelds) warnings.push(t('model.warn.welds', { n: badWelds }));
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));

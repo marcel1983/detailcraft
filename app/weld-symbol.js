@@ -151,6 +151,7 @@ export function drawTail(S, [x, y], dir, text, h = 2) {
 }
 
 export function weldFrom(w, tail = '') {
+  if (w.hand) return handSymbol(w, tail);
   const g = w.groove, more = { ...(w.allRound ? { around: true } : {}) }, say = (...l) => { const s = l.filter(Boolean).join(' '); return s ? { tail: s } : {}; };
   if (w.kind === 'cjp' || w.kind === 'pjp') {
     if (!g?.angle) return { arrow: null, other: null, ...more, ...say(tail || (w.kind === 'cjp' ? 'CJP' : t('sheet.weld.tbd'))) };
@@ -160,6 +161,23 @@ export function weldFrom(w, tail = '') {
   }
   const side = w.size ? { type: 'fillet', size: w.size } : null;
   return { arrow: side, other: side && w.both ? { ...side } : null, ...more, ...say(tail || (side ? '' : t('sheet.weld.tbd'))) };
+}
+
+/** The WELD of one put in by hand (hand-welds.js). Its near side is where the arrow points. */
+function handSymbol(w, tail) {
+  const g = w.groove || {}, some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v)), run = w.kind === 'plug' ? { length: w.len, pitch: w.pitch } : w.pitch ? { length: w.len, pitch: w.pitch } : {}, out = { ...(w.allRound ? { around: true } : {}), ...(w.field ? { field: true } : {}) }, said = [];
+  let near = null, far = null;
+  if (w.kind === 'fillet') { if (w.size) { near = { type: 'fillet', ...some({ size: w.size, ...run }) }; far = { ...near, size: w.sizeFar || w.size }; } else said.push(t('sheet.weld.tbd')); }
+  else if (w.kind === 'flare') { near = { type: 'flare-bevel', ...some({ S: g.depth, E: g.throat, ...run }) }; far = { ...near }; }
+  else if (w.kind === 'plug') { near = { type: 'plug', ...some({ size: w.size, S: g.depth, ...run }) }; far = { ...near }; if (!w.size) said.push(t('sheet.weld.tbd')); }
+  else {
+    if (w.kind === 'cjp') said.push('CJP'); else if (weldPending(w)) said.push(t('sheet.weld.tbd'));
+    if (g.angle) { near = { type: 'bevel', angle: g.angle, ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...some({ ...(w.kind === 'pjp' ? { S: g.depth, E: g.throat } : {}), ...run }) }; far = g.double ? { ...near } : w.kind === 'pjp' ? null : { type: g.bar ? 'backing' : 'back' }; }
+  }
+  const groove = w.kind === 'cjp' || w.kind === 'pjp', sides = w.sides || 'near', [arrow, other] = groove ? (sides === 'far' ? [far, near] : [near, far]) : [sides === 'far' ? null : near, sides === 'near' ? null : far];
+  if (sides === 'stagger' && arrow && other) out.stagger = true;
+  const words = [...said, w.tail, tail].filter(Boolean).join(' ');
+  return { arrow, other, ...out, ...(words ? { tail: words } : {}) };
 }
 
 export function formOf(welds) {

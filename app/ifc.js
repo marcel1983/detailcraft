@@ -30,6 +30,7 @@
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
  */
+import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
 import { centerline2d, BARS } from './rebar.js';
@@ -275,12 +276,30 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     if (list.length) shopStudIds.set(pid, list);
   }
 
+  // welds put in by hand: a fastener along its line, the two parts it joins, and its definition; before the assemblies, as the studs, for those made in the shop
+  const shopWelds = new Map();
+  for (const h of built.welds) {
+    if (!h.hand) continue;
+    const def = (state.welds || []).find((x) => x.id === h.hand), ends = h.between.map((id) => elementOf.get(id)), at = built.handWelds?.get(h.hand);
+    if (!def || !at || ends.includes(undefined)) continue;
+    writing = h.hand;
+    const o = h.path[0], st = storeyFor(o[2]), lp = place(st, o, [0, 0, 1], [1, 0, 0]), rel = (p) => p.map((v, k) => v - o[k]);
+    const bodies = runLines(at).filter((l) => lengthOf(l) > 0.5).map((l) => w.add('IFCSWEPTDISKSOLID(' + w.add('IFCPOLYLINE((' + l.map((p) => w.pt(rel(p))).join(',') + '))') + ',' + R(Math.max(1, (h.size || h.groove?.throat || h.groove?.depth || h.thick || 6) / 2)) + ',$,$,$)'));
+    const label = 'Weld ' + h.kind + (h.size ? ' ' + R(h.size).replace(/\.$/, '') : '');   // i18n-ignore (IFC element name, a data format)
+    const id = w.add('IFCFASTENER(' + S(seed('hweld' + h.hand)) + ',$,' + S(label) + ',$,' + S(h.kind) + ',' + lp + ',' + (bodies.length ? shape(bodies, 'AdvancedSweptSolid') : '$') + ',' + S(h.hand) + ',.WELD.)');
+    w.add('IFCRELCONNECTSWITHREALIZINGELEMENTS(' + S(seed('rel-hweld' + h.hand)) + ',$,$,$,$,' + ends[0].id + ',' + ends[1].id + ',(' + id + "),'Weld')");
+    const { id: _id, on: _on, at: _at, ...said } = def, main = marks.asmOf.get(h.between[0]);
+    asmPsets.push([id, 'hweld' + h.hand, [['WeldKind', 'IFCLABEL', h.kind], ...(h.size ? [['WeldSize', 'IFCLENGTHMEASURE', h.size]] : []), ...(h.length > 0 ? [['WeldLength', 'IFCLENGTHMEASURE', h.length]] : []), ['WeldMadeIn', 'IFCLABEL', h.field ? 'field' : 'shop'],
+      ['WeldDefinition', 'IFCTEXT', JSON.stringify(said)], ['WeldPath', 'IFCTEXT', JSON.stringify(h.path.map((p) => rel(p).map((v) => Math.round(v * 1000) / 1000)))]]]);
+    if (!h.field && main && main === marks.asmOf.get(h.between[1])) { if (!shopWelds.has(main)) shopWelds.set(main, []); shopWelds.get(main).push(id); } else st.contents.push(id);
+  }
+
   // assemblies: a member with plates or studs welded to it
   for (const a of marks.assemblies) {
     for (const mainId of a.ids) {
       const subs = built.parts.filter((p) => marks.asmOf.get(p.id) === mainId && p.id !== mainId);
       const main = elementOf.get(mainId);
-      const pegs = shopStudIds.get(mainId) || [];
+      const pegs = [...(shopStudIds.get(mainId) || []), ...(shopWelds.get(mainId) || [])];
       if (!subs.length && !pegs.length) { main.st.contents.push(main.id); continue; }
       const asm = w.add('IFCELEMENTASSEMBLY(' + S(seed('asm' + mainId)) + ',$,' + S(a.mark) + ",$,'Assembly'," + w.add('IFCLOCALPLACEMENT(' + main.st.lp + ',' + WCS + ')') + ',$,' + S(a.mark) + ',.FACTORY.,.NOTDEFINED.)');
       w.add('IFCRELAGGREGATES(' + S(seed('rel-asm' + mainId)) + ',$,$,$,' + asm + ',(' + [main.id, ...subs.map((s) => elementOf.get(s.id).id), ...pegs].join(',') + '))');
