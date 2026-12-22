@@ -567,15 +567,15 @@ function weldWays(weldsOf, marks, row) {
   const names = (s) => { const l = [...s].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); return l.slice(0, 4).join(', ') + (l.length > 4 ? ' …' : ''); };
   return [...ways.values()].map((w) => ({ asm: names(w.asm), welds: w.welds }));
 }
-const WAY_LINES = 6;   // lines of welds on a plate's sheet; the assembly drawings have them all
+const WAY_LINES = 6;   // lines of welds on a plate's sheet, 3 on a small one, 1 beside a list of its bevels; the assembly drawings have them all
 /** Those ways in words, for a plate each; a member's sheet only says that they differ. */
-function weldLines(ways, marks, plate, w) {
+function weldLines(ways, marks, plate, w, most) {
   if (!plate) return new Set(ways.filter((w) => w.welds.length).map((w) => w.welds.map((x) => JSON.stringify(weldForm(x))).sort().join())).size > 1 ? [t('shopdwg.weld.differ')] : [];
   if (ways.length < 2) return [];
   const out = [];
   for (const [i, q] of ways.entries()) {
     const l = wrapped(unitText(t('shopdwg.weld.in', { asm: q.asm, weld: [...new Set(q.welds.map((x) => weldWords(x, marks)))].join('; ') || '-' })), w, 2.3);
-    if (i && out.length + l.length > WAY_LINES) return [...out, t('shopdwg.weld.differ')];
+    if (i && out.length + l.length > most) return [...out, t('shopdwg.weld.differ')];
     out.push(...l);
   }
   return out;
@@ -596,7 +596,7 @@ export function shopSet(built, marks, info = {}) {
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
-    const welds = part.profile.kind === 'PL' ? (weldsOf.get(part.id) || []).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [], ways = weldWays(weldsOf, marks, r), lines = withDims(info.dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(info.paper), info.block).w - 206)));
+    const welds = part.profile.kind === 'PL' ? (weldsOf.get(part.id) || []).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [], ways = weldWays(weldsOf, marks, r), lines = withDims(info.dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(info.paper), info.block).w - 206), paperOf(info.paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3));
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
     const sheet = shopDrawing(part, { welds, dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, weld: info.weld && !lines.length ? info.weld(part) : '', weldLines: lines, sheet: i + 1, sheets: good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };

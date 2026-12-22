@@ -779,7 +779,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const on = (p, q) => (shift.get(p) ? [q[0] + shift.get(p), q[1], q[2]] : q);
   const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map((q) => on(p, loc(q))), mark: marks.partMark.get(p.id), center: on(p, middle(p)), n: dir(p.frame.v) }));
   const holes = [];
-  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: on(p, loc(g.c)), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h, sizeText), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
+  for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: on(p, loc(g.c)), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h, sizeText), ...(h.cone ? { cone: h.cone.side } : {}), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
   const bolts = built.bolts.filter((b) => conns.has(b.conn));
   const ids = new Set([mainId, ...subs.map((p) => p.id)]);
@@ -909,9 +909,10 @@ function sectionWelds(boxes, welds, p) {
 }
 /** What two parts must share to stand in one section besides their mark and place: the holes as the section shows them, and their welds. */
 function sectionPrint(G) {
-  const n = (v, s) => Math.round(Math.round(v * 100) / 100 * s) / s + 0, axis = (a) => (a.find((q) => Math.abs(q) > 0.01) < 0 ? a.map((q) => -q) : a).map((q) => n(q, 100));
+  const n = (v, s) => Math.round(Math.round(v * 100) / 100 * s) / s + 0, axis = (a) => (a.find((q) => Math.abs(q) > 0.01) < 0 ? a.map((q) => -q) : a).map((q) => n(q, 100)), open = (a, side) => a.map((q) => n(side === 'far' ? -q : q, 100));
   return (b) => JSON.stringify([
-    G.holes.filter((h) => h.part === b.part).map((h) => [n(h.c[1], 1), n(h.c[2], 1), axis(h.a), h.size, ...(h.run ? [axis(h.along)] : [])].join()).sort(),
+    b.part.preps?.length ? [b.part.preps.map((g) => [g.edge, open(b.n, g.side)]), b.pts.map((q) => [n(q[1], 1), n(q[2], 1)])] : 0,   // a bevel is at one edge and opens to one face
+    G.holes.filter((h) => h.part === b.part).map((h) => [n(h.c[1], 1), n(h.c[2], 1), axis(h.a), h.size, ...(h.run ? [axis(h.along)] : []), ...(h.cone ? ['cone', open(h.a, h.cone)] : [])].join()).sort(),
     G.welds.filter((w) => w.between.includes(b.part.id)).map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort()]);
 }
 /** Section lines at 45°, `gap` apart, inside loops (the first the outline, the others its holes): [[a, b]]. */
@@ -1831,16 +1832,16 @@ export function drawingSet(state, built, marks, { dims = null, date = '', paper 
  * see there: { detail (assembly drawings, anchor plan): profile, material, ends, turn, how it is rolled, bent,
  * cut at its ends and shaped, holes, cuts, edge preparations; ga (plans and elevations, which draw no holes or copes): the same without those, and the assembly mark written beside it;
  * approval: ga's without the mark, which those sheets do not show;
- * weld: the welds of each welded-on part within its assembly (assembly drawings); fieldWeld: every weld of a connection's part (site details) }.
+ * weld: the welds of each welded-on part within its assembly (assembly drawings); fieldWeld: the welds of a connection's part that a site detail shows (field-details.js) }.
  * The welds have prints of their own, stored as 'part:weld:<id>', so a sheet issued before they were kept does not cloud every weld.
  * A footing: its size, place, bars and mark.
  */
-export function partPrints(built, marks) {
+export function partPrints(built, marks, connections = []) {
   const r = (v) => Math.round(v * 10) / 10;
   const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(16).toUpperCase().padStart(8, '0');
   const detail = new Map(), ga = new Map(), approval = new Map(), weld = new Map(), fieldWeld = new Map(), weldsOf = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
-  const weldPrint = (l) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort());
+  const moments = new Set(connections.filter((c) => c.type === 'moment').map((c) => c.id)), weldPrint = (l) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort());
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
     // said only where a part has them, so the prints a sheet was issued with stay good for every other part
@@ -1854,7 +1855,7 @@ export function partPrints(built, marks) {
     approval.set('part:' + p.id, crc(body));
     const main = marks.asmOf.get(p.id), joins = weldsOf.get(p.id) || [];
     if (main !== p.id) weld.set('part:' + p.id, weldPrint(joins.filter((w) => w.between.every((id) => marks.asmOf.get(id) === main))));
-    if (p.conn) fieldWeld.set('part:' + p.id, weldPrint(joins));
+    if (p.conn) fieldWeld.set('part:' + p.id, weldPrint(joins.filter((w) => moments.has(w.conn) || w.between.some((id) => marks.asmOf.get(id) !== main))));
     ga.set('part:' + p.id, crc([...body, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
   for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); approval.set('footing:' + id, v); }
@@ -1945,7 +1946,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
   if (approval) { APPROVAL = true; raw.push(...views().map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) }))); APPROVAL = false; }
   for (const a of marks.assemblies) raw.push((STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(stairSheet(state, built, marks, st, raw.length));   // 0.10 SU.1814c
-  const printSets = partPrints(built, marks);
+  const printSets = partPrints(built, marks, state.connections);
   const edits = new Map();   // the dimensions moved or hidden on each sheet (dim-adjust.js)
   for (const e of state.dimEdits || []) { if (!edits.has(e.sheet)) edits.set(e.sheet, []); edits.get(e.sheet).push(e); }
   const sheets = raw.map((r, k) => {

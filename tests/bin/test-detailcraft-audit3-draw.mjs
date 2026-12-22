@@ -181,6 +181,38 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
     ok(ft.some((s) => /^Nosing 1"/.test(s)) && mm.some((s) => /^Nosing 25 mm/.test(s)) && mm.some((s) => /Dimensions in mm/.test(s)), tread + ': the nosing in inches; millimeters as before', ft.filter((s) => /Nosing/.test(s)).join());
   }
 }
+// a second look. Two flanges, two holes: a bolt of 20 through the top one, whose hole is 14, is not told to be in the bottom one's 22
+{
+  const at = (top, bottom, z) => { const m = model((tx) => { const id = tx.addMember({ type: 'beam', profile: 'W12x26', position: 'middle', start: [0, 0, 0], end: [3000, 0, 0] }); for (const [face, d] of [['top', top], ['bottom', bottom]]) if (d) tx.addHole(id, { face, x: 1000, y: 40, d }); tx.addBolt({ d: 20, length: 60, grade: 'A325', head: [1000, 40, z], axis: [0, 0, -1] }); }); return Fx.boltClashes(m.state, look(m).b).map((c) => c.how + ' ' + c.depth).join(); };
+  ok(at(14, 22, 180) === 'small 3' && at(14, 22, -130) === '', 'the hole of the flange the bolt is in: (20 - 14) / 2 = 3 at the top, room at the bottom', at(14, 22, 180) + ' / ' + at(14, 22, -130));
+  ok(at(0, 22, 180).startsWith('hole') && at(22, 0, 180) === '', 'a hole in the other flange only is no hole for it', at(0, 22, 180));
+}
+// the same plate with its countersink, or its bevel, to the other face is another section
+{
+  const n = (fn) => { const s = sheets(model((tx) => fn(tx, beam(tx, 0, [[2000, 6], [4000, 6]]).plates)), { sections: true }).find((q) => q.kind === 'assembly'); return texts(s).filter((x) => /^[A-Z]–[A-Z] /.test(x)).length; };
+  const sunk = (...sides) => n((tx, p) => sides.forEach((side, i) => { tx.addHole(p[i], { face: 'plate', x: 100, y: 0, d: 14 }); tx.setHoleCone(p[i], tx.s.members.find((q) => q.id === p[i]).holes[0].id, { D: 24, angle: 90, side }); }));
+  ok(sunk('near', 'near') === 1 && sunk('near', 'far') === 2, 'countersinks: alike one letter, to the other face two', sunk('near', 'near') + ' ' + sunk('near', 'far'));
+  const bevel = (...sides) => n((tx, p) => sides.forEach(([edge, side], i) => tx.addPrep(p[i], { edge, type: 'v', angle: 30, land: 2, gap: 2, side })));
+  ok(bevel([0, 'near'], [0, 'near']) === 1 && bevel([0, 'near'], [0, 'far']) === 2 && bevel([0, 'near'], [2, 'near']) === 2, 'bevels: to the other face or at the other edge, two letters');
+}
+// a site detail does not draw an end plate's shop weld, so it does not cloud its change; a moment connection's it does
+{
+  for (const [type, key, shown] of [['endplate', 'weld', 0], ['moment', 'fpWeld', 1]]) {
+    let j; const m = model((tx) => { const c = tx.addMember({ type: 'column', profile: 'W12x50', start: [0, 0, 0], end: [0, 0, 5000] }), g = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); j = tx.addConnection({ type, beam: g, end: 'start', column: c, params: { weld: 6, ...(type === 'moment' ? { fpWeld: 6, fpWeldType: 'fillet' } : {}) } }); });
+    const list = Is.planIssue(sheets(m), m.state.issues, ['field:1'], { date: '2026-12-21' }); m.change('i', (tx) => tx.addIssues(list));
+    m.change('w', (tx) => tx.updateConnection(j, { [key]: 12, boltGrade: 'A490' }));
+    const was = m.state.issues[0], now = sheets(m).find((s) => s.id === 'field:1'), of = (l) => Object.keys(l).filter((q) => q.startsWith('part:weld:') && was.parts[q] !== now.prints[q]);
+    ok((of(now.prints).length > 0) === !!shown && (now.clouds.length > 0) === !!shown, type + ': ' + (shown ? 'its weld is on the detail, clouded' : 'its weld is not on the detail, no cloud'), now.clouds.map((c) => c.key).join());
+  }
+}
+// the lines of welds stay clear of the title block on the smallest sheet: a shaped plate with a bevel, welded nine ways
+{
+  const { textWidth } = await load('pdf.js');
+  const m = model((tx) => { for (let i = 0; i < 9; i++) { const p = beam(tx, i * 2000, [[1000, 5 + i, -50]], 'W12x26').plates[0]; tx.updateMember(p, { profile: 'PL20x200', outline: { pts: [[0, -100], [200, -100], [200, 60], [160, 100], [0, 100]] } }); tx.addPrep(p, { edge: 0, type: 'v', angle: 30, land: 2, gap: 2, side: 'near' }); } }), { b, k } = look(m);
+  const most = (paper) => { const s = Sh.shopSet(b, k, { paper }).sheets.find((q) => q.profileName === 'PL20x200'), l = s.items.filter((i) => i.k === 'text' && !i.rot).map((i) => { const w = textWidth(i.s, i.h, i.bold), x = i.align === 'right' ? i.x - w : i.align === 'center' ? i.x - w / 2 : i.x; return { s: i.s, x0: x, x1: x + w, y0: i.y, y1: i.y + i.h * 0.7 }; }); return { n: l.filter((i) => i.s.startsWith('Welds in')).length, told: l.some((i) => i.s.startsWith('The welds are not the same')), hit: l.flatMap((p, i) => l.slice(i + 1).filter((q) => p.x0 < q.x1 - 0.3 && p.x1 > q.x0 + 0.3 && p.y0 < q.y1 - 0.2 && p.y1 > q.y0 + 0.2).map((q) => p.s + ' / ' + q.s)) }; };
+  const a4 = most('A4'), a3 = most('A3');
+  ok(a4.n === 1 && a4.told && !a4.hit.length && a3.n === 6 && a3.told && !a3.hit.length, 'one line on A4 beside the bevels, six on A3, and where the rest are', JSON.stringify([a4, a3]));
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

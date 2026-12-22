@@ -41,13 +41,15 @@ const endZone = (p) => Math.min(END, p.length / 4);
 function holeLines(p) {
   const d = p.profile.depth;
   const f = p.frame;
-  return p.holes.map((h) => ({ d: h.d, ...(h.slot ? (([c, s]) => ({ half: h.slot.run / 2, along: add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)) }))(slotDir(h)) : {}), ...(h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v }) }));
+  return p.holes.map((h) => ({ d: h.d, side: p.curve ? 0 : h.face === 'top' ? 1 : h.face === 'bottom' ? -1 : 0, ...(h.slot ? (([c, s]) => ({ half: h.slot.run / 2, along: add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)) }))(slotDir(h)) : {}), ...(h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v }) }));
 }
-/** The diameter of the hole of the part p that the bolt b is in (the largest there), or 0. In a slot it may stand anywhere along the slot's middle line. `lines` keeps the hole lines of the parts asked for. */
-function inHole(lines, p, b) {
+/** The diameter of the hole of the part p that the bolt b is in (the largest there), or 0. In a slot it may stand anywhere along the slot's middle line.
+ * w: the point asked about, so that the hole of one flange is not taken for the other's. `lines` keeps the hole lines of the parts asked for. */
+function inHole(lines, p, b, w = null) {
   if (!lines.has(p.id)) lines.set(p.id, holeLines(p));
+  const v = w ? toLocal(p.frame, w, p.voff).v : 0;
   return lines.get(p.id).reduce((most, h) => {
-    if (h.d <= most || Math.abs(dot(h.n, b.axis)) < 0.99) return most;
+    if (h.d <= most || h.side * v < 0 || Math.abs(dot(h.n, b.axis)) < 0.99) return most;
     const q = sub(b.head, h.c), along = h.along ? Math.max(-h.half, Math.min(h.half, dot(q, h.along))) : 0, r = h.along ? sub(q, mul(h.along, along)) : q;
     return len(sub(r, mul(b.axis, dot(r, b.axis)))) < 3 ? h.d : most;
   }, 0);
@@ -80,7 +82,7 @@ function steelOn(whole, b, z, ring) {
 }
 export function boltClashes(state, built, { tol = 1, phases = null, whole = null } = {}) {
   const S = solids({ ...state, footings: [] }, built, phases), index = solidIndex(S), lines = new Map(), out = [];
-  const fits = (id, b) => inHole(lines, built.byId.get(id), b);
+  const fits = (id, b, w) => inHole(lines, built.byId.get(id), b, w);
   const all = whole || (phases && built.bolts.some((b) => b.loose) ? { index: solidIndex(solids({ ...state, footings: [] }, built, null)), byId: built.byId, lines } : { index, byId: built.byId, lines });
   built.bolts.forEach((b, i) => {
     if (b.kind === 'ANCHORBOLT' || (phases && !phases.has(b.phase || 1))) return;
@@ -89,7 +91,7 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
     const hold = b.loose ? steelOn(all, b, z, ring) : { from: 0, to: b.grip };
     const caps = hold ? [...ring(hold.from - 0.31 * b.d, 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + 0.45 * b.d, 0.8 * b.d) : [])] : [];
     const worst = new Map(), own = new Set();
-    const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if (how === 'hole' ? fits(q.id, b) : !fits(q.id, b)) { if (how === 'hole') { own.add(q.id); const over = (b.d - fits(q.id, b)) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
+    const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { const hole = fits(q.id, b, how === 'hole' ? w : null); if (how === 'hole' ? hole : !hole) { if (how === 'hole') { own.add(q.id); const over = (b.d - hole) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
     see(shank, 'hole'); see(caps, 'head');
     const ref = b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, root = (x) => { let p = built.byId.get(x); while (p?.attachTo && built.byId.has(p.attachTo)) p = built.byId.get(p.attachTo); return p?.id; };
     for (const [id, w] of worst) { const q = built.byId.get(id), held = [...own].filter((x) => x !== id), mate = held.find((x) => root(x) !== root(id)) || held[0] || null;   // what it bolts, of another assembly where there is one
