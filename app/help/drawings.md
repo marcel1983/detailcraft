@@ -66,7 +66,7 @@ Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft sett
 - {{ui:Equal spaces as one figure (3 @ 75 = 225)}}: turned off, every space has its own figure.
 - Which groups are dimensioned: holes; the edges of the welded parts and a plate's corners; heights across the member; the overall length and height. Holes left out are still drawn, and a sheet that leaves a group out says so in a note, so a missing figure is never taken for a forgotten one.
 
-The figures always come from the model: these settings only choose which are shown and how. Plans and elevations keep their own dimensions, in the figure height chosen here. A change in Settings redraws every sheet, so sheets already issued show as changed. These settings are kept in this browser, unless the project keeps its own ([Rules by kind of part and sheet](topic:drawings#rules-by-kind-of-part-and-sheet)).
+The figures always come from the model: these settings only choose which are shown and how. Plans and elevations keep their own dimensions, in the figure height chosen here. A change redraws every sheet; when sheets you have issued would show as changed, it [asks first](topic:drawings#rules-by-kind-of-part-and-sheet). These settings are kept in this browser, unless the project keeps its own ([Rules by kind of part and sheet](topic:drawings#rules-by-kind-of-part-and-sheet)).
 
 ## Rules by kind of part and sheet
 
@@ -79,7 +79,7 @@ The bar under a sheet, in the {{ui:Drawings}} and the shop drawing window, says 
 
 A sheet follows its own settings first, then the rule for its kind, then the project, then this browser. Each list offers the value that would hold without the rule, and says where it comes from; choose it to leave that setting open. An HSS brace follows the rule for braces, and the one for tubes in what the first leaves open; an angle brace likewise with angles. {{ui:Take this rule out}} removes all of it. Rules are saved in the model file and in [project templates](topic:settings#project-template), and can be undone.
 
-**Issued sheets.** When a change would make sheets you have issued show as changed, DetailCraft lists them first. {{ui:Only sheets not issued}} leaves them as they are: each keeps, as its own, the settings it had. The title block, the table of places and the shop splices belong to the whole set and cannot be kept for one sheet; the question says how many sheets change even so.
+**Issued sheets.** When a change of these rules, of the sheet size or of another drawing setting would make sheets you have issued show as changed, DetailCraft lists them first. {{ui:Only sheets not issued}} leaves them as they are: each keeps, as its own, the settings it had. The title block, the table of places and the shop splices belong to the whole set and cannot be kept for one sheet; the question says how many sheets change even so. For the next revision, open the rules on such a sheet: {{ui:Take this rule out}} and {{ui:Follow the set again}} let go of what it kept.
 
 **Moved dimensions.** When a dimension you moved, hid or added has nothing left to apply to (you moved a row of holes, and the rule leaves holes out), it is listed too. It stays in the file and applies again if the dimension comes back.
 

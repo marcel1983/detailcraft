@@ -71,16 +71,18 @@ export function spread(at, gap, lo = -Infinity, hi = Infinity) {
 
 /**
  * The running positions of a row: [{ v (where it stands, model mm), text, value (what it measures, 0 at the place they count from), mid? }] and `from`, that
- * place, from the first station. Rounded as the chain is, so the two agree; the middle of an odd length leaves halves, the same at both sides.
+ * place, from the first station. Rounded as the chain is, so the two agree. From the middle each is rounded by itself, to half a millimeter: two holes at
+ * the same distance from it say the same, and twice the last one is the chain's total.
  */
 function positions(vals, across) {
   const asked = dimStyle().ord, ord = asked === 'end' && across ? 'start' : asked, p = vals.map((v) => Math.round(v - vals[0]));
   if (ord === 'start') return { from: 0, list: vals.map((v, i) => ({ v, text: lenText(p[i]), value: p[i] })) };
-  const ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16), last = p[p.length - 1], from = ord === 'end' ? last : last / 2, mm = (v) => (ftin ? v / 16 * 25.4 : v);
-  const q = ftin ? p.map(in16) : p, zero = ord === 'end' ? q[q.length - 1] : q[q.length - 1] / 2;
-  const list = vals.map((v, i) => { const d = Math.abs(q[i] - zero); return { v, text: ftin ? lenText(mm(d)) : one(d), value: ftin ? Math.round(mm(d)) : d }; }), mid = (vals[0] + vals[vals.length - 1]) / 2;
-  if (ord === 'center' && !vals.some((v) => Math.abs(v - mid) <= 0.5)) list.splice(vals.findIndex((v) => v > mid), 0, { v: mid, text: lenText(0), value: 0, mid: true });
-  return { from, list };
+  const ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16), last = p[p.length - 1], mid = (vals[0] + vals[vals.length - 1]) / 2, zero = in16(last);
+  if (ord === 'end') return { from: last, list: vals.map((v, i) => { const d = ftin ? (zero - in16(p[i])) / 16 * 25.4 : last - p[i]; return { v, text: lenText(d), value: Math.round(d) }; }) };
+  const off = (v) => (Math.abs(v - mid) <= 0.5 ? 0 : Math.abs(v - mid));   // half a millimeter from it is on it
+  const list = vals.map((v) => { const d = Math.round(2 * off(v)) / 2; return { v, text: ftin ? lenText(off(v)) : one(d), value: d }; });
+  if (vals.every(off)) list.splice(vals.findIndex((v) => v > mid), 0, { v: mid, text: lenText(0), value: 0, mid: true });
+  return { from: last / 2, list };
 }
 
 /** What both directions share: which figures fit, and whether the running positions are drawn. */

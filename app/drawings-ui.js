@@ -27,7 +27,7 @@ import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 
 export function mountDrawings(ctx) {
-  const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
+  const { ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
 
   /** The drawing settings: the browser's (`set`), under the project's own (state.sheetSetup). */
   const opts = (state = ctx.model.state, set = ctx.settings) => drawOptions(state, set);
@@ -79,14 +79,13 @@ export function mountDrawings(ctx) {
     ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: paperLabel(ctx.dwgSet.paper), ref: ctx.dwgSet.ref });
     return true;
   }
-  /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. */
-  function setPaper(v) {
-    const paper = isPaperKey(v) ? v : DEFAULT_PAPER, say = tr('dwg.paper.set', { paper: paperLabel(paper) });
-    if (!ctx.model.state.sheetSetup?.paper) setSetting('paper', paper, say);
-    else if (edit(tr('dwg.paper.label'), (tx) => tx.setSheetSetup({ paper }))) print(say);
+  /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. Issued sheets that would change are asked about; the list goes back when it is not done. */
+  async function setPaper(sel) {
+    const paper = isPaperKey(sel.value) ? sel.value : DEFAULT_PAPER;
+    if (!(await askSetting('paper', paper, tr('dwg.paper.set', { paper: paperLabel(paper) })))) fillPaper(sel, false, opts().paper);
   }
-  ui.dwgPaper.addEventListener('change', () => {
-    setPaper(ui.dwgPaper.value);
+  ui.dwgPaper.addEventListener('change', async () => {
+    await setPaper(ui.dwgPaper);
     if (ctx.dwgSet && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown();
   });
   ui.dwgSheet.addEventListener('change', () => { if (ctx.dwgSet) { dwgAdj.clear(); dwgAdj.shown(); syncIssue(); } });
@@ -243,8 +242,8 @@ export function mountDrawings(ctx) {
   shopIssue('one').addEventListener('click', () => { if (shopList) issueShop([shopList.id]); });
   shopIssue('all').addEventListener('click', () => { if (shopSheets) { const st = sheetStatus(shopSheets, ctx.model.state.issues); issueShop(shopSheets.filter((s) => st.get(s.id).changed).map((s) => s.id)); } });
   ui.shopSheet.addEventListener('change', () => { if (shopSheets) { showShop(); shopAdj.clear(); drawShop(); } });
-  ui.shopPaper.addEventListener('change', () => {
-    setPaper(ui.shopPaper.value);
+  ui.shopPaper.addEventListener('change', async () => {
+    await setPaper(ui.shopPaper);
     if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop();
   });
   function drawShop() { if (shopList) shopAdj.shown(); }

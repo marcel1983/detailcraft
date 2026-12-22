@@ -56,7 +56,7 @@ import { sampleModel } from './sample.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey, customKey, paperOf } from './paper.js';
 import { DIM_DEFAULTS, cleanDims } from './dim-style.js';   // how the drawings are dimensioned
 import { builtinTemplate, cleanTemplate, settingsWith, setupWith, templateOf } from './project-template.js';
-import { browserDims, cleanNest, hasSetup, patchFor } from './draw-setup.js';
+import { SETUP_KEYS, browserDims, cleanNest, hasSetup, patchFor } from './draw-setup.js';
 import { drawOptions } from './sheet-state.js';
 import { makeChange } from './dim-rules.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
@@ -544,6 +544,20 @@ async function start(root) {
     if (k === 'dims') renderReport();   // the open list is in the drawings' units and weights
     if (say) print(say);
   }
+  /** The same, for what the sheets are drawn with: where some are issued, or have dimensions moved by hand, what would become of them is asked first (dim-rules-ui.js). Without any it is done at once. → was it done */
+  async function askSetting(k, v, say) {
+    const m = ST.model, at = m.version, s = m.state;
+    if (SETUP_KEYS.includes(k) && ST.askChange && (s.issues?.length || s.dimEdits?.length)) {
+      const own = patchFor(s, k, v, ST.inForce.dims), change = own ? { setup: own } : {};
+      const said = await ST.askChange(change, own ? {} : { nextSettings: { ...ST.settings, [k]: k === 'dims' ? browserDims(s, ST.settings.dims, v, ST.inForce.dims) : v } });
+      const moved = ST.model !== m || m.version !== at;
+      if (said && moved) print(tr('drule.moved'));
+      if (!said || moved || (said.sheets?.length && !edit(tr('drule.undo.setup'), (tx) => makeChange(tx, said)))) { syncSettingsForm(); return false; }
+      if (own && said.sheets?.length) { syncSettingsForm(); if (say) print(say); return true; }   // both in the one step
+    }
+    setSetting(k, v, say);
+    return true;
+  }
   /** The open list again when what it is written with (units, weights, bar names and shape codes) is not as it was. */
   function listsFollow(prev) { if (['dims', 'barNames', 'shapeCodes'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(ST.settings[k]))) renderReport(); }
   /** Settings changed elsewhere (another tab, or before the dialog opened): take them, re-applying only what moved. */
@@ -574,34 +588,33 @@ async function start(root) {
       else if (t.name === 'dcShapeCodes') { setSetting('shapeCodes', ['dc', 'aci', 'bs8666'].includes(t.value) ? t.value : 'dc'); renderReport(); }
       else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
       else if (t.name === 'dcKiss') setSetting('kiss', ['auto', 'imperial', 'metric'].includes(t.value) ? t.value : 'auto');
-      else if (t.name === 'dcBlock') setSetting('block', t.value === 'side' || /^tpl:[\w-]{1,32}$/.test(t.value) ? t.value : 'corner');
+      else if (t.name === 'dcBlock') askSetting('block', t.value === 'side' || /^tpl:[\w-]{1,32}$/.test(t.value) ? t.value : 'corner');
       else if (t.name === 'dcPaper' || t.name === 'dcPaperW' || t.name === 'dcPaperH') {
         const key = t.name !== 'dcPaper' || t.value === 'custom' ? typedPaper() : isPaperKey(t.value) ? t.value : DEFAULT_PAPER;
-        setSetting('paper', key, tr('dwg.paper.set', { paper: paperLabel(key) }));
-        if (setEl('dcPaper')) fillPaper(setEl('dcPaper'), true);
-        for (const [n, v] of [['dcPaperW', paperOf(key).w], ['dcPaperH', paperOf(key).h]]) if (setEl(n)) setEl(n).value = String(Math.round(v));   // the size chosen, brought inside the limits
+        askSetting('paper', key, tr('dwg.paper.set', { paper: paperLabel(key) }));   // the form then has the size chosen, brought inside the limits (syncSettingsForm)
       }
-      else if (t.name === 'dcAsmDims') setSetting('asmDims', ['plates', 'locate'].includes(t.value) ? t.value : 'all');
-      else if (t.name === 'dcApproval') setSetting('approval', t.checked);
-      else if (t.name === 'dcPlaces') setSetting('places', t.checked);
-      else if (t.name === 'dcSections') setSetting('sections', t.checked);
-      else if (t.name === 'dcBelow') setSetting('below', t.checked);
-      else if (t.name === 'dcLayout') setSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
-      else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.inForce.dims, style: t.value }));
-      else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.inForce.dims, h: Number(t.value) }));
-      else if (t.name === 'dcWeights') setSetting('dims', cleanDims({ ...ST.inForce.dims, weights: t.value }));
-      else if (t.name === 'dcDimOrd') setSetting('dims', cleanDims({ ...ST.inForce.dims, ord: t.value }));
-      else if (t.name === 'dcDimGap') setSetting('dims', cleanDims({ ...ST.inForce.dims, minGap: Number(t.value) }));
-      else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.inForce.dims, units: t.value }));
-      else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.inForce.dims, [DIM_BOXES.get(t.name)]: t.checked }));
+      else if (t.name === 'dcAsmDims') askSetting('asmDims', ['plates', 'locate'].includes(t.value) ? t.value : 'all');
+      else if (t.name === 'dcApproval') askSetting('approval', t.checked);
+      else if (t.name === 'dcPlaces') askSetting('places', t.checked);
+      else if (t.name === 'dcSections') askSetting('sections', t.checked);
+      else if (t.name === 'dcBelow') askSetting('below', t.checked);
+      else if (t.name === 'dcLayout') askSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
+      else if (t.name === 'dcDimStyle') askSetting('dims', cleanDims({ ...ST.inForce.dims, style: t.value }));
+      else if (t.name === 'dcDimH') askSetting('dims', cleanDims({ ...ST.inForce.dims, h: Number(t.value) }));
+      else if (t.name === 'dcWeights') askSetting('dims', cleanDims({ ...ST.inForce.dims, weights: t.value }));
+      else if (t.name === 'dcDimOrd') askSetting('dims', cleanDims({ ...ST.inForce.dims, ord: t.value }));
+      else if (t.name === 'dcDimGap') askSetting('dims', cleanDims({ ...ST.inForce.dims, minGap: Number(t.value) }));
+      else if (t.name === 'dcDimUnits') askSetting('dims', cleanDims({ ...ST.inForce.dims, units: t.value }));
+      else if (DIM_BOXES.has(t.name)) askSetting('dims', cleanDims({ ...ST.inForce.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
       else if (t.name === 'dcBolts') setSetting('bolts', t.checked, tr(t.checked ? 'app.set.bolts.on' : 'app.set.bolts.off'));
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
     const applyTemplate = async (tpl, name) => {
-      const prev = ST.settings, next = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }), m = ST.model;
+      const prev = ST.settings, next = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }), m = ST.model, at = m.version;
       const own = await ST.askChange({ setup: setupWith(m.state, tpl, next) }, { nextSettings: next });   // issued sheets that would change: all, or only the others
-      if (!own || ST.model !== m) return;
+      if (!own) return;
+      if (ST.model !== m || m.version !== at) { print(tr('drule.moved')); return; }   // a colleague's edit came in while it was asked
       ST.settings = next; persistSettings(); applySteel(); applyBolts(); syncCorner();
       if (ST.tool !== 'select') renderProps();
       syncSettingsForm();
@@ -1617,7 +1630,7 @@ async function start(root) {
   }
   function nestPanel() {
     const o = ST.inForce.nest;
-    const setN = (patch) => { setSetting('nest', { ...ST.inForce.nest, ...patch }); renderReport(); };
+    const setN = async (patch) => { await askSetting('nest', { ...ST.inForce.nest, ...patch }); renderReport(); };
     const stock = el('input', { type: 'text', className: 'dc-input', value: o.stock.join(' '), dataset: { nestStock: '' }, size: 18 });
     stock.addEventListener('change', () => { const v = stock.value.split(/[\s,;]+/).map(Number).filter((x) => x >= 100 && x <= 30000).slice(0, 8); if (v.length) setN({ stock: v }); else { stock.value = o.stock.join(' '); print(tr('nest.err.stock')); } });
     const by = el('input', { type: 'text', className: 'dc-input', value: o.stockBy || '', dataset: { nestStockBy: '' }, size: 18, placeholder: 'W*: 12000; HSS*: 6000 9000' });
@@ -1658,7 +1671,7 @@ async function start(root) {
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
   const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({
-    ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
+    ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: (block) => ST.titles.office(block),
     splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },
     get settings() { return ST.settings; },

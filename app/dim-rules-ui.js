@@ -36,6 +36,7 @@ function lookAt(ctx, sheet) {
   return what ? { what, types: typesOf(what), layers: layersOf(what, sheet.id, at), rec: at.recs.sheetOpts.get(baseId(sheet.id)) || null } : null;
 }
 /** A sheet's record with these dimension settings and no others; what else it has (paper, scale) stays. */
+const OTHER = ['paper', 'layout', 'sections', 'below'], OTHER_WORDS = { paper: 'set.paper.label', layout: 'set.layout.label', sections: 'set.sections.label', below: 'set.below.label' };
 const recordWith = (sheet, rec, { asmDims, ...dims }) => ({ ...rec, sheet: baseId(sheet.id), ...(sheet.own ? { own: sheet.own } : {}), dims, asmDims });
 /** A kind's rule in the project's setup; an empty one takes it out. */
 const ruleOf = (state, type, dims) => ({ dimRules: { ...state.sheetSetup?.dimRules, [type]: dims } });
@@ -50,8 +51,10 @@ export function dimRulesTool(host) {
   async function useForAll() {
     const s = sheet(), q = lookAt(ctx, s), own = q?.layers.find((l) => l.from === 'sheet')?.dims, type = q && topType(q);
     if (!own || !type) return;
-    const state = ctx.model.state, change = await ctx.rules.askChange({ setup: ruleOf(state, type, { ...state.sheetSetup?.dimRules?.[type], ...own }), sheets: [recordWith(s, q.rec, {})] });
-    if (change) commit(tr('drule.undo.type', { type: typeWord(type) }), (tx) => makeChange(tx, change));
+    const m = ctx.model, v = m.version, state = m.state, change = await ctx.rules.askChange({ setup: ruleOf(state, type, { ...state.sheetSetup?.dimRules?.[type], ...own }), sheets: [recordWith(s, q.rec, {})] });
+    if (!change) return;
+    if (ctx.model !== m || m.version !== v) { ctx.print(tr('drule.moved')); host.sync(); return; }   // a colleague's edit came in: their rules would be lost
+    commit(tr('drule.undo.type', { type: typeWord(type) }), (tx) => makeChange(tx, change));
   }
   return {
     id: 'drule',
@@ -103,6 +106,8 @@ export function mountRules({ ctx, root, draw }) {
     if (dlg) return;
     parts.target = el('select', { className: 'dc-select', id: 'dc-drule-target', dataset: { druleTarget: '' }, onchange: () => { now.target = parts.target.value; load(); } });
     parts.form = el('div', { className: 'dc-props dc-drule-form' });
+    parts.other = el('p', { className: 'dc-note', dataset: { druleOther: '' } }); parts.follow = button('follow', follow);
+    parts.others = el('div', { className: 'dc-tb-row' }, parts.other, parts.follow);
     parts.setup = el('p', { className: 'dc-note', dataset: { druleSetup: '' } });
     parts.keep = button('setup.keep', () => setup(true)); parts.free = button('setup.free', () => setup(false));
     parts.note = el('span', { className: 'dc-note', 'aria-live': 'polite', dataset: { druleNote: '' } });
@@ -110,7 +115,7 @@ export function mountRules({ ctx, root, draw }) {
     parts.apply = button('apply', apply, true);
     dlg = shell('dc-drule-h', tr('drule.title'), el('div', { className: 'dc-drule-body' },
       el('div', { className: 'dc-tb-row' }, el('label', { for: 'dc-drule-target' }, tr('drule.for')), parts.target),
-      parts.form, el('p', { className: 'dc-note' }, tr('drule.hint')),
+      parts.form, parts.others, el('p', { className: 'dc-note' }, tr('drule.hint')),
       el('fieldset', { className: 'dc-drule-setup' }, el('legend', {}, tr('drule.setup')), parts.setup, el('div', { className: 'dc-tb-row' }, parts.keep, parts.free))),
     el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, parts.note, parts.clear, button('cancel', () => dlg.close()), parts.apply));
     dlg.dataset.druleDlg = '';
@@ -155,6 +160,9 @@ export function mountRules({ ctx, root, draw }) {
       return [el('label', { for: id }, labelOf(k)), el('div', {}, sel, ...(over ? [el('p', { className: 'dc-note' }, tr('drule.over', { value: wordOf(k, here[k].value), from: fromWord(here[k]) }))] : []))];
     }));
     parts.clear.disabled = !Object.keys(said()).length;
+    const rec = now.look.rec, other = now.target === 'sheet' && rec ? OTHER.filter((k) => rec[k] !== undefined) : [];
+    parts.others.hidden = !other.length;
+    parts.other.textContent = tr('drule.other', { list: other.map((k) => tr(OTHER_WORDS[k])).join(', ') });
     const kept = hasSetup(ctx.model.state);
     parts.setup.textContent = tr('drule.setup.' + kept);
     parts.keep.hidden = kept === 'all'; parts.free.hidden = kept === 'none';
@@ -173,12 +181,17 @@ export function mountRules({ ctx, root, draw }) {
     } finally { parts.apply.disabled = false; }
   }
   async function apply() {
-    const { target, draft, look, sheet } = now, state = ctx.model.state;
+    const { target, draft, sheet } = now, state = ctx.model.state, rec = lookAt(ctx, sheet)?.rec;   // as it is now: a colleague may have changed it since the window opened
     // what a rule says and this window does not show for its kind stays as it is
     const vals = { ...Object.fromEntries(Object.entries(said()).filter(([k]) => !keysOf(target).includes(k))), ...draft }, { asmDims, ...dims } = vals;
-    const change = target === 'sheet' ? { sheets: [recordWith(sheet, look.rec, vals)] } : { setup: target === 'project' ? { dims, asmDims: asmDims ?? null } : ruleOf(state, target, vals) };
+    const change = target === 'sheet' ? { sheets: [recordWith(sheet, rec, vals)] } : { setup: target === 'project' ? { dims, asmDims: asmDims ?? null } : ruleOf(state, target, vals) };
     const label = target === 'sheet' ? tr('drule.undo.sheet', { number: sheet.number || sheet.mark || '' }) : target === 'project' ? tr('drule.undo.project') : tr('drule.undo.type', { type: typeWord(target) });
     if (await make(change, label, target === 'sheet' ? sheet.id : null)) dlg.close(); else if (dlg.open) reload();
+  }
+  /** What this sheet keeps besides its dimensions ("Only sheets not issued" leaves it so): let go, it is drawn as the others again. */
+  async function follow() {
+    const rec = lookAt(ctx, now.sheet)?.rec;
+    if (rec && await make({ sheets: [{ ...rec, sheet: baseId(now.sheet.id), ...Object.fromEntries(OTHER.map((k) => [k, undefined])) }] }, tr('drule.undo.follow', { number: now.sheet.number || now.sheet.mark || '' }), now.sheet.id)) reload();
   }
   function reload() { const look = lookAt(ctx, now.sheet); if (!look) { dlg.close(); return; } now.look = look; fillTargets(); show(); }
   async function setup(keep) {

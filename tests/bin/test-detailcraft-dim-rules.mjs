@@ -48,6 +48,9 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   ok(row(v, { ord: 'center' }).lines.some((l) => l.dash && l.pts[0][0] === 50) && !row(v, {}).lines.some((l) => l.dash), 'the middle has a line of its own');
   same(row([0, 500, 1000], { ord: 'center' }).pos, ['500', '0', '500'], 'no second 0 on a station that is the middle');
   same(row([0, 100, 205], { ord: 'center' }).pos, ['102.5', '2.5', '0', '102.5'], 'an odd length leaves the same half at both sides');
+  same([row([0, 52.5, 152.5, 205], { ord: 'center' }).pos, row([0, 52.5, 152.5, 205], { ord: 'center', units: 'ftin' }).pos], [['102.5', '50', '0', '50', '102.5'], ['4 1/16"', '1 15/16"', '0"', '1 15/16"', '4 1/16"']], 'two holes at the same distance from the middle say the same');
+  same([row([0, 100.4, 200], { ord: 'center' }).pos, row([0, 101, 200], { ord: 'center' }).pos], [['100', '0', '100'], ['100', '0', '1', '100']], 'half a millimeter from the middle is on it, more is not');
+  same([row([0, 75, 205.6], { ord: 'center' }).pos.at(-1), row([0, 75, 205.6], { group: false }).pos.at(-1)], ['103', '206'], 'twice the half is the whole');
   same([row(v, {}).chain, row(v, { ord: 'end' }).chain, row(v, { ord: 'center' }).chain], [row(v, {}).chain, row(v, {}).chain, row(v, {}).chain], 'the chain says the same whichever it is');
   same(row(v, { ord: 'end', style: 'running' }).recs, [[1000, { from: 1000 }], [900, { from: 1000 }], [650, { from: 1000 }]], 'what is dimensioned is told from where');
   // rounded with the chain: 0 | 101 | 201
@@ -141,6 +144,8 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   // the project's paper and assembly settings: pinned as well; the title block and the table of places are the whole set's
   const p = at({ setup: { paper: 'A2', asmDims: 'plates', below: true } }), pinned = hashes(sheetsOf(next({ setup: { paper: 'A2', asmDims: 'plates', below: true }, sheets: p.pins }), SET, q));
   ok(p.issued.length === 3 && p.stay === 0 && issue.every((s) => pinned.get(s.id) === before.get(s.id)), 'a new sheet size leaves the issued ones on theirs', JSON.stringify(p.issued));
+  { const c = { setup: { paper: 'A2' }, sheets: p.pins }, s = next(c).state, rec = s.sheetOpts.find((x) => x.sheet === beams[0].id), free = { sheets: [{ ...rec, paper: undefined, asmDims: undefined, below: undefined }] };
+    ok(rec.paper === 'A3' && !Ru.nextState(s, free).sheetOpts.some((x) => x.sheet === beams[0].id && x.paper), 'a sheet that kept its size can let go of it'); }
   const col = issue[2], z = at({ setup: { places: true } }); same([z.issued.map((x) => x.id), z.stay], [[col.id], 1], 'a table of places cannot be left out of some sheets, and that is said');
   same(at(null, { nextSettings: { ...SET, dims: { ...SET.dims, h: 3 } } }).issued.length, 3, 'a change of the browser\'s settings (a template) is looked at the same way');
   // a sheet's own settings, moved to all its kind
@@ -167,6 +172,7 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   same(Su.patchFor(m.state, 'paper', 'A1', null), { paper: 'A1' }, 'a setting the project keeps is changed in it'); same(Su.patchFor(m.state, 'steel', 'eu', null), null, 'any other stays the browser\'s');
   same(Su.patchFor({ sheetSetup: { dims: { h: 3 } } }, 'dims', { ...SET.dims, h: 2.5 }, { ...SET.dims, h: 3 }), { dims: { h: 2.5 } }, 'one key of the dimensions'); same(Su.patchFor({ sheetSetup: { dims: { h: 3 } } }, 'dims', { ...SET.dims, h: 3, group: false }, { ...SET.dims, h: 3 }), null, 'one the project does not say');
   const b = Su.browserDims({ sheetSetup: { dims: { h: 3 } } }, SET.dims, { ...SET.dims, h: 3, group: false }, { ...SET.dims, h: 3 }); same([b.group, b.h], [false, 2.2], 'which the browser then keeps, without the project\'s height');
+  { const part = St.cleanSetup({ ...m.state.sheetSetup, dims: { ...m.state.sheetSetup.dims, h: undefined } }); same(Su.hasSetup({ sheetSetup: part }), 'some', 'a setup with one dimension setting left to the browser is not a whole one'); same(St.drawOptions({ sheetSetup: part }, { ...theirs, dims: { ...theirs.dims, h: 3.5 } }).dims.h, 3.5, 'the browser says that one'); }
   m.change('free', (tx) => Ru.makeChange(tx, { setup: Su.NO_SETUP })); ok(!m.state.sheetSetup, 'let go'); m.undo(); same(Su.hasSetup(m.state), 'all', 'and back');
   m.change('rule', (tx) => Ru.makeChange(tx, { setup: { dimRules: { beam: { h: 3 } } } })); m.change('free', (tx) => Ru.makeChange(tx, { setup: Su.NO_SETUP })); same(m.state.sheetSetup, { v: 1, dimRules: { beam: { h: 3 } } }, 'the rules stay when the setup goes');
   same(St.cleanSetup({ nest: { stock: ['x', 5], kerf: 900, splice: 'yes', evil: 1 }, places: 'yes', dims: { ord: 'x', minGap: -1 }, dimRules: { beam: { ord: 'x', evil: 1 }, '__proto__': { h: 3 } } }), { v: 1, nest: Su.cleanNest({}) }, 'what cannot be used is left out');
@@ -197,6 +203,7 @@ const row = (vals, dims, { fn = 'rowH', ord = 'always', k = 0.1, lo, hi } = {}) 
   const td = G.treadDetail(d.g); ok(Math.abs(td.holeAt[1] - td.holeAt[0] - 96) < 0.11 && Math.abs(td.holeAt[0] + td.holeAt[1] - depth) < 0.21, 'the tread\'s sheet shows them where they are', String(td.holeAt));
   same([gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 3 } }).gap, Math.round(gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 8 } }).gap)], [72, Math.round(0.4 * depth)], 'a thinner plate brings them nearer, a thicker one leaves them at 0.3 and 0.7');
   ok(gaps({ ...G.defaults(), tread: { ...G.defaults().tread, t: 2, bolt: 20 } }).gap >= 60, 'never nearer than 3 diameters');
+  for (const id of Object.keys(G.RULES)) for (const treadType of G.TREAD_TYPES) { const q = G.build({ ...G.defaults(id), treadType }, { profileOf }), far = Math.max(0, ...q.parts.filter((p) => p.type === 'plate' && p.holes?.length === 2 && /n/.test(p.key)).map((p) => Math.abs(p.holes[1].x - p.holes[0].x))); ok(far <= 96.05, `a new stair by ${id}, ${treadType}`, String(far)); }
   // in a model, through the check the app shows
   const said = (gen) => { const m = new Md.Model(Md.starterState('Stair')); m.change('s', (tx) => tx.addStair({ ...gen, x: 0, y: 0, z: 0 })); const b = build(m.state); return { m, text: b.problems.map((p) => p.text).filter((t) => /24 times/.test(t)) }; };
   const now = said(G.defaults()), before = said(saved); same(now.text, [], 'a new stair has nothing said of it'); ok(before.text.length > 0, 'the old one is still told', String(before.text.length));
