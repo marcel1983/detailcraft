@@ -369,7 +369,7 @@
   "dims.off.heights": "Heights across the member are not dimensioned (dimension settings).",
   "dims.off.overall": "Overall dimensions are not shown (dimension settings).",
   "dwg.adj.label": "Dimensions on this sheet",
-  "dwg.adj.hint": "Click a dimension, a mark, a weld symbol or a note to pick it; drag it, or move it with the arrow keys. The buttons above choose what else can be done.",
+  "dwg.adj.hint": "Click a dimension, a mark, a weld symbol or a note to pick it; drag it, or move it with the arrow keys. The groups of buttons choose what else can be done.",
   "dwg.adj.sel": "Dimension: {label}",
   "dwg.adj.moved": "(moved {mm} mm)",
   "dwg.adj.hide": "Hide dimension",

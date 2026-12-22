@@ -101,10 +101,12 @@ export function mountTools({ canvas, bar, kind, sheet, refill, edit, ctx, draw, 
     if (to) tab = groupOf(to.id);
     to ||= tools[0];   // on nothing: the dimensions let go of theirs, and the bar stays as it is
     if (now !== to) { now?.leave?.(); now = to; }
+    canvas.focus();   // before the tool has it: a tool may give the focus to a field of its own
     dragging = to.down?.(p, e) === true;
     if (dragging) canvas.setPointerCapture(e.pointerId);
-    canvas.focus(); host.paint(); host.sync();
+    host.paint(); host.sync();
   });
+  canvas.addEventListener('mousedown', (e) => e.preventDefault());   // the press has put the focus where it belongs: on the sheet, in the bar, or in the window it opened
   canvas.addEventListener('pointermove', (e) => { if (dragging || held) { if (dragging) settle(); const p = toPaper(canvas, e); if (p) (held || now).move?.(p, e); } });
   canvas.addEventListener('pointerup', (e) => { if (dragging) { settle(); dragging = false; pressed = null; now.up?.(toPaper(canvas, e), e); } });
   canvas.addEventListener('pointercancel', () => { if (dragging) { dragging = false; now.cancel?.(); host.paint(); } });

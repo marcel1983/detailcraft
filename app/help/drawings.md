@@ -70,12 +70,14 @@ The figures always come from the model: these settings only choose which are sho
 
 ## Rules by kind of part and sheet
 
-The bar under a sheet, in the {{ui:Drawings}} and the shop drawing window, says what sets its dimensions, and {{ui:Dimension rules…}} changes it. In {{ui:Applies to}} choose:
+Under a sheet, in the {{ui:Drawings}} and the shop drawing window, {{ui:Dimensions}} says what sets its dimensions, and {{ui:Dimension rules…}} changes it. In {{ui:Applies to}} choose:
 
 - **This sheet**: its settings hold for this one sheet. **Use for all beams** (or columns, plates …), in the bar, then makes them the rule for its kind and takes them off the sheet.
 - **A kind of part**: beams, columns, braces, plates, angles, tubes or stairs. The rule holds for the part drawings and the assembly drawings whose main part is of that kind.
 - **A kind of sheet**: plans, elevations, anchor plans or field connections. These have fewer settings: plans and elevations take the figure height and the units.
 - **The whole project**.
+
+On a sheet with several small parts, each follows the rule of its own kind, and what you set in {{ui:This sheet}} holds for all of them. The sheets of sections and details (D-01 on) follow the project, with the figure height and the units.
 
 A sheet follows its own settings first, then the rule for its kind, then the project, then this browser. Each list offers the value that would hold without the rule, and says where it comes from; choose it to leave that setting open. An HSS brace follows the rule for braces, and the one for tubes in what the first leaves open; an angle brace likewise with angles. {{ui:Take this rule out}} removes all of it. Rules are saved in the model file and in [project templates](topic:settings#project-template), and can be undone.
 
@@ -89,19 +91,21 @@ The sheet size, title block, layout, cut list splices and dimensions start as se
 
 ## Move or hide a dimension
 
-In the {{ui:Drawings}} window and the shop drawing window, click a dimension on the sheet: a box shows what you picked, and the bar under the sheet names it. Then:
+The bar under the sheet, in the {{ui:Drawings}} window and the shop drawing window, has its buttons in groups: {{ui:Dimensions}}, {{ui:Marks and views}}, {{ui:Notes and welds}}, {{ui:Sections and details}} and {{ui:Sheet}}. Choose a group to see its buttons, or click something on the sheet: its group opens.
+
+Click a dimension: a box shows what you picked, and the bar names it. Then:
 
 - **Move it**: drag it across its line, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). A chain or a row moves as one, its name with it; the extension lines still start at the steel.
-- **Hide it**: {{ui:Hide}}, or {{key:Delete}}. {{ui:Show the hidden ones}} brings back every one hidden on the sheet.
-- **Put it back**: {{ui:Back to its place}}.
+- **Hide it**: {{ui:Hide dimension}}, or {{key:Delete}}. {{ui:Show the hidden dimensions}} brings back every one hidden on the sheet.
+- **Put it back**: {{ui:Dimension back to its place}}.
 - **Add one**: {{ui:Add a dimension}}, then click two points of the steel in one view: the blue dots are the hole centres and the corners of the parts. It runs the way the two points are farther apart, horizontal or vertical, and goes outside the view on the nearer side; move it like any other, and {{ui:Remove}} takes it away. {{key:Esc}} stops adding.
 - **Go to its connection**: a dimension of a connection's holes or plates has a button for each connection it measures, under the sheet. It closes the window, selects that connection and marks in its properties the parameters whose value is one of the dimension's figures (the 75 of a row of holes: the pitch). Change it there and open the window again: the sheet is made from the model as it is now. When no parameter has that figure, the dimension comes from where the parts are, and the message says so.
 
-Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
+Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and {{ui:Unattached}} in the bar lists the adjustment, to remove it; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
 
 ## Cut a section, enlarge a detail or add a view
 
-The bar under the sheet, in the {{ui:Drawings}} window and in the shop drawing window, has three buttons for the views you want beyond those the set makes on its own.
+{{ui:Sections and details}}, under the sheet in the {{ui:Drawings}} window and in the shop drawing window, has three buttons for the views you want beyond those the set makes on its own.
 
 **{{ui:Section}}**
 
@@ -121,7 +125,7 @@ A new view goes where the sheet has room. When it has none, it goes to a sheet o
 Click a view to drag it to its place, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Click a cut or a circle to drag it, whole or by an end or edge. {{ui:Edit view}} changes the name, depth, scale and sheet; {{key:Delete}} takes the view away. You can add dimensions in these views, and cut a section or a detail of one of them.
 
 - **They follow the model.** A cut holds on to the member it crosses, and a long one across several pieces of a plan or elevation to the nearest grid line. It moves with it, and a deeper beam gets a longer cut. The name stays when plates or other sections come and go; the lettered sections of an assembly drawing skip the letters you use.
-- **When its piece, level or grid line is gone**, a view is not drawn. The bar says how many are not drawn, each with its reason, and offers {{ui:Attach again}} or {{ui:Delete view}}. One whose sheet is gone, or has no room for it, has {{ui:Put on another sheet}}.
+- **When its piece, level or grid line is gone**, a view is not drawn. {{ui:Unattached}} in the bar lists it with the reason, and offers {{ui:Attach again}} or {{ui:Delete view}}. One whose sheet is gone, or has no room for it, has {{ui:Put on another sheet}}.
 - They are saved in the model file, go in the PDF, DWG and DXF, can be undone, and count as part of the sheet when it is issued: a changed one gets a revision cloud.
 - A view marks only the pieces that have room for it, and the line under it says how many have none. One of more than 300 parts is drawn as the plans and elevations are.
 - Welds have no symbols in these views, and no dimension is put in them for you.
@@ -129,10 +133,10 @@ Click a view to drag it to its place, or use the arrow keys (1 mm; with {{key:Sh
 In the same two windows you can move a mark, a label or a weld symbol where it is in the way, and whole views.
 - **A mark or a weld symbol**: click it and drag it, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). While you drag, it is shown in blue. A label more than 6 mm from its part gets a line to it; a weld symbol keeps its arrow on the weld, and when you take it to the other side of the arrow its line runs the other way, with the weld drawn as the standard asks. {{key:Esc}} lets go.
 - **A view**: press {{ui:Move views}}, click a view and drag it, or use the arrow keys. Its title, dimensions, marks, cut marks and notes go with it. The front, top and bottom views move sideways together while {{ui:Keep views in line}} is on; turn it off to move one alone, and on again to put them back in line. {{key:Esc}} ends.
-- **Hide it**: {{ui:Hide it}}, or {{key:Delete}}. {{ui:Show the hidden one}} brings it back. The main view and the lettered sections (A-A) can be moved but not hidden, because the rest of the sheet names them.
-- **Put it back**: {{ui:Put it back}} for the one picked, {{ui:Everything back}} for the whole sheet.
+- **Hide it**: {{ui:Hide mark}}, {{ui:Hide weld symbol}} or {{ui:Hide view}}, or {{key:Delete}}. {{ui:Show the hidden mark or view}} brings it back. The main view and the lettered sections (A-A) can be moved but not hidden, because the rest of the sheet names them.
+- **Put it back**: {{ui:Back to its own place}} for the one picked, {{ui:All marks and views back}} for the whole sheet.
 Nothing can leave the sheet's frame. When something you moved runs over words or lines, red rings show where and {{ui:Check 1 overlap}} goes from one to the next; it is a warning, and it never stops you. What you did not move is not checked.
-Moves can be undone and are saved in the model file, so they come back every time the set is made, in the PDF, DWG and DXF. A label keeps its distance from the part it names, so it follows the part when the model changes. An issued sheet where you moved something shows as changed. When the part or the view is no longer on the sheet, the bar offers to remove the moves that no longer apply. Labels of a locked part can be moved too: the part does not change.
+Moves can be undone and are saved in the model file, so they come back every time the set is made, in the PDF, DWG and DXF. A label keeps its distance from the part it names, so it follows the part when the model changes. An issued sheet where you moved something shows as changed. When the part or the view is no longer on the sheet, {{ui:Unattached}} in the bar lists what you moved, to remove it. Labels of a locked part can be moved too: the part does not change.
 ## Put notes, weld symbols and shapes on a sheet
 In the {{ui:Drawings}} window and the shop drawing window, {{ui:Add to the sheet…}} under the sheet puts on it what the model does not say.
 - **A note with an arrow, or a weld symbol**: click what the arrow points at, then the place of the text. The arrow goes to a hole, a corner or an edge of the steel when you click near one. {{ui:Add an arrow}} gives the same note a second one.
@@ -148,7 +152,9 @@ Double-click it, or choose {{ui:Change a weld symbol…}} and click it.
 - {{ui:Change the weld}} opens the connection it comes from, at its weld sizes: every sheet and the weld list follow. A weld that comes from no connection is changed in the properties of the piece.
 - {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. A taller symbol that would lie on the steel or a text is put farther from it. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
 ### Notes with nothing to hold on to
-When the piece, the view or the grid line a note points at is gone, or the piece no longer reaches the point, the note is not put on something else: it is left out of the PDF, DWG, DXF and issues, shows in red where it was, and {{ui:Unattached}} under the sheet lists it. Attach it again, fix it to the paper or delete it. The list also has the notes whose sheet is not in the set any more, and the weld symbols changed on this sheet. {{ui:Issue this sheet}} asks first when there are any.
+When you delete a piece that has equal ones, the sheet of its mark goes on with another of them, and what you put on it stays. When the last one goes and another piece gets the mark, its sheet starts clean: nothing passes to a piece of another profile or length.
+
+When the piece, the view or the grid line a note points at is gone, or the piece no longer reaches the point, the note is not put on something else: it is left out of the PDF, DWG, DXF and issues, shows in red where it was, and {{ui:Unattached}} under the sheet lists it. Attach it again, fix it to the paper or delete it. The list also has the dimensions, moved marks and views, and sections that have lost their hold, what is on a sheet that is not in the set any more, and the weld symbols changed on this sheet. Issuing asks first when there are any, and says how many of each.
 
 ## Choose the sheet size
 

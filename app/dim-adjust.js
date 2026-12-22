@@ -230,7 +230,7 @@ export function cleanDimEdit(x) {
   if (!x || typeof x !== 'object') return null;
   const sheet = typeof x.sheet === 'string' ? x.sheet.slice(0, 120) : '', key = typeof x.key === 'string' ? x.key.slice(0, 400) : '';
   if (!sheet || !key) return null;
-  const own = typeof x.own === 'string' && /^[\w.:-]{1,80}$/.test(x.own) ? x.own : '', out = { id: recId(sheet, own, key), sheet, ...(own ? { own } : {}), key };
+  const own = typeof x.own === 'string' && /^[\w.:-]{1,80}$/.test(x.own) ? x.own : '', out = { id: recId(sheet, own, key), sheet, ...(own ? { own } : {}), ...(own && typeof x.piece === 'string' && x.piece ? { piece: x.piece.slice(0, 60) } : {}), key };
   if (x.hide === true) out.hide = true;
   const s = Number(x.shift);
   if (Number.isFinite(s) && Math.abs(s) >= 0.25) out.shift = Math.round(Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, s)) * 2) / 2;

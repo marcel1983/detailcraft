@@ -187,7 +187,7 @@ async function start(root) {
   }
 
   ST.model = new Model(freshState());
-  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks });   // notes, moves and views go with an equal piece when theirs is deleted
+  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built });   // notes, moves and views go with an equal piece when theirs is deleted
   ST.model.follow = follow;
   const undoHook = mountUndoHook({ getModel: () => ST.model });   // 0.9 EG.77 undo across apps (follows the model when a file opens: attach)
   ST.built = null;

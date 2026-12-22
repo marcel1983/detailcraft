@@ -5,7 +5,7 @@
  *   sheetOf(rec, marks) → the sheet id a record ({ sheet, own? }) is on now. `own` is the sheet's main part: its present mark names the sheet,
  *       so a record follows its piece when the model is renumbered. Without own, or when that part is gone, `sheet` as it was written; but when the record says
  *       what its piece was (`piece`, marks.js: profile and length) and the mark is another one's now, an id no sheet has: the record is on no sheet
- *   rehome(tx, state, { marks }) → how many records it changed. Called with every edit of the model (model.js `follow`), before it is a step: state as it is now, marks as they were
+ *   rehome(tx, state, { marks, built }) → how many records it changed. Called with every edit of the model (model.js `follow`), before it is a step: state as it is now, marks and built as they were
  *       before it. What holds on to a piece the edit deletes goes to an equal one that stays, with the sheet; when none does, it says what the piece was. So it is
  *       told apart later, however the marks are given anew
  *   resolveAnchor(anchor, viewId, views, ctx) → { ok: true, at: [x, y] paper mm, view, part? } or { ok: false, why }
@@ -48,7 +48,23 @@ export function sheetOf(rec, marks) {
 export const onOf = (v) => ({ sheet: v.on, own: v.onOwn, piece: v.onPiece });
 
 const LISTS = ['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits'];
-export function rehome(tx, s, { marks }) {
+/** The part of the assembly of `to` that is where `id` is in the one of `from`, an equal assembly; `id` itself when it is in neither, null when there is none. */
+function twin(id, from, to, ctx) {
+  if (id === from) return to;
+  const { built, marks } = ctx, A = marks.asmOf.get(from), B = marks.asmOf.get(to), v = { space: 'asm', ids: new Set() }, mid = (p) => placeOf(v, ctx, p, [p.length / 2, 0, 0]), part = built.byId.get(id);
+  if (!part || A === B || marks.asmOf.get(id) !== A) return id;
+  const at = mid(part), same = marks.partMark.get(id);
+  return built.parts.find((p) => marks.asmOf.get(p.id) === B && marks.partMark.get(p.id) === same && apart(mid(p) || [Infinity, 0, 0], at) <= TOL)?.id || null;
+}
+/** The key of a mark or weld symbol on that other piece (drawings.js S.mark: kind, view, the parts it is about, …), or null. */
+function twinKey(key, from, to, ctx) {
+  const [kind, view, ids, ...rest] = key.split('|');
+  if (!ids || !['mark', 'weld'].includes(kind)) return key;
+  const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), now = list.split('+').map((id) => (ctx.built.byId.has(id) ? twin(id, from, to, ctx) : id));
+  return now.every(Boolean) ? [kind, view, now.sort().join('+') + n, ...rest].join('|') : null;
+}
+
+export function rehome(tx, s, { marks, built = null }) {
   if (!marks || !LISTS.some((k) => s[k]?.length)) return 0;
   const roots = new Set();
   for (const [k, l] of Object.entries(s)) if (Array.isArray(l) && !LISTS.includes(k)) for (const x of l) if (x?.id) roots.add(x.id);
@@ -66,7 +82,8 @@ export function rehome(tx, s, { marks }) {
   for (const list of LISTS) for (const x of [...(s[list] || [])]) {
     let y = x;
     const at = list === 'userViews' ? null : place(x);
-    if (at) y = { ...y, ...at, ...(list === 'sheetEdits' && at.own !== x.own ? { old: x.old || x.own } : {}) };
+    if (at) y = { ...y, ...at };
+    if (at && list === 'sheetEdits' && at.own !== x.own) { const key = built && !x.old ? twinKey(x.key, x.own, at.own, { built, marks }) : null; y = { ...y, ...(key ? { key } : { old: x.old || x.own }) }; }
     for (const k of ['anchor', 'c']) if (y[k]) { const a = hold(y[k]); if (a !== y[k]) y = { ...y, [k]: a }; }
     for (const k of ['ends', 'line']) if (y[k]) { const l = y[k].map(hold); if (l.some((a, i) => a !== y[k][i])) y = { ...y, [k]: l }; }
     if (list === 'userViews') {

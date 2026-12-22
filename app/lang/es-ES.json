@@ -239,7 +239,7 @@
   "dims.off.heights": "Las alturas a lo ancho de la pieza no se acotan (ajuste de cotas).",
   "dims.off.overall": "No se muestran las cotas totales (ajuste de cotas).",
   "dwg.adj.label": "Cotas de esta hoja",
-  "dwg.adj.hint": "Haga clic en una cota, una marca, un símbolo de soldadura o una nota para seleccionarla; arrástrela o muévala con las flechas. Los botones de arriba eligen qué más se puede hacer.",
+  "dwg.adj.hint": "Haga clic en una cota, una marca, un símbolo de soldadura o una nota para seleccionarla; arrástrela o muévala con las flechas. Los grupos de botones eligen qué más se puede hacer.",
   "dwg.adj.sel": "Cota: {label}",
   "dwg.adj.moved": "(movida {mm} mm)",
   "dwg.adj.hide": "Ocultar cota",
