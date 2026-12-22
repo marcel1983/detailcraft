@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Deje que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, agregue miembros y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
-from: 1ab2db30
+from: eadf318b
 ---
 
 ## Qué aprenderá
@@ -67,6 +67,9 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `footing_add` | Editar | Una zapata aislada de concreto reforzado, como la genera la herramienta {{ui:Zapata}}: punto medio, parte superior, longitud, ancho, profundidad, rotación, concreto, barras de malla y arranques |
 | `footing_set` | Editar | Cambia una zapata (los campos de `footing_add`; la malla y los arranques se combinan con lo que ya tiene) |
 | `bolt_add` | Editar | Pernos sueltos o varillas de anclaje: para cada uno, su diámetro, longitud, grado, tipo (perno o varilla de anclaje), punto de cabeza y eje (la dirección desde la cabeza hasta la punta) |
+| `weld_places` | Leer | Las líneas donde se tocan dos piezas, de la más larga a la más corta: los lugares donde cabe una soldadura |
+| `weld_add` | Editar | Una soldadura en una de esas líneas, con su tipo, tamaño, lados, paso y si es de taller o de sitio, como la hace la herramienta {{ui:Soldadura en dos piezas}} (vea [Soldar dos piezas a mano](topic:hand-welds)) |
+| `weld_update`, `weld_delete` | Editar | Cambia o elimina las soldaduras puestas así |
 | `undo` | Editar | Revierte los últimos pasos del asistente |
 | `model_save` | Guardar | El {{ui:Guardar}} propio de DetailCraft. Con un `path` (un archivo `.detailcraft` en una carpeta permitida) es Guardar como, y los guardados posteriores van allí; un modelo que aún no tiene archivo necesita un path |
 | `model_export` | Exportar | IFC, archivos NC, BOM, programa de doblado, archivo KISS o lista de corte, como lo hacen los botones de {{ui:Salida}} |

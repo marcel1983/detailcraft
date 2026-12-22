@@ -11,6 +11,8 @@ import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
 import { holeSize } from './slot.js';
 import { COPE_R_MAX, COPE_KINDS } from './cope.js';
+import { isEndCut, isPartCut } from './part-cuts.js';
+import { slotNotes } from './end-cut.js';
 import { saddleFit } from './saddle.js';
 import { frame, voffFor, dot, sub } from './geom.js';
 import { rollData } from './curve.js';
@@ -84,7 +86,7 @@ export function mountMemberProps(ctx) {
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...slotList(m, part), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -160,7 +162,7 @@ export function mountMemberProps(ctx) {
     const box = el('div', { className: 'dc-block dc-props', dataset: { endCuts: '' } }, el('p', { className: 'dc-sub' }, tr('app.ends.title')));
     const rise = Math.abs(part.frame.x[2]), sloped = rise > 1e-4 && rise < 0.985;
     for (const end of ['start', 'end']) {
-      const c = m.cuts.find((x) => x.kind !== 'cope' && x.end === end), set = (cut) => edit(tr('app.undo.end-cut'), (tx) => { if (c) tx.removeCut(m.id, c.id); if (cut) tx.addCut(m.id, { end, ...cut }); });
+      const c = m.cuts.find((x) => isEndCut(x) && x.end === end), set = (cut) => edit(tr('app.undo.end-cut'), (tx) => { if (c) tx.removeCut(m.id, c.id); if (cut) tx.addCut(m.id, { end, ...cut }); });
       const round = part.profile.kind === 'CHS';
       const kinds = [['', tr('app.ends.square')], ...(sloped || c?.kind === 'plumb' ? [['plumb', tr('app.ends.plumb')]] : []), ['skew', tr('app.ends.skew')], ...(round || c?.kind === 'saddle' ? [['saddle', tr('app.ends.saddle')]] : [])];
       // a saddle cut starts fitted to the round tube this end is drawn to, when there is one (saddle.js)
@@ -179,6 +181,14 @@ export function mountMemberProps(ctx) {
       if (c) { const i = numIn(c.back, (v) => set({ ...c, back: v }), { min: 0 }); i.title = tr('app.ends.back.help'); box.append(...field(tr('app.ends.back'), i)); }
     }
     return [box];
+  }
+  /** The slots typed on a tube (from an IFC file, say): each in words, with a button to take it out. Those a connection makes are changed there. */
+  function slotList(m, part) {
+    const typed = m.cuts.filter(isPartCut); if (!typed.length || !part) return [];
+    const list = el('ul', { className: 'dc-list' });
+    for (const c of typed) list.append(el('li', {}, el('span', {}, slotNotes({ ...part, cuts: [c] })[0] || ''),
+      el('button', { type: 'button', className: 'shell-x', title: tr('app.cut-slots.remove'), 'aria-label': tr('app.cut-slots.remove'), onclick: () => { if (edit(tr('app.undo.remove-slot'), (tx) => tx.removeCut(m.id, c.id)) !== null) print(tr('app.cut-slots.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
+    return [el('div', { className: 'dc-block', dataset: { slots: '' } }, el('p', { className: 'dc-sub' }, tr('app.cut-slots.title')), list)];
   }
   function copeEditor(m) {
     const prof = getProfile(m.profile, ST.model.state.profiles);

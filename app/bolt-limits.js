@@ -31,6 +31,7 @@ import { formed } from './bend.js';
 import { elevationOutline } from './end-cut.js';
 import { tessellate, rectOutline, inPolygon } from './plate.js';
 import { pastCope } from './cope.js';
+import { slotsOf, edgesOnFace, inSlot } from './part-cuts.js';   // slots in tubes
 import { slotEnds, slotDir } from './slot.js';
 import { boltCode, connCode, minEdge, inch } from './bolt-code.js';
 
@@ -62,8 +63,12 @@ const EDGES = new WeakMap();   // a part build() keeps from one edit to the next
 export function freeEdges(part, face) {
   if (!EDGES.has(part)) EDGES.set(part, {});
   const had = EDGES.get(part);
-  return had[face] || (had[face] = edgesOf(straight(part), face));
+  return had[face] || (had[face] = [...edgesOf(straight(part), face), ...slotEdges(part, face)]);
 }
+/** The edges of a tube's slots on that face; one in one wall only says which (`wall`). */
+const slotEdges = (part, face) => (slotsOf(part).length ? edgesOnFace(part, face).map(([e, wall]) => (wall ? Object.assign(e, { wall }) : e)) : []);
+/** The edges a hole is measured to: not those in the other wall. */
+const edgesFor = (edges, h) => (h.wall && edges.some((g) => g.wall) ? edges.filter((g) => !g.wall || g.wall === h.wall) : edges);
 function edgesOf(p, face) {
   const k = p.profile, h2 = k.depth / 2, ring = (l) => l.map((q, i) => [q, l[(i + 1) % l.length]]);
   if (k.kind === 'PL') {
@@ -86,6 +91,7 @@ function offSteel(part, face, h) {
   const p = straight(part), k = p.profile;
   if (k.kind === 'PL' && p.outline) return !inPolygon([h.x, h.y], tessellate(p.outline.pts, 3)) || (p.outline.inner || []).some((l) => inPolygon([h.x, h.y], tessellate(l, 3)));
   if (missesSteel(k, h)) return true;
+  if (slotsOf(p).length && inSlot(p, h.x, face === 'web' ? (h.wall || 1) * k.width / 2.02 : holeSpot(k, h).u, face === 'web' ? h.y : (face === 'top' ? 1 : -1) * k.depth / 2.02)) return true;
   const s = holeSpot(k, h), half = face === 'web' ? k.depth / 2 : k.kind === 'PL' ? k.b / 2 : k.width / 2;
   return Math.abs(h.y) > half || h.x < endX(p, 'start', s.u, s.v) || h.x > endX(p, 'end', s.u, s.v);
 }
@@ -146,7 +152,7 @@ export function boltLimits(state, built) {
   if (holes.length < all.length) for (const list of byFace(all.filter((q) => codeOf(q.bolt) === 'en')).values()) {
     const { part, h: { face } } = list[0], edges = freeEdges(part, face), hs = list.map((q) => ({ q, h: placed(part, q.h) }));
     hs.forEach(({ q, h }, i) => {
-      const k = h.slot ? 1.5 : 1.2, min = k * h.d, e = offSteel(part, face, h) ? 0 : Math.min(Infinity, ...edges.flatMap((g) => slotEnds(h).map((c) => toEdge(c, g).e)));
+      const k = h.slot ? 1.5 : 1.2, min = k * h.d, e = offSteel(part, face, h) ? 0 : Math.min(Infinity, ...edgesFor(edges, h).flatMap((g) => slotEnds(h).map((c) => toEdge(c, g).e)));
       if (e < min - TOL) say(q, 'edge', min - e, 'conn.warn.en-edge', { e: r1(e), k: String(k), min: r1(min) });
       for (const o of hs.slice(i + 1)) {
         if ((h.wall && o.h.wall && h.wall !== o.h.wall) || o.q.bolt === q.bolt) continue;
@@ -166,7 +172,7 @@ export function boltLimits(state, built) {
       const base = minEdge(d), more = edgeMore(d, h.d, h.slot?.run || 0), dir = h.slot ? slotDir(h) : null;
       let near = Infinity, beside = null, bad = null;
       const off = offSteel(part, face, h);
-      for (const g of edges) {
+      for (const g of edgesFor(edges, h)) {
         const { e: gap, to, n } = toEdge([h.x, h.y], g), e = off ? 0 : gap, way = gap > 1e-6 ? [to[0] / gap, to[1] / gap] : n;
         if (e < near) { near = e; beside = g; }
         const slotted = dir && Math.abs(dir[0] * way[0] + dir[1] * way[1]) > Math.SQRT1_2 ? more.slot : 0, c2 = Math.max(more.round, slotted), min = base.min + c2;

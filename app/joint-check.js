@@ -15,6 +15,7 @@
  */
 import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
+import { kindHas, endsOf, endAt } from './conn-kinds.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 
@@ -53,7 +54,7 @@ export function jointDesc(state, conn, built = null) {
   const bc = p.boltClass ? p.boltClass : (D.code === 'en' ? EN_BOLT : '');
   const note = [];
   if (!p.boltClass && bc) note.push('boltClassFromProject');
-  if (!['sheartab', 'endplate', 'baseplate', 'gusset'].includes(conn.type)) return { desc: { type: conn.type }, note };
+  if (!kindHas(conn, 'en')) return { desc: { type: conn.type }, note };
   if (!boltClass(bc) && !(conn.type === 'baseplate' && p.anchorFuk > 0)) return need('boltClass');
   if (!isEN(p.plateGrade)) return need('plateGrade');
   const common = { boltClass: bc, d: conn.type === 'baseplate' ? p.rodD : p.boltD, d0: p.hole };
@@ -158,13 +159,8 @@ export function checkOne(state, conn, built, forces, na = null) {
 /** Where a connection's forces are: the frame member piece and its end ('i' | 'j'), or null (flange plates, splices, mitres, members not in the analysis). */
 export function endOf(state, frame, conn) {
   const piece = (id, which) => { const list = frame.parts.get(id); if (!list?.length) return null; const q = which === 'start' ? list[0] : list[list.length - 1]; return { k: q.k, end: which === 'start' ? 'i' : 'j' }; };
-  if (conn.type === 'sheartab' || conn.type === 'endplate') return piece(conn.beam, conn.end);
-  if (conn.type === 'gusset') return piece(conn.brace, conn.end);
-  if (conn.type === 'baseplate') {
-    const m = state.members.find((x) => x.id === conn.column);
-    return m ? piece(conn.column, m.start[2] <= m.end[2] ? 'start' : 'end') : null;
-  }
-  return null;
+  if (!kindHas(conn, 'en')) return null;
+  return endsOf(conn).length ? piece(...endsOf(conn)[0]) : state.members.some((x) => x.id === conn.column) ? piece(conn.column, endAt(state, conn, conn.column)) : null;
 }
 
 /** The forces of one strength combination at a member end (kN, kN tension +, kNm): the shear and the moment are the resultants; MzEd is the moment about the weak axis alone. */

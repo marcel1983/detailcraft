@@ -25,7 +25,8 @@
  * Strength is not looked at.
  */
 import { solids, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashCheck } from './clash.js';
-import { DEFAULTS_OF, findJoints, findBeamEnds, freeBraceEnds, isBeamEnd, membersOf } from './connections.js';
+import { findJoints, findBeamEnds, freeBraceEnds } from './connections.js';
+import { DEFAULTS_OF, membersOf, kindAsk, newOne } from './conn-kinds.js';
 import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 import { pointInRing } from './geom2d.js';
@@ -138,10 +139,7 @@ export function fixesOf(review, places) {
 function context(state, built, marks, tol, gap) {
   const S = solids(state, built, null), skip = intended(state, built), subs = new Map(), ends = new Set();
   for (const p of built.parts) if (p.attachTo) { if (!subs.has(p.attachTo)) subs.set(p.attachTo, []); subs.get(p.attachTo).push(p); }
-  for (const c of state.connections) {
-    if (isBeamEnd(c)) ends.add(c.beam + ':' + c.end); else if (c.type === 'gusset') ends.add(c.brace + ':' + c.end); else if (c.type === 'baseplate') ends.add(c.column + ':start').add(c.column + ':end');
-    else if (c.type === 'splice' || c.type === 'mitre') { ends.add(c.a + ':' + c.aEnd); const A = state.members.find((m) => m.id === c.a), B = state.members.find((m) => m.id === c.b); if (A && B) ends.add(B.id + ':' + (dist(B.start, A[c.aEnd]) < dist(B.end, A[c.aEnd]) ? 'start' : 'end')); }
-  }
+  for (const c of state.connections) for (const [id, end] of kindAsk(c, 'holds', state, c) || []) ends.add(id + ':' + end);
   const index = solidIndex(S, { margin: tol + 1 });
   return { state, built, marks, tol, gap, S, index, whole: { index, byId: built.byId, lines: new Map() }, skip, subs, ends, joints: null };
 }
@@ -265,7 +263,7 @@ const gussetable = (p) => ['L', 'PL', 'RHS'].includes(p.profile.kind) || (p.prof
 
 export function applyFixes(tx, fixes) {
   for (const f of fixes) {
-    if (f.kind === 'connect') { tx.addConnection(f.conn); continue; }
+    if (f.kind === 'connect') { tx.addConnection(newOne(tx.s, f.conn)); continue; }
     const m = tx.s.members.find((x) => x.id === f.member); if (!m) continue;
     if (m.gen) tx.detachMember(m.id);   // a member a plant steel record made: the record would put it back at its next change
     if (f.kind === 'plumb') tx.addCut(f.member, { kind: 'plumb', end: f.end });

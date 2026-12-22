@@ -6,6 +6,7 @@
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
+import { isBeamEnd } from './conn-kinds.js';
 import { templateFromConn, withTemplate, planUse, templateFileText, readTemplateFile, readLocal, writeLocal } from './conn-templates.js';
 
 const storage = () => { try { return window.localStorage; } catch { return null; } };
@@ -20,12 +21,12 @@ export function mountConnTemplates(ctx) {
     const c = ST.model.connection(id);
     if (!c) return id;
     const part = (mid) => { const m = ST.model.member(mid); return m ? m.profile + ' ' + (ST.marks.partMark.get(mid) || '') : '?'; };
-    return c.beam ? part(c.beam) + ' / ' + part(c.column) : c.column ? part(c.column) : id;
+    return isBeamEnd(c) ? part(c.beam) + ' / ' + part(c.column) : c.column ? part(c.column) : id;
   };
 
   function use(tpl, ids) {
     const plan = planUse(ST.model.state, tpl, ids);
-    if (plan.set.length) edit(tr('tpl.undo.use', { name: tpl.name }), (tx) => { for (const s of plan.set) tx.updateConnection(s.id, s.params); });
+    if (plan.set.length) edit(tr('tpl.undo.use', { name: tpl.name }), (tx) => { for (const s of plan.set) { tx.updateConnection(s.id, s.params); if (s.fields) tx.setConnFields(s.id, s.fields); } });
     const lines = [];
     for (const s of plan.set) for (const c of s.changes) lines.push(tr('tpl.changed', { joint: jointName(s.id), what: (ctx.label(c.key) || c.key).toLowerCase(), from: ctx.r1(c.from), to: ctx.r1(c.to), why: tr(c.why) }));
     for (const s of plan.skipped) lines.push(tr('tpl.skipped', { joint: jointName(s.id), why: tr('tpl.skip.' + s.reason) }));

@@ -23,6 +23,7 @@ $__groupMore = [
         ['tool:taper', Lang::t('page.tool.taper'), Lang::t('page.tool.taper.title')],
         ['tool:bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
+        ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
@@ -31,6 +32,7 @@ $__groupMore = [
         ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
         ['splice', Lang::t('page.tool.splice'), Lang::t('page.tool.splice.title')],
         ['gusset', Lang::t('page.tool.gusset'), Lang::t('page.tool.gusset.title')],
+        ['slots', Lang::t('page.tool.slots'), Lang::t('page.tool.slots.title')],
         ['mitre', Lang::t('page.tool.mitre'), Lang::t('page.tool.mitre.title')],
         ['similar', Lang::t('page.tool.similar'), Lang::t('page.tool.similar.title')],
     ]],

@@ -9,7 +9,7 @@
  * whole phase. null = nothing in the selection to go by. The model is only read.
  */
 import { connPhase } from './model.js';
-import { connKind } from './connections.js';   // a seated connection is a kind of its own
+import { connKind } from './conn-kinds.js';   // a seated connection is a kind of its own
 
 const upper = (s) => String(s ?? '').trim().toUpperCase();
 const picked = (list, refs, kind) => { const ids = new Set(refs.filter((r) => r.kind === kind).map((r) => r.id)); return list.filter((x) => ids.has(x.id)); };

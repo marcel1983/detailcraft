@@ -14,7 +14,7 @@ import { withUnits, dimStyle, headText } from './dim-style.js';
 import { bomTables } from './marks.js';
 import { phaseReport, reportTables } from './report.js';
 import { cutListTables, plateCutTable } from './nest.js';
-import { weldRows, cellText, metalNote, COLUMNS } from './weld-list.js';
+import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
 
 /** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
 export function toNumber(s) {
@@ -31,12 +31,12 @@ export function numbered(rows, numeric) {
   return [head.map((h, i) => (n.has(i) ? String(h).replace('(ft-in)', '(in)') : h)), ...body.map((r) => r.map((c, i) => (n.has(i) ? toNumber(c) : c)))];
 }
 
-const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg']);
+const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']);
 
 export function listSheets({ state, built, marks, schedule, nest, dims = null }) {
   return withUnits(dims || dimStyle(), () => {
     const B = bomTables(marks, built.bolts, null, built), R = reportTables(phaseReport(state, built, marks, schedule)), C = cutListTables(nest), P = plateCutTable(built, marks);
-    const welds = weldRows(state, built, marks), phase = t('rep.col.phase'), out = [], add = (name, rows, numeric) => { if (rows.length > 1) out.push({ name: t(name), rows: numbered(rows, numeric) }); };
+    const welds = weldRows(state, built, marks), COLUMNS = columnsOf(welds), phase = t('rep.col.phase'), out = [], add = (name, rows, numeric) => { if (rows.length > 1) out.push({ name: t(name), rows: numbered(rows, numeric) }); };
     const byPhase = (key) => { const list = R.phases.filter((p) => p[key].length > 1); return list.length ? [[phase, ...list[0][key][0]], ...list.flatMap((p) => p[key].slice(1).map((r) => [p.title, ...r]))] : []; }, later = (list) => list.map((i) => i + 1);
     if (marks.parts.length) add('xlsx.parts', B.parts, B.numeric.parts);
     add('xlsx.assemblies', B.assemblies, B.numeric.assemblies);

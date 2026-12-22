@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: c64eae7b
+from: 57d2cc8a
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -61,6 +61,7 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y huecos, en cualquier posición; véase [Chapas de cualquier forma](topic:shaped-plates).
 - **Conjuntos:** las piezas de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Rebajes:** un hueco rectangular que ocupa todo el ancho de un perfil en I o en U desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
+- **Ranuras en tubos:** un hueco rectangular que atraviesa una o las dos paredes de un tubo rectangular o redondo, en su extremo o a lo largo, y una ranura con el fondo en medio círculo, tal como las escribe DetailCraft.
 - **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Un elemento de fijación que contiene varios vástagos se importa como otros tantos tornillos. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
 
 El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas, agujeros rectangulares, huecos girados respecto a la pieza, chapas plegadas y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó). También avisa cuando algo ha entrado solo en parte: un elemento con un corte que no se ha podido leer, un elemento sin material (se busca también en su tipo) y la calidad que se ha puesto en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.

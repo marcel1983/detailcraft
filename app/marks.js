@@ -35,6 +35,7 @@ import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
+import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // slots in tubes
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shopStuds, studList, camberText } from './studs.js';
 
@@ -157,17 +158,18 @@ function shapeOf(p, tol) {
   if (!c || c.tol !== tol) { c = { tol, ...canonicalPlate(p.outline, p.holes, tol, prepsOf(p)) }; SHAPE.set(p, c); }
   return c;
 }
-/** A round tube that is rolled or cut to sit on another tube has no top of its own (tube-form.js). */
-const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle);
+/** A round tube that is rolled, slotted or cut to sit on another tube has no top of its own (tube-form.js). */
+const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle || slotsOf(p).length);
 /** The part's own signature in variant v. */
 function partSig(p, v, tol) {
   if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : [])]);
   if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig]);
   const q = straight(p), L = q.length;   // a rolled part as it is cut and drilled: two with one developed length can have their arcs' middles at different places
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
-  const cuts = q.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
+  const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
+  const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : [])]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : [])]);
 }
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
@@ -224,7 +226,14 @@ function poseOf(p, tol, own, dir) {
 /** What a sheet says of a weld: kind, size, both sides, all round, its groove and a tube's slot. Not its length or class, which no sheet shows. */
 export function weldForm(w) {
   const g = w.groove;
-  return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : [])];
+  return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : []),
+    ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || ''] }] : [])];   // put in by hand: what its symbol says besides
+}
+
+/** Where a weld put in by hand lies in its assembly: the ends and the middle of its line on each side that has one, whichever end it was drawn from. */
+function linesOfHand(w, at) {
+  const line = (pts) => { const q = [pts[0], pts[Math.floor((pts.length - 1) / 2)], pts[Math.ceil((pts.length - 1) / 2)], pts[pts.length - 1]].map(at).map((a) => [r(a.x, 1), r(a.u, 1), r(a.v, 1)].join()), back = [...q].reverse(); return [q.join(' '), back.join(' ')].sort()[0]; };
+  return [w.sides !== 'far' ? line(w.path) : '', w.sides !== 'near' ? line(w.pathFar || w.path) : ''].sort();
 }
 
 const PART_SIG = new WeakMap();   // a part object kept by build()'s cache keeps its form
@@ -329,7 +338,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       // each weld by the two parts it joins, the flange it is on and the side its groove opens to, turned over with the assembly
       const welds = own.map((w) => {
         const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, M.x), u: dot(w.open, M.u), v: dot(w.open, M.v) }).x - o.x : 0;
-        return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0]);
+        return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0, ...(w.hand ? [linesOfHand(w, (q) => turn(toLocal(M, q, p.voff)))] : [])]);
       }).sort();
       // shop studs: their size and every place, turned over with the beam; those welded on site are not on the piece
       const studs = st ? [{ studs: [st.spec.d, r(st.spec.length, tol), st.at.map((a) => { const q = turn({ x: a.x, u: a.u, v: st.side }); return [r(q.x, tol), r(q.u, tol), Math.sign(q.v - o.v)]; }).sort(cmpArr)] }] : [];

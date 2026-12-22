@@ -37,7 +37,7 @@ export const broken = (weld) => [weld.arrow, weld.other].some((s) => s && ONE_PA
 
 export function sideOf(s) {
   if (!s || !WELD_FIELDS[s.type]) return null;
-  return { type: s.type, ...Object.fromEntries(WELD_FIELDS[s.type].filter((k) => s[k] !== undefined && s[k] !== null && s[k] !== '').map((k) => [k, s[k]])) };
+  return { type: s.type, ...Object.fromEntries(WELD_FIELDS[s.type].filter((k) => s[k] !== undefined && s[k] !== null && s[k] !== '').map((k) => [k, s[k]])), ...(s.type === 'plug' && s.round ? { round: true } : {}) };
 }
 
 const tenth = (v) => String(Math.round(v * 10) / 10 + 0);
@@ -92,7 +92,7 @@ function formFor(side, k, opposite) {
 
 function leftText(s) {
   if (s.type === 'fillet') return s.size ? (s.size2 && s.size2 !== s.size ? mm(s.size) + ' x ' + mm(s.size2) : mm(s.size)) : '';
-  if (s.type === 'plug') return s.size ? mm(s.size) : '';
+  if (s.type === 'plug') return s.size ? (s.round ? 'Ø' : '') + mm(s.size) : '';   // a round plug's diameter, a slot's width
   if (WELD_FIELDS[s.type].includes('E')) return (s.S ? mm(s.S) : '') + (s.E ? '(' + mm(s.E) + ')' : '');
   return s.size ? mm(s.size) : '';
 }
@@ -151,6 +151,7 @@ export function drawTail(S, [x, y], dir, text, h = 2) {
 }
 
 export function weldFrom(w, tail = '') {
+  if (w.hand) return handSymbol(w, tail);
   const g = w.groove, more = { ...(w.allRound ? { around: true } : {}) }, say = (...l) => { const s = l.filter(Boolean).join(' '); return s ? { tail: s } : {}; };
   if (w.kind === 'cjp' || w.kind === 'pjp') {
     if (!g?.angle) return { arrow: null, other: null, ...more, ...say(tail || (w.kind === 'cjp' ? 'CJP' : t('sheet.weld.tbd'))) };
@@ -160,6 +161,23 @@ export function weldFrom(w, tail = '') {
   }
   const side = w.size ? { type: 'fillet', size: w.size } : null;
   return { arrow: side, other: side && w.both ? { ...side } : null, ...more, ...say(tail || (side ? '' : t('sheet.weld.tbd'))) };
+}
+
+/** The WELD of one put in by hand (hand-welds.js). Its near side is where the arrow points. */
+function handSymbol(w, tail) {
+  const g = w.groove || {}, some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v)), run = w.kind === 'plug' ? { length: w.len, pitch: w.pitch } : w.pitch ? { length: w.len, pitch: w.pitch } : {}, out = { ...(w.allRound ? { around: true } : {}), ...(w.field ? { field: true } : {}) }, said = [];
+  let near = null, far = null;
+  if (w.kind === 'fillet') { if (w.size) { near = { type: 'fillet', ...some({ size: w.size, ...run }) }; far = { ...near, size: w.sizeFar || w.size }; } else said.push(t('sheet.weld.tbd')); }
+  else if (w.kind === 'flare') { near = { type: 'flare-bevel', ...some({ S: g.depth, E: g.throat, ...run }) }; far = { ...near }; }
+  else if (w.kind === 'plug') { near = { type: 'plug', ...some({ size: w.size, S: g.depth, ...run, round: !w.len }) }; far = { ...near }; if (!w.size) said.push(t('sheet.weld.tbd')); }
+  else {
+    if (w.kind === 'cjp') said.push('CJP'); else if (weldPending(w)) said.push(t('sheet.weld.tbd'));
+    if (g.angle) { near = { type: 'bevel', angle: g.angle, ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...some({ ...(w.kind === 'pjp' ? { S: g.depth, E: g.throat } : {}), ...run }) }; far = g.double ? { ...near } : w.kind === 'pjp' ? null : { type: g.bar ? 'backing' : 'back' }; }
+  }
+  const groove = w.kind === 'cjp' || w.kind === 'pjp', sides = w.sides || 'near', [arrow, other] = groove ? (sides === 'far' ? [far, near] : [near, far]) : [sides === 'far' ? null : near, sides === 'near' ? null : far];
+  if (sides === 'stagger' && arrow && other) out.stagger = true;
+  const words = [...said, w.tail, tail].filter(Boolean).join(' ');
+  return { arrow, other, ...out, ...(words ? { tail: words } : {}) };
 }
 
 export function formOf(welds) {

@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: be9188d2
+from: bc74c72e
 ---
 
 DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -16,7 +16,7 @@ Dos piezas comparten una marca de pieza cuando coinciden todos estos puntos:
 3. El material (no distingue mayúsculas).
 4. La longitud de corte, dentro de 1 mm.
 5. Cada agujero: cara, posición a lo largo y a lo ancho, dentro de 1 mm, y diámetro dentro de 0.1 mm; el largo y la dirección de una ranura; el diámetro, el ángulo y el lado de un avellanado; y si atraviesa una pared de un tubo o las dos.
-6. Cada corte: extremo, lado, longitud, profundidad (en los dos extremos de un corte en ángulo) y radio de la esquina, dentro de 1 mm.
+6. Cada corte: extremo, lado, longitud, profundidad (en los dos extremos de un corte en ángulo) y radio de la esquina, dentro de 1 mm; y cada ranura en las paredes de un tubo: lugar, largo, ancho, qué paredes y la forma de su fondo.
 7. Cada extremo cortado en ángulo y cada boca de pescado, y cuánto están girados entre sí alrededor de la pieza.
 8. En una pieza rolada: el radio, el eje y el lado hacia el que se rola. Su longitud, sus agujeros y sus cortes se comparan a lo largo de la barra antes de rolarla.
 9. En una placa: su contorno y sus huecos, sus dobleces (lugar, ángulo, radio) y la preparación para soldar de sus bordes.

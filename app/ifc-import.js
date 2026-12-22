@@ -60,8 +60,10 @@ import { centerLength } from './rc/bars.js';
 import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
+import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
+import { bare, seat } from './hand-welds.js';
 
 const MAX_MEMBERS = 20000;
 const MAX_GRIDS = 60;       // grid lines each way, as many as a saved model holds (model.js readModel)
@@ -410,7 +412,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -532,7 +534,13 @@ function convert(W, api, mid, fallbackName) {
     if (el && op) { if (!voidsOf.has(op)) voidsOf.set(op, el); }
   }
   const openingIds = [...ids(W.IFCOPENINGELEMENT), ...ids(W.IFCOPENINGSTANDARDCASE)];
-  const fastenerIds = [...ids(W.IFCMECHANICALFASTENER), ...ids(W.IFCFASTENER)];
+  const allFasteners = [...ids(W.IFCMECHANICALFASTENER), ...ids(W.IFCFASTENER)];
+  // a weld is no bolt: ours comes back on its two parts, one of another program is only counted
+  const weldIds = allFasteners.filter((id) => { const l = line(id); return (clsName(l) === 'IfcFastener' && /WELD/i.test(String(val(l.PredefinedType) || val(l.ObjectType) || ''))) || !!ownProps.get(id)?.WeldDefinition; }), welding = new Set(weldIds);
+  const fastenerIds = welding.size ? allFasteners.filter((id) => !welding.has(id)) : allFasteners;
+  const weldEnds = new Map();
+  if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
+  for (const x of weldIds) handled.add(x);
   for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...ids(W.IFCREINFORCINGBAR)]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
@@ -560,6 +568,22 @@ function convert(W, api, mid, fallbackName) {
     const slot = c === 'IfcArbitraryClosedProfileDef' ? slotOfLoop(readCurve(ref(pd.OuterCurve))?.loop) : null;
     if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
     return { why: t('ifcimp.why.opening-shape', { cls: c }) };
+  };
+
+  /** An opening as a slot of a tube: a rectangle along the tube through one wall or two, or a slot open at the tube's end; null when it is not one. */
+  const tubeSlot = (e, pr, f, voff) => {
+    const q = e.prof;
+    if ((pr.kind !== 'RHS' && pr.kind !== 'CHS') || Math.abs(dot(e.ext, f.x)) > 0.002 || q.kind === 'circle') return null;
+    const along = q.kind === 'slot' ? q.dir : Math.abs(dot(q.X, f.x)) > 0.9999 ? q.X : Math.abs(dot(q.Y, f.x)) > 0.9999 ? q.Y : null;
+    if (!along || Math.abs(dot(along, f.x)) < 0.9999) return null;
+    const long = q.kind === 'slot' ? q.run + 2 * q.r : along === q.X ? q.x : q.y, width = q.kind === 'slot' ? 2 * q.r : along === q.X ? q.y : q.x, n = cross(f.x, e.ext);
+    const at = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, at, voff), x0 = l.x - long / 2, x1 = l.x + long / 2, L = f.len, start = x0 <= 0.5, end = x1 >= L - 0.5;
+    if ((start && end) || (q.kind === 'slot' && !start && !end) || width >= (Math.abs(dot(n, f.u)) > 0.7 ? pr.width : pr.depth) - 1) return null;   // round at both ends, inside the tube: a slotted hole
+    const reach = dot(e.ext, f.u) * l.u + dot(e.ext, f.v) * l.v, half = (Math.abs(dot(e.ext, f.u)) > 0.7 ? pr.width : pr.depth) / 2 - pr.t / 2, hi = reach + e.depth / 2 >= half, lo = reach - e.depth / 2 <= -half;
+    if (!hi && !lo) return null;
+    const round = q.kind === 'slot' ? 1 : 0, w = r2(width), base = { n, width: w };
+    if (start || end) return hi && lo ? localCut({ ...base, kind: 'endslot', end: start ? 'start' : 'end', tip: add(at, mul(f.x, start ? r2(x1) - l.x : L - r2(L - x0) - l.x)), round }, { frame: f, voff, length: L, profile: pr }) : null;
+    return localCut({ ...base, kind: 'wallslot', at, length: r2(long), ...(hi && lo ? {} : { side: hi ? e.ext : mul(e.ext, -1) }) }, { frame: f, voff, length: L, profile: pr });
   };
 
   /** The bolts in a fastener of several bodies: a round extrusion each, those on one line taken as one bolt (its shank, the longest). */
@@ -670,6 +694,8 @@ function convert(W, api, mid, fallbackName) {
       const pr = getProfile(m.profile, tx.s.profiles);
       const f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, pr.depth);
       const ax = dot(e.ext, f.x), au = dot(e.ext, f.u), av = dot(e.ext, f.v);
+      const slot = tubeSlot(e, pr, f, voff);   // a slot in a tube's walls (part-cuts.js)
+      if (slot) { try { tx.addCut(mid2, slot); got(cls); } catch (err) { skip(cls, err.message); } continue; }
       if (e.prof.kind === 'circle' || e.prof.kind === 'slot') {
         const mid = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, mid, voff);
         const k = pr.kind;
@@ -712,6 +738,18 @@ function convert(W, api, mid, fallbackName) {
       const depth = Math.round((fromTop ? h2 - lo('v') : hi('v') + h2) * 2) / 2;
       try { tx.addCut(mid2, { kind: 'cope', end: atStart ? 'start' : 'end', side: fromTop ? 'top' : 'bottom', length, depth }); got(cls); }
       catch (err) { skip(cls, err.message); }
+    }
+    // welds
+    for (const wid of weldIds) {
+      const fe = line(wid), cls = clsName(fe), own = ownProps.get(wid) || {}, on = (weldEnds.get(wid) || []).map((x) => memberOf.get(x));
+      let def = null, path = null;
+      try { def = JSON.parse(String(own.WeldDefinition || 'null')); path = JSON.parse(String(own.WeldPath || 'null')); } catch { /* not ours */ }
+      if (!def || !Array.isArray(path) || path.length < 2 || !path.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) { skip(cls, t('ifcimp.why.weld')); continue; }
+      if (on.length !== 2 || on.includes(undefined)) { skip(cls, t('ifcimp.why.weld-parts')); continue; }
+      const Mel = fe.ObjectPlacement ? placement(ref(fe.ObjectPlacement)) : I4(), line3 = path.map((p) => add(mul(Mel.O, toMm), applyDir(Mel, p)));
+      // on the part whose edge it is, else the second (the one that is welded on)
+      const seats = [on[1], on[0]].map((id) => { const m = tx.s.members.find((x) => x.id === id), part = bare(m, tx.s.profiles); return part && seat(part, line3, m); }).filter(Boolean), at = seats.find((x) => x.kind === 'edge') || seats[0];
+      try { tx.addWeld({ ...def, on, at }); got(cls); } catch (err) { skip(cls, err.message); }
     }
     // bolts
     for (const fid of fastenerIds) {

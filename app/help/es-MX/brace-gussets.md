@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: 8204910a
+from: 5ce50e41
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -41,9 +41,21 @@ Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la pla
 
 Una placa de nudo importada, o una que comparten dos contravientos, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla el contraviento a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un perno está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.
 
+## Ranuras en el tubo
+
+Una placa de nudo nueva en un tubo corta las ranuras en las dos paredes, para la placa de nudo o para la placa en el extremo del tubo. Son cortes reales: se ven en la vista 3D y en los planos, con su lugar, ancho y fondo, y están en IFC, los pesos netos, las marcas de pieza y la verificación de interferencias.
+
+- {{ui:Ranuras en el tubo}}: {{ui:Cortadas}} o {{ui:Solo nota}}.
+- {{ui:Ranura más ancha que la placa por}} (3): la ranura es más ancha que la placa por esta medida y termina esa distancia más allá de ella.
+- {{ui:Fondo de la ranura}}: {{ui:Recto}} o {{ui:Medio círculo}}. El medio círculo empieza después de la placa, así que la placa cabe.
+
+En un modelo de una versión anterior el tubo queda entero y su plano solo lleva una nota. Para cortar ahí las ranuras, seleccione los contravientos (o nada, para todos) y elija {{ui:Cortar ranuras de tubos}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}.
+
+Un tubo rectangular necesita una pared a escuadra con la placa de nudo: si está girado de otra forma, no se corta y DetailCraft lo dice. También avisa cuando una ranura entra en las esquinas redondeadas del tubo. Los archivos DSTV todavía no llevan ranuras en tubos: ese tubo no tiene [archivo NC](topic:nc-export); córtelo con su plano de taller.
+
 ## Conviene saber
 
 - La placa de nudo pertenece al ensamble del apoyo (soldada en taller). El contraviento sale con sus agujeros perforados y va a su propio archivo NC.
-- La ranura de un tubo no se corta en el modelo; la [verificación de interferencias](topic:clash-check) deja fuera el contraviento y su placa de nudo.
+- La [verificación de interferencias](topic:clash-check) deja fuera un contraviento y su propia placa de nudo.
 - Todavía no se generan placas de nudo soldadas a la vez a viga y columna, esquinas con chaflán ni la disposición por punto de trabajo de una conexión Uniform Force Method. La placa de nudo no se suelda a una viga con la que toca.
 - DetailCraft no diseña la placa de nudo ni los pernos (no hay verificaciones de resistencia); las advertencias son de separación y de ajuste.

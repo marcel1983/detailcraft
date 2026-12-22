@@ -5,8 +5,9 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, findBeamEnds, findJoints, isBeamEnd, freeSplices, freeBraceEnds, freeMitres, similarMitres, similarBraceEnds, similarSplices, similarJoints, similarColumns } from './connections.js';
-import { freeCrossings, similarCrossings } from './purlin.js';
+import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
+import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
+import { freeCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -17,7 +18,7 @@ export function mountConnAdd(ctx) {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id;
     const joints = findJoints(ST.model.state).filter((j) => j.beam === id);
-    const taken = new Set(ST.model.state.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const taken = takenBeamEnds(ST.model.state.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
@@ -30,7 +31,7 @@ export function mountConnAdd(ctx) {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id;
     const joints = findBeamEnds(ST.model.state, [id]);
-    const taken = new Set(ST.model.state.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const taken = takenBeamEnds(ST.model.state.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!free.length) { print(tr('app.endplate.both')); return; }
@@ -41,7 +42,7 @@ export function mountConnAdd(ctx) {
   function addClipAngles() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id);
-    const joints = findBeamEnds(s, [id]), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const joints = findBeamEnds(s, [id]), taken = takenBeamEnds(s.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.clipangle.skew' : 'app.endplate.both')); return; }
@@ -60,7 +61,7 @@ export function mountConnAdd(ctx) {
   /** Flange plates (a moment connection) at every end of the selected beam that meets a column square in plan, level or sloped. */
   function addMoments() {
     if (ST.sel?.kind !== 'member') return;
-    const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+    const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.moment.skew' : 'app.endplate.both')); return; }
@@ -84,7 +85,7 @@ export function mountConnAdd(ctx) {
     if (!ids.length) return;
     const free = freeBraceEnds(ST.model.state, ids);
     if (!free.length) { print(tr('app.gusset.none')); return; }
-    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection({ type: 'gusset', brace: j.brace, end: j.end, support: j.support })));
+    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'gusset', brace: j.brace, end: j.end, support: j.support }))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.gusset.added', { n: free.length })); }
   }
   /**
@@ -112,38 +113,26 @@ export function mountConnAdd(ctx) {
   function applySimilar() {
     if (ST.sel?.kind !== 'conn') return;
     const c = ST.model.connection(ST.sel.id);
-    if (c.type === 'mitre') {
-      const js = similarMitres(ST.model.state, c);
-      if (!js.length) { print(tr('app.mitre.none')); return; }
-      edit(tr('app.undo.mitre'), (tx) => { for (const j of js) tx.addConnection({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: c.params }); });
-      print(tr('app.mitre.added', { n: js.length }));
-    } else if (c.type === 'purlin') {
-      const js = similarCrossings(ST.model.state, c);
-      if (!js.length) { print(tr('app.purlin.none')); return; }
-      edit(tr('app.undo.purlin'), (tx) => { for (const j of js) tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support, params: c.params }); });
-      print(tr('app.purlin.added', { n: js.length }));
-    } else if (c.type === 'gusset') {
-      const js = similarBraceEnds(ST.model.state, c);
-      if (!js.length) { print(tr('app.gusset.none')); return; }
-      edit(tr('app.undo.gusset'), (tx) => { for (const j of js) tx.addConnection({ type: 'gusset', brace: j.brace, end: j.end, support: j.support, params: c.params }); });
-      print(tr('app.gusset.added', { n: js.length }));
-    } else if (c.type === 'splice') {
-      const js = similarSplices(ST.model.state, c);
-      if (!js.length) { print(tr('app.splice.none')); return; }
-      edit(tr('app.undo.splice'), (tx) => { for (const j of js) tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b, params: c.params }); });
-      print(tr('app.splice.added2', { n: js.length }));
-    } else if (isBeamEnd(c)) {
-      const js = similarJoints(ST.model.state, c);
-      if (!js.length) { print(tr('app.similar.endplate.none')); return; }
-      edit(tr('app.undo.similar.endplate'), (tx) => { for (const j of js) tx.addConnection({ type: c.type, beam: j.beam, end: j.end, column: j.column, params: c.params }); });
-      print(tr('app.similar.joints', { n: js.length }));
-    } else {
-      const cols = similarColumns(ST.model.state, c);
-      if (!cols.length) { print(tr('app.similar.baseplate.none')); return; }
-      edit(tr('app.undo.similar.baseplate'), (tx) => { for (const col of cols) tx.addConnection({ type: 'baseplate', column: col, params: c.params }); });
-      print(tr('app.similar.columns', { n: cols.length }));
-    }
+    const { undo, none, added } = kindHas(c, 'texts'), rows = kindAsk(c, 'similar', ST.model.state, c);
+    if (!rows.length) { print(tr(none)); return; }
+    edit(tr(undo), (tx) => { for (const j of rows) tx.addConnection({ ...j, ...likeOf(c, j) }); });
+    print(tr(added, { n: rows.length }));
+  }
+  /** A kind with a command of its own (conn-kinds.js offer): where the selected members give it a place. */
+  function addOffered(kind) {
+    const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id), { undo, none, added } = kind.texts;
+    const rows = ids.length ? kind.free(ST.model.state, ids) : [];
+    if (!rows.length) { print(tr(none)); return; }
+    const cids = edit(tr(undo), (tx) => rows.map((j) => tx.addConnection(newOne(tx.s, j))));
+    if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr(added, { n: rows.length })); }
   }
 
-  return { addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, applySimilar };
+  /** Gussets made before tubes were cut for their plate: the slot is cut in the selected ones' tubes, or in all (one undo step). */
+  function cutSlots() {
+    const picked = selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id), rows = uncutSlots(ST.model.state, picked.length ? new Set(picked) : null);
+    if (!rows.length) { print(tr('app.slots.none')); return; }
+    if (edit(tr('app.undo.slots'), (tx) => { for (const c of rows) tx.updateConnection(c.id, { slotCut: 1 }); }) !== null) { refresh(); print(tr('app.slots.done', { n: rows.length })); }
+  }
+
+  return { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

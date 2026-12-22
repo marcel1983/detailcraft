@@ -23,7 +23,8 @@
  * weld strength, and the column's side, are the engineer's. The proposal says so on every line.
  */
 import { getProfile } from './profiles.js';
-import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, findGirderJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, dg1Row } from './connections.js';
+import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, findGirderJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, dg1Row } from './connections.js';
+import { takenBeamEnds, newOne } from './conn-kinds.js';
 import { boltClass as enBoltClass, boltStressArea, boltShear as enBoltShear, boltBearing as enBoltBearing, cleanJointNA } from './frame/frame-joint-en.js';   // 0.13 FX.745: the EN bolt count
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 import { dist3 as dist } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -121,7 +122,7 @@ export function propose(state, optsIn = {}) {
   const moment = new Set(opts.moment || []);
   const items = [], left = [];
   const note = (about, code, vars) => left.push({ about: [{ kind: 'member', id: about }], code, vars });
-  const taken = new Set(state.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+  const taken = takenBeamEnds(state.connections);
   for (const j of findJoints(state)) {
     if (taken.has(j.beam + ':' + j.end)) continue;
     const beam = byId.get(j.beam);
@@ -167,7 +168,7 @@ export function propose(state, optsIn = {}) {
  */
 export function frameTabs(state, ids, items = [], opts = {}) {
   const custom = state.profiles || [], byId = new Map(state.members.map((m) => [m.id, m])), out = [];
-  const taken = new Set([...state.connections, ...items.map((i) => i.conn)].filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+  const taken = takenBeamEnds([...state.connections, ...items.map((i) => i.conn)]);
   let left = 0;
   for (const j of [...findJoints(state), ...findGirderJoints(state)]) {
     if (!ids.has(j.beam) || taken.has(j.beam + ':' + j.end)) continue;
@@ -181,7 +182,7 @@ export function frameTabs(state, ids, items = [], opts = {}) {
 }
 
 /** Adds the proposal in the open change; returns the new connection ids. */
-export function apply(tx, proposal) { return proposal.items.map((i) => tx.addConnection(i.conn)); }
+export function apply(tx, proposal) { return proposal.items.map((i) => tx.addConnection(newOne(tx.s, i.conn))); }
 
 /** The joints left for the person, as Problems (notes: nothing is wrong yet, a joint is waiting). */
 export function autopilotProblems(proposal, { labelOf = (id) => id, t = null } = {}) {

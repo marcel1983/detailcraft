@@ -26,7 +26,7 @@
  * between two rows gets the capacity of the FARTHER row (never interpolated upwards); inside the first row the first row's capacity
  * holds; beyond the last row the crane cannot lift at all. The radius that counts is the larger of the pick-up and the set radius.
  */
-import { isBeamEnd, mainOf, membersOf } from './connections.js';
+import { mainOf, membersOf, kindAsk } from './conn-kinds.js';
 import { dist2 } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { sub, norm } from './geom.js';
 import { rolledPoint, stations } from './curve.js';   // a member rolled to an arc
@@ -151,14 +151,7 @@ function supports(state, ps) {
   for (const c of state.connections) {
     const main = memberPick(mainOf(c));
     if (!main) continue;
-    if (isBeamEnd(c)) add(main, c.column);
-    else if (c.type === 'gusset') add(memberPick(c.brace), c.support);
-    else if (c.type === 'purlin') add(memberPick(c.purlin), c.support);
-    else if (c.type === 'splice' || c.type === 'mitre') {
-      // the upper one waits for the lower one; level pieces: the second named waits for the first
-      const A = state.members.find((m) => m.id === c.a), B = state.members.find((m) => m.id === c.b);
-      if (A && B) { const za = Math.min(A.start[2], A.end[2]), zb = Math.min(B.start[2], B.end[2]); if (zb > za + 1) add(memberPick(B.id), A.id); else if (za > zb + 1) add(memberPick(A.id), B.id); else add(memberPick(B.id), A.id); }
-    }
+    for (const [id, on] of kindAsk(c, 'carried', state, c) || []) add(memberPick(id), on);
   }
   return deps;
 }

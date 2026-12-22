@@ -13,6 +13,7 @@
  * templates (`strings` = the language catalog): the code is the language-free key, so an acceptance survives a change of language, and
  * the numbers give "required vs found". A sentence no template matches still gets a stable code (text.<hash>).
  */
+import { listedMembers, endsOf, endAt } from './conn-kinds.js';
 
 // which numbers of a message are "found" and which the limit, by key: [found var | null, op, required var(s)]
 const MEASURES = {
@@ -30,7 +31,7 @@ const MEASURES = {
   'stair.prob.riser': ['r', 'between', [102, 178]], 'stair.prob.going': ['g', '>=', 279], 'stair.prob.blondel': ['v', 'between', [600, 650]],
 };
 const NOTES = new Set(['stair.prob.blondel', 'conn.warn.sp-turned', 'conn.warn.mi-twisted', 'conn.warn.aisc-space3']);   // worth a look, not wrong
-const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.'];
+const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.', 'hweld.prob.'];
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 let cache = { strings: null, list: [] };
@@ -67,7 +68,7 @@ export function codeOf(text, strings) {
 }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
-const refOf = (id) => (!id ? null : /^m/.test(id) ? { kind: 'member', id } : /^j/.test(id) ? { kind: 'conn', id } : /^f/.test(id) ? { kind: 'footing', id } : /^s/.test(id) ? { kind: 'stair', id } : null);
+const refOf = (id) => (!id ? null : /^m/.test(id) ? { kind: 'member', id } : /^j/.test(id) ? { kind: 'conn', id } : /^f/.test(id) ? { kind: 'footing', id } : /^s/.test(id) ? { kind: 'stair', id } : /^y/.test(id) ? { kind: 'weld', id } : null);
 
 export function dcProblems(built, state, { strings = {}, labelOf = null } = {}) {
   const out = [], seen = new Map();
@@ -127,11 +128,9 @@ export function anchorOf(state, ref) {
   if (ref.kind === 'conn') {
     const c = (state.connections || []).find((q) => q.id === ref.id);
     if (!c) return null;
-    if (c.beam) return endOf(mem(c.beam), c.end) ? [...endOf(mem(c.beam), c.end)] : null;
-    if (c.brace) return endOf(mem(c.brace), c.end) ? [...endOf(mem(c.brace), c.end)] : null;
-    if (c.purlin) { const m = mem(c.purlin); return m ? mid(m.start, m.end) : null; }
-    if (c.a) return endOf(mem(c.a), c.aEnd) ? [...endOf(mem(c.a), c.aEnd)] : null;
-    if (c.column) { const m = mem(c.column); return m ? [...(m.start[2] <= m.end[2] ? m.start : m.end)] : null; }
+    const main = listedMembers(c)[0], m = mem(main), [at, which] = endsOf(c)[0] || [main, m && endAt(state, c, main)];
+    if (which) { const p = endOf(mem(at), which); return p ? [...p] : null; }
+    return m ? mid(m.start, m.end) : null;
   }
   return null;
 }

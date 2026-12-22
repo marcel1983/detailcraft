@@ -66,6 +66,7 @@
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
  *   weldQc: { cls, conn: {id:{cls,treatment}}, asm: {main part id:{…}}, treatments }   (MW.659, weld-list.js) what a person says about the derived welds;
+ *   welds: [{ id 'y<n>', no, on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
  *   seq: next id number
  * }
@@ -82,9 +83,12 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
+import { SIGNED_KEYS, PARAM_LABELS, zeroSizes } from './connections.js';
+import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
+import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
+import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
@@ -105,6 +109,7 @@ import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
+import { cleanHandWeld, ownerOf, followWeld, nextNo, cleanNo, MAX_HAND_WELDS } from './hand-welds.js';   // welds put in by hand
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
@@ -121,12 +126,24 @@ export const VERSION_SHAPED = 3;       // FX.852: written only when the model ho
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
-export const VERSION_LAST = VERSION_SHEETS;   // the newest this build reads
+export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
+export const VERSION_LAST = VERSION_CONN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
+/** Ids that are not in the model leave the connections' `extra`. */
+function dropIds(connections, members, conns, seen = () => {}) {
+  for (const c of connections) {
+    if (!c.extra) continue;
+    const was = JSON.stringify(c.extra), now = mapExtra(c, { member: (id) => (members.has(id) ? id : undefined), conn: (id) => (conns.has(id) ? id : undefined) });
+    if (JSON.stringify(now) === was) continue;
+    const next = cleanFields(c, { extra: now }).extra;
+    if (next) c.extra = next; else delete c.extra;
+    seen(c);
+  }
+}
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000 });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, welds: MAX_HAND_WELDS });
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -134,7 +151,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -369,7 +386,8 @@ export class Model {
     if (usesRules(this.state.rc)) out.version = VERSION_RULES;   // MW.586
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
-    if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;   // the highest last
+    if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
+    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut))) out.version = VERSION_CONN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -472,19 +490,16 @@ class Tx {
     if (this._mi?.a !== a || this._mi.n !== a.length) { const m = new Map(); for (const x of a) m.set(x.id, x); this._mi = { a, n: a.length, m }; }
     return this._mi.m.get(id);
   }
+  /** What the connections have taken (conn-kinds.js takes: a beam's end, a column's foot …). */
   _conTable() {
     const a = this._s.connections;
-    if (this._ci?.a !== a || this._ci.n !== a.length) {
-      const ends = new Set(), bases = new Set();
-      for (const x of a) { if (isBeamEnd(x)) ends.add(x.beam + ':' + x.end); else if (x.type === 'baseplate') bases.add(x.column); }
-      this._ci = { a, n: a.length, ends, bases };
-    }
+    if (this._ci?.a !== a || this._ci.n !== a.length) this._ci = { a, n: a.length, taken: new Set(a.flatMap((x) => kindAsk(x, 'takes', x) || [])) };
     return this._ci;
   }
   _conPushed(c) {
     const t = this._ci; if (!t) return;
     t.n = this._s.connections.length;
-    if (isBeamEnd(c)) t.ends.add(c.beam + ':' + c.end); else if (c.type === 'baseplate') t.bases.add(c.column);
+    for (const k of kindAsk(c, 'takes', c)) t.taken.add(k);
   }
   _memPushed(m) { const t = this._mi; if (t) { t.n = this._s.members.length; t.m.set(m.id, m); } }
   /** The raw state, for an edit that is not one of the hinted methods below: the history then looks at everything (0.10 PERF.21). */
@@ -564,6 +579,41 @@ class Tx {
   removeSpotWelds(ids) {
     const out = ids ? (this._s.spotWelds || []).filter((w) => !ids.includes(w.id)) : [];
     if (out.length) this._s.spotWelds = out; else delete this._s.spotWelds;
+  }
+
+  // ---- welds put in by hand (hand-welds.js) ----
+  _setWelds(list) { this.full = true; if (list.length) this._s.welds = list; else delete this._s.welds; }
+  /** Is there such a part: a member, or something a connection, a stair or a plant record of this model makes? */
+  _hasOwner(id) { const o = ownerOf(id); return !!this._mem(o) || [this._s.connections, this._s.stairs, this._s.plant].some((l) => l?.some((x) => x.id === o)); }
+  addWeld(w) {
+    const c = cleanHandWeld(w), list = this._s.welds || [];
+    if (!c) throw new Error(t('hweld.err.values'));
+    if (!c.on.every((id) => this._hasOwner(id))) throw new Error(t('hweld.err.part'));
+    if (list.length >= MAX_HAND_WELDS) throw new Error(t('hweld.err.max', { n: MAX_HAND_WELDS }));
+    const id = this.nextId('y');
+    this._setWelds([...list, { id, no: nextNo(list), ...c }]);
+    return id;
+  }
+  /** patch: the fields to change; one at undefined or null is taken out. */
+  updateWeld(id, patch) {
+    const list = this._s.welds || [], w = list.find((x) => x.id === id);
+    if (!w) throw new Error(t('hweld.err.gone'));
+    const c = cleanHandWeld({ ...w, ...patch });
+    if (!c || !c.on.every((p) => this._hasOwner(p))) throw new Error(t('hweld.err.values'));
+    this._setWelds(list.map((x) => (x === w ? { id, ...(w.no ? { no: w.no } : {}), ...c } : x)));
+  }
+  removeWelds(ids) { const gone = new Set(ids), list = this._s.welds || []; if (list.some((w) => gone.has(w.id))) this._setWelds(list.filter((w) => !gone.has(w.id))); }
+  /** The welds on what is taken out of the model go with it. */
+  _dropWelds(ids) { const list = this._s.welds; if (!list?.length) return; const gone = new Set(ids), left = list.filter((w) => w.on.every((id) => !gone.has(ownerOf(id)))); if (left.length < list.length) this._setWelds(left); }
+  /** Puts these in place of the ones with their ids: a split, a join, a mirror image (edit-members.js, transform.js). */
+  putWelds(list) { const by = new Map(list.map((w) => [w.id, w])), out = (this._s.welds || []).map((w) => { const x = by.get(w.id), c = x && cleanHandWeld(x); return c ? { id: w.id, ...(w.no ? { no: w.no } : {}), ...c } : w; }); if (by.size) this._setWelds(out); }
+  /** The welds on a member that changed its length or its outline stay where they are on the steel; one whose edge went is marked, and is a problem (build.js). */
+  _followWelds(was, now) {
+    const list = this._s.welds;
+    if (!list?.length) return;
+    let n = 0;
+    const out = list.map((w) => { const at = w.at.part === now.id ? followWeld(w.at, was, now, this._s.profiles) : null; if (!at) return w; n++; return { ...w, at }; });
+    if (n) this._setWelds(out);
   }
 
   // ---- phases (D13) ----
@@ -729,6 +779,7 @@ class Tx {
     const lostPreps = patch.outline !== undefined && patch.preps === undefined && m.preps?.length ? this._followOutline(m, next, patch.outline) : 0;
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
+    if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
     for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
@@ -791,6 +842,8 @@ class Tx {
     this.keys.add('o:members').add('o:connections');
     for (const id of set) this.keys.add('e:members:' + id);
     for (const c of gone) this.keys.add('e:connections:' + c.id);
+    this._dropConnIds();
+    this._dropWelds([...set, ...gone.map((c) => c.id)]);
   }
   addHole(memberId, h) {
     const m = this._mem(memberId);
@@ -851,7 +904,7 @@ class Tx {
     if (!m) throw new Error(t('model.err.member-gone'));
     const cut = cleanCut(c);
     if (!cut) throw new Error(t('model.err.cope'));
-    if (cut.kind !== 'cope') m.cuts = m.cuts.filter((x) => x.kind === 'cope' || x.end !== cut.end);   // one to an end
+    if (isEndCut(cut)) m.cuts = m.cuts.filter((x) => !isEndCut(x) || x.end !== cut.end);   // one to an end
     cut.id = this.nextId('k');
     m.cuts.push(cut);
     this.keys.add('e:members:' + memberId);
@@ -863,53 +916,46 @@ class Tx {
   }
 
   addConnection(c) {
-    const id = this.nextId('j');
-    if (isBeamEnd(c)) {
-      if (this._conTable().ends.has(c.beam + ':' + c.end)) throw new Error(t('model.err.end-taken'));
-      const row = { id, type: c.type, beam: c.beam, end: c.end === 'start' ? 'start' : 'end', column: c.column, params: { ...DEFAULTS_OF[c.type], ...(c.params || {}) } };
-      this._s.connections.push(row); this._conPushed(row);
-    } else if (c.type === 'baseplate') {
-      if (this._conTable().bases.has(c.column)) throw new Error(t('model.err.base-taken'));
-      const row = { id, type: 'baseplate', column: c.column, params: { ...BASEPLATE_DEFAULTS, ...(c.params || {}) } };
-      this._s.connections.push(row); this._conPushed(row);
-    } else if (c.type === 'splice') {
-      if (!this._s.members.some((m) => m.id === c.a) || !this._s.members.some((m) => m.id === c.b) || c.a === c.b) throw new Error(t('model.err.conn-gone'));
-      const aEnd = c.aEnd === 'start' ? 'start' : 'end';
-      if (this._s.connections.some((x) => x.type === 'splice' && ((x.a === c.a && x.aEnd === aEnd) || (x.a === c.b && x.b === c.a) || (x.a === c.a && x.b === c.b)))) throw new Error(t('model.err.splice-taken'));
-      this._s.connections.push({ id, type: 'splice', a: c.a, aEnd, b: c.b, params: { ...DEFAULTS_OF.splice, ...(c.params || {}) } });
-    } else if (c.type === 'gusset') {
-      const br = this._s.members.find((m) => m.id === c.brace);
-      if (!br || br.type !== 'brace' || !this._s.members.some((m) => m.id === c.support) || c.brace === c.support) throw new Error(t('model.err.conn-gone'));
-      const end = c.end === 'start' ? 'start' : 'end';
-      if (this._s.connections.some((x) => x.type === 'gusset' && x.brace === c.brace && x.end === end)) throw new Error(t('model.err.end-taken'));
-      this._s.connections.push({ id, type: 'gusset', brace: c.brace, end, support: c.support, params: { ...DEFAULTS_OF.gusset, ...(c.params || {}) } });
-    } else if (c.type === 'purlin') {
-      if (!this._mem(c.purlin) || !this._mem(c.support) || c.purlin === c.support) throw new Error(t('model.err.conn-gone'));
-      if (this._s.connections.some((x) => x.type === 'purlin' && x.purlin === c.purlin && x.support === c.support)) throw new Error(t('model.err.purlin-taken'));
-      this._s.connections.push({ id, type: 'purlin', purlin: c.purlin, support: c.support, params: { ...DEFAULTS_OF.purlin, ...(c.params || {}) } });
-    } else if (c.type === 'mitre') {
-      if (!this._s.members.some((m) => m.id === c.a) || !this._s.members.some((m) => m.id === c.b) || c.a === c.b) throw new Error(t('model.err.conn-gone'));
-      const aEnd = c.aEnd === 'start' ? 'start' : 'end', bEnd = c.bEnd === 'start' ? 'start' : 'end';
-      const ends = new Set(this._s.connections.filter((x) => x.type === 'mitre').flatMap((x) => [x.a + ':' + x.aEnd, x.b + ':' + x.bEnd]));
-      if (ends.has(c.a + ':' + aEnd) || ends.has(c.b + ':' + bEnd)) throw new Error(t('model.err.end-taken'));
-      this._s.connections.push({ id, type: 'mitre', a: c.a, aEnd, b: c.b, bEnd, params: { ...DEFAULTS_OF.mitre, ...(c.params || {}) } });
-    } else throw new Error(t('model.err.conn-unknown'));
+    const id = this.nextId('j'), kind = kindOfType(c.type);
+    if (!kind) throw new Error(t('model.err.conn-unknown'));
+    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } }, fresh = newParams(c.type);
+    for (const k of Object.keys(fresh)) if (row.params[k] === fresh[k]) delete row.params[k];   // says nothing more than leaving it out does
+    if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
+    Object.assign(row, cleanFields(row, c));
+    const { taken } = this._conTable();
+    if (kind.takes(row).some((k) => taken.has(k))) throw new Error(t(kind.taken));
+    this._s.connections.push(row); this._conPushed(row);
     this.keys.add('o:connections').add('e:connections:' + id);
     return id;
   }
   updateConnection(id, params) {
     const c = this._s.connections.find((x) => x.id === id);
     if (!c) throw new Error(t('model.err.conn-gone'));
-    const next = { ...c.params };
+    const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
     for (const [k, v] of Object.entries(params)) {
-      if (!(k in next) && k in (EN_EXTRA[c.type] || {})) next[k] = EN_EXTRA[c.type][k];   // 0.13 FX.745: an EN check parameter is written only once it is set
+      if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
       if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(t('model.err.param-mm', { name: k })); next[k] = n; }
       else next[k] = cleanText(v, 30);
     }
+    for (const k of Object.keys(fresh)) if (next[k] === fresh[k]) delete next[k];   // back to what it is without it
     const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed
     if (zero) throw new Error(t('model.err.param-zero', { name: PARAM_LABELS[zero] || zero }));
     c.params = next;
+  }
+  /** What a connection has beside its params, whole: { extra, design } (conn-kinds.js), each only if named; null takes it away. */
+  setConnFields(id, fields) {
+    const c = this._s.connections.find((x) => x.id === id);
+    if (!c) throw new Error(t('model.err.conn-gone'));
+    const next = cleanFields(c, { extra: c.extra, design: c.design, ...fields });
+    for (const k of ['extra', 'design']) { delete c[k]; if (next[k]) c[k] = next[k]; }
+    this.keys.add('e:connections:' + id);
+  }
+  /** What names a member or a connection that is gone leaves the `extra` of the others. */
+  _dropConnIds() {
+    if (!this._s.connections.some((c) => c.extra)) return;
+    const members = new Set(this._s.members.map((m) => m.id)), conns = new Set(this._s.connections.map((c) => c.id));
+    dropIds(this._s.connections, members, conns, (c) => this.keys.add('e:connections:' + c.id));
   }
   /** 0.14 MW.502: keeps a connection's settings under a name in the project (same type and name: replaced). Returns the template's id. */
   addTemplate(tpl) {
@@ -923,8 +969,12 @@ class Tx {
     return id;
   }
   removeTemplate(id) { this._s.connTemplates = (this._s.connTemplates || []).filter((x) => x.id !== id); }
-  swapConnectionEnd(id) { const c = this._s.connections.find((x) => x.id === id); if (c) c.end = c.end === 'start' ? 'end' : 'start'; }
-  removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); }
+  /** A connection that stays on the same steel when member `id` is turned end for end (conn-kinds.js turns). */
+  swapConnectionEnd(cid, id) {
+    const c = this._s.connections.find((x) => x.id === cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
+    if (was) { kindAsk(c, 'setEnd', c, id, was === 'start' ? 'end' : 'start'); this._ci = null; }
+  }
+  removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); this._dropWelds(ids); }
 
   addFooting(f) {
     const id = this.nextId('f');
@@ -1056,6 +1106,7 @@ class Tx {
     const pre = id + ':', gone = this._s.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => m.id);
     if (gone.length) this.removeMembers(gone);
     this._s.plant = (this._s.plant || []).filter((x) => x.id !== id);
+    this._dropWelds([id]);
   }
   /** Detach one generated member from its record: it stays as an ordinary member the person owns; regeneration no longer touches that key. */
   detachMember(memberId) {
@@ -1079,7 +1130,7 @@ class Tx {
   }
   /** Removes loose bolts (ids), or all of them (null). */
   removeBolts(ids = null) { const set = ids && new Set(ids); this._s.bolts = set ? (this._s.bolts || []).filter((b) => !set.has(b.id)) : []; }
-  removeStairs(ids) { const set = new Set(ids); this._s.stairs = (this._s.stairs || []).filter((x) => !set.has(x.id)); }
+  removeStairs(ids) { const set = new Set(ids); this._s.stairs = (this._s.stairs || []).filter((x) => !set.has(x.id)); this._dropWelds(ids); }
 
   // ---- reference pictures (0.8 D8.15, picture.js): put the PNG in Model.pictureSrcs first, then add it by its hash ----
   addPicture(p) {
@@ -1318,7 +1369,7 @@ export function modelFromImport(got) {
  * files. A hole with a slot run is kept as a round hole and reported as 'hole-slot' by modelFromImport, unless it is a slot as slot.js has it.
  */
 export function importLossCode(what, v) {
-  if (what === 'cut') return v && v.kind && v.kind !== 'cope' ? 'cut-kind' : 'cut-other';
+  if (what === 'cut') return v && v.kind && v.kind !== 'cope' && !isPartCut(v) ? 'cut-kind' : 'cut-other';
   if (!v || !['web', 'top', 'bottom', 'plate'].includes(v.face)) return 'hole-face';
   const d = Number(v.d);
   if (d === 0) return 'hole-mark';
@@ -1347,6 +1398,7 @@ function cleanMemberPreps(m, uid) {
   return out;
 }
 function cleanCut(c) {
+  if (isPartCut(c)) return cleanPartCut(c);
   if (c && c.kind === 'saddle') return cleanSaddle(c);   // a round tube's end on another round tube (saddle.js)
   if (c && (c.kind === 'plumb' || c.kind === 'skew') && ['start', 'end'].includes(c.end)) {
     const back = Number(c.back ?? 0), web = Number(c.web ?? 0), flange = Number(c.flange ?? 0);
@@ -1441,8 +1493,8 @@ export function readModel(text) {
   for (const m of s.members) if (m.attach && (!heads.has(m.attach) || heads.get(m.attach).attach)) { delete m.attach; delete m.weld; delete m.role; }
   let droppedC = 0;
   for (const c of first(j.connections, FILE_MAX.connections)) {
-    const base = DEFAULTS_OF[c?.type] || null;
-    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support) || (c.type === 'purlin' && c.purlin === c.support)) { droppedC++; continue; }
+    const base = DEFAULTS_OF[c?.type] || null, kind = kindOfType(c?.type);
+    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || kind.wrong(c)) { droppedC++; continue; }
     const params = { ...base };
     for (const k of Object.keys(base)) {
       const v = c.params?.[k];
@@ -1450,19 +1502,20 @@ export function readModel(text) {
       if (typeof base[k] === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; }
       else params[k] = cleanText(v, 30) || base[k];
     }
-    for (const [k, d] of Object.entries(EN_EXTRA[c.type] || {})) {   // 0.13 FX.745: kept only when the file has them
+    const fresh = newParams(c.type);
+    for (const [k, d] of Object.entries(laterParams(c.type))) {   // 0.13 FX.745: kept only when the file has them
       const v = c.params?.[k];
       if (v === undefined) continue;
-      if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= 0 && n <= 10000) params[k] = n; } else params[k] = cleanText(v, 30);
+      if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; } else params[k] = cleanText(v, 30);
+      if (Object.hasOwn(fresh, k) && params[k] === fresh[k]) delete params[k];
     }
-    const conn = c.type === 'splice' ? { id: uid(c.id, 'j'), type: 'splice', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, params }
-      : c.type === 'gusset' ? { id: uid(c.id, 'j'), type: 'gusset', brace: c.brace, end: c.end === 'start' ? 'start' : 'end', support: c.support, params }
-        : c.type === 'purlin' ? { id: uid(c.id, 'j'), type: 'purlin', purlin: c.purlin, support: c.support, params }
-        : c.type === 'mitre' ? { id: uid(c.id, 'j'), type: 'mitre', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, bEnd: c.bEnd === 'start' ? 'start' : 'end', params }
-        : { id: uid(c.id, 'j'), type: c.type, column: c.column, params };
-    if (isBeamEnd(c)) { conn.beam = c.beam; conn.end = c.end === 'start' ? 'start' : 'end'; }
+    const placed = kind.place(c), late = Object.fromEntries((kind.late || []).map((k) => [k, placed[k]]));
+    for (const k of kind.late || []) delete placed[k];
+    const conn = { id: uid(c.id, 'j'), type: c.type, ...placed, params, ...late };   // in the order the files have had
+    Object.assign(conn, cleanFields(conn, c));
     s.connections.push(conn);
   }
+  dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)));
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
   for (const f of first(j.footings, FILE_MAX.footings)) {
     const r = cleanFooting(f);
@@ -1537,6 +1590,12 @@ export function readModel(text) {
   const spots = [];
   for (const w of first(j.spotWelds, MAX_SPOTS)) { const c = cleanSpot(w); if (c) spots.push({ id: uid(w.id, 'q'), ...c }); }
   if (spots.length) s.spotWelds = spots;
+  const hand = [];   // hand-welds.js; one on a part that is not in the file stays, as a problem (build.js)
+  let badWelds = 0; const nos = new Set();
+  for (const w of first(j.welds, MAX_HAND_WELDS)) { const c = cleanHandWeld(w); if (c) { const no = cleanNo(w.no); hand.push({ id: uid(w.id, 'y'), ...(no && !nos.has(no) ? { no } : {}), ...c }); if (no) nos.add(no); } else badWelds++; }
+  if (hand.length) { let n = Math.max(0, ...nos); hand.forEach((w, i) => { if (!w.no) { const { id, ...rest } = w; hand[i] = { id, no: ++n, ...rest }; } }); }
+  if (hand.length) s.welds = hand;
+  if (badWelds) warnings.push(t('model.warn.welds', { n: badWelds }));
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));

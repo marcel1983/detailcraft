@@ -28,7 +28,7 @@
  *                 own flange or another part, the weld there is blocked. Typical numbers, not a standard's: ask the fabricator for the process and nozzle.
  */
 import { solids, depthIn, solidIndex } from './clash.js';
-import { membersOf } from './connections.js';
+import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water'] });
@@ -84,7 +84,7 @@ export function constructability(state, built, optsIn = {}) {
   if (cache && cache.get('\0opts') !== optKey) { cache.clear(); cache.set('\0opts', optKey); }
   const solidSig = new Map();
   const rounded = (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v);   // 0.01 mm: below what a drawing shows
-  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth], rounded); solidSig.set(q, g); } return g; };
+  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth, ...(q.slot ? [q.slot.cuts] : [])], rounded); solidSig.set(q, g); } return g; };
   const connPrint = (list) => {
     const near2 = new Set();
     let sig = '';
@@ -187,9 +187,9 @@ export function constructability(state, built, optsIn = {}) {
       if (!which) continue;
       const key = which + ':' + w.size + ':' + r1(thin);
       if (!groups.has(key)) groups.set(key, { which, size: w.size, limit: which === 'min' ? min : r1(max), t: r1(thin), conns: new Set() });
-      groups.get(key).conns.add(w.conn || w.member || w.stair || w.plant);   // FX.852: a weld between members belongs to its main part
+      groups.get(key).conns.add(w.conn || w.member || w.stair || w.plant || w.hand);   // FX.852: a weld between members belongs to its main part
     }
-    for (const [key, g] of groups) push('weld', 'warning', { n: g.conns.size, conns: [...g.conns].slice(0, 6).join(', '), size: g.size, limit: g.limit, t: g.t, which: g.which }, [...g.conns].filter((id) => !/^w\d/.test(id)).map((id) => ({ kind: /^m\d/.test(id) ? 'member' : /^s\d/.test(id) ? 'stair' : 'conn', id })), key);
+    for (const [key, g] of groups) push('weld', 'warning', { n: g.conns.size, conns: [...g.conns].slice(0, 6).join(', '), size: g.size, limit: g.limit, t: g.t, which: g.which }, [...g.conns].filter((id) => !/^w\d/.test(id)).map((id) => ({ kind: /^m\d/.test(id) ? 'member' : /^s\d/.test(id) ? 'stair' : /^y\d/.test(id) ? 'weld' : 'conn', id })), key);
   }
   if (on.has('weldaccess')) {
     const groups = new Map(), weldKeys = new Set();
@@ -260,12 +260,9 @@ export function constructability(state, built, optsIn = {}) {
     if (cache?.has('\0welds')) for (const k of [...cache.get('\0welds').keys()]) if (!weldKeys.has(k)) cache.get('\0welds').delete(k);   // keep only this run's welds
   }
   if (on.has('water')) {
-    const closing = new Set(['endplate', 'baseplate']);
-    const closed = new Set(), memberById = new Map();
-    for (const m of state.members) if (!memberById.has(m.id)) memberById.set(m.id, m);
+    const closed = new Set();
     for (const c of state.connections) {
-      if (!closing.has(c.type)) continue;
-      closed.add((c.type === 'baseplate' ? c.column : c.beam) + ':' + (c.type === 'baseplate' ? bottomEnd(memberById, c.column) : c.end));
+      if (kindHas(c, 'closes')) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
     for (const m of state.members) {
       const p = built.byId.get(m.id)?.profile;
@@ -282,7 +279,3 @@ export function constructability(state, built, optsIn = {}) {
   return out;
 }
 const b2grip = (b) => b.grip + 0;
-function bottomEnd(memberById, colId) {
-  const m = memberById.get(colId);
-  return m && m.start[2] <= m.end[2] ? 'start' : 'end';
-}

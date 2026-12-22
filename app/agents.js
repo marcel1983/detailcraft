@@ -36,6 +36,8 @@
  *   footing_add      edit    a pad footing with its mat and starters, as Place footing does (Model.addFooting)
  *   footing_set      edit    changes a footing (Model.updateFooting)
  *   bolt_add         edit    loose bolts or anchor rods (Model.addBolt)
+ *   weld_places      read    the lines where two parts touch (hand-welds.js seams)
+ *   weld_add         edit    a weld on one of them · weld_update, weld_delete: changes and deletes those (Model.addWeld, updateWeld, removeWelds)
  *   undo             edit    undoes the assistant's last steps (others' only with any: true)
  *   model_save       save    the app's own Save
  *   model_export     export  IFC, NC files, BOM, bending schedule, KISS or cut list: to a path in Studio (no window) or the app's own download
@@ -52,14 +54,14 @@ import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
-import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
-import { freeCrossings } from './purlin.js';
+import { listedMembers, kindOfType, offeredKinds, laterParams, newOne } from './conn-kinds.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
 import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
 import { trimMembers, splitMembers, joinMembers, addHoleArray, MAX_PIECES, MAX_GAP } from './edit-members.js';
 import { filterMembers, combine, MODES } from './select-filter.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
+import { HAND_TYPES, HAND_SIDES, seams, cutLine } from './hand-welds.js';   // welds put in by hand
 
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
@@ -129,7 +131,7 @@ export function detailTools(app) {
   const describeRef = (r) => {
     const s = M().state, mk = app.marks();
     if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
-    if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: [c.beam, c.column, c.a, c.b, c.brace, c.purlin, c.support].filter(Boolean) }; }
+    if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: listedMembers(c) }; }
     if (r.kind === 'footing') { const f = s.footings.find((x) => x.id === r.id); return { ...r, mark: mk.footingMark?.get(r.id) || null, center: [f.x, f.y, f.top], size: [f.L, f.B, f.H] }; }
     const x = (s.stairs || []).find((q) => q.id === r.id); return { ...r, foot: [x.x, x.y, x.z], rise: x.rise, width: x.width };
   };
@@ -152,6 +154,30 @@ export function detailTools(app) {
     if (o.level !== undefined) return { kind: 'level', name: o.level };
     if (o.plane) return { kind: 'plane', p: o.plane.point, n: o.plane.normal };
     return { kind: 'grid', axis: o.axis || (M().state.grids.x.some((g) => g.label === o.grid) ? 'x' : 'y'), label: o.grid };
+  };
+  // ---- welds put in by hand (hand-welds.js) ----
+  const PAIR = { description: 'The two parts, by id.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 2, maxItems: 2 };
+  const WELD = {
+    type: { description: 'fillet, cjp (full penetration), pjp (partial), plug (a slot weld when len is given) or flare (flare-bevel).', type: 'string', enum: HAND_TYPES },
+    size: { description: 'A fillet\'s leg, a plug\'s diameter or a slot\'s width, mm. Left out: to be decided.', type: 'number', minimum: 0, maximum: 300 }, sizeFar: { description: 'The far side\'s leg when it is another, mm.', type: 'number', minimum: 0, maximum: 300 },
+    sides: { description: 'near (default), far, both or stagger.', type: 'string', enum: HAND_SIDES }, len: { description: 'Length of each weld, mm; with pitch. Of a plug: the slot\'s length.', type: 'number', minimum: 1, maximum: 100000 }, pitch: { description: 'Center to center, mm.', type: 'number', minimum: 1, maximum: 100000 },
+    field: { description: 'true: made on site.', type: 'boolean' }, allRound: { description: 'true: all around.', type: 'boolean' },
+    groove: { description: 'Of a groove: angle (degrees), root, depth and throat (mm), bar (backing bar), double.', ...obj({ angle: { type: 'number' }, root: { type: 'number' }, depth: { type: 'number' }, throat: { type: 'number' }, bar: { type: 'boolean' }, double: { type: 'boolean' } }) },
+    tail: { description: 'Words in the symbol\'s tail.', type: 'string', maxLength: 60 },
+  };
+  const placesOf = (ids) => {
+    const b = app.built(), [p, q] = ids.map((id) => {
+      const part = b.byId.get(id), own = part ? [] : b.parts.filter((x) => x.conn === id.split('.')[0]).map((x) => x.id);
+      if (!part) throw new Error('No part "' + id + '".' + (own.length ? ' That connection has ' + own.slice(0, 20).join(', ') + '.' : ''));
+      return part;
+    });
+    if (p === q) throw new Error('Name two different parts.');
+    return seams(p, q, { memberOf: (id) => M().state.members.find((m) => m.id === id) || null });
+  };
+  /** What a weld came to, and what is wrong with it. */
+  const madeWeld = (id) => {
+    const b = app.built(), w = b.welds.find((x) => x.hand === id), { id: _i, on, at: _a, ...said } = M().state.welds.find((x) => x.id === id);
+    return { id, parts: on, ...structuredClone(said), made: !!w, length: w ? r1(w.length) : 0, problems: b.problems.filter((p) => p.ref === id).map((p) => ({ text: p.text, hard: !!p.hard })) };
   };
   const byMark = (mark) => {
     const p = app.marks().parts.find((x) => x.mark.toLowerCase() === String(mark).toLowerCase());
@@ -308,23 +334,14 @@ export function detailTools(app) {
     {
       name: 'connection_add', group: 'edit', rollbackPreview: true, title: 'Add connections',
       description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column; sheartab and clipangle also where it meets the web of another beam), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
-      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.', type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre'] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
+      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.' + offeredKinds().map((k) => ' ' + k.type + ': ' + k.offer.help).join(''), type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre', ...offeredKinds().map((k) => k.type)] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
       run: (a) => {
         const s = M().state;
         const bad = a.members.filter((id) => !s.members.some((m) => m.id === id));
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
-        let todo = [];
-        if (isBeamEnd(a)) {
-          const taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
-          todo = (a.type === 'endplate' || a.type === 'moment' ? findJoints(s) : findBeamEnds(s, a.members)).filter((j) => a.members.includes(j.beam) && !taken.has(j.beam + ':' + j.end)).map((j) => ({ type: a.type, beam: j.beam, end: j.end, column: j.column }));
-        } else if (a.type === 'baseplate') {
-          todo = a.members.filter((id) => s.members.find((m) => m.id === id).type === 'column' && !s.connections.some((c) => c.type === 'baseplate' && c.column === id)).map((id) => ({ type: 'baseplate', column: id }));
-        } else if (a.type === 'splice') todo = freeSplices(s, a.members).map((j) => ({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b }));
-        else if (a.type === 'purlin') todo = freeCrossings(s, a.members).map((j) => ({ type: 'purlin', purlin: j.purlin, support: j.support }));
-        else if (a.type === 'mitre') todo = freeMitres(s, a.members).map((j) => ({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd }));
-        else todo = freeBraceEnds(s, a.members).map((j) => ({ type: 'gusset', brace: j.brace, end: j.end, support: j.support }));
+        const todo = kindOfType(a.type).free(s, a.members);
         if (!todo.length) throw new Error('Nowhere to add a ' + a.type + ' on those members (no free joint of that kind).');
-        const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(c)));
+        const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(newOne(tx.s, c))));
         const probs = app.built().problems.filter((p) => ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
         return { added: ids, problems: probs };
       },
@@ -452,7 +469,7 @@ export function detailTools(app) {
       run: (a) => {
         const c = M().state.connections.find((x) => x.id === a.id);
         if (!c) throw new Error('No connection "' + a.id + '".');
-        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...c.params } };
+        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...c.params }, ...(c.extra ? { extra: structuredClone(c.extra) } : {}), ...(c.design ? { design: structuredClone(c.design) } : {}) };
       },
     },
     {
@@ -466,7 +483,7 @@ export function detailTools(app) {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
-        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(EN_EXTRA[c.type] || {}, k); })))];
+        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(laterParams(c.type), k); })))];
         step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) tx.updateConnection(id, a.params); });
         const st = M().state;
         const probs = app.built().problems.filter((p) => a.ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
@@ -621,6 +638,41 @@ export function detailTools(app) {
         }, ['d', 'length', 'head', 'axis']) },
       }, ['bolts']),
       run: (a) => ({ added: step('add bolts', (tx) => a.bolts.map((b) => tx.addBolt(b))) }),
+    },
+    {
+      name: 'weld_places', group: 'read', title: 'Where two parts can be welded',
+      description: 'The lines where two parts touch, longest first: what weld_add takes as place. A part is a member (m…), or a piece of a connection by the id parts_list and this tool\'s errors give (j7.gusset). Each row: its number, length (mm), the part whose edge or line it is, whether it goes all round, and its two ends [x, y, z].',
+      inputSchema: obj({ parts: PAIR }, ['parts']),
+      run: (a) => ({ places: placesOf(a.parts).map((s, i) => ({ place: i + 1, length: r1(s.length), on: s.at.part, ...(s.whole ? { allRound: true } : {}), from: s.path[0].map(r1), to: s.path[s.path.length - 1].map(r1) })) }),
+    },
+    {
+      name: 'weld_add', group: 'edit', rollbackPreview: true, title: 'Weld two parts',
+      description: 'Puts a weld on a line where two parts touch, as the Weld on two parts tool does. place is a row of weld_places (default 1, the longest); from and to (mm along it) take a stretch. A connection brings its own welds: do not add those again. A weld is a detail to make, not a strength check. One undo step.',
+      inputSchema: obj({ parts: PAIR, place: { description: 'The number of the line in weld_places.', type: 'integer', minimum: 1, maximum: 10000 }, from: { description: 'Where it starts, mm along the line.', type: 'number', minimum: 0 }, to: { description: 'Where it ends, mm along the line.', type: 'number', minimum: 0 }, ...WELD }, ['parts', 'type']),
+      run: ({ parts, place = 1, from, to, ...a }) => {
+        const s = placesOf(parts)[place - 1];
+        if (!s) throw new Error('There is no place ' + place + ' where those two parts touch.');
+        const at = structuredClone(s.at), f = from || 0, e = to ?? s.length;
+        if (f > 0 || to !== undefined) {
+          if (s.whole) throw new Error('That line goes all round: from and to are for the others.');
+          if (!(e - f >= 1) || e > s.length + 0.5) throw new Error('The line is ' + r1(s.length) + ' mm long.');
+          if (at.kind === 'edge') { at.to = to === undefined || e > s.length - 0.5 ? at.to : at.from + e; at.from += f; } else at.pts = cutLine(at.pts, f, e);
+        }
+        const id = step('weld two parts', (tx) => tx.addWeld({ on: parts, at, ...a }));
+        return madeWeld(id);
+      },
+    },
+    {
+      name: 'weld_update', group: 'edit', rollbackPreview: true, title: 'Change a weld put in by hand',
+      description: 'Changes a weld put in on two parts (y…). Fields left out are kept; null takes one off. Its place stays. One undo step.',
+      inputSchema: obj({ id: { description: 'Weld id (y…).', type: 'string', maxLength: 80 }, ...Object.fromEntries(Object.entries(WELD).map(([k, v]) => [k, k === 'type' ? v : { ...v, type: [v.type, 'null'], ...(v.enum ? { enum: [...v.enum, null] } : {}) }])) }, ['id']),
+      run: ({ id, ...a }) => { if (!M().state.welds?.some((w) => w.id === id)) throw new Error('No weld "' + id + '".'); step('change a weld', (tx) => tx.updateWeld(id, a)); return madeWeld(id); },
+    },
+    {
+      name: 'weld_delete', group: 'edit', rollbackPreview: true, title: 'Delete welds put in by hand',
+      description: 'Deletes welds put in on two parts, by id (y…). The parts stay. One undo step.',
+      inputSchema: obj({ ids: { description: 'Weld ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 } }, ['ids']),
+      run: (a) => { const bad = a.ids.filter((id) => !M().state.welds?.some((w) => w.id === id)); if (bad.length) throw new Error('Unknown welds: ' + bad.slice(0, 10).join(', ') + '.'); step('delete welds', (tx) => tx.removeWelds(a.ids)); return { deleted: a.ids }; },
     },
   ];
 }

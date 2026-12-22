@@ -20,6 +20,7 @@ import { add, sub, mul, dot, cross, norm, dist, frame, toLocal, toWorld, endX } 
 import { looseJoints } from './loose-joints.js';
 import { worldLoops } from './plate.js';
 import { getProfile } from './profiles.js';
+import { endsOf } from './conn-kinds.js';
 import { DEFAULTS_OF, buildEndPlate, buildGusset, buildMoment, buildShearTab } from './connections.js';
 import { buildPurlinCleat } from './purlin.js';
 
@@ -61,7 +62,7 @@ const draft = (m, profiles, line = {}) => { const q = { ...m, ...line }, profile
 export function recognizeJoints(state, built, marks) {
   let tubeList = null;
   const by = new Map(state.members.map((m) => [m.id, m])), why = new Map(), found = [], taken = new Set(), usedEnds = new Set(), used = new Set(), say = (k) => { why.set(k, (why.get(k) || 0) + 1); };
-  for (const c of state.connections) { if (c.beam || c.brace) usedEnds.add((c.beam || c.brace) + ':' + c.end); if (c.type === 'purlin') taken.add(c.purlin + '|' + c.support); }
+  for (const c of state.connections) { for (const [id, end] of endsOf(c)) if (id !== c.a && id !== c.b) usedEnds.add(id + ':' + end); if (c.type === 'purlin') taken.add(c.purlin + '|' + c.support); }
   const carries = new Set(state.members.map((m) => m.attach).filter(Boolean)), bolted = new Map();
   const joints = looseJoints(built, marks);
   for (const j of joints) for (const p of j.plates) bolted.set(p.id, (bolted.get(p.id) || 0) + 1);
