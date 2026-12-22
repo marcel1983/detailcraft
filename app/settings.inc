@@ -93,6 +93,14 @@
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.paper.hint') ?></p>
   <div class="shell-row">
+    <label for="dc-set-layout"><?= Lang::e('set.layout.label') ?></label>
+    <select id="dc-set-layout" class="select-cc" name="dcLayout">
+      <option value="standard"><?= Lang::e('set.layout.standard') ?></option>
+      <option value="stacked"><?= Lang::e('set.layout.stacked') ?></option>
+    </select>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.layout.hint') ?></p>
+  <div class="shell-row">
     <label for="dc-set-asm-dims"><?= Lang::e('set.asm-dims.label') ?></label>
     <select id="dc-set-asm-dims" class="select-cc" name="dcAsmDims">
       <option value="all"><?= Lang::e('set.asm-dims.all') ?></option>

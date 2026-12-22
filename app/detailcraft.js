@@ -400,7 +400,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -425,6 +425,7 @@ async function start(root) {
         if (typeof v.places === 'boolean') out.places = v.places;
         if (typeof v.sections === 'boolean') out.sections = v.sections;
         if (typeof v.below === 'boolean') out.below = v.below;
+        if (['standard', 'stacked'].includes(v.layout)) out.layout = v.layout;
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
@@ -483,6 +484,7 @@ async function start(root) {
     if (q('dcPlaces')) q('dcPlaces').checked = ST.settings.places;
     if (q('dcSections')) q('dcSections').checked = ST.settings.sections;
     if (q('dcBelow')) q('dcBelow').checked = ST.settings.below;
+    if (q('dcLayout')) q('dcLayout').value = ST.settings.layout;
     const dm = ST.settings.dims;
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
@@ -553,6 +555,7 @@ async function start(root) {
       else if (t.name === 'dcPlaces') setSetting('places', t.checked);
       else if (t.name === 'dcSections') setSetting('sections', t.checked);
       else if (t.name === 'dcBelow') setSetting('below', t.checked);
+      else if (t.name === 'dcLayout') setSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
