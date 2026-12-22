@@ -44,10 +44,14 @@ const FLIPS = { id: [false, false, false], rv: [true, true, false], ru: [true, f
 const VARIANTS = {
   all: ['id', 'rv', 'ru', 'rx'],
   C: ['id', 'ru'],
+  T: ['id', 'rv'],
+  Z: ['id', 'rx'],
   none: ['id'],
 };
 function variantsFor(profile) {
-  if (profile.kind === 'C') return VARIANTS.C;
+  if (profile.kind === 'C' || profile.kind === 'LC') return VARIANTS.C;
+  if (profile.kind === 'T') return VARIANTS.T;   // end for end about its stem
+  if (profile.kind === 'Z') return VARIANTS.Z;   // half round about its own axis
   if (profile.kind === 'L' || profile.kind === 'CHS') return VARIANTS.none;
   return VARIANTS.all;
 }

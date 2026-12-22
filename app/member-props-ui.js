@@ -106,7 +106,7 @@ export function mountMemberProps(ctx) {
     const faces = holeFaces(prof);
     const box = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.holes.title')));
     const list = el('ul', { className: 'dc-list' });
-    const faceName = (x) => (prof?.kind === 'L' ? tr(x === 'web' ? 'app.face.leg-up' : 'app.face.leg-flat') : FACE_NAME[x]);   // an angle: its two legs
+    const faceName = (x) => (prof?.kind === 'L' ? tr(x === 'web' ? 'app.face.leg-up' : 'app.face.leg-flat') : prof?.kind === 'T' ? tr(x === 'web' ? 'app.face.stem' : 'app.face.flange') : FACE_NAME[x]);   // an angle: its two legs; a tee: its stem and flange
     for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: faceName(h.face), d: holeSize(h, ctx.r1), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.holes.remove'), 'aria-label': tr('app.holes.remove'), onclick: () => { if (edit(tr('app.undo.remove-hole'), (tx) => tx.removeHole(m.id, h.id)) !== null) print(tr('app.holes.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     const fromConn = part ? part.holes.filter((h) => h.conn) : [];

@@ -33,7 +33,7 @@
  * window.detailcraft exposes the model and actions for the browser check.
  */
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -132,7 +132,7 @@ async function start(root) {
     tools: $('.dc-tools'), file: $('[data-file]'), name: $('[data-model-name]'),
     gridForm: $('[data-grid-form]'), gx: $('[data-gx]'), gxs: $('[data-gxs]'), gy: $('[data-gy]'), gys: $('[data-gys]'),
     levelForm: $('[data-level-form]'), levels: $('[data-levels]'), levelAdd: $('[data-level-add]'),
-    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), customList: $('[data-custom-list]'),
+    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), pcancel: $('[data-pcancel]'), customList: $('[data-custom-list]'),
     marks: $('[data-marks]'), phases: $('[data-phases]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
     edepthForm: $('[data-edepth-form]'), edepth: $('[data-edepth]'), edepthList: $('[data-edepth-list]'),
@@ -1017,6 +1017,7 @@ async function start(root) {
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
   function syncSpots() { if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases); ST.view.drawOverlay(); } }
+  let editingProfile = null;   // the custom profile its form is changing
   function renderLeft() {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
@@ -1031,7 +1032,12 @@ async function start(root) {
     if (!ui.phases.contains(focused)) renderPhases();
     syncViewSelects();
     const kept = (p) => ST.mine.some((x) => x.name.toUpperCase() === p.name.toUpperCase());
+    if (editingProfile && !s.profiles.some((p) => p.name === editingProfile)) editProfile(null);   // undone, or removed by someone else
+    const used = s.profiles.length ? usedProfiles(s) : null;
+    const change = (p, key, run) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', disabled: used.has(p.name.toUpperCase()), title: used.has(p.name.toUpperCase()) ? tr('model.err.profile-used', { name: p.name }) : '', 'aria-label': tr(key) + ' ' + p.name, onclick: run }, tr(key));
     ui.customList.replaceChildren(...s.profiles.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
+      change(p, 'app.profile.edit', () => editProfile(p)),
+      change(p, 'app.profile.remove', () => { if (edit(tr('app.undo.remove-profile', { name: p.name }), (tx) => tx.removeProfile(p.name))) { print(tr('app.profile.removed', { name: p.name })); refresh(); } }),
       kept(p) ? el('span', { className: 'dc-muted' }, tr('app.mine.kept'))
         : el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (keepProfile(p)) { print(tr('app.mine.added', { name: p.name })); refresh(); } } }, tr('app.mine.keep')))));
     ui.myList.replaceChildren(...ST.mine.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
@@ -1045,7 +1051,7 @@ async function start(root) {
       el('span', { className: 'dc-muted' }, '× ' + p.count))));
     if (!ST.marks.parts.length) ui.marks.append(el('li', { className: 'dc-muted' }, tr('app.marks.none')));
   }
-  const kindName = (k) => { const key = ({ I: 'app.kind.i', C: 'app.kind.c', L: 'app.kind.l', RHS: 'app.kind.rhs', CHS: 'app.kind.chs', FLAT: 'app.kind.flat', PL: 'app.kind.pl' })[k]; return key ? tr(key) : k; };
+  const kindName = (k) => { const key = ({ I: 'app.kind.i', C: 'app.kind.c', L: 'app.kind.l', RHS: 'app.kind.rhs', CHS: 'app.kind.chs', FLAT: 'app.kind.flat', PL: 'app.kind.pl', T: 'app.kind.t', LC: 'app.kind.lc', Z: 'app.kind.z' })[k]; return key ? tr(key) : k; };
   const refForPart = (pid) => { const p = ST.built.byId.get(pid); return p?.member ? { kind: 'member', id: p.member } : p?.conn ? { kind: 'conn', id: p.conn } : null; };
 
   // ---- phases (D13) ----
@@ -1142,20 +1148,36 @@ async function start(root) {
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
 
   // custom profiles
-  const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter' };   // app.dim.<name>
+  const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter', c: 'lip', ri: 'bend', lipA: 'lip-angle' };   // app.dim.<name>
+  /** The custom profile the form is changing (its name), or null: it then adds a new one. */
+  function editProfile(p) {
+    editingProfile = p ? p.name : null;
+    ui.padd.textContent = tr(p ? 'app.profile.save' : 'page.left.profile.add');
+    ui.pcancel.hidden = !p; ui.pkeep.closest('.dc-row').hidden = !!p;   // My profiles keeps what it has
+    ui.pname.value = p ? p.name : '';
+    if (p) ui.pkind.value = p.kind;
+    renderProfileDims();
+    if (p) { for (const i of ui.pdims.querySelectorAll('[data-pdim]')) i.value = String(p[i.dataset.pdim]); ui.pname.focus(); }
+  }
   function renderProfileDims() {
     const kind = ui.pkind.value;
     ui.pdims.replaceChildren(...CUSTOM_KINDS[kind].flatMap((k) => {
       const id = 'dc-pd-' + k;
-      return [el('label', { for: id }, tr('app.dim.' + DIM_LABEL[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k } })];
+      return [el('label', { for: id }, tr('app.dim.' + DIM_LABEL[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k }, ...(k === 'lipA' ? { value: '90' } : {}) })];
     }));
   }
   ui.pkind.addEventListener('change', renderProfileDims);
+  ui.pcancel.addEventListener('click', () => editProfile(null));
   renderProfileDims();
   ui.profileForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const p = { name: ui.pname.value, kind: ui.pkind.value };
     for (const i of ui.pdims.querySelectorAll('[data-pdim]')) p[i.dataset.pdim] = i.value === '' ? NaN : Number(i.value);
+    if (editingProfile) {
+      const was = editingProfile;
+      if (edit(tr('app.undo.edit-profile', { name: was }), (tx) => tx.updateProfile(was, p))) { editProfile(null); print(tr('app.profile.changed', { name: p.name.trim() })); refresh(); }
+      return;
+    }
     if (edit(tr('app.undo.add-profile', { name: p.name }), (tx) => tx.addProfile(p))) {
       const name = p.name.trim();
       print(tr('app.profile.added', { name }) + (ui.pkeep.checked && keepProfile(p) ? ' ' + tr('app.mine.added', { name }) : ''));

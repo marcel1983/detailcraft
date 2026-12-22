@@ -405,7 +405,7 @@ function sameRun(m, g) {
 /** Is column m generated column g turned half round, in a section that is the same steel then (a mirrored frame's)? */
 function halfTurned(m, g, profiles) {
   const kind = m.type === 'column' && getProfile(m.profile, profiles)?.kind, by = ((m.rotation || 0) - (g.rotation || 0) + 720) % 360;
-  return !!kind && !['C', 'L'].includes(kind) && Math.abs(by - 180) < 0.01;
+  return !!kind && !['C', 'L', 'T', 'LC'].includes(kind) && Math.abs(by - 180) < 0.01;
 }
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
@@ -1037,6 +1037,32 @@ class Tx {
     if (this._s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
     this._s.profiles.push(r.profile);
   }
+  /** Changes a custom profile that nothing uses: its shape, sizes or name. One in use would change steel that is already drawn: it is refused. */
+  updateProfile(name, p) {
+    const i = this._freeProfile(name), old = this._s.profiles[i];
+    const same = String(p?.name || '').trim().toUpperCase() === old.name.toUpperCase();
+    const r = cleanCustom({ ...(old.density ? { density: old.density } : {}), ...p }, { saved: same });
+    if (!r.ok) throw new Error(r.error);
+    if (this._s.profiles.some((x, j) => j !== i && x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
+    this._s.profiles[i] = r.profile;
+  }
+  /** Takes a custom profile that nothing uses out of the model. */
+  removeProfile(name) { this._s.profiles.splice(this._freeProfile(name), 1); }
+  /** Index of the custom profile of that name; throws when it is not there or something uses it. */
+  _freeProfile(name) {
+    const key = String(name || '').trim().toUpperCase(), i = this._s.profiles.findIndex((x) => x.name.toUpperCase() === key);
+    if (i < 0) throw new Error(t('model.err.profile-unknown', { name }));
+    if (usedProfiles(this._s).has(key)) throw new Error(t('model.err.profile-used', { name: this._s.profiles[i].name }));
+    return i;
+  }
+}
+
+/** The profile names (in capitals) the model uses: its members', and any the stairs, platforms, connections and their templates name. */
+export function usedProfiles(state) {
+  const out = new Set((state.members || []).map((m) => String(m.profile).trim().toUpperCase()));
+  const walk = (x) => { if (typeof x === 'string') out.add(x.trim().toUpperCase()); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  for (const k of ['stairs', 'plant', 'connections', 'connTemplates']) walk(state[k]);
+  return out;
 }
 
 function vec(p) {
