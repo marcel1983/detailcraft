@@ -38,7 +38,7 @@ import { cleanDims } from './dim-style.js';
 import { isPaperKey } from './paper.js';
 
 export const ANNOT_KINDS = ['note', 'leader', 'weld', 'line', 'rect', 'cloud', 'circle'];
-export const WELD_TYPES = ['fillet', 'square', 'v', 'bevel', 'u', 'j', 'flare-v', 'flare-bevel', 'plug', 'spot', 'seam', 'back', 'surfacing'];
+export const WELD_TYPES = ['fillet', 'square', 'v', 'bevel', 'u', 'j', 'flare-v', 'flare-bevel', 'plug', 'spot', 'seam', 'back', 'backing', 'surfacing'];
 export const SCALE_KEYS = ['views', 'depth', 'width', 'sections', 'ends', 'details'];
 const ID = /^[\w.:-]{1,80}$/, KEY = /^[\w-]{1,40}$/, HEX = /^[0-9A-F]{8}$/;
 

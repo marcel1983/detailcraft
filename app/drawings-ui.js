@@ -21,6 +21,7 @@ import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js'
 import { mountIssued } from './issued-ui.js';
 import { paintSheet } from './sheet-canvas.js';
 import { mountTools } from './sheet-tools.js';
+import { askIssue } from './notes-ui.js';
 import { drawOptions } from './sheet-state.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
@@ -115,6 +116,7 @@ export function mountDrawings(ctx) {
     if (!list.length) return;
     issuing = true;
     try {
+      if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks }))) return;   // notes left out, weld symbols that are not the model's
       const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
