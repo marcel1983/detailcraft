@@ -12,18 +12,18 @@ Connections bring their own welds. For everything else, such as a plate you plac
 
 1. Choose {{ui:Weld on two parts}} in the {{ui:Place}} group's {{ui:More}} menu. If the two parts are already selected, go to step 4.
 2. Click the first part.
-3. Click the part it is welded to. The lines where the two touch turn green.
+3. Click the part it is welded to. The lines where the two touch turn green, each with its number in the list.
 4. Set the weld in the panel.
 5. Click the line to weld, in the view or in the list. On an edge that touches on both faces, the face you click is the near side of the weld.
 
-To weld only a stretch, or along a line that is not an edge, tick {{ui:Draw the line by two points}} and click where the weld starts and ends. The points snap to the corners of the two parts.
+To weld only a stretch, or along a line that is not an edge, tick {{ui:Draw the line by two points}} and click where the weld starts and ends. The points snap to the corners of the two parts and to the lines where they touch.
 
 {{ui:Go on with another weld}} keeps the tool on after each one. Escape goes back one step.
 
 ## What you can set
 
 - {{ui:Type}}: fillet, full or partial penetration groove, plug or slot, or flare-bevel groove.
-- {{ui:Side}}: the side you clicked, the other one, both, or both staggered. A fillet on both sides can have another size on the far side.
+- {{ui:Side}}: the side you clicked, the other one, both, or both staggered. A fillet on both sides can have another size on the far side. A line on the edge of a rolled section or a tube has one side only: put another weld on the other line.
 - {{ui:Length of each weld (0 = continuous)}} and {{ui:Pitch, center to center (mm)}} make the weld intermittent.
 - {{ui:Made on site}}: the weld is made at the site. It then goes on the field connections sheet, not on the assembly drawing.
 - {{ui:All around}} and {{ui:Words in the tail}} go on the symbol. A weld around a whole outline is always marked all around.
@@ -32,9 +32,9 @@ Click a weld in the view, or in the {{ui:Welds}} tab, to change or delete it. {{
 
 ## When its place is gone
 
-A weld is never moved to another edge. When its edge is cut away, the parts no longer touch, or the weld runs past the end of its edge, the weld is kept but not made: it has no length and no weight, and it is listed as a problem in the {{ui:Problems}} and {{ui:Welds}} tabs. Select it and press {{ui:Choose its place again}}, or delete it. When a part is deleted, its welds go with it; undo brings both back.
+A weld is never moved to another edge. When its edge is cut away, the parts no longer touch, or the weld runs past an end of its edge, the weld is kept but not made: it has no length and no weight, and it is listed as a problem in the {{ui:Problems}} and {{ui:Welds}} tabs. Select it and press {{ui:Choose its place again}}, or delete it. When a part is deleted, its welds go with it; undo brings both back.
 
-A shop weld between two different assemblies is a problem too: mark it as made on site, or weld the parts into one assembly.
+A shop weld between two different assemblies is a problem too: mark it as made on site, or weld the parts into one assembly. A part already welded by hand to the main part gets no other weld then. If it has one, set {{ui:Weld to the main part, both sides (mm, 0 = none)}} to 0 in its properties.
 
 ## Where it shows
 

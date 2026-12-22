@@ -37,7 +37,7 @@ export function mountHandWeldUi(ctx) {
       if (lines.length) out.push({ id: w.id, lines, r: Math.max(2, (w.size || 6) / 2), bad: !P.weld, on: ST.sel?.kind === 'weld' && ST.sel.id === w.id });
     }
     if (ST.tool === 'handweld' && pick) {
-      if (pick.b && !opts.hand.own) { const list = placesToChoose(pick.found); for (const s of pick.found) { const n = list.indexOf(s); out.push({ choice: true, lines: [s.path], r: 5, on: s === pick.over, ...(n >= 0 && n < SHOWN ? { no: String(n + 1), at: pointAt(s.path, s.length * (n % 5 + 1) / 6), tall: Math.max(12, Math.min(80, s.length / 8)) } : {}) }); } }
+      if (pick.b && !opts.hand.own) { const list = placesToChoose(pick.found); for (const s of pick.found) { const n = list.indexOf(s); out.push({ choice: true, lines: [s.path], r: 5, on: s === pick.over, ...(n >= 0 && n < SHOWN ? { no: String(n + 1), at: pointAt(s.path, s.length * (n % 5 + 1) / 6), tall: Math.max(20, Math.min(120, s.length / 7)) } : {}) }); } }
       if (pick.line) out.push({ dots: [pick.line], lines: [] });
     }
     return out;
@@ -110,12 +110,13 @@ export function mountHandWeldUi(ctx) {
   function linePoint(hit, l) {
     let p = null, bd = SNAP_PX;
     for (const id of [pick.a, pick.b]) for (const c of cornersOn(partOf(id))) { const q = ST.view.project(c), d = Math.hypot(q.x - l.x, q.y - l.y); if (!q.behind && d < bd) { bd = d; p = c; } }
-    p ||= nearestLine(pick.found.map((s) => ({ lines: [s.path] })), l, SNAP_PX)?.p || null;
+    const touch = p ? null : (pick.line && pick.along && nearestLine([pick.along], l, SNAP_PX)) || nearestLine(pick.found.map((s) => ({ lines: [s.path] })), l, SNAP_PX);   // the end goes on the line the start is on, not on one behind it
+    if (touch) p = touch.p;
     if (!p && [pick.a, pick.b].includes(partAt(hit))) p = hit.point;
     if (!p) { print(tr('hweld.say.off')); return; }
     p = p.map(r3);
     if ([pick.a, pick.b].some((id) => (gapTo(partOf(id), p) ?? Infinity) > TOUCH)) { print(tr('hweld.say.point', { tol: String(TOUCH) })); return; }   // said at the first point, not after the second
-    if (!pick.line) { pick.line = p; print(say()); redraw(); return; }
+    if (!pick.line) { pick.line = p; pick.along = touch?.c || null; print(say()); redraw(); return; }
     if (Math.hypot(...p.map((v, i) => v - pick.line[i])) < 10) { print(tr('hweld.say.short')); return; }
     const path = [pick.line, p], off = (id) => Math.max(...[0, 0.5, 1].map((k) => gapTo(partOf(id), pointAt(path, lengthOf(path) * k)) ?? Infinity)), ds = [pick.b, pick.a].map((id) => ({ id, d: off(id) }));
     pick.line = null;

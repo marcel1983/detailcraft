@@ -284,6 +284,14 @@ const pathOf = (a, y = a.y) => a.made().built.welds.find((x) => x.hand === y)?.p
   a.m.change('u', (tx) => tx.updateMember(a.plate, { profile: 'PL10x90' })); s = sheet(); ok(s.clouds.some((c) => c.key === 'part:' + a.plate), 'a changed plate is clouded as before');
   a.m.undo(); issue(); a.m.change('d', (tx) => tx.removeWelds([y])); s = sheet(); ok(s.clouds.some((c) => c.key === 'part:' + a.plate), 'a weld taken off: round the part it was on ' + JSON.stringify(s.clouds));
 }
+{   // the sheet drawn from another, equal piece: nothing to cloud; and with that one's weld changed too
+  const Dr = await load('drawings.js'), Is = await load('issues.js'), a = tee({ attach: true }), at = seamsOf(a).find((q) => q.at.kind === 'edge' && q.at.v > 0).at; let b, p, y1, y2;
+  a.m.change('two', (tx) => { b = tx.addMember({ type: 'beam', profile: 'W12X26', position: 'top', start: [0, 3000, 0], end: [6000, 3000, 0] }); p = tx.addMember({ type: 'plate', profile: 'PL10x100', position: 'middle', rotation: 90, start: [1000, 3000, 50], end: [1300, 3000, 50], attach: b }); y1 = tx.addWeld({ on: [a.beam, a.plate], at, type: 'fillet', size: 6 }); y2 = tx.addWeld({ on: [b, p], at: { ...at, part: p }, type: 'fillet', size: 6 }); });
+  const all = () => { const { built: q, marks: k } = a.made(); return Dr.drawingSet(a.m.state, q, k, { date: '2026-01-01' }).sheets.filter((s) => s.kind === 'assembly'); };
+  const s0 = all(); ok(s0.length === 1, 'two alike, one sheet'); a.m.change('i', (tx) => { tx.s.issues = Is.planIssue(s0, [], [s0[0].id], { date: '2026-01-01' }).map((q) => ({ ...q, id: q.sheet + '|' + q.rev })); });
+  a.m.change('d', (tx) => tx.removeMembers([a.beam, a.plate])); let s = all()[0]; ok(s.own === b && !s.clouds.length, 'drawn from the other piece: no cloud ' + JSON.stringify(s.clouds));
+  a.m.change('u', (tx) => tx.updateWeld(y2, { size: 8 })); s = all()[0]; ok(s.clouds.length === 1 && s.clouds[0].key === 'weld:' + y2, 'its weld changed: one ' + JSON.stringify(s.clouds));
+}
 // built edit by edit, as the page does: the same as built at once
 {
   const a = set(), cache = {}, one = () => build(a.m.state, { cache, dirty: null }).welds.length; ok(one() === 1 && one() === 1, 'no weld twice when built again');
