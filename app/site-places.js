@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * site-places.js — where each assembly of a mark goes on site, for the table on its drawing (drawingSet's `places`). No DOM.
+ *
+ *   placeName(a, b, grids)          a member from a to b (model mm) named by the grids, letters first as on the anchor plan:
+ *                                   a column 'A/1'; a beam along grid A 'A/1–2'; off a grid 'B+1500/1–2'; askew 'A/1 – B/3'
+ *   placeRows(state, built, ids)    [{ place, count, from, to }] of the assemblies with those main parts: like ones together,
+ *                                   by place; from and to are the levels of the member's two ends (a column's foot first)
+ *
+ * A place is measured on the member's own line, not on the cut steel. Along its length the end of a member is named by the grid it
+ * reaches (REACH, as a beam stops short of the column's axis); across it, any distance off the grid is said.
+ */
+const REACH = 450, ON = 0.5;
+
+function axisName(v, list, slack) {
+  if (!list?.length) return String(Math.round(v));
+  const g = list.reduce((b, x) => (Math.abs(x.at - v) < Math.abs(b.at - v) ? x : b)), d = Math.round(v - g.at);
+  return Math.abs(v - g.at) <= slack || d === 0 ? g.label : g.label + (d > 0 ? '+' : '−') + Math.abs(d);
+}
+
+export function placeName(a, b, grids) {
+  const dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]), plan = Math.hypot(dx, dy);
+  const upright = plan < 1 || plan < Math.abs(b[2] - a[2]) * 0.02;
+  const alongX = !upright && dy <= plan * 0.02, alongY = !upright && dx <= plan * 0.02, sx = alongX ? REACH : ON, sy = alongY ? REACH : ON;
+  const at = (p) => [axisName(p[1], grids.y, sy), axisName(p[0], grids.x, sx)];
+  const [ya, xa] = at(a), [yb, xb] = at(b), pair = (p, q) => (p === q ? p : p + '–' + q);
+  if (upright) return ya + '/' + xa;
+  if (alongX) { const [p, q] = a[0] <= b[0] ? [xa, xb] : [xb, xa]; return ya + '/' + pair(p, q); }
+  if (alongY) { const [p, q] = a[1] <= b[1] ? [ya, yb] : [yb, ya]; return pair(p, q) + '/' + xa; }
+  return pair(ya + '/' + xa, yb + '/' + xb).replace('–', ' – ');
+}
+
+export function placeRows(state, built, ids) {
+  const members = new Map((state.members || []).map((m) => [m.id, m])), out = new Map();
+  for (const id of ids) {
+    const p = built.byId.get(id);
+    if (!p) continue;
+    let { start: a, end: b } = members.get(p.member ?? p.id) || p;
+    const steep = Math.abs(b[2] - a[2]) > Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (steep && a[2] > b[2]) [a, b] = [b, a];
+    const row = { place: placeName(a, b, state.grids || { x: [], y: [] }), from: Math.round(a[2]), to: Math.round(b[2]) }, k = [row.place, row.from, row.to].join('|');
+    if (out.has(k)) out.get(k).count++; else out.set(k, { ...row, count: 1 });
+  }
+  return [...out.values()].sort((p, q) => p.place.localeCompare(q.place, 'en', { numeric: true }) || p.from - q.from || p.to - q.to);
+}
