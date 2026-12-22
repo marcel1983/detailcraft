@@ -119,8 +119,8 @@ const packedOf = (l) => l.filter((s) => s.covers);
   const c0 = view(s, vid), x = c0.box.x0 + (c0.box.x1 - c0.box.x0) * 0.5, sec = Uv.newSection(s, vid, [[x, c0.box.y1 + 3], [x, c0.box.y0 - 3]], 1, { name: 'A', scale: 5, on: 'views:1' }, w), id = put(m, 'userViews', sec), set = setOf(m.state), page = by(set, 'views:1');
   ok(page && view(page, 'uv:' + id) && !page.orphans, 'a section can be cut in one of its cells', JSON.stringify(page?.orphans)); t = S(); ok(t.items.some((it) => it.k === 'text' && it.s === 'A' && it.vw === vid) && !t.orphans, 'with its letter there');
   // the piece named is deleted: an equal one is drawn
-  const at = { hash: t.hash, piece: t.cells.find((c) => c?.name === X).id }; m.change('del', (tx) => tx.removeMembers([X])); t = S(); const now = t.cells.find((c) => c?.name === X);
-  ok(now && now.id !== at.piece && now.mark, 'an equal plate is drawn in the cell when its own is deleted'); ok(noted(t, n).length > 0 && t.adjust.groups.some((g) => g.shift === 3) && !t.orphans && view(by(setOf(m.state), 'views:1'), 'uv:' + id), 'with the note, the dimension and the section', JSON.stringify(t.orphans));
+  const at = t.cells.find((c) => c?.name === X); m.change('del', (tx) => tx.removeMembers([X])); t = S(); const now = t.cells.find((c) => c?.mark === at.mark);
+  ok(now && now.id !== at.id && now.name === now.id, 'an equal plate is drawn in the cell when its own is deleted'); ok(noted(t, n).length > 0 && t.adjust.groups.some((g) => g.shift === 3) && !t.orphans && view(by(setOf(m.state), 'views:1'), 'uv:' + id), 'with the note, the dimension and the section', JSON.stringify(t.orphans));
   // the sheet taken apart
   const st = m.state, mk = made(st)[1]; m.change('apart', (tx) => Ps.takeApart(tx, st.partSheets[0].id, { state: st, marks: mk })); const own = shopOf(m.state).find((q) => q.id === 'shop:' + now.mark), u = m.state.userViews[0];
   ok(noted(own, n).length > 0 && u.src.sheet === own.id && u.src.view === 'part' && view(by(setOf(m.state), 'views:1'), 'uv:' + id) && own.items.some((it) => it.s === 'A' && it.vw === 'part'), 'taken apart, the note and the section go to the part\'s own drawing', JSON.stringify(u.src));

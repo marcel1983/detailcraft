@@ -719,9 +719,20 @@ function drawCut(S, rec, q, here, ctx) {
       return best;
     };
     if (rec.kind === 'section') {
+      const pts = [], words = near.filter((it) => it.k === 'text').map((it) => kit.textBox(it.s, it.x, it.y, it.h, it)), runs = (p, r) => words.filter((b) => clipTo({ x0: b.x0 - 0.5, x1: b.x1 + 0.5, y0: b.y0 - 0.3, y1: b.y1 + 0.3 }, p, r)).length;
+      /** An end whose arrow would run over words (a view's title says its scale) stands farther out, past them; with no such place it stays. */
+      const ends = [[q.a, -1], [q.b, 1]].map(([e, s]) => {
+        const at = (o, k, m) => [e[0] + q.d[0] * s * (o + k) + q.look[0] * m, e[1] + q.d[1] * s * (o + k) + q.look[1] * m], hits = (o) => runs(at(o, -3, 0), at(o, 3, 0)) + runs(at(o, 3, 0), at(o, 3, 7.5)), inside = (p) => p[0] > 12 && p[1] > 12 && p[0] < kit.SHEET.w - 12 && p[1] < kit.SHEET.h - 12;
+        const o = hits(0) ? [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16].find((n) => !hits(n) && inside(at(n, 12, 0)) && inside(at(n, 3, 7.5))) || 0 : 0;
+        return [at(o, 0, 0), s, at(0, 0, 0), o];
+      });
       S.P([q.a, q.b], STYLE.center);
-      const pts = [];
-      for (const [e, s] of [[q.a, -1], [q.b, 1]]) {
+      for (const [e, s, from, o] of ends) {
+        if (o) {   // its line goes on to it, broken at the words between
+          const to = [e[0] - q.d[0] * s * 3, e[1] - q.d[1] * s * 3], n = Math.ceil(o * 2), p = (i) => [from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n];
+          let run = null;
+          for (let i = 0; i <= n; i++) { const free = i < n && !runs(p(i), p(i + 1)); if (free && run === null) run = i; if (!free && run !== null) { S.P([p(run), p(i)], STYLE.thin); run = null; } }
+        }
         const at = (k, m) => [e[0] + q.d[0] * s * k + q.look[0] * m, e[1] + q.d[1] * s * k + q.look[1] * m];
         S.P([at(-3, 0), at(3, 0), at(3, 5)], STYLE.thick);
         S.P([at(3, 7.5), at(2.1, 5), at(3.9, 5)], { w: 0.18, closed: true, fill: true });

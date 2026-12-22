@@ -65,7 +65,7 @@ Plates, angles and other short pieces can share a sheet, each in a space of its 
 - When a part changes and no longer fits its space, it gets its own sheet again. Its space then says where it is, and the bar under its sheet says why. When a part is deleted, its space stays empty.
 - When one of several equal pieces is changed, the issued sheet keeps the mark it was issued with, with one piece fewer, and the changed piece gets a mark and a sheet of its own.
 - A bevel is written in words, with its place marked on the plate; the sketch of the edge is only on a plate's own sheet.
-- {{ui:Take apart}} gives the parts of a sheet their own sheets again. The notes, the welds changed on it and what you hid or added go with each part; the views and rows of dimensions you moved go back to their usual places.
+- {{ui:Take apart}} gives the parts of a sheet their own sheets again. The notes, the welds changed on it and what you hid or added go with each part; the views and rows of dimensions you moved go back to their usual places. A note written in the space of a part is that part's. One held by the paper is about no part, so it goes on no sheet: {{ui:Unattached}} lists it.
 - Bent plates, members rolled or with camber, tube ends with a template and outlines with more than 12 corners always keep their own sheet, and so does a part whose own sheet you changed.
 ## Weld symbols on a member's drawing
 A beam, a column or a brace is cut and drilled first and gets its plates at the assembly, so its own drawing says little of the welds. When your shop marks out the plates from the part drawing, turn on {{ui:Weld symbols on members}} under the sheet. It is a setting of the project, saved in the model file, and it is off in a new project.

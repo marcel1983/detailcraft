@@ -4,13 +4,13 @@
  *
  *   pickPoint(sheet, p, ctx, { snap = true, steel = true, grid = true, px = 0 }) → { at, anchor, view, on } what an arrow put at p holds on to. at: the point it goes to (a hole or
  *       corner within 2.5 mm, else a line of the steel within 1.5 mm, or a few pixels, else p); anchor: on the smallest part there, else the crossing of grid lines within
- *       2.5 mm, else the view, else the paper; view: the view's id or null; on: 'part' | 'grid' | 'view' | 'paper'
+ *       2.5 mm, else the view (outside them all, on a sheet with several parts, the nearest one of the part in whose space p is), else the paper; view: the view's id or null; on: 'part' | 'grid' | 'view' | 'paper'
  *   anchorAs(kind, sheet, p, ctx) → the same held by the thing asked for, or null when there is none at p
  *   noteAt(sheet, p) → the id of the note drawn at p, or null; weldAt(sheet, p) → the weld symbol (one of sheet.marks) at p, or null
  *   px: how many mm of paper a pixel of the screen is: a sheet drawn small reaches farther
  *   ctx = { state, built, marks }
  */
-import { partAnchor, viewAnchor, viewAt, toView, toPaper, resolveAnchor } from './sheet-anchor.js';
+import { partAnchor, viewAnchor, viewAt, toView, toPaper, viewId, resolveAnchor } from './sheet-anchor.js';
 import { textWidth } from './pdf.js';
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -68,10 +68,16 @@ function viewBeside(views, p, reach) {
   for (const v of views || []) { const b = v.box, e = Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.y0 - p[1], 0, p[1] - b.y1)); if (e <= d) { d = e; best = v; } }
   return best;
 }
+/** On a sheet with several parts, the view nearest to p of the part in whose space p is: what stands beside a part is about that one, and goes where it goes. */
+function viewInCell(sheet, p) {
+  const c = sheet.cells?.find((q) => q && p[0] >= q.box.x0 && p[0] <= q.box.x1 && p[1] >= q.box.y0 && p[1] <= q.box.y1), ids = c && ['part', 'leg', 'sect'].map((k) => viewId(k, { id: c.name }));
+  return c ? viewBeside(sheet.views.filter((v) => ids.includes(v.id)), p, Infinity) : null;
+}
 export function pickPoint(sheet, p, ctx, { snap = true, steel = true, grid = true, px = 0 } = {}) {
   const paper = () => ({ at: p, anchor: { t: 'paper', at: p.map((q) => Math.round(q * 100) / 100) }, view: null, on: 'paper' });
   const own = viewAt(sheet.views, p), v = own || (steel ? viewBeside(sheet.views, p, NEAR.edge(px)) : null);
-  if (!v) return paper();
+  const held = own || viewInCell(sheet, p), free = () => (held ? { at: p, anchor: viewAnchor(held, p), view: held.id, on: 'view' } : paper());
+  if (!v) return free();
   let at = p, hit = false;
   if (snap && steel) {
     let d = NEAR.point(px);
@@ -84,11 +90,11 @@ export function pickPoint(sheet, p, ctx, { snap = true, steel = true, grid = tru
     for (const q of [at, p]) { const a = partUnder(sheet, v, q, ctx); if (a) return { at: q, anchor: a, view: v.id, on: 'part' }; }
     if (g) return { ...g, view: v.id, on: 'grid' };
   }
-  return own ? { at: p, anchor: viewAnchor(v, p), view: v.id, on: 'view' } : paper();
+  return free();
 }
 export function anchorAs(kind, sheet, p, ctx, px = 0) {
   if (kind === 'paper') return { at: p, anchor: { t: 'paper', at: p.map((q) => Math.round(q * 100) / 100) }, view: null, on: 'paper' };
-  const v = viewAt(sheet.views, p) || (kind === 'part' || kind === 'view' ? viewBeside(sheet.views, p, NEAR.edge(px)) : null);
+  const v = viewAt(sheet.views, p) || (kind === 'part' || kind === 'view' ? viewBeside(sheet.views, p, NEAR.edge(px)) || (kind === 'view' ? viewInCell(sheet, p) : null) : null);
   if (!v) return null;
   if (kind === 'view') return { at: p, anchor: viewAnchor(v, p), view: v.id, on: 'view' };
   if (kind === 'grid') { const g = gridUnder(v, p, ctx, Infinity); return g && { ...g, view: v.id, on: 'grid' }; }   // the nearest one, however far: a note can stand beside it

@@ -18,6 +18,7 @@ import { crc32 } from './zip.js';
 import { resolveAnchor } from './sheet-anchor.js';
 import { orphan } from './sheet-finish.js';
 import { keyNow, frameOf } from './sheet-moves.js';
+import { weldsChanged } from './sheet-context.js';
 import { drawWeld, drawArrow, drawTail, formOf, sideOf, broken } from './weld-symbol.js';
 
 export const NOTE_H = 2.5, WELD_H = 2;   // mm: the height of a text, and of a weld symbol's figures
@@ -160,22 +161,23 @@ function inFrame(sheet, { knee, dir }, weld) {
 /** The weld symbols of this sheet that a person changed on it: another weld, another tail, more arrows, or none at all. Moving them is sheet-moves.js. */
 function changeWelds(sheet, ctx, recs) {
   const S = sheet.S;
-  const hidden = new Set((sheet.adjust?.moves?.hidden || []).map((h) => h.rec)), taken = new Set(), named = new Map();
+  const hidden = new Set((sheet.adjust?.moves?.hidden || []).map((h) => h.rec)), taken = new Set(), named = new Map(), here = weldsChanged(ctx, sheet.id);
   /** Its name for the revision clouds: by the marks of what it joins, the same when the drawing is made from an equal piece. */
   const nameOf = (key) => { const [k, view, ids = '', ...rest] = key.split('|'), s = crc([k, view, ids.replace(/#\d+$/, '').split('+').map((id) => ctx.marks.partMark.get(id) || id).sort(), rest.join('|').replace(/#\d+$/, '')]), n = named.get(s) || 0; named.set(s, n + 1); return 'note:e' + (n ? crc([s, n]) : s); };
   for (const rec of recs) {
     if (hidden.has(rec.id)) continue;   // sheet-moves.js took it off
     const { mark, stale } = weldEdit(rec, sheet, ctx), known = S.orphans.some((o) => o.id === rec.id);
     if (!mark || taken.has(mark.key)) { if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
-    if (stale) orphan(sheet, 'sheetEdits', rec.id, 'stale');   // the model says another weld now: that one is drawn
+    const unsure = !stale && rec.over && !here.has(mark.id);   // the words of the sheet would not say what this symbol does: the model's is drawn, and the change is listed
+    if (stale || unsure) orphan(sheet, 'sheetEdits', rec.id, stale ? 'stale' : 'mark');   // stale: the model says another weld now, and that one is drawn
     taken.add(mark.key);
     const seen = autoWeld(S.items, mark.key);
     if (!seen) continue;   // hidden already
     const drop = (which) => { const rest = S.items.filter((_, i) => !which.has(i)); S.items.length = 0; for (const it of rest) S.items.push(it); };
     if (rec.hide) { drop(new Set(seen.at)); continue; }
     const ends = (rec.ends || []).map((a) => resolveAnchor(a, mark.view, S.views, ctx)), found = ends.filter((r) => r.ok).map((r) => r.at);
-    if (found.length < ends.length && !known && !stale) orphan(sheet, 'sheetEdits', rec.id, 'end');
-    const over = !stale && rec.over;
+    if (found.length < ends.length && !known && !stale && !unsure) orphan(sheet, 'sheetEdits', rec.id, 'end');
+    const over = !stale && !unsure && rec.over;
     if (!over && !rec.tail && !found.length) continue;
     if (over) drop(new Set(seen.at));
     const n0 = S.items.length;

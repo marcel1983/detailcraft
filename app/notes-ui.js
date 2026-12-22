@@ -351,14 +351,15 @@ export function noteTool(host) {
  * model says otherwise now · dims, moves, views: dimensions, moved or hidden things and sections with nothing to hold on to · away: anything whose sheet is not there.
  */
 export function issueWarnings({ sheets, ids, state, marks, built = null }) {
-  const out = { lost: 0, stale: 0, over: 0, gone: 0, dims: 0, moves: 0, views: 0, away: 0, on: new Set() }, recs = recordsOf(state, marks);
+  const out = { lost: 0, stale: 0, over: 0, gone: 0, dims: 0, moves: 0, views: 0, away: 0, on: new Set() }, views = new Set(), recs = recordsOf(state, marks);
   for (const s of sheets) {
     if (!ids.includes(s.id)) continue;
     const l = lostOn(s, state), here = recs.sheetEdits.get(s.id) || [], over = here.filter((e) => e.kind === 'weld' && (e.over || e.hide) && !(s.orphans || []).some((o) => o.id === e.id)).length;
     const last = (state.issues || []).filter((x) => x.sheet === s.id).at(-1), notes = new Set((recs.annots.get(s.id) || []).map((a) => 'note:' + a.id)), gone = Object.keys(last?.parts || {}).filter((k) => /^note:n\d+$/.test(k) && !notes.has(k)).length;
-    out.lost += l.notes; out.stale += l.welds; out.over += over; out.gone += gone; out.dims += l.dims; out.moves += l.moves; out.views += l.views;
+    out.lost += l.notes; out.stale += l.welds; out.over += over; out.gone += gone; out.dims += l.dims; out.moves += l.moves; for (const o of s.orphans || []) if (o.list === 'userViews') views.add(o.id);
     if (Object.values(l).some(Boolean) || over || gone) out.on.add(s.number || s.mark || s.id);
   }
+  out.views = views.size;   // one left out is missed on the sheet that has it and on the one it is cut on
   if (built && sheets.length) { const w = strays({ state, marks, built, ids: new Set(sheets.map((s) => s.id)), shop: /^(shop|parts):/.test(sheets[0].id) }); out.away = Object.values(w).reduce((n, l) => n + l.length, 0); }
   return out;
 }

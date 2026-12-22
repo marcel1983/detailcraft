@@ -34,7 +34,7 @@
 import { crc32 } from './zip.js';
 import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
-import { turnsOnto } from './marks.js';
+import { turnsOnto, weldForm } from './marks.js';
 import { sigOf } from './dim-adjust.js';
 
 const TOL = 2;   // mm
@@ -68,7 +68,7 @@ function matchOf(kind, from, to, { built, marks }) {
   const a = built.byId.get(from), b = built.byId.get(to);
   if (!a || !b) return null;
   const turns = TURNS.filter((_, i) => turnsOnto(a, b).includes(['id', 'rv', 'ru', 'rx'][i]));
-  if (kind === 'shop') return turns.length ? { turn: turns[0], id: (x) => (x === from ? to : null) } : null;
+  if (kind === 'shop') return turns.length ? { turn: turns[0], id: (x) => (x === from ? to : null), twin: joinedTo(a, b, turns, built, marks) } : null;
   const ctx = { built, marks }, v = { space: 'asm', ids: new Set() }, mid = (p) => placeOf(v, ctx, p, [p.length / 2, 0, 0]), all = (id) => built.parts.filter((p) => p.id !== id && marks.asmOf.get(p.id) === id), A = all(from), B = all(to).map((p) => [p, mid(p), marks.partMark.get(p.id)]);
   for (const turn of turns) {
     const ids = new Map([[from, to]]), free = new Set(B);
@@ -77,11 +77,31 @@ function matchOf(kind, from, to, { built, marks }) {
   }
   return null;
 }
+/**
+ * What is welded to the piece b in the place of each part welded to a, an equal one: (part id) → id or null. Its welds are the same; where several have them, it is the one in the same
+ * place, whichever way b lies.
+ */
+function joinedTo(a, b, turns, built, marks) {
+  const joins = (p) => {
+    const by = new Map();
+    for (const w of built.welds || []) if (w.between.includes(p.id)) for (const id of w.between) if (id !== p.id && built.byId.has(id)) (by.get(id) || by.set(id, []).get(id)).push(JSON.stringify([weldForm(w), w.zone || 0]));
+    return [...by].map(([id, l]) => {   // where it meets the piece: the point of its line nearest to the piece's middle, in the piece's own coordinates
+      const o = built.byId.get(id), mid = toWorld(p.frame, p.length / 2, 0, 0, p.voff), s = Math.max(0, Math.min(o.length, dot(sub(mid, o.frame.o), o.frame.x))), q = toLocal(p.frame, toWorld(o.frame, s, 0, 0, o.voff), p.voff);
+      return { id, is: l.sort().join(), mark: marks.partMark.get(id), at: [q.x, q.u, q.v] };
+    });
+  };
+  const A = joins(a), B = joins(b);
+  return (id) => {
+    const x = id === a.id ? null : A.find((q) => q.id === id); if (!x) return id === a.id ? b.id : null;
+    const like = B.filter((q) => q.is === x.is), there = like.length < 2 ? like : turns.flatMap((t) => { const p = turned(b, x.at, t); return like.filter((q) => apart(q.at, p) <= TOL); });
+    return (there.find((q) => q.mark === x.mark) || there[0])?.id || null;
+  };
+}
 /** The key of a mark or weld symbol on that other piece (drawings.js S.mark: kind, view, the parts it is about, …), or null. */
 function twinKey(key, on, { marks }, from) {
   const [kind, view, ids, ...rest] = key.split('|');
   if (!ids || !['mark', 'weld'].includes(kind)) return key;
-  const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), now = list.split('+').map((id) => (id === from || marks.asmOf.get(id) === marks.asmOf.get(from) ? on.id(id) : id));
+  const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), now = list.split('+').map((id) => (on.twin ? on.twin(id) : id === from || marks.asmOf.get(id) === marks.asmOf.get(from) ? on.id(id) : id));
   return now.every(Boolean) ? [kind, view, now.sort().join('+') + n, ...rest].join('|') : null;
 }
 
@@ -212,7 +232,7 @@ export function rehome(tx, s, { marks, built = null, after = null }) {
       const by = new Map();
       for (const id of r.parts) {
         const row = id && !same('shop', id) && rowOf(old, 'shop', id), to = row && row.ids.find((q) => !named.has(q) && same('shop', q)), m = to && match('shop', id, to);
-        if (m && (alive(id) || m.turn.some(Boolean))) { by.set(id, { to, m }); named.add(to); }   // one deleted keeps its name there, unless the equal one lies the other way
+        if (m) { by.set(id, { to, m }); named.add(to); }   // one deleted too: a changed weld symbol speaks of the piece that is there
       }
       if (!by.size) continue;
       const put = (id) => by.get(id)?.to || id, y = { ...r, parts: r.parts.map(put) };

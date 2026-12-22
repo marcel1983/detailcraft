@@ -188,7 +188,7 @@ const texts = (l) => l.filter((it) => it.k === 'text').map((it) => it.s);
   setup(m, { ...ALL, order: 'size', perSheet: 3 }); pack(m); const nw = m.state.partSheets.find((x) => x.parts.includes(id));
   same([m.state.annots[0].sheet, at(find(shopOf(m.state), 'parts:' + nw.id)).shift], ['parts:' + nw.id, 3], 'packed again, a note and a moved dimension go with their part');
   for (const x of [...m.state.partSheets]) m.change('apart', (tx) => Ps.takeApart(tx, x.id, { state: m.state, marks: made(m.state)[1] }));
-  const own = shopOf(m.state).find((s) => s.ids?.includes(id)); ok(!own.covers, 'taken apart'); same(m.state.annots.map((x) => [x.text, x.sheet.slice(0, 5), x.view || '']), [['grind smooth', 'shop:', 'part'], ['on the paper', 'shop:', '']], 'the notes are on the parts\' own drawings'); ok(m.state.annots[0].sheet === own.id && m.state.annots[0].own === id, 'each on its part\'s');
+  const own = shopOf(m.state).find((s) => s.ids?.includes(id)); ok(!own.covers, 'taken apart'); same(m.state.annots.map((x) => [x.text, x.sheet.slice(0, 5), x.view || '']), [['grind smooth', 'shop:', 'part'], ['on the paper', 'parts', '']], 'a note is on its part\'s own drawing; one of the paper is about none of them, and is on no sheet'); ok(m.state.annots[0].sheet === own.id && m.state.annots[0].own === id, 'each on its part\'s');
   ok(!m.state.partSheets && !m.state.dimEdits && ids.plain, 'and no record is left behind');
 }
 

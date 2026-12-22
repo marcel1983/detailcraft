@@ -19,7 +19,8 @@
  *       what packing would write; nothing is written. info: what shopSet is called with. mode 'add': only parts on no sheet yet, in the free cells of sheets
  *       not issued, then on new ones; 'again': the sheets not issued are filled afresh. moved: also the parts issued on a sheet of their own
  *   write(tx, plan, ctx) one undo step's work: the records, and what a person put on the sheets goes with its part. takeApart(tx, id, ctx) the parts of a sheet
- *       back to their own; ctx = { state, marks, built }. Both → how many things had no place to go: moved views and dimensions, mostly
+ *       back to their own; ctx = { state, marks, built }. Both → how many things had no place to go: moved views and dimensions, mostly; and ctx.loose: how many notes
+ *       and changed welds are on no sheet now, being about none of the parts
  *   cellParts(record's id, ctx), cellBoxes(record's id, ctx) → the parts on a sheet, and where
  *   marksOn(rec, state, marks) → the part marks a record's cells stand for
  *   PACK_DEFAULTS, packOf(state) → the project's settings; issuedIds(state) → Set of the packed sheets (their records' ids) with an issue
@@ -83,16 +84,17 @@ function cellOf(part, info, g, coarsest = COARSEST) {
 
 /**
  * Which rows a record's cells stand for: [{ row, part, id: the piece named } | null], none twice over all the records (`taken`). The piece named can be gone, or
- * be the one of several equal pieces that was changed and has a mark of its own now: on an issued sheet the cell stays with the mark it was issued with.
+ * be the one of several equal pieces that was changed and has a mark of its own now: on an issued sheet the cell stays with the mark it was issued with, as
+ * long as that is the mark kept for it. After "Renumber everything" those marks are other pieces': then only the form tells, and a cell none answers to is empty.
  */
 function cellsOf(rec, rows, ctx, taken) {
   const { marks, built, state } = ctx, last = sheetLog(state.issues, sheetId(rec.id)).at(-1)?.covers;
-  const now = rec.parts.map((id) => id && marks.partMark.get(id)), here = new Set(now), out = (last || []).filter((m) => rows.has(m) && !here.has(m) && !taken.has(m)), lost = now.filter((m, i) => rec.parts[i] && !last?.includes(m)).length;
+  const now = rec.parts.map((id) => id && marks.partMark.get(id)), here = new Set(now), out = (last || []).filter((m) => rows.has(m) && !here.has(m) && !taken.has(m));
   const kept = (id) => (state.keptMarks || []).filter((k) => k.id.startsWith('part:') && k.ids.includes(id) && rows.has(k.m)).map((k) => k.m), form = (id, m) => rec.forms?.[id] && formOf(marks, m) === rec.forms[id];
   return rec.parts.map((id, i) => {
     if (!id) return null;
     let mark = now[i];
-    if (!last?.includes(mark)) { const free = out.filter((m) => !taken.has(m)); mark = free.find((m) => kept(id).includes(m)) || free.find((m) => form(id, m)) || (lost === 1 && free[0]) || mark; }
+    if (!last?.includes(mark)) { const free = out.filter((m) => !taken.has(m)); mark = free.find((m) => kept(id).includes(m)) || (mark && form(id, mark) ? mark : free.find((m) => form(id, m))) || mark; }
     if (!mark) mark = kept(id)[0] || [...rows.keys()].find((m) => form(id, m));   // the piece is gone: an equal one
     const row = rows.get(mark);
     if (!row || taken.has(mark)) return null;
@@ -133,10 +135,10 @@ export function packPlan(good, byId, ctx) {
   const recs = ctx.state?.partSheets;
   if (!recs?.length) return null;
   const rows = new Map(good.map((r) => [r.mark, r])), numbers = new Set(), sheets = [], why = new Map();
-  const byRec = allCells(recs, rows, ctx), last = new Map();
+  const byRec = allCells(recs, rows, ctx), last = new Map(), keeps = new Set((ctx.state.keptMarks || []).map((k) => k.id));
   for (const x of ctx.state.issues || []) for (const m of x.covers || (x.sheet.startsWith('shop:') ? [x.number] : [])) last.set(m, x);
-  /** Issued on a sheet of its own since (it did not fit its cell then): it stays there, unless a person put it here all the same after that issue. */
-  const apart = (c, rec) => { const x = last.get(c.row.mark); return x?.sheet === 'shop:' + c.row.mark && !(rec.moved?.includes(c.id) && [undefined, x.rev].includes(rec.movedRev?.[c.id])); };
+  /** Issued on a sheet of its own since (it did not fit its cell then): it stays there, unless a person put it here all the same after that issue. A mark let go since (tx.releaseMarks) was another piece's then. */
+  const apart = (c, rec) => { const x = last.get(c.row.mark); return x?.sheet === 'shop:' + c.row.mark && keeps.has('part:' + c.row.mark) && !(rec.moved?.includes(c.id) && [undefined, x.rev].includes(rec.movedRev?.[c.id])); };
   for (const rec of recs) {
     const cells = byRec.get(rec.id), first = cells.find(Boolean), said = [], miss = [];
     if (!first) continue;   // nothing of it is left in the model
@@ -277,22 +279,35 @@ export function suggest(built, marks, info, { mode = 'again', moved = false } = 
   return { sheets, drop: free.map((r) => r.id), apart, placed: cands.length - alone, kept: keep.length, mode };
 }
 
+const changedWeld = (e) => e.kind === 'weld' && !!(e.over || e.tail || e.ends || e.hide) && !!e.key;   // of sheetEdits: annots have no key
 const VIEWS = ['part', 'leg', 'sect'], ANOTHER = { part: 'part', leg: 'flange', sect: 'section' };   // a cell's views, and what they are called on a part's own drawing
 /**
  * What a person put on these packed sheets (records), taken to where each part is now: to(partId) → { sheet, own?, id?: the piece its cell there names, over?: a mover (sheet-anchor.js)
- * from the piece the cell was drawn from, when it is drawn from another one there } | null. left: the records (ids) that go: a note that is on no part goes with the sheet's first one. A
+ * from the piece the cell was drawn from, when it is drawn from another one there } | null. left: the records (ids) that go; dealt: those whose cells have other parts now, these too.
+ * A note goes with the part it is on, in whose view it is held, or with the view a person put there. One held by the paper is about none that can be told: beside another part it
+ * would be read as that one's. It is kept, on no sheet, and listed as such (sheet-lost.js strays), as is one on a part that is gone, or a weld changed there; ctx.loose says how many. A
  * weld symbol changed there, a mark moved or hidden, a dimension hidden or added is that on its part's own drawing too; where the drawing has no such row it is listed as
  * lost there. Only the place of a view or of a row of dimensions is let go, made for the cell: those of the other sheet stand elsewhere. → how many were
  */
-function carry(tx, state, recs, to, left) {
+function carry(tx, state, recs, to, left, dealt, ctx) {
   const parts = recs.flatMap((r) => r.parts.filter(Boolean)), from = new Map(recs.map((r) => [sheetId(r.id), r])), views = new Map(parts.flatMap((id) => VIEWS.map((k) => [viewId(k, { id }), { id, kind: k }])));
   let without = 0;
+  ctx.loose = 0;
   for (const list of ['annots', 'dimEdits', 'sheetEdits']) for (const x of [...(state[list] || [])]) {
     if (!from.has(x.sheet)) continue;
     const name = list === 'annots' ? x.view || x.anchor?.view : list === 'dimEdits' ? x.key.replace(/^\+/, '').split('|')[0] : x.kind === 'view' ? x.key : x.key.split('|')[1], v = views.get(name), id = v?.id || (x.anchor?.t === 'part' && parts.includes(x.anchor.part) ? x.anchor.part : null), rec = from.get(x.sheet), lost = left.has(rec.id);
-    const at = (id && to(id)) || (list === 'annots' && lost ? rec.parts.map((q) => q && to(q)).find(Boolean) : null);
+    if (list === 'annots') {
+      const paper = [x.anchor, ...(x.ends || [])].some((a) => a?.t === 'paper'), put = !id && /^uv:/.test(name || '') && (state.userViews || []).find((q) => 'uv:' + q.id === name && q.on === x.sheet), go = put ? homeOf(put, from, to, left) : undefined;
+      if (paper ? dealt.has(rec.id) : put ? go === null : lost && !(id && to(id))) { ctx.loose++; tx.setSheetRecord(list, { ...x, sheet: sheetId(rec.number) }); continue; }
+      if (go) tx.setSheetRecord(list, { ...x, sheet: go.sheet, ...(go.own ? { own: go.own } : {}) });
+      if (paper || go) continue;
+    }
+    const at = id && to(id);
     const drop = () => { without++; if (list === 'dimEdits') tx.setDimEdit({ sheet: x.sheet, key: x.key }, x.id); else tx.dropSheetRecords(list, [x.id]); };
-    if (!at) { if (lost) drop(); continue; }
+    if (!at) {
+      if (lost && changedWeld(x)) { ctx.loose++; tx.setSheetRecord(list, { ...x, sheet: sheetId(rec.number) }, x.id); } else if (lost) drop();
+      continue;
+    }
     if (at.sheet === x.sheet && (!at.id || !v || at.id === v.id)) continue;
     if (at.own && (list === 'sheetEdits' ? x.kind === 'view' : list === 'dimEdits' && !x.hide && !x.add)) { drop(); continue; }
     const m = v && at.over, { id: was, ...y } = structuredClone(x), other = at.own ? ANOTHER[v?.kind || 'part'] : v && at.id && at.id !== v.id ? viewId(v.kind, at) : null;   // on its own drawing the views have other names
@@ -307,6 +322,7 @@ function carry(tx, state, recs, to, left) {
       if (y.add) y.add.view = other;
       for (const a of [y.anchor, ...(y.ends || [])]) if (a?.t === 'view' && a.view === name) a.view = other;
     }
+    if (list === 'sheetEdits' && y.ends) y.ends = y.ends.filter((a) => a.t !== 'paper');   // an arrow to a place of the other sheet's paper
     y.sheet = at.sheet; if (at.own) y.own = at.own;
     if (list === 'annots') tx.setSheetRecord(list, { ...y, id: was }); else if (list === 'dimEdits') tx.setDimEdit(y, was); else tx.setSheetRecord(list, y, was);
   }
@@ -318,6 +334,12 @@ function rowsNamed(recs, { state, marks }) {
   return new Map(recs.flatMap((r) => all.get(r.id)).filter(Boolean).map((c) => [c.id, c.row]));
 }
 export const marksOn = (rec, state, marks) => [...rowsNamed([rec], { state, marks }).values()].map((r) => r.mark);
+/** Where a section or detail put on one of these sheets goes: { sheet, own? }, null: a sheet of its own, or undefined: it stays. With the part it is cut in when that one leaves the sheet; else, when the sheet goes, with its first part. */
+function homeOf(v, from, to, left) {
+  const on = from.get(v.on), q = v.src && from.has(v.src.sheet) && /^(part|leg|sect):(.+)$/.exec(v.src.view), at = q && to(q[2]);
+  if (!on || !(left.has(on.id) || (at && v.on === v.src.sheet && at.sheet !== v.on))) return undefined;
+  return at || on.parts.map((id) => id && to(id)).find(Boolean) || null;
+}
 /** The sections and details cut in the cells of these sheets, or put on them, likewise. */
 function carryViews(tx, state, recs, to, left) {
   const from = new Map(recs.map((r) => [sheetId(r.id), r]));
@@ -330,10 +352,8 @@ function carryViews(tx, state, recs, to, left) {
       y.src = { sheet: at.sheet, ...(at.own ? { own: at.own } : {}), view: at.own ? ANOTHER[q[1]] : viewId(q[1], at.id ? at : { id: q[2] }) };
       for (const a of [y.c, ...(y.line || [])]) if (a?.t === 'view' && a.view === x.src.view) a.view = y.src.view;
     }
-    if (on && (left.has(on.id) || (at && x.on === x.src.sheet && at.sheet !== x.on))) {   // its sheet goes, or its part leaves it
-      const go = at || on.parts.map((id) => id && to(id)).find(Boolean);
-      y.on = go ? go.sheet : null; delete y.at; delete y.onOwn; delete y.onPiece; if (go?.own) y.onOwn = go.own;
-    }
+    const go = on && homeOf(x, from, to, left);
+    if (go !== undefined) { y.on = go ? go.sheet : null; delete y.at; delete y.onOwn; delete y.onPiece; if (go?.own) y.onOwn = go.own; }
     if (JSON.stringify(x) !== JSON.stringify(y)) tx.setSheetRecord('userViews', y);
   }
 }
@@ -344,7 +364,8 @@ const ownSheet = (rows, ctx) => (id) => { const r = rows.get(id); return r ? { s
 /** The revisions the own sheets of these parts were last issued with. */
 const revsOf = (ids, { state, marks }) => Object.fromEntries(ids.map((id) => [id, sheetLog(state.issues, 'shop:' + marks.partMark.get(id)).at(-1)?.rev]).filter((q) => q[1]));
 
-export function write(tx, plan, { state, marks, built = null }) {
+export function write(tx, plan, ctx) {
+  const { state, marks, built = null } = ctx;
   const gone = new Set(plan.drop), redone = (state.partSheets || []).filter((r) => gone.has(r.id) || (plan.mode === 'again' && plan.sheets.some((s) => s.id === r.id)));
   let without = 0;
   const where = new Map(), scales = [], named = rowsNamed(redone, { state, marks });   // before the records change
@@ -356,16 +377,17 @@ export function write(tx, plan, { state, marks, built = null }) {
   if (redone.length) {
     const back = ownSheet(named, { built, marks }), from = new Set(redone.map((r) => sheetId(r.id)));
     const to = (id) => { const now = where.has(id) ? id : named.get(id)?.ids.find((q) => where.has(q)); return now ? { sheet: where.get(now), id: now, over: now !== id ? overTo(named.get(id), id, now, { built, marks }) : null } : back(id); };
-    without = carry(tx, state, redone, to, gone); carryViews(tx, state, redone, to, gone);
+    const dealt = new Set(redone.filter((r) => gone.has(r.id) || JSON.stringify(plan.sheets.find((s) => s.id === r.id).parts) !== JSON.stringify(r.parts)).map((r) => r.id));
+    without = carry(tx, state, redone, to, gone, dealt, ctx); carryViews(tx, state, redone, to, gone);
     tx.dropSheetRecords('sheetOpts', [...from]);   // filled afresh, they start with the project's paper and scale
   }
   if (gone.size) tx.dropSheetRecords('partSheets', [...gone]);
   for (const x of scales) tx.setSheetRecord('sheetOpts', x);
   return without;
 }
-export function takeApart(tx, id, { state, marks, built = null }) {
-  const rec = (state.partSheets || []).find((r) => r.id === id); if (!rec) return 0;
-  const to = ownSheet(rowsNamed([rec], { state, marks }), { built, marks }), without = carry(tx, state, [rec], to, new Set([id])); carryViews(tx, state, [rec], to, new Set([id]));
+export function takeApart(tx, id, ctx) {
+  const { state, marks, built = null } = ctx, rec = (state.partSheets || []).find((r) => r.id === id); if (!rec) return 0;
+  const to = ownSheet(rowsNamed([rec], { state, marks }), { built, marks }), left = new Set([id]), without = carry(tx, state, [rec], to, left, left, ctx); carryViews(tx, state, [rec], to, left);
   tx.dropSheetRecords('sheetOpts', [sheetId(id)]);
   tx.dropSheetRecords('partSheets', [id]);
   return without;

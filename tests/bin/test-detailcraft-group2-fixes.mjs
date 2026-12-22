@@ -16,7 +16,7 @@ const words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.j
 const I18n = await load('i18n.js');
 I18n.init({ strings: words('en') });
 const Md = await load('model.js'), { build } = await load('build.js'), { markParts, markFootings } = await load('marks.js'), Dw = await load('drawings.js'), Sh = await load('shop.js'), { sampleModel } = await load('sample.js'), Is = await load('issues.js');
-const At = await load('sheet-anchor.js'), Uv = await load('user-views.js'), Cx = await load('sheet-context.js'), Lo = await load('sheet-lost.js'), An = await load('annotations.js'), Ps = await load('part-sheets.js'), St = await load('sheet-state.js'), Lv = await load('live.js');
+const Km = await load('kept-marks.js'), At = await load('sheet-anchor.js'), Uv = await load('user-views.js'), Cx = await load('sheet-context.js'), Lo = await load('sheet-lost.js'), An = await load('annotations.js'), Ps = await load('part-sheets.js'), St = await load('sheet-state.js'), Lv = await load('live.js');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ' — ' + extra : '')); } };
 const same = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, (JSON.stringify(a) + ' for ' + JSON.stringify(b)).slice(0, 600));
@@ -108,7 +108,7 @@ const P = (v, fx, fy) => [v.box.x0 + (v.box.x1 - v.box.x0) * fx, v.box.y0 + (v.b
   const st = m.state, mk = made(st), all = (paper = 'A4') => shop(m.state, St.drawOptions(m.state, { dims: {}, paper })); m.change('pack', (tx) => Ps.write(tx, Ps.suggest(...mk, { state: st, model: 'E', date: 'd', paper: 'A4', issues: [] }, {}), { state: st, marks: mk[1] }));
   m.change('u', (tx) => tx.setSheetSetup({ dims: { units: 'ftin', style: 'chain', h: 3.5 } })); const s = all().find((q) => q.packWhy);
   ok(s && all().some((q) => q.covers), 'one part does not fit in its space in feet and inches', all().map((q) => q.id).join(' '));
-  if (s) { m.change('i', (tx) => tx.addIssues(Is.planIssue([s], [], [s.id], { date: '2026-01-05' }))); m.change('back', (tx) => tx.setSheetSetup({ dims: null })); const t = all().find((q) => q.id === s.id); same(t?.packWhy?.why, 'issued', 'issued on its own sheet it stays there when it would fit again'); ok(!all().some((q) => q.covers?.includes(s.number)), 'and is not drawn twice'); }
+  if (s) { m.change('i', (tx) => { tx.addIssues(Is.planIssue([s], [], [s.id], { date: '2026-01-05' })); tx.keepMarks(Km.keptFrom(made(m.state)[1], [], [s])); }); m.change('back', (tx) => tx.setSheetSetup({ dims: null })); const t = all().find((q) => q.id === s.id); same(t?.packWhy?.why, 'issued', 'issued on its own sheet it stays there when it would fit again'); ok(!all().some((q) => q.covers?.includes(s.number)), 'and is not drawn twice'); }
 }
 
 {   // the arrow of a weld keeps off the holes

@@ -106,12 +106,13 @@ export function packTool(host) {
     kept.replaceChildren(...(p.apart.length ? [el('summary', {}, some(p.apart.length, 'apart')), el('div', { className: 'dc-tb-items' }, ...p.apart.map((x) => el('div', { className: 'dc-tb-item' }, el('span', {}, x.mark), el('span', {}, withUnits(dims(), () => plateText(x.profile))), el('span', { className: 'dc-note' }, tr('pack.why.' + x.why)))))] : []));
     kept.hidden = !p.apart.length;
   }
+  const looseOf = (w) => (w.loose ? ' ' + tr('pack.win.loose', { n: w.loose }) : '');
   function go(mode) {
     if (!form.kinds.length) { tell(tr('pack.win.nokind')); return; }
-    const p = planned(mode), st = state();
+    const p = planned(mode), w = { state: state(), marks: ctx.marks, built: ctx.built };
     if (!p.sheets.length && !p.drop.length) { tell(tr('pack.win.nothing')); return; }
-    if (!commit(tr(mode === 'add' ? 'pack.undo.add' : 'pack.undo.again'), (tx) => { tx.setSheetSetup({ pack: form }); write(tx, p, { state: st, marks: ctx.marks, built: ctx.built }); })) return;
-    show(); tell(tr('pack.win.done', { parts: tr('pack.win.parts', { n: p.placed }), sheets: tr('pack.win.sheets', { n: p.sheets.length }) })); turnTo(p.sheets[0]?.number);
+    if (!commit(tr(mode === 'add' ? 'pack.undo.add' : 'pack.undo.again'), (tx) => { tx.setSheetSetup({ pack: form }); write(tx, p, w); })) return;
+    show(); tell(tr('pack.win.done', { parts: tr('pack.win.parts', { n: p.placed }), sheets: tr('pack.win.sheets', { n: p.sheets.length }) }) + looseOf(w)); turnTo(p.sheets[0]?.number);
   }
   /** Shows one sheet in the dialog behind. */
   function turnTo(number) {
@@ -144,7 +145,8 @@ export function packTool(host) {
           el('span', {}, button(tr('pack.win.show'), () => { dlg.close(); turnTo(r.number); }, { off: !marks }), ' ', button(tr('pack.win.apart-b'), () => {
             if (rev && !window.confirm(tr('pack.win.apart-ask', { number: r.number, rev }))) return;
             let gone = 0;
-            if (commit(tr('pack.undo.apart'), (tx) => { gone = takeApart(tx, r.id, { state: state(), marks: ctx.marks, built: ctx.built }); })) { show(); tell(tr('pack.win.apart-done', { number: r.number }) + (gone ? ' ' + tr('pack.win.apart-gone', { n: gone }) : '')); }
+            const w = { state: state(), marks: ctx.marks, built: ctx.built };
+            if (commit(tr('pack.undo.apart'), (tx) => { gone = takeApart(tx, r.id, w); })) { show(); tell(tr('pack.win.apart-done', { number: r.number }) + (gone ? ' ' + tr('pack.win.apart-gone', { n: gone }) : '') + looseOf(w)); }
           })));
       }))] : []));
     out.textContent = tr('pack.win.count'); buttons.again.disabled = true; later();
