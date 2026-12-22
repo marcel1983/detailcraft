@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * conn-kinds.js — the registry of connection kinds. No DOM, and no import, so any module can ask it.
+ * conn-kinds.js — the registry of connection kinds. No DOM, and no import of a module that asks it, so any can.
  *
  * Whatever depends on a connection's type asks here instead of testing `c.type`. A kind is defined in its own file with
  * defineKind(type, entry); conn-all.js imports every file that defines one. KIND_ORDER has the order of lists and the names kept for kinds
@@ -44,11 +44,18 @@
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
- *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned }) → params to change in a mirror, or null (Sets of member ids)
+ *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned }) → params to change in a mirror (and `extra`, whole), or null (Sets of member ids)
  *   nick(c)               another name for some of its connections (clip angles as a seat)
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
- *   sizes                 params that must be more than 0, as connections.js MUST_SIZES
+ *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its
+ *                         params, in c.extra. clean reads it as strictly as a file (null: nothing to keep) and gives the same for what it gave. mapIds is
+ *                         required when there are ids in it, as values or as keys: member(id) and conn(id) give the new id, or undefined for one that is gone (leave
+ *                         it out). template: what a template keeps, with no ids (default: all of it when there is no mapIds, else nothing). like: what a
+ *                         connection made like c gets, `to` being the new one (default: template). Without this entry a kind has no c.extra
+ *   design                { clean, template }: the check data in c.design (default: conn-design.js, for every kind)
  */
+import { cleanDesign, designTemplate } from './conn-design.js';
+
 export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate']);
 const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
 const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
@@ -69,7 +76,7 @@ const ANY = {
   carried: () => [], takes: () => [], taken: 'model.err.end-taken',
   fits(c, member) { return this.members(c).every(member) && !this.wrong(c); },
   wrong(c) { const l = this.members(c); return new Set(l).size < l.length; },
-  free: () => [], similar: () => [], weldsEnd: () => false, hides: () => false, rows: () => [], weldLines: () => 1, note: () => null, mirrored: () => null, nick: () => null,
+  free: () => [], similar: () => [], weldsEnd: () => false, hides: () => false, rows: () => [], weldLines: () => 1, note: () => null, mirrored: () => null, nick: () => null, design: { clean: cleanDesign, template: designTemplate },
 };
 /** What every kind that holds a beam's end shares. */
 const BEAM_END = {
@@ -133,8 +140,6 @@ export const endsOf = (c) => kindAsk(c, 'ends', c) || [];
 export const endAt = (state, c, id) => kindAsk(c, 'endAt', state, c, id) ?? null;
 /** The members and ends of `j` as a row for addConnection of this type (a finder's answer has more in it). */
 export const rowOf = (type, j) => ({ type, ...KINDS.get(type).place(j) });
-/** A new connection at place `row` made like c. */
-export const likeOf = (c, row) => ({ ...row, params: c.params });
 /** The beam ends that have a connection: a Set of 'm1:start'. */
 export const takenBeamEnds = (conns) => new Set(conns.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
 
@@ -151,3 +156,41 @@ export function hidden(c, p, k, x) {
 }
 /** Does the connection (or the template) hold something a build before file version 8 cannot read? */
 export const needsConnVersion = (c) => !FILE_V2.has(c.type) || !!c.extra || !!c.design || Object.keys(newParams(c.type)).some((k) => c.params?.[k] !== undefined);
+
+// ---- c.extra and c.design: what a connection has beside its params, only when it has something ----
+const EXTRA_MOST = 50000;   // characters
+/** { extra?, design? } of a connection as they are stored, from what came (a file, a copy, an edit). `c` has its type, members and params. */
+export function cleanFields(c, raw = c) {
+  const out = {}, extra = kindHas(c, 'extra'), design = kindHas(c, 'design');
+  for (const [k, how] of [['extra', extra], ['design', design]]) {
+    const v = how && raw?.[k] && typeof raw[k] === 'object' ? how.clean(raw[k], c) : null;
+    if (v && Object.keys(v).length && JSON.stringify(v).length <= EXTRA_MOST) out[k] = structuredClone(v);
+  }
+  return out;
+}
+/** c.extra with other ids in it: member(id) and conn(id) → the new id, or undefined. Undefined when nothing is left. */
+export function mapExtra(c, { member = (id) => id, conn = (id) => id }) {
+  const how = kindHas(c, 'extra');
+  if (!c.extra || !how?.mapIds) return c.extra;
+  const v = how.mapIds(structuredClone(c.extra), { member, conn });
+  return v && Object.keys(v).length ? v : undefined;
+}
+/** What a template keeps of them: { extra?, design? }. */
+export function templateFields(c) {
+  const out = {}, x = kindHas(c, 'extra'), d = kindHas(c, 'design');
+  const extra = c.extra && x ? (x.template ? x.template(c.extra) : x.mapIds ? null : c.extra) : null, design = c.design && d ? d.template(c.design) : null;
+  if (extra && Object.keys(extra).length) out.extra = structuredClone(extra);
+  if (design && Object.keys(design).length) out.design = structuredClone(design);
+  return out;
+}
+/** What `to` (a connection, or the row of a new one) gets when it is made like c: { params, extra, design }. */
+export function likeOf(c, to) {
+  const x = kindHas(c, 'extra'), extra = c.extra ? (x?.like ? x.like(c.extra, c, to) : templateFields(c).extra) : undefined;
+  return { params: c.params, extra: extra || undefined, design: c.design };
+}
+/** What setConnFields gives connection x to have what c has beside its params, x keeping its own forces; null when neither has anything. */
+export function likeFields(c, x) {
+  if (!c.extra && !c.design && !x.extra) return null;
+  const how = templateFields(c).design;
+  return { extra: likeOf(c, x).extra, design: how || x.design ? { ...(how || x.design), ...(x.design?.cases ? { cases: x.design.cases } : {}) } : undefined };
+}

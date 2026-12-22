@@ -255,7 +255,7 @@ export function transformRefs(tx, state, refs, xf) {
     n++;
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
-  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned }); if (p) tx.updateConnection(c.id, p); }
+  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   for (const id of loose) tx.detachMember(id);
   if (loose.length) notes.push({ key: 'xf.note.detached', n: loose.length });

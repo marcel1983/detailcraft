@@ -442,7 +442,7 @@ export function detailTools(app) {
       run: (a) => {
         const c = M().state.connections.find((x) => x.id === a.id);
         if (!c) throw new Error('No connection "' + a.id + '".');
-        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...c.params } };
+        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...c.params }, ...(c.extra ? { extra: structuredClone(c.extra) } : {}), ...(c.design ? { design: structuredClone(c.design) } : {}) };
       },
     },
     {

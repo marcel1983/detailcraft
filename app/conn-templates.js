@@ -2,7 +2,7 @@
 /**
  * conn-templates.js — a connection's settings kept under a name (0.14 MW.502). No DOM. Millimeters.
  *
- * A template is { name, type, params }: every number and choice of one connection type (the parameters the type's defaults name; the typed
+ * A template is { name, type, params, extra?, design? }: every number and choice of one connection type (the parameters the type's defaults name; the typed
  * forces of the EN check are not kept). Two lists hold them: the project's (model.state.connTemplates, saved with the file and undoable) and the
  * person's own on this computer (localStorage). Both can be written to and read from a file.
  *
@@ -12,7 +12,7 @@
  * the column stiffeners); the other types take the numbers as they are.
  */
 import { SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
-import { DEFAULTS_OF, kindHas } from './conn-kinds.js';
+import { DEFAULTS_OF, kindHas, newParams, cleanFields, templateFields, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';
 import { getProfile } from './profiles.js';
 
@@ -34,10 +34,17 @@ export function cleanTemplate(x) {
     if (typeof base[k] === 'number') { const n = Number(v); params[k] = v !== undefined && v !== null && v !== '' && Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000 ? r3(n) : base[k]; }
     else params[k] = text(v === undefined ? base[k] : v, 30) || base[k];
   }
-  return { name, type: x.type, params };
+  for (const [k, d] of Object.entries(newParams(x.type))) {   // those a connection has only once they are set
+    const v = x.params?.[k];
+    if (v === undefined || v === null || v === '') continue;
+    const to = typeof d === 'number' ? Number(v) : text(v, 30);
+    if (typeof d === 'number' ? Number.isFinite(to) && to >= (SIGNED_KEYS.has(k) ? -10000 : 0) && to <= 10000 && to !== d : to !== d) params[k] = typeof d === 'number' ? r3(to) : to;
+  }
+  const c = { type: x.type, params };
+  return { name, ...c, ...templateFields({ ...c, ...cleanFields(c, x) }) };
 }
-/** The template a connection makes: every parameter of its type. */
-export const templateFromConn = (conn, name) => cleanTemplate({ name, type: conn.type, params: conn.params });
+/** The template a connection makes: every parameter of its type, and what it has beside them that is not of this joint alone (no ids, no forces). */
+export const templateFromConn = (conn, name) => cleanTemplate({ name, type: conn.type, params: conn.params, ...templateFields(conn) });
 /** A list with `tpl` in it: a template of the same type and name is replaced, else it is added. */
 export function withTemplate(list, tpl) {
   const i = list.findIndex((x) => x.type === tpl.type && x.name.toLowerCase() === tpl.name.toLowerCase());
@@ -46,14 +53,15 @@ export function withTemplate(list, tpl) {
   return out.slice(0, MAX_TEMPLATES);
 }
 
-/** The file: { format, version, templates: [{ name, type, params }] }. */
-export const templateFileText = (list) => JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, templates: list.map(({ name, type, params }) => ({ name, type, params })) }, null, 1);
+/** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2 only when a build before it would lose something. */
+const listText = (list, version) => JSON.stringify({ format: TEMPLATE_FORMAT, version, templates: list.map(({ name, type, params, extra, design }) => ({ name, type, params, ...(extra ? { extra } : {}), ...(design ? { design } : {}) })) }, null, 1);
+export const templateFileText = (list) => listText(list, list.some(needsConnVersion) ? 2 : 1);
 /** Reads a file (untrusted): { list, dropped }; throws a plain Error when it is not a template file. */
 export function readTemplateFile(src, fail = (code) => new Error(code)) {
   let j;
   try { j = JSON.parse(src); } catch { throw fail('json'); }
   if (!j || j.format !== TEMPLATE_FORMAT || !Array.isArray(j.templates)) throw fail('format');
-  if (!(Number(j.version) <= 1)) throw fail('version');
+  if (!(Number(j.version) <= 2)) throw fail('version');
   const list = [];
   let dropped = 0;
   for (const x of j.templates.slice(0, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) { list.splice(0, list.length, ...withTemplate(list, c)); } else dropped++; }
@@ -64,8 +72,9 @@ export function readTemplateFile(src, fail = (code) => new Error(code)) {
 export function readLocal(storage) {
   try { return readTemplateFile(storage.getItem(LOCAL_KEY) || '', () => new Error('x')).list; } catch { return []; }
 }
+/** Always as version 1: an older build on this computer that could not read the list would write a new one over it. */
 export function writeLocal(storage, list) {
-  try { storage.setItem(LOCAL_KEY, templateFileText(list)); return true; } catch { return false; }
+  try { storage.setItem(LOCAL_KEY, listText(list, 1)); return true; } catch { return false; }
 }
 
 /**
@@ -108,7 +117,7 @@ export function fitEndPlate(state, conn, params, ctx = null) {
 const FIT = { endplate: fitEndPlate };
 
 /**
- * What using `tpl` on the connections `connIds` would do: { set: [{ id, params, changes }], skipped: [{ id, reason }] }.
+ * What using `tpl` on the connections `connIds` would do: { set: [{ id, params, changes, fields? }], skipped: [{ id, reason }] }.
  * A connection of another type than the template's is skipped ('type'). Nothing is changed here.
  */
 export function planUse(state, tpl, connIds) {
@@ -126,8 +135,12 @@ export function planUse(state, tpl, connIds) {
     if (c.type !== tpl.type) { skipped.push({ id, reason: 'type' }); continue; }
     const base = { ...c.params };
     for (const k of Object.keys(DEFAULTS_OF[c.type])) if (Object.hasOwn(tpl.params, k)) base[k] = tpl.params[k];
+    for (const [k, d] of Object.entries(newParams(c.type))) if (Object.hasOwn(tpl.params, k) || Object.hasOwn(base, k)) base[k] = tpl.params[k] ?? d;
+    const fields = {};   // set only when there is something to put or to take away
+    if (tpl.extra || (c.extra && !kindHas(c, 'extra')?.mapIds)) fields.extra = tpl.extra || null;
+    if (tpl.design) fields.design = { ...(c.design?.cases ? { cases: c.design.cases } : {}), ...tpl.design };
     const how = FIT[c.type] || kindHas(c, 'fit'), fit = how ? how(state, c, base, ctx) : { params: base, changes: [], skip: null };
-    if (fit.skip) skipped.push({ id, reason: fit.skip }); else set.push({ id, params: fit.params, changes: fit.changes });
+    if (fit.skip) skipped.push({ id, reason: fit.skip }); else set.push({ id, params: fit.params, changes: fit.changes, ...(Object.keys(fields).length ? { fields } : {}) });
   }
   return { set, skipped };
 }

@@ -9,7 +9,7 @@ import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
 import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP } from './connections.js';
-import { isBeamEnd, kindHas, kindAsk, hidden, laterParams } from './conn-kinds.js';
+import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
 import { el, fillDl } from './ui-util.js';
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
@@ -72,7 +72,7 @@ export function mountConnProps(ctx) {
     const like = likeConnections(ST.model.state, c);
     if (like.length) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { likeAll: '' }, title: tr('app.conn.like.title'), onclick: () => {
       const params = Object.fromEntries(Object.entries(c.params).filter(([k]) => !PLACE_KEYS.has(k) && !CHECK_KEYS.has(k)));
-      if (edit(tr('app.undo.conn-like'), (tx) => { for (const x of like) tx.updateConnection(x.id, params); })) print(tr('app.conn.like.done', { n: like.length }));
+      if (edit(tr('app.undo.conn-like'), (tx) => { for (const x of like) { tx.updateConnection(x.id, params); const fields = likeFields(c, x); if (fields) tx.setConnFields(x.id, fields); } })) print(tr('app.conn.like.done', { n: like.length }));
     } }, tr('app.conn.like', { n: like.length })));
     if (c.type === 'mitre') acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mitreOpen: '' }, onclick: () => openMitre({ conn: c }) }, tr('app.conn.mitre-dialog')));
     if (plate && !shopRefusal(plate)) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: ctx.openShop }, tr('app.btn.plate-drawing')));

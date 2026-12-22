@@ -21,7 +21,7 @@
  */
 import { readModel } from './model.js';
 import { t } from './i18n.js';
-import { membersOf, kindAsk } from './conn-kinds.js';
+import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
 import { stairOutline } from './transform.js';
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
@@ -104,12 +104,15 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
   }
   // FX.852: welded-on parts go to the copy of their main part; one copied without it comes in loose
   for (const m of clip.members) if (m.attach && ids.has(m.attach)) tx.setAttach([ids.get(m.id)], ids.get(m.attach), m.weld || 0);
+  const conns = new Map();
   for (const c of clip.connections) {
     if (!membersOf(c).every((m) => ids.has(m))) continue;
     const q = structuredClone(c); kindAsk(q, 'mapMembers', q, (m) => ids.get(m));
-    const id = tx.addConnection(q);
+    q.extra = mapExtra(q, { member: (m) => ids.get(m) });
+    const id = tx.addConnection(q); conns.set(c.id, [id, q]);
     refs.push({ kind: 'conn', id });
   }
+  for (const [id, q] of conns.values()) { const extra = mapExtra(q, { conn: (k) => conns.get(k)?.[0] }); if (extra !== undefined || q.extra) tx.setConnFields(id, { extra }); }   // one that names another of them names its copy
   for (const f of clip.footings) {
     const { id: _old, ...rest } = f;
     const id = tx.addFooting({ ...rest, x: f.x + off[0], y: f.y + off[1], top: f.top + off[2] });

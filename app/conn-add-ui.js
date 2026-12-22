@@ -115,7 +115,7 @@ export function mountConnAdd(ctx) {
     const c = ST.model.connection(ST.sel.id);
     const { undo, none, added } = kindHas(c, 'texts'), rows = kindAsk(c, 'similar', ST.model.state, c);
     if (!rows.length) { print(tr(none)); return; }
-    edit(tr(undo), (tx) => { for (const j of rows) tx.addConnection(likeOf(c, j)); });
+    edit(tr(undo), (tx) => { for (const j of rows) tx.addConnection({ ...j, ...likeOf(c, j) }); });
     print(tr(added, { n: rows.length }));
   }
   /** A kind with a command of its own (conn-kinds.js offer): where the selected members give it a place. */

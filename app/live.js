@@ -27,7 +27,7 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 3;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one
+export const SCHEMA = 4;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
@@ -41,13 +41,15 @@ function applyTo(s, ops) {
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
   return s;
 }
+/** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
+const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
 const OUTLIVES = new Set(['members', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
 const CORE = stateCore({
   lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
-  refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v); return [...out]; },
+  refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') parts(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v); return [...out]; },
 });
 
 /** Every id in the model, whatever it is of (members, holes, pictures, plant steel, concrete …): a letter and a number. */
@@ -173,7 +175,7 @@ export function createLive(getModel) {
       const grow = (x, y) => { if (!Number.isFinite(x) || !Number.isFinite(y)) return; if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (x > box[2]) box[2] = x; if (y > box[3]) box[3] = y; any = true; };
       const byId = (list, id) => (st[list] || []).find((x) => x && x.id === id);
       const member = (m) => { if (Array.isArray(m.start)) grow(m.start[0], m.start[1]); if (Array.isArray(m.end)) grow(m.end[0], m.end[1]); };
-      const names = (v, out, depth = 0) => { if (depth > 5) return out; if (typeof v === 'string' && /^m\d+$/.test(v)) out.add(v); else if (Array.isArray(v)) v.forEach((x) => names(x, out, depth + 1)); else if (v && typeof v === 'object') Object.values(v).forEach((x) => names(x, out, depth + 1)); return out; };
+      const names = (v, out, depth = 0) => { if (depth > 5) return out; if (typeof v === 'string' && /^m\d+$/.test(v)) out.add(v); else if (Array.isArray(v)) v.forEach((x) => names(x, out, depth + 1)); else if (v && typeof v === 'object') parts(v).forEach((x) => names(x, out, depth + 1)); return out; };
       const item = (list, v) => {
         if (list === 'members') member(v);
         else if (list === 'footings') { const r = Math.max(+v.L || 0, +v.B || 0) / 2; grow(v.x - r, v.y - r); grow(v.x + r, v.y + r); }
@@ -206,8 +208,8 @@ export function createLive(getModel) {
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
       } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
-      const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? Object.values(v).some(bad) : false);
-      for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined })) return 'invalid';
+      const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? parts(v).some(bad) : false);
+      for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined, design: undefined })) return 'invalid';
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
       const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== undefined && old !== canonical(p); });
       if (changed.length) { const used = usedProfiles(now); if (changed.some((p) => used.has(p.name.toUpperCase()))) return 'invalid'; }

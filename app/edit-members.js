@@ -35,7 +35,7 @@
 import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt, endX } from './geom.js';
 import { getProfile, holeFaces, holeSpot, isBent } from './profiles.js';
 import { copeDepthAt } from './cope.js';
-import { connKind, membersOf, kindHas, kindAsk, endAt as endOf } from './conn-kinds.js';
+import { connKind, membersOf, kindHas, kindAsk, mapExtra, endAt as endOf } from './conn-kinds.js';
 import { build } from './build.js';
 import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
@@ -426,7 +426,9 @@ function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
 /** A connection's member `was` is now `id`. */
 function repoint(tx, c, was, id) {
   const x = tx.s.connections.find((q) => q.id === c.id);
-  kindAsk(x, 'mapMembers', x, (k) => (k === was ? id : k));
+  const to = (k) => (k === was ? id : k), extra = mapExtra(x, { member: to });
+  kindAsk(x, 'mapMembers', x, to);
+  if (x.extra) tx.setConnFields(x.id, { extra });
   tx.s.connections = [...tx.s.connections];   // the tables of taken ends are made again (model.js _conTable)
   return x;
 }
