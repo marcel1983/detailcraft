@@ -210,6 +210,8 @@ function linesOf(p) {
   for (let i = 0; i < n; i++) if (turn(i) > Math.PI / 5) { const [u, v] = poly[i]; out.push({ line: [[endX(p, 'start', u, v), u, v], [endX(p, 'end', u, v), u, v]] }); }
   return out;
 }
+/** The ends of those lines in the model: what a point picked for a line snaps to. */
+export const cornersOn = (p) => linesOf(p).filter((c) => !c.whole).flatMap((c) => [c.line[0], c.line.at(-1)].map((q) => world(p, q)));
 export function seams(a, b, { tol = 3, memberOf = () => null } = {}) {
   const out = [];
   for (const [p, q] of [[a, b], [b, a]]) {

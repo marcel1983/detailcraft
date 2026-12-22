@@ -31,7 +31,7 @@ const MEASURES = {
   'stair.prob.riser': ['r', 'between', [102, 178]], 'stair.prob.going': ['g', '>=', 279], 'stair.prob.blondel': ['v', 'between', [600, 650]],
 };
 const NOTES = new Set(['stair.prob.blondel', 'conn.warn.sp-turned', 'conn.warn.mi-twisted', 'conn.warn.aisc-space3']);   // worth a look, not wrong
-const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.'];
+const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.', 'hweld.prob.'];
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 let cache = { strings: null, list: [] };
@@ -68,7 +68,7 @@ export function codeOf(text, strings) {
 }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
-const refOf = (id) => (!id ? null : /^m/.test(id) ? { kind: 'member', id } : /^j/.test(id) ? { kind: 'conn', id } : /^f/.test(id) ? { kind: 'footing', id } : /^s/.test(id) ? { kind: 'stair', id } : null);
+const refOf = (id) => (!id ? null : /^m/.test(id) ? { kind: 'member', id } : /^j/.test(id) ? { kind: 'conn', id } : /^f/.test(id) ? { kind: 'footing', id } : /^s/.test(id) ? { kind: 'stair', id } : /^y/.test(id) ? { kind: 'weld', id } : null);
 
 export function dcProblems(built, state, { strings = {}, labelOf = null } = {}) {
   const out = [], seen = new Map();

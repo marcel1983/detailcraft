@@ -153,6 +153,7 @@ export function mountWelds(ctx) {
       })));
     }
 
+    out.push(...ctx.handUi.list());   // hand-weld-ui.js
     out.push(head(tr('weld.list.title')));
     { const n = unlisted(ST.built); if (n) out.push(el('p', { className: 'dc-note' }, tr('weld.unlisted', { n }))); }
     if (!list.length) out.push(el('p', { className: 'dc-note' }, tr('weld.none')));

@@ -98,6 +98,9 @@ export class View3D {
     this.placing = false;
     this.rubberFrom = null;
     this.cranes = [];     // FX.1098: the Erection tab's cranes [{ name, at: [x, y], hookHeight (mm, 0 = none), reach (mm, the chart's last radius) }], drawn in the overlay
+    this.handWelds = null;   // hand-weld-ui.js marks()
+    this.partPick = null;    // { click({ ref, point }, { x, y }), move({ x, y } | null) } while a tool picks parts instead of grid nodes
+    this.weldAt = null;      // (point of the view, what is under it) → the ref of a weld put in by hand there, or null
     this.spotWelds = [];  // MW.659: [{ p, label }] spot welds read from a CSV file, drawn in the overlay
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
     this.ghost = null;
@@ -1024,6 +1027,7 @@ export class View3D {
     return { p: hit.map((v, i) => (i === k ? p[i] : Math.round(v / step) * step + 0)), free: true };
   }
   updateHover() {
+    if (this.partPick) { if (this.hoverNode) this.setHover(null); this.partPick.move(this.lastPointer); return; }
     if (!this.placing || !this.lastPointer) { this.setHover(null); return; }
     this.setHover(this.nearestNode(this.lastPointer.x, this.lastPointer.y));
   }
@@ -1101,8 +1105,34 @@ export class View3D {
     }
     this.drawCranes();
     this.drawSpotWelds();
+    this.drawHandWelds();
     this.render();
   }
+
+  /** The welds put in by hand (hand-weld-ui.js marks): each stretch as a rod of the weld's size, with a thin line over it that shows from afar; one with no weld made in red; the lines to choose from while placing. */
+  drawHandWelds() {
+    if (!this.handWelds?.length) return;
+    const M = this.mats, put = (obj, order) => { obj.renderOrder = order; this.overlay.add(obj); };
+    M.hweld ||= { made: 0xb9770e, bad: 0xd7263d, on: 0x2e86de, choice: 0x1e8449 };
+    const by = new Map(), up = new THREE.Vector3(0, 1, 0);
+    for (const w of this.handWelds) {
+      const key = w.choice ? (w.on ? 'on' : 'choice') : w.on ? 'on' : w.bad ? 'bad' : 'made', g = by.get(key) || { pts: [], rods: [], dots: [] };
+      by.set(key, g);
+      for (const p of w.dots || []) g.dots.push(v3(p));
+      for (const line of w.lines) for (let i = 0; i + 1 < line.length; i++) { const a = v3(line[i]), b = v3(line[i + 1]); if (a.distanceTo(b) < 0.05) continue; g.pts.push(a, b); g.rods.push([a, b, w.on ? w.r + 2 : w.r]); }
+    }
+    for (const [key, g] of by) {
+      const color = M.hweld[key], over = key !== 'made';
+      if (g.pts.length) put(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g.pts), M['hwLine-' + key] ||= new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: over ? 1 : 0.65 })), 22);
+      if (g.dots.length) put(new THREE.Points(new THREE.BufferGeometry().setFromPoints(g.dots), M['hwDot-' + key] ||= new THREE.PointsMaterial({ color, size: 10, sizeAttenuation: false, depthTest: false, transparent: true })), 24);
+      if (!g.rods.length || g.rods.length > 5000) continue;
+      const rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), M['hwRod-' + key] ||= new THREE.MeshBasicMaterial({ color, depthTest: !over, transparent: over, opacity: over ? 0.8 : 1 }), g.rods.length), m = new THREE.Matrix4();
+      g.rods.forEach(([a, b, r], i) => { const d = b.clone().sub(a), l = d.length(); rods.setMatrixAt(i, m.compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(l)), new THREE.Vector3(r, l, r))); });
+      put(rods, 21);
+    }
+  }
+  /** How far a point (mm) is in front of the camera, along where it looks (mm). */
+  depthOf(p) { const d = this.camera.getWorldDirection(new THREE.Vector3()); return new THREE.Vector3(p[0] * MM, p[1] * MM, p[2] * MM).sub(this.camera.position).dot(d) / MM; }
 
   /** MW.659: each spot weld as a round mark that keeps its size on screen, named while there are few enough to read. */
   drawSpotWelds() {
@@ -1175,6 +1205,8 @@ export class View3D {
     else ref = h.object.userData.ref;
     return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM] };
   }
+
+  multiKey(e) { return e.shiftKey || e.ctrlKey || e.metaKey; }
 
   /** Where the pointer's ray meets a plane (normal n through p, mm); null when parallel. */
   rayPlane(l, n, p) {
@@ -1368,7 +1400,7 @@ export class View3D {
         const { d, off } = endDrag(e);
         down = null;
         if (d.moved) { if (off.some((v) => v !== 0)) d.api.end(off); else d.api.cancel(); }
-        else if (d.ref) this.onPick(d.ref, e);    // a press without a drag is a click
+        else if (d.ref) { const l = local(e); this.onPick((!this.multiKey(e) && this.weldAt?.(l, this.pickRef(l))) || d.ref, e); }    // a press without a drag is a click
         else d.api.cancel?.(true);                // a click on a grip: nothing
         return;
       }
@@ -1378,12 +1410,14 @@ export class View3D {
       down = null;
       const l = local(e);
       this.lastPointer = touch ? null : l;
+      if (this.partPick) { this.partPick.click(this.pickRef(l), l); return; }
       if (this.placing) {
         const n = this.nearestNode(l.x, l.y, touch);
         if (n) this.onNode(n);
         return;
       }
-      this.onPick(this.pickRef(l).ref, e);
+      const hit = this.pickRef(l);
+      this.onPick((!this.multiKey(e) && this.weldAt?.(l, hit)) || hit.ref, e);
     });
   }
 
