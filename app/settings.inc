@@ -153,6 +153,15 @@
     </select>
   </div>
   <div class="shell-row">
+    <label for="dc-set-weights"><?= Lang::e('set.weights') ?></label>
+    <select id="dc-set-weights" class="select-cc" name="dcWeights">
+      <option value="gross"><?= Lang::e('set.weights.gross') ?></option>
+      <option value="both"><?= Lang::e('set.weights.both') ?></option>
+      <option value="net"><?= Lang::e('set.weights.net') ?></option>
+    </select>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.weights.hint') ?></p>
+  <div class="shell-row">
     <label for="dc-set-dim-h"><?= Lang::e('set.dims.h') ?></label>
     <select id="dc-set-dim-h" class="select-cc" name="dcDimH">
       <option value="2.2">2.2 mm</option>

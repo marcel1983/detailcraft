@@ -16,6 +16,7 @@ import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
 import { slotCheck } from './slot.js';
+import { enMin, edgeMin } from './bolt-code.js';
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
@@ -97,10 +98,10 @@ export function buildPurlinCleat(conn, ctx) {
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for the other connections)
   const d0 = p.hole, last = p.edge + (rows - 1) * p.pitch, reach = (cols - 1) / 2 * p.gauge, e2 = p.width / 2 - reach, e1 = Math.min(p.height - last, p.edge - c.gap);
-  if (e1 < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
-  if (e2 < 1.2 * d0) problems.push(t('conn.warn.pu-side', { e: num(e2), min: num(1.2 * d0) }));
-  if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
-  if (cols > 1 && p.gauge - sl.run < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge - sl.run), min: num(2.2 * d0) }));
+  if (e1 < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
+  if (e2 < enMin(1.2, d0)) problems.push(t('conn.warn.pu-side', { e: num(e2), min: num(1.2 * d0) }));
+  if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (cols > 1 && p.gauge - sl.run < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge - sl.run), min: num(2.2 * d0) }));
   const flat = tube ? pp.ro || 0 : pp.tf + (pp.ri ?? pp.r ?? 0);                       // the flat of the purlin's side
   if (p.edge - c.gap - d0 / 2 < flat || last - c.gap + d0 / 2 > pp.depth - flat) problems.push(t('conn.warn.pu-flat', { lo: num(flat), hi: num(pp.depth - flat) }));
   if (zed) {   // under the top flange, and clear of the lip that hangs from it when the plate reaches out that far
@@ -109,7 +110,7 @@ export function buildPurlinCleat(conn, ctx) {
   }
   if (c.gap > 3) problems.push(t('conn.warn.pu-gap', { gap: num(c.gap) }));
   if (p.width * Math.abs(dot(x, S.frame.u)) > sp.width + 1e-6) problems.push(t('conn.warn.pu-wide', { w: num(p.width), b: num(sp.width) }));
-  if (Math.min(c.s, P.frame.len - c.s) < reach + 1.2 * d0) problems.push(t('conn.warn.pu-end', { e: num(Math.max(0, Math.min(c.s, P.frame.len - c.s) - reach)) }));
+  if (Math.min(c.s, P.frame.len - c.s) < reach + edgeMin(p.boltD, d0)) problems.push(t('conn.warn.pu-end', { e: num(Math.max(0, Math.min(c.s, P.frame.len - c.s) - reach)) }));
   return { setbacks: [], plates: [plate], holes, bolts, welds: [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, plate.key], length: 2 * p.width, where: t('conn.weld.purlin') }],
     problems: [...new Set(problems)], info: { face: 'top', gap: c.gap, slope: Math.asin(Math.min(1, Math.abs(S.frame.x[2]))) * 180 / Math.PI } };
 }

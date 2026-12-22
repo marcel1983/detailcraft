@@ -2,7 +2,7 @@
 title: Reporte de materiales y peso por fase
 summary: Longitudes de corte, cantidades, pesos y áreas de pintura por fase, con sus pernos y varillas, en tabla, CSV o PDF.
 keywords: reporte, peso, tonelaje, kg, pintura, área de pintura, área superficial, recubrimiento, longitud de corte, lista de materiales, fase, BOM, csv, pdf
-from: 051fd9b3
+from: 7f4dc81e
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fase}}, o abra la pestaña {{ui:Por fase}} debajo de la vista. Muestra:
@@ -10,11 +10,11 @@ En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fas
 - **Resumen por fase**: para cada fase, el número de piezas, el peso de acero, el área de pintura, los pernos y anclas, y las varillas; luego los totales.
 - **Una tabla por fase**: cada marca de pieza con su tipo, perfil, material, longitud de corte, cantidad, peso unitario, peso y área de pintura; luego sus pernos y anclas.
 
-{{ui:Descargar CSV}} guarda las mismas tablas en un solo archivo CSV (`<name> weight report.csv`). {{ui:Descargar PDF}} genera un reporte en el tamaño de hoja de [Configuración de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuando en la página siguiente, y todas las páginas numeradas. La pestaña y los dos archivos siguen las unidades de los planos y listas elegidas en la configuración: en pies y pulgadas, los pesos van en libras y las áreas de pintura en pies cuadrados.
+{{ui:Descargar CSV}} guarda las mismas tablas en un solo archivo CSV (`<name> weight report.csv`). {{ui:Excel, todas las listas}} guarda todas las listas en un libro. {{ui:Descargar PDF}} genera un reporte en el tamaño de hoja de [Configuración de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuando en la página siguiente, y todas las páginas numeradas. La pestaña y los dos archivos siguen las unidades de los planos y listas elegidas en la configuración: en pies y pulgadas, los pesos van en libras y las áreas de pintura en pies cuadrados.
 
 ## Cómo se calculan las cifras
 
-- **Los pesos son brutos**, como en la lista de materiales: el peso por metro del perfil multiplicado por la longitud de corte. No se descuentan agujeros ni recortes.
+- **Los pesos son brutos**, como en la lista de materiales: el peso por metro del perfil multiplicado por la longitud de corte. No se descuentan agujeros ni recortes, salvo que {{ui:Pesos en las listas y los planos}}, en la [configuración](topic:settings#drawings), pida pesos netos. Los pesos netos descuentan agujeros (también ranuras y avellanados), recortes, extremos cortados y huecos; los biseles de las soldaduras de ranura no se descuentan, y no se suman el metal de soldadura ni los pernos. Una placa con contorno propio se pesa siempre por su cara real.
 - **El área de pintura** es el exterior del perfil a lo largo de la longitud de corte: en un perfil en I, todas las caras de los patines y el alma; en una placa, ambas caras y los cantos; en un tubo, solo el exterior. Los extremos y los agujeros no se cuentan.
 - **Las varillas** son el peso de las barras de las zapatas de la fase, según el [programa de doblado](topic:footings-and-rebar).
 - Las placas y pernos de una conexión cuentan en la fase de su miembro principal. Vea [Fases](topic:phases).

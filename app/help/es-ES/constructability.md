@@ -2,7 +2,7 @@
 title: Comprobaciones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un tornillo al que una llave no llega, tornillos demasiado juntos para la llave de vaso, soldaduras en ángulo fuera de sus límites de tamaño, soldaduras a las que un soplete no llega y tubos que retienen agua.
 keywords: constructibilidad, llave, llave de vaso, acceso a tornillos, apriete, tamaño de soldadura, soldadura en ángulo, soldadura mínima, soldadura máxima, agua, orificio de ventilación, orificio de drenaje, galvanizado, sección hueca, problemas
-from: 42017c67
+from: bcf96f4d
 ---
 
 DetailCraft busca cinco tipos de problema que ninguna comprobación de resistencia encuentra, y los enumera en el panel {{ui:Problemas}}. Son avisos y notas que revisar, no errores: el modelo se construye igualmente.
@@ -16,6 +16,21 @@ El vaso es una llave de impacto típica. Una llave de boca necesita menos espaci
 ## Tornillos demasiado juntos para el vaso
 
 El vaso sobre un tornillo no debe tocar la cabeza del siguiente. Los tornillos de una unión más cercanos que la anchura del vaso más la cabeza del vecino se listan con la separación encontrada y la separación necesaria.
+
+## Separación de tornillos y distancias al borde
+
+Todo tornillo de una unión o de una escalera, y todo tornillo que usted coloque, se compara con la separación y las distancias al borde mínimas de una norma. Cuál: la elegida en {{ui:Norma de cálculo}}, en la pestaña {{ui:Análisis}}. Si no hay ninguna elegida, decide la calidad del tornillo: un nombre ASTM (A325, A490, A307, F1554) va con AISC 360-22; una clase como 8.8 o 10.9, con EN 1993-1-8 tabla 3.3 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero, 1.5 × agujero en ranuras), como antes. Con EN 1993-1-8, los tornillos de una escalera y los que usted coloque se miden en la pieza terminada: 1.2 × agujero a un borde (1.5 en una ranura) y 2.2 × agujero entre centros. El modelo no dice en qué sentido van cargados, así que el 2.4 transversal a la carga lo comprueba usted.
+
+Con AISC 360-22, cada agujero con tornillo se mide en la pieza terminada, después de recortes, cortes de extremo y esquinas cortadas:
+
+| Límite | Sección |
+|---|---|
+| Tornillos a 2 2/3 diámetros o más entre centros, y un diámetro de acero entre dos agujeros o ranuras; menos de 3 diámetros es una nota, porque se prefieren 3 | J3.4 |
+| Del centro de un agujero a cualquier borde: tabla J3.4 para tornillos en pulgadas, tabla J3.4M para métricos; más para un agujero agrandado o una ranura que va hacia el borde (tablas J3.5 y J3.5M) | J3.5 |
+| A menos de un diámetro de un borde: se dice aparte, porque requiere la aprobación del proyectista responsable | J3.5, nota de la tabla |
+| El tornillo más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los tornillos de una fila entre chapas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Para chapas, ángulos y alas | J3.6 |
+
+Cada línea de {{ui:Problemas}} da la pieza, la distancia encontrada, el límite y su sección; de cada pieza, el peor lugar. Una medida métrica que no está en la tabla toma la distancia de la siguiente mayor. La separación más corta para acero autopatinable sin pintar no se comprueba, porque el modelo no dice qué va pintado. Son distancias, no resistencia: el aplastamiento y desgarre (J3.11) y el bloque de cortante (J4) son del ingeniero.
 
 ## Tamaños de soldadura en ángulo
 

@@ -50,6 +50,6 @@ The list says where a splice goes, not how it is made. Design the weld, and have
 - **Summary:** per profile and material, the pieces, the bars to buy (for example "2 × 12000, 1 × 6000"), the meters bought and used, and the waste.
 - **Bars and their cuts:** every bar, its stock length, its cuts as part mark and length, and the drop, kept or scrap.
 
-{{ui:Download CSV}} saves the tables as `<name> cut list.csv`.
+{{ui:Download CSV}} saves the tables as `<name> cut list.csv`. {{ui:Excel, every list}} saves them with every other list in one workbook.
 
 DetailCraft does not nest plates into sheets, and does not mix profiles or materials on a bar.

@@ -6,7 +6,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, COLUMNS } from './weld-list.js';
+import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, metalNote, COLUMNS } from './weld-list.js';
 import { dimStyle, withUnits, headText, lenText } from './dim-style.js';
 
 const SHOWN = 500;   // rows drawn in the tab; the files always hold them all
@@ -117,7 +117,7 @@ export function mountWelds(ctx) {
   const inUnits = (fn) => withUnits(ST.settings.dims, fn);   // the list follows the drawings' units
   function panel() {
     const s = state(), list = rows(), out = [];
-    out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json'))));
+    out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx())));
     const cls = selectIn([['', tr('weld.not-set')], ...CLASSES.map((c) => [c, c])], s.weldQc?.cls || '', (v) => { if (edit(tr('weld.undo.class'), (tx) => tx.setWeldClass(v)) !== null) print(v ? tr('weld.class.set', { cls: v }) : tr('weld.class.cleared')); });
     cls.dataset.weldProjectClass = '';
     out.push(el('div', { className: 'dc-props' }, ...field(tr('weld.f.project-class'), cls)));
@@ -157,13 +157,14 @@ export function mountWelds(ctx) {
     { const n = unlisted(ST.built); if (n) out.push(el('p', { className: 'dc-note' }, tr('weld.unlisted', { n }))); }
     if (!list.length) out.push(el('p', { className: 'dc-note' }, tr('weld.none')));
     else {
-      const numeric = new Set(['size', 'length', 'x', 'y', 'z']);
+      const numeric = new Set(['size', 'length', 'x', 'y', 'z', 'kg']);
       out.push(el('table', { className: 'dc-table', dataset: { weldTable: '' } },
         el('thead', {}, el('tr', {}, ...COLUMNS.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, inUnits(() => headText(tr('weld.col.' + c))))))),
         el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...COLUMNS.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, inUnits(() => cellText(r, c)))))))));
       if (list.length > SHOWN) out.push(el('p', { className: 'dc-note' }, tr('weld.list.more', { n: SHOWN, total: list.length })));
     }
     out.push(el('p', { className: 'dc-note' }, tr(inUnits(() => dimStyle().units) === 'ftin' ? 'weld.list.note-ftin' : 'weld.list.note')));
+    out.push(...inUnits(() => metalNote(list)).map((n) => el('p', { className: 'dc-note' }, n)));
     out.push(...(ST.prep?.panel() || []));   // FX.1153 / FX.1154: the preparation list
     return out;
   }

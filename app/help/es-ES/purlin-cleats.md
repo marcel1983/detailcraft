@@ -4,7 +4,7 @@ summary: Sujete una correa de tubo o perfil en U sobre la viga que cruza con una
 section: tasks
 order: 32
 keywords: correa, placa de correa, placa de correa, correa de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, perfil en U, canal, placa, conectar
-from: 98213455
+from: 651b1ff4
 ---
 
 Una placa de correa es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra la correa se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa una correa sobre una viga, coloca la placa, taladra ambas y añade los tornillos y la soldadura.
@@ -46,6 +46,6 @@ Atravesando las dos paredes, los tornillos son largos y las tuercas quedan fuera
 - La placa pertenece al conjunto de la viga; la correa solo tiene agujeros.
 - La placa acompaña a los dos elementos cuando se mueven. Si la correa ya no descansa sobre la viga, la lista de problemas lo dice.
 - Una correa a más de 3 mm por encima de la viga recibe un aviso: necesita un calzo.
-- DetailCraft no comprueba la resistencia, incluido el levantamiento. Los avisos usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso.
+- DetailCraft no comprueba la resistencia, incluido el levantamiento. Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 - El [análisis de pórticos](topic:frame-analysis) trabaja sobre las líneas de los elementos y no lleva carga de una correa a la viga bajo ella.
 - Dos correas que terminan en la misma viga reciben cada una su placa: déles sitio, o use una correa más larga.

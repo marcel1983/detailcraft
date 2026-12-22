@@ -42,6 +42,7 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Splices of sizes more than 50 mm apart in depth; corner gussets welded to beam and column, chamfered gussets | Splices of one depth series get fillers ([Splices](topic:splices)); detail the rest by hand as loose parts, see [Brace gussets](topic:brace-gussets) |
 | Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
 | Haunches on sloped or skewed beams; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A haunch on a level, square [end plate](topic:end-plates); a [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
+| The largest bolt spacing for bare weathering steel; bearing, tearout and block shear to AISC | Smallest spacing and edge distances to AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)) |
 | Strength checks to AISC; strength checks of splices, miters and end plates that carry moment | A first check of shear tabs, end plates in shear, base plates and gussets to EN 1993-1-8, for an engineer to review ([Check a connection to EN 1993-1-8](topic:connection-checks)) |
 | Slotted holes in end plates, splices, brace gussets, moment flange plates and base plates | Shear tabs, clip angles, seated connections and purlin cleats have them as a setting. Elsewhere add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
 
@@ -79,7 +80,8 @@ DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:b
 | Markings in NC files on anything but the part mark and the plates welded to an I-shape | The part mark (SI) and the outlines of the plates welded to an I-shape (KO) are written; see [NC export](topic:nc-export) |
 | Bolt holes, bolts, welds and footings in the USD export | They are in the IFC, NC and BOM outputs; see [Export the steel model as USD](topic:usd) |
 | Bringing connections, footings, rectangular holes, bent plates and holes in only one side wall of a round tube in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round and slotted holes, copes, bolts and reinforcing bars, and its report lists what it left out |
-| Custom report layouts | The CSV files, which open in any spreadsheet program ([Open, save and export files](topic:files#exports)) |
+| Weights of metric bolts, anchor rods and grades other than A325 and A490; nuts and washers on bolts placed on their own | The bolt list counts them and says how many have no weight ([Marks and the bill of materials](topic:marks-and-bom)) |
+| Custom report layouts | The CSV files and one Excel workbook with every list ([Open, save and export files](topic:files#exports)) |
 
 ## Panels
 

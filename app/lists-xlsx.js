@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * lists-xlsx.js — every list of the reports in one workbook (xlsx.js), one sheet each: the bill of materials' parts, assemblies and
+ * bolts, the weight report (by phase, then its parts and its bolts with the phase in the first column), the welds, the bars to buy and
+ * how they are cut, the shop splices and the plates to cut, and last the notes that go with them. No DOM.
+ *
+ *   listSheets({ state, built, marks, schedule, nest, dims }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
+ *
+ * The lists are the ones the tabs and the CSV files show, in the same units and words, so they always agree; what differs is that a number is
+ * a number. Feet and inches cannot be one, so those lengths are written in decimal inches and their heading says so.
+ */
+import { t } from './i18n.js';
+import { withUnits, dimStyle, headText } from './dim-style.js';
+import { bomTables } from './marks.js';
+import { phaseReport, reportTables } from './report.js';
+import { cutListTables, plateCutTable } from './nest.js';
+import { weldRows, cellText, metalNote, COLUMNS } from './weld-list.js';
+
+/** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
+export function toNumber(s) {
+  if (typeof s !== 'string' || s === '') return s;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  const m = /^(-?)(?:(\d+)'-)?(?:(\d+)(?:\s+(\d+)\/(\d+))?|(\d+)\/(\d+))"$/.exec(s);
+  if (!m) return s;
+  const v = Number(m[2] || 0) * 12 + Number(m[3] || 0) + (m[4] ? m[4] / m[5] : 0) + (m[6] ? m[6] / m[7] : 0);
+  return m[1] ? -v : v;
+}
+/** A table of texts (header first) with the figures of its numeric columns as numbers. */
+export function numbered(rows, numeric) {
+  const n = new Set(numeric), [head, ...body] = rows;
+  return [head.map((h, i) => (n.has(i) ? String(h).replace('(ft-in)', '(in)') : h)), ...body.map((r) => r.map((c, i) => (n.has(i) ? toNumber(c) : c)))];
+}
+
+const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg']);
+
+export function listSheets({ state, built, marks, schedule, nest, dims = null }) {
+  return withUnits(dims || dimStyle(), () => {
+    const B = bomTables(marks, built.bolts, null, built), R = reportTables(phaseReport(state, built, marks, schedule)), C = cutListTables(nest), P = plateCutTable(built, marks);
+    const welds = weldRows(state, built, marks), phase = t('rep.col.phase'), out = [], add = (name, rows, numeric) => { if (rows.length > 1) out.push({ name: t(name), rows: numbered(rows, numeric) }); };
+    const byPhase = (key) => { const list = R.phases.filter((p) => p[key].length > 1); return list.length ? [[phase, ...list[0][key][0]], ...list.flatMap((p) => p[key].slice(1).map((r) => [p.title, ...r]))] : []; }, later = (list) => list.map((i) => i + 1);
+    if (marks.parts.length) add('xlsx.parts', B.parts, B.numeric.parts);
+    add('xlsx.assemblies', B.assemblies, B.numeric.assemblies);
+    add('xlsx.bolts', B.bolts, B.numeric.bolts);
+    add('xlsx.phases', R.summary, R.numeric.summary);
+    if (marks.parts.length) add('xlsx.phase-parts', byPhase('parts').filter((r, i) => i === 0 || r[1] !== t('rep.total') || r[6] !== '0'), later(R.numeric.parts));
+    add('xlsx.phase-bolts', byPhase('bolts'), later(R.numeric.bolts));
+    add('xlsx.welds', welds.length ? [COLUMNS.map((c) => headText(t('weld.col.' + c))), ...welds.map((r) => COLUMNS.map((c) => cellText(r, c)))] : [], COLUMNS.flatMap((c, i) => (WELD_NUMBERS.has(c) ? [i] : [])));
+    if (nest.groups.length) { add('xlsx.stock', C.summary, [2, 4, 5, 6]); add('xlsx.bars', C.bars, [1, 2, 4]); }
+    add('xlsx.splices', C.splices, [1, 3]);
+    add('xlsx.plates', P, [1, 3, 4, 6, 7, 8, 9]);
+    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
+    return out;
+  });
+}

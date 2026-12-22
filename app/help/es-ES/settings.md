@@ -2,7 +2,7 @@
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
 keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste
-from: a73b660f
+from: f2d2d304
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -31,7 +31,7 @@ Véase [Copiar, pegar y duplicar](topic:copy-paste).
 
 **Mostrar tornillos y barras de anclaje** (activado al inicio). Desactívelo para ocultarlos en la vista y ver los taladros y placas de una unión congestionada. Los tornillos ocultos no se pueden pulsar; pulse la placa para seleccionar la unión. La lista de materiales, los planos y todas las exportaciones siguen incluyendo todos los tornillos y barras.
 
-Visto de cerca, un tornillo tiene su cabeza hexagonal, su arandela y su tuerca, con medidas según su diámetro, y una barra de anclaje tiene su arandela y su tuerca sobre la placa base. Sirven para ver cuánto sitio deja una unión; no están en las listas, que cuentan los tornillos como antes. De lejos, y en un modelo con más de 25.000 tornillos, los tornillos son cilindros simples para que la vista se mueva tan rápido como siempre.
+Visto de cerca, un tornillo tiene su cabeza hexagonal, su arandela y su tuerca, con medidas según su diámetro, y una barra de anclaje tiene su arandela y su tuerca sobre la placa base. Sirven para ver cuánto sitio deja una unión; la [lista de materiales](topic:marks-and-bom) cuenta esas mismas tuercas y arandelas. De lejos, y en un modelo con más de 25.000 tornillos, los tornillos son cilindros simples para que la vista se mueva tan rápido como siempre.
 
 ## Indicador de esquina
 
@@ -48,6 +48,8 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 **Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (las casillas de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más estrecha no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se colocan como en una apaisada, a la escala que permite su anchura; el resto de la altura queda libre. En una larga y baja es el ancho lo que queda libre. Véase [Planos de conjunto y de disposición general](topic:drawings).
 
 **Cómo se acotan los planos de pieza y de conjunto**: en cadena, desde un extremo o ambas, la altura de las cifras, los espacios iguales en una sola cifra y qué grupos se acotan (taladros, bordes de las piezas soldadas, alturas, totales). Véase [Elija cómo se acota](topic:drawings#choose-how-dimensions-are-made).
+
+**Pesos en las listas y los planos**: {{ui:Bruto}} (el valor inicial), {{ui:Bruto y neto}} o {{ui:Neto}}, para la lista de materiales, el informe de pesos y las listas de piezas de los planos. Vea [Informe de pesos](topic:weight-report).
 
 **Añadir láminas de aprobación** (desactivado al inicio): las plantas y alzados otra vez, con la sección de cada elemento en lugar de su marca. **Listar dónde va cada conjunto** (desactivado al inicio): una tabla en cada plano de conjunto con el lugar de todos los conjuntos de esa marca. **Cortar una sección en cada grupo de placas** (desactivado al inicio): secciones con letra en los planos de conjunto en lugar de las vistas de los dos extremos. Véase [Cómo se escriben las cotas](topic:drawings#how-the-dimensions-are-written).
 

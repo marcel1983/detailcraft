@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 32aa83bc
+from: 3050f1fd
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -87,7 +87,7 @@ Seleccione la conexión existente para cambiarla, o bórrela primero.
 
 ## Advertencias en la pestaña Problemas
 
-Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, la advertencia puede no aplicar. Estas advertencias no son una revisión de resistencia; para eso vea [Revisar una conexión según EN 1993-1-8](topic:connection-checks).
+Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de AISC 360-22 o EN 1993-1-8: la norma de diseño del proyecto o, si no hay ninguna elegida, la que corresponde al grado del perno. Vea [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances). Estas advertencias no son una revisión de resistencia; para eso vea [Revisar una conexión según EN 1993-1-8](topic:connection-checks).
 
 "un agujero está fuera del extremo de la pieza" significa que la x de un agujero es menor que 0 o mayor que la longitud de corte. Recuerde que x se mide desde el inicio del corte, después de que las conexiones recortan la pieza.
 

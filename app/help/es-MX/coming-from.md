@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 8c0680d2
+from: 36100016
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -64,15 +64,15 @@ Los miembros conservan sus coordenadas cuando cambia la separación de los ejes;
 
 ### Las conexiones no se diseñan
 
-Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (de EN 1993-1-8, Tabla 3.3). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los pernos. Algunas revisiones ayudan, para que las revise un ingeniero: algunas conexiones según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
+Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los pernos. Algunas revisiones ayudan, para que las revise un ingeniero: algunas conexiones según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
 
 ### Los agujeros no se cortan en la vista 3D
 
 Los agujeros se ven como tapones oscuros. Son agujeros reales en los archivos NC, en los planos de taller y en el archivo IFC. Los recortes sí se cortan en la vista.
 
-### Los pesos son brutos
+### Los pesos son brutos salvo que pida otra cosa
 
-El peso del acero no descuenta agujeros ni recortes, y no se incluye el peso de los pernos.
+Al inicio, el peso del acero no descuenta agujeros ni recortes. Los pesos netos se eligen en la [configuración de DetailCraft](topic:settings#drawings). Los pernos se pesan aparte, en la lista de pernos.
 
 ### El modelo está en milímetros
 

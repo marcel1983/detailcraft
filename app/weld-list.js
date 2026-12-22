@@ -19,14 +19,15 @@ import { centroid, tessellate, inPolygon } from './plate.js';
 import { rolledPoint } from './curve.js';
 import { formed } from './bend.js';   // a plate bent on a press brake
 import { cell } from './csv.js';
+import { weldMetal } from './fasteners.js';
 import { t } from './i18n.js';
-import { dimStyle, withUnits, lenText, headText } from './dim-style.js';
+import { dimStyle, withUnits, lenText, headText, weightText, weightUnit } from './dim-style.js';
 
 export const CLASSES = ['EXC1', 'EXC2', 'EXC3', 'EXC4'];
 export const MAX_SPOTS = 20000;
 export const MAX_TREATMENTS = 40;
 export const SPOT_TOL = 5;
-export const COLUMNS = ['mark', 'parts', 'kind', 'size', 'length', 'class', 'treatment', 'x', 'y', 'z', 'name'];
+export const COLUMNS = ['mark', 'parts', 'kind', 'size', 'length', 'class', 'treatment', 'x', 'y', 'z', 'name', 'kg'];   // kg: the weld metal, an estimate (fasteners.js weldMetal); last, so a reader of the older file finds its columns where they were
 
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 const ID_RE = /^[a-z]\d+(\.[A-Za-z0-9_-]+)*$/;
@@ -132,13 +133,13 @@ export function weldRows(state, built, marks) {
     if (!on) continue;
     const q = effective(state, { conn: w.conn || null, asm: asmOf(on.id) });
     const [x, y, z] = partMiddle(on);
-    welds.push({ mark: markOf(on.id), parts: w.between.map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '' });
+    welds.push({ mark: markOf(on.id), parts: w.between.map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '' });
   }
   const spots = [];
   for (const s of state.spotWelds || []) {
     const on = built.byId.get(s.on);   // gone when the plate was deleted: the point stays, without a mark
     const q = effective(state, { conn: on?.conn || null, asm: on ? asmOf(on.id) : '' });
-    spots.push({ mark: on ? markOf(on.id) : '', parts: on ? marks.partMark.get(on.id) || '' : '', kind: 'spot', size: s.d ?? '', length: '', class: q.cls, treatment: q.treatment, x: s.p[0], y: s.p[1], z: s.p[2], name: s.name || '' });
+    spots.push({ mark: on ? markOf(on.id) : '', parts: on ? marks.partMark.get(on.id) || '' : '', kind: 'spot', size: s.d ?? '', length: '', class: q.cls, treatment: q.treatment, x: s.p[0], y: s.p[1], z: s.p[2], name: s.name || '', kg: '' });
   }
   return [...welds.sort(byMark), ...spots.sort(byMark)];
 }
@@ -152,7 +153,12 @@ export function unlisted(built) {
 /** Numbers to a thousandth of a millimeter, as written in the files and the table. */
 const MM = new Set(['size', 'length', 'x', 'y', 'z']);
 /** A cell of the list as people read it: the kind in words, a size or place in the drawings' units (dim-style.js). */
-export const cellText = (r, c) => (c === 'kind' ? kindText(r.kind) : MM.has(c) && typeof r[c] === 'number' && dimStyle().units === 'ftin' ? lenText(r[c]) : fmt(r[c]));
+export const cellText = (r, c) => (c === 'kind' ? kindText(r.kind) : MM.has(c) && typeof r[c] === 'number' && dimStyle().units === 'ftin' ? lenText(r[c]) : c === 'kg' && typeof r[c] === 'number' ? weightText(r[c], 3) : fmt(r[c]));
+/** What the list says of its weld metal: the total, the rule it is worked out by, and how many welds have none. */
+export function metalNote(rows) {
+  const have = rows.filter((r) => typeof r.kg === 'number'), none = rows.length - have.length;
+  return !rows.length ? [] : [t('weld.metal.note', { w: weightText(have.reduce((s, r) => s + r.kg, 0), 2) + ' ' + weightUnit() }), ...(none ? [t('weld.metal.none', { n: none })] : [])];
+}
 export const fmt = (v) => (typeof v === 'number' ? String(Number(v.toFixed(3))) : String(v ?? ''));
 export const kindText = (k) => (k === 'spot' ? t('weld.kind.spot') : k === 'fillet' ? t('weld.kind.fillet') : k === 'cjp' ? t('weld.kind.cjp') : k === 'pjp' ? t('weld.kind.pjp') : k);
 /** The weld list as CSV: a header line, then one line per weld. */
@@ -165,7 +171,7 @@ export function weldCsv(rows, dims = null) {
 /** The weld list as JSON: fixed English keys, numbers as numbers, kind as its code. */
 export function weldJson(rows, model) {
   const n = (v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v === '' ? null : v);
-  return JSON.stringify({ format: 'detailcraft-weld-list', model, units: 'mm', welds: rows.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, ['size', 'length', 'x', 'y', 'z'].includes(c) ? n(r[c]) : r[c]]))) }, null, 1) + '\n';
+  return JSON.stringify({ format: 'detailcraft-weld-list', model, units: 'mm', welds: rows.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, ['size', 'length', 'x', 'y', 'z', 'kg'].includes(c) ? n(r[c]) : r[c]]))) }, null, 1) + '\n';
 }
 
 // ---- spot welds from CSV ----

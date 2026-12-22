@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: b7f8852d
+from: f2ca533f
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -87,7 +87,7 @@ Un conjunto con piezas soldadas recibe también una vista 3D de él acostado com
 
 ## Peso y superficie de pintura
 
-La lista de piezas de un plano de conjunto da el peso y la superficie a pintar de cada pieza, y sus totales para un conjunto. Ambas son brutas, como en el informe de fase: no se descuentan agujeros, recortes ni las caras que se tocan en una unión, y un tubo solo cuenta su cara exterior.
+La lista de piezas de un plano de conjunto da el peso y la superficie a pintar de cada pieza, y sus totales para un conjunto. Ambas son brutas, como en el informe de fase, salvo que {{ui:Pesos en las listas y los planos}}, en los [ajustes](topic:settings#drawings), pida pesos netos; los encabezados dicen entonces «neto». Bruto quiere decir que no se descuentan agujeros, recortes ni las caras que se tocan en una unión, y un tubo solo cuenta su cara exterior.
 
 ## Colocar el cajetín en el lateral
 

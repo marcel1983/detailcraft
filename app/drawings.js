@@ -47,7 +47,8 @@ import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { rowH, rowV, spacings } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText, weightCols } from './dim-style.js';
+import { netWeight } from './net-weight.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -1171,8 +1172,12 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   }
 }
 
-/** The part list of an assembly at `at` (its left edge, or a function of its width), going down from `top`: { y, left, right, w }. */
-function partList(S, G, marks, row, at, top) {
+/**
+ * The part list of an assembly at `at` (its left edge, or a function of its width), going down from `top`: { y, left, right, w }. With gross and
+ * net weights side by side it can be wider than `room`: then its columns stand closer, its text goes down to 1.8 mm, and last the weights of
+ * one piece go (the totals and the quantity still say them).
+ */
+function partList(S, G, marks, row, at, top, room = Infinity) {
   const { main } = G, asmMark = row.mark;
   const groups = new Map();
   for (const q of [main, ...G.subs]) {
@@ -1180,18 +1185,24 @@ function partList(S, G, marks, row, at, top) {
     if (!groups.has(m)) groups.set(m, { mark: m, n: 0, part: q });
     groups.get(m).n++;
   }
-  const rowsT = [['part', 'qty', 'profile', 'length', 'material', 'kg-each', 'kg', 'paint'].map((k) => headText(t('sheet.parts.col.' + k)))];
-  let total = 0, paint = 0;   // paint: gross surface, as in the phase report (m²)
-  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part); total += g.n * g.part.weight; paint += m2; rowsT.push([g.mark, String(g.n), plateText(g.part.profileName), lenText(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, weightText(g.part.weight), weightText(g.n * g.part.weight), areaText(m2)]); }
-  rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', '', weightText(total), areaText(paint)]);
+  const w = weightCols(), rowsT = [['part', 'qty', 'profile', 'length', 'material', ...(w.gross ? ['kg-each', 'kg'] : []), ...(w.net ? ['net-each', 'net'] : []), 'paint'].map((k) => headText(t('sheet.parts.col.' + k)))];
+  let total = 0, net = 0, paint = 0;   // paint: gross surface, as in the phase report (m²)
+  const weights = (each, all, eachNet, allNet) => [...(w.gross ? [each, all] : []), ...(w.net ? [eachNet, allNet] : [])].map((v) => (v === null ? '' : weightText(v)));
+  for (const g of groups.values()) { const m2 = g.n * paintArea(g.part), n = w.net ? netWeight(g.part) : 0; total += g.n * g.part.weight; net += g.n * n; paint += m2; rowsT.push([g.mark, String(g.n), plateText(g.part.profileName), lenText(g.part.curve ? g.part.curve.dev : g.part.length), g.part.material, ...weights(g.part.weight, g.n * g.part.weight, n, g.n * n), areaText(m2)]); }
+  rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', ...weights(null, total, null, net), areaText(paint)]);
   // columns as wide as their contents (2.2 mm text), 3 mm apart; numbers right-aligned
-  const right = new Set([1, 3, 5, 6, 7]);
-  const widths = rowsT[0].map((_, ci) => Math.max(...rowsT.map((r, ri) => textWidth(r[ci] || '', 2.2, ri === 0 || ri === rowsT.length - 1))));
-  widths[0] = Math.max(widths[0], 8);
-  const width = widths.reduce((a, w) => a + w + 3, -3), left = typeof at === 'function' ? at(width) : at, colX = [];
+  const right = new Set([1, 3, ...[...rowsT[0].keys()].slice(5)]);
+  let widths, width, size = 2.2, gap = 3;
+  const measure = () => { widths = rowsT[0].map((_, ci) => Math.max(...rowsT.map((r, ri) => textWidth(r[ci] || '', size, ri === 0 || ri === rowsT.length - 1)))); widths[0] = Math.max(widths[0], 8); width = widths.reduce((a, w) => a + w + gap, -gap); };
+  measure();
+  if (w.gross && w.net) {
+    for (; width > room && size > 1.8; measure()) { gap = 2; size = Math.max(1.8, size - 0.1); }
+    if (width > room) { for (const r of rowsT) { r.splice(7, 1); r.splice(5, 1); } measure(); }
+  }
+  const left = typeof at === 'function' ? at(width) : at, colX = [];
   let cxx = left;
-  widths.forEach((wd, ci) => { colX.push(right.has(ci) ? cxx + wd : cxx); cxx += wd + 3; });
-  const listRight = cxx - 3;
+  widths.forEach((wd, ci) => { colX.push(right.has(ci) ? cxx + wd : cxx); cxx += wd + gap; });
+  const listRight = cxx - gap;
   let y = top;
   S.T(t('sheet.parts.title', { count: row.count }), left, y + 2, 2.6, { bold: true });
   y -= 3;
@@ -1199,7 +1210,7 @@ function partList(S, G, marks, row, at, top) {
     y -= 4.6;
     r.forEach((c, ci) => {
       const xx = colX[ci];
-      S.T(c, xx, y, 2.2, { bold: ri === 0 || ri === rowsT.length - 1, align: right.has(ci) ? 'right' : 'left' });
+      S.T(c, xx, y, size, { bold: ri === 0 || ri === rowsT.length - 1, align: right.has(ci) ? 'right' : 'left' });
     });
     if (ri === 0 || ri === rowsT.length - 2) S.P([[left - 2, y - 1.3], [listRight, y - 1.3]], STYLE.thin);
   });
@@ -1465,7 +1476,7 @@ export function assemblySheet(built, marks, row, i) {
   if (!cuts.length) endViews();
 
   // ---- part list, loose bolts, welds ----
-  const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band);
+  const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band, W - 165 - 6 - 22);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseLines(G);
   if (bl.length) {

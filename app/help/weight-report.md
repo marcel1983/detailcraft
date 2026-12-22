@@ -9,13 +9,13 @@ keywords: report, weight, tonnage, kg, paint, paint area, surface area, coating,
 In the {{ui:Output}} group, open {{ui:More}} and choose {{ui:Weight report by phase}}, or open the {{ui:By phase}} tab under the view. It shows:
 
 - **Summary by phase**: for each phase, the number of parts, the steel weight, the paint area, the bolts and anchor rods, and the rebar; then the totals.
-- **One table per phase**: each part mark in it with its type, profile, material, cut length, count, weight each, weight, and paint area; then its bolts and anchor rods.
+- **One table per phase**: each part mark in it with its type, profile, material, cut length, count, weight each, weight, and paint area; then its bolts and anchor rods, with their nuts and washers ([Marks and the bill of materials](topic:marks-and-bom#read-the-bill-of-materials)).
 
-{{ui:Download CSV}} saves the same tables in one CSV file (`<name> weight report.csv`). {{ui:Download PDF}} makes a report on the sheet size from [DetailCraft settings](topic:settings#drawings), with the summary first, each phase after, long tables carried over to the next page, and every page numbered. The tab and both files follow {{ui:Units on the drawings and lists}} in the settings: in feet and inches the weights are in pounds and the paint areas in square feet.
+{{ui:Download CSV}} saves the same tables in one CSV file (`<name> weight report.csv`). {{ui:Excel, every list}} saves every list in one workbook. {{ui:Download PDF}} makes a report on the sheet size from [DetailCraft settings](topic:settings#drawings), with the summary first, each phase after, long tables carried over to the next page, and every page numbered. The tab and both files follow {{ui:Units on the drawings and lists}} in the settings: in feet and inches the weights are in pounds and the paint areas in square feet.
 
 ## How the figures are worked out
 
-- **Weights** are gross, as in the bill of materials: the profile's weight per meter times the cut length. Holes and copes are not taken off.
+- **Weights** are gross, as in the bill of materials: the profile's weight per meter times the cut length. Holes and copes are not taken off, unless {{ui:Weights on the lists and drawings}} in the [settings](topic:settings#drawings) asks for net weights. Net weights take off holes (slots and countersinks too), copes, cut ends and cutouts; the bevels of groove welds are left in, and weld metal and bolts are not added. A plate with an outline of its own is weighed by its true face either way.
 - **Paint area** is the outside of the section along the cut length: for an I-shape every face of the flanges and web, for a plate both faces and the edges, for a tube the outside only. The ends and the holes are not counted.
 - **Rebar** is the weight of the bars in the phase's footings, from the [bending schedule](topic:footings-and-rebar).
 - A connection's plates and bolts count in the phase of its main member. See [Phases](topic:phases).

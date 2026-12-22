@@ -27,7 +27,9 @@ import { toLocal, endX, toWorld, dot } from './geom.js';
 import { canonicalPlate, centroid } from './plate.js';
 import { claimKept, printOf, footingForm } from './kept-marks.js';
 import { t } from './i18n.js';
-import { withUnits, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
+import { withUnits, withDims, dimStyle, weightCols, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
+import { netWeight, netAssemblies } from './net-weight.js';
+import { fastenerRows, fastenerGaps } from './fasteners.js';
 import { slotForm } from './slot.js';
 import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
@@ -357,20 +359,41 @@ export function boltList(bolts) {
   return [...m.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.d - b.d || a.length - b.length);
 }
 
-/** The bill of materials as table rows (header first), parts then assemblies then bolts. */
-export function bomTables(marks, bolts, dims = null) {
-  if (dims) return withUnits(dims, () => bomTables(marks, bolts));   // the lists in the drawings' units (dim-style.js)
-  const kg = (v) => weightText(v);
-  const col = (k) => headText(t('marks.col.' + k));
-  const parts = [['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
-  const tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0);
-  parts.push([t('marks.total'), '', '', '', '', String(marks.parts.reduce((s, p) => s + p.count, 0)), '', kg(tw)]);
-  const asm = [['assembly-mark', 'main-part', 'parts', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.assemblies.map((a) => [a.mark, a.main, a.members.join(' + '), String(a.count), kg(a.weight), kg(a.weight * a.count)])];
-  const bl = [['fastener', 'diameter', 'length', 'grade', 'count'].map(col),
-    ...boltList(bolts).map((b) => [b.kind === 'ANCHORBOLT' ? t('marks.anchor-rod') : t('marks.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])];
-  return { parts, assemblies: asm, bolts: bl, totalWeight: tw };
+/**
+ * The bolt list of the bill and of the weight report: header, then bolts by length, their nuts and washers (fasteners.js), with an estimated
+ * weight where there is a published one. `words`: the i18n keys of the column headings and of the items, each list's own.
+ */
+export function fastenerTable(bolts, words) {
+  const { cols, bolt, rod } = words;
+  return [cols.map((k) => headText(t(k))),
+    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)])];
+}
+/** The sentences under a bolt list: where the weights come from, and what has none. */
+export function fastenerNotes(bolts) {
+  const { unweighed, bare } = fastenerGaps(bolts), n = bolts.length;
+  return !n ? [] : [t('fast.note'), ...(unweighed ? [t('fast.note.unweighed', { n: unweighed, all: n })] : []), ...(bare ? [t('fast.note.bare', { n: bare })] : [])];
+}
+/** A unit and a total weight as the columns a list shows (dim-style.js weightCols), gross first. */
+export const weightCells = (gross, net, dec = 1) => { const w = weightCols(); return [...(w.gross ? gross.map((v) => (v === null ? '' : weightText(v, dec))) : []), ...(w.net ? net.map((v) => (v === null ? '' : weightText(v, dec))) : [])]; };
+
+/**
+ * The bill of materials as table rows (header first), parts then assemblies then bolts; `numeric`: which columns of each hold numbers.
+ * With `built` and a style that asks for them, the net weights (net-weight.js) beside the gross ones or instead of them.
+ */
+export function bomTables(marks, bolts, dims = null, built = null) {
+  if (dims) return withUnits(dims, () => bomTables(marks, bolts, null, built));   // the lists in the drawings' units (dim-style.js)
+  if (!built && weightCols().net) return withDims({ ...dimStyle(), weights: 'gross' }, () => bomTables(marks, bolts));   // no model to work the net weights out from
+  const col = (k) => headText(t('marks.col.' + k)), w = weightCols(), weights = [...(w.gross ? ['unit-weight', 'total-weight'] : []), ...(w.net ? ['unit-net', 'total-net'] : [])];
+  const net = (p) => (w.net ? netWeight(built.byId.get(p.ids[0])) : 0), nets = w.net ? netAssemblies(built, marks) : null;
+  const pieces = marks.parts.reduce((s, p) => s + p.count, 0), tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0), tn = marks.parts.reduce((s, p) => s + net(p) * p.count, 0);
+  const parts = [['part-mark', 'type', 'profile', 'material', 'length', 'count', ...weights].map(col),
+    ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), ...weightCells([p.unitWeight, p.unitWeight * p.count], [net(p), net(p) * p.count])])];
+  parts.push([t('marks.total'), '', '', '', '', String(pieces), ...weightCells([null, tw], [null, tn])]);
+  const asm = [['assembly-mark', 'main-part', 'parts', 'count', ...weights].map(col),
+    ...marks.assemblies.map((a) => { const n = nets?.get(a.ids[0]) || 0; return [a.mark, a.main, a.members.join(' + '), String(a.count), ...weightCells([a.weight, a.weight * a.count], [n, n * a.count])]; })];
+  const bl = fastenerTable(bolts, { cols: ['marks.col.fastener', 'marks.col.diameter', 'marks.col.length', 'marks.col.grade', 'marks.col.count', 'fast.col.kg'], bolt: 'marks.bolt', rod: 'marks.anchor-rod' });
+  const from = (a, n) => Array.from({ length: n - a }, (_, i) => a + i);
+  return { parts, assemblies: asm, bolts: bl, totalWeight: tw, totalNet: w.net ? tn : null, numeric: { parts: from(4, parts[0].length), assemblies: from(3, asm[0].length), bolts: [1, 2, 4, 5] } };
 }
 
 /** Footing marks: footings with the same size, concrete, mat and starters share "F<n>" ("2-F1" per phase). Map(id → mark). */

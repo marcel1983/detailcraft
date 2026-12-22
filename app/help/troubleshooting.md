@@ -88,7 +88,7 @@ Select the existing connection to change it, or delete it first.
 
 ## Warnings in the Problems tab
 
-Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the EN 1993-1-8 Table 3.3 minimums (edge 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole). If your project uses other rules, the warning may not apply. These warnings are not a strength check; for that see [Check a connection to EN 1993-1-8](topic:connection-checks).
+Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the minimums of AISC 360-22 or EN 1993-1-8: the project's design code, or, with none chosen, the one the bolt's grade belongs to. See [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances). These warnings are not a strength check; for that see [Check a connection to EN 1993-1-8](topic:connection-checks).
 
 "a hole is off the end of the part" means a hole's x is less than 0 or more than the cut length. Remember x is from the cut start, after connections cut the part back.
 
