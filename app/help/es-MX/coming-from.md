@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: f8ccabe2
+from: 70bafe58
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -48,15 +48,15 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 ### Las columnas miran hacia un lado por defecto
 
-Con rotación 0, los patines de una columna miran a lo largo de la dirección de los ejes numerados. Las vigas que van entre ejes con letra se conectan al alma, y ahí se rechazan las placas extremas ("Beams framing into a column web are not built yet": las vigas que llegan al alma de una columna todavía no se construyen). Gire esas columnas 90° antes de agregar conexiones.
+Con rotación 0, los patines de una columna miran a lo largo de la dirección de los ejes numerados. Las vigas que van entre ejes con letra llegan al alma: las placas de extremo y las de cortante también van ahí, pero gire esas columnas 90° donde las quiera en un patín.
 
 ### Elevaciones solo en líneas con letra
 
-{{ui:Elevación}} mira solo a lo largo de las líneas de ejes con letra. No hay vistas a lo largo de las líneas numeradas, ni vistas guardadas, ni planos de trabajo. Use {{ui:3D}} o {{ui:Agregar por ejes}} para marcos sobre líneas numeradas.
+La vista {{ui:Elevación}} mira solo a lo largo de las líneas de ejes con letra. El [juego de planos](topic:drawings) lleva una elevación de cada línea de eje, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Agregar por ejes}} para marcos sobre líneas numeradas.
 
 ### Selección, copia y desplazamiento
 
-Seleccione varias piezas con {{key:Shift}}+clic o {{key:Mod+A}}, luego copie, corte, pegue (sobre una intersección de ejes, con un desfase escrito, o en el mismo lugar) y duplique, incluidas las conexiones ([Copiar, pegar y duplicar](topic:copy-paste)). No hay selección por ventana, ni filtro de selección, ni desplazar, simetría ni matriz, y las propiedades se cambian un miembro a la vez en el panel {{ui:Propiedades}}.
+Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, luego copie, corte, pegue (sobre una intersección de ejes, con un desfase escrito, o en el mismo lugar) y duplique, incluidas las conexiones ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos miembros a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). No hay un filtro de selección por cualquier propiedad.
 
 ### Los ejes no arrastran las piezas
 

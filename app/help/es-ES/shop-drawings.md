@@ -2,7 +2,7 @@
 title: Crear planos de taller
 summary: Una hoja por marca de pieza, creadas todas a la vez: vista previa de cualquiera y descarga de una hoja o de todo el juego en PDF, en A4 a A1 o ANSI B a D, con agujeros, rebajes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de una pieza, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: 50ee25bb
+from: bdbc6f85
 ---
 
 DetailCraft crea una hoja por marca de pieza, para cada viga, pilar, diagonal y placa del modelo, todas a la vez: no necesita seleccionarlas una a una. Las piezas idénticas comparten marca, y por tanto comparten hoja. Las hojas se generan en el momento a partir del modelo; no se guardan ni se editan.
@@ -48,7 +48,7 @@ La escala se elige de una lista (de 1:1 a 1:200) para que la pieza quepa en la h
 ## Conviene saber
 
 - La cantidad es el número de piezas con esa marca en el modelo. Las marcas pueden renumerarse tras un cambio; véase [Comprobar marcas y la lista de materiales](topic:marks-and-bom).
-- Cada hoja es una sola pieza, sin símbolos de soldadura; los planos de conjunto (con símbolos de soldadura) y los planos de disposición general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para anotarla, abra el PDF en una aplicación de anotación de PDF, como MarkupCraft.
+- Cada hoja es una sola pieza, con los símbolos de lo que lleva soldado; los planos de conjunto y los planos de disposición general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para anotarla, abra el PDF en una aplicación de anotación de PDF, como MarkupCraft.
 - El cajetín dice "Versión de laboratorio de DetailCraft — milímetros".
 - El texto usa la fuente estándar Helvetica de PDF. Los caracteres fuera del conjunto de Europa occidental se imprimen como "?", y la barra de estado los cuenta.
 

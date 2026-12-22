@@ -19,7 +19,7 @@ Escriba la {{ui:Presión admisible de apoyo}} y el {{ui:Coeficiente de fricción
 
 Cada zapata tiene una lista de cargas de columna. Use {{ui:Agregar una carga de columna}} y llene la fila de servicio (para capacidad de carga, deslizamiento y volcamiento) y la fila factorizada (para las revisiones de resistencia): la carga vertical P hacia abajo, las fuerzas horizontales Vx y Vy en el borde superior de la zapata, los momentos Mx y My, la posición de la columna sobre la zapata y su tamaño.
 
-O bien, ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de las columnas del análisis}}: cada apoyo que está sobre una zapata se convierte en una carga de columna, a partir de los conjuntos de servicio y factorizados que elija. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
+O bien, ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de las columnas del análisis}}: cada apoyo que está sobre una zapata se convierte en una carga de columna, a partir de los conjuntos de servicio y factorizados que elija. Una zapata cuya columna tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
 
 ## Qué se revisa
 
@@ -42,13 +42,13 @@ Una zapata combinada o una losa se toma como rígida, y el cortante y el momento
 
 ## Una losa flexible sobre resortes
 
-Marque {{ui:Analizar esta zapata como losa flexible sobre resortes}} cuando la zapata lleve muchas columnas y la zapata rígida sea demasiado burda. La zapata se convierte en una placa de elementos de cuatro nodos sobre un lecho de resortes (el {{ui:ks}} que escribió, concentrado en los nodos), y la carga de cada columna se reparte entre los nodos de su propia huella. Una segunda tabla da la mayor presión del suelo y el asentamiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con el acero que necesita, la tensión en la parte superior frente a la resistencia del concreto simple (una zapata no tiene varillas superiores), el cortante en una dirección a d de las columnas y el punzonado con la presión de los propios resortes. La malla se refina hasta que una columna tenga tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el suelo sobre ella se cancelan y se omiten.
+Marque {{ui:Analizar esta zapata como losa flexible sobre resortes}} cuando la zapata lleve muchas columnas y la zapata rígida sea demasiado burda. La zapata se convierte en una placa de elementos de cuatro nodos sobre un lecho de resortes (el {{ui:ks}} que escribió, concentrado en los nodos), y la carga de cada columna se reparte entre los nodos de su propia huella. Una segunda tabla da la mayor presión del suelo y el asentamiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con el acero que necesita, la tensión en la parte superior frente a la resistencia del concreto simple (una zapata no tiene varillas superiores), el mayor cortante en una dirección contra la dirección más débil sin estribos y el punzonado con la presión de los propios resortes. La malla se refina hasta que una columna tenga tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el suelo sobre ella se cancelan y se omiten.
 
 Cada revisión no aprobada aparece en el panel {{ui:Problemas}} con su cláusula.
 
 ## Grupos de pilotes y muros de contención
 
-{{ui:Añadir un grupo de pilotes}} coloca una malla de pilotes bajo un cabezal rígido: escriba la carga y los momentos, y lo que un pilote puede resistir a compresión y a tensión (los números del diseño de pilotes, no de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico), y se revisan la compresión mayor y cualquier tensión.
+{{ui:Añadir un grupo de pilotes}} coloca una malla de pilotes bajo un cabezal rígido: escriba la carga y los momentos, y lo que un pilote puede resistir a compresión y a tensión (los números del diseño de pilotes, no de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico; un My positivo carga más el lado +x y un Mx positivo el lado −y), y se revisan la compresión mayor y cualquier tensión.
 
 {{ui:Añadir un muro de contención}} revisa un muro en voladizo sobre relleno nivelado, por metro: presión activa de Rankine, volcamiento alrededor de la punta, deslizamiento y presión en la base. Se omite la presión pasiva frente a la punta. Su asistente puede ejecutar las mismas revisiones con `pile_group_check` y `retaining_wall_check`.
 

@@ -20,6 +20,9 @@ import { kissMetric, kissFile } from './kiss.js';
 import { revsByNumber } from './issues.js';
 import { scheduleTable } from './rebar.js';
 
+/** Is there anything an IFC file would hold: a part, a footing, concrete or a loose bar? */
+export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length);
+
 export function mountExports(ctx) {
   const { print, safeName, download, nestResult, ask } = ctx;
 
@@ -34,7 +37,7 @@ export function mountExports(ctx) {
     return k;
   }
   async function exportIfc(o = {}) {
-    if (!ctx.built.parts.length && !ctx.model.state.footings.length && !ctx.rcb.items.length && !ctx.rcb.loose.length) { print(tr('app.export.nothing')); return; }
+    if (!hasSolid(ctx)) { print(tr('app.export.nothing')); return; }
     const schema = await pickIfcSchema(o);
     if (!schema) return;
     let txt = writeIfc(ctx.model.state, ctx.built, ctx.marks, ctx.schedule, {});
@@ -42,11 +45,11 @@ export function mountExports(ctx) {
       const r = await exportInSchema(txt, schema);
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
       txt = r.text;
+      if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
       print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: safeName() + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : ''));
-      download(safeName() + '.ifc', txt, 'application/x-step');
       return;
     }
-    download(safeName() + '.ifc', txt, 'application/x-step');
+    if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
     print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }));
     if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }));
   }
@@ -58,7 +61,7 @@ export function mountExports(ctx) {
     try {
       const { steelUsd } = await import('./usd-detailcraft.js');
       const r = steelUsd(ctx.built, ctx.marks, { format: k, name: safeName() });
-      download(safeName() + '.' + k, new Blob([r.data], { type: k === 'usda' ? 'model/vnd.usda' : k === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' }));
+      if (!(await download(safeName() + '.' + k, new Blob([r.data], { type: k === 'usda' ? 'model/vnd.usda' : k === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' })))) return;
       print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.length ? ' ' + tr('usd.steel.not_in') : ''));
     } catch (err) { print(tr('usd.export.failed', { why: String(err.message || err) })); }
   }
@@ -109,14 +112,14 @@ export function mountExports(ctx) {
       const o = plain ? out : { data: out };
       if (o.data === null || o.data === undefined) { print(o.message ? String(o.message) : tr('app.export.addon.nothing', { label: ex.label })); return; }
       const name = String(o.name || safeName() + ex.extension);
-      download(name, o.data instanceof Blob ? o.data : new Blob([o.data], { type: ex.mime }));
+      if (!(await download(name, o.data instanceof Blob ? o.data : new Blob([o.data], { type: ex.mime })))) return;
       print(o.message ? String(o.message) : tr('app.export.addon.done', { file: name }));
     } catch (err) { print(tr('app.export.addon.failed', { label: ex.label, error: String(err && err.message || err) })); }
   }
-  function exportNc1() {
+  async function exportNc1() {
     const { files, skipped } = ncFiles();
     if (!files.length) { print(tr(ctx.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing')); return; }
-    download(safeName() + ' NC.zip', new Blob([zip(files)], { type: 'application/zip' }));
+    if (!(await download(safeName() + ' NC.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
     print(tr('app.export.nc.done', { n: files.length }) + (skipped.length ? ' ' + tr('app.export.nc.skipped2', { marks: skipped.join(', ') }) : '') + ' ' + tr('app.export.nc.check'));
   }
   // NC files: with an add-on that writes another file set switched on (window.ccAddons.exporters()), ask which; with none, the DSTV files at once, as before
@@ -131,45 +134,45 @@ export function mountExports(ctx) {
     });
   }
   /** FX.852: one DXF per plate mark, the true outline and holes at full size, zipped. */
-  function exportCutDxf() {
+  async function exportCutDxf() {
     const files = cutFiles(ctx.built, ctx.marks);
     if (!files.length) { print(tr('app.export.cutdxf.none')); return; }
-    download(safeName() + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' }));
+    if (!(await download(safeName() + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
-  function exportBom() {
+  async function exportBom() {
     const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims);
-    download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv');
+    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv'))) return;
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
   }
 
-  function exportNest() {
+  async function exportNest() {
     const T = cutListTables(nestResult(), ctx.settings.dims), plates = plateCutTable(ctx.built, ctx.marks, ctx.settings.dims);
-    download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : [])]), 'text/csv');
+    if (!(await download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : [])]), 'text/csv'))) return;
     print(tr('nest.saved'));
   }
-  function exportReport() {
+  async function exportReport() {
     const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    download(safeName() + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep), 'text/csv');
+    if (!(await download(safeName() + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep), 'text/csv'))) return;
     print(tr('rep.saved.csv', { n: rep.phases.length }));
   }
   async function exportReportPdf() {
     const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
     const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: new Date().toISOString().slice(0, 10) });
     const { bytes, missing } = await toPdf(pages, { title: tr('rep.title') });
-    download(safeName() + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
+    if (!(await download(safeName() + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
     print(tr('rep.saved.pdf', { n: pages.length, paper: paperLabel(ctx.settings.paper) }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   }
-  function exportKiss() {
+  async function exportKiss() {
     if (!ctx.built.parts.length) { print(tr('kiss.empty')); return; }
     const metric = ctx.settings.kiss === 'auto' ? kissMetric(ctx.built) : ctx.settings.kiss === 'metric';
     const r = kissFile(ctx.model.state, ctx.built, ctx.marks, { metric, revs: revsByNumber(ctx.model.state.issues) });
-    download(safeName() + '.kss', r.text, 'text/plain');
+    if (!(await download(safeName() + '.kss', r.text, 'text/plain'))) return;
     print(tr('kiss.saved', { job: r.job, units: tr(metric ? 'kiss.metric' : 'kiss.imperial'), d: r.counts.D, m: r.counts.M }));
   }
-  function exportBending() {
+  async function exportBending() {
     if (!ctx.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
-    download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv(scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames })), 'text/csv');
+    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv(scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames })), 'text/csv'))) return;
     print(tr('app.export.bending', { n: ctx.schedule.rows.length }));
   }
 

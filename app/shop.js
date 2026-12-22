@@ -26,14 +26,14 @@ import { paperOf, withStrip } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { t } from './i18n.js';
 import { rowH, rowV } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText } from './dim-style.js';
 import { tracker, applyEdits, sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog } from './issues.js';
 import { endX, toLocal } from './geom.js';
 import { drawWeldSymbol, weldLook } from './drawings.js';   // the AWS symbol the assembly sheets draw
-import { filletLoop, pushNotch, copeIn, copeSloped } from './cope.js';
+import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
-import { endCutNotes } from './end-cut.js';
+import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
@@ -141,29 +141,15 @@ function drawPart(part0, info) {
   // outline (with copes) and flange lines
   const copes = part.cuts.filter((c) => c.kind === 'cope');
   const cope = (end, side) => copes.find((c) => c.end === end && c.side === side);
-  const out = [], rr = [];
-  const h2 = H / 2;
-  const bs = cope('start', 'bottom'), be = cope('end', 'bottom'), te = cope('end', 'top'), ts = cope('start', 'top');
-  // a mitre's ends (0.7.1 71.20) where the cut face crosses the web's plane; square ends at 0 and L
-  // a round tube cut to sit on another (saddle.js): its end as the elevation sees it, the farther out of the near and the far wall
-  const saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
-  const sil = (end, v) => { const u = Math.sqrt(Math.max(0, h2 * h2 - v * v)), a = endX(part, end, u, v), b = endX(part, end, -u, v); return end === 'start' ? Math.min(a, b) : Math.max(a, b); };
-  const silPts = (end) => Array.from({ length: 23 }, (_, i) => -h2 + (i + 1) * H / 24).map((v) => [sil(end, v), v]);
-  const xs0 = (v) => (isPlate ? 0 : saddled('start') ? sil('start', v) : endX(part, 'start', 0, v)), xs1 = (v) => (isPlate ? L : saddled('end') ? sil('end', v) : endX(part, 'end', 0, v));
-  const one = (q) => { out.push(q); rr.push(0); };
-  if (bs) pushNotch(out, rr, bs, [0, -h2 + bs.depth], [bs.length, -h2 + copeIn(bs)], [bs.length, -h2]); else one([xs0(-h2), -h2]);
-  if (be) pushNotch(out, rr, be, [L - be.length, -h2], [L - be.length, -h2 + copeIn(be)], [L, -h2 + be.depth]); else one([xs1(-h2), -h2]);
-  if (saddled('end')) for (const q of silPts('end')) one(q);
-  if (te) pushNotch(out, rr, te, [L, h2 - te.depth], [L - te.length, h2 - copeIn(te)], [L - te.length, h2]); else one([xs1(h2), h2]);
-  if (ts) pushNotch(out, rr, ts, [ts.length, h2], [ts.length, h2 - copeIn(ts)], [0, h2 - ts.depth]); else one([xs0(h2), h2]);
-  if (saddled('start')) for (const q of silPts('start').reverse()) one(q);
-  P(tessellate(filletLoop(out, rr)).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });   // a cope's inside corner with its radius (cope.js)
+  const h2 = H / 2, saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
+  const side = elevationOutline(part, H), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
+  P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
   if (!isPlate) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
     for (const [side, y] of [['top', h2 - wall], ['bottom', -h2 + wall]]) {
       if (p.kind === 'L' && side === 'top') continue;               // an angle's leg along v is the face itself
       const a = cope('start', side), b = cope('end', side);
-      const x0 = a && Math.min(a.depth, copeIn(a)) > wall ? a.length : xs0(y), x1 = b && Math.min(b.depth, copeIn(b)) > wall ? L - b.length : xs1(y);
+      const x0 = pastCope(a, L, xs0(y), wall + 1e-9), x1 = pastCope(b, L, xs1(y), wall + 1e-9);
       if (x1 > x0) P([[ex(x0), ey(y)], [ex(x1), ey(y)]], look);
     }
   }
@@ -219,7 +205,7 @@ function drawPart(part0, info) {
   const slant = !isPlate && ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);   // seen from above only
 
   let under = Infinity;   // how low the flange plan's dimensions reach
-  if (isPlate) weldMarks({ P, T, C }, part, info, ex, ey);
+  const moreWelds = isPlate ? weldMarks({ P, T, C }, part, info, ex, ey) : 0;
 
   // top flange plan (members with flange holes)
   if (flangeHoles.length || slant) {
@@ -229,8 +215,7 @@ function drawPart(part0, info) {
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
     T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
-    const x0 = a && Math.min(a.depth, copeIn(a)) > wall ? a.length : 0, x1 = b && Math.min(b.depth, copeIn(b)) > wall ? L - b.length : L;
-    const e0 = (u) => (x0 ? x0 : endX(part, 'start', u, h2)), e1 = (u) => (x1 < L ? x1 : endX(part, 'end', u, h2));
+    const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     P([[ex(e0(-bf / 2)), fy(-bf / 2)], [ex(e1(-bf / 2)), fy(-bf / 2)], [ex(e1(bf / 2)), fy(bf / 2)], [ex(e0(bf / 2)), fy(bf / 2)]], { w: 0.5, closed: true });
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
@@ -294,7 +279,7 @@ function drawPart(part0, info) {
 
   // hole schedule
   const groups = new Map();
-  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h); groups.set(k, (groups.get(k) || 0) + 1); }
+  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, sizeText); groups.set(k, (groups.get(k) || 0) + 1); }
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
@@ -302,13 +287,14 @@ function drawPart(part0, info) {
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
+  if (moreWelds) { ly -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of isPlate ? [] : endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
+  for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   sads.forEach((end, i) => {
-    const c = part.endCuts[end].saddle.cut, rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
-    if (c) { ly -= 4.5; T(t('shopdwg.saddle.note', { end: t('shopdwg.end.' + end), d: fmt1(c.d), angle: fmt1(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(far) }), 30, ly, 2.5); }
+    const rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
     // side by side under the elevation, each as large as a standard scale lets it be
     const band = 68 * k, top = Y0 - 32 * k, hc = band - 21, W = (SHEET.w - 60) / sads.length - 12, C = Math.PI * p.depth;
     const n = Math.max(pickScale(C, W), pickScale(far, Math.max(6, hc))), sc = 1 / n, x0 = 30 + i * (W + 12), yb = top - 5 - hc, X = (a) => x0 + a * sc, Y = (b) => yb + b * sc;
@@ -321,7 +307,7 @@ function drawPart(part0, info) {
     const cell = (r) => r.deg + '°: ' + fmtLen(r.back), tab = rows.filter((r) => r.deg % 15 === 0 && r.deg < 360);
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   });
-  if (sads.length) { ly -= 4.5; T(t('shopdwg.saddle.how'), 30, ly, 2.5); }
+  if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
   if (part.rolled) for (const line of rollNotes(part.rolled)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
   for (const line of bendNotes(bendList)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
 
@@ -330,9 +316,9 @@ function drawPart(part0, info) {
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny }, tb0 };
 }
 
-/** What the shop needs to roll a part (curve.js rollData): the radius and the axis, then the chord and rise it is checked by. */
+/** What the shop needs to roll a part (curve.js rollData): the radius and the axis, which side of the elevation is the outside of the bend, then the chord and rise it is checked by. */
 export function rollNotes(r) {
-  return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
+  return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.' + r.axis + (r.side < 0 ? '.minus' : '.plus')), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
 }
 
 /** A bent plate's bends (bend.js layout): where, which way and how far, and the inside radius; seen as drawn, from the face shown. */
@@ -380,7 +366,7 @@ function shapedDrawing(part, info, g) {
   T(t('shopdwg.view.plate') + ' ' + ratio(n), X0, top + 6, 3, { bold: true });
   const loops = [o.pts, ...(o.inner || [])];
   for (const l of loops) P(tessellate(l, 3).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
-  weldMarks({ P, T, C }, part, info, ex, ey);
+  const moreWelds = weldMarks({ P, T, C }, part, info, ex, ey);
   // corner numbers, just outside each corner (the same numbers as in the point table and in the app)
   let no = 0;
   const rows = [];
@@ -454,11 +440,12 @@ function shapedDrawing(part, info, g) {
   const nx0 = Math.max(30 + cols * block + 8, SHEET.w - 185);
   T(t('shopdwg.holes'), nx0, ny, 2.8, { bold: true });
   const groups = new Map();
-  for (const h of part.holes) groups.set(holeSize(h), (groups.get(holeSize(h)) || 0) + 1);
+  for (const h of part.holes) { const d = holeSize(h, sizeText); groups.set(d, (groups.get(d) || 0) + 1); }
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
   for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
+  if (moreWelds) { ny -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), nx0, ny, 2.5); }
   ny -= 6; T(t('shopdwg.area', { area: (outlineArea(o) / 1e6).toFixed(4), cut: fmtLen(outlinePerimeter(o)) }), nx0, ny, 2.4);
   ny -= 4.5; T(t('shopdwg.origin'), nx0, ny, 2.2);
   for (const line of coneLines(part)) { ny -= 4.2; T(line, nx0, ny, 2.2); }   // FX.1154
@@ -471,12 +458,6 @@ function shapedDrawing(part, info, g) {
 }
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10 + 0));
 
-/**
- * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
- * info: model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
- * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
- * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
- */
 /**
  * Where a weld to `other` meets a plate, in the plate's own (x along it, y across it): where the other part's line passes through its
  * face (an end plate, a base plate: welded round the section, on the face), else the middle of its edge nearest that line (a tab, a
@@ -500,16 +481,19 @@ export function weldSpot(part, other) {
   });
   return best;
 }
-/** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. */
+/** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. As many as stay readable; returns how many are left out, for a note. */
+const WELD_SYMBOLS = 8;
 function weldMarks({ P, T, C }, part, info, ex, ey) {
   const S = { P, T, C, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1), welds: [] }, seen = new Set();
-  for (const { w, other, mark } of (info.welds || []).slice(0, 4)) {
+  let left = 0;
+  for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
     if (!at || seen.has(key)) continue;
+    if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
     drawWeldSymbol(S, [ex(at.x), ey(at.y)], w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 });
   }
-  return S.welds;
+  return left;
 }
 
 /** How much of a template is kept beyond its shortest point: a band to wrap round the tube, with a straight edge to set it square by. */
@@ -551,9 +535,9 @@ export function saddleSheets(part, info = {}) {
       for (let d = 0; d <= 360; d += 15) { const a = C * d / 360; if (a < a0 - 1e-6 || a > a1 + 1e-6) continue; P([[X(a), yb - (d % 90 ? 2 : 4)], [X(a), yb + at(a)]], thin); if (X(a) > x0 + 3 && X(a) < x0 + W - 3) T(d + '°', X(a), yb - 7.5, d % 90 ? 2 : 2.6, { align: 'center', bold: d % 90 === 0 }); }
       T(t('shopdwg.saddle.end'), X(a0) + 2, yb + 1.2, 2); T(t('shopdwg.tpl.keep'), X(a0) + 2, yb + tall - 3.5, 2);
       // what it is, and a line to check the print's size by
-      const c = S.cut, hy = SHEET.h - 37;   // under the part's own title, which the title block writes
+      const hy = SHEET.h - 37;   // under the part's own title, which the title block writes
       T(t('shopdwg.tpl.title', { mark: info.mark || '', end: t('shopdwg.end.' + end) }) + (pages > 1 ? '   ' + t('shopdwg.sheet-of', { n: k + 1, of: pages }) : ''), 30, hy, 4, { bold: true });
-      T(t('shopdwg.saddle.note', { end: t('shopdwg.end.' + end), d: fmt1(c.d), angle: fmt1(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(far) }), 30, hy - 6, 2.6);
+      T(saddleNotes({ ...part, endCuts: { [end]: part.endCuts[end] } })[0] || '', 30, hy - 6, 2.6);
       T(t('shopdwg.tpl.how', { d: fmt1(p.depth), around: fmt1(C) }), 30, hy - 11, 2.5);
       P([[30, 70], [130, 70]], { w: 0.5 }); for (const x of [30, 130]) P([[x, 68], [x, 72]], { w: 0.5 });
       T(t('shopdwg.tpl.check'), 30, 64, 2.3);
@@ -565,6 +549,12 @@ export function saddleSheets(part, info = {}) {
   return out;
 }
 
+/**
+ * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
+ * info: model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
+ * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
+ * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
+ */
 export function shopSet(built, marks, info = {}) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
   const rows = marks.parts.filter((r) => byId.has(r.ids[0]));

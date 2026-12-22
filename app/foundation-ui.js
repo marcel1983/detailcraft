@@ -78,10 +78,11 @@ export function mountFoundation(app) {
     if (!res?.sol?.results) { app.print(t('fnd.err.noanalysis')); return; }
     const nodes = new Map(res.frame.model.nodes.map((n) => [n.id, n])), idx = new Map(res.frame.model.nodes.map((n, k) => [n.id, k]));
     let got = 0;
-    const next = {};
+    const next = {}, unsized = [];
     for (const f of model().state.footings) {
       const a = (f.rotation || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
       const list = [];
+      let sized = true;
       for (const sp of res.frame.model.supports) {
         const n = nodes.get(sp.node);
         if (!n) continue;
@@ -89,18 +90,17 @@ export function mountFoundation(app) {
         if (Math.abs(lx) > f.L / 2 + 1 || Math.abs(ly) > f.B / 2 + 1 || n.z < f.top - f.H - 1 || n.z > f.top + f.H) continue;
         const k = idx.get(sp.node), at = (key) => { const R = res.sol.results[key]; return R ? toFootingAxes(Array.from(R.reactions.subarray(6 * k, 6 * k + 6)), f.rotation || 0) : null; };
         const col = model().state.members.find((m) => m.type === 'column' && Math.hypot(m.start[0] - n.x, m.start[1] - n.y) < 2);
-        const w = col ? colSize(col) : [300, 300];
+        const w = col && app.profileSize?.(col.profile);
+        if (!w) { sized = false; break; }   // punching goes by the column's size: it is not made up
         list.push({ x: Math.round(lx), y: Math.round(ly), cx: w[0], cy: w[1], ...(at(serviceKey) ? { service: at(serviceKey) } : {}), ...(at(strengthKey) ? { strength: at(strengthKey) } : {}) });
       }
-      if (list.length) { next[f.id] = list; got += list.length; }
+      if (!sized) unsized.push(app.label(f.id));
+      else if (list.length) { next[f.id] = list; got += list.length; }
     }
-    if (!got) { app.print(t('fnd.err.nosupports')); return; }
+    const skipped = unsized.length ? t('fnd.err.nosize', { list: unsized.join(', ') }) : '';
+    if (!got) { app.print(skipped || t('fnd.err.nosupports')); return; }
     again(t('fnd.undo.take'), (x) => { x.loads = { ...x.loads, ...next }; });
-    app.print(t('fnd.took', { n: got }));
-  }
-  function colSize(col) {
-    const p = app.profileSize?.(col.profile);
-    return p || [300, 300];
+    app.print(t('fnd.took', { n: got }) + (skipped ? ' ' + skipped : ''));
   }
   // ---- the panel ----
   let fid = 0;

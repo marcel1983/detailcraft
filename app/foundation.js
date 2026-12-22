@@ -8,7 +8,7 @@
  *                                                                    development, minimum steel and depth (strength, ACI 318-19 chapters 13, 22, 25)
  *   pressureField(N, ex, ey, L, B) → plane   the contact pressure under a rigid rectangle, with part of it lifting off when the resultant is
  *                                                                    outside the kern (no tension in the soil)
- *   pileGroup(piles, load, capacity) → { reactions, checks }          the elastic method, R = P/n ± Mx·y/Σy² ± My·x/Σx²
+ *   pileGroup(piles, load, capacity) → { reactions, checks }          the elastic method, R = P/n − Mx·y/Σy² + My·x/Σx²
  *   retainingWall(wall, soil) → { checks }                            cantilever wall on level backfill: Rankine pressure, overturning, sliding, bearing
  *   toFootingAxes(reaction, rotationDeg) → load                      an Analysis support reaction as the load on a footing, in the footing's axes
  *   check = { id, clause, demand, capacity, unit, ratio, status: 'ok' | 'fail' | 'note', vars, at? }
@@ -525,9 +525,11 @@ export function flexibleMat(f, loads, soilIn = {}, opts = {}) {
         checks.push(mk('mat-hogging-' + axis, 'ACI 318-19 14.5.2.1', hog, cap, 'kN·m/m', { dir: axis, Mu: r1(hog), cap: r1(cap) }));
       }
     }
-    // one-way shear at the plate's largest transverse force against the concrete's strength at d
-    const dAvg = (layers.x.d + layers.y.d) / 2, vcap = PHI_SHEAR * 0.17 * lam0(soil) * Math.sqrt(fc) * dAvg;   // N/mm
-    checks.push(mk('mat-shear', 'ACI 318-19 22.5.5.1', M.V, vcap, 'kN/m', { Vu: r1(M.V), phiVc: r1(vcap), d: Math.round(dAvg) }));
+    // one-way shear at the plate's largest transverse force against the concrete's strength on a strip 1 m wide without stirrups, as checkFooting has it.
+    // That force can run either way, so it is held against the weaker of the two directions (each with its own bars and depth)
+    const dAvg = (layers.x.d + layers.y.d) / 2;
+    const [weak] = Object.values(layers).map((lay) => ({ d: lay.d, phiVc: PHI_SHEAR * beamShear({ bw: 1000, d: lay.d, h: H, fc, fyt: 420, Av: 0, s: 0, Vu: M.V * 1000, As: lay.bar.area * 1000 / lay.s, lambda: lam0(soil) }).Vc / 1000 })).sort((a, b) => a.phiVc - b.phiVc);
+    checks.push(mk('mat-shear', 'ACI 318-19 22.5.5.1', M.V, weak.phiVc, 'kN/m', { Vu: r1(M.V), phiVc: r1(weak.phiVc), d: Math.round(weak.d) }));
     // punching: the strength pressure is the springs' own, so the column load less the reaction inside its critical section
     const q = (x, y) => interp(R.strength, model, idx, json, x * 1000, y * 1000, soil.ks);
     const fu = { q };
@@ -559,8 +561,8 @@ function interp(Rs, model, idx, json, x, y, ks) {
 // ---- pile groups ----
 
 /**
- * The elastic method: every pile takes P/n plus the moment shares, R_i = P/n + Mx·y_i/Σy² + My·x_i/Σx² (a rigid cap, equal piles, with x and y from
- * the group's centroid). `cap` = { compression, tension } in kN a pile may carry (yours: from the pile's design, not from here).
+ * The elastic method: every pile takes P/n plus the moment shares, R_i = P/n − Mx·y_i/Σy² + My·x_i/Σx² (a rigid cap, equal piles, with x and y from
+ * the group's centroid): a positive My loads the +x side more and a positive Mx the −y side, as on a footing. `cap` = { compression, tension } in kN a pile may carry (yours: from the pile's design, not from here).
  */
 export function pileGroup(piles, load, cap = {}) {
   const n = piles.length;
@@ -568,7 +570,7 @@ export function pileGroup(piles, load, cap = {}) {
   const xs = piles.map((p) => (p.x - cx) / 1000), ys = piles.map((p) => (p.y - cy) / 1000);
   const sx2 = xs.reduce((s, v) => s + v * v, 0), sy2 = ys.reduce((s, v) => s + v * v, 0);
   const P = load.P || 0, Mx = load.Mx || 0, My = load.My || 0;
-  const reactions = piles.map((p, i) => P / n + (sy2 > 1e-12 ? Mx * ys[i] / sy2 : 0) + (sx2 > 1e-12 ? My * xs[i] / sx2 : 0));
+  const reactions = piles.map((p, i) => P / n - (sy2 > 1e-12 ? Mx * ys[i] / sy2 : 0) + (sx2 > 1e-12 ? My * xs[i] / sx2 : 0));
   const checks = [];
   const top = Math.max(...reactions), bot = Math.min(...reactions);
   if (cap.compression > 0) checks.push(mk('pile-compression', 'pile group, elastic method', top, cap.compression, 'kN', { n, R: r1(top), cap: cap.compression, pile: reactions.indexOf(top) + 1 }));

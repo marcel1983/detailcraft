@@ -14,6 +14,7 @@ import { COPE_R_MAX, COPE_KINDS } from './cope.js';
 import { saddleFit } from './saddle.js';
 import { frame, voffFor, dot, sub } from './geom.js';
 import { rollData } from './curve.js';
+import { commitBoxes } from './num-box.js';
 
 export function mountMemberProps(ctx) {
   const { ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock } = ctx;
@@ -40,7 +41,7 @@ export function mountMemberProps(ctx) {
     p.append(...field(tr('app.f.name'), textIn(m.name, (v) => upd(tr('app.undo.rename'), { name: v }))));
     if (m.type === 'plate') {
       const pr = getProfile(m.profile, ST.model.state.profiles);
-      p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 1 })));
+      p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 0.1 })));
       if (!m.outline) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }))));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
@@ -124,7 +125,7 @@ export function mountMemberProps(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.holes.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       if (edit(tr('app.undo.add-hole'), (tx) => tx.addHole(m.id, { face: f.face, x: f.x, y: f.y, d: f.d, ...(f.l > f.d ? { slot: { run: f.l - f.d, a: f.a } } : {}) }))) print(tr('app.holes.added'));
     });
     box.append(form);
@@ -160,7 +161,7 @@ export function mountMemberProps(ctx) {
       box.append(...field(tr('app.ends.' + end), selectIn(kinds, c?.kind || '', (v) => set(v === 'plumb' ? { kind: 'plumb', back: 0 } : v === 'skew' ? { kind: 'skew', web: 15, flange: 0, back: 0 } : v === 'saddle' ? fitted() : null))));
       if (c?.kind === 'saddle') {
         const one = (k, o = {}) => { const i = numIn(c[k], (v) => set({ ...c, [k]: v }), o); i.title = tr('app.saddle.' + k + '.help'); i.dataset.saddle = end + '-' + k; return field(tr('app.saddle.' + k), i); };
-        box.append(...one('d', { min: 10 }), ...one('angle', { min: 20, max: 160 }), ...one('turn', { min: 0, max: 180 }), ...one('offset'), ...one('shift'), ...one('gap', { min: 0, max: 50 }),
+        box.append(...one('d', { min: 10 }), ...one('angle', { min: 20, max: 160 }), ...one('turn'), ...one('offset'), ...one('shift'), ...one('gap', { min: 0, max: 50 }),
           el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { saddleFit: end }, title: tr('app.saddle.fit.help'), onclick: () => { const f = nearestTube(m, end); if (!f) { print(tr('app.saddle.fit.none')); return; } set({ ...f.cut, gap: c.gap }); print(tr('app.saddle.fit.done', { profile: f.on.profile, mark: ST.marks?.partMark.get(f.on.id) || f.on.name || f.on.id })); } }, tr('app.saddle.fit'))));
         continue;
       }
@@ -192,7 +193,7 @@ export function mountMemberProps(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.copes.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       const { more, ...cut } = f;
       if (more && !(f.depth + more > 0)) { print(tr('app.copes.more.bad')); return; }
       edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, more ? { ...cut, depthIn: f.depth + more } : cut));
@@ -221,7 +222,7 @@ export function mountMemberProps(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.bends.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       set([...bends, { at: f.at, angle: f.way === 'down' ? -Math.abs(f.angle) : Math.abs(f.angle), r: f.r }], tr('app.undo.add-bend'));
     });
     box.append(list, el('p', { className: 'dc-note' }, tr('app.bends.note')), form);

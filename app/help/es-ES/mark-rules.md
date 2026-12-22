@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos conjuntos comparten marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de barras.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, prefijo, tolerancia, piezas idénticas, marcas de barras, marcas de zapatas
-from: fd9b99db
+from: 111b7acd
 ---
 
 DetailCraft recalcula cada marca tras cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Consulte [Comprobar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -17,6 +17,8 @@ Dos piezas comparten marca de pieza cuando coinciden todos estos puntos:
 4. La longitud de corte, con una tolerancia de 1 mm.
 5. Cada agujero: cara, posición a lo largo y a través, con 1 mm de tolerancia, y diámetro con 0.1 mm de tolerancia.
 6. Cada recorte: extremo, lado, longitud y profundidad, con 1 mm de tolerancia.
+7. Cada extremo cortado en ángulo y cada boca de pescado, y cuánto están girados entre sí alrededor de la pieza.
+8. En una pieza curvada: el radio, el eje y el lado hacia el que se curva.
 
 El {{ui:Nombre}} del elemento no cuenta. Tampoco su posición en el modelo, su giro ni el sentido en que se dibujó, siempre que la pieza en sí sea la misma.
 
@@ -28,7 +30,8 @@ Una pieza se compara en todas las formas en que podría voltearse y que hacen co
 |---|---|
 | Perfiles en I, HSS rectangular, placas | De extremo a extremo (alrededor del eje vertical), de extremo a extremo (alrededor del eje horizontal), y boca abajo alrededor de su propia longitud |
 | Perfiles en U | De extremo a extremo alrededor del eje horizontal solamente, para que el alma quede del mismo lado |
-| Angulares, HSS redondo | Ninguno: se comparan tal como están colocados |
+| HSS redondo curvado o con boca de pescado | Cualquier giro alrededor de su propia longitud, y de extremo a extremo |
+| Angulares, otro HSS redondo | Ninguno: se comparan tal como están colocados |
 
 Así, una viga con un agujero cerca de su extremo izquierdo coincide con una viga con el mismo agujero cerca de su extremo derecho, y un pilar con agujeros en un ala coincide con un pilar con los mismos agujeros en la otra ala.
 
@@ -50,7 +53,7 @@ Como la numeración sigue ese orden, añadir o cambiar una pieza puede desplazar
 
 - Cada pieza que no está soldada a otra pieza es la pieza principal de su propio conjunto.
 - Las placas de testa van soldadas a su viga, y las placas de base a su pilar, así que pertenecen al conjunto de ese elemento.
-- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia), permitiendo los mismos giros que la pieza principal.
+- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal.
 - El prefijo del conjunto sigue a la pieza principal: una viga con dos placas de testa es un conjunto B.
 
 Las placas que coloque con la herramienta {{ui:Placa}} no van soldadas a nada, así que cada una es su propio conjunto P.

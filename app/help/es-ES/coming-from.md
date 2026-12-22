@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: f8ccabe2
+from: 70bafe58
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -48,15 +48,15 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 ### Los pilares miran en una dirección por defecto
 
-Con giro 0 las alas de un pilar miran en la dirección de la rejilla numerada. Las vigas que van entre líneas con letras acometen en el alma, y allí se rechazan las placas de testa ("Las vigas que acometen en el alma de un pilar todavía no se construyen"). Gire esos pilares 90° antes de añadir uniones.
+Con giro 0 las alas de un pilar miran en la dirección de la rejilla numerada. Las vigas que van entre líneas con letras acometen en el alma: las chapas de testa y las cartelas de cortante también van ahí, pero gire esos pilares 90° donde las quiera en un ala.
 
 ### Alzados solo en líneas con letras
 
-{{ui:Alzado}} mira solo a lo largo de las líneas de rejilla con letras. No hay vistas a lo largo de líneas numeradas, ni vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Añadir por rejilla}} para pórticos en líneas numeradas.
+La vista {{ui:Alzado}} mira solo a lo largo de las líneas de rejilla con letras. El [juego de planos](topic:drawings) lleva un alzado de cada línea de rejilla, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Añadir por rejilla}} para pórticos en líneas numeradas.
 
 ### Selección, copia y movimiento
 
-Seleccione varias piezas con {{key:Shift}}+clic o {{key:Mod+A}}, y después cópielas, córtelas, péguelas (en un nudo de rejilla, con un desplazamiento escrito o en el mismo sitio) o duplíquelas, uniones incluidas ([Copiar, pegar y duplicar](topic:copy-paste)). No hay selección por ventana, ni filtro de selección, ni mover, simetría ni matriz, y las propiedades se cambian de una pieza cada vez en el panel {{ui:Propiedades}}.
+Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, y después cópielas, córtelas, péguelas (en un nudo de rejilla, con un desplazamiento escrito o en el mismo sitio) o duplíquelas, uniones incluidas ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos elementos a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). No hay un filtro de selección por cualquier propiedad.
 
 ### Las rejillas no arrastran los miembros
 

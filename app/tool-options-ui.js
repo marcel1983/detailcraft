@@ -7,6 +7,7 @@
 import { catalogGroups, getProfile, plateName, describe } from './profiles.js';
 import { MATERIALS, pointAt, nodeName } from './model.js';
 import { t as tr } from './i18n.js';
+import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
 
 export function mountToolOptions(ctx) {
@@ -26,7 +27,7 @@ export function mountToolOptions(ctx) {
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
     if (ST.tool === 'plate') {
-      p.append(...field(tr('app.f.thickness'), numIn(o.t, (v) => { o.t = v; renderProps(); }, { min: 1 })), ...field(tr('app.f.width'), numIn(o.w, (v) => { o.w = v; renderProps(); }, { min: 1 })));
+      p.append(...field(tr('app.f.thickness'), numIn(o.t, (v) => { o.t = v; renderProps(); }, { min: 0.1 })), ...field(tr('app.f.width'), numIn(o.w, (v) => { o.w = v; renderProps(); }, { min: 1 })));
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), o.profile, (v) => { o.profile = v; renderProps(); })));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), o.material, (v) => { o.material = v; })));
     if (ST.tool !== 'plate') p.append(...field(tr('app.f.position'), selectIn(positionOptions, o.position, (v) => { o.position = v; })));
@@ -93,7 +94,7 @@ export function mountToolOptions(ctx) {
         el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => pasteClipAt(c, [0, 0, 0], 'in-place') }, tr('app.paste.in-place'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       pasteClipAt(c, off, 'offset', { x: String(off[0]), y: String(off[1]), z: String(off[2]) });
     });
     out.push(form);

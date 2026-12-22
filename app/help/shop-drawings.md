@@ -49,7 +49,7 @@ The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A 
 ## Things to know
 
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
-- Each sheet is one part on its own, without weld symbols; assembly drawings (with weld symbols) and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own, with the weld symbols of what is welded to it; assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".
 - Text uses the standard PDF Helvetica font. Characters outside the Western European set print as "?", and the status bar counts them.
 

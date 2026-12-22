@@ -39,7 +39,7 @@ export function mountManyProps(ctx) {
       i.dataset.many = key;
       return field(tr(manyKey(key)), i);
     };
-    box.append(...choice('profile', profileOptions()), ...number('plateT', { min: 1 }), ...number('plateW', { min: 1 }),
+    box.append(...choice('profile', profileOptions()), ...number('plateT', { min: 0.1 }), ...number('plateW', { min: 1 }),
       ...choice('material', materialOptions()), ...choice('position', positionOptions), ...number('rotation'),
       el('p', { className: 'span dc-note' }, tr('many.note')));
     return [box];

@@ -12,7 +12,12 @@
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
  *               rotation (deg), position: top|middle|bottom, name,
  *               cuts:  [{ id, kind: 'cope', end: start|end, side: top|bottom, length, depth, depthIn? (depth at the inside corner, when the cut runs at an angle), r? (inside corner radius) } | { id, kind: 'plumb', end, back } | { id, kind: 'skew', end, web, flange, back }],   an end cut at an angle (geom.js cutFace)
- *               holes: [{ id, face: web|top|bottom|plate, x, y, d }] }]   x from the part's cut start, y across
+ *                       | { id, kind: 'saddle', end, d, angle, turn, offset, shift, gap }   a round tube's end on another round tube (saddle.js)
+ *               holes: [{ id, face: web|top|bottom|plate, x, y, d, slot?, wall?, cone? }] }]   x from the part's cut start, y across
+ *                       slot { run, a }: a slotted hole (slot.js) · wall 1|-1: through one wall of a tube only, the one at +u or at -u ·
+ *                       cone { D, angle, side }: a countersink (prep.js)
+ *               preps: [{ id, edge, type, angle, land, gap, side }], optional, on a plate: its edges prepared for welding (prep.js)
+ *               locked: true, optional: may not be changed until it is unlocked (lock.js)
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
  *               version 5, so an older build refuses it rather than drawing it straight)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
@@ -69,7 +74,7 @@ import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
-import { BASEPLATE_DEFAULTS, SIGNED_KEYS, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
+import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
@@ -88,9 +93,10 @@ import { cleanRc, cleanOne, mergeInto, cleanSettingsRc, MAX_ELEMENTS } from './r
 import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concrete detailing
 import { t } from './i18n.js';
 import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js';   // 0.14 MW.502: connection templates kept in the project
-import { cleanOutline, fitOutline, isRectangle } from './plate.js';   // FX.852: plates with any outline
+import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
+import { followPreps } from './prep-follow.js';
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
@@ -137,6 +143,12 @@ function withUsedPhases(phases, state) {
 export function connPhase(state, c) {
   const main = state.members.find((m) => m.id === mainOf(c));
   return main?.phase || 1;
+}
+/** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
+export function refPhase(state, r) {
+  if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
+  const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements }[r.kind];
+  return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
 }
 
 /** A starter model: 3 × 2 grid bays at 6 m, two levels. */
@@ -215,7 +227,8 @@ export class Model {
   get redoStack() { return this.h.redoStack; }
   set redoStack(v) { this.h.redoStack.length = 0; if (v && v.length) throw new Error('The redo stack can only be cleared.'); }   // i18n-ignore (developer error)  cmp-integration
   get dirty() { return this.version !== this.savedVersion; }
-  markSaved() { this.savedVersion = this.version; }
+  /** What a file holds now: this version, or the one that was sent to it (an edit made while it was written is still unsaved). */
+  markSaved(version = this.version) { this.savedVersion = version; }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(why) { for (const fn of this.listeners) fn(why); }
   /** 0.11 PERF.36: which chunks each version changed (the keys of `lib/history`: `e:members:<id>`, `o:members`, ...; null = unknown, everything). `dirtySince(v)` is what changed after version v,
@@ -574,6 +587,7 @@ class Tx {
     this.keys.add('o:members').add('e:members:' + mem.id);
     return mem.id;
   }
+  /** Returns { lostPreps: n } when a new outline took away edges that had a weld preparation, else nothing. */
   updateMember(id, patch) {
     const m = this._mem(id);
     if (!m) throw new Error(t('model.err.member-gone'));
@@ -589,12 +603,24 @@ class Tx {
     if (patch.bends !== undefined) { const b = cleanBends(patch.bends); next.bends = b.length ? b : undefined; }   // bend.js
     if (patch.phase !== undefined) { next.phase = cleanPhase(patch.phase); if (!next.phase) throw new Error(t('phase.err.number', { max: MAX_PHASE })); this.ensurePhase(next.phase); }
     checkMember(next, this._s.profiles);
+    const lostPreps = patch.outline !== undefined && patch.preps === undefined && m.preps?.length ? this._followOutline(m, next, patch.outline) : 0;
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     Object.assign(m, next);
     for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends']) if (next[k] === undefined || next[k] === null) delete m[k];
+    if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
+    return lostPreps ? { lostPreps } : undefined;
+  }
+  /** The edge preparations of a plate go with their edges when its outline changes (prep-follow.js). Returns how many had to go. */
+  _followOutline(m, next, given) {
+    const loop = (p) => p.outline?.pts || rectOutline(Math.hypot(...[0, 1, 2].map((i) => p.end[i] - p.start[i])), getProfile(p.profile, this._s.profiles).b).pts;
+    const fit = given ? fitOutline(cleanOutline(given).outline) : { dx: 0, dy: 0 };   // the new points are kept from the new box; the old ones are measured from the old
+    const r = followPreps(m.preps, loop(m), loop(next).map((p) => [p[0] + fit.dx, p[1] + fit.dy, ...p.slice(2)]));
+    next.preps = r.preps.slice(0, MAX_PREPS);
+    for (const g of next.preps) if (!g.id) g.id = this.nextId('g');
+    return r.lost;
   }
   /** lock.js: locks members (and the parts welded to them) against every change, or unlocks them (on false). Returns how many changed. */
   setLocked(ids, on) {
@@ -688,6 +714,7 @@ class Tx {
     const h = m && m.holes.find((x) => x.id === holeId);
     if (!h) throw new Error(t('model.err.member-gone'));
     if (!cone) { delete h.cone; this.keys.add('e:members:' + memberId); return; }
+    if (h.slot) throw new Error(t('prep.err.cone-slot'));   // cleanHole drops it when the file is read again
     const c = cleanCone(cone);
     if (!c) throw new Error(t('prep.err.values'));
     const prof = getProfile(m.profile, this._s.profiles);
@@ -757,6 +784,8 @@ class Tx {
       if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(t('model.err.param-mm', { name: k })); next[k] = n; }
       else next[k] = cleanText(v, 30);
     }
+    const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed
+    if (zero) throw new Error(t('model.err.param-zero', { name: PARAM_LABELS[zero] || zero }));
     c.params = next;
   }
   /** 0.14 MW.502: keeps a connection's settings under a name in the project (same type and name: replaced). Returns the template's id. */
@@ -1146,7 +1175,6 @@ function cleanCut(c) {
   return { kind: 'cope', end: c.end, side: c.side, length, depth, ...(depthIn ? { depthIn } : {}), ...(r > 0 ? { r } : {}) };
 }
 
-/** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */
 /**
  * 0.11 DC.27: Save for an older version (0.10 and before): the model file (toJSON text) with every id above 2^31 - 1 numbered again
  * from the lowest free number, every reference rewritten (history/ids.js narrowIds), seq after the highest id, no formatVersion.
@@ -1159,6 +1187,7 @@ export function olderCopy(text) {
   obj.seq = Math.max(Number.isInteger(file.seq) && file.seq <= OLD_LIMIT ? file.seq : 1, maxOf(idNumbers(obj)) + 1);
   return JSON.stringify(obj, null, 1);
 }
+/** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */
 export function readModel(text) {
   let j;
   try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error(t('model.err.not-json')); }

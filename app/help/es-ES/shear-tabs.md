@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: d0175b4e
+from: ef1643c5
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -11,7 +11,7 @@ Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al p
 
 - Una viga (perfil en I o en U) cuyo extremo queda sobre la línea de un pilar de perfil en I **vertical**, uniéndose a su **ala** o a su **alma**.
 - Una viga cuyo extremo queda sobre la línea de **otra viga** (la jácena), entre sus extremos: un perfil en I horizontal, con el alma vertical, lo bastante cerca en altura para que la viga se una a su alma. Donde un extremo de viga se encuentra con ambas, lo toma el pilar.
-- **Cuadrada, oblicua en planta o con pendiente**: la cartela sigue el alma de la viga y la viga se recorta de modo que su esquina más cercana conserve la separación al pilar. Una viga que sube o baja más de 60° se rechaza.
+- **Cuadrada, oblicua en planta o con pendiente**: la cartela sigue el alma de la viga y la viga se recorta de modo que su esquina más cercana conserve la separación al pilar. Una viga que sube o baja más de 60° se rechaza. Una cartela que no llegaría a tocar el ala del pilar no se construye.
 
 ## Añadir cartelas de cortante
 

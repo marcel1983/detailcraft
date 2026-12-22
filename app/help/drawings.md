@@ -82,7 +82,7 @@ The part list of an assembly drawing gives the weight and the surface to paint o
 
 Under {{ui:Title block}} in [DetailCraft settings](topic:settings#drawings), choose {{ui:Down the right side}} for the layout of the U.S. National CAD Standard. The strip has, from the top: the project, the sheet's title, its status, its revisions, boxes to sign for who drew, checked and approved it, and the drawing number. The boxes for who checked and approved are always left blank for people to sign.
 
-The status is the description of the sheet's last issue, for example "For approval" or "Issued for fabrication". A sheet never issued says so, and so does one that has changed since. Part drawings have no issues, so their strip has no status or revisions. Sheets less than 400 mm wide (A4) have no room for the strip and keep the block in the corner. The drawing has less width, so a long assembly may get a smaller scale, and sheets already issued show as changed.
+The status is the description of the sheet's last issue, for example "For approval" or "Issued for fabrication". A sheet never issued says so, and so does one that has changed since. A part drawing's strip carries its own revision ([issue a part drawing](topic:shop-drawings#issue-a-part-drawing)) but no status. Sheets less than 400 mm wide (A4) have no room for the strip and keep the block in the corner. The drawing has less width, so a long assembly may get a smaller scale, and sheets already issued show as changed.
 
 ## Issue drawings and revisions
 

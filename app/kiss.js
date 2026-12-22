@@ -30,6 +30,9 @@
 import { outlineArea } from './plate.js';
 import { assemblyGeometry } from './drawings.js';
 import { boltList } from './marks.js';
+import { cutLength } from './report.js';
+import { straight } from './curve.js';
+import { holeSpot } from './profiles.js';
 
 const KG_LB = 2.20462262185;
 const IN = 25.4;
@@ -73,6 +76,8 @@ export function kissShape(profile, metric) {
 const f2c = (v) => String(Math.round(v * 100) / 100);
 const grade = (g) => clean(String(g).replace(/\s+Gr\s+/i, '-').replace(/\s+/g, ''), 8);
 const ROLE = { beam: 'Beam', column: 'Column', brace: 'Brace', plate: 'Plate' };
+/** What a main part is called: a stair's, a rail's or a ladder's by its role (they share one part type). */
+const nameOf = (part) => ROLE[part.type] || part.role || 'Part';
 const ASM_TYPE = { beam: 'B', column: 'C', brace: 'BR', plate: 'P' };
 
 export function kissFile(state, built, marks, { metric = kissMetric(built), date = new Date(), job = '', revs = null } = {}) {
@@ -92,18 +97,18 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   const labor = (part) => {
     const holes = new Map();
     for (const h of part.holes) {
-      const t = part.profile.kind === 'PL' ? part.profile.t : h.face === 'web' ? (part.profile.kind === 'RHS' ? part.profile.t * (h.wall ? 1 : 2) : part.profile.tw) : (part.profile.kind === 'RHS' ? part.profile.t : part.profile.tf);
+      const t = holeSpot(part.profile, h).steel;
       const k = f2(h.d) + '|' + f2(t) + (h.slot ? '|Slotted ' + f2(h.slot.run + h.d) : '|Round');
       holes.set(k, (holes.get(k) || 0) + 1);
     }
     for (const [k, n] of holes) { const [dd, t, form] = k.split('|'); put('L', 'Holes', n, dd, t, form); }
-    for (const c of part.cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
+    for (const c of straight(part).cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
   };
   const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {
     const [type, size] = kissShape(part.profile, metric);
-    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(part.length), '', clean(part.role || ROLE[part.type], 40),
-      clean(part.name || part.role || ROLE[part.type], 30), '', W(part.weight), '', part.profile.kind === 'PL' ? area((part.outline ? outlineArea(part.outline) : part.profile.b * part.length) / 1e6) : '');
+    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean(part.role || nameOf(part), 40),
+      clean(part.name || part.role || nameOf(part), 30), '', W(part.weight), '', part.profile.kind === 'PL' ? area((part.outline ? outlineArea(part.outline) : part.profile.b * cutLength(part)) / 1e6) : '');
   };
 
   for (const a of marks.assemblies) {
@@ -113,7 +118,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     dline(dwg, rev, a.mark, a.main, a.count, main);
     put('W', clean(dwg, 30), clean(rev, 5), clean('Assembly ' + a.mark, 30), mmddyy, 'DC');
     const [ex, eu, ev] = G.ext;
-    put('M', clean(a.mark, 20), a.count, clean(ROLE[main.type] + ' ' + main.profileName, 30), ASM_TYPE[main.type], clean(ROLE[main.type] + ' assembly', 50), '', W(a.weight), '', f2(ex[1] - ex[0]), f2(ev[1] - ev[0]), f2(eu[1] - eu[0]));
+    put('M', clean(a.mark, 20), a.count, clean(nameOf(main) + ' ' + main.profileName, 30), ASM_TYPE[main.type], clean(nameOf(main) + ' assembly', 50), '', W(a.weight), '', f2(ex[1] - ex[0]), f2(ev[1] - ev[0]), f2(eu[1] - eu[0]));
     // sequences: the phases this assembly's instances are in
     const seq = new Map();
     for (const id of a.ids) { const ph = built.byId.get(id).phase || 1; seq.set(ph, (seq.get(ph) || 0) + 1); }

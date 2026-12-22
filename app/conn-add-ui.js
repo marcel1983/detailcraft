@@ -57,7 +57,7 @@ export function mountConnAdd(ctx) {
     const cids = edit(tr('app.undo.splice'), (tx) => free.map((j) => tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b })));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.splice.added2', { n: free.length })); }
   }
-  /** Flange plates (a moment connection) at every end of the selected beam that meets a column square and level. */
+  /** Flange plates (a moment connection) at every end of the selected beam that meets a column square in plan, level or sloped. */
   function addMoments() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));

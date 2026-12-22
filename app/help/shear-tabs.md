@@ -12,7 +12,7 @@ A shear tab (single plate, fin plate) is a plate welded to the column in the sho
 
 - A beam (I-shape or channel) whose end lies on the line of a **vertical** I-shape column, meeting its **flange** or its **web**.
 - A beam whose end lies on the line of **another beam** (the girder), between its ends: a level I-shape, web upright, near enough in height for the beam to meet its web. Where a beam end meets both, the column takes it.
-- **Square, skewed in plan, or sloped**: the tab follows the beam's web and the beam is cut back so its nearest corner keeps the gap to the column. A beam rising or falling at more than 60° is refused.
+- **Square, skewed in plan, or sloped**: the tab follows the beam's web and the beam is cut back so its nearest corner keeps the gap to the column. A beam rising or falling at more than 60° is refused. A tab that would miss the column's flange is not built.
 
 ## Add shear tabs
 

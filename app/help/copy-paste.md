@@ -13,7 +13,7 @@ Every paste, cut, duplicate and delete is one step: one {{key:Mod+Z}} takes it a
 ## Select several parts
 
 - Click a part to select it. Hold {{key:Shift}} (or {{key:Ctrl}}, or {{key:Mod}}) and click more parts to add them; click a selected one the same way to take it out.
-- {{key:Mod+A}} or {{ui:Select all}} selects every member, connection and footing.
+- {{key:Mod+A}} or {{ui:Select all}} selects every member, connection, footing, stair, concrete element, loose bar and picture in the phases shown.
 - {{ui:Select similar}} (in the same menu) selects every member of the type and profile of the ones selected, and every connection of the kind selected (a seated connection is a kind of its own), in the phases shown.
 - {{ui:Select same material}}, {{ui:Select same phase}} and {{ui:Select same assembly}} take every member that shares a selected member's material, phase or assembly mark. The material and the assembly look only in the phases shown; the phase takes its members whether its phase is shown or not.
 - {{key:Esc}} or {{ui:Select none}} clears the selection.
@@ -64,7 +64,7 @@ While pasting, the {{ui:Properties}} panel shows what is on the clipboard and tw
 
 ## Cut and delete
 
-- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes it. Paste it where it belongs.
+- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied. What cannot be copied (concrete, loose bars, pictures) stays, selected. Paste it where it belongs.
 - {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too.
 
 ## Marks after a paste

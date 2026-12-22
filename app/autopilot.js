@@ -116,7 +116,7 @@ function baseColumns(state) {
 export function propose(state, optsIn = {}) {
   // 0.13 FX.745: no code named = the project's: a project that designs to EN (Analysis > Design checks) gets EN bolt counts and EN grades
   const opts = optsIn.code ? optsIn : { ...optsIn, code: cleanDesign(state.analysis?.design).code === 'en' ? 'en' : 'aisc' };
-  const custom = state.customProfiles || [];
+  const custom = state.profiles || [];
   const byId = new Map(state.members.map((m) => [m.id, m]));
   const moment = new Set(opts.moment || []);
   const items = [], left = [];

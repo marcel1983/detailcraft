@@ -28,6 +28,7 @@
 import { frame, voffFor, dot, sub } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf } from './connections.js';
+import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 
@@ -83,10 +84,10 @@ function rotationFor(start, end, want) {
 }
 
 /**
- * One member through xf: { start, end, rotation, position, holes, cuts, shift? }.
+ * One member through xf: { start, end, rotation, position, holes, cuts, curve?, note, turned }.
  * For a mirror the section is re-placed by its own symmetry (see the header); `kind` is the profile kind.
  */
-export function transformMember(m, xf, kind, unequal = false) {
+export function transformMember(m, xf, kind, unequal = false, cutLength = Math.hypot(...sub(m.end, m.start))) {   // cutLength: the steel's length between its cut ends
   const f = frame(m.start, m.end, m.rotation);
   let start = applyPt(xf, m.start), end = applyPt(xf, m.end);
   const U = applyDir(xf, f.u), V = applyDir(xf, f.v);
@@ -98,34 +99,46 @@ export function transformMember(m, xf, kind, unequal = false) {
       wantV = neg(V);
       position = m.position === 'top' ? 'bottom' : m.position === 'bottom' ? 'top' : m.position;
       for (const h of holes) {
-        if (h.face === 'web') h.y = -h.y;
-        else if (h.face === 'top') h.face = 'bottom';
-        else if (h.face === 'bottom') h.face = 'top';
+        if (h.face === 'web') { h.y = -h.y; slopeOver(h); }
+        else { if (h.face === 'top') h.face = 'bottom'; else if (h.face === 'bottom') h.face = 'top'; coneOver(h); }
       }
       for (const c of cuts) { if (c.side) c.side = c.side === 'top' ? 'bottom' : 'top'; if (c.web) c.web = -c.web; }
     } else if (kind === 'L' && unequal) {
       // unequal angle: its legs must stay on U and V, and U, V and the mirrored axis are left-handed, so the piece runs the other way
       // (the same piece of steel turned end for end, which is how a shop makes the opposite hand): holes and copes follow it
-      const L = Math.hypot(...sub(m.end, m.start));
       [start, end] = [end, start];
-      for (const h of holes) h.x = clean(L - h.x);
+      for (const h of holes) { h.x = clean(cutLength - h.x); slopeOver(h); }   // holes are measured from the steel's cut start, which a connection may set back from the line's
       for (const c of cuts) c.end = c.end === 'start' ? 'end' : 'start';
       turned = true;
     } else if (kind === 'L') {
       // equal angle: symmetric about its diagonal — u' = V, v' = U; the line keeps the section where it was
       wantV = U;
+      for (const h of holes) h.face = h.face === 'web' ? 'bottom' : h.face === 'bottom' ? 'web' : h.face;   // the legs trade places
       for (const c of cuts) if (c.kind === 'skew') [c.web, c.flange] = [c.flange, c.web];
       if (m.position !== 'middle') note = 'angle-offset';
     } else {
       // I-shapes, tubes, round tubes, plates, flats: symmetric about v — v' = V, u' = −U: flange and plate holes change side
-      for (const h of holes) if (h.face !== 'web') h.y = -h.y;
+      for (const h of holes) {
+        if (h.face === 'web') { if (h.wall) h.wall = -h.wall; coneOver(h); }   // the near wall is now the far one
+        else { h.y = -h.y; slopeOver(h); }
+      }
       for (const c of cuts) { if (c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }
   start = cleanPt(start); end = cleanPt(end);
   const rotation = rotationFor(start, end, wantV);
   for (const h of holes) h.y = clean(h.y);
-  return { start, end, rotation, position, holes, cuts, note, turned };
+  return { start, end, rotation, position, holes, cuts, note, turned, ...(m.curve ? { curve: curveThrough(m.curve, f, xf, frame(start, end, rotation)) } : {}) };
+}
+
+/** A slot seen the other way round on its face: its slope is the other way. */
+function slopeOver(h) { if (h.slot) h.slot = { ...h.slot, a: (180 - h.slot.a) % 180 }; }
+/** A countersink seen from the other side of its wall. */
+function coneOver(h) { if (h.cone) h.cone = { ...h.cone, side: h.cone.side === 'far' ? 'near' : 'far' }; }
+/** A rolled member's curve: the arc goes to the side its image is on, which may be the section's other side, or its other axis (an equal angle's legs trade). */
+function curveThrough(c, f, xf, nf) {
+  const to = applyDir(xf, c.axis === 'weak' ? f.u : f.v), du = dot(to, nf.u), dv = dot(to, nf.v), weak = Math.abs(du) > Math.abs(dv);
+  return { rise: c.rise * ((weak ? du : dv) < 0 ? -1 : 1), axis: weak ? 'weak' : 'strong' };
 }
 
 /** An angle mirrored with a top/bottom position: its line moves so the steel lands where the image is. */
@@ -156,12 +169,16 @@ export function transformRefs(tx, state, refs, xf) {
     footingIds.clear(); stairIds.clear();
   }
   const turn = xf.kind === 'rotate' || xf.kind === 'rotate3' ? xf.deg * (xf.kind === 'rotate3' ? Math.sign(xf.axis[2]) : 1) : null;   // in plan, for what stays upright
+  // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
+  const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b;
+  let made = null;
+  if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && isUnequal(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
-    const out = transformMember(m, xf, prof?.kind, prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b);
+    const out = transformMember(m, xf, prof?.kind, isUnequal(prof), made?.get(m.id)?.length);
     if (out.note === 'angle-offset' && prof) angleShift(m, prof, out, xf);
-    tx.updateMember(m.id, { start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts,
+    tx.updateMember(m.id, { start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
       ...(xf.det < 0 && m.outline ? { outline: mirrorOutline(m.outline), rigid: true } : {}),
       ...(xf.det < 0 && m.preps?.length && !['C', 'L'].includes(prof?.kind) ? { preps: mirrorPreps(m.preps, m.outline?.pts?.length || 4, !!m.outline) } : {}) });   // FX.1153: the edges follow the mirrored outline   // FX.852: the outline turns over with its holes
     if (out.turned) for (const c of state.connections) if (c.type === 'gusset' && c.brace === m.id) tx.swapConnectionEnd(c.id);   // its gusset stays on the same physical end

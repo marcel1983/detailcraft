@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: d0175b4e
+from: ef1643c5
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -11,7 +11,7 @@ Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la c
 
 - Una viga (perfil I o canal) cuyo extremo queda sobre la línea de una columna de perfil I **vertical**, uniéndose a su **patín** o a su **alma**.
 - Una viga cuyo extremo queda sobre la línea de **otra viga** (la viga principal), entre sus extremos: un perfil en I a nivel, con el alma vertical, lo bastante cerca en altura para que la viga se una a su alma. Donde un extremo de viga coincide con ambas, lo toma la columna.
-- **A escuadra, oblicua en planta o con pendiente**: la placa sigue el alma de la viga y la viga se recorta para que su esquina más cercana conserve la separación con la columna. Una viga que sube o baja más de 60° se rechaza.
+- **A escuadra, oblicua en planta o con pendiente**: la placa sigue el alma de la viga y la viga se recorta para que su esquina más cercana conserve la separación con la columna. Una viga que sube o baja más de 60° se rechaza. Una placa que no llegaría a tocar el patín de la columna no se construye.
 
 ## Agregar placas de cortante
 

@@ -883,12 +883,14 @@ class Host {
     }
   }
 
-  /** A copy for the user (exports, "Download"): always a download in the browser; the save dialog on the desktop. */
+  /** A copy for the user (exports, "Download"): always a download in the browser; the save dialog on the desktop.
+   *  → a promise of the save result ({ ok, cancelled?, error? }, as save()); it never rejects, so a caller may leave it. */
   download(data, name, type) {
-    if (this.control.files.saving) { this.control.files.takeSave(data, name); return; }
-    if (this.desktop) { this.saveAsInner({ data, name, type }); return; }   // an export is a copy, not the drawing: its size is not noted (DI.1)
+    const failed = (error) => ({ ok: false, error });
+    if (this.control.files.saving) return this.control.files.takeSave(data, name).catch(failed);
+    if (this.desktop) return this.saveAsInner({ data, name, type }).catch(failed);   // an export is a copy, not the drawing: its size is not noted (DI.1)
     const d = this.doc;
-    if (!d || typeof URL === 'undefined' || !URL.createObjectURL) return;
+    if (!d || typeof URL === 'undefined' || !URL.createObjectURL) return Promise.resolve(failed(new Error('No page to download from.')));   // i18n-ignore (developer error)
     const url = URL.createObjectURL(toBlob(data, type));
     const a = d.createElement('a');
     a.href = url;
@@ -899,6 +901,7 @@ class Host {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return Promise.resolve({ ok: true, how: 'downloaded', target: null, name, path: null });
   }
 
   // ---------------------------------------------------------------- folders (W2.12: sheet sets)

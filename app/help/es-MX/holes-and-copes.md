@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: bb28f7eb
+from: 46956f9b
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -32,8 +32,6 @@ Un tubo redondo con agujeros no se escribe en NC: todavía no se escribe dónde 
 Una ranura se escribe como ancho x largo total, por ejemplo Ø22x55. Se dibuja y se lista en los planos de ensamblaje y de pieza, cuenta en la marca de pieza y va a los archivos NC, DXF, IFC y KISS.
 
 Para quitar un agujero, elija la × junto a él en la lista.
-
-Los ángulos y los tubos redondos todavía no admiten agujeros: su cuadro {{ui:Agujeros}} lo indica.
 
 :::note
 En la vista 3D los agujeros se dibujan como tapones oscuros, no cortados a través del acero. Son agujeros reales en los archivos NC, en los planos de taller y en la exportación IFC.

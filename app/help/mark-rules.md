@@ -18,6 +18,8 @@ Two parts share a part mark when all of these match:
 4. The cut length, within 1 mm.
 5. Every hole: face, position along and across, within 1 mm, and diameter within 0.1 mm.
 6. Every cope: end, side, length and depth, within 1 mm.
+7. Every angled end and saddle cut, and which way they are turned from each other round the part.
+8. For a rolled part: the radius, the axis and the side it is rolled to.
 
 The member's {{ui:Name}} does not count. Neither do its position in the model, its rotation, nor which way it was drawn, as long as the part itself is the same.
 
@@ -29,7 +31,8 @@ A part is compared in every way it could be turned over that maps its section on
 |---|---|
 | I-shapes, rectangular HSS, plates | End for end (about the vertical axis), end for end (about the horizontal axis), and upside down about its own length |
 | Channels | End for end about the horizontal axis only, so the web stays on the same side |
-| Angles, round HSS | None: compared as placed |
+| Round HSS that are rolled or have a saddle cut | Any turn about their own length, and end for end |
+| Angles, other round HSS | None: compared as placed |
 
 So a beam with a hole near its left end matches a beam with the same hole near its right end, and a column with holes in one flange matches a column with the same holes in the other flange.
 
@@ -51,7 +54,7 @@ Because numbering follows that order, adding or changing one part can shift the 
 
 - Every part that is not welded to another part is the main part of its own assembly.
 - End plates are welded to their beam, and base plates to their column, so they belong to that member's assembly.
-- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm), allowing the same turns as the main part.
+- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm) and lie the same way, allowing the same turns as the main part.
 - The assembly prefix follows the main part: a beam with two end plates is a B assembly.
 
 Plates you place with the {{ui:Plate}} tool are not welded to anything, so each is its own P assembly.
