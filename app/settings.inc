@@ -103,6 +103,8 @@
   <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>
   <label class="shell-check"><input type="checkbox" name="dcApproval"> <?= Lang::e('set.approval.label') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.approval.hint') ?></p>
+  <label class="shell-check"><input type="checkbox" name="dcPlaces"> <?= Lang::e('set.places.label') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.places.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="output" class="shell-set" data-project-template>
   <legend><?= Lang::e('ptpl.legend') ?></legend>

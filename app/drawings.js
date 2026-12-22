@@ -60,6 +60,7 @@ import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
 import { holeSize, slotDir, slotForm, slotRing } from './slot.js';
+import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
 import { bendPoint, stations, straight, arcBetween } from './curve.js';   // a member rolled to an arc
 import { formed, sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -416,6 +417,7 @@ function edgeDist(p, poly) {
   }
   return best;
 }
+let PLACES = null;                // the model state while assembly drawings list where each one goes (site-places.js)
 let APPROVAL = false;             // while the approval sheets are drawn: the plans and elevations with each member's section instead of its mark
 let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all'; 'plates' = where the attached parts go, the holes being on each part's drawing; 'locate' = the same with one hole of each plate (plate-locate.js)
 let ASM_3D = true;                // a 3D view on assembly drawings with room for one
@@ -795,13 +797,8 @@ function sideRow(S, all, at, line, from, view) {
   S.track.using(by);
 }
 
-/** The whole assembly from its start, front and top, in the largest room left on the sheet; none when it would be too small to help. */
-function view3d(S, G) {
-  const { main, subs, face } = G, f = main.frame, [x, front, up] = face ? [f.x, f.v, f.u] : [f.x, mul(f.u, -1), f.v];
-  const N = norm(add(add(mul(x, -0.55), front), mul(up, 0.6))), U = norm(sub(up, mul(N, dot(up, N)))), R = cross(U, N), o = f.o;
-  const solids = [G.asBuilt, ...subs].map(partSolid);   // as it leaves the shop: its bolts and rods are put in on site
-  const pts = solids.flatMap((s) => s.ends.flatMap((q) => q.loops[0])).map((p) => sub(p, o)), at = (d) => { const v = pts.map((p) => dot(p, d)); return [Math.min(...v), Math.max(...v)]; };
-  const [x0, x1] = at(R), [y0, y1] = at(U), w = x1 - x0, h = y1 - y0, scaleFor = (rw, rh) => SCALES.find((n) => w / n <= rw - 8 && h / n <= rh - 13);
+/** What is drawn on the sheet so far, for freeRoom: the frame left out, the title block's corner taken. */
+function sheetBoxes(S) {
   const boxes = S.items.map((it) => {
     if (it.k === 'text') return textBox(it.s, it.x, it.y, it.h, it);
     if (it.k === 'circle') return { x0: it.c[0] - it.r, x1: it.c[0] + it.r, y0: it.c[1] - it.r, y1: it.c[1] + it.r };
@@ -809,7 +806,38 @@ function view3d(S, G) {
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);   // not the sheet's own frame
   if (!SHEET.strip) boxes.push({ x0: SHEET.w - 282, x1: SHEET.w, y0: 0, y1: 54 });   // the title block and the revision table
-  const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 13 }, (rw, rh) => { const n = scaleFor(rw, rh); return n && Math.max(w, h) / n >= 45 ? 1e6 / n + Math.min(rw * rh, 9e4) / 1e5 : 0; });
+  return boxes;
+}
+
+/** Where each assembly of this mark goes (site-places.js), beside the part list (`beside`) when the whole table goes there, else in the
+ *  smallest free room that takes it, else as many rows as fit. */
+function placesTable(S, rows, mark, count, beside) {
+  if (!rows.length) return;
+  const H = 2.2, lh = 4.4, lv = (z) => (z >= 0 ? '+' : '') + lenText(z), right = [false, true, true, true];
+  const head = ['place', 'qty', 'from', 'to'].map((k) => t('sheet.places.' + k)), cells = rows.map((r) => [r.place, String(r.count), lv(r.from), lv(r.to)]);
+  const ws = head.map((h, c) => Math.max(textWidth(h, H, true), ...cells.map((r) => textWidth(r[c], H)))), w = ws.reduce((a, x) => a + x + 4, -4), title = t('sheet.places.title', { mark, n: count });
+  const layout = (rw, rh) => { const per = Math.floor((rh - 12) / lh) - 1, cols = Math.min(6, Math.floor((rw + 6) / (w + 6))); return per < 1 || cols < 1 || rw < Math.max(textWidth(title, 2.6, true), textWidth(t('sheet.places.more', { n: count }), H)) + 2 ? null : { per, cols: Math.min(cols, Math.ceil(rows.length / per)), all: per * cols >= rows.length }; };
+  const boxes = sheetBoxes(S).map((b) => ({ x0: b.x0 - 5, x1: b.x1 + 5, y0: b.y0 - 4, y1: b.y1 + 4 })), all = (rw, rh) => (layout(rw, rh)?.all ? 1e6 - Math.min(rw * rh, 9e5) / 1e3 : 0);
+  const room = freeRoom(boxes, beside, (rw, rh) => (all(rw, rh) ? 1e3 + rh : 0)) || freeRoom(boxes, { x0: 15, y0: 15, x1: SHEET.w - 15, y1: SHEET.h - 15 }, (rw, rh) => { const q = layout(rw, rh); return all(rw, rh) || (q ? Math.min((q.per - 1) * q.cols, rows.length) : 0); });
+  if (!room) return;
+  const q = layout(room.x1 - room.x0, room.y1 - room.y0), per = q.all ? Math.ceil(rows.length / q.cols) : q.per - 1, show = cells.slice(0, per * q.cols), left = rows.slice(show.length).reduce((n, r) => n + r.count, 0);
+  if (!show.length) return;
+  const y0 = room.y1 - 5;
+  S.T(title, room.x0 + 1, y0, 2.6, { bold: true });
+  const line = (r, col, k, bold) => { let x = room.x0 + 1 + col * (w + 6); r.forEach((c, i) => { S.T(c, right[i] ? x + ws[i] : x, y0 - 5 - k * lh, H, { bold, align: right[i] ? 'right' : 'left' }); x += ws[i] + 4; }); };
+  for (let c = 0; c < q.cols; c++) { line(head, c, 0, true); const x = room.x0 + 1 + c * (w + 6); S.P([[x - 1, y0 - 6.3], [x + w + 1, y0 - 6.3]], STYLE.thin); }
+  show.forEach((r, i) => line(r, Math.floor(i / per), i % per + 1, false));
+  if (left) S.T(t('sheet.places.more', { n: left }), room.x0 + 1, y0 - 5 - (per + 1) * lh, H);
+}
+
+/** The whole assembly from its start, front and top, in the largest room left on the sheet; none when it would be too small to help. */
+function view3d(S, G) {
+  const { main, subs, face } = G, f = main.frame, [x, front, up] = face ? [f.x, f.v, f.u] : [f.x, mul(f.u, -1), f.v];
+  const N = norm(add(add(mul(x, -0.55), front), mul(up, 0.6))), U = norm(sub(up, mul(N, dot(up, N)))), R = cross(U, N), o = f.o;
+  const solids = [G.asBuilt, ...subs].map(partSolid);   // as it leaves the shop: its bolts and rods are put in on site
+  const pts = solids.flatMap((s) => s.ends.flatMap((q) => q.loops[0])).map((p) => sub(p, o)), at = (d) => { const v = pts.map((p) => dot(p, d)); return [Math.min(...v), Math.max(...v)]; };
+  const [x0, x1] = at(R), [y0, y1] = at(U), w = x1 - x0, h = y1 - y0, scaleFor = (rw, rh) => SCALES.find((n) => w / n <= rw - 8 && h / n <= rh - 13);
+  const room = freeRoom(sheetBoxes(S), { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 13 }, (rw, rh) => { const n = scaleFor(rw, rh); return n && Math.max(w, h) / n >= 45 ? 1e6 / n + Math.min(rw * rh, 9e4) / 1e5 : 0; });
   if (!room) return;
   const n = scaleFor(room.x1 - room.x0, room.y1 - room.y0), cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2 - 2.5, M = (p) => [cx + (p[0] - (x0 + x1) / 2) / n, cy + (p[1] - (y0 + y1) / 2) / n];
   const { lines } = viewOf(solids, { o, R, U, N, win: [x0 - 50, x1 + 50, y0 - 50, y1 + 50], step: Math.max(5, n) });
@@ -1100,6 +1128,7 @@ export function assemblySheet(built, marks, row, i) {
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: lenText(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
+  if (PLACES) placesTable(S, placeRows(PLACES, built, row.ids), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
   if (ASM_3D && G.subs.length) view3d(S, G);
   return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
 }
@@ -1489,12 +1518,12 @@ export function modelRef(state) {
 /**
  * Every GA plan and elevation, then every assembly drawing, with title blocks. `approval`: also each plan and elevation again as an
  * approval sheet (AP-01 …, after the GA sheets, whose numbers stay): the members' sections in place of their marks, for the
- * designer to check before the marks matter.
+ * designer to check before the marks matter. `places`: each assembly drawing lists where its assemblies go on site.
  */
-export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   usePaper(paper, block);
-  HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d;
-  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
+  HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d; PLACES = places ? state : null;
+  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; PLACES = null; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
 }
 
 /**
