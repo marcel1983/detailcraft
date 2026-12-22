@@ -24,7 +24,8 @@ import { rowH, rowV } from './dimrows.js';
 import { dimStyle, offNotes, spread as far, lenText, plateText, sizeText, weightText, weightUnit, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
-import { endCutNotes, elevationOutline } from './end-cut.js';
+import { endCutNotes, elevationOutline, slotNotes } from './end-cut.js';
+import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
 import { edgeMarks, coneMarks, coneLines, endBevelRows } from './prep-draw.js';
 import { partPreps, partCones, prepText, coneText, prepMark, coneMark } from './prep.js';
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
@@ -139,6 +140,8 @@ function face(S, part, info, n, x0, y0) {
     for (const dx of [-h.d / 2 - slotReach(h), h.d / 2 + slotReach(h)]) S.P([[ex(h.x + dx), ey(yA)], [ex(h.x + dx), ey(yB)]], HIDDEN);
     S.P([[ex(h.x), ey(yA) + up * 1.5], [ex(h.x), ey(yB) - up * 1.5]], CENTER);
   }
+  const slotted = !flat && slotsOf(part).length > 0;   // slots in a tube (part-cuts.js)
+  if (slotted) for (const q of slotLines(part, 'front')) S.P(q.pts.map(([x, yy]) => [ex(x), ey(yy)]), q.hidden ? HIDDEN : { w: 0.35 });
   if (o) numbered(S, o, ex, ey);
   // a cope's size over or under it, kept inside the ends so that no extension line runs through it
   copes.forEach((c, i) => {
@@ -147,14 +150,14 @@ function face(S, part, info, n, x0, y0) {
   });
   // the places along: the holes seen here and the corners of an outline, then the overall; up the right side the heights
   const pts = o && DS.edges ? [o.pts, ...(o.inner || [])].flat() : [], seen = DS.holes ? holes : [], own = part.conn ? [part.conn] : null;
-  const xs = uniq([0, ...pts.map((q) => q[0]), ...seen.map((h) => h.x), L]), low0 = Math.min(ey(-h2), since(S, i0).y0);
+  const xs = uniq([0, ...pts.map((q) => q[0]), ...seen.map((h) => h.x), ...(slotted && DS.holes ? slotStations(part, 'front') : []), L]), low0 = Math.min(ey(-h2), since(S, i0).y0);
   S.track.using(conns(part, seen, 'x'));
   let y = Math.min(ey(-h2) - far(8), low0 - far(4.2));
   if (xs.length > 2) y = rowH(S.row('h', V), { vals: xs, at: ex, line: y, from: ey(-h2) - 1, ord: o ? 'always' : 'need', lo: ex(0) - 8, hi: ex(L) + 8 }) - far(3.5);
   S.track.using(own);
   if (part.endCuts && !o) y = Math.min(y, low0 - far(13));
   if (DS.overall) S.dimH(ex(0), ex(L), y, xs.length > 2 ? y + far(3.5) - 0.5 : ey(-h2) - 1, L, V);
-  const ys = DS.heights ? uniq([-h2, ...pts.map((q) => q[1]), ...seen.map((h) => h.y), h2]) : [-h2, h2];
+  const ys = DS.heights ? uniq([-h2, ...pts.map((q) => q[1]), ...seen.map((h) => h.y), ...(slotted && DS.holes ? slotsSeen(part, 'front').flatMap((q) => [q.y0, q.y1]) : []), h2]) : [-h2, h2];
   let x = ex(L) + far(ys.length > 2 ? 10 : 7), from = ex(L) + 1;
   if (ys.length > 2) { S.track.using(conns(part, seen, 'y')); from = rowV(S.row('v', V), { vals: ys, at: ey, line: x, from, ord: o ? 'always' : 'need', lo: ey(-h2) - 6, hi: ey(h2) + 6 }) + 0.5; x = from + far(4.5); S.track.using(own); }
   if (DS.overall) S.dimV(ey(-h2), ey(h2), x, from, H, V);
@@ -213,7 +216,7 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
   return left;
 }
 
-const hasLeg = (part) => part.profile.kind !== 'PL' && (part.holes.some((h) => h.face === 'top' || h.face === 'bottom') || ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3));
+const hasLeg = (part) => part.profile.kind !== 'PL' && (part.holes.some((h) => h.face === 'top' || h.face === 'bottom') || slotsSeen(part, 'top').length > 0 || ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3));
 /** The flange from above, or an angle's other leg, under the elevation: its middle where yTop leaves room for its title and its upper dimensions. */
 function leg(S, part, info, n, x0, yTop) {
   const p = part.profile, L = part.length, h2 = p.depth / 2, bf = p.width, b2 = bf / 2, s = 1 / n, V = nameOf('leg', part, info), DS = dimStyle(), own = part.conn ? [part.conn] : null;
@@ -223,16 +226,18 @@ function leg(S, part, info, n, x0, yTop) {
   S.track.frame(V, ex, fy, box); S.view(V, ex, fy, box, partLook(part, 'u')); S.toView(V); S.track.using(own);
   S.T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(n) }), x0, yTop - 2.6, 2.2, { bold: true });
   const e0 = (u) => pastCope(cope('start'), L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(cope('end'), L, endX(part, 'end', u, h2), wall + 1e-9);
-  S.P([[ex(e0(-b2)), fy(-b2)], [ex(e1(-b2)), fy(-b2)], [ex(e1(b2)), fy(b2)], [ex(e0(b2)), fy(b2)]], EDGE);
+  const plan = [[e0(-b2), -b2], [e1(-b2), -b2], [e1(b2), b2], [e0(b2), b2]], slots = slotsSeen(part, 'top');
+  S.P((slots.length ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), EDGE);
+  if (slotsOf(part).length) for (const q of slotLines(part, 'top')) S.P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? HIDDEN : { w: 0.35 });
   if (slant) for (const u of [b2, -b2]) for (const [q, x, sd] of [[e0(u), 0, -1], [e1(u), L, 1]]) if (Math.abs(q - x) > 0.5) S.dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x), V, sd);
   S.P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], CENTER);
   for (const l of edgeLines(p, 'top')) S.P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? HIDDEN : { w: 0.3 });
   for (const h of holes) hole(S, [ex(h.x), fy(h.y)], h, s, h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : HIDDEN);
-  const seen = DS.holes ? holes : [], us = DS.heights ? uniq(seen.map((h) => h.y)) : [];
+  const seen = DS.holes ? holes : [], us = DS.heights ? uniq([...seen.map((h) => h.y), ...(DS.holes ? slots.flatMap((q) => [q.y0, q.y1]) : [])]) : [];
   S.track.using(conns(part, seen, 'y'));
   if (us.length || DS.overall) rowV(S.row('v', V), { vals: us.length ? uniq([-b2, ...us, b2]) : [-b2, b2], at: fy, line: ex(L) + far(8), from: ex(L) + 1, ord: 'need', lo: fy(-b2) - 6, hi: fy(b2) + 6 });
   S.track.using(conns(part, seen, 'x'));
-  const along = (f) => uniq([0, ...seen.filter((h) => h.face === f).map((h) => h.x), L]), a = along('top'), b = along('bottom'), same = a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 0.5);
+  const along = (f) => uniq([0, ...seen.filter((h) => h.face === f).map((h) => h.x), ...(DS.holes ? slots.filter((q) => q.both || q.near === (f === 'top')).flatMap((q) => (q.open === 'start' ? [q.x1] : q.open === 'end' ? [q.x0] : [q.x0, q.x1])) : []), L]), a = along('top'), b = along('bottom'), same = a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 0.5);
   let under = fy(-b2) - (slant ? far(5) : 0);
   for (const [name, vals] of same ? [['both', a]] : [['top', a], ['bottom', b]]) {
     if (vals.length < 3) continue;
@@ -251,6 +256,7 @@ function section(S, part, info, x0, yTop) {
   S.toView(V);
   S.T(t('shopdwg.view.section', { scale: ratio(n) }), x0, yTop - 2.2, 2.2, { bold: true });
   for (const loop of p.loops) S.P(loop.map(([u, v]) => [CX + u * s, CY + v * s]), EDGE);
+  if (slotsOf(part).length) for (const loop of slotsInSection(part)) S.P(loop.map(([u, v]) => [CX + u * s, CY + v * s]), { ...HIDDEN, closed: true });
   const wu = p.kind === 'C' || p.kind === 'LC' ? -p.bf / 2 + p.tw / 2 : p.kind === 'L' ? -p.b / 2 + p.t / 2 : 0, wh = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' || isBent(p) ? p.tw / 2 : p.kind === 'L' ? p.t / 2 : W / 2;
   for (const y of uniq(web.map((h) => h.y))) {
     const at = web.filter((h) => Math.abs(h.y - y) < 0.5), one = at.every((h) => h.wall === at[0].wall) ? wallOf(p, at[0]) : null, u0 = one ? one.u : wu, half = one ? one.t / 2 : wh;
@@ -296,7 +302,7 @@ function notes(part, info, w) {
   for (const q of coneLines(part)) say(q);
   for (const g of partPreps(part)) say(t('shopdwg.prep.row', { mark: prepMark(info.mark, g.n), edge: g.edge + 1, len: fmt1(g.len), text: prepText(g) }));
   for (const h of partCones(part)) say(t('shopdwg.cone.row', { mark: coneMark(info.mark, h.n), text: coneText(h.d, h.cone) }));
-  for (const q of [...endBevelRows(part), ...endCutNotes(part)]) say(q);
+  for (const q of [...endBevelRows(part), ...endCutNotes(part), ...slotNotes(part)]) say(q);
   if (info.weld) say(t('shopdwg.weld', { weld: info.weld }));
   for (const q of info.weldLines || []) say(q);
   for (const q of offNotes(part.holes.length > 0)) say(t(q));

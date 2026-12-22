@@ -25,6 +25,7 @@ import { slotDir, slotRing } from './slot.js';
 import { rolledPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
 import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import { copeDepthAt, copeSloped } from './cope.js';
+import { slotsOf, shellOf } from './part-cuts.js';   // slots in tubes
 
 const face = (loops) => {
   const l = loops[0];
@@ -64,10 +65,19 @@ export function partSolid(part) {
     const holes = part.holes.filter((h) => h.face === 'plate').map((h) => (v) => (h.slot ? slotRing([h.x, h.y], h.d / 2, h.slot.run / 2, slotDir(h)) : Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return [h.x + h.d / 2 * Math.cos(a), h.y + h.d / 2 * Math.sin(a)]; })).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
     return extrude([...worldLoops(part, -t), ...holes.map((h) => h(-t))], [...worldLoops(part, t), ...holes.map((h) => h(t))], { part, plate: true });
   }
+  if (slotsOf(part).length) return slottedSolid(part);
   const copes = (part.cuts || []).filter((c) => c.kind === 'cope' && c.length > 0);
   if (copes.length && part.profile.loops.length === 1 && !part.endCuts) return copedSolid(part, copes);
   const end = (e) => part.profile.loops.map((l) => l.map(([u, v]) => toWorld(part.frame, endX(part, e, u, v), u, v, part.voff || 0)));
   return extrude(end('start'), end('end'), { part });
+}
+
+/** A tube with slots (part-cuts.js). */
+function slottedSolid(part) {
+  const S = shellOf(part), w = (q) => toWorld(part.frame, q[0], q[1], q[2], part.voff || 0), dir = (n, x) => norm(add(mul(part.frame.x, x), add(mul(part.frame.u, n[0]), mul(part.frame.v, n[1]))));
+  const sides = S.sides.map((s) => { const l = [...s.lo, ...[...s.hi].reverse()].map(w), n = dir(s.n, 0); return { loops: [l], n, d: dot(n, l[0]) }; });
+  const caps = S.caps.map((c) => face(c.loops.map((l) => l.map(w)))), of = (i) => (i < 0 ? caps[-1 - i] : sides[i]);
+  return { faces: [...sides, ...caps], edges: S.edges.map((e) => ({ a: w(e.a), b: w(e.b), f: e.side.map(of), sharp: e.sharp, hole: false })), ends: [caps[0], caps[1]], part };
 }
 
 /**

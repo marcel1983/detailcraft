@@ -32,6 +32,7 @@ import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
+import { isPartCut, turnPartCut } from './part-cuts.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { solve as stairSolve } from './steelstair/steelstair.js';
@@ -126,6 +127,7 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
         if (h.face === 'web') { if (h.wall) h.wall = -h.wall; coneOver(h); }   // the near wall is now the far one
         else { h.y = -h.y; slopeOver(h); }
       }
+      cuts = cuts.map((c) => (isPartCut(c) ? turnPartCut(c, { fu: true }) : c));
       for (const c of cuts) { if (c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }

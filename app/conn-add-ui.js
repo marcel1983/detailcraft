@@ -5,8 +5,8 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres } from './connections.js';
-import { takenBeamEnds, kindHas, kindAsk, likeOf } from './conn-kinds.js';
+import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
+import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
 import { freeCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
@@ -85,7 +85,7 @@ export function mountConnAdd(ctx) {
     if (!ids.length) return;
     const free = freeBraceEnds(ST.model.state, ids);
     if (!free.length) { print(tr('app.gusset.none')); return; }
-    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection({ type: 'gusset', brace: j.brace, end: j.end, support: j.support })));
+    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'gusset', brace: j.brace, end: j.end, support: j.support }))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.gusset.added', { n: free.length })); }
   }
   /**
@@ -123,9 +123,16 @@ export function mountConnAdd(ctx) {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id), { undo, none, added } = kind.texts;
     const rows = ids.length ? kind.free(ST.model.state, ids) : [];
     if (!rows.length) { print(tr(none)); return; }
-    const cids = edit(tr(undo), (tx) => rows.map((j) => tx.addConnection(j)));
+    const cids = edit(tr(undo), (tx) => rows.map((j) => tx.addConnection(newOne(tx.s, j))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr(added, { n: rows.length })); }
   }
 
-  return { addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  /** Gussets made before tubes were cut for their plate: the slot is cut in the selected ones' tubes, or in all (one undo step). */
+  function cutSlots() {
+    const picked = selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id), rows = uncutSlots(ST.model.state, picked.length ? new Set(picked) : null);
+    if (!rows.length) { print(tr('app.slots.none')); return; }
+    if (edit(tr('app.undo.slots'), (tx) => { for (const c of rows) tx.updateConnection(c.id, { slotCut: 1 }); }) !== null) { refresh(); print(tr('app.slots.done', { n: rows.length })); }
+  }
+
+  return { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

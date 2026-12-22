@@ -35,6 +35,7 @@
 import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt, endX } from './geom.js';
 import { getProfile, holeFaces, holeSpot, isBent } from './profiles.js';
 import { copeDepthAt } from './cope.js';
+import { isPartCut, isEndCut, slotsOf, shapeOfCut, turnPartCut, inSlot } from './part-cuts.js';   // slots in tubes
 import { connKind, membersOf, kindHas, kindAsk, mapExtra, endAt as endOf } from './conn-kinds.js';
 import { build } from './build.js';
 import { lockedIds } from './lock.js';
@@ -236,11 +237,11 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
   function applyTrim(S, plan) {
     const m = S.m, id = m.id;
     if (m.gen) tx.detachMember(id);
-    tx.updateMember(id, { start: plan.start, end: plan.end, holes: plan.holes, ...(plan.studs ? { studs: plan.studs.studs } : {}) });
+    tx.updateMember(id, { start: plan.start, end: plan.end, holes: plan.holes, ...(plan.cuts ? { cuts: plan.cuts } : {}), ...(plan.studs ? { studs: plan.studs.studs } : {}) });
     if (plan.studs) { studs += plan.studs.lost; if (plan.studs.bare) bare++; }
     if (m.camber && Math.abs(plan.s1 - plan.s0 - S.L) > TOL) camber.push({ id, was: m.camber, now: [m.camber] });
     if (plan.cut !== undefined) {
-      for (const c of m.cuts.filter((c) => c.kind !== 'cope' && c.end === plan.which)) tx.removeCut(id, c.id);
+      for (const c of m.cuts.filter((c) => isEndCut(c) && c.end === plan.which)) tx.removeCut(id, c.id);
       if (plan.cut) tx.addCut(id, plan.cut);
     }
     holes += plan.lost;
@@ -302,13 +303,18 @@ function planTrim(state, built, S, target, end, gap, fit) {
     }
     holes.push({ ...h, x: tidy(p - a) });
   }
-  for (const c of S.part?.cuts || []) if (c.kind === 'cope' && c.length > b - a) throw no('trim-cope');
+  for (const c of S.part?.cuts || []) if ((c.kind === 'cope' || isPartCut(c)) && c.length > b - a) throw no('trim-cope');
+  let cuts = null;   // a slot in the wall (part-cuts.js) stays where it is, as a hole does; one the cut takes away is gone
+  if (m.cuts.some((c) => isPartCut(c) && !c.end)) {
+    cuts = m.cuts.flatMap((c) => { if (!isPartCut(c) || c.end) return [c]; const x = tidy(S.a + c.x - a); if (x + c.length / 2 <= 0 || x - c.length / 2 >= b - a) return []; if (x - c.length / 2 < 0 || x + c.length / 2 > b - a) throw no('trim-cope'); return [{ ...c, x }]; });
+    lost += m.cuts.length - cuts.length;
+  }
   let studs = null;
   if (m.studs && Math.abs(b - a - (S.b - S.a)) > EPS) {
     const places = studsOf(S), on = places.length ? studsOn(S, places, a, b) : null;   // a layout with no room keeps saying so
     if (on) studs = { ...on, lost: places.length * m.studs.rows - on.n, bare: b - a > S.b - S.a + TOL };
   }
-  return { which, s0, s1, holes, lost, cut, studs, start: which === 'start' ? at(m, x) : m.start, end: which === 'end' ? at(m, x) : m.end };
+  return { which, s0, s1, holes, lost, cut, cuts, studs, start: which === 'start' ? at(m, x) : m.start, end: which === 'end' ? at(m, x) : m.end };
 }
 
 // ---- split ----
@@ -362,8 +368,11 @@ function planSplit(state, built, S, runs, locked) {
   const on = (lo, hi, why) => { const i = runs.findIndex(([a, b], k) => (k === 0 || lo >= a - 0.01) && (k === n || hi <= b + 0.01)); if (i < 0) throw why; return i; };
   const holes = runs.map(() => []);
   for (const h of m.holes) { const p = S.a + h.x, i = on(p - reach(h), p + reach(h), no('split-hole')); holes[i].push({ ...h, x: tidy(i ? p - runs[i][0] : h.x) }); }
+  // slots in the wall go with their piece, as holes do
+  const slots = runs.map(() => []);
+  for (const c of m.cuts) if (isPartCut(c) && !c.end) { const p = S.a + c.x, i = on(p - c.length / 2, p + c.length / 2, no('split-cope')); slots[i].push({ ...c, x: tidy(i ? p - runs[i][0] : c.x) }); }
   // copes made by connections count too: they are cut in the steel
-  for (const c of S.part?.cuts || m.cuts) if (c.kind === 'cope' && (c.end === 'start' ? S.a + c.length > runs[0][1] : S.b - c.length < runs[n][0])) throw no('split-cope');
+  for (const c of S.part?.cuts || m.cuts) if ((c.kind === 'cope' || (isPartCut(c) && c.end)) && (c.end === 'start' ? S.a + c.length > runs[0][1] : S.b - c.length < runs[n][0])) throw no('split-cope');
   const slant = (end) => Math.max(...corners(S.prof).map(([u, v]) => shortAt(S.part, end, u, v)));
   if (S.a + slant('start') > runs[0][1] || S.b - slant('end') < runs[n][0]) throw no('split-cope');
   const conns = [];
@@ -377,10 +386,10 @@ function planSplit(state, built, S, runs, locked) {
   const welded = state.members.filter((w) => w.attach === m.id).map((w) => { const r = weldedRange(state, w, S); return [w.id, on(r.lo, r.hi, no('split-welded', { name: w.name || w.id }))]; });
   for (const [id, i] of welded) { const w = i ? lockedOther(state, locked, id) : null; if (w) throw w; }
   const places = studsOf(S), studs = places.length ? runs.map(([a, b], i) => studsOn(S, places, i ? a : S.a, i < n ? b : S.b)) : null;   // no room for any: each piece says so as the beam did
-  return { runs, holes, conns, welded, studs: studs?.map((q) => q.studs), lost: studs ? places.length * m.studs.rows - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
+  return { runs, holes, slots, conns, welded, studs: studs?.map((q) => q.studs), lost: studs ? places.length * m.studs.rows - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
 }
 
-function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
+function applySplit(tx, S, { runs, holes, slots, conns, welded, studs, camber }) {
   const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]);
   if (m.gen) tx.detachMember(id);
   const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m;
@@ -391,10 +400,11 @@ function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
     const nid = tx.addMember({ ...like, ...beam(i), start: P[i][0], end: P[i][1] });
     for (const h of holes[i]) tx.addHole(nid, h);
     if (i === n) for (const c of src.cuts) if (c.end === 'end') tx.addCut(nid, c);
+    for (const c of slots[i]) tx.addCut(nid, c);
     for (const g of edges(i)) tx.addPrep(nid, g);
     made.push(nid);
   }
-  tx.updateMember(id, { start: P[0][0], end: P[0][1], ...beam(0), holes: holes[0], cuts: src.cuts.filter((c) => c.end !== 'end'), ...(src.preps.length ? { preps: edges(0) } : {}) });
+  tx.updateMember(id, { start: P[0][0], end: P[0][1], ...beam(0), holes: holes[0], cuts: [...src.cuts.filter((c) => c.end && c.end !== 'end'), ...slots[0]], ...(src.preps.length ? { preps: edges(0) } : {}) });
   for (const [c, i] of conns) if (i) repoint(tx, c, id, made[i]);
   for (const [w, i] of welded) if (i) { const x = tx.s.members.find((q) => q.id === w); tx.setAttach([w], made[i], x.weld || 0); }
   const pieceAt = (x) => { let best = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - x, x - b, 0); if (e < d - EPS) { d = e; best = i; } }); return best; };
@@ -503,6 +513,7 @@ function joinTwo(tx, aId, bId) {
   if (holes.length > MAX_HOLES) throw no('holes-max', { max: MAX_HOLES });
   const cutsB = b.cuts.map((c) => {
     if (c.kind === 'saddle' && (sx < 0 || su < 0)) throw no('join-saddle');
+    if (isPartCut(c)) { const k = turnPartCut(c, { L: B.b - B.a, rev: sx < 0, fu: su < 0, fv: sv < 0 }); return k.end ? { ...k, end: eA } : { ...k, x: tidy(toB(B.a + c.x) - newA) }; }
     const k = { ...c, end: eA };
     if (c.side && sv < 0) k.side = c.side === 'top' ? 'bottom' : 'top';
     if (c.kind === 'skew') { k.web = sv * c.web || 0; k.flange = su * c.flange || 0; }
@@ -532,7 +543,7 @@ function joinTwo(tx, aId, bId) {
   const name = a.name || b.name;
   if (a.attach === b.id) { const m = b.attach || null; tx.setAttach([a.id], m, m ? b.weld || 0 : 0); }
   for (const [w, size_] of weldedOn) tx.setAttach([w], a.id, size_);
-  tx.updateMember(a.id, { start, end, name, ...beam, holes: holes.slice(0, a.holes.length), ...(preps ? { preps } : {}) });
+  tx.updateMember(a.id, { start, end, name, ...beam, holes: holes.slice(0, a.holes.length), ...(a.cuts.some((c) => isPartCut(c) && !c.end) ? { cuts: a.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(shiftA + A.a + c.x - newA) } : c)) } : {}), ...(preps ? { preps } : {}) });
   for (const h of holes.slice(a.holes.length)) tx.addHole(a.id, h);
   for (const c of cutsB) tx.addCut(a.id, c);
   if (preps) for (const g of a.preps || []) if (!g.id) g.id = tx.nextId('g');
@@ -640,6 +651,7 @@ function onSteel(part, prof, h) {
   for (const end of ['start', 'end']) {
     const e = end === 'start' ? h.x - r : part.length - h.x - r;   // from the square end to the hole's near side
     if (e < shortOver((u, v) => shortAt(part, end, u, v), prof, h)[1]) return false;
+    if (slotsOf(part).length) { const at = holeSpot(prof, h); if ((!h.wall || h.wall * at.u >= 0) && [[0, 0], [r, 0], [-r, 0]].some(([k]) => inSlot(part, h.x + k, h.face === 'web' ? (h.wall || 1) * prof.width / 2.02 : at.u, h.face === 'web' ? at.v : (h.face === 'top' ? 1 : -1) * prof.depth / 2.02))) return false; }
     for (const c of part.cuts || []) {
       if (c.kind !== 'cope' || c.end !== end || e >= c.length) continue;
       if (h.face !== 'web') { if (h.face === c.side) return false; continue; }

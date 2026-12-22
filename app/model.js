@@ -87,6 +87,7 @@ import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newPa
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
+import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
@@ -384,7 +385,7 @@ export class Model {
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
-    if (this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion)) out.version = VERSION_CONN;   // the highest last
+    if (this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut))) out.version = VERSION_CONN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -864,7 +865,7 @@ class Tx {
     if (!m) throw new Error(t('model.err.member-gone'));
     const cut = cleanCut(c);
     if (!cut) throw new Error(t('model.err.cope'));
-    if (cut.kind !== 'cope') m.cuts = m.cuts.filter((x) => x.kind === 'cope' || x.end !== cut.end);   // one to an end
+    if (isEndCut(cut)) m.cuts = m.cuts.filter((x) => !isEndCut(x) || x.end !== cut.end);   // one to an end
     cut.id = this.nextId('k');
     m.cuts.push(cut);
     this.keys.add('e:members:' + memberId);
@@ -1326,7 +1327,7 @@ export function modelFromImport(got) {
  * files. A hole with a slot run is kept as a round hole and reported as 'hole-slot' by modelFromImport, unless it is a slot as slot.js has it.
  */
 export function importLossCode(what, v) {
-  if (what === 'cut') return v && v.kind && v.kind !== 'cope' ? 'cut-kind' : 'cut-other';
+  if (what === 'cut') return v && v.kind && v.kind !== 'cope' && !isPartCut(v) ? 'cut-kind' : 'cut-other';
   if (!v || !['web', 'top', 'bottom', 'plate'].includes(v.face)) return 'hole-face';
   const d = Number(v.d);
   if (d === 0) return 'hole-mark';
@@ -1355,6 +1356,7 @@ function cleanMemberPreps(m, uid) {
   return out;
 }
 function cleanCut(c) {
+  if (isPartCut(c)) return cleanPartCut(c);
   if (c && c.kind === 'saddle') return cleanSaddle(c);   // a round tube's end on another round tube (saddle.js)
   if (c && (c.kind === 'plumb' || c.kind === 'skew') && ['start', 'end'].includes(c.end)) {
     const back = Number(c.back ?? 0), web = Number(c.web ?? 0), flange = Number(c.flange ?? 0);

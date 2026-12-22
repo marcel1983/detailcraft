@@ -15,6 +15,7 @@
  */
 import { tessellate } from './plate.js';
 import { sideLoop } from './bend.js';   // a plate bent on a press brake
+import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
 import { UsdBuilder, V } from './usd/index.js';
 import { earcut } from './usd/earcut.js';
 import { toWorld, clipLoopV, endX } from './geom.js';
@@ -59,6 +60,19 @@ export function steelUsd(built, marks, { format = 'usda', name = 'model' } = {})
   return { data, report };
 }
 
+/** A tube with slots (part-cuts.js), in metres. */
+function slottedMesh(p) {
+  const S = shellOf(p), P = [], C = [], I = [], tri = (l) => { C.push(3); for (const q of l) { I.push(P.length / 3); P.push(...M(toWorld(p.frame, q[0], q[1], q[2], p.voff || 0))); } };
+  for (const s of S.sides) for (const l of sideTriangles(s)) tri(l);
+  for (const c of S.caps) {
+    const flat = [], holes = [], all = c.loops.flat();
+    for (const [k, l] of c.loops.entries()) { if (k) holes.push(flat.length / 2); for (const q of l) flat.push(q[1], q[2]); }
+    const ts = earcut(flat, holes);
+    for (let i = 0; i < ts.length; i += 3) { const [a, b, d] = [all[ts[i]], all[ts[i + 1]], all[ts[i + 2]]], up = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]) > 0; tri(up === c.dir > 0 ? [a, b, d] : [a, d, b]); }
+  }
+  return { points: Float32Array.from(P), counts: C, indices: I };
+}
+
 /** A part's solid: its section loops extruded from x = 0 to its length, split where copes start, in metres. */
 function partMesh(p) {
   // FX.852: a shaped plate is its outline extruded through the thickness (the same frame turn as clash.js)
@@ -69,6 +83,7 @@ function partMesh(p) {
     frame: { o: toWorld(p.frame, 0, -p.profile.b / 2, 0, p.voff || 0), x: p.frame.u, u: p.frame.v, v: p.frame.x } };
   const pr = p.profile, L = p.length, f = p.frame, voff = p.voff || 0;
   if (!pr || !pr.loops || !pr.loops.length || !(L > 0)) return null;
+  if (slotsOf(p).length) return slottedMesh(p);
   const copes = (p.cuts || []).filter((c) => c.type === undefined || c.type === 'cope' || c.length);
   const xs = [...new Set([0, L, ...copes.map((c) => (c.end === 'start' ? Math.min(c.length, L) : Math.max(L - c.length, 0)))])].sort((a, c) => a - c);
   const P = [], C = [], I = [];

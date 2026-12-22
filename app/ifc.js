@@ -39,6 +39,7 @@ import { t } from './i18n.js';
 import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop } from './slot.js';
+import { isPartCut, shapeOfCut } from './part-cuts.js';   // slots in tubes
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -237,6 +238,16 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       voids.push([id, op, 'hole' + part.id + ':' + i]);
     });
     part.cuts.forEach((c, i) => {
+      if (isPartCut(c)) {   // a slot in a tube: seen along the plate that goes in it, through one wall or both
+        const s = shapeOfCut(c, part), R0 = Math.hypot(p.width, p.depth) / 2 + 1, one = s.sides.length === 1, from = one && s.sides[0] > 0 ? 0 : -R0, deep = one ? R0 : 2 * R0;
+        const over = s.open ? s.width + 1 : 0, x0 = s.open === 'start' ? s.x0 - over : s.x0, x1 = s.open === 'end' ? s.x1 + over : s.x1, long = x1 - x0;   // past the end, so nothing is left there
+        const at = [s.q[0] * s.y + s.r[0] * from, s.q[1] * s.y + s.r[1] * from + part.voff, (x0 + x1) / 2];
+        const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt(at) + ',' + w.dir([s.r[0], s.r[1], 0]) + ',' + w.dir([0, 0, 1]) + ')') + ')');
+        const prof = s.round ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(slotLoop({ x: 0, y: 0, d: s.width, slot: { run: long - s.width, a: 0 } })) + ')') : w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(long) + ',' + R(s.width) + ')');
+        const op = w.add('IFCOPENINGELEMENT(' + S(seed('slot' + part.id + ':' + i)) + ",$,'Slot',$,$," + olp + ',' + shape([extrude(prof, deep)]) + ',$,.OPENING.)');
+        voids.push([id, op, 'slot' + part.id + ':' + i]);
+        return;
+      }
       if (c.kind !== 'cope') return;
       const sg = c.side === 'top' ? 1 : -1;
       if (copeSloped(c)) {   // a cut at an angle: the notch seen from the side (part x, v), extruded across the width

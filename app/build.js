@@ -38,6 +38,7 @@ import { underCode, connCode } from './bolt-code.js';
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
+import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 
@@ -165,7 +166,8 @@ export function build(state, opts = {}) {
     if (r.welds.some(weldPending)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) { d.setback[s.end] = Math.max(d.setback[s.end], s.by); if (kindHas(c, 'plated')) d.plated[s.end] = true; } }   // plated: its end is welded to a plate, so it is cut to meet it
     for (const g of r.bevels || []) { const d = drafts.get(g.member); if (d) d.bevels[g.end] = g.groove; }   // an end's flanges beveled for a groove weld to a plate
-    for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
+    for (const q of r.cuts || []) if (isPartCut(q)) { const d = drafts.get(q.member); if (d && !(q.end && d.m.cuts.some((x) => x.kind === q.kind && x.end === q.end))) d.cuts.push({ ...q, ref: c.id }); }   // a slot typed at that end stays as typed
+    for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !isPartCut(c) && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
     r.plates.forEach((p, i) => plates.push({ ...p, conn: c.id, r, i }));   // r, i: where a kept plate part is found again (0.11 PERF.36)
     for (const h of r.holes) { worldHoles.push(h); holeConn.push(c.id); }   // 0.11 PERF.36: no copy of every hole per build; read below for the parts made fresh
@@ -208,7 +210,7 @@ export function build(state, opts = {}) {
     let a = d.setback.start, b = L0 - d.setback.end;
     const w2 = d.profile.width / 2, h2 = d.profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]];
     for (const end of ['start', 'end']) {
-      const pl = d.plane[end], asked = d.m.cuts.find((c) => c.kind !== 'cope' && c.end === end), cutHere = !pl && !d.plated[end] && asked;
+      const pl = d.plane[end], asked = d.m.cuts.find((c) => isEndCut(c) && c.end === end), cutHere = !pl && !d.plated[end] && asked;
       if (d.plated[end] && asked && asked.kind !== 'plumb') problems.push({ ref: id, text: t('build.warn.cut-plated') });
       const sad = cutHere && cutHere.kind === 'saddle' ? cutHere : null, own = sad ? null : cutHere;
       if (sad && d.profile.kind !== 'CHS') problems.push({ ref: id, text: t('build.err.saddle-round') });
@@ -239,7 +241,7 @@ export function build(state, opts = {}) {
       id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
       profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,
       start: o, end: add(o, mul(f.x, f.len)), position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
-      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts],
+      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts.filter((c) => !isPartCut(c))],
       setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
       ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
       ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
@@ -248,6 +250,11 @@ export function build(state, opts = {}) {
     if (cv) made.curve = cv;
     if (d.m.camber && !cv) made.camber = { c: d.m.camber, ...upOf(f) };   // studs.js: a note, the part stays straight
     if (d.m.bends && d.profile.kind === 'PL') made.bends = { list: d.m.bends.map((q) => ({ ...q })), ...bendLayout(d.m.bends, d.profile.t, a) };   // bend.js: made flat, drawn bent
+    // slots in the part's walls (part-cuts.js): typed on it, or made by a connection, which gives them in the model's coordinates
+    for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) {
+      const own = made.curve ? null : c.ref ? localCut(c, made) : onSection(c, d.profile) ? { ...c } : null;
+      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
+    }
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
   }

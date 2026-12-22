@@ -19,6 +19,7 @@
  */
 import { toLocal, toWorld } from './geom.js';
 import { slotReach } from './slot.js';
+import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { arcBetween, straight } from './curve.js';
 
 const EPS = 1e-6;
@@ -29,7 +30,8 @@ export function spliceZones(built, ids, clear = 150) {
   for (const id of ids) {
     const p = straight(built.byId.get(id));
     for (const h of p.holes || []) shut.push([h.x - h.d / 2 - slotReach(h), h.x + h.d / 2 + slotReach(h)]);
-    for (const c of p.cuts || []) if (c.length > 0) shut.push(c.end === 'start' ? [0, c.length] : [p.length - c.length, p.length]);
+    for (const c of slotsOf(p)) { const s = shapeOfCut(c, p); shut.push([s.x0, s.x1]); }
+    for (const c of p.cuts || []) if (c.kind === 'cope' && c.length > 0) shut.push(c.end === 'start' ? [0, c.length] : [p.length - c.length, p.length]);
   }
   for (const q of built.parts) {
     if (!set.has(q.attachTo)) continue;

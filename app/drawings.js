@@ -65,7 +65,8 @@ import { t } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas } from './conn-kinds.js';
 import { fieldTypes } from './field-details.js';
-import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
+import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
 import { partSolid, viewOf } from './solidview.js';
 import { freeRoom } from './freeroom.js';
 import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
@@ -1154,8 +1155,8 @@ function shopNotes(G, marks) {
   for (const [weld, n] of count(G.welds.filter((w) => !byHand(w)).map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
   for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
-  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
-  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
+  for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
+  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
@@ -1465,6 +1466,7 @@ export function assemblySheet(built, marks, row, i) {
     const x0 = pastCope(cope('start', l.side), L, xs0(l.at), p.tf + 1e-9), x1 = pastCope(cope('end', l.side), L, xs1(l.at), p.tf + 1e-9);
     if (x1 > x0) S.P([[X(x0), Yf(l.at)], [X(x1), Yf(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
   }
+  if (slotsOf(main).length) for (const q of slotLines(main, 'front')) S.P(q.pts.map(([x, v]) => [X(x), Yf(v)]), q.hidden ? STYLE.hidden : STYLE.outline);
   S.P([[X(ex[0]) - 3, Yf(0)], [X(ex[1]) + 3, Yf(0)]], STYLE.center);
   if (ST) {   // the studs on the flange, a head and a shank each; too thin at this scale for two lines: one
     for (const x of studX) studSide(S, ST.spec, (d) => X(x + d), (h) => Yf(ST.side * (h2 + h)), nx);
@@ -1578,7 +1580,8 @@ export function assemblySheet(built, marks, row, i) {
   // ---- top view (from above the main part's v): flange holes, plate widths ----
   // the top flange's outline (a mitre's ends where its cut face crosses the top of the section)
   const topOut = [[endX(main, 'start', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', p.width / 2, h2), p.width / 2], [endX(main, 'start', p.width / 2, h2), p.width / 2]];
-  S.P(topOut.map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
+  S.P((slotsOf(main).length ? notched(main, 'top', topOut) : topOut).map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
+  if (slotsOf(main).length) for (const q of slotLines(main, 'top')) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
   if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)]], STYLE.hidden);
   for (const l of edgeLines(p, 'top')) S.P([[X(endX(main, 'start', l.at, h2)), Yt(l.at)], [X(endX(main, 'end', l.at, h2)), Yt(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
   S.region('part:' + main.id, [[X(0), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)]]);
@@ -1600,7 +1603,12 @@ export function assemblySheet(built, marks, row, i) {
     S.track.frame('bottom', (x) => X(x), (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])]);
     S.toView('bottom');
     S.view('bottom', X, (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])], asmLook(G, [1, 0, 0], [0, -1, 0]));
-    S.P(under, { ...STYLE.thick, closed: true });
+    if (!slotsOf(main).length) S.P(under, { ...STYLE.thick, closed: true });
+    else {
+      const own = notched(main, 'bottom', [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [endX(main, end, sg * p.width / 2, -h2), sg * p.width / 2]));
+      S.P(own.map(([x, u]) => [X(x), Yu(u)]), { ...STYLE.thick, closed: true });
+      for (const q of slotLines(main, 'bottom')) S.P(q.pts.map(([x, u]) => [X(x), Yu(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
+    }
     if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)]], STYLE.hidden);
     for (const l of edgeLines(p, 'bottom')) S.P([[X(endX(main, 'start', l.at, -h2)), Yu(l.at)], [X(endX(main, 'end', l.at, -h2)), Yu(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
     const occ = upper === null ? [] : [under];
@@ -2140,7 +2148,7 @@ export function partPrints(built, marks, connections = []) {
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
     const st = built.studs?.get(p.id), shop = st?.spec.where === 'shop' ? [{ studs: [st.spec.d, r(st.spec.length), st.side, st.at.map((a) => [r(a.x), r(a.u)])] }] : [], count = st ? [{ studs: st.at.length }] : [];   // a sheet of the shop shows each; the plan says how many
     const made = [...shop, ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.endBevels ? [{ bevels: p.endBevels }] : []), ...(p.holes.some((h) => h.cone) ? [{ cones: p.holes.map((h) => h.cone || 0) }] : [])];
-    detail.set('part:' + p.id, crc([...body, ...made, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth), ...(c.r > 0 ? [r(c.r)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn)] : [])])]));
+    detail.set('part:' + p.id, crc([...body, ...made, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => (isPartCut(c) ? [c.kind, ...cutForm(c, r)] : [c.kind, c.end, c.side, r(c.length), r(c.depth), ...(c.r > 0 ? [r(c.r)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn)] : [])]))]));
     approval.set('part:' + p.id, crc([...body, ...count]));
     const main = marks.asmOf.get(p.id), joins = weldsOf.get(p.id) || [];
     if (main !== p.id) weld.set('part:' + p.id, weldPrint(joins.filter((w) => w.between.every((id) => marks.asmOf.get(id) === main))));

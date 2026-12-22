@@ -3,7 +3,7 @@
  * net-weight.js — what a part weighs with its holes, copes, end cuts and cutouts taken off. No DOM.
  *
  *   netWeight(part) → kg     the part's gross weight (build.js) less what removed(part) says
- *   removed(part) → { holes, copes, ends } kg      what is taken off, by kind
+ *   removed(part) → { holes, copes, ends, slots } kg      what is taken off, by kind (slots only when there are any)
  *   netAssemblies(built, marks) → Map(main part id → kg)     each assembly's parts added up, and its shop studs, as in its gross weight (marks.js)
  * Which of the two weights the lists and the drawings' part list show is the drawing style's `weights` (dim-style.js weightCols).
  *
@@ -13,6 +13,7 @@
  *           countersink's cone; a hole a cope or a cutout has already taken away is not taken off twice
  *   ends    the wedge between a square end and the cut one, over the whole section: exact for a plane cut, by strips for a saddle cut
  *   copes   the notch as the drawings have it, sloped and rounded, through the whole width of the section at each height
+ *   slots   the walls a tube's slots take away (part-cuts.js)
  *   cutouts and the outline of a shaped plate are in its gross weight already (plate.js outlineArea)
  * Not taken off: the bevels of groove welds. Not put on: weld metal and bolts (fasteners.js has those).
  * A rolled part is taken as it is cut, along its center line (curve.js straight); a bent plate as its flat piece.
@@ -24,6 +25,7 @@ import { elevationOutline } from './end-cut.js';
 import { tessellate, inPolygon } from './plate.js';
 import { shopStuds } from './studs.js';
 import { coneDepth } from './prep.js';
+import { slotsOf, inSlot, removedVolume } from './part-cuts.js';
 
 const GAUSS = [[-Math.sqrt(0.6), 5 / 9], [0, 8 / 9], [Math.sqrt(0.6), 5 / 9]];   // three points: exact to the fifth power
 /** Where a level line crosses closed loops of [a, b] points, sorted: at height b, the values of a. */
@@ -56,7 +58,7 @@ export function removed(part) {
   const had = KEPT.get(part);
   if (had) return had;
   const p = straight(part), k = p.profile, rho = (k.density || STEEL_DENSITY) * 1e-9, out = { holes: 0, copes: 0, ends: 0 };
-  const plate = k.kind === 'PL', copes = (p.cuts || []).filter((c) => c.kind === 'cope');
+  const plate = k.kind === 'PL', copes = (p.cuts || []).filter((c) => c.kind === 'cope'), slots = slotsOf(p);
   // the steel a hole must be in to be taken off: a shaped plate's face, a coped member's side
   const face = p.outline ? [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l, 3)) : null;
   const side = !plate && copes.length ? tessellate(elevationOutline(p).loop, 3) : null;
@@ -65,6 +67,7 @@ export function removed(part) {
     const at = holeSpot(k, h);
     if (face ? !inPolygon([h.x, h.y], face[0]) || face.slice(1).some((l) => inPolygon([h.x, h.y], l)) : h.x <= endX(p, 'start', at.u, at.v) || h.x >= endX(p, 'end', at.u, at.v)) continue;
     if (side && !inPolygon([h.x, at.v], side)) continue;
+    if (slots.length && inSlot(p, h.x, h.face === 'web' ? (h.wall || 1) * k.width / 2.02 : at.u, h.face === 'web' ? at.v : (h.face === 'top' ? 1 : -1) * k.depth / 2.02)) continue;   // in a slot: gone already
     let vol = (Math.PI * h.d * h.d / 4 + (h.slot ? h.slot.run * h.d : 0)) * at.steel;
     if (h.cone && h.cone.D > h.d) { const c = Math.min(coneDepth(h.d, h.cone), at.steel); vol += Math.PI * c * (h.cone.D * h.cone.D + h.cone.D * h.d + h.d * h.d) / 12 - Math.PI * h.d * h.d / 4 * c; }
     out.holes += vol * rho;
@@ -80,10 +83,11 @@ export function removed(part) {
     const marks = [...new Set(bands.flatMap(([, v]) => v))].map((v) => [[0, v], [0, v]]);
     out.copes = rho * overSection([...k.loops, ...marks], (u, v) => Math.max(0, chord(bare, v) - chord(side, v)));
   }
+  if (slots.length) out.slots = rho * removedVolume(p);
   KEPT.set(part, out);
   return out;
 }
-export function netWeight(part) { const r = removed(part); return Math.max(0, part.weight - r.holes - r.copes - r.ends); }
+export function netWeight(part) { const r = removed(part); return Math.max(0, part.weight - r.holes - r.copes - r.ends - (r.slots || 0)); }
 
 export function netAssemblies(built, marks) {
   const out = new Map();

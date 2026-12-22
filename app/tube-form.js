@@ -13,6 +13,7 @@
  * Round the tube, an angle is counted from the section's +u toward its +v.
  */
 import { arcBetween } from './curve.js';
+import { slotsOf, shapeOfCut } from './part-cuts.js';
 
 const R2D = 180 / Math.PI, D2R = Math.PI / 180;
 const near = (v, step) => { const n = Math.round(v / step) * step; return Number((n === 0 ? 0 : n).toFixed(3)); };
@@ -37,6 +38,10 @@ function features(p, tol) {
     const y = turned ? -h.y : h.y, a0 = h.slot ? (turned ? 180 - h.slot.a : h.slot.a) % 180 : 0, outward = h.cone ? (h.cone.side === 'far') === (h.face !== 'bottom' && !(h.wall < 0)) : false;
     out.push({ deg, half: !oneWall, text: (a, rev, over) => ['hole', oneWall ? 1 : 2, a, len(rev ? dev - x : x), len(rev !== !!over ? -y : y), near(h.d, 0.1),
       ...(h.slot ? [len(h.slot.run), Math.round(over ? 180 - a0 : a0) % 180] : []), ...(h.cone ? [near(h.cone.D, 0.1), near(h.cone.angle, 0.1), outward !== !!over ? 'out' : 'in'] : [])] });
+  }
+  for (const c of slotsOf(p)) {   // a slot (part-cuts.js), told as a hole is: where it points round the tube, how far off its middle and how far along
+    const s = shapeOfCut(c, p), one = s.sides.length === 1, k = one ? s.sides[0] : 1, deg = Math.atan2(k * s.r[1], k * s.r[0]) * R2D, y = s.y * k * Math.sign(s.r[0] * s.q[1] - s.r[1] * s.q[0]), x = s.open ? 0 : (s.x0 + s.x1) / 2;
+    out.push({ deg, half: !one, text: (a, rev, over) => ['slot', one ? 1 : 2, a, s.open ? (rev ? other(s.open) : s.open) : len(rev ? L - x : x), len(rev !== !!over ? -y : y), len(s.x1 - s.x0), near(s.width, 0.1), s.round ? 1 : 0] });
   }
   if (p.curve) out.push({ deg: (p.curve.axis === 'weak' ? 0 : 90) + (p.curve.rise < 0 ? 180 : 0), half: false, text: (a) => ['roll', a, len(p.curve.R), len(p.curve.dev)] });
   return out;

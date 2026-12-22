@@ -39,6 +39,7 @@
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
 import { copeDepthAt, copeSloped } from './cope.js';
+import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
 import { tessellate as tessellateOutline } from './plate.js';
 import { bendPoint, turnAt, stations, onCut } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
@@ -1427,6 +1428,7 @@ function transformed(src, m) {
 
 export function partGeometry(p) {
   if (p.outline) return shapedGeometry(p);   // FX.852
+  if (slotsOf(p).length) return slottedGeometry(p);
   const pr = p.profile, L = p.length;
   const copes = p.cuts.filter((c) => c.kind === 'cope');
   const cuts = new Set([0, L]);
@@ -1463,6 +1465,23 @@ export function partGeometry(p) {
   if (p.endCuts) cutEnds(g, p);
   if (p.curve) bendGeometry(g, p);
   if (p.bends) foldGeometry(g, p.bends);
+  return g;
+}
+
+/** A tube with slots (part-cuts.js): the faces of its surface as they are, flat shaded. */
+function slottedGeometry(p) {
+  const S = shellOf(p), out = [], put = (q) => out.push(q[1], q[2], q[0]);   // [x, u, v] → (u, v, x)
+  for (const s of S.sides) for (const tri of sideTriangles(s)) tri.forEach(put);
+  for (const c of S.caps) {
+    const ring = (l) => l.map((q) => new THREE.Vector2(q[1], q[2])), all = c.loops.flat();
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(ring(c.loops[0]), c.loops.slice(1).map(ring))) {
+      const a = all[i], b = all[j], d = all[k], up = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]) > 0;
+      (up === c.dir > 0 ? [a, b, d] : [a, d, b]).forEach(put);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+  g.computeVertexNormals();
   return g;
 }
 
