@@ -513,8 +513,8 @@ async function start(root) {
   }
   /** A sheet-size list (Settings, the Drawings and Shop drawing dialogs): the standard sheets, a custom size when it is the one chosen,
    * and in Settings (pick) an entry that takes the size typed in its boxes. */
-  function fillPaper(sel, pick = false) {
-    const cur = ST.settings.paper, keys = [...PAPER_KEYS, ...(PAPER_KEYS.includes(cur) ? [] : [cur])];
+  function fillPaper(sel, pick = false, cur = ST.settings.paper) {
+    const keys = [...PAPER_KEYS, ...(PAPER_KEYS.includes(cur) ? [] : [cur])];
     sel.replaceChildren(...keys.map((k) => el('option', { value: k }, paperLabel(k))), ...(pick ? [el('option', { value: 'custom' }, tr('set.paper.custom-pick'))] : []));
     sel.value = cur;
   }
@@ -1642,7 +1642,7 @@ async function start(root) {
   ST.dwgSet = null;
   const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList } = mountDrawings({
     ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
-    office: () => ST.titles.office(),
+    office: (block) => ST.titles.office(block),
     splices: () => (ST.settings.nest.splice ? memberSplices(nestResult(), ST.marks, ST.settings.nest.spliceGap || 0) : null),
     get settings() { return ST.settings; },
     get model() { return ST.model; },

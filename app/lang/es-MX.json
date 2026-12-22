@@ -108,7 +108,7 @@
   "tb.office": "Su oficina",
   "tb.project": "Datos del proyecto \"{name}\"",
   "tb.nofields": "Este cajetín no tiene campos que escribir.",
-  "tb.private": "El logo y estos datos se quedan en este navegador, o en los archivos que usted guarde. No se guardan en el modelo, en las plantillas de proyecto ni en los cajetines exportados.",
+  "tb.private": "El logo y estos datos se quedan en este navegador, o en los archivos que usted guarde. No se guardan en las plantillas de proyecto ni en los cajetines exportados. El archivo del modelo solo los tiene como salieron impresos en las hojas que emita, en las copias que se guardan de ellas.",
   "tb.import.hint": "Importar lee un DXF con su cajetín, o un cajetín guardado aquí. Si tiene un DWG, guárdelo antes como DXF.",
   "tb.b.new": "Nuevo a partir de este",
   "tb.b.edit": "Editar",
@@ -298,6 +298,10 @@
     "one": "1 hoja descargada como {format}, a tamaño real en {paper}: 1 unidad = 1 mm en el papel.",
     "other": "{n} hojas descargadas como {format} en un zip, a tamaño real en {paper}: 1 unidad = 1 mm en el papel."
   },
+  "dxf.note.images": {"one": "1 imagen queda solo como su contorno en el archivo.", "other": "{n} imágenes quedan solo como su contorno en el archivo."},
+  "sheet.err.record": "Esa nota o ese cambio en el plano no es válido.",
+  "sheet.err.many": "El modelo ya tiene {n} de estos en sus planos, lo más que puede guardar.",
+  "model.warn.sheets": {"one": "1 nota o cambio en los planos no era válido y se omitió.", "other": "{n} notas o cambios en los planos no eran válidos y se omitieron."},
   "dxf.note.fills": {
     "one": "1 forma rellena queda fuera del DXF (R12 no tiene rellenos).",
     "other": "{n} formas rellenas quedan fuera del DXF (R12 no tiene rellenos)."
@@ -529,6 +533,49 @@
     "other": "{n} hojas emitidas."
   },
   "issue.err.bad": "Esa emisión de planos no es válida.",
+  "issue.copy.moved": "El modelo cambió mientras se emitían las hojas, así que no se emitió nada. Revise las hojas otra vez y emítalas.",
+  "issue.copy.full": {
+    "one": "1 hoja quedó sin copia de lo emitido: ya no cabe en el archivo. En la ventana Como se emitió, quite las copias anteriores.",
+    "other": "{n} hojas quedaron sin copia de lo emitido: ya no caben en el archivo. En la ventana Como se emitió, quite las copias anteriores."
+  },
+  "issued.open": "Como se emitió",
+  "issued.open.title": "Las hojas tal como se imprimieron en cada emisión",
+  "issued.title": "Hojas como se emitieron",
+  "issued.rev.label": "Emisión",
+  "issued.rev": "rev. {rev}, {date}",
+  "issued.rev.none": "rev. {rev}, {date}, sin copia",
+  "issued.st": "{number} rev. {rev}, como se emitió el {date}.",
+  "issued.st.note": "{number} rev. {rev}, como se emitió el {date}: {note}.",
+  "issued.none": "No se guardó copia de esta emisión, así que no se puede mostrar como se imprimió. Se hizo antes de que DetailCraft guardara copias, el archivo se guardó después con una versión anterior, o la copia se quitó o no cupo. La hoja como se dibuja hoy está en la ventana de planos.",
+  "issued.away": "La copia de esta emisión no está en esta ventana: era demasiado grande para llegar en la sesión en vivo. Está en el archivo de quien emitió la hoja.",
+  "issued.damaged": "La copia de esta emisión no se puede leer.",
+  "issued.note": {
+    "one": "1 copia en el archivo, {size}.",
+    "other": "{n} copias en el archivo, {size}."
+  },
+  "issued.size.mb": "{n} MB",
+  "issued.size.kb": "{n} KB",
+  "issued.drop": "Quitar copias anteriores",
+  "issued.drop.title": "Conservar solo la copia de la última emisión de cada hoja, para que el archivo sea más chico. Las emisiones siguen en el registro.",
+  "issued.undo.drop": "Quitar copias anteriores de hojas emitidas",
+  "issued.dropped": {
+    "one": "Se quitó 1 copia anterior. Deshacer la recupera.",
+    "other": "Se quitaron {n} copias anteriores. Deshacer las recupera."
+  },
+  "issued.one": "Esta hoja",
+  "issued.all": "Última emisión de cada hoja",
+  "issued.all.title": "Todas las hojas como se emitieron por última vez, en un solo archivo",
+  "issued.file": "{number} rev {rev}",
+  "issued.file.all": "como se emitieron",
+  "issued.title.all": "{name}, hojas como se emitieron",
+  "issued.saved": {
+    "one": "1 hoja guardada como se emitió.",
+    "other": "{n} hojas guardadas como se emitieron."
+  },
+  "issued.left": {
+    "one": "1 hoja queda fuera: su última emisión no tiene copia.",
+    "other": "{n} hojas quedan fuera: su última emisión no tiene copia."
+  },
   "tool.out.more": "Más",
   "tool.out.more.title": "Más salidas: el reporte de material y peso por fase, el archivo KISS",
   "dwg.rev.rev": "Rev.",

@@ -46,9 +46,12 @@
  *   profiles: [custom parametric profiles]
  *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
- *   issues: [{ sheet, number, rev, date, note, hash, parts? }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19)
+ *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
+ *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
- *   dimEdits: [{ id, sheet, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
+ *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
+ *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
+ *           drawing settings (shapes and cleaners: sheet-state.js); each optional. A file with any of the first five is version 7
  *   numbering: { perPhase, scheme? } marks counted per phase ("2-b1") when more than one phase is used; scheme: prefixes and
  *                                    zero padding of the marks (numbering.js), e.g. from a project template
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
@@ -77,6 +80,8 @@ import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
+import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
+import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
@@ -115,7 +120,8 @@ export const VERSION = 2;              // 2: phases (0.4 D13)
 export const VERSION_SHAPED = 3;       // FX.852: written only when the model holds a plate with an outline
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
-export const VERSION_LAST = VERSION_BEAMS;   // the newest this build reads
+export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves, so it says it cannot read the file
+export const VERSION_LAST = VERSION_SHEETS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
@@ -128,7 +134,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id' } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -231,6 +237,7 @@ export class Model {
     this.listeners = new Set();
     this.idsTexts = idsTextStore();   // 0.7.1 71.25: IDS texts by hash, once, outside the undo snapshots (state.ids is { name, hash })
     this.pictureSrcs = idsTextStore();   // 0.8 D8.15: the pictures' PNGs (data URLs) by hash, the same way (state.pictures[].hash)
+    this.issueCopies = idsTextStore();   // the sheets as they were issued, the same way (state.issues[].copy)
   }
   /** The document. Putting a whole new one in starts the history again from it. */
   get state() { return this._state; }
@@ -273,6 +280,7 @@ export class Model {
     Object.defineProperty(step, 'before', { configurable: true, get: () => this.beforeText(step) });   // live.js reads the newest step's `before`
     if (this.idsTexts.size > 1) this.pruneIds();
     if (this.pictureSrcs.size > (this.state.pictures?.length || 0) + 4) this.prunePictures();   // a few deleted ones kept for undo without searching the snapshots each edit
+    if (!this.editRoom && this.issueCopies.size > 100 && this.issueCopies.size > this.namedCopies().size + 100) this.pruneCopies();
     this.version++;
     this._note([...step.undo.keys()]);
     this.emit('change');
@@ -314,6 +322,7 @@ export class Model {
     const want = new Map(), ih = this.state.ids?.hash;
     if (ih) { const text = this.idsTexts.get(ih); if (text) want.set('x:ids:' + ih, text); }
     for (const p of this.state.pictures || []) { const src = this.pictureSrcs.get(p.hash); if (src) want.set('x:pic:' + p.hash, src); }
+    for (const h of this.namedCopies()) { const c = this.issueCopies.get(h); if (c) want.set('x:cop:' + h, c); }
     for (const k of this.h.extraKeys()) if (!want.has(k)) this.h.setExtra(k, null);
     for (const [k, v] of want) this.h.setExtra(k, v);
   }
@@ -335,6 +344,16 @@ export class Model {
     const refs = [JSON.stringify(this.state.pictures || null), ...this.stepStrings()];
     this.pictureSrcs.prune((h) => refs.some((r) => r.includes(h)));
   }
+  /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
+  namedCopies() { return this._withPictures(new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean))); }
+  _withPictures(named) { for (const h of [...named]) for (const p of copyPictures(this.issueCopies.get(h) || '')) named.add(p); return named; }
+  /** Copies no issue of the state or of a snapshot names any more are let go. */
+  pruneCopies() {
+    const named = this.namedCopies();
+    for (const s of this.stepStrings()) for (const h of s.match(/cc53-[0-9a-f]{14}/g) || []) named.add(h);
+    this._withPictures(named);
+    this.issueCopies.prune((h) => named.has(h));
+  }
   /** The text of the IDS the model refers to now, or null. */
   idsText() { return this.state.ids ? this.idsTexts.get(this.state.ids.hash) : null; }
 
@@ -347,21 +366,27 @@ export class Model {
     if (usesRules(this.state.rc)) out.version = VERSION_RULES;   // MW.586
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
+    if (usesSheets(this.state)) out.version = VERSION_SHEETS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
+    if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
+    const copies = [...this.namedCopies()].map((h) => this.issueCopies.get(h)).filter(Boolean);
+    if (copies.length) out.issueCopies = copies;   // an older build leaves them out when it saves
     return JSON.stringify(out, null, 1);
   }
   picture(id) { return (this.state.pictures || []).find((p) => p.id === id) || null; }
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
     if (idsText) this.idsTexts.put(idsText);
     this.pictureSrcs = idsTextStore();
     for (const src of pictureSrcs || []) this.pictureSrcs.put(src);
+    this.issueCopies = idsTextStore();
+    for (const c of issueCopies || []) this.issueCopies.put(c);
     this.undoStack = []; this.redoStack = [];
     this.version++; this.savedVersion = this.version;
     this._note(null);
@@ -427,7 +452,7 @@ function hintedTx(tx) {
 /** The file text of a model an autosave journal (base + changes) holds: the app opens it with Model.load, like any file, so it is checked the same way. */
 export function recoverText(rec) {
   const tmp = new Model(recoverState(rec, HISTORY_SPEC));
-  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); }
+  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); }
   return tmp.toJSON();
 }
 
@@ -575,21 +600,56 @@ class Tx {
   }
   /** Lets every kept mark go: the model is numbered afresh. */
   releaseMarks() { delete this._s.keptMarks; }
-  /** Moves or hides one dimension of a drawing ({ sheet, key, hide?, shift? }, dim-adjust.js); neither = back as made. */
-  setDimEdit(x) {
-    const list = (this._s.dimEdits || []).filter((e) => !(e.sheet === x?.sheet && e.key === x?.key)), c = cleanDimEdit(x);
+  /** Moves or hides one dimension of a drawing ({ sheet, own?, key, hide?, shift? }, dim-adjust.js); neither = back as made. was: the id of the record it
+   *  had till now (adjust.groups' `edit`), which another mark of the sheet may have named. */
+  setDimEdit(x, was = null) {
+    const id = recId(String(x?.sheet), x?.own, x?.key), list = (this._s.dimEdits || []).filter((e) => e.id !== was && e.id !== id && !(!e.own && e.sheet === x?.sheet && e.key === x?.key)), c = cleanDimEdit(x);
     if (c) list.push(c);
     if (list.length) this._s.dimEdits = list; else delete this._s.dimEdits;
   }
-  /** Puts back as made every dimension of a sheet (null: of every sheet), or only the keys listed. */
-  clearDimEdits(sheet = null, keys = null) {
-    const list = (this._s.dimEdits || []).filter((e) => (sheet !== null && e.sheet !== sheet) || (keys && !keys.includes(e.key)));
+  /** Puts back as made every dimension of a sheet (null: of every sheet), or only the keys listed. own: the sheet's main part, whose edits are the sheet's whatever its mark was. */
+  clearDimEdits(sheet = null, keys = null, own = null) {
+    const list = (this._s.dimEdits || []).filter((e) => (sheet !== null && !(e.own && own ? e.own === own && recId(e.sheet, own) === recId(sheet, own) : e.sheet === sheet)) || (keys && !keys.includes(e.key)));
     if (list.length) this._s.dimEdits = list; else delete this._s.dimEdits;
+  }
+  /**
+   * Keeps one record of a drawing list (sheet-state.js SHEET_LISTS: annots, sheetEdits, sheetOpts, userViews, partSheets) and returns its id; one with the same id
+   * is replaced. A note, view or part sheet without an id gets a new one, and a bad one throws. In sheetEdits and sheetOpts the id says what the record is
+   * about; one with nothing left to say is taken out (null is returned). was: the id of the record it takes the place of, when that differs.
+   */
+  setSheetRecord(name, x, was = null) {
+    const L = Object.hasOwn(SHEET_LISTS, name) ? SHEET_LISTS[name] : null, c = L && L.clean(x), old = L && this._s[name] || [];
+    if (!L || (!c && (L.prefix || !x?.sheet))) throw new Error(t('sheet.err.record'));
+    let id = c?.id || null;
+    if (L.prefix) id = typeof x.id === 'string' && old.some((e) => e.id === x.id) ? x.id : this.nextId(L.prefix);
+    const gone = new Set([was, ...(L.prefix ? [] : [recordId(name, x), recordId(name, { ...x, own: '' })])]), at = old.findIndex((e) => e.id === id || gone.has(e.id));
+    const list = old.filter((e) => e.id !== id && !gone.has(e.id));
+    if (c && list.length >= L.max) throw new Error(t('sheet.err.many', { n: L.max }));
+    if (c) list.splice(at < 0 ? list.length : at, 0, L.prefix ? { id, ...c } : c);   // in its place: the order they are drawn in
+    if (list.length) this._s[name] = list; else delete this._s[name];
+    return id;
+  }
+  /** Takes records out of one of those lists, by id. */
+  dropSheetRecords(name, ids) {
+    const gone = new Set(ids), list = (this._s[name] || []).filter((e) => !gone.has(e.id));
+    if (!Object.hasOwn(SHEET_LISTS, name)) throw new Error(t('sheet.err.record'));
+    if (list.length) this._s[name] = list; else delete this._s[name];
+  }
+  /** The project's own drawing settings (sheet-state.js sheetSetup): the keys of `x` in place of what they were, null or undefined taking one out; null for all of them. */
+  setSheetSetup(x) {
+    const c = x && cleanSheetSetup({ ...this._s.sheetSetup, ...x });
+    if (c) this._s.sheetSetup = c; else delete this._s.sheetSetup;
   }
   /** Adds drawing issues (issues.js planIssue records). */
   addIssues(list) {
     if (!Array.isArray(this._s.issues)) this._s.issues = [];
-    for (const x of list) { const c = cleanIssue(x); if (!c) throw new Error(t('issue.err.bad')); this._s.issues.push(c); }
+    const id = issueIds(this._s.issues);
+    for (const x of list) { const c = cleanIssue(x); if (!c) throw new Error(t('issue.err.bad')); this._s.issues.push(id(c)); }
+  }
+  /** Lets the kept copies of these issues go (by id): the issues stay. */
+  dropIssueCopies(ids) {
+    const gone = new Set(ids);
+    for (const x of this._s.issues || []) if (gone.has(x.id)) delete x.copy;
   }
   /** Puts members and footings (refs) in phase n. */
   setPhaseOf(refs, n) {
@@ -1164,6 +1224,23 @@ function cleanBolt(b) {
   const r = (v) => Math.round(v * 1000) / 1000;
   return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1 };
 }
+/** Gives issues their ids, one after the other: sheet|rev, the same in every window; one said twice gets a number. */
+function issueIds(had = []) {
+  const seen = new Set(had.map((x) => x.id));
+  return ({ id, ...x }) => {
+    const base = x.sheet + '|' + x.rev;
+    let k = base;
+    for (let n = 2; seen.has(k); n++) k = base + '~' + n;
+    seen.add(k);
+    return { ...x, id: k };
+  };
+}
+/** The state as it is once these issues are in it and their marks kept, `state` untouched: what a sheet is drawn from to keep it as issued. */
+export function issuedState(state, list, kept) {
+  const s = { ...state, issues: [...(state.issues || [])] }, tx = new Tx(s);
+  tx.addIssues(list); tx.keepMarks(kept);
+  return s;
+}
 /** One issue record (untrusted). */
 function cleanIssue(x) {
   if (!x || typeof x !== 'object') return null;
@@ -1175,9 +1252,13 @@ function cleanIssue(x) {
   // what each part drawn on the sheet looked like at this issue (0.4 D19): { 'part:<id>' | 'footing:<id>': 8-hex print }
   if (x.parts && typeof x.parts === 'object' && !Array.isArray(x.parts)) {
     const parts = {};
-    for (const [k, v] of Object.entries(x.parts).slice(0, 5000)) if (/^(part|footing):[\w.:-]{1,80}$/.test(k) && /^[0-9A-F]{8}$/i.test(String(v))) parts[k] = String(v).toUpperCase();
+    for (const [k, v] of Object.entries(x.parts).slice(0, 5000)) if (/^(part|footing|note):[\w.:-]{1,80}$/.test(k) && /^[0-9A-F]{8}$/i.test(String(v))) parts[k] = String(v).toUpperCase();
     out.parts = parts;
   }
+  // a sheet with several parts: their marks (revsByNumber). What its title block said, as a hash. Which kept print is its copy
+  const covers = Array.isArray(x.covers) ? [...new Set(x.covers.slice(0, 200).map((v) => cleanText(v, 30)).filter(Boolean))] : [];
+  if (covers.length) out.covers = covers;
+  for (const k of ['tbHash', 'copy']) if (typeof x[k] === 'string' && (k === 'copy' ? /^[\w-]{8,80}$/ : /^[0-9A-F]{8}$/).test(x[k])) out[k] = x[k];
   return out;
 }
 /**
@@ -1408,10 +1489,19 @@ export function readModel(text) {
   if (keep.size) s.keptMarks = [...keep.values()];
   const dimEd = new Map(first(j.dimEdits, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
   if (dimEd.size) s.dimEdits = [...dimEd.values()];
+  let badSheets = 0;   // what a person put on the drawings (sheet-state.js)
+  for (const k of SHEET_KEYS) {
+    const L = SHEET_LISTS[k], got = new Map();
+    for (const x of first(j[k], L.max)) { const c = L.clean(x); if (!c) { badSheets++; continue; } const id = L.prefix ? uid(x.id, L.prefix) : c.id; got.set(id, L.prefix ? { id, ...c } : c); }
+    if (got.size) s[k] = [...got.values()];
+  }
+  const setup = cleanSheetSetup(j.sheetSetup);
+  if (setup) s.sheetSetup = setup;
+  if (badSheets) warnings.push(t('model.warn.sheets', { n: badSheets }));
   s.connTemplates = [];   // 0.14 MW.502
   for (const x of first(j.connTemplates, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
   if (!s.connTemplates.length) delete s.connTemplates;
-  s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean);
+  s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean).map(issueIds());
   if (typeof j.regs === 'string' && j.regs.length < 2e5) s.regs = j.regs;   // 0.8 REG.1 step 4: the model's own regulation ticks (JSON text, add-on regs)
   const pa = cleanAcceptedDc(j.problems?.accepted);   // 0.7.1 → 0.8: accepted problems (docs/0.8-PROBLEMS-SPEC.md § File)
   if (pa.length) s.problems = { accepted: pa };
@@ -1447,5 +1537,5 @@ export function readModel(text) {
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [] };
 }

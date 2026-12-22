@@ -7,7 +7,7 @@
  * list = { w, h (mm), items: [
  *   { k: 'path', pts: [[x,y]…], closed, w (pen mm), dash: [on, off] | null, fill: bool },
  *   { k: 'circle', c: [x,y], r, w, dash },
- *   { k: 'image', x, y, w, h (mm), data: 'data:image/jpeg;base64,…', pw, ph (pixels), alt },   a JPEG goes in as it is
+ *   { k: 'image', x, y, w, h (mm), data: 'data:image/jpeg;base64,…', pw, ph (pixels), alt },   a JPEG goes in as it is; without its data, its outline
  *   { k: 'text', x, y, s, h (font size mm), align: left|center|right, rot (rad), bold } ] }  y up, mm.
  * Text is Helvetica (WinAnsiEncoding) while every text fits Windows-1252. When a text needs more (Cyrillic, Greek, Polish, Czech, Turkish ...)
  * the PDF embeds Liberation Sans (Regular and Bold, SIL OFL 1.1; report/pdf-font.js) as a subset Type 0 / CIDFontType2 font with a ToUnicode
@@ -87,6 +87,7 @@ export function contentStream(list, fonts = null, pictures = null) {
     if (it.k === 'image') {
       const key = pictures?.get(it.data)?.key;
       if (key) out.push('q ' + [it.w, 0, 0, it.h, it.x, it.y].map(num).join(' ') + ' cm /' + key + ' Do Q');
+      else { pen(0.18, null); out.push([it.x, it.y, it.w, it.h].map(num).join(' ') + ' re S'); }   // lost: its outline, as on the screen
     } else if (it.k === 'path') {
       if (it.pts.length < 2) continue;
       pen(it.w ?? 0.25, it.dash);

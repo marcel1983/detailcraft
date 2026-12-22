@@ -16,6 +16,8 @@
  *
  *   shopSet(built, marks, info) → { sheets: [one sheet per part mark, with .mark and .partId], refused: [marks] }
  * makes the whole set at once, as the GA drawings are made: one sheet per mark, not per piece, in the marks' order.
+ * info.state (with it: the notes, moved marks and options a person gave each sheet; hooks and their order: sheet-context.js) and info.built, info.marks
+ * reach them. Without a state a drawing has only info.edits. Views and marks are tagged as drawings.js sheetBuilder says.
  * Long parts are drawn with the length at one scale and the depth at a larger one when the depth would
  * otherwise be under 30 mm on paper; the view title then says both scales (dimensions govern).
  */
@@ -24,7 +26,7 @@ import { straight } from './curve.js';   // a rolled part is drawn as cut, befor
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { camberNote, drawCamber } from './studs.js';
 import { freeRoom } from './freeroom.js';
-import { paperOf, withStrip, paperName } from './paper.js';
+import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './title-block.js';
 import { t } from './i18n.js';
@@ -32,11 +34,16 @@ import { edgeLines, isBent } from './profiles.js';
 import { rowH, rowV } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
-import { tracker, applyEdits, sigOf } from './dim-adjust.js';
-import { contentHash, sheetLog } from './issues.js';
-import { endX, toLocal } from './geom.js';
+import { sigOf } from './dim-adjust.js';
+import { contentHash, sheetLog, cloudBase } from './issues.js';
+import { endX, toLocal, toWorld, mul } from './geom.js';
+import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
+import { finishSheet } from './sheet-finish.js';
+import { packSheets } from './part-sheets.js';
+import { shopWelds, drawMemberWelds } from './member-welds.js';
+import { drawTitle } from './title-layout.js';
 import { weldForm } from './marks.js';
-import { drawWeldSymbol, weldLook, weldWords, wrapped } from './drawings.js';   // the AWS symbol the assembly sheets draw
+import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
@@ -63,27 +70,43 @@ export function shopRefusal(part) {
 
 export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
-  const r = drawPart(part, info);
+  const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), said = [];
+  const r = onSheet({ scale: info.scale, said }, () => drawPart(part, info));
   if (r.refused) return r;
-  // the title block is drawn last (from tb0): the edits and the content hash are of what comes before it, so the date, the sheet
-  // count and the revision never count as a change (issues.js)
-  const { groups, frames, tb0, ...sheet } = r, body = sheet.items.slice(0, tb0), tb = sheet.items.slice(tb0);
-  const ed = applyEdits({ ...sheet, items: body }, groups, info.edits || [], frames);   // dimensions moved or hidden on the sheet (dim-adjust.js)
-  return { ...sheet, items: [...ed.items, ...tb], dims: ed.dims, adjust: ed.adjust, hash: contentHash(ed.items) };
+  return KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, () => finished({ id, kind: 'shop', own: part.id, ...r, said }, ctx));   // what the hooks draw is on this sheet
+}
+/**
+ * A drawn part drawing made ready: the finish up to the content hash (sheet-finish.js), clouds round what is new of its notes, and last its title block, whose
+ * date, sheet count and revision never count as a change (issues.js). r = { id, kind, own?, S, scale, title(ctx, id), said?, heading?, …what the sheet has besides }.
+ * heading: its title in the dialog's list, for a sheet that is not one part's (`title` of the finished sheet; it has a `number` too).
+ * part-sheets.js calls it as ctx.finish(r), inside ctx.kit.withSheet({ paper, block, office }).
+ */
+function finished({ title, heading = '', said = [], S, ...r }, ctx) {
+  const { opts, ...sh } = finishSheet({ title: '', opts: {}, ...r, S }, ctx), log = sheetLog(ctx.info?.issues, r.id);
+  // a part drawing's issues have prints only of its notes: one without any is an issue that had none
+  const base = S.regions.length ? cloudBase(log.map((x) => ({ parts: {}, ...x })), sh.hash) : null, clouds = base ? KIT.revisionClouds(S, S.prints, base) : [];
+  const own = title?.(ctx, r.id);
+  delete sh.S; delete sh.title;
+  return { ...sh, ...(heading ? { title: heading } : {}), items: S.items, dims: S.dims, views: S.views, marks: S.marks, ...(S.prints.size ? { prints: Object.fromEntries(S.prints) } : {}), ...(clouds.length ? { clouds } : {}), ...(own?.tbHash ? { tbHash: own.tbHash } : {}),
+    ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(said.length ? { scaleNotes: said } : {}) };
+}
+/** The context of the hooks for a set of part drawings, or for one alone: the state's records, else the dimensions edited (info.edits). */
+function contextOf(info, id = null) {
+  const recs = recordsOf(info.state || { dimEdits: info.edits }, info.marks);
+  if (!info.state && id) recs.dimEdits = new Map([[id, info.edits || []]]);   // they were picked for this sheet
+  const ctx = { state: info.state || null, built: info.built || null, marks: info.marks || null, recs, kit: KIT, info, finish: (r) => finished(r, ctx) };
+  return ctx;
 }
 function drawPart(part0, info) {
   const part = straight(part0);   // curve.js: a rolled part by its developed length, with a note to roll it
   const refused = shopRefusal(part);
   if (refused) return { refused };
   const SHEET = withStrip(paperOf(info.paper), info.block, info.office?.block), k = SHEET.k;
-  const items = [], dims = [], track = tracker(items, dims);
-  let nDim = 0; const dimId = () => 'd' + (++nDim);   // each dimension's pieces carry its name, its line what it measures (dwgout.js)
+  const S = sheetBuilder(), { items, dims, track, dimId } = S;   // each dimension's pieces carry its name, its line what it measures (dwgout.js)
   // the connection each dimension measures (dim-adjust.js using): all of a connection's plate; on a member, its rows of holes
   const own = part.conn ? [part.conn] : null, holeConns = (hs, at) => own || hs.map((h) => (at ? [h[at], h.conn] : h.conn));   // at: the hole's station on the row
   track.using(own);
-  const P = (pts, o = {}) => items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}) });
-  const T = (s, x, y, h = 2.5, o = {}) => items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}) });
-  const C = (c, r, o = {}) => items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r) });
+  const { P, T, C: ring } = S, C = S.C = (c, r, o = {}) => ring(c, r, { ...o, fill: null });   // none of a part drawing's is filled
   /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
   const hole = (c, h, r, s, st = { w: 0.3 }) => {
     if (!h.slot) { C(c, r, st); return [r, r]; }
@@ -134,16 +157,20 @@ function drawPart(part0, info) {
   const roomH = SHEET.h - 52 - Y0;                                  // up to the view title, under the sheet heading
   let nx = pickScale(L, SHEET.w - 30 - 55 * k - 70);
   if (H / nx > roomH) nx = pickScale(H, roomH);                     // a wide plate: its height decides
+  nx = sheetScale('views', nx);
   let ny = nx;
   if (H / nx < 30 * Math.min(k, 1)) ny = pickScale(H, Math.min(60 * k, roomH));
+  ny = sheetScale('depth', ny, (n) => H / n <= roomH);
   const sx = 1 / nx, sy = 1 / ny;
   const ex = (x) => X0 + x * sx, ey = (y) => Y0 + (y + H / 2) * sy;
   // a shaped plate (FX.852) is drawn at one scale, to its true outline
   if (part.outline) {
-    const n = Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH));
-    return shapedDrawing(part, info, { hole, SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
+    const n = sheetScale('views', Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH)));
+    return shapedDrawing(part, info, { S, hole, SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center });
   }
   track.frame('part', ex, ey, [ex(0), ey(-H / 2), ex(L), ey(H / 2)]);   // for dimensions added on the sheet (dim-adjust.js)
+  S.view('part', ex, ey, [ex(0), ey(-H / 2), ex(L), ey(H / 2)], partLook(part, isPlate ? 'u' : 'v'));
+  S.toView('part');
   const viewName = isPlate ? t('shopdwg.view.plate') : t('shopdwg.view.elevation');
   T(viewName + (nx === ny ? ' ' + ratio(nx) : ' — ' + t('shopdwg.view.two-scales', { length: ratio(nx), depth: ratio(ny) })), X0, Math.min(ey(H / 2) + 14, SHEET.h - 37), 3, { bold: true });
 
@@ -220,15 +247,18 @@ function drawPart(part0, info) {
   }
   const slant = !isPlate && ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);   // seen from above only
 
-  let under = Infinity;   // how low the flange plan's dimensions reach
-  const moreWelds = isPlate ? weldMarks({ P, T, C }, part, info, ex, ey) : 0;
+  let under = Infinity, flange = null;   // how low the flange plan's dimensions reach; where it is
+  let moreWelds = isPlate ? weldMarks(S, part, info, ex, ey) : 0;
 
   // top flange plan (members with flange holes)
   if (flangeHoles.length || slant) {
-    const bf = p.width, nf = pickScale(bf, 40 * k), sf = p.kind === 'T' ? 1 / nf : Math.max(sy, 1 / nf);   // a tee's flange can be wider than it is deep: at the elevation's scale it would run into it
+    const bf = p.width, nf = sheetScale('width', pickScale(bf, 40 * k)), sf = p.kind === 'T' ? 1 / nf : Math.max(sy, 1 / nf);   // a tee's flange can be wider than it is deep: at the elevation's scale it would run into it
     const Y1 = Y0 - 80 * k;
     const fy = (u) => Y1 + (u + bf / 2) * sf;
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
+    S.view('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)], partLook(part, 'u'));
+    S.toView('flange');
+    flange = fy;
     T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
@@ -255,11 +285,14 @@ function drawPart(part0, info) {
     }
     track.using(own);
   }
+  S.toView(null);
+  if (!isPlate) moreWelds = drawMemberWelds(S, part, { ex, ey, fy: flange, info });
 
   // section
+  S.toView('section');
   {
     const W = isPlate ? p.b : p.width, D = isPlate ? p.t : p.depth;
-    const ns = pickScale(Math.max(W, D), 55 * k), ss = 1 / ns;
+    const ns = sheetScale('sections', pickScale(Math.max(W, D), 55 * k)), ss = 1 / ns;
     const CX = SHEET.w - 48 * Math.max(k, 1), CY = SHEET.h - 92 * k;
     T(t('shopdwg.view.section', { scale: ratio(ns) }), CX, CY + Math.max(D * ss, 20) / 2 + 12, 3, { bold: true, align: 'center' });
     if (isPlate) {
@@ -269,6 +302,7 @@ function drawPart(part0, info) {
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       T('t = ' + fmtLen(D), CX + W / 2 * ss + 3, CY - 1, 2.2);
       if (part.bends) {   // the side of the bent plate, seen along its bend lines
+        S.toView('bent');
         const loop = sideLoop(part.bends, p.t, L), xs = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), v0 = Math.min(...vs), v1 = Math.max(...vs);
         const nb = pickScale(Math.max(x1 - x0, v1 - v0), 50 * k), sb = 1 / nb, BY = CY - 30 * k - (v1 - v0) * sb;
@@ -301,6 +335,8 @@ function drawPart(part0, info) {
     }
   }
 
+  S.toView(null);
+
   // hole schedule
   const groups = new Map();
   for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, sizeText); groups.set(k, (groups.get(k) || 0) + 1); }
@@ -319,7 +355,7 @@ function drawPart(part0, info) {
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
-  sads.forEach((end, i) => {
+  sads.forEach((end, i) => S.inView('saddle:' + end, () => {
     const rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
     // side by side under the elevation, each as large as a standard scale lets it be
     const band = 68 * k, top = Y0 - 32 * k, hc = band - 21, W = (SHEET.w - 60) / sads.length - 12, C = Math.PI * p.depth;
@@ -332,7 +368,7 @@ function drawPart(part0, info) {
     T(t('shopdwg.saddle.end'), X(C) + 2, yb - 0.8, 2);
     const cell = (r) => r.deg + '°: ' + fmtLen(r.back), tab = rows.filter((r) => r.deg % 15 === 0 && r.deg < 360);
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
-  });
+  }));
   if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, formLines = [...(part.rolled ? rollNotes(part.rolled) : []), ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05, 2.5));   // 1.05: bold
@@ -340,17 +376,17 @@ function drawPart(part0, info) {
   for (const line of formLines) { ly -= pitch; T(line, 30, ly, 2.5, { bold: true }); }
 
   if (part.camber) {   // a small sketch of it where the sheet has room (studs.js); the note above says the same
-    const boxes = items.map((q) => { const w = q.k === 'text' ? textWidth(q.s, q.h, q.bold) : 0, x = q.k === 'text' ? q.x - (q.align === 'center' ? w / 2 : q.align === 'right' ? w : 0) : 0, c = q.k === 'circle' ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : q.k === 'path' ? q.pts : q.rot ? [[q.x - 3, q.y - w / 2], [q.x + 1, q.y + w]] : [[x, q.y - 1], [x + w, q.y + q.h]]; return { x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])) }; }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);
+    const boxes = items.map((q) => { const w = q.k === 'text' ? textWidth(q.s, q.h, q.bold) : 0, x = q.k === 'text' ? q.x - (q.align === 'center' ? w / 2 : q.align === 'right' ? w : 0) : 0, c = q.k === 'image' ? [[q.x, q.y], [q.x + q.w, q.y + q.h]] : q.k === 'circle' ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : q.k === 'path' ? q.pts : q.rot ? [[q.x - 3, q.y - w / 2], [q.x + 1, q.y + w]] : [[x, q.y - 1], [x + w, q.y + q.h]]; return { x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])) }; }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);
     boxes.push({ x0: 20, x1: X0 + L / nx + 30, y0: Y0 - 34 * k, y1: Y0 + roomH });   // nor among the elevation's dimensions
     if (!SHEET.strip) boxes.push({ x0: SHEET.w - 200, x1: SHEET.w, y0: 0, y1: 60 });   // the title block's corner
     const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 30 }, (w, h) => (w >= 62 && h >= 18 ? 1e4 - w * h : 0));
-    if (room) drawCamber({ P, T }, (room.x0 + room.x1) / 2 - 25, (room.y0 + room.y1) / 2 - 2, 50, part);
+    if (room) S.inView('camber', () => drawCamber({ P, T }, (room.x0 + room.x1) / 2 - 25, (room.y0 + room.y1) / 2 - 2, 50, part));
   }
-  const tb0 = items.length;
-  titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, thin, items });
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: nx, depth: ny }, tb0 };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, scale: { length: nx, depth: ny }, title: (ctx, id) => titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, C, S, thin, ctx, id }) };
 }
 
+/** How the elevation (across 'v'), or the face of a plate and the flange plan (across 'u'), look at the part (drawings.js S.view). */
+const partLook = (part, across) => ({ o: toWorld(part.frame, 0, 0, 0, part.voff), R: mul(part.frame.x, 1), U: mul(part.frame[across], 1), space: 'part', ids: [part.id], part: (id) => (id === part.id ? part : null) });
 /** What the shop needs to roll a part (curve.js rollData): the radius and the axis, which side of the elevation is the outside of the bend, then the chord and rise it is checked by. */
 export function rollNotes(r) {
   return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.' + r.axis + (r.side < 0 ? '.minus' : '.plus')), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
@@ -362,7 +398,7 @@ export function bendNotes(list) {
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
-function titleBlock(part, info, { SHEET, P, T, thin, items }) {
+function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id = '', items = S?.items }) {
   const L = part.length;
   const w = weightCols(), kg = (v) => weightText(v) + ' ' + weightUnit(), net = w.net ? netWeight(part) : 0;   // gross, as always, says nothing; net is named
   const weigh = (n) => (!w.net ? kg(part.weight * n) : t(w.gross ? 'wt.both' : 'wt.net', { gross: kg(part.weight * n), net: kg(net * n) }));
@@ -376,6 +412,9 @@ function titleBlock(part, info, { SHEET, P, T, thin, items }) {
   T(t('shopdwg.title', { mark: info.mark || '' }), 30, SHEET.h - 22, 5, { bold: true });
   T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
   const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + paperName(SHEET.key);
+  const own = S && drawTitle(S, SHEET, { id, title: t('shopdwg.title', { mark: info.mark || '' }), sheet: no, number: info.mark || '', rev: info.rev || '', date: info.date || '', scale: info.scale || '', model: info.model || '', ref: '', project: info.office?.fields?.project || '', client: info.office?.fields?.client || '', drawn: info.office?.fields?.drawn || '', status: '', revisions: sheetLog(info.issues, id),
+    mark: info.mark || '', assembly: info.asmMark || '', profile: plateText(part.profileName), material: part.material, length: fmtLen(L), quantity: String(info.count || 1), weight: weigh(1), weightTotal: weigh(info.count || 1) }, ctx);
+  if (own) return own;
   if (info.office?.block) return officePart(part, info, { SHEET, P, T, thin, items }, rows, no);
   if (SHEET.strip) {
     const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
@@ -414,15 +453,17 @@ function officePart(part, info, { SHEET, P, T, thin, items }, rows, no) {
 
 /** The sheet of a plate with an outline (FX.852). Coordinates are from the lower left corner of its box, as in its NC and DXF. */
 function shapedDrawing(part, info, g) {
-  const { SHEET, k, items, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center } = g;
+  const { S, SHEET, k, dims, track, P, T, C, dimH, dimV, uniq, X0, n, thin, center } = g;
   const o = part.outline, L = part.length, w = part.profile.b, tk = part.profile.t, s = 1 / n;
   const top = SHEET.h - 52, Y0 = top - Math.max(w * s, 20) - 4;       // the face hangs under its heading
   const ex = (x) => X0 + x * s, ey = (y) => Y0 + (y + w / 2) * s;
   track.frame('part', ex, ey, [ex(0), ey(-w / 2), ex(L), ey(w / 2)]);   // for dimensions added on the sheet (dim-adjust.js)
+  S.view('part', ex, ey, [ex(0), ey(-w / 2), ex(L), ey(w / 2)], partLook(part, 'u'));
+  S.toView('part');
   T(t('shopdwg.view.plate') + ' ' + ratio(n), X0, top + 6, 3, { bold: true });
   const loops = [o.pts, ...(o.inner || [])];
   for (const l of loops) P(tessellate(l, 3).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
-  const moreWelds = weldMarks({ P, T, C }, part, info, ex, ey);
+  const moreWelds = weldMarks(S, part, info, ex, ey);
   // corner numbers, just outside each corner (the same numbers as in the point table and in the app)
   let no = 0;
   const rows = [];
@@ -470,6 +511,7 @@ function shapedDrawing(part, info, g) {
   const left = uniq(pts.filter((p) => p[0] < 0.5).map((p) => p[1]));
   if (DS.overall && left.length >= 2 && Math.abs(left[left.length - 1] - left[0] - w) > 0.5) dimV(ey(left[0]), ey(left[left.length - 1]), X0 - 8, ex(0) - 1, left[left.length - 1] - left[0]);
 
+  S.toView(null);
   // point table, in columns under the face
   let ly = yChain - 20;
   T(t('shopdwg.points'), 30, ly, 2.8, { bold: true });
@@ -486,11 +528,13 @@ function shapedDrawing(part, info, g) {
 
   // section (the thickness), holes, notes
   const CX = SHEET.w - 48 * Math.max(k, 1), CY = SHEET.h - 62;
-  const ns = pickScale(Math.max(w, tk), 40 * k), ss = 1 / ns;
+  S.toView('section');
+  const ns = sheetScale('sections', pickScale(Math.max(w, tk), 40 * k)), ss = 1 / ns;
   T(t('shopdwg.view.section', { scale: ratio(ns) }), CX, CY + Math.max(tk * ss, 8) / 2 + 8, 3, { bold: true, align: 'center' });
   P([[CX - w / 2 * ss, CY - tk / 2 * ss], [CX + w / 2 * ss, CY - tk / 2 * ss], [CX + w / 2 * ss, CY + tk / 2 * ss], [CX - w / 2 * ss, CY + tk / 2 * ss]], { w: 0.5, closed: true });
   dimH(CX - w / 2 * ss, CX + w / 2 * ss, CY - tk / 2 * ss - 8, CY - tk / 2 * ss - 1, w);
   T('t = ' + fmt1(tk), CX, CY - tk / 2 * ss - 15, 2.4, { align: 'center' });
+  S.toView(null);
 
   let ny = yChain - 20;
   const nx0 = Math.max(30 + cols * block + 8, SHEET.w - 185);
@@ -510,9 +554,7 @@ function shapedDrawing(part, info, g) {
   for (const q of offNotes(part.holes.length > 0)) { ny -= 4.2; T(t(q), nx0, ny, 2.2); }
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
-  const tb0 = items.length;
-  titleBlock(part, { ...info, scale: ratio(n) }, g);
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims, groups: track.groups, frames: track.frames, scale: { length: n, depth: n }, tb0 };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, scale: { length: n, depth: n }, title: (ctx, id) => titleBlock(part, { ...info, scale: ratio(n) }, { ...g, ctx, id }) };
 }
 /** A sheet's thickness or bend radius: gauges are hundredths of a millimeter apart, and sixteenths of an inch would lose them. */
 const gauge = (v) => (dimStyle().units === 'ftin' ? (v / 25.4).toFixed(3) + '"' : String(Math.round(v * 100) / 100 + 0));
@@ -543,15 +585,16 @@ export function weldSpot(part, other) {
 }
 /** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. As many as stay readable; returns how many are left out, for a note. */
 const WELD_SYMBOLS = 8;
-function weldMarks({ P, T, C }, part, info, ex, ey) {
-  const S = { P, T, C, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1), welds: [] }, seen = new Set();
+function weldMarks(sheet, part, info, ex, ey) {
+  const S = { ...sheet, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
     if (!at || seen.has(key)) continue;
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
-    drawWeldSymbol(S, [ex(at.x), ey(at.y)], w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 });
+    const tip = [ex(at.x), ey(at.y)];
+    S.mark('weld', weldId(w), tip, () => drawWeldSymbol(S, tip, w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }));
   }
   return left;
 }
@@ -639,7 +682,8 @@ function weldLines(ways, marks, plate, w, most) {
 
 /**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
- * info: model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
+ * Each sheet is drawn with what it has of its own (sheet-context.js optionsFor: paper, dims, scale), and packSheets (part-sheets.js) may then put several parts on one.
+ * info: state (the model's, with built and marks from here), model, date, paper, weld(part) → the weld line for that part or '', issues (state.issues: each sheet's revision).
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
@@ -649,17 +693,18 @@ export function shopSet(built, marks, info = {}) {
   const refused = rows.filter((r) => shopRefusal(byId.get(r.ids[0]))).map((r) => r.mark);
   const good = rows.filter((r) => !refused.includes(r.mark)), weldsOf = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
+  const ctx = contextOf({ ...info, built, marks });
   const sheets = good.map((r, i) => {
     const part = byId.get(r.ids[0]);
-    const id = 'shop:' + r.mark, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
-    const welds = part.profile.kind === 'PL' ? (weldsOf.get(part.id) || []).map((w) => { const o = w.between.find((x) => x !== part.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; }) : [], ways = weldWays(weldsOf, marks, r), lines = withDims(info.dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(info.paper), info.block, info.office?.block).w - 206), paperOf(info.paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3));
+    const id = 'shop:' + r.mark, o = optionsFor(ctx, id, { kind: 'shop', part }), paper = o.paper ?? info.paper, dims = o.dims || info.dims || null, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
+    const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3));
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
-    const sheet = shopDrawing(part, { welds, dims: info.dims || null, edits: (info.edits || []).filter((e) => e.sheet === id), rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, office: info.office, log, weld: info.weld && !lines.length ? info.weld(part) : '', weldLines: lines, sheet: i + 1, sheets: good.length });
+    const sheet = shopDrawing(part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: info.weld && !lines.length ? info.weld(part) : '', weldLines: lines, sheet: i + 1, sheets: good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
-    const tpls = saddleSheets(part, { dims: info.dims || null, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper: info.paper, block: info.block, office: info.office, rev })
+    const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })
       .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
     return [own, ...tpls];
   }).flat();
-  return { sheets, refused };
+  return { sheets: packSheets(sheets, ctx), refused };
 }

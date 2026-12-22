@@ -25,6 +25,7 @@ A part drawing is issued like a sheet of the drawing set ([Issue drawings and re
 - A drawing counts as changed when what is drawn changes: a hole, a length, a cope, a dimension. The date and the sheet count do not.
 - Issuing it keeps its part mark ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 - Its issues are in the same log as the other sheets', so they show in Issues and revisions and in the KISS file's revision field.
+- {{ui:As issued}} shows and downloads each issue as it was printed ([See and print a sheet as it was issued](topic:drawings#see-and-print-a-sheet-as-it-was-issued)).
 
 ## What is on the sheet
 

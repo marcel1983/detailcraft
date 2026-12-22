@@ -2,9 +2,9 @@
 /**
  * title-block-ui.js — the Title blocks window: choose, make, change, import and save title block templates (title-block.js), load the logo and
  * type the project's data. Templates, logo and data stay in this browser (localStorage "detailcraft.titleblocks") or in files the user saves:
- * they are never put in a model, a project template or anything the program sends.
+ * never put in a project template. The model has them only as printed, in the copies of the sheets issued (issue-copies.js), which go where the model goes.
  *
- * mountTitleBlocks(ctx) → { office(), open(), options(), refresh() }
+ * mountTitleBlocks(ctx) → { office(block?), open(), options(), refresh() }
  *   ctx: { settings, setSetting, modelName(), print, download, fileHost, drawList(canvas, list), changed() }
  */
 import { t as tr } from './i18n.js';
@@ -25,11 +25,12 @@ export function mountTitleBlocks(ctx) {
   }
   read();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); return true; } catch { print(tr('tb.nosave')); return false; } };
-  const current = () => (/^tpl:/.test(ctx.settings.block) ? ctx.settings.block.slice(4) : null);
+  const current = (block = ctx.settings.block) => (/^tpl:/.test(block) ? block.slice(4) : null);
   /** The template of an id; one this browser does not have falls back to the generic block. */
   const blockOf = (id) => kept.own.find((b) => b.id === id) || builtinBlock(id) || builtinBlock('generic');
   const fieldsNow = () => (Object.hasOwn(kept.office.projects, ctx.modelName()) ? kept.office.projects[ctx.modelName()] : {});
-  const office = () => { const id = current(); return id === null ? null : { block: blockOf(id), company: kept.office.company, logo: kept.office.logo, fields: fieldsNow() }; };
+  /** What the sheets are drawn with; block: the one chosen, when the project says its own (sheet-state.js drawOptions). */
+  const office = (block) => { const id = current(block); return id === null ? null : { block: blockOf(id), company: kept.office.company, logo: kept.office.logo, fields: fieldsNow() }; };
   const options = () => [...BUILTIN_BLOCKS.map((id) => ['tpl:' + id, tr('tb.name.' + id)]), ...kept.own.map((b) => ['tpl:' + b.id, b.name || b.id])];
   const newId = () => { for (;;) { const id = 'b' + Math.random().toString(36).slice(2, 10); if (!kept.own.some((b) => b.id === id)) return id; } };
   const freeName = (name) => { const has = (n) => kept.own.some((b) => b.name === n); if (!has(name)) return name; for (let i = 2; ; i++) if (!has(name + ' ' + i)) return name + ' ' + i; };
