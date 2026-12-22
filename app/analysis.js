@@ -11,11 +11,13 @@
  * state.analysis (kept in the model file; undoable through model.change like any edit; an older file has none):
  *   { bases: 'fixed' | 'pinned', beamEnds: 'rigid' | 'pinned', braces: 'pinned' | 'rigid',
  *     cases: [{ id, name, kind, selfWeight, loads: [load] }], combos: [{ id, name, factors: [{ case, f }] }],
- *     supports: [{ at: [x, y, z], fix: [6] }],              a node's own support, over the bases rule (none = all false)
+ *     supports: [{ at: [x, y, z], fix: [6], on? }],         a node's own support, over the bases rule (none = all false)
  *     ends: [{ member, end: 'start' | 'end', kind: 'rigid' | 'pinned' }] }   a member end's own release, over the rules
  *   load = { type: 'udl', member, dir, w, w2?, a?, b? }      along a drawn member (a, b from its start, mm; N/mm)
  *        | { type: 'point', member, dir, P, a }               (N)
- *        | { type: 'node', at: [x, y, z], F: [6] }           at a point of the frame (N, N·mm)
+ *        | { type: 'node', at: [x, y, z], F: [6], on? }      at a point of the frame (N, N·mm)
+ *          on = { member, end: 'start' | 'end' }: the member end it was put on. It goes where that end goes; `at` is read only when
+ *          there is no `on`, or its member is gone (bindPoints writes it, placePoints reads it)
  *        | { type: 'total', members: [id…], dir, F, share }  one total force (N) shared over drawn members (frame-model.js totalRows)
  *
  * Building the analytical model (`frameOf`):
@@ -25,14 +27,17 @@
  *   - sections from the profile's own outline (frame-model.js polySection, exact for the drawn shape) and torsionJ;
  *     an angle is analysed on its principal axes; the member's rotation turns the axes as it turns the drawn part;
  *   - steel E 200 GPa, G 77 GPa, 7850 kg/m³ for every grade (frame-model.js STEEL);
- *   - supports at the foot of every column that nothing continues below: `bases` fixed = all six held, pinned = the
+ *   - supports at the foot of every column that nothing continues below and that does not stand on a beam (one that is carried further
+ *     on by something lower, or has a support of its own): `bases` fixed = all six held, pinned = the
  *     three translations and the twist about the column (a base plate's rods resist that) held;
  *   - end releases: a beam end with a shear tab is pinned (both bending moments free), with an end plate rigid; a beam
  *     end with no connection follows `beamEnds`; braces follow `braces` at both ends; `ends` overrides any of them.
  *
  *   ANALYSIS_DEFAULTS(t) → a starting analysis (Dead with self weight, Live, Dead + Live)
  *   cleanAnalysis(a)    → untrusted → clean (model.js readModel calls it)
- *   frameOf(state, analysis) → { model, parts: Map(memberId → [{ k, s0, s1 }]), skipped: [{ id, why }], notes: [{ key, n }] }
+ *   frameOf(state, analysis) → { model, parts: Map(memberId → [{ k, s0, s1 }]), skipped: [{ id, why }], notes: [{ key, n }], lost }
+ *     lost = the loads and supports with no place in the frame, and the bases to look at: [{ kind, level, case?, i?, support?, member?, a?, L?, at? }];
+ *     frame-panel.js words them (frame.lost.<kind>) in the results, the report and the problem list
  *   analyse(state, analysis) → { frame, sol } (sol from solveFrame; sol.ok false = sol.error)
  *   sectionsOf(state) → [{ name, A, Iy, Iz }]  the sections the drawn members use
  * state.analysis.concrete (0.8 SU.1056, frame/frame-concrete.js): concrete sections, floors (rigid diaphragms by height) and seismic
@@ -43,12 +48,13 @@ import { getProfile, outline } from './profiles.js';
 import { isBeamEnd } from './connections.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
-import { defaultAnalysis, cleanAnalysis } from './frame/frame-panel.js';
+import { defaultAnalysis, cleanAnalysis, footOf } from './frame/frame-panel.js';
 import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from './frame/frame-concrete.js';
 import { t } from './i18n.js';
 
 export const SPLIT_TOL = 2;        // mm: a point this close to a member's line splits it
 export const MERGE_TOL = 1;        // mm: points this close are one node
+const END_TOL = 0.5;               // mm: a load position this little past a member's end is on it
 export const MEMBER_KINDS = ['beam', 'column', 'brace'];
 
 /** The I-shape a design check reads (0.7 SU.878): catalogue shapes as rolled; a custom one is marked welded (not checked). */
@@ -60,9 +66,32 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+const endPoint = (m, end) => (end === 'start' ? m.start : m.end);
+/** The settings with every bound support and point load at the place its member end has now. */
+export function placePoints(state, A) {
+  const by = new Map(state.members.map((m) => [m.id, m]));
+  const place = (x) => { const m = x.on && by.get(x.on.member); return m && dist(endPoint(m, x.on.end), x.at) > 0 ? { ...x, at: [...endPoint(m, x.on.end)] } : x; };
+  return { ...A, supports: A.supports.map(place), cases: A.cases.map((c) => ({ ...c, loads: c.loads.map((l) => (l.type === 'node' ? place(l) : l)) })) };
+}
+/** Bind the supports and point loads that name no member yet to a member end at their place: a column first (a support: its foot), then a beam. */
+export function bindPoints(state, A) {
+  const rank = { column: 0, beam: 1, brace: 2 };
+  const find = (at, support) => {
+    let best = null;
+    for (const m of state.members) if (m.type in rank && !m.panel) for (const end of ['start', 'end']) {
+      if (dist(endPoint(m, end), at) > MERGE_TOL) continue;
+      const r = 2 * rank[m.type] + (support && m.type === 'column' && endPoint(m, end) !== footOf(m) ? 1 : 0);
+      if (!best || r < best.r) best = { r, on: { member: m.id, end } };
+    }
+    return best?.on;
+  };
+  const bind = (x, support) => { const on = x.on ? null : find(x.at, support); return on ? { ...x, on } : x; };
+  return { ...A, supports: A.supports.map((s) => bind(s, true)), cases: A.cases.map((c) => ({ ...c, loads: c.loads.map((l) => (l.type === 'node' ? bind(l, false) : l)) })) };
+}
+
 /** The analytical model of a DetailCraft model. */
 export function frameOf(state, analysis) {
-  const A = analysis || ANALYSIS_DEFAULTS();
+  const A = placePoints(state, analysis || ANALYSIS_DEFAULTS());
   const conc = cleanConcrete(A.concrete);                // 0.8 SU.1056: a profile with a concrete form is analysed as concrete (E, weight, cracked stiffness)
   const isConc = (p) => !!conc?.forms[p.name.toUpperCase()];
   const skipped = [], notes = [];
@@ -148,7 +177,7 @@ export function frameOf(state, analysis) {
       if (k === 0 && pinS) rel.i = [...(m.type === 'brace' && pinE ? RELEASES.truss : RELEASES.pinned)];
       if (k + 2 === at.length && pinE) rel.j = [...RELEASES.pinned];
       const id = m.id + (at.length > 2 ? '.' + (k + 1) : '');
-      members.push({ id, i: ni.id, j: nj.id, section: sec.id, material: mat.id, roll: (m.rotation || 0) + (sec.roll || 0), rel, from: { app: 'detailcraft', ref: m.name || m.id } });
+      members.push({ id, i: ni.id, j: nj.id, section: sec.id, material: mat.id, roll: (m.rotation || 0) + (sec.roll || 0), rel, from: { app: 'detailcraft', ref: m.name || m.id, part: m.id } });
       list.push({ k: members.length - 1, s0, s1 });
     }
     parts.set(m.id, list);
@@ -160,26 +189,64 @@ export function frameOf(state, analysis) {
     const a = byId.get(mb.i).p[2], b = byId.get(mb.j).p[2];
     lowest.set(mb.i, Math.min(lowest.get(mb.i) ?? Infinity, b)); lowest.set(mb.j, Math.min(lowest.get(mb.j) ?? Infinity, a));
   }
+  // a column that stands on a beam: along the near-level beams from its foot (one in ten at most) something carries on down, or holds one of them
+  const ownAt = new Set(A.supports.filter((s) => s.fix.some(Boolean) || s.k).map((s) => nodes.find((n) => dist(n.p, s.at) <= MERGE_TOL)?.id));
+  const level = new Map();          // node id → the nodes a near-level beam joins it to
+  for (const { m } of drawn) {
+    if (m.type !== 'beam' || Math.abs(m.end[2] - m.start[2]) > 0.1 * dist(m.start, m.end)) continue;
+    for (const q of parts.get(m.id)) { const { i, j } = members[q.k]; for (const [a, b] of [[i, j], [j, i]]) { if (!level.has(a)) level.set(a, []); level.get(a).push(b); } }
+  }
+  const feet = new Set(drawn.filter((d) => d.m.type === 'column').map((d) => nodes.find((n) => dist(n.p, footOf(d.m)) <= MERGE_TOL)?.id));
+  const goesDown = new Set();
+  for (const mb of members) { const a = byId.get(mb.i).p, b = byId.get(mb.j).p; if (Math.abs(a[2] - b[2]) > 0.1 * dist(a, b)) goesDown.add(a[2] > b[2] ? mb.i : mb.j); }
+  const onBeam = (id) => {
+    const seen = new Set([id]), todo = [id];
+    while (todo.length) for (const nx of level.get(todo.pop()) || []) {
+      if (seen.has(nx)) continue;
+      if (goesDown.has(nx) || (ownAt.has(nx) && !feet.has(nx))) return true;
+      seen.add(nx); todo.push(nx);
+    }
+    return false;
+  };
+  const lost = [];
   const basePlated = new Set((state.connections || []).filter((c) => c.type === 'baseplate').map((c) => c.column));
   const supports = new Map(), springs = new Map();
   const baseFix = A.bases === 'pinned' ? [true, true, true, false, false, true] : [true, true, true, true, true, true];
-  let nBases = 0;
+  let nBases = 0, nShared = 0;
   for (const { m } of drawn) {
     if (m.type !== 'column') continue;
     const foot = m.start[2] <= m.end[2] ? m.start : m.end;
     const n = nodes.find((x) => dist(x.p, foot) <= MERGE_TOL);
     if (!n || supports.has(n.id)) continue;
-    if (basePlated.has(m.id) || lowest.get(n.id) >= n.p[2] - MERGE_TOL) { supports.set(n.id, baseFix); nBases++; }
+    const plated = basePlated.has(m.id);
+    if (!plated && !(lowest.get(n.id) >= n.p[2] - MERGE_TOL)) continue;
+    const stands = level.has(n.id) && onBeam(n.id);
+    if (stands && !A.supports.some((s) => dist(s.at, n.p) <= MERGE_TOL)) lost.push({ kind: plated ? 'plate-on-beam' : 'on-beam', level: plated ? 'warning' : 'note', member: m.id });
+    if (stands && !plated) continue;
+    supports.set(n.id, baseFix); nBases++;
+    if (level.has(n.id) && !stands) nShared++;
   }
-  for (const s of A.supports) {
+  let nOwn = 0;
+  for (const [i, s] of A.supports.entries()) {
     const n = nodes.find((x) => dist(x.p, s.at) <= MERGE_TOL);
-    if (!n) continue;
+    if (!n) { lost.push({ kind: 'support', level: 'error', support: i, at: s.at }); continue; }
+    nOwn++;
     if (s.fix.some(Boolean) || s.k) supports.set(n.id, s.fix); else supports.delete(n.id);
     if (s.k) springs.set(n.id, s.k); else springs.delete(n.id);   // 0.15 MW.634: springs on the dofs not held
   }
   // loads (a total force over several members becomes a line load on each, then goes the way of any line load)
   const lengthOf = (id) => parts.get(id)?.at(-1)?.s1 ?? 0;
   const totals = totalsOf(A.cases, lengthOf, (id) => state.members.find((m) => m.id === id)?.name || id);
+  for (const c of A.cases) for (const [i, l] of c.loads.entries()) {
+    const at = { level: 'error', case: c.id, name: c.name, i };
+    if (l.type === 'node') { if (!nodes.some((x) => dist(x.p, l.at) <= MERGE_TOL)) lost.push({ kind: 'node', ...at, at: l.at }); continue; }
+    if (l.type === 'total') { if (!l.members.some((id) => lengthOf(id) > 0)) lost.push({ kind: 'total', ...at }); continue; }
+    if (l.type !== 'udl' && l.type !== 'point') continue;
+    const L = lengthOf(l.member);
+    if (!L) lost.push({ kind: 'member', ...at, member: l.member });
+    else if (l.type === 'point' ? l.a > L + END_TOL : (l.a ?? 0) > L - END_TOL) lost.push({ kind: 'beyond', ...at, member: l.member, a: l.a, L });
+    else if (l.type === 'udl' && l.b > L + END_TOL) lost.push({ kind: 'part', ...at, member: l.member, a: l.b, L });
+  }
   const cases = A.cases.map((c) => {
     const loads = [];
     for (const l of totalLines(c.loads, lengthOf)) {
@@ -191,8 +258,9 @@ export function frameOf(state, analysis) {
       const list = parts.get(l.member);
       if (!list || !list.length) continue;
       if (l.type === 'point') {
+        if (l.a > lengthOf(l.member) + END_TOL) continue;
         const pc = list.find((q) => l.a >= q.s0 - 1e-9 && l.a <= q.s1 + 1e-9) || list[list.length - 1];
-        loads.push({ type: 'point', member: members[pc.k].id, dir: l.dir, P: l.P, a: Math.max(0, l.a - pc.s0) });
+        loads.push({ type: 'point', member: members[pc.k].id, dir: l.dir, P: l.P, a: Math.min(pc.s1 - pc.s0, Math.max(0, l.a - pc.s0)) });
         continue;
       }
       const L = list[list.length - 1].s1;
@@ -223,12 +291,13 @@ export function frameOf(state, analysis) {
   if (counts.free) notes.push({ key: A.beamEnds === 'pinned' ? 'frame.note.free-pinned' : 'frame.note.free-rigid', n: counts.free });
   if (counts.brace) notes.push({ key: A.braces === 'pinned' ? 'frame.note.braces-pinned' : 'frame.note.braces-rigid', n: counts.brace / 2 });
   if (counts.own) notes.push({ key: 'frame.note.own-ends', n: counts.own });
-  if (A.supports.length) notes.push({ key: 'frame.note.own-supports', n: A.supports.length });
+  if (nOwn) notes.push({ key: 'frame.note.own-supports', n: nOwn });
+  if (nShared) notes.push({ key: 'frame.note.bases-shared', n: nShared });
   notes.push({ key: 'frame.note.worklines', n: drawn.length }, { key: nConc < drawn.length || !nConc ? 'frame.note.steel' : 'frame.note.concrete', n: 0 });
   if (nConc) notes.push({ key: nCracked ? 'frame.note.concrete-cracked' : 'frame.note.concrete-gross', n: nConc });
   if (skipped.length) notes.push({ key: 'frame.note.skipped', n: skipped.length });
   notes.push(...totalNotes(totals));
-  return { model, parts, nodes, skipped, notes, warnings, totals };
+  return { model, parts, nodes, skipped, notes, warnings, totals, lost };
 }
 
 /** The length (mm) a drawn member has in the analysis, or null when it is not part of it (frameOf's own rules). */

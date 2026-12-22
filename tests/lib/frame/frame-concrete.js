@@ -127,6 +127,20 @@ export function suggestFloors(model) {
 export function concreteMaterial(mat) { const E = 4700 * Math.sqrt(mat.fc); return { E, G: E / 2.4, rho: 2400 }; }
 export const stiffnessFactor = (mat, vertical) => (mat.cracked ? (vertical ? 0.7 : 0.35) : 1);
 
+/**
+ * Put made cases (marked `gen`) in place of the ones made before, in the analysis settings `x`. A combination keeps its factors on a case made
+ * again under the same id. One that names a case that is gone is taken out whole: without that load it would be another combination.
+ *   → { removed: [combination], added: [case id] }  what the person must be told
+ */
+export function replaceCases(x, gen, made) {
+  const ids = new Set(made.map((c) => c.id)), old = x.cases.filter((c) => c.gen === gen).map((c) => c.id);
+  const gone = new Set(old.filter((id) => !ids.has(id)));
+  const removed = x.combos.filter((q) => q.factors.some((f) => gone.has(f.case)));
+  x.cases = [...x.cases.filter((c) => c.gen !== gen), ...made];
+  x.combos = x.combos.filter((q) => !removed.includes(q));
+  return { removed, added: made.map((c) => c.id).filter((id) => !old.includes(id)) };
+}
+
 export const diaphragmsOf = (floors) => (floors || []).map((f) => ({ id: f.id, name: f.name, z: f.z, tol: 1 }));
 
 /**

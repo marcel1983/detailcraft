@@ -44,7 +44,7 @@ import { reportData, reportTables, reportCsv, totalDirection, KN, KNM } from './
 import { reportPdf } from './frame-pdf.js';
 import { toCraftScript } from './frame-craft.js';
 import { generateCombos } from './frame-combos.js';
-import { cleanDesign, checkFrame, designTables, utilRamp, GRADES, DEFAULT_GRADE } from './frame-design.js';
+import { cleanDesign, checkFrame, designTables, deflRows, utilByPart, jointsOf, partDeflection, utilRamp, GRADES, DEFAULT_GRADE } from './frame-design.js';
 import { cleanConcrete } from './frame-concrete.js';
 import { PLATE_MODES, plateTables } from './plate-draw.js';
 import { concretePanel } from './frame-concrete-panel.js';
@@ -78,6 +78,8 @@ const vec3 = (a) => (Array.isArray(a) && a.length === 3 && a.every((x) => fin(x)
 const six = (a) => (Array.isArray(a) && a.length === 6 ? a.map((x) => fin(x ?? 0) ?? 0) : null);
 /** A support's springs [kx, ky, kz, krx, kry, krz] (N/mm, N·mm/rad), at least one above zero, or null. */
 const springs = (a) => { if (!Array.isArray(a) || a.length !== 6) return null; const k = a.map((x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e15) : 0; }); return k.some((v) => v > 0) ? k : null; };
+/** The member end a support or a point load was put on, or null. */
+const boundTo = (o) => { const member = txt(o?.member, 40); return member && (o.end === 'start' || o.end === 'end') ? { on: { member, end: o.end } } : null; };
 const flags = (a) => (Array.isArray(a) && a.length === 6 ? a.map((x) => x === true || x === 1) : null);
 
 /** Untrusted analysis settings (from a model file, an IFC property, the clipboard) → clean, or null. Members are named
@@ -105,7 +107,7 @@ export function cleanAnalysis(a) {
     if (c.limit === 'strength' || c.limit === 'service') { cb.limit = c.limit; cb.clause = txt(c.clause, 120); }     // made by frame-combos.js
     out.combos.push(cb);
   }
-  for (const s of (Array.isArray(a.supports) ? a.supports : []).slice(0, 5000)) { const at = vec3(s?.at), fix = flags(s?.fix); if (at && fix) { const k = springs(s?.k); out.supports.push({ at, fix, ...(k ? { k } : {}) }); } }
+  for (const s of (Array.isArray(a.supports) ? a.supports : []).slice(0, 5000)) { const at = vec3(s?.at), fix = flags(s?.fix); if (at && fix) { const k = springs(s?.k); out.supports.push({ at, fix, ...(k ? { k } : {}), ...boundTo(s.on) }); } }
   for (const e of (Array.isArray(a.ends) ? a.ends : []).slice(0, 20000)) {
     const member = txt(e?.member, 40);
     if (member && (e.end === 'start' || e.end === 'end') && (e.kind === 'rigid' || e.kind === 'pinned')) out.ends.push({ member, end: e.end, kind: e.kind });
@@ -127,7 +129,7 @@ export function cleanAnalysis(a) {
 
 function cleanLoad(l) {
   if (!l || typeof l !== 'object') return null;
-  if (l.type === 'node') { const at = vec3(l.at), F = six(l.F); return at && F ? { type: 'node', at, F } : null; }
+  if (l.type === 'node') { const at = vec3(l.at), F = six(l.F); return at && F ? { type: 'node', at, F, ...boundTo(l.on) } : null; }
   if (l.type === 'floor') { const p = fin(l.p, -10, 10); return p !== null && p !== 0 ? { type: 'floor', p } : null; }   // 0.9 SU.1056: a pressure on every slab (N/mm², negative = down)
   if (l.type === 'total') {   // one total force shared over members (frame-model.js totalRows); members that are gone are kept: an undo brings them back
     const F = fin(l.F), members = [...new Set((Array.isArray(l.members) ? l.members : []).slice(0, 2000).map((m) => txt(m, 40)).filter(Boolean))];
@@ -211,23 +213,25 @@ export function setFeetSpring(a, cols, k3) {
   }
 }
 
-/** Per drawn member: the largest of each action over its analysed pieces (parts: Map(id → [{ k, s0, s1 }])). */
-export function partResults(parts, sol, key) {
+/** Per drawn member: the largest of each action over its analysed pieces (parts: Map(id → [{ k, s0, s1 }])), and the deflection of the member as a whole
+ *  (frame-design.js partDeflection; `model` lets it see the free ends). */
+export function partResults(parts, sol, key, model = null) {
   const R = sol.results[key];
   const out = new Map();
   if (!R) return out;
+  const joints = model ? jointsOf(model) : null;
   for (const [id, list] of parts) {
     let ext = null;
     for (const q of list) {
       const e = memberExtremes(sol.prep, R, q.k);
-      if (!ext) { ext = {}; for (const a of ACTIONS) ext[a] = { ...e[a], xMax: e[a].xMax + q.s0, xMin: e[a].xMin + q.s0 }; ext.defl = { ...e.defl, x: e.defl.x + q.s0 }; continue; }
+      if (!ext) { ext = {}; for (const a of ACTIONS) ext[a] = { ...e[a], xMax: e[a].xMax + q.s0, xMin: e[a].xMin + q.s0 }; continue; }
       for (const a of ACTIONS) {
         if (e[a].max > ext[a].max) { ext[a].max = e[a].max; ext[a].xMax = e[a].xMax + q.s0; }
         if (e[a].min < ext[a].min) { ext[a].min = e[a].min; ext[a].xMin = e[a].xMin + q.s0; }
         ext[a].abs = Math.max(Math.abs(ext[a].max), Math.abs(ext[a].min));
       }
-      if (e.defl.value > ext.defl.value) ext.defl = { ...e.defl, x: e.defl.x + q.s0 };
     }
+    if (ext) { const d = partDeflection(sol, key, list.map((q) => q.k), joints, { n: 40 }); ext.defl = { value: d.value, x: d.x + list[0].s0, L: d.L, ratio: d.value > 1e-12 ? d.L / d.value : Infinity }; }
     if (ext) out.set(id, { ext, pieces: list.length });
   }
   return out;
@@ -238,6 +242,7 @@ export function framePanel(host) {
   const C = host.cls;
   // 0.9 GH.3-A: lengths in the app's display unit when it passes host.len; otherwise millimetres, exactly as before
   const L = host.len || null;
+  const f2 = (v) => v.toFixed(2);
   const lenText = (mm) => (L ? L.text(mm) : String(Math.round(mm)));
   const ptText = (p) => (L ? L.point(p) : '(' + p.map((v) => Math.round(v)).join(', ') + ')');
   let result = null;       // { version, frame, sol, ms, error, shown }
@@ -270,11 +275,12 @@ export function framePanel(host) {
     }
     catch (err) { result = { version: host.version(), error: { code: 'internal', message: err?.message || String(err) } }; host.hide(); host.print(errorText(result)); rerender(); return result; }
     result = { version: host.version(), frame: out.frame, sol: out.sol, ms: Date.now() - t0 };
-    if (!out.sol.ok) { result.error = out.sol.error; host.hide(); host.print(errorText(result)); rerender(); return result; }
+    if (!out.sol.ok) { result.error = out.sol.error; host.hide(); host.print(errorText(result)); conc?.publish(); rerender(); return result; }
     const keys = Object.keys(out.sol.results);
     if (!keys.includes(setKey)) setKey = keys.find((k) => k.startsWith('combo:')) || keys[0] || '';
     draw();
     host.print(t('frame.ui.ran', { members: out.frame.model.members.length, dofs: out.sol.dofs, ms: result.ms }));
+    conc?.publish();
     rerender();
     return result;
   }
@@ -287,6 +293,15 @@ export function framePanel(host) {
     }
     result.shown = host.show(result.frame, result.sol, setKey, { mode, scale });
   }
+  /** What found no place in the last frame (analysis.js `lost`), worded; none while the results are stale. */
+  function lostNow() {
+    if (!result?.frame?.lost?.length || stale()) return [];
+    return result.frame.lost.map((q) => {
+      const vars = { case: q.name || '', member: q.member ? host.member(q.member)?.label || q.member : '', a: q.a !== undefined ? lenText(q.a) : '', L: q.L !== undefined ? lenText(q.L) : '', at: q.at ? ptText(q.at) : '' };
+      return { ...q, vars, key: 'frame.lost.' + q.kind, text: t('frame.lost.' + q.kind, vars) };
+    });
+  }
+  const dropLost = (q) => change(t('frame.ui.undo-load-remove'), (x) => { if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
   const pointOf = (nodeId) => { const n = result?.frame?.nodes?.find((x) => x.id === nodeId); return n ? ptText(n.p) : nodeId || ''; };
   function errorText(r) {
     const e = r.error;
@@ -298,7 +313,7 @@ export function framePanel(host) {
   // ---- downloads ----
   function tablesNow() {
     const data = reportData(result.frame.model, result.sol);
-    const notes = result.frame.notes.map((x) => t(x.key, { n: x.n }));
+    const notes = [...lostNow().map((q) => q.text), ...result.frame.notes.map((x) => t(x.key, { n: x.n }))];
     if (result.sol.secondOrder) notes.push(t('frame.so.note', { seg: result.sol.secondOrder.segments }));
     const tables = reportTables(data, t, { notes, model: result.frame.model, totals: result.frame.totals || [] });
     if (designNow()) tables.push(...designTables(designNow(), t));
@@ -507,6 +522,8 @@ export function framePanel(host) {
       const num = (s) => (String(s).trim() === '' ? null : L ? L.parse(s) : Number(String(s).replace(',', '.')));
       const aa = num(form.a), bb = num(form.b);
       if ((aa !== null && !(aa >= 0)) || (bb !== null && !(bb > (aa ?? 0)))) { host.print(t('frame.ui.load-bad-range')); return; }
+      const past = form.kind === 'point' || form.kind === 'udl' ? ids.map(lengthOf).find((len) => len > 0 && ((form.kind === 'point' ? (aa ?? 0) : (aa ?? 0) + 1) > len + 0.5 || (form.kind === 'udl' && bb !== null && bb > len + 0.5))) : undefined;
+      if (past !== undefined) { host.print(t('frame.ui.load-bad-at', { L: lenText(past) })); return; }
       change(t('frame.ui.undo-load-add', { n: ids.length }), (x) => {
         const c = x.cases.find((q) => q.id === form.case);
         for (const id of ids) {
@@ -516,7 +533,7 @@ export function framePanel(host) {
             const m = host.member(id);
             const F = [0, 0, 0, 0, 0, 0];
             F[{ X: 0, Y: 1, Z: 2 }[dir] ?? 2] = sign * v * 1000;
-            c.loads.push({ type: 'node', at: [...(form.kind === 'start' ? m.start : m.end)], F });
+            c.loads.push({ type: 'node', at: [...(form.kind === 'start' ? m.start : m.end)], F, on: { member: id, end: form.kind } });
           }
         }
       });
@@ -726,13 +743,7 @@ export function framePanel(host) {
   function utilMap() {
     const res = designNow();
     if (!res || !result?.frame) return null;
-    const out = new Map();
-    for (const [id, list] of result.frame.parts) {
-      let u = null;
-      for (const q of list) { const v = res.members[q.k]?.util; if (v !== null && v !== undefined) u = Math.max(u ?? 0, v); }
-      out.set(id, u);
-    }
-    return out;
+    return utilByPart(result.frame.parts, res.members);
   }
   function showUtil() { const m = utilMap(); if (m) host.showUtil?.(result.frame, m); }
   const pct = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
@@ -778,6 +789,10 @@ export function framePanel(host) {
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));
+    const nLost = lostNow().filter((q) => q.level === 'error').length;
+    if (nLost) out.push(note(t('frame.lost.results', { n: nLost }), { className: C.note + ' fa-warn', 'data-fa-des-lost': '' }));
+    const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
+    if (bent.length) out.push(note(t('frame.des.defl-over', { n: bent.length, lim: res.design.deflLimit, list: bent.slice(0, 8).map((m) => (host.member(m.defl.part)?.label || m.defl.part) + ' ' + (L ? L.small(m.defl.value) + ' ' + L.smallMark() : f2(m.defl.value) + ' mm') + ' (' + pct(m.defl.ratio) + ')').join(', ') }), { className: C.note + ' fa-warn', 'data-fa-des-defl': '' }));
     const rows = [...res.members.entries()].sort((x, y) => (y[1].util ?? -1) - (x[1].util ?? -1));
     const idOf = (k) => { for (const [id, list] of result.frame.parts) if (list.some((q) => q.k === k)) return id; return null; };
     out.push(table([t('frame.rep.member'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], [2], rows.map(([k, m]) => {
@@ -854,6 +869,8 @@ export function framePanel(host) {
     if (host.live) out.push(el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: liveOn, 'data-fa-live': '', onchange: (e) => setLive(e.target.checked) }), ' ', t('frame.live.on'), liveOn && liveState ? ' · ' + t('frame.live.state-' + (liveState.replace(/-running$/, '') === liveState ? liveState : 'running')) : ''));
     if (!result) { out.push(note(t('frame.ui.results-none'))); return out; }
     if (stale()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-stale': '' })); return out; }
+    for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
+      ...(q.case !== undefined || q.support !== undefined ? [' ', link(t('frame.ui.remove'), () => dropLost(q), { 'data-fa-lost-drop': '' })] : [])));
     if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); return out; }
     const sol = result.sol, keys = Object.keys(sol.results);
     out.push(el('div', { className: 'fa-row' },
@@ -867,7 +884,7 @@ export function framePanel(host) {
     if (R.second) out.push(note(R.second.converged ? t('frame.so.result', { n: R.second.iterations, a: R.second.amplification.toFixed(3), seg: R.second.segments }) : t('frame.so.not-converged', { n: R.second.iterations }), { className: C.note + (R.second.converged ? '' : ' fa-warn'), 'data-fa-second-result': '' }));
     for (const w of [...sol.warnings.slice(0, 6), ...(result.frame.warnings || []).slice(0, 3)]) out.push(note(t('frame.warn.' + w.code, { node: pointOf(w.node), dof: w.dof !== undefined ? t('frame.dof.' + w.dof) : '', id: w.id ?? '' }), { className: C.note + ' fa-warn' }));
     if (result.frame.skipped.length) out.push(note(t('frame.ui.skipped', { n: result.frame.skipped.length, ids: result.frame.skipped.slice(0, 8).map((s) => host.member(s.id)?.label || s.id).join(', ') }), { className: C.note + ' fa-warn' }));
-    const res = partResults(result.frame.parts, sol, setKey);
+    const res = partResults(result.frame.parts, sol, setKey, result.frame.model);
     const rows = [...res].sort((x, y) => y[1].ext.My.abs - x[1].ext.My.abs);
     const sm = (e) => (Math.abs(e.max) >= Math.abs(e.min) ? e.max : e.min);
     /* i18n-ignore-start: symbols and units */
@@ -892,7 +909,7 @@ export function framePanel(host) {
   }
 
   // the Concrete and Seismic blocks (0.8 SU.1056; frame-concrete-panel.js), for apps that set up concrete sections and floors
-  const conc = host.concrete ? concretePanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
+  const conc = host.concrete ? concretePanel({ lost: lostNow, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
 
   // the Wind, Seismic site and ASCE 7 combinations blocks (0.9 SU.1056b; frame-loads-panel.js), beside the Seismic block
   const dp = host.fem?.dyn ? dynamicsPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;      // 0.9 SU.1056

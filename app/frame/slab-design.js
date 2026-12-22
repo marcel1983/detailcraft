@@ -18,7 +18,7 @@
  * Not covered: deflection (the thickness is yours), punching at columns (the plates give a nodal reaction, not a punching check), openings' trimmer bars, detailing
  * of curtailment and laps, and the slab as part of a lateral system (chapter 18). Support moments over a column converge slowly with four-node plates: refine the mesh.
  */
-import { requiredAs, beamShear, PHI_SHEAR } from './rc-aci318.js';
+import { requiredAs, beamFlexure, beamShear, PHI_SHEAR } from './rc-aci318.js';
 import { plateCentre } from './plate-solve.js';
 
 const PHI_FLEX = 0.9;
@@ -80,8 +80,14 @@ export function slabDesign(model, sol, slabIn, { sets = null } = {}) {
     const req = Mu > 0 ? requiredAs({ b: 1000, d, fc, fy, Mu, phi: PHI_FLEX }) : 0;
     const min = rhoMin * 1000 * h;
     const prov = area(b.d) * 1000 / b.s;
-    const row = { key, layer: field, bar: b.d, s: b.s, d, Mu: Mu / 1e6, req: req === null ? Infinity : req, min, need: req === null ? Infinity : Math.max(req, min), prov, ratio: req === null ? Infinity : Math.max(req, min) / prov, plate: worst[key].plate, set: worst[key].set,
-      clause: 'ACI 318-19 22.3 + 7.6.1.1', top };
+    // the bars given, by strain compatibility: with too much steel φ falls below 0.90 (Table 21.2.2) and more bars add little, so
+    // the areas alone do not show the strength; a slab must also be tension-controlled (7.3.3.1)
+    const flex = Mu > 1e3 ? beamFlexure({ b: 1000, h, layers: [{ d, As: prov }], fc, fy }) : null;
+    const over = !!flex && !(flex.ok && flex.tensionControlled);
+    const strength = !over ? 0 : !flex.ok ? Infinity : Mu > flex.phiMn ? Mu / flex.phiMn : (flex.epsTy + 0.003) / Math.max(flex.epsT, 1e-9);
+    const areas = req === null ? Infinity : Math.max(req, min) / prov;
+    const row = { key, layer: field, bar: b.d, s: b.s, d, Mu: Mu / 1e6, req: req === null ? Infinity : req, min, need: req === null ? Infinity : Math.max(req, min), prov, ratio: Math.max(areas, strength), over: over && strength >= areas, phiMn: flex?.ok ? flex.phiMn / 1e6 : null, plate: worst[key].plate, set: worst[key].set,
+      clause: over && strength >= areas ? 'ACI 318-19 7.3.3.1 + Table 21.2.2' : 'ACI 318-19 22.3 + 7.6.1.1', top };
     out.rows.push(row);
     out.max[key] = row;
   }
@@ -100,7 +106,12 @@ export function slabDesign(model, sol, slabIn, { sets = null } = {}) {
 export function slabProblems(res, { t = (k) => k, name = 'slab' } = {}) {
   if (!res?.ok) return [];
   const out = [], fmt = (v) => String(Math.round(v * 10) / 10);
-  for (const r of res.rows) if (r.ratio > 1 + 1e-9) {
+  for (const r of res.rows) if (r.over) {
+    const vars = { layer: r.layer, bar: r.bar, s: r.s, phiMn: r.phiMn === null ? '–' : fmt(r.phiMn), Mu: fmt(r.Mu), plate: r.plate, set: r.set };
+    out.push({ id: 'concrete.slab:' + r.key, code: 'concrete.slab-over', severity: 'error', about: [], source: { kind: 'engine', name: 'detailcraft.frame' }, clause: r.clause,
+      msg: { key: 'frame.slab.prob.over', vars }, text: t('frame.slab.prob.over', vars),
+      req: { op: '<=', value: 1, unit: 'ratio' }, found: { value: Number.isFinite(r.ratio) ? Math.round(r.ratio * 1e4) / 1e4 : null, unit: 'ratio' } });
+  } else if (r.ratio > 1 + 1e-9) {
     out.push({ id: 'concrete.slab:' + r.key, code: 'concrete.slab-flexure', severity: 'error', about: [], source: { kind: 'engine', name: 'detailcraft.frame' }, clause: r.clause,
       msg: { key: 'frame.slab.prob.flexure', vars: { layer: r.layer, need: fmt(r.need), prov: fmt(r.prov), bar: r.bar, s: r.s, plate: r.plate, set: r.set } },
       text: t('frame.slab.prob.flexure', { layer: r.layer, need: fmt(r.need), prov: fmt(r.prov), bar: r.bar, s: r.s, plate: r.plate, set: r.set }),
