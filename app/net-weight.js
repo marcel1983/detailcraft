@@ -17,7 +17,7 @@
  * Not taken off: the bevels of groove welds. Not put on: weld metal and bolts (fasteners.js has those).
  * A rolled part is taken as it is cut, along its center line (curve.js straight); a bent plate as its flat piece.
  */
-import { STEEL_DENSITY, holeSpot } from './profiles.js';
+import { STEEL_DENSITY, holeSpot, missesSteel } from './profiles.js';
 import { endX } from './geom.js';
 import { straight } from './curve.js';
 import { elevationOutline } from './end-cut.js';
@@ -61,6 +61,7 @@ export function removed(part) {
   const face = p.outline ? [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l, 3)) : null;
   const side = !plate && copes.length ? tessellate(elevationOutline(p).loop, 3) : null;
   for (const h of p.holes || []) {
+    if (missesSteel(k, h)) continue;   // a face this section does not have: nothing is drilled (build.js says so)
     const at = holeSpot(k, h);
     if (face ? !inPolygon([h.x, h.y], face[0]) || face.slice(1).some((l) => inPolygon([h.x, h.y], l)) : h.x <= endX(p, 'start', at.u, at.v) || h.x >= endX(p, 'end', at.u, at.v)) continue;
     if (side && !inPolygon([h.x, at.v], side)) continue;

@@ -13,19 +13,19 @@
  *   J3.5  center to an edge in any direction: Table J3.4 or J3.4M for a standard hole, plus C2 of Table J3.5 or J3.5M for an oversized one
  *         or a slot that runs toward that edge. Table note [a] lets the engineer go lower when J3.11 and J4 are satisfied, but under one
  *         diameter only by approval: that is said apart
- *   J3.6  of a plate, an angle or a flange: the nearest edge at most 12 t and 6 in. (150 mm) from the bolt nearest to it (a bolt inside
+ *   J3.6  of a plate, an angle, a tee's stem or a flange: the nearest edge at most 12 t and 6 in. (150 mm) from the bolt nearest to it (a bolt inside
  *         a group, with others between it and the edge, is not told); the bolts of one row between plates,
  *         or a plate and a shape, that both hold, at most 24 t of the thinner part and 12 in. (300 mm) apart, (a), painted or not exposed. (b), bare
  *         weathering steel, is not looked at: the model does not say what is painted
  * To EN 1993-1-8 Table 3.3 only the smallest distances: 1.2 d0 to an edge (1.5 d0 from a slot's axis and the middles of its round ends) and
  * 2.2 d0 between centers, its smaller spacing, since the model does not say which way the bolts are loaded (2.4 d0 across the load).
  * A diameter the metric table has no row for takes the next larger one's value; an inch bolt is one within 0.06 mm of a sixteenth in the table.
- * Anchor rods are held to J3.4 and J3.5 only; plate washers to nothing. The heel of an angle, the back of a channel's web and the faces of
+ * Anchor rods are held to J3.4 and J3.5 only; plate washers to nothing. The heel of an angle, a bend of a cold-formed shape, the back of a channel's web and the faces of
  * flanges and tube walls are not edges.
  */
 import { t } from './i18n.js';
 import { add, mul, sub, dot, toWorld, endX } from './geom.js';
-import { holeSpot } from './profiles.js';
+import { holeSpot, isBent, missesSteel } from './profiles.js';
 import { straight } from './curve.js';
 import { formed } from './bend.js';
 import { elevationOutline } from './end-cut.js';
@@ -71,19 +71,21 @@ function edgesOf(p, face) {
     return [o.pts, ...(o.inner || [])].flatMap((l) => ring(tessellate(l, 3)));
   }
   const flat = (v) => ([a, b]) => Math.abs(a[1] - v) < 1e-3 && Math.abs(b[1] - v) < 1e-3;
-  if (face === 'web') return ring(tessellate(elevationOutline(p).loop, 3)).filter((e) => !flat(-h2)(e) && (k.kind === 'L' || !flat(h2)(e)));   // an angle's leg ends in its toe; other webs in a flange
+  if (face === 'web') return ring(tessellate(elevationOutline(p).loop, 3)).filter((e) => (k.kind === 'T' || !flat(-h2)(e)) && (k.kind === 'L' || !flat(h2)(e)));   // an angle's leg ends in its toe and a tee's stem in its tip; other webs in a flange
   const w2 = k.width / 2, v = face === 'top' ? h2 : -h2, tf = k.kind === 'RHS' ? k.t : k.tf || 0;
   const end = (e, u) => pastCope((p.cuts || []).find((c) => c.kind === 'cope' && c.end === e && c.side === face), p.length, endX(p, e, u, v), tf);
   const a = [[end('start', -w2), -w2], [end('start', w2), w2]], b = [[end('end', -w2), -w2], [end('end', w2), w2]];
   const out = [a, b];
-  if (k.kind === 'I' || k.kind === 'C' || k.kind === 'L') out.push([a[1], b[1]]);
-  if (k.kind === 'I') out.push([a[0], b[0]]);
+  // the sides that end in a free edge: +u, and -u. A flange with a lip has none there: its bend goes on
+  if (['I', 'C', 'L', 'T'].includes(k.kind) || (isBent(k) && !k.c && (k.kind === 'LC' || face === 'bottom'))) out.push([a[1], b[1]]);
+  if (k.kind === 'I' || k.kind === 'T' || (k.kind === 'Z' && !k.c && face === 'top')) out.push([a[0], b[0]]);
   return out;
 }
 /** Is a hole's center past the edge of the part: beside a plate, in a cutout, over a flange's side, past the end? */
 function offSteel(part, face, h) {
   const p = straight(part), k = p.profile;
   if (k.kind === 'PL' && p.outline) return !inPolygon([h.x, h.y], tessellate(p.outline.pts, 3)) || (p.outline.inner || []).some((l) => inPolygon([h.x, h.y], tessellate(l, 3)));
+  if (missesSteel(k, h)) return true;
   const s = holeSpot(k, h), half = face === 'web' ? k.depth / 2 : k.kind === 'PL' ? k.b / 2 : k.width / 2;
   return Math.abs(h.y) > half || h.x < endX(p, 'start', s.u, s.v) || h.x > endX(p, 'end', s.u, s.v);
 }
@@ -172,7 +174,7 @@ export function boltLimits(state, built) {
       }
       if (bad && bad.e < d - TOL) say(q, 'edge', 1e4 + bad.min - bad.e, 'conn.warn.aisc-edge-d', { e: r1(bad.e), d: r1(d), min: r1(bad.min), table: base.table });
       else if (bad) say(q, 'edge', bad.min - bad.e, bad.c2 ? 'conn.warn.aisc-edge-c2' : 'conn.warn.aisc-edge', { e: r1(bad.e), min: r1(bad.min), table: base.table, ...(bad.c2 ? { more: r1(bad.c2), table2: base.table.replace('J3.4', 'J3.5') } : {}) });
-      const flat = part.profile.kind === 'PL' || part.profile.kind === 'L' || (face !== 'web' && (part.profile.kind === 'I' || part.profile.kind === 'C')), cap = base.table === 'J3.4' ? 6 * IN : 150, max = Math.min(12 * q.t, cap);
+      const flat = part.profile.kind === 'PL' || part.profile.kind === 'L' || part.profile.kind === 'T' || (face !== 'web' && (part.profile.kind === 'I' || part.profile.kind === 'C')), cap = base.table === 'J3.4' ? 6 * IN : 150, max = Math.min(12 * q.t, cap);
       if (!rod && flat && beside && near > max + TOL && !hs.some((x) => x.h !== h && toEdge([x.h.x, x.h.y], beside).e < near - 1)) say(q, 'edge-max', near / max, 'conn.warn.aisc-edge-max', { e: r1(near), max: r1(max), t: r1(q.t), cap: r1(cap) });
     }
     const dMax = Math.max(...hs.map((x) => x.d)), reach = Math.max(0, ...hs.map((x) => x.h.slot?.run || 0)) + 3 * dMax;

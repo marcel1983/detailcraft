@@ -2,7 +2,7 @@
 title: Revisiones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza y tubos que retienen agua.
 keywords: constructibilidad, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
-from: bcf96f4d
+from: 256b04b7
 ---
 
 DetailCraft busca cinco tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
@@ -28,7 +28,7 @@ Con AISC 360-22, cada agujero con perno se mide en la pieza terminada, después 
 | Pernos a 2 2/3 diámetros o más entre centros, y un diámetro de acero entre dos agujeros o ranuras; menos de 3 diámetros es una nota, porque se prefieren 3 | J3.4 |
 | Del centro de un agujero a cualquier borde: tabla J3.4 para pernos en pulgadas, tabla J3.4M para métricos; más para un agujero agrandado o una ranura que va hacia el borde (tablas J3.5 y J3.5M) | J3.5 |
 | A menos de un diámetro de un borde: se dice aparte, porque requiere la aprobación del ingeniero responsable | J3.5, nota de la tabla |
-| El perno más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los pernos de una fila entre placas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Para placas, ángulos y patines | J3.6 |
+| El perno más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los pernos de una fila entre placas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Para placas, ángulos, patines y el alma de una te | J3.6 |
 
 Cada línea de {{ui:Problemas}} da la pieza, la distancia encontrada, el límite y su sección; de cada pieza, el peor lugar. Una medida métrica que no está en la tabla toma la distancia de la siguiente mayor. La separación más corta para acero intemperizable sin pintar no se revisa, porque el modelo no dice qué va pintado. Son distancias, no resistencia: el aplastamiento y desgarre (J3.11) y el bloque de cortante (J4) son del ingeniero.
 

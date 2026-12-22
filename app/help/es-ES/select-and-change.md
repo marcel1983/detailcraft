@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 642760dd
+from: 6a1df8be
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -32,7 +32,7 @@ En {{ui:Planta}} y {{ui:Alzado}}, desplace la vista con el botón derecho o cent
 
 ### Seleccionar por propiedades
 
-Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Editar}} › {{ui:Más}} para seleccionar elementos por tipo, perfil, material, fase, marca de pieza o de conjunto, longitud, si están bloqueados y si tienen alguna unión.
+Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Editar}} › {{ui:Más}} para seleccionar elementos por tipo, perfil, material, fase, marca de pieza o de conjunto, longitud, si están bloqueados, y si tienen alguna unión, contraflecha o conectores de perno.
 
 - Indique solo lo que cuenta. {{ui:Elementos que cumplen}} dice si un elemento debe cumplir {{ui:todo lo indicado}} o {{ui:cualquiera de los datos}}. El número de los que cumplen aparece mientras escribe.
 - En una casilla de texto, separe varios valores con comas; `*` vale por cualquier texto. `W12*, HSS4x4*` encuentra todos los W12 y todos los HSS4x4.
@@ -98,7 +98,7 @@ Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un 
 
 ## Recortar, dividir y unir elementos
 
-Están en **Recortar, dividir, unir, taladros** en el panel {{ui:Propiedades}} de uno o varios elementos seleccionados, y en el menú {{ui:Editar}} › {{ui:Más}}. Lo que está en un elemento se queda donde está en el modelo, en la pieza que lo lleva: taladros, cortes, cortes de extremo, uniones, piezas soldadas, y las cargas y reglas de extremo del [análisis de pórticos](topic:frame-analysis).
+Están en **Recortar, dividir, unir, taladros** en el panel {{ui:Propiedades}} de uno o varios elementos seleccionados, y en el menú {{ui:Editar}} › {{ui:Más}}. Lo que está en un elemento se queda donde está en el modelo, en la pieza que lo lleva: taladros, cortes, cortes de extremo, uniones, piezas soldadas, conectores de perno, y las cargas y reglas de extremo del [análisis de pórticos](topic:frame-analysis).
 
 ### Recortar o extender
 
@@ -120,6 +120,12 @@ Una división se rechaza donde pasaría por un taladro, un recorte, un corte de 
 ### Unir en uno
 
 Seleccione elementos que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo elemento y quita el empalme entre ellos. Cualquier otra unión, un corte de ala o un corte de extremo en la junta se debe quitar primero. Si solo uno tiene ajustes de soldadura propios, el elemento unido los conserva; si son distintos, iguálelos primero.
+
+### Contraflecha y conectores de perno
+
+- Los **conectores de perno** se quedan en su sitio sobre el acero. Tras dividir, cada pieza tiene los conectores que estaban en ella; su reparto en {{ui:Conectores de perno}} se escribe de nuevo para indicarlo. Un conector en el corte, o en el acero cortado, se quita, y la barra de estado dice cuántos. La longitud que se añade al extender o al unir no lleva.
+- La **contraflecha** es de la viga completa, así que la barra de estado siempre pide revisarla. Un recorte la deja como la dio. Tras dividir, cada pieza conserva la curva que tenía el acero: media viga tiene la cuarta parte de la contraflecha, y una pieza que tendría menos de 0,5 mm no lleva. Al unir las piezas vuelve la contraflecha de la viga.
+- Dos vigas cuyas contraflechas no forman una sola curva, o cuyos conectores son distintos en tamaño, filas, losa o lugar de soldadura, no se unen: la barra de estado dice qué igualar.
 
 ### Cuando algo no se puede hacer
 

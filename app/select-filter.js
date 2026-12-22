@@ -3,11 +3,12 @@
  * select-filter.js — Edit › More › Select by properties: members picked by several properties at once. DOM-free; the model is only read.
  *
  *   filterMembers(state, crit, { built, marks, hidden, within }) → [member] | null
- *       crit   { match: 'all' | 'any', types: ['beam' …], profile, material, mark: text, phases: [n], min, max: mm, locked, connected: true | false }
+ *       crit   { match: 'all' | 'any', types: ['beam' …], profile, material, mark: text, phases: [n], min, max: mm, locked, connected, camber, studs: true | false }
  *              only what is given counts; null when nothing is. A text can list several with commas, and * stands for anything ("W12*, HSS4x4*");
  *              upper and lower case are the same, but for marks (B1 and b1 can be two marks) when the model has the mark as it is written.
  *              mark: a part's own mark or its assembly's. Length: as cut (a rolled member's along its curve), or the drawn line of a member
- *              that could not be built. locked: itself or its assembly (lock.js). connected: some connection joins it
+ *              that could not be built. locked: itself or its assembly (lock.js). connected: some connection joins it. camber, studs: a beam that has one, or
+ *              any member that has none
  *       hidden Set of phase numbers not shown: left out, unless the phase is one asked for
  *       within Set of member ids to look in (the selection); null = the whole model
  *   combine(current, found, mode) → refs   mode 'replace' | 'add' | 'remove' | 'keep' (of the selection, only what was found); anything that is
@@ -47,6 +48,7 @@ export function filterMembers(state, crit = {}, { built = null, marks = null, hi
   }
   if (typeof crit.locked === 'boolean') { const L = lockedIds(state); tests.push((m) => L.has(m.id) === crit.locked); }
   if (typeof crit.connected === 'boolean') { const C = new Set(state.connections.flatMap(membersOf)); tests.push((m) => C.has(m.id) === crit.connected); }
+  for (const k of ['camber', 'studs']) if (typeof crit[k] === 'boolean') tests.push((m) => !!m[k] === crit[k]);
   if (!tests.length) return null;
   const shown = (m) => !hidden.has(m.phase || 1) || !!crit.phases?.includes(m.phase || 1), hit = crit.match === 'any' ? (m) => tests.some((f) => f(m)) : (m) => tests.every((f) => f(m));
   return state.members.filter((m) => shown(m) && (!within || within.has(m.id)) && hit(m));

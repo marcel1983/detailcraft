@@ -101,6 +101,46 @@ export function studPlaces(s, L) {
   return { xs: xs.map(r3), over, uneven };
 }
 
+/**
+ * The layout that puts a beam's studs at the places `xs` (sorted) of a piece of steel of length L: `s` as it was set out when that still says it,
+ * else zones. For a beam that is cut or joined (edit-members.js), whose studs must not move. null when no layout says it.
+ */
+export function studsAt(s, xs, L) {
+  if (!xs.length) return null;
+  const last = xs.length - 1, step = last ? (xs[last] - xs[0]) / last : 0, even = xs.every((x, i) => Math.abs(x - xs[0] - i * step) < 0.05);
+  const { spacing, n: _n, zones: _z, ...rest } = s, ends = { e1: r3(xs[0]), e2: r3(Math.max(0, L - xs[last])) };
+  let out = null;
+  if (s.mode === 'uniform' && even && (!last || Math.abs(step - spacing) < 0.05)) out = { ...rest, spacing, ...ends };
+  else if (s.mode !== 'zones' && even) out = { ...rest, mode: 'count', n: xs.length * s.rows, ...ends };
+  else {   // zones: a run of equal spaces with half a space on each side; a stud with no room for that has a short zone of its own
+    const Z = [], put = (a, b, n) => {
+      const from = Z.length ? Z.at(-1).b : null, gap = from === null ? 0 : a - from;
+      if (gap > 1e-6) Z.push({ a: from, b: a, n: 0 });
+      Z.push({ a, b, n });
+    };
+    for (let i = 0; i <= last;) {
+      const from = Z.length ? Z.at(-1).b : 0, p = i < last ? xs[i + 1] - xs[i] : 0;
+      let k = 1;
+      while (i + k <= last && Math.abs(xs[i + k] - xs[i] - k * p) < 0.05) k++;
+      const room = (j) => (j > last ? L : xs[j] - 0.5) - xs[j - 1];   // on the right of the place before j
+      while (k > 1 && p / 2 > room(i + k) + 1e-6) k--;
+      const free = xs[i] - p / 2 - from;
+      if (k > 1 && (Math.abs(free) < 0.01 || free >= (Z.length ? 1 : 0))) put(Math.abs(free) < 0.01 && Z.length ? from : xs[i] - p / 2, xs[i + k - 1] + p / 2, k);
+      else {
+        k = 1;
+        let h = Math.min(xs[i] - from, i < last ? p / 2 : L - xs[i]);
+        if (Z.length && xs[i] - from - h > 1e-6 && xs[i] - from - h < 1) h = xs[i] - from - 1;   // no zone is shorter than 1 mm
+        put(xs[i] - h, xs[i] + h, 1);
+      }
+      i += k;
+    }
+    out = { ...rest, mode: 'zones', zones: Z.map((z) => ({ n: z.n * s.rows, len: z.b - z.a })), e1: Math.max(0, Z[0].a), e2: Math.max(0, L - Z.at(-1).b) };
+  }
+  out = cleanStuds(out);
+  const got = out ? studPlaces(out, L).xs : [];
+  return got.length === xs.length && got.every((x, i) => Math.abs(x - xs[i]) < 0.1) ? out : null;
+}
+
 /** Which way is up in a part's section: { axis: 'v'|'u', s: 1|-1 }. */
 export function upOf(frame) {
   return Math.abs(frame.v[2]) >= Math.abs(frame.u[2]) - 1e-6 ? { axis: 'v', s: frame.v[2] < 0 ? -1 : 1 } : { axis: 'u', s: frame.u[2] < 0 ? -1 : 1 };

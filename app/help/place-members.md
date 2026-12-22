@@ -115,7 +115,7 @@ The {{ui:Problems}} tab warns when:
 
 DetailCraft does not work out how many studs the beam needs: that number comes from the engineer.
 
-An older version of DetailCraft opens a model with camber or shear studs without them, and saves it without them. Use the same version on a shared model.
+A version of DetailCraft from before camber and shear studs does not open a model that has them, and says it was saved by a newer one. A model without them opens there as before.
 
 ## Delete a member
 

@@ -33,7 +33,7 @@ In {{ui:Plan}} and {{ui:Elevation}}, pan with the right or middle button while t
 
 ### Select by properties
 
-Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to select members by type, profile, material, phase, part or assembly mark, length, whether they are locked and whether they have a connection.
+Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to select members by type, profile, material, phase, part or assembly mark, length, whether they are locked, and whether they have a connection, camber or shear studs.
 
 - Fill in only what counts. {{ui:Members that match}} says whether a member must have {{ui:everything filled in}} or {{ui:any one of them}}. The number that match shows as you type.
 - In a text box, separate several values with commas; `*` stands for anything. `W12*, HSS4x4*` finds every W12 and every HSS4x4.
@@ -106,7 +106,7 @@ The copies are selected afterwards, and {{key:Ctrl}}+{{key:Z}} takes them all ba
 
 ## Trim, split and join members
 
-These are in **Trim, split, join, holes** in the {{ui:Properties}} panel of one or several selected members, and in the {{ui:Edit}} › {{ui:More}} menu. What is on a member stays where it is in the model, on the piece it sits on: holes, copes, end cuts, connections, parts welded to it, and the loads and end rules of the [frame analysis](topic:frame-analysis).
+These are in **Trim, split, join, holes** in the {{ui:Properties}} panel of one or several selected members, and in the {{ui:Edit}} › {{ui:More}} menu. What is on a member stays where it is in the model, on the piece it sits on: holes, copes, end cuts, connections, parts welded to it, shear studs, and the loads and end rules of the [frame analysis](topic:frame-analysis).
 
 ### Trim or extend
 
@@ -128,6 +128,12 @@ A split is refused where it would run through a hole, a cope, an end cut, a conn
 ### Join into one
 
 Select members that lie end to end in one line, at most 50 mm apart, with the same type, profile, material, phase and section orientation. {{ui:Join into one}} makes them one member and removes the splice between them. Any other connection, a cope or an end cut at the joint must be removed first. If only one of them has weld settings of its own, the joined member keeps them; if theirs differ, make them the same first.
+
+### Camber and shear studs
+
+- **Shear studs** stay at their places on the steel. After a split, each piece has the studs that stood on it; its layout under {{ui:Shear studs}} is written again to say so. A stud at the cut, or on steel cut off, is removed, and the status bar says how many. A length added by extending or by joining has none.
+- **Camber** is for the whole beam, so the status bar always asks you to check it. A trim leaves it as you gave it. After a split, each piece keeps the curve the steel had: half the beam has a quarter of the camber, and a piece that would have less than 0.5 mm has none. Joining the pieces brings the beam's camber back.
+- Two beams whose cambers are not one curve, or whose studs differ in size, rows, slab or where they are welded, are not joined: the status bar says what to make the same.
 
 ### When something cannot be done
 

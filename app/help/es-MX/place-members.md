@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: f8d88996
+from: 9c3dca6f
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -114,7 +114,7 @@ La pestaña {{ui:Problemas}} avisa cuando:
 
 DetailCraft no calcula cuántos pernos necesita la viga: esa cantidad la da el ingeniero.
 
-Una versión anterior de DetailCraft abre un modelo con contraflecha o pernos de cortante sin ellos, y así lo guarda. Use la misma versión en un modelo compartido.
+Una versión de DetailCraft anterior a la contraflecha y los pernos de cortante no abre un modelo que los tenga, y dice que se guardó con una más reciente. Un modelo sin ellos se abre ahí como antes.
 
 ## Eliminar un miembro
 

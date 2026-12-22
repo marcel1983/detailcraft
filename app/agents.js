@@ -142,6 +142,8 @@ export function detailTools(app) {
   const IDS = { description: 'Member ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 };
   const TARGET = obj({ member: { description: 'Member id.', type: 'string', maxLength: 80 }, at: { description: 'With member: face (default) or line.', type: 'string', enum: ['face', 'line'] }, level: { description: 'Level name.', type: 'string', maxLength: 80 },
     grid: { description: 'Grid line label; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
+  /** Camber and shear studs after a trim, split or join: only what there is to say. */
+  const beamNotes = (r) => ({ ...(r.camber?.length ? { camberToCheck: r.camber } : {}), ...(r.studs ? { studsRemoved: r.studs } : {}), ...(r.bare ? { lengthWithoutStuds: r.bare } : {}) });
   const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
   /** A TARGET as edit-members.js takes it. */
   const target = (o) => {
@@ -518,18 +520,18 @@ export function detailTools(app) {
     },
     {
       name: 'member_trim', group: 'edit', rollbackPreview: true, title: 'Trim or extend members',
-      description: 'Moves one end of each member along its own line to a target: another member (at face: where it runs into the steel; line: its drawn line), a level, a grid line or a plane. Holes, connections, welded parts and loads stay where they are; those on steel cut off go and are counted. Refused where a connection other than a base plate is on that end. A member that cannot be done is left and listed under skipped. One undo step.',
+      description: 'Moves one end of each member along its own line to a target: another member (at face: where it runs into the steel; line: its drawn line), a level, a grid line or a plane. Holes, connections, welded parts and loads stay where they are; those on steel cut off go and are counted. Camber stays as it was given (camberToCheck), shear studs stay in place and an added length has none. Refused where a connection other than a base plate is on that end. A member that cannot be done is left and listed under skipped. One undo step.',
       inputSchema: obj({
         ids: IDS, to: { ...TARGET, description: 'The target: exactly one of member, level, grid or plane.' },
         end: { description: 'Which end moves: near (default, the end nearest the target), start or end.', type: 'string', enum: ['near', 'start', 'end'] },
         gap: { description: 'Left short of the target, along the member (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
         fit: { description: 'Cut the end along the face, level, grid line or plane instead of square. No effect with at: line.', type: 'boolean' },
       }, ['ids', 'to']),
-      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, skipped: r.skipped }; },
+      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, ...beamNotes(r), skipped: r.skipped }; },
     },
     {
       name: 'member_split', group: 'edit', rollbackPreview: true, title: 'Split members',
-      description: 'Cuts each member square across: at a distance, into equal pieces, at a point, or where it meets a member, level, grid line or plane. Give one of distance, pieces, point or at. The first piece keeps the id; what is on the member stays where it is, on the piece it sits on. Refused where the cut would run through a hole, cope, connection or welded part. One undo step.',
+      description: 'Cuts each member square across: at a distance, into equal pieces, at a point, or where it meets a member, level, grid line or plane. Give one of distance, pieces, point or at. The first piece keeps the id; what is on the member stays where it is, on the piece it sits on, shear studs too. Camber is for the whole beam: each piece keeps its part of the curve, listed under camberToCheck. Refused where the cut would run through a hole, cope, connection or welded part. One undo step.',
       inputSchema: obj({
         ids: IDS, distance: { description: 'Distance from the end named by from, along the member (mm).', type: 'number' }, from: { description: 'start (default) or end.', type: 'string', enum: ['start', 'end'] },
         pieces: { description: 'Number of equal pieces.', type: 'integer', minimum: 2, maximum: MAX_PIECES }, point: { ...PT, description: 'A point [x, y, z] in mm; the cut is square to the member there.' },
@@ -541,14 +543,14 @@ export function detailTools(app) {
         if ([a.distance, a.pieces, a.point, a.at].filter((x) => x !== undefined).length !== 1) throw new Error('Give one of distance, pieces, point or at.');
         const how = a.distance !== undefined ? { kind: 'distance', x: a.distance, from: a.from } : a.pieces !== undefined ? { kind: 'equal', n: a.pieces } : a.point ? { kind: 'point', p: a.point } : target(a.at);
         const r = step('split members', (tx) => splitMembers(tx, a.ids, how, a));
-        return { pieces: r.pieces.map((id) => describeRef({ kind: 'member', id })), skipped: r.skipped };
+        return { pieces: r.pieces.map((id) => describeRef({ kind: 'member', id })), ...beamNotes(r), skipped: r.skipped };
       },
     },
     {
       name: 'member_join', group: 'edit', rollbackPreview: true, title: 'Join members',
-      description: 'Makes one member of two or more that lie end to end in one line with the same type, profile, material, phase and rotation. A splice between them is removed; any other connection, cope or end cut at the joint must be removed first. One undo step.',
+      description: 'Makes one member of two or more that lie end to end in one line with the same type, profile, material, phase and rotation. A splice between them is removed; any other connection, cope or end cut at the joint must be removed first. Shear studs stay in place when both have the same kind. Two cambers are joined when they are one curve (camberToCheck), else refused. One undo step.',
       inputSchema: obj({ ids: { ...IDS, minItems: 2 } }, ['ids']),
-      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices }; },
+      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices, ...beamNotes(r) }; },
     },
     {
       name: 'hole_array_add', group: 'edit', rollbackPreview: true, title: 'Add an array of holes',
@@ -569,7 +571,7 @@ export function detailTools(app) {
         match: { type: 'string', enum: ['all', 'any'] }, types: { type: 'array', items: { type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, maxItems: 4 },
         profile: { type: 'string', maxLength: 400 }, material: { type: 'string', maxLength: 400 }, mark: { description: 'Part or assembly marks.', type: 'string', maxLength: 400 },
         phases: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 999 }, min: { description: 'Shortest length (mm).', type: 'number' }, max: { description: 'Longest length (mm).', type: 'number' },
-        locked: { type: 'boolean' }, connected: { description: 'Has a connection, or has none.', type: 'boolean' },
+        locked: { type: 'boolean' }, connected: { description: 'Has a connection, or has none.', type: 'boolean' }, camber: { description: 'Has camber, or has none.', type: 'boolean' }, studs: { description: 'Has shear studs, or has none.', type: 'boolean' },
         mode: { description: 'replace (default), add, remove, or keep (of the selection, only what matches).', type: 'string', enum: MODES },
       }),
       run: (a, ctx) => {

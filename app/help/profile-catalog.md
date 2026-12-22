@@ -18,6 +18,8 @@ DetailCraft has 3,137 built-in sizes, each copied from a published table and che
 - **Plates** are `PL<thickness>x<width>` in millimeters: PL20x200 is 20 mm thick and 200 mm wide. Any size from the {{ui:Plate}} tool works.
 - **Custom profiles** have whatever name you give them, as long as it is not a catalog name and does not look like a plate name.
 
+MC, M, HP, the tees and the cold-formed shapes, and custom profiles of the last two kinds, are newer than the rest: a version of DetailCraft from before them does not open a model that uses one, and says it was saved by a newer one.
+
 In the {{ui:Profile}} lists, each group's heading names its source, for example "W shapes — AISC Shapes Database v16.0".
 
 ## Sources

@@ -18,7 +18,7 @@
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
-import { readModel, usedProfiles, FORMAT, VERSION_FORMED } from './model.js';
+import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
@@ -60,7 +60,7 @@ function kept(a, b) {
 }
 /** The state as the file reader gives it back, and what it would not keep as it is (names like `members/m3`, `grids`). Throws when it cannot be read at all. */
 function readBack(s) {
-  const out = readModel({ ...s, format: FORMAT, version: VERSION_FORMED }).state, bad = new Set();
+  const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
     if (['format', 'version', 'seq', 'pictures', 'ids'].includes(k)) continue;
     const f = BY_ID[k];

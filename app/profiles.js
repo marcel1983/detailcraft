@@ -191,6 +191,12 @@ function withDerived(p) {
   return q;
 }
 
+/** Is this name one of the sections that came with file version 6 (model.js): a tee, a cold-formed shape, or a size of the AISC Manual's MC, M and HP? The model's own profile wins, as in getProfile. */
+export function newSection(name, custom = []) {
+  const p = getProfile(name, custom);
+  return !!p && (p.kind === 'T' || isBent(p) || p.source === 'aiscm' || p.source === 'aisi');
+}
+
 /** Which hole faces a profile has (see geom.js holeFrame). */
 export function holeFaces(p) {
   if (!p) return [];

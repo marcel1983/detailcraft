@@ -2,7 +2,7 @@
 title: Catálogo de perfiles
 summary: Cada tamaño de acero integrado, cómo se escriben los nombres de perfil, de dónde vienen las dimensiones, y cómo se nombran las placas y las secciones personalizadas.
 keywords: perfiles, secciones, catálogo, tamaños, perfiles w, ala ancha, perfiles s, canal, ángulo, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, ángulo de lados desiguales, shs, rhs, chs, formado en frío, te, wt, mt, st, mc, hp, perfil z, poste, acabado en caliente, blue book, placa, aisc, en 10365, nomenclatura
-from: d753d5b4
+from: e6345627
 ---
 
 DetailCraft tiene 3,137 tamaños integrados, cada uno copiado de una tabla publicada y verificado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles personalizados se construyen a partir de sus dimensiones.
@@ -16,6 +16,8 @@ DetailCraft tiene 3,137 tamaños integrados, cada uno copiado de una tabla publi
 - **Perfiles británicos** se escriben con la familia primero y luego el tamaño del Blue Book: UB305x165x40, UC203x203x46, PFC200x90x30, EA100x100x10.0, UEA150x90x10.0, SHS100x100x5.0, RHS200x100x8.0, CHS88.9x5.0. Las secciones huecas formadas en frío empiezan con CF: CFSHS100x100x5.0. También funciona escribirlo como suelen decirlo los planos: 305x165x40 UB, L100x100x10, SHS100x5.
 - **Placas** son `PL<espesor>x<ancho>` en milímetros: PL20x200 tiene 20 mm de espesor y 200 mm de ancho. Funciona cualquier tamaño de la herramienta {{ui:Placa}}.
 - **Perfiles personalizados** tienen el nombre que usted les dé, siempre que no sea un nombre del catálogo y no parezca un nombre de placa.
+
+MC, M, HP, las tes y los perfiles formados en frío, y los perfiles personalizados de estas dos últimas clases, son más nuevos que el resto: una versión de DetailCraft anterior a ellos no abre un modelo que use alguno, y dice que se guardó con una más reciente.
 
 En las listas de {{ui:Perfil}}, el encabezado de cada grupo indica su fuente, por ejemplo "Perfiles W — AISC Shapes Database v16.0".
 

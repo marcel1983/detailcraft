@@ -24,10 +24,15 @@ export function mountEdit(ctx) {
     trim: { to: 'click:face', end: 'near', gap: 0, fit: false },
     split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0] },
     holes: { face: 'auto', from: 'start', x: 100, y: 0, cols: 2, rows: 2, pitch: 80, gauge: 80, d: 22, l: 0, a: 0 },
-    filter: { match: 'all', types: [], profile: '', material: '', phase: '', mark: '', min: '', max: '', locked: '', connected: '', mode: 'replace' },
+    filter: { match: 'all', types: [], profile: '', material: '', phase: '', mark: '', min: '', max: '', locked: '', connected: '', camber: '', studs: '', mode: 'replace' },
   };
   const nameOf = (id) => { const m = ST.model.member(id); return m ? [ST.marks?.partMark.get(id) || m.name || id, m.profile].join(' ') : id; };
   const more = (r) => (r.skipped.length ? ' ' + tr('edit.done.skipped', { n: r.skipped.length, why: r.skipped[0].why }) : '') + ' ' + tr('xf.undo.hint');
+  /** What became of camber and shear studs: never without a word. `kind`: the edit. */
+  const beams = (r, kind) => {
+    const c = r.camber || [], list = c.slice(0, 3).map((q) => (kind === 'trim' ? mm(q.was) : mm(q.was) + ' → ' + q.now.map(mm).join(' + '))).join('; ') + (c.length > 3 ? '; …' : '');
+    return (c.length ? ' ' + tr('edit.done.camber.' + kind, { list, now: mm(c[0].now[0]) }) : '') + (r.studs ? ' ' + tr('edit.done.studs.lost', { n: r.studs }) : '') + (r.bare ? ' ' + tr('edit.done.studs.bare') : '');
+  };
   const refs = (ids) => ids.map((id) => ({ kind: 'member', id }));
   /** One undo step on members; what a rack or platform made is asked about first. */
   function run(label, ids, fn) { return askDetach(askedGen(ST.model.state, ids)) ? edit(label, fn) : null; }
@@ -55,13 +60,13 @@ export function mountEdit(ctx) {
     const r = run(tr('edit.undo.trim'), ids, (tx) => trimMembers(tx, ids, target, { end: f.end, gap: f.gap, fit: f.fit }));
     if (!r) return;
     setSelection(refs(ids));
-    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + more(r));
+    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + beams(r, 'trim') + more(r));
   }
   function split(ids, how) {
     const r = run(tr('edit.undo.split'), ids, (tx) => splitMembers(tx, ids, how, { gap: forms.split.gap }));
     if (!r) return;
     setSelection(refs(r.pieces));
-    print(tr('edit.done.split', { n: r.done.length, pieces: r.pieces.length }) + more(r));
+    print(tr('edit.done.split', { n: r.done.length, pieces: r.pieces.length }) + beams(r, 'split') + more(r));
   }
   const splitAt = (ids, p) => split(ids, { kind: 'point', p });
   function join() {
@@ -70,7 +75,7 @@ export function mountEdit(ctx) {
     if (!r) return;
     setSelection(refs([r.id]));
     const m = ST.model.member(r.id);
-    print(tr('edit.done.join', { n: r.joined, len: mm(Math.hypot(...[0, 1, 2].map((i) => m.end[i] - m.start[i]))) }) + (r.splices ? ' ' + tr('edit.done.join.splices', { n: r.splices }) : '') + ' ' + tr('xf.undo.hint'));
+    print(tr('edit.done.join', { n: r.joined, len: mm(Math.hypot(...[0, 1, 2].map((i) => m.end[i] - m.start[i]))) }) + (r.splices ? ' ' + tr('edit.done.join.splices', { n: r.splices }) : '') + beams(r, 'join') + ' ' + tr('xf.undo.hint'));
   }
   function holes(ids) {
     const f = forms.holes;
@@ -186,6 +191,7 @@ export function mountEdit(ctx) {
       ...field(tr('filter.phase'), pick('phase', [['', tr('filter.either')], ...s.phases.map((p) => [String(p.n), phaseName(p.n)])])),
       ...field(tr('filter.mark'), text('mark')), ...field(tr('filter.min'), lengthBox('min')), ...field(tr('filter.max'), lengthBox('max')),
       ...field(tr('filter.locked'), pick('locked', either)), ...field(tr('filter.connected'), pick('connected', either)),
+      ...field(tr('filter.camber'), pick('camber', either)), ...field(tr('filter.studs'), pick('studs', either)),
       ...field(tr('filter.mode'), pick('mode', MODES.map((k) => [k, tr('filter.mode.' + k)]))),
       el('p', { className: 'dc-note span' }, tr('filter.note')), count);
     const yes = el('button', { type: 'submit', className: 'btn-plot btn-sm-dc', dataset: { filterGo: '' } }, tr('filter.go'));
@@ -195,7 +201,7 @@ export function mountEdit(ctx) {
         el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('mitre.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
       body, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => dlg.close() }, tr('mitre.dlg.cancel')), yes)));
     const yn = (v) => (v === '' ? undefined : v === 'yes');
-    const find = () => (o.min !== '' && o.max !== '' && o.max < o.min ? 'range' : filterMembers(ST.model.state, { match: o.match, types: o.types, profile: o.profile, material: o.material, phases: o.phase ? [Number(o.phase)] : [], mark: o.mark, min: o.min, max: o.max, locked: yn(o.locked), connected: yn(o.connected) },
+    const find = () => (o.min !== '' && o.max !== '' && o.max < o.min ? 'range' : filterMembers(ST.model.state, { match: o.match, types: o.types, profile: o.profile, material: o.material, phases: o.phase ? [Number(o.phase)] : [], mark: o.mark, min: o.min, max: o.max, locked: yn(o.locked), connected: yn(o.connected), camber: yn(o.camber), studs: yn(o.studs) },
       { built: ST.built, marks: ST.marks, hidden: hiddenPhases }));
     function update() { const got = find(); count.textContent = got === 'range' ? tr('filter.range') : got ? tr('filter.count', { n: got.length }) + (hiddenPhases.size && !o.phase ? ' ' + tr('phase.all.note') : '') : tr('filter.empty'); yes.disabled = !got || got === 'range'; }
     body.addEventListener('submit', (e) => {
