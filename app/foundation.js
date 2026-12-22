@@ -54,6 +54,17 @@ export function toFootingAxes(R, rotationDeg = 0) {
   return { P: -F[2] / 1000, Vx: Vx / 1000, Vy: Vy / 1000, Mx: Mx / 1e6, My: My / 1e6 };
 }
 
+/** The column's size along the footing's L and B, mm: size = [width, depth] of its profile, way = where its depth points on plan. At an odd
+ *  angle, the largest square of the footing's directions inside it: never more column than there is. */
+export function columnOnFooting([w, d], way, rotationDeg = 0) {
+  const a = rotationDeg * Math.PI / 180, l = Math.hypot(way[0], way[1]) || 1;
+  const c = Math.abs(way[0] * Math.cos(a) + way[1] * Math.sin(a)) / l, s = Math.abs(way[1] * Math.cos(a) - way[0] * Math.sin(a)) / l;
+  if (s < 0.02) return [d, w];
+  if (c < 0.02) return [w, d];
+  const q = Math.floor(Math.min(w, d) / (c + s));
+  return [q, q];
+}
+
 // ---- the pressure under a rigid rectangle ----
 
 /** q(x, y) = a + b·x + c·y (kPa, x and y in metres from the middle) wherever that is positive. */

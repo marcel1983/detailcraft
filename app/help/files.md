@@ -56,6 +56,7 @@ Its own model files (`.detailcraft`, or an older `.json`, up to 50 MB) and IFC f
 - While the model has changes you have not saved, DetailCraft keeps a copy in this browser. If the tab or the browser stops before you save, the next time you open DetailCraft it asks **Recover your work?**: recover the copy, or let it go. See [Recover your work](common:recover).
 - Models you opened lately are listed on the start screen when the browser lets DetailCraft open them again; click one to reopen it.
 - In the desktop app, {{ui:Save}} writes the model back to the file you opened (in the browser it downloads a copy), and double-clicking a DetailCraft model or an IFC file opens it in DetailCraft.
+- A file with more parts or connections than DetailCraft opens (20 000 of each) opens in part. It says how many were left out, and {{ui:Save}} makes a new file, so the original stays whole.
 
 ## Exports
 

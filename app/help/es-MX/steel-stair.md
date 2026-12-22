@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller
-from: a4f0a985
+from: d60e4992
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
@@ -44,5 +44,5 @@ Un conjunto de reglas que no aparece aquí no se supone: la escalera sigue enton
 ## Conviene saber
 
 - Esto es un punto de partida, no un diseño. Nada se verifica por resistencia ni por deflexión; el conjunto de reglas solo limita la forma.
-- Los extremos de las zancas contra los pisos se cortan a escuadra y no se detallan; los postes de descanso llegan hasta el piso inferior y no tienen placas base.
+- Los extremos de las zancas se cortan a nivel en el piso y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el piso no se detalla.
 - Colocar la escalera como un solo elemento en BimCraft todavía no está conectado.

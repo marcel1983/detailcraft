@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 2341b346
+from: 128f16e5
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -56,7 +56,7 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 {{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrar un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3 o IFC4:
 
 - **Vigas, pilares, diagonales y placas** cuyo cuerpo sea una extrusión de un perfil que DetailCraft conoce, asociados al catálogo o conservados como perfil personalizado; **ejes** y **niveles** a partir de la malla y las plantas del archivo.
-- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Los huecos ranurados con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa ambas paredes de un tubo se importa una sola vez.
+- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Los huecos ranurados con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o las dos alas, como un agujero en cada una.
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y huecos, en cualquier posición; véase [Chapas de cualquier forma](topic:shaped-plates).
 - **Conjuntos:** las piezas de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Rebajes:** un hueco rectangular que ocupa todo el ancho de un perfil en I o en U desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
@@ -70,6 +70,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 
 **Se conserva**
 
+- La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
 - Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes.
 - Agujeros circulares y ranurados, y rebajes rectangulares en el extremo de un perfil en I.
 - Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.

@@ -207,13 +207,15 @@ export function defaultsFor(type) {
   }
 }
 
+/** Where the next model starts counting its versions: no two models share a number, so a panel that keeps a result by version never shows one model's for another. */
+let versionBase = 0;
+
 export class Model {
   static verifyHints = typeof process !== 'undefined' && process.env?.HISTORY_VERIFY === '1';   // tests: check every hinted commit against a full look
   constructor(state = starterState()) {
     this.h = new ChunkHistory({ spec: HISTORY_SPEC, limit: UNDO_DEPTH, maxBytes: UNDO_BYTES });
     this.state = state;
-    this.version = 0;
-    this.savedVersion = 0;
+    this.version = this.savedVersion = versionBase += 2 ** 24;
     this.listeners = new Set();
     this.idsTexts = idsTextStore();   // 0.7.1 71.25: IDS texts by hash, once, outside the undo snapshots (state.ids is { name, hash })
     this.pictureSrcs = idsTextStore();   // 0.8 D8.15: the pictures' PNGs (data URLs) by hash, the same way (state.pictures[].hash)
@@ -340,7 +342,7 @@ export class Model {
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs } = readModel(text);
+    const { state, warnings, idsText, pictureSrcs, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -351,7 +353,7 @@ export class Model {
     this.version++; this.savedVersion = this.version;
     this._note(null);
     this.emit('load');
-    return { warnings };
+    return { warnings, cut };
   }
   /** 0.11 DC.27: a file was opened: this session hands out its new ids from a random tag of its own (history/ids.js), so two people
    *  adding members to the same file do not make the same id. `seq` is the next number; the raise is not an undo step. */
@@ -1329,5 +1331,7 @@ export function readModel(text) {
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
-  return { state: s, warnings, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
+  const over = [['members', 20000], ['connections', 20000], ['footings', 5000], ['bolts', 200000], ['stairs', 2000], ['plant', 2000]].reduce((n, [k, max]) => n + Math.max(0, (Array.isArray(j[k]) ? j[k].length : 0) - max), 0);
+  if (over) warnings.unshift(t('model.warn.cut', { n: over }));
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
 }
