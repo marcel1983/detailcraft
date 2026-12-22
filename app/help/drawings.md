@@ -40,6 +40,10 @@ If your shop drills every part from its own drawing, choose {{ui:Where the plate
 
 Choose {{ui:Where the plates go, one hole of each}} when the fitter also checks each plate by a hole. Every welded plate then gets one hole on the views along the member, or its first and last when the holes are not centred on the plate. A sloping plate gets two positions: where it meets the member and its farthest point. The main part keeps all its holes, and the end views keep the full pattern.
 
+To send sizes and places for approval before the marks matter, turn on {{ui:Add approval sheets}} in the same settings. The set then has every plan and elevation once more, numbered AP-01 on, with the section of each member instead of its mark. The other sheets keep their numbers.
+
+Turn on {{ui:List where each assembly goes}} to get a table on every assembly drawing with the grid lines, the quantity and the levels of the assemblies with that mark. A/1–2 is on grid A from grid 1 to grid 2; B+1500 is 1500 mm past grid B. When the sheet has no room for all of them, the last line says how many are left out.
+
 ## Choose how dimensions are made
 
 Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft settings](topic:settings#drawings) you choose, for every assembly and part drawing of the set:

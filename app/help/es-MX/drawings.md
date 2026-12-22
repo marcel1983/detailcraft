@@ -47,6 +47,10 @@ Si su taller perfora cada parte con su propio plano, elija {{ui:Dónde van las p
 
 Elija {{ui:Dónde van las placas, un agujero de cada una}} si el armador también revisa cada placa por un agujero. Cada placa soldada lleva entonces un agujero acotado en las vistas a lo largo del miembro, o el primero y el último si los agujeros no están centrados en la placa. Una placa inclinada lleva dos posiciones: donde toca el miembro y su punto más alejado. La parte principal conserva todos sus agujeros y las vistas de extremo, el patrón completo.
 
+Para mandar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Agregar láminas de aprobación}} en la misma configuración. El juego trae entonces cada planta y elevación otra vez, numerada desde AP-01, con la sección de cada miembro en lugar de su marca. Las demás hojas conservan su número.
+
+Active {{ui:Listar dónde va cada ensamble}} para que cada plano de ensamble lleve una tabla con los ejes, la cantidad y los niveles de los ensambles de esa marca. A/1–2 es sobre el eje A, del eje 1 al 2; B+1500 es 1500 mm después del eje B. Si no caben todos en la hoja, la última línea dice cuántos faltan.
+
 ## Elegir cómo se acotan
 
 En {{ui:Cómo se acotan los planos de pieza y de ensamble}}, en la [configuración de DetailCraft](topic:settings#drawings), se elige para todos los planos de ensamble y de pieza del conjunto:

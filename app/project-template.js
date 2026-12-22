@@ -19,25 +19,25 @@ import { cleanScheme } from './numbering.js';
 export const TEMPLATE_FORMAT = 'detailcraft-template';
 export const TEMPLATE_VERSION = 1;
 /** The settings a template may set (the rest stay as the user has them). */
-export const TEMPLATE_KEYS = ['steel', 'paper', 'block', 'cadLayers', 'asmDims', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
+export const TEMPLATE_KEYS = ['steel', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceNot'];
 const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'units'];
 
 /**
  * Built-in templates. `default` puts back what a new installation has. `latam-steel-building` is the setup for a steel
  * building drawn in Latin America with US shapes: A1 sheets, NCS layers, assemblies dimensioned to their plates (one hole of each) in chains
- * and running dimensions, millimetres, ACI bar codes, 12 m bars for W shapes and 6 m for the rest with shop splices
+ * and running dimensions, approval sheets, a table of where each assembly goes, millimetres, ACI bar codes, 12 m bars for W shapes and 6 m for the rest with shop splices
  * (5 mm saw cut, 10 mm trimmed per bar, no piece under 1 m), and marks with a family prefix and two digits:
  * welded plates PL-01, PL-02 … (identical plates share one), columns C-01, beams V-01, braces AR-01, loose plates PS-01.
  */
 export const BUILTIN_TEMPLATES = Object.freeze({
   default: { id: 'default', settings: {
-    steel: 'us', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
+    steel: 'us', paper: 'A3', block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, barNames: 'imperial', shapeCodes: 'dc', kiss: 'auto',
     dims: { style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, stockBy: '', splice: false, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: null } },
   'latam-steel-building': { id: 'latam-steel-building', settings: {
-    steel: 'us', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
+    steel: 'us', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
     dims: { style: 'both', group: true, h: 2.5, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000], kerf: 5, trim: 10, keep: 500, stockBy: 'W*: 12000', splice: true, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: {
@@ -62,6 +62,7 @@ export function cleanTemplate(j) {
     const v = j.settings?.[k];
     if (v === undefined) continue;
     if (k === 'dims' || k === 'nest') { const o = pick(v, k === 'dims' ? DIM_KEYS : NEST_KEYS); for (const q of Object.keys(o)) if (!plain(o[q])) delete o[q]; if (Object.keys(o).length) s[k] = o; }
+    else if (k === 'approval' || k === 'places') { if (typeof v === 'boolean') s[k] = v; }
     else if (typeof v === 'string' && v.length <= 40) s[k] = v;
   }
   const scheme = cleanScheme(j.numbering?.scheme);
