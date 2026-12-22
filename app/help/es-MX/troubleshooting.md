@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: a5a9166c
+from: 2bda44e1
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -36,7 +36,7 @@ Más en [Navegadores y equipos](common:browsers).
 
 - **No hay intersección cerca del clic.** Las herramientas de colocación solo se ajustan a intersecciones de la rejilla. Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
 - **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
-- **Arrastró.** Si el botón se presiona y se suelta a más de unos pocos píxeles de distancia, es un arrastre: gira o desplaza la vista.
+- **Arrastró.** Si el botón se presiona y se suelta a más de unos pocos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que presionó.
 - **La pieza está cortada.** En {{ui:Planta}} y {{ui:Elevación}}, el acero fuera del corte se oculta y no se puede hacer clic en él. Cambie a {{ui:3D}}.
 - **La intersección está en otro nivel.** En {{ui:3D}}, las intersecciones de varios niveles pueden encimarse en pantalla; el clic toma la más cercana. Use {{ui:Planta}} o {{ui:Elevación}}.
 
@@ -57,9 +57,9 @@ Más en [Navegadores y equipos](common:browsers).
 
 Las placas de extremo necesitan que el extremo de la viga esté exactamente sobre la línea de una columna vertical, entre su base y su parte superior (dentro de 1 mm). Revise los {{ui:Extremos (x, y, z mm)}} de la viga y la posición de la columna.
 
-### "Las placas de extremo solo se construyen para vigas horizontales (esta viga tiene pendiente)."
+### "Las placas de extremo se construyen para vigas con 30° de pendiente como máximo." / "Una placa de extremo acepta una viga con pendiente o una que llega en ángulo en planta, no las dos cosas a la vez."
 
-Ambos extremos de la viga deben estar a la misma altura.
+Use una [placa de cortante](topic:shear-tabs) en estas uniones: admite una pendiente de hasta 60°, y una pendiente junto con un ángulo en planta.
 
 ### "Las placas de extremo necesitan la viga vertical (rotación 0)."
 
@@ -67,7 +67,7 @@ Regrese la {{ui:Rotación (°)}} de la viga a 0.
 
 ### "Las placas de extremo necesitan una viga de perfil en I." / "Las placas de extremo necesitan una columna de perfil en I."
 
-Solo los perfiles en I (W, IPE, HEA, HEB o un perfil I personalizado) admiten placas de extremo.
+Solo los perfiles en I (W, IPE, HEA, HEB o un perfil I personalizado) admiten placas de extremo. Una [placa de cortante](topic:shear-tabs) también admite una viga de canal.
 
 ### "El extremo de la viga ya no está en la línea de la columna."
 
@@ -79,7 +79,7 @@ Las conexiones de ambos extremos recortan el miembro más de lo que mide, por ej
 
 ### "No hay otras uniones como esta … sin conexión."
 
-{{ui:Similares}} solo copia a uniones con el mismo perfil de viga, el mismo perfil de columna y el mismo tipo de conexión (viga a un patín) que aún no tengan conexión.
+{{ui:Similares}} solo copia a uniones con el mismo perfil de viga y el mismo perfil de columna, donde la viga llega a la columna de la misma manera (al patín, al alma o en ángulo), que aún no tengan conexión.
 
 ### "Ambos extremos ya tienen conexiones." / "Esta columna ya tiene una placa base."
 
@@ -87,7 +87,7 @@ Seleccione la conexión existente para cambiarla, o bórrela primero.
 
 ## Advertencias en la pestaña Problemas
 
-Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, la advertencia puede no aplicar; DetailCraft no diseña conexiones.
+Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, la advertencia puede no aplicar. Estas advertencias no son una revisión de resistencia; para eso vea [Revisar una conexión según EN 1993-1-8](topic:connection-checks).
 
 "un agujero está fuera del extremo de la pieza" significa que la x de un agujero es menor que 0 o mayor que la longitud de corte. Recuerde que x se mide desde el inicio del corte, después de que las conexiones recortan la pieza.
 
@@ -116,7 +116,7 @@ Las advertencias no impiden construir una conexión o una zapata; piden que la r
 
 | Mensaje | Causa |
 |---|---|
-| DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json más antiguo). La importación de IFC todavía no está disponible. | El archivo no es un archivo `.detailcraft` ni `.json` |
+| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior) y archivos IFC (.ifc). | El archivo es de otro tipo, por ejemplo un DWG o un DXF |
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo fue guardado por una versión más nueva de DetailCraft (formato 2). | Ábralo en la versión más nueva de DetailCraft que lo guardó |
@@ -129,8 +129,8 @@ Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y s
 | Mensaje | Causa |
 |---|---|
 | No hay nada que exportar todavía. | {{ui:IFC}} con un modelo vacío |
-| No hay piezas de perfil en I ni de placa para escribir archivos NC. | Solo canales, ángulos o tubos en el modelo |
-| No se escribió (por ahora solo perfiles en I y placas): … | Esas marcas no son perfiles en I ni placas; el resto sí se escribió |
+| Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son un ángulo o un tubo redondo con despatín, un tubo redondo con agujeros, un canal, ángulo, tubo o placa con un extremo cortado en ángulo, o rejilla, que se compra a medida; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
 | No hay zapatas, así que no hay varillas que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimieron como "?". | El nombre del modelo o un grado tiene caracteres que la fuente del PDF no tiene |
 
@@ -163,7 +163,7 @@ Si está sin conexión y el botón no dice {{ui:Lista sin conexión}}, no recarg
 
 ## Trabajo sin guardar
 
-Si el navegador pregunta si desea salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse en la página y luego pulse {{key:Mod+S}}. DetailCraft no puede recuperar un modelo después de cerrar la pestaña.
+Si el navegador pregunta si desea salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse en la página y luego pulse {{key:Mod+S}}. Si la pestaña o el navegador se detuvieron antes de que guardara, abra DetailCraft otra vez en el mismo navegador: pregunta **¿Recuperar su trabajo?** y le devuelve la copia que conservó. Vea [Recuperar su trabajo](common:recover).
 
 ## Sigue sin funcionar
 

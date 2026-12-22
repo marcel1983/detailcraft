@@ -30,7 +30,7 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 | Plate width | 115 | How far the tab reaches out from the column face, along the beam |
 | Bolt diameter, Hole diameter, Bolt grade | 20, 22, A325 | As for end plates |
 | Bolt rows, Row pitch | 3, 75 | The bolts in the vertical row |
-| Edge distance (top and bottom bolts) | 38 | From the top and bottom bolts to the tab's ends; the tab is rows × pitch + 2 × this deep |
+| Edge distance (top and bottom bolts) | 38 | From the top and bottom bolts to the tab's ends; the tab is (rows − 1) × pitch + 2 × this deep |
 | Bolt group raised by | 0 | 0 centers the bolts on the beam depth |
 | Gap to the column | 13 | Clear gap between the column and the beam's nearest corner |
 | Bolt line from the column face | 65 | Along the beam, from the column face to the bolts |

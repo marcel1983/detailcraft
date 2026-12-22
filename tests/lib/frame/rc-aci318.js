@@ -27,7 +27,7 @@
  *
  *   beta1(fc) · phiAxialFlexure(epsT, epsTy, spiral) · material(o)
  *   beamFlexure({ b, h, layers | bars, fc, fy, Es, axis, sign }) → { Mn, phi, phiMn, c, a, epsT, dt, tensionControlled,
- *       ductile (εt ≥ 0.004), AsMin, As, clauses } — Pn = 0 by strain compatibility (singly and doubly reinforced alike)
+ *       ductile (tension-controlled: εt ≥ εty + 0.003, 9.3.3.1; the 0.004 of older editions is gone), AsMin, As, clauses } — Pn = 0 by strain compatibility (singly and doubly reinforced alike)
  *   requiredAs({ b, d, fc, fy, Mu }) → As of a singly reinforced section for Mu with φ = 0.9 (null when the section is too small)
  *   beamShear({ bw, d, h, fc, fyt, Av, s, Vu, Nu, As, lambda }) → { Vc, Vs, Vn, phiVn, AvMin, AvMinNeeded, sMax, sizeOk, … }
  *   interaction({ b, h, bars, fc, fy, Es, axis, spiral, n }) → { points: [{ c, Pn, Mn, phi, phiPn, phiMn, epsT }] (compression
@@ -70,7 +70,7 @@ export function beamFlexure(o) {
   const AsMin = Math.max(0.25 * Math.sqrt(o.fc) / o.fy, 1.4 / o.fy) * L.width * d;
   return {
     ok: true, Mn: f.M, phi, phiMn: phi * f.M, c: f.c, a: f.a, epsT: f.epsT, dt: f.dt, d, epsTy, As, AsMin, AsMinOk: As >= AsMin - 1e-9,
-    tensionControlled: f.epsT >= epsTy + 0.003 - 1e-12, ductile: f.epsT >= 0.004 - 1e-12, steel: f.steel, beta1: m.beta1,
+    tensionControlled: f.epsT >= epsTy + 0.003 - 1e-12, ductile: f.epsT >= epsTy + 0.003 - 1e-12, steel: f.steel, beta1: m.beta1,
     clauses: ['ACI 318-19 22.2', 'ACI 318-19 Table 21.2.2', 'ACI 318-19 9.3.3.1', 'ACI 318-19 9.6.1.2'],
   };
 }

@@ -1,8 +1,8 @@
 ---
 title: Usar DetailCraft con un asistente de IA
 summary: Permita que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, añada piezas y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
-keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer
-from: 6d916978
+keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
+from: 0c8e7527
 ---
 
 ## Qué aprenderá
@@ -13,26 +13,32 @@ DetailCraft **no tiene IA propia** y no envía nada a ningún sitio. Usted aport
 
 ## Activarlo
 
-1. Abra {{ui:Settings}} (el engranaje de la barra de aplicaciones, o {{key:Mod+,}}) y vaya a la pestaña {{ui:DetailCraft}}.
-2. En {{ui:Assistants}}, marque **Permitir que los asistentes de IA y los scripts usen DetailCraft**. Está desactivado hasta que lo haga.
+1. Abra {{ui:Ajustes}} (el engranaje de la barra de aplicaciones, o {{key:Mod+,}}) y vaya a la pestaña {{ui:DetailCraft}}.
+2. En {{ui:Asistentes}}, marque **Permitir que los asistentes de IA y los scripts usen DetailCraft**. Está desactivado hasta que lo haga.
 3. Elija lo que puede hacer: **Leer** viene marcado por defecto; marque **Editar**, **Guardar** o **Exportar** solo cuando los necesite.
 
 Las herramientas que están fuera de los permisos que haya marcado no se ofrecen al asistente; si pide una de todos modos, DetailCraft la rechaza y lo anota en el registro de actividad. Desactivar el interruptor termina todas las conexiones a la vez.
 
 ## Conecte su asistente
 
-Los asistentes se conectan a través de **CadCraft Studio** en su ordenador: Studio ejecuta un pequeño servidor al que solo puede acceder este ordenador, protegido por un token que genera cada vez que se inicia. En Studio, elija {{ui:Connect an assistant}} y copie la dirección y el token en su asistente (Studio muestra los ajustes exactos que debe pegar). No comparta nunca el token.
+Los asistentes se conectan a través de **CadCraft Studio** en su ordenador: Studio ejecuta un pequeño servidor al que solo puede acceder este ordenador, protegido por un token que genera cada vez que se inicia. En Studio, elija {{ui:Conectar un asistente}} y copie la dirección y el token en su asistente (Studio muestra los ajustes exactos que debe pegar). No comparta nunca el token.
 
 :::note
 Una pestaña del navegador no puede abrir una conexión para un asistente: en las aplicaciones de navegador el interruptor no tiene efecto hasta que use CadCraft Studio en su ordenador.
 :::
+
+## Dejar que solo sugiera (en el laboratorio)
+
+Para revisar los cambios de un asistente antes de que se hagan, abra el panel {{ui:Sugerencias}} (busque «Sugerencias» en los comandos si su botón no está en la barra superior) y, en **En este archivo**, elija **Los asistentes solo pueden sugerir aquí**. El archivo tiene que haberse guardado antes. Sus cambios esperan entonces en el panel hasta que usted los acepte o los rechace.
+
+Lo que no haya decidido se conserva en este navegador, no en el archivo, y se le ofrece de nuevo al abrir el archivo: **Recuperar** lo pone otra vez en la lista de espera y **Descartar** lo elimina. Se conserva 30 días, para un máximo de 20 archivos; un archivo que nunca se ha guardado no conserva ninguna.
 
 ## Usted mantiene el control
 
 - **Cada cambio es un solo paso de deshacer**, identificado como del asistente (por ejemplo, "Asistente: añadir viga", "Asistente: añadir cartelas"). {{key:Mod+Z}} deshace el último cambio del asistente en su conjunto. El propio `undo` del asistente solo deshace sus propios pasos, nunca los suyos, salvo que lo pida explícitamente.
 - **Espera a que usted termine.** Mientras coloca una pieza, mueve piezas o pega, DetailCraft rechaza los cambios del asistente y le pide que lo intente de nuevo.
 - **Sabe cuándo hay uno conectado.** Un botón de la barra de aplicaciones muestra el nombre del asistente mientras está conectado; haga clic en él para ver lo que puede hacer, o para **Desconectar** el asistente.
-- **Actividad.** {{ui:Settings}} › {{ui:DetailCraft}} › {{ui:Assistants}} › {{ui:Activity}} enumera cada llamada: cuándo, qué herramienta y si se realizó o se rechazó. {{ui:Save the log}} guarda una copia.
+- **Actividad.** {{ui:Ajustes}} › {{ui:DetailCraft}} › {{ui:Asistentes}} › {{ui:Actividad}} enumera cada llamada: cuándo, qué herramienta y si se realizó o se rechazó. {{ui:Guardar el registro}} guarda una copia.
 
 ## Qué puede pedir un asistente
 
@@ -42,12 +48,12 @@ Todas las longitudes están en milímetros, y los puntos `[x, y, z]` tienen z ha
 |---|---|---|
 | `app_info`, `model_describe` | Leer | El modelo abierto: rejillas, niveles, fases, piezas por tipo y perfil, conexiones, zapatas, escaleras, piezas, peso de acero, problemas |
 | `parts_list` | Leer | Marcas de pieza con perfil, material, longitud de corte, cantidad, peso, fase y marcas de conjunto; por tipo, perfil, marca o fase |
-| `problems_list` | Leer | Lo que lista la pestaña {{ui:Problems}}, cada uno con su motivo |
+| `problems_list` | Leer | Lo que lista la pestaña {{ui:Problemas}}, cada uno con su motivo |
 | `clash_check` | Leer | La [comprobación de interferencias](topic:clash-check), con su tolerancia y fases |
 | `selection_get` | Leer | Lo que tiene seleccionado |
 | `selection_set` | Editar | Selecciona piezas, conexiones, zapatas o escaleras (por id o marca de pieza) para mostrárselas; no cambia nada |
 | `member_add` | Editar | Una viga, pilar, riostra o chapa entre dos puntos |
-| `connection_add` | Editar | Placas de testa, placas de cortante, placas de base, empalmes o cartelas donde se encuentran las piezas indicadas, igual que hacen los botones de {{ui:Connect}} |
+| `connection_add` | Editar | Placas de testa, placas de cortante, placas de base, empalmes o cartelas donde se encuentran las piezas indicadas, igual que hacen los botones de {{ui:Conectar}} |
 | `connection_get` | Leer | Una conexión por id: su tipo, los elementos que une y todos sus parámetros tal como los muestra el panel de la derecha (milímetros, calidades); use estos nombres con `connection_set` |
 | `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como hace el panel de la derecha. Los nombres que no conoce para esa conexión se listan como ignorados, y vuelven los problemas encontrados en las conexiones cambiadas |
 | `connection_delete` | Editar | Elimina conexiones por id; los elementos permanecen |
@@ -58,8 +64,8 @@ Todas las longitudes están en milímetros, y los puntos `[x, y, z]` tienen z ha
 | `bolt_add` | Editar | Tornillos sueltos o barras de anclaje: para cada uno, su diámetro, longitud, calidad, tipo (tornillo o barra de anclaje), punto de cabeza y eje (la dirección desde la cabeza hasta la punta) |
 | `undo` | Editar | Deshace los últimos pasos del asistente |
 | `model_save` | Guardar | El {{ui:Guardar}} propio de DetailCraft. Con un `path` (un archivo `.detailcraft` en una carpeta permitida) es Guardar como, y los guardados posteriores van allí; un modelo que aún no tiene archivo necesita un path |
-| `model_export` | Exportar | IFC, archivos NC, BOM, programación de doblado, archivo KISS o lista de corte, igual que hacen los botones de {{ui:Output}} |
-| `usd_export` | Exportar | El modelo de acero como USD (.usda, .usdc o .usdz), tal como lo escribe {{ui:Output}} › {{ui:USD}} (véase [Exportar el modelo de acero como USD](topic:usd)); en Studio puede escribir el archivo en una carpeta que usted haya permitido |
+| `model_export` | Exportar | IFC, archivos NC, BOM, programación de doblado, archivo KISS o lista de corte, igual que hacen los botones de {{ui:Salida}} |
+| `usd_export` | Exportar | El modelo de acero como USD (.usda, .usdc o .usdz), tal como lo escribe {{ui:Salida}} › {{ui:USD}} (véase [Exportar el modelo de acero como USD](topic:usd)); en Studio puede escribir el archivo en una carpeta que usted haya permitido |
 
 ## En un servidor sin pantalla
 
@@ -68,9 +74,9 @@ Studio puede ejecutarse en un ordenador Linux sin pantalla: `cadcraft-studio --h
 ## Si algo no funciona
 
 - **El asistente no ve herramientas de DetailCraft:** compruebe que el interruptor está activado en esta ventana y que la ventana está abierta en Studio.
-- **"needs the edit permission"** (o de guardar o exportar): márquelo en {{ui:Assistants}} y pida de nuevo la acción.
+- **"needs the edit permission"** (o de guardar o exportar): márquelo en {{ui:Asistentes}} y pida de nuevo la acción.
 - **"The person is placing a member":** termine lo que esté haciendo (o pulse {{key:Esc}}) y después deje que el asistente lo intente de nuevo.
-- **Errores "401" o "token":** el token cambió (Studio se reinició, o {{ui:New token}}). Copie el nuevo token en los ajustes del asistente.
+- **Errores "401" o "token":** el token cambió (Studio se reinició, o {{ui:Nuevo token}}). Copie el nuevo token en los ajustes del asistente.
 
 ## Empiece por lo que puede hacer, y trabajos largos
 
@@ -142,6 +148,24 @@ for await (const piece of stream.body) {               // sigue abierto: llegan 
 ```
 
 Los avisos de cambio vienen de las herramientas de DetailCraft (una edición del asistente) y de los pasos de deshacer que usted hace a mano. El flujo necesita Studio 0.14 o posterior.
+
+## Para programadores: imágenes de la ventana y uso de los controles (en el laboratorio)
+
+Un asistente o un script también puede manejar la propia ventana de DetailCraft, como lo haría usted con ratón y teclado. Esto tiene su propio interruptor en Ajustes, en Asistentes: **Pulse botones y tome capturas de la ventana**. Está desactivado hasta que lo marque, y es tan potente como sentarse al teclado: un botón pulsado o un comando escrito puede editar, guardar y exportar, digan lo que digan las demás casillas. Mientras está desactivado, cada una de estas llamadas se rechaza y la respuesta indica cómo activarlo. Ninguna llamada puede llegar a los propios interruptores de Asistentes.
+
+Las llamadas van igual que las de cualquier otra herramienta (`tools/call`, o `tools.call` en el canal de control):
+
+| Herramienta | Qué hace |
+|---|---|
+| `ui_list` | Los comandos de la aplicación y los controles en pantalla, cada uno con un id, su clase, su etiqueta y su estado. `filter` reduce la lista. |
+| `ui_run` | Inicia un comando por su nombre: `{"command": "line"}`. |
+| `ui_type` | Responde a lo que pide el comando en curso, por ejemplo `{"text": "0,0"}`. Con un `id` rellena esa casilla. Se pulsa Intro salvo que `enter` sea `false`. |
+| `ui_press` | Hace clic en un control: `{"id": "..."}` con un id de `ui_list`. |
+| `ui_screenshot` | Un PNG de toda la ventana (`"window"`), de la vista del dibujo o del modelo (`"view"`), o de un panel o control por su id. El navegador no pide compartir la pantalla. |
+
+La imagen se dibuja a partir de la propia página, así que algunas cosas pueden diferir de lo que ve en pantalla: pueden faltar imágenes de otros sitios web y algunos adornos.
+
+Cada una de estas llamadas figura en {{ui:Actividad}} con las demás. Una regla del proyecto que limite lo que pueden hacer los asistentes también quita este permiso. En el laboratorio: el interruptor llega a DetailCraft en CadCraft Studio con una versión posterior de Studio, y Studio sin pantalla no se puede iniciar con este permiso.
 
 ## Véase también
 

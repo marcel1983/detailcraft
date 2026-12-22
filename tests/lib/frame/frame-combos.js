@@ -19,6 +19,8 @@
  * snow, roof and seismic case is its own alternative (one combination each). Cases of kind 'other' are not combined
  * (warning code 'other-skipped'). A combination whose leading action has no case is not made.
  *
+ * An earthquake may push either way, so every seismic case enters with + and with − (ASCE 7-16 §12.5.1, §12.4.2.1; EN 1990 Eq. (6.12b)).
+ *
  *   CODES, EN_NA, cleanNA(obj) → table with every value a finite number in range
  *   generateCombos(code, cases, { na, eq: '6.10' | '6.10ab', service: true, max }) → { combos, warnings, table }
  *     table: [{ name, clause, limit, terms: [[kind, f]] }] — the factors as the report prints them
@@ -98,6 +100,7 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
           else if (pick[s]) t.push([pick[s], f]);
         }
         add(clause, 'strength', t);
+        if (pick.E) add(clause, 'strength', t.map(([c, f]) => [c, c === pick.E ? -f : f]));
       }
     }
     /* i18n-ignore-start: clause names of the design codes, the same in every language */
@@ -128,7 +131,7 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
         if (!Q.length && G.length) add('EN 1990 Eq. (' + name + ')', 'strength', g(gf));
       }
     }
-    for (const e of E) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, 1], ...Q.map((q) => [q.id, T.psi2[q.kind]])]);
+    for (const e of E) for (const sg of [1, -1]) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, sg], ...Q.map((q) => [q.id, T.psi2[q.kind]])]);
     if (service) {
       for (const lead of Q) add('EN 1990 Eq. (6.14)', 'service', [...g(1), ...Q.map((q) => [q.id, q.id === lead.id ? 1 : T.psi0[q.kind]])]);
       if (!Q.length) add('EN 1990 Eq. (6.14)', 'service', g(1));
@@ -141,7 +144,7 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
   rowsOut = [...rowsOut.filter((r) => r.limit === 'strength'), ...rowsOut.filter((r) => r.limit !== 'strength')];
   const combos = rowsOut.map((r, k) => ({
     id: 'k' + (k + 1),
-    name: r.terms.map(([c, f]) => num(f) + ' ' + (byId.get(c)?.name || c)).join(' + '),
+    name: r.terms.map(([c, f], i) => (i ? (f < 0 ? ' − ' : ' + ') : f < 0 ? '−' : '') + num(Math.abs(f)) + ' ' + (byId.get(c)?.name || c)).join(''),
     factors: r.terms.map(([c, f]) => ({ case: c, f })),
     limit: r.limit, clause: r.clause,
   }));

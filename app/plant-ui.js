@@ -13,7 +13,7 @@ import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { getProfile } from './profiles.js';
 import { RULES, KINDS, defaults, clean, build as plantBuild } from './plantsteel/plantsteel.js';
-import { propose as autoPropose, apply as autoApply } from './autopilot.js';
+import { propose as autoPropose, apply as autoApply, frameTabs } from './autopilot.js';
 import { membersOf } from './connections.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
 import { commitBoxes } from './num-box.js';
@@ -205,6 +205,9 @@ export function mountPlant(ctx) {
         if (!rec || !ok.v) return;
         const res = plantBuild(rec, { profileOf, lookup: lookupWith(pid, rec) });
         if (res.problems.some((q) => HARD.has(q.code))) return;
+        // the members this record made are made again from it: what was changed on them by hand would go, so say how many first
+        const drift = existing && (kind === 'rack' || kind === 'platform') ? ST.model.plantDrift(pid, plantBuild(existing.rec, { profileOf, lookup: lookupWith(null, null) }).members) : 0;
+        if (drift && !window.confirm(tr('plant.regen.ask', { n: drift }))) return;
         let made = null;
         const r = edit(tr(existing ? 'app.undo.plant.edit' : 'app.undo.plant.add'), (tx) => {
           const x = existing ? { id: pid, ...tx.updatePlant(pid, rec, res.members) } : tx.addPlant({ rec, phase: ST.curPhase }, res.members);
@@ -212,14 +215,16 @@ export function mountPlant(ctx) {
           syncPiping(tx);
           if (connect) {
             const items = connectItems(ST.model.state, x.id, rec, res.splices);
-            autoApply(tx, { items });
-            x.connected = items.length;
+            // what lands on another beam (joists, the beams between the outer joists) and joists too shallow for the usual tab
+            const more = frameTabs(ST.model.state, new Set(ST.model.state.members.filter((m) => m.gen && m.gen.startsWith(x.id + ':')).map((m) => m.id)), items);
+            autoApply(tx, { items: [...items, ...more.items] });
+            x.connected = items.length + more.items.length; x.left = more.left;
           }
           return x;
         });
         if (r === null) return;
         if (existing && r.removed) print(tr('plant.regen.lost', { n: r.removed, c: r.lostConnections }));
-        print(tr(existing ? 'plant.edited' : 'plant.placed', { kind: kindWord(rec.kind), id: made, n: res.stats.members + res.stats.parts }) + (connect ? ' ' + tr('plant.connected', { n: r.connected }) : ''));
+        print(tr(existing ? 'plant.edited' : 'plant.placed', { kind: kindWord(rec.kind), id: made, n: res.stats.members + res.stats.parts }) + (connect ? ' ' + tr('plant.connected', { n: r.connected }) + (r.left ? ' ' + tr('plant.connected.left', { n: r.left }) : '') : ''));
         dlg.close();
       }
       btnOk.addEventListener('click', () => commit(false));
@@ -259,7 +264,11 @@ export function mountPlant(ctx) {
     if (!loads.length) { a.cases.splice(had, 1); for (const cb of a.combos) cb.factors = cb.factors.filter((f) => f.case !== 'Piping'); }
     else {
       if (had < 0) { a.cases.push({ id: 'Piping', name: tr('plant.case.piping'), kind: 'dead', selfWeight: 0, loads }); for (const cb of a.combos) if (cb.factors.some((f) => f.case === 'D') && !cb.factors.some((f) => f.case === 'Piping')) cb.factors.push({ case: 'Piping', f: cb.factors.find((f) => f.case === 'D').f }); }   // a dead load: each combination's own factor for dead
-      else a.cases[had].loads = loads;
+      else {
+        a.cases[had].loads = loads;
+        // one factor for all the dead cases of a code combination: a 1 left there by an older version is put right
+        for (const cb of a.combos) { const p = cb.factors.find((f) => f.case === 'Piping'), d = cb.factors.find((f) => f.case === 'D'); if (cb.limit && p && p.f === 1 && d) p.f = d.f; }
+      }
     }
     tx.s.analysis = cleanAnalysis(a);
   }

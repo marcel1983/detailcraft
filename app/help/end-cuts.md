@@ -58,4 +58,5 @@ The cut follows the outside of the tube that is cut; the bevel for the weld thro
 - A mitre connection, or an end plate at a skewed beam, cuts the end on its own plane, and that one counts.
 - An end welded to an end plate is always cut to meet the plate: an angle you set there is not used, and the problems list says so.
 - With a bolted connection at that end (a shear tab, clip angles), its holes are measured to the cut: nearer than 1.2 hole diameters is a warning, on the cut or past it is an error.
+- A base plate, or clip angles welded to the web, at an end cut at an angle is an error: the weld has no steel to meet.
 - A cut that takes off only one corner is not made this way: use a [cope](topic:holes-and-copes) where it fits.

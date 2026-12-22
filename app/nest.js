@@ -128,7 +128,7 @@ export function spliceList(res) {
  */
 export function plateCutTable(built, marks, dims = null) {
   if (dims) return withUnits(dims, () => plateCutTable(built, marks));
-  const rows = marks.parts.filter((p) => p.type === 'plate' && built.byId.get(p.ids[0])?.profile.kind === 'PL');
+  const rows = marks.parts.filter((p) => { const q = p.type === 'plate' && built.byId.get(p.ids[0]); return q && q.profile.kind === 'PL' && !q.bought; });
   if (!rows.length) return [];
   let count = 0, area = 0, weight = 0;
   const out = rows.map((r) => {

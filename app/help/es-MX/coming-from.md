@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 70bafe58
+from: f1c751e6
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -17,23 +17,23 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 |---|---|
 | Crear ejes con coordenadas en un cuadro de diálogo de ejes | {{ui:Ejes}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en una dirección, las líneas con letras en la otra |
 | Niveles como coordenadas Z de los ejes | Una lista aparte de {{ui:Niveles}}, con nombre y elevación por fila, aplicada con {{ui:Aplicar niveles}} |
-| Elegir puntos en cualquier lugar con referencias a objetos | Los clics se ajustan solo a intersecciones de ejes. Los puntos fuera de la malla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
+| Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de miembros se ajustan solo a intersecciones de ejes. Los puntos fuera de la malla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
 | Los comandos de columna, viga y placa | {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Contraviento}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de diálogo de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha siempre está activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, rotación y ajustes de profundidad | {{ui:Posición}} (parte superior del acero, centrado o inferior en la línea) y {{ui:Rotación (°)}}. No hay desfases horizontales separados |
 | El catálogo de perfiles | Una lista fija de 2,311 tamaños publicados (AISC W, S, C, L, HSS, Pipe; europeos IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS y secciones huecas conformadas en frío), más placas paramétricas y sus propias secciones {{ui:Perfil personalizado}} |
-| Catálogo de materiales | Siete grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, S235, S275, S355 |
-| Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Solo existen dos conexiones (placa extrema a patín de columna, y placa base) |
+| Catálogo de materiales | Ocho grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
+| Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
-| Numeración con series y números iniciales | Sin comando: las marcas se actualizan solas después de cada cambio, con prefijos fijos c, b, br, p y C, B, BR, P |
-| Cuadros de diálogo de pernos y agujeros | Los agujeros se escriben por cara y posición. Los pernos vienen solo de las conexiones |
-| Herramientas de corte, ajuste y corte por polígono | Recortes (superior o inferior, en cualquiera de los extremos) solo en perfiles I. Los recortes de conexión son automáticos |
-| Informes y plantillas | Tres informes fijos en pestañas en la parte inferior, y descargas CSV |
-| Creación de planos y lista de planos | Un plano de taller por marca de pieza, todos a la vez; se previsualizan y luego se descargan como un PDF o hoja por hoja. No se guarda ni se edita nada |
-| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, solo perfiles I y placas, comprimido en ZIP |
-| Exportación IFC | {{ui:IFC}}: IFC4 de todo el modelo, con varillas |
-| Varillas en cualquier pieza de concreto | Varillas solo en zapatas rectangulares, con tamaños de barra estadounidenses, con malla inferior y varillas de arranque |
-| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` que usted descarga. Un solo usuario, en su computadora |
+| Numeración con series y números iniciales | Sin comando: las marcas se actualizan solas después de cada cambio, con los prefijos c, b, br, p y C, B, BR, P ([Reglas de marcas](topic:mark-rules)) |
+| Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
+| Herramientas de corte, ajuste y corte por polígono | Recortes (superior o inferior, en cualquiera de los extremos) en perfiles I, canales y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de conexión son automáticos |
+| Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas CSV. Su diseño es fijo |
+| Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, elevaciones y planos de ensamble, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o agregar cotas en ellos; nada más de una hoja se edita |
+| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. Algunas formas se quedan sin archivo ([Qué no se escribe](topic:nc-export#what-is-not-written)) |
+| Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con varillas |
+| Varillas en cualquier pieza de concreto | Zapatas aisladas con malla inferior y varillas de arranque, y vigas, columnas, losas y muros rectangulares en la pestaña {{ui:Concreto}} ([Detallar vigas, columnas, losas y muros de concreto reforzado](topic:reinforced-concrete)) |
+| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` en su computadora. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en conjunto con TeamWork](topic:work-live)) |
 | Historial de deshacer | {{key:Mod+Z}} y {{key:Mod+Y}}, hasta 200 pasos, que se conservan hasta que abre o inicia otro modelo |
 
 ## Diferencias que confunden a la gente
@@ -44,7 +44,7 @@ No hay paso de numeración. Las marcas se recalculan después de cada cambio, as
 
 ### El botón central del ratón hace zoom; no hace encuadre
 
-En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho hace encuadre, la rueda hace zoom, y arrastrar con el botón central también hace zoom. Mantener {{key:Shift}} mientras arrastra con el botón izquierdo también hace encuadre. La rueda hace zoom hacia el centro de la vista, no hacia el puntero. No hay selección de centro de rotación: el modelo gira alrededor del centro de la vista. Vea [Moverse por la vista 3D](topic:navigate-3d).
+En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho hace encuadre, la rueda hace zoom, y arrastrar con el botón central también hace zoom. Mantener {{key:Ctrl}} o {{key:Mod}} mientras arrastra con el botón izquierdo también hace encuadre; mantener {{key:Shift}} dibuja una ventana de selección. La rueda hace zoom hacia el centro de la vista, no hacia el puntero. No hay selección de centro de rotación: el modelo gira alrededor del centro de la vista. Vea [Moverse por la vista 3D](topic:navigate-3d).
 
 ### Las columnas miran hacia un lado por defecto
 
@@ -64,7 +64,7 @@ Los miembros conservan sus coordenadas cuando cambia la separación de los ejes;
 
 ### Las conexiones no se diseñan
 
-Las dos conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da. No hay ninguna revisión de diseño, solo advertencias de borde y de separación (de EN 1993-1-8, Tabla 3.3).
+Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (de EN 1993-1-8, Tabla 3.3). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los pernos. Algunas revisiones ayudan, para que las revise un ingeniero: algunas conexiones según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
 
 ### Los agujeros no se cortan en la vista 3D
 
@@ -74,18 +74,18 @@ Los agujeros se ven como tapones oscuros. Son agujeros reales en los archivos NC
 
 El peso del acero no descuenta agujeros ni recortes, y no se incluye el peso de los pernos.
 
-### Solo milímetros
+### El modelo está en milímetros
 
-Todo se escribe y se muestra en milímetros, incluso para perfiles AISC. Los nombres de perfil conservan su forma publicada (W12x50, HSS6x6x1/4).
+Todo se muestra en milímetros, incluso para perfiles AISC. Puede escribir una longitud en pies y pulgadas, y se convierte a milímetros. Los planos, la lista de materiales y la lista de corte pueden ir en pies y pulgadas ([Configuración de DetailCraft](topic:settings#drawings)). Los nombres de perfil conservan su forma publicada (W12x50, HSS6x6x1/4).
 
-### No hay planos que administrar
+### Los planos se vuelven a hacer, no se editan
 
-No hay lista de planos, ni editor de planos, ni planos de disposición general ni de ensamble. Un plano de taller se crea cuando lo pide y se descarga; para cambiarlo, cambie el modelo y vuelva a crearlo.
+Las hojas se hacen a partir del modelo cada vez que las abre. Para cambiar una, cambie el modelo y vuelva a hacerla. Lo que se conserva es lo que emitió: las revisiones, el registro y las marcas de esas hojas ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-revisions)).
 
 ### Funciona en un navegador
 
-Guardar descarga un archivo. Los atajos de teclado que el navegador reserva para sí no se pueden usar. Sus modelos nunca salen de su computadora: vea [Dónde van sus archivos](common:your-files).
+Guardar descarga un archivo. Los atajos de teclado que el navegador reserva para sí no se pueden usar. DetailCraft no sube sus modelos: vea [Dónde van sus archivos](common:your-files).
 
 ## Lo que debe seguir haciendo en su software actual
 
-Hoy DetailCraft sirve para marcos pequeños, para revisar una idea, para enseñar, o para producir archivos NC y planos de taller de trabajos sencillos de vigas y columnas. Siga usando el software que usa ahora para conexiones complejas, planos de disposición general, planos de montaje, proyectos multiusuario y todo lo que aparezca en [Lo que todavía no está construido](topic:not-built-yet).
+Hoy DetailCraft sirve para marcos pequeños, para revisar una idea, para enseñar, o para producir archivos NC, planos de taller y planos de disposición general de trabajos sencillos de vigas y columnas. Siga usando el software que usa ahora para conexiones complejas, proyectos grandes y todo lo que aparezca en [Lo que todavía no está construido](topic:not-built-yet).

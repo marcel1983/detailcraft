@@ -13,7 +13,7 @@ An IDS (Information Delivery Specification, a buildingSMART standard) is the lis
 ## Steps
 
 1. Open or draw your model.
-2. Click {{ui:Check against IDS…}} in the {{ui:Output}} group of the toolbar.
+2. In the {{ui:Output}} group of the toolbar, open {{ui:More}} and click {{ui:Check against IDS…}}.
 3. Click {{ui:Load an .ids file…}} and pick the file. Nothing is uploaded.
 4. Read the result: each specification with {{ui:Pass}} or {{ui:Fail}} and how many elements it applies to.
 5. Open Problems ({{key:Ctrl+Shift+M}}) and click a failure: the member, connection, stair or footing it came from is selected and the view zooms to it.
@@ -27,7 +27,7 @@ An IDS (Information Delivery Specification, a buildingSMART standard) is the lis
 
 - The IDS is saved in the model file, so it is checked again when you open the model. Loading or forgetting it is one step you can undo.
 - Each change is checked again a moment later; on a large model the check waits a little longer between runs.
-- The export's GlobalIds come from the model name and the part numbers inside DetailCraft, so they stay the same from one check to the next. Renaming the model gives every element new GlobalIds.
+- The export's GlobalIds come from a number the model keeps in its file and the part numbers inside DetailCraft, so they stay the same from one check to the next. In a model saved before it had that number they come from its name, and renaming it gives every element new GlobalIds.
 - Numbers are compared in SI units (the export is in millimeters; lengths are converted to meters first).
 
 - Patterns in the IDS are read as the whole value. A `^` at the start and a `$` at the end are taken as "the whole value" too, as most IDS files mean them.

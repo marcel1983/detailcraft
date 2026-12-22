@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo, con placas cubrejuntas atornilladas en las alas y en el alma.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: a2fd5304
+from: 65485afe
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -11,12 +11,12 @@ Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extrem
 
 - Dos vigas, o dos tramos de pilar, de **perfiles en I**, que se encuentran **extremo con extremo y alineados**: los extremos separados no más de 50 mm, las piezas paralelas y sobre una misma línea (con una tolerancia de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier sentido.
 - Funcionan las piezas horizontales, inclinadas o verticales.
-- También funcionan dos tamaños de una misma serie de canto, por ejemplo un pilar W14x90 sobre un W14x132: sus cantos pueden diferir hasta 50 mm. Se rechazan canales, cantoneras y tubos.
+- También funcionan dos tamaños de una misma serie de canto, por ejemplo un pilar W14x90 sobre un W14x132: sus cantos pueden diferir hasta 50 mm. {{ui:Empalme}} solo encuentra piezas del mismo perfil: añada el empalme mientras las dos tienen el mismo perfil y después cambie el perfil de una de ellas; el empalme se conserva y recibe sus forros. Se rechazan canales, cantoneras y tubos.
 
 ## Añadir empalmes
 
 1. Dibuje las dos piezas de modo que se encuentren extremo con extremo. Para dividir una pieza ya dibujada, vuelva a dibujarla como dos piezas.
-2. Seleccione una (o ambas) y elija {{ui:Splice}} en el menú {{ui:More}} del grupo {{ui:Connect}}.
+2. Seleccione una (o ambas) y elija {{ui:Empalme}} en el menú {{ui:Conectar}} del grupo {{ui:Más}}.
 3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme. La barra de estado indica cuántos.
 
 Seleccione el empalme (haga clic en una de sus placas) para cambiar sus ajustes en el panel derecho. {{ui:Aplicar a similares (n)}} copia el empalme en cada otra unión libre entre piezas del mismo perfil.

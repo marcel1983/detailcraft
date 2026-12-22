@@ -62,6 +62,7 @@ export function dynamicsPanel(ui) {
   const input = (value, onchange, attrs = {}) => el('input', { type: 'text', inputMode: 'decimal', className: C.input + ' fa-factor', value: String(value), onchange: (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) onchange(v); else rerender(); }, ...attrs });
   const check = (on, onchange, label, attrs = {}) => el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!on, onchange: (e) => onchange(e.target.checked), ...attrs }), ' ', label);
   const f1 = (v, n = 1) => (Number.isFinite(v) ? v.toFixed(n) : '–');
+  const roofKey = (o, k) => 'frame.dyn.' + k + (o.dir === 'Z' ? '-z' : '');      // a vertical motion: what is shown is the vertical movement
   const warnNotes = (list) => (list || []).map((w) => note(t('frame.dyn.warn.' + w.code, { n: w.n ?? '', dirs: w.dirs ?? '', pct: w.pct ?? '' }), { className: C.note + ' fa-warn' }));
   const errNote = (e, attr) => el('p', { className: C.error, role: 'alert', ...attr }, t('frame.dyn.err.' + (e?.code || 'internal'), { message: e?.message || '', n: e?.n ?? '', step: e?.step ?? '' }));
 
@@ -258,9 +259,9 @@ export function dynamicsPanel(ui) {
     const S = o.series;
     out.push(table([t('frame.dyn.col-what'), t('frame.dyn.col-peak'), 't (s)'], [1, 2], [
       [t('frame.dyn.s-input'), f1(S.input.peak.value / 1000, 3) + ' m/s²', S.input.peak.t],
-      [t('frame.dyn.s-roof', { u: mark }), mmText(S.roof.peak.value), S.roof.peak.t],
+      [t(roofKey(o, 's-roof'), { u: mark }), mmText(S.roof.peak.value), S.roof.peak.t],
       [t('frame.dyn.s-base'), KN(S.base.peak.value) + ' kN', S.base.peak.t]].map((q) => el('tr', { 'data-fa-th-peak': q[0] }, td(q[0]), td(String(q[1]), 1), td(f1(q[2], 3), 1))), { 'data-fa-th-peaks': '' }));
-    out.push(svgBox(lineChart({ title: t('frame.dyn.roof-chart', { u: mark }), xLabel: 't (s)', yLabel: t('frame.dyn.roof-y', { u: mark }), pts: seriesPts(o, S.roof), marks: [[S.roof.peak.t, S.roof.data[Math.round(S.roof.peak.t / o.h)], t('frame.dyn.col-peak')]] }), { 'data-fa-th-roof': '' }));
+    out.push(svgBox(lineChart({ title: t(roofKey(o, 'roof-chart'), { u: mark }), xLabel: 't (s)', yLabel: t(roofKey(o, 'roof-y'), { u: mark }), pts: seriesPts(o, S.roof), marks: [[S.roof.peak.t, S.roof.data[Math.round(S.roof.peak.t / o.h)], t('frame.dyn.col-peak')]] }), { 'data-fa-th-roof': '' }));
     out.push(svgBox(lineChart({ title: t('frame.dyn.base-chart'), xLabel: 't (s)', yLabel: 'V (kN)', pts: thin(o.t, Float64Array.from(S.base.data, (v) => v / 1000), 900) }), { 'data-fa-th-base': '' }));
     out.push(table(driftHeads(), [1, 2, 3, 4, 5, 6], o.drifts.map((d1) => el('tr', { 'data-fa-th-drift': d1.name }, ...driftCells(d1).map((v, i) => td(v, i > 0)))), { 'data-fa-th-drifts': '' }));
     if (o.drifts.length) out.push(svgBox(barChart({ title: t('frame.dyn.drift-chart'), xLabel: t('frame.dyn.drift-x'), bars: o.drifts.map((d1) => ({ label: d1.name, value: Math.max(d1.ratioX || 0, d1.ratioY || 0) * 100 })) }), { 'data-fa-th-chart': '' }));
@@ -329,9 +330,9 @@ export function dynamicsPanel(ui) {
       if (!o.ok) out.push(errNote(o.error, { 'data-fa-nl-error': '' }));
       else {
         out.push(...warnNotes(o.warnings));
-        out.push(table([t('frame.dyn.col-what'), t('frame.dyn.col-peak'), 't (s)'], [1, 2], [[t('frame.dyn.s-roof', { u: mark }), mmText(o.series.roof.peak.value), o.series.roof.peak.t], [t('frame.dyn.s-base'), KN(o.series.base.peak.value) + ' kN', o.series.base.peak.t]]
+        out.push(table([t('frame.dyn.col-what'), t('frame.dyn.col-peak'), 't (s)'], [1, 2], [[t(roofKey(o, 's-roof'), { u: mark }), mmText(o.series.roof.peak.value), o.series.roof.peak.t], [t('frame.dyn.s-base'), KN(o.series.base.peak.value) + ' kN', o.series.base.peak.t]]
           .map((q) => el('tr', {}, td(q[0]), td(String(q[1]), 1), td(f1(q[2], 3), 1))), { 'data-fa-nl-peaks': '' }));
-        out.push(svgBox(lineChart({ title: t('frame.dyn.roof-chart', { u: mark }), xLabel: 't (s)', yLabel: t('frame.dyn.roof-y', { u: mark }), pts: thin(o.t, o.series.roof.data, 900) }), { 'data-fa-nl-roof': '' }));
+        out.push(svgBox(lineChart({ title: t(roofKey(o, 'roof-chart'), { u: mark }), xLabel: 't (s)', yLabel: t(roofKey(o, 'roof-y'), { u: mark }), pts: thin(o.t, o.series.roof.data, 900) }), { 'data-fa-nl-roof': '' }));
         out.push(note(t('frame.dyn.nl.yielded', { n: o.hinges.length })));
         if (o.hinges.length) out.push(table([t('frame.ui.col-member'), t('frame.dyn.col-end'), t('frame.dyn.col-rot')], [2], o.hinges.slice(0, 30).map((h) => el('tr', {}, td(labels().get(h.index) || h.member), td(h.end === 'i' ? t('frame.dyn.end-i') : t('frame.dyn.end-j')), td((h.rotation * 1000).toFixed(2), 1))), { 'data-fa-nl-hinges': '' }));
       }
@@ -353,7 +354,7 @@ export function dynamicsPanel(ui) {
     }
     if (th && th.version === host.version() && th.out.ok) {
       const o = th.out, S = o.series;
-      out.push({ title: t('frame.dyn.th.h'), head: [t('frame.dyn.col-what'), t('frame.dyn.col-peak'), 't (s)'], numeric: [1, 2], rows: [[t('frame.dyn.s-input'), f1(S.input.peak.value / 1000, 3) + ' m/s²', f1(S.input.peak.t, 3)], [t('frame.dyn.s-roof', { u: mark }), mmText(S.roof.peak.value), f1(S.roof.peak.t, 3)], [t('frame.dyn.s-base'), KN(S.base.peak.value) + ' kN', f1(S.base.peak.t, 3)]] });
+      out.push({ title: t('frame.dyn.th.h'), head: [t('frame.dyn.col-what'), t('frame.dyn.col-peak'), 't (s)'], numeric: [1, 2], rows: [[t('frame.dyn.s-input'), f1(S.input.peak.value / 1000, 3) + ' m/s²', f1(S.input.peak.t, 3)], [t(roofKey(o, 's-roof'), { u: mark }), mmText(S.roof.peak.value), f1(S.roof.peak.t, 3)], [t('frame.dyn.s-base'), KN(S.base.peak.value) + ' kN', f1(S.base.peak.t, 3)]] });
       if (o.drifts.length) out.push({ title: t('frame.dyn.drift-chart'), head: driftHeads(), numeric: [1, 2, 3, 4, 5, 6], rows: o.drifts.map(driftCells) });
       out.push({ title: t('frame.dyn.th.h') + ' · ' + t('frame.ui.col-member'), head: [t('frame.ui.col-member'), ...forceHeads], numeric: [1, 2, 3, 4, 5, 6], rows: endsRows(o.ends, true).map((q) => [q.label, ...forceCells(q.v)]) });
       out.push({ title: t('frame.pl.about'), head: [t('frame.rep.item'), t('frame.rep.value')], numeric: [], rows: [[t('frame.pl.method'), t('frame.dyn.th.method', { m: o.method === 'direct' ? t('frame.dyn.tm-direct') : t('frame.dyn.tm-modal'), n: o.steps, h: o.h })], [t('frame.pl.limits'), t('frame.dyn.th.limits')]] });

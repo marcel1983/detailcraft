@@ -4,7 +4,7 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: b211ede5
+from: 78ed14ac
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -35,7 +35,7 @@ Los números con los que empieza son un punto de partida, no un cálculo.
 | Ala larga de un ángulo desigual | En la viga | Hacia qué lado va un ángulo como L6x4x1/2 |
 | Diámetro de tornillo, Diámetro de agujero, Calidad del tornillo | 20, 22, A325 | Los mismos para los tornillos de taller y de obra |
 | Filas de tornillos, Paso entre filas | 3, 75 | En las dos alas, a las mismas alturas |
-| Distancia al borde (tornillos superior e inferior) | 32 | El ángulo mide filas × paso + 2 × esta distancia |
+| Distancia al borde (tornillos superior e inferior) | 32 | El ángulo mide (filas − 1) × paso + 2 × esta distancia |
 | Grupo de tornillos elevado | 0 | 0 centra los ángulos en el canto de la viga |
 | Holgura hasta el pilar | 13 | Cuánto se queda corta la viga antes del pilar |
 | Línea de tornillos en la viga, desde el pilar | 60 | Desde el talón del ángulo |

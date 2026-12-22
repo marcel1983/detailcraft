@@ -2,10 +2,10 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: a5a9166c
+from: 2bda44e1
 ---
 
-La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problems}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
+La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
 
 ## Falta la vista 3D
 
@@ -16,7 +16,7 @@ El navegador no pudo iniciar WebGL, que es la tecnología de gráficos 3D con la
 1. Actualice el navegador a su versión más reciente.
 2. Active la aceleración por hardware y vuelva a abrir el navegador (véase más abajo).
 3. Actualice el controlador de gráficos o pruebe con otro navegador. Los escritorios remotos y las máquinas virtuales suelen no tener WebGL.
-4. Mientras tanto puede seguir trabajando: coloque piezas con el formulario {{ui:Add by grid}}, lea los informes y exporte. Solo hacer clic en la vista necesita WebGL.
+4. Mientras tanto puede seguir trabajando: coloque piezas con el formulario {{ui:Añadir por rejilla}}, lea los informes y exporte. Solo hacer clic en la vista necesita WebGL.
 
 :::chromium
 Para activar la aceleración por hardware, abra **Configuración, Sistema** y active **Usar la aceleración de gráficos cuando esté disponible**, y después vuelva a abrir el navegador.
@@ -35,18 +35,18 @@ Más información en [Navegadores y ordenadores](common:browsers).
 ## Al hacer clic en la vista no pasa nada
 
 - **No hay ninguna intersección cerca del clic.** Las herramientas de colocación solo se ajustan a las intersecciones de la rejilla. Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
-- **La herramienta es {{ui:Select}} y hizo clic en un espacio vacío.** Eso borra la selección.
-- **Arrastró.** Si pulsa y suelta a más de unos píxeles de distancia, es un arrastre: gira o desplaza la vista.
-- **La pieza está cortada.** En {{ui:Plan}} y {{ui:Elevation}}, el acero fuera del corte se oculta y no puede seleccionarse. Cambie a {{ui:3D}}.
-- **La intersección está a otro nivel.** En {{ui:3D}}, las intersecciones de varios niveles pueden superponerse en pantalla; el clic toma la más cercana. Use {{ui:Plan}} o {{ui:Elevation}}.
+- **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
+- **Arrastró.** Si pulsa y suelta a más de unos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que pulsó.
+- **La pieza está cortada.** En {{ui:Planta}} y {{ui:Alzado}}, el acero fuera del corte se oculta y no puede seleccionarse. Cambie a {{ui:3D}}.
+- **La intersección está a otro nivel.** En {{ui:3D}}, las intersecciones de varios niveles pueden superponerse en pantalla; el clic toma la más cercana. Use {{ui:Planta}} o {{ui:Alzado}}.
 
 ## Mensajes al colocar
 
 | Mensaje | Qué hacer |
 |---|---|
-| No hay ningún nivel por encima del Nivel 2 al que llegue el pilar. Añada primero un nivel. | Añada un nivel en {{ui:Levels}}, o haga clic en un nivel inferior |
+| No hay ningún nivel por encima del Nivel 2 al que llegue el pilar. Añada primero un nivel. | Añada un nivel en {{ui:Niveles}}, o haga clic en un nivel inferior |
 | Elija otra intersección para el otro extremo. | Hizo clic dos veces en el mismo punto |
-| Los dos extremos son el mismo punto. | En {{ui:Add by grid}}, los puntos "Desde" y "Hasta" son iguales |
+| Los dos extremos son el mismo punto. | En {{ui:Añadir por rejilla}}, los puntos "Desde" y "Hasta" son iguales |
 | Añada líneas de rejilla en la parte izquierda para colocar piezas. | El modelo no tiene líneas de rejilla en una dirección |
 | Perfil desconocido "…" | El perfil no está en el catálogo ni en los perfiles propios del modelo. Elija uno de la lista |
 | Escriba un número. | Un campo numérico quedó vacío o tiene texto |
@@ -55,19 +55,19 @@ Más información en [Navegadores y ordenadores](common:browsers).
 
 ### "Esta viga no termina en una línea de pilar."
 
-Las placas de testa necesitan que el extremo de la viga esté exactamente sobre la línea de un pilar vertical, entre su base y su parte superior (con una tolerancia de 1 mm). Compruebe los {{ui:Ends (x, y, z mm)}} de la viga y la posición del pilar.
+Las placas de testa necesitan que el extremo de la viga esté exactamente sobre la línea de un pilar vertical, entre su base y su parte superior (con una tolerancia de 1 mm). Compruebe los {{ui:Extremos (x, y, z mm)}} de la viga y la posición del pilar.
 
-### "Las placas de testa solo se construyen para vigas horizontales (esta viga tiene pendiente)."
+### "Las chapas de testa se hacen para vigas con 30° de pendiente como máximo." / "Una chapa de testa admite una viga con pendiente o una que llega en ángulo en planta, no las dos cosas a la vez."
 
-Ambos extremos de la viga deben estar a la misma altura.
+Use una [cartela de cortante](topic:shear-tabs) en estas uniones: admite una pendiente de hasta 60°, y una pendiente junto con un ángulo en planta.
 
 ### "Las placas de testa necesitan la viga vertical (giro 0)."
 
-Vuelva a poner el {{ui:Rotation (°)}} de la viga en 0.
+Vuelva a poner el {{ui:Giro (°)}} de la viga en 0.
 
 ### "Las placas de testa necesitan una viga de perfil en I." / "Las placas de testa necesitan un pilar de perfil en I."
 
-Solo los perfiles en I (W, IPE, HEA, HEB o un perfil en I personalizado) admiten placas de testa.
+Solo los perfiles en I (W, IPE, HEA, HEB o un perfil en I personalizado) admiten chapas de testa. Una [cartela de cortante](topic:shear-tabs) también admite una viga de perfil en U.
 
 ### "El extremo de la viga ya no está en la línea del pilar."
 
@@ -79,7 +79,7 @@ Las conexiones de ambos extremos recortan la pieza más de lo que mide, por ejem
 
 ### "No hay otras uniones como esta … sin conexión."
 
-{{ui:Similar}} copia solo a las uniones con el mismo perfil de viga, el mismo perfil de pilar y el mismo tipo de conexión (viga contra un ala) que todavía no tienen conexión.
+{{ui:Similares}} copia solo a las uniones con el mismo perfil de viga y el mismo perfil de pilar, donde la viga llega al pilar de la misma manera (al ala, al alma o en ángulo), que todavía no tienen conexión.
 
 ### "Ambos extremos ya tienen conexiones." / "Este pilar ya tiene una placa de base."
 
@@ -87,7 +87,7 @@ Seleccione la conexión existente para cambiarla, o bórrela primero.
 
 ## Avisos en la pestaña Problemas
 
-Los avisos no impiden construir una conexión ni una zapata; le piden que la compruebe. Los avisos de distancia al borde y de separación usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, el aviso puede no aplicar: DetailCraft no diseña conexiones.
+Los avisos no impiden construir una conexión ni una zapata; le piden que la compruebe. Los avisos de distancia al borde y de separación usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, el aviso puede no aplicar. Estos avisos no son una comprobación de resistencia; para eso consulte [Comprobar una unión según EN 1993-1-8](topic:connection-checks).
 
 "un agujero está fuera del extremo de la pieza" significa que la x de un agujero es menor que 0 o mayor que la longitud de corte. Recuerde que x se mide desde el inicio del corte, después de que las conexiones recorten la pieza.
 
@@ -116,7 +116,7 @@ Los avisos no impiden construir una conexión ni una zapata; le piden que la com
 
 | Mensaje | Causa |
 |---|---|
-| DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json más antiguo). La importación de IFC todavía no está disponible. | El archivo no es un archivo `.detailcraft` ni `.json` |
+| DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc). | El archivo es de otro tipo, por ejemplo un DWG o un DXF |
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo lo guardó un DetailCraft más reciente (formato 2). | Ábralo con el DetailCraft más reciente que lo guardó |
@@ -129,12 +129,12 @@ Cuando un archivo se abre con avisos como "2 piezas no eran válidas y se han de
 | Mensaje | Causa |
 |---|---|
 | Todavía no hay nada que exportar. | {{ui:IFC}} con un modelo vacío |
-| No hay piezas de perfil en I ni chapas para escribir archivos NC. | Solo canales, cantoneras o tubos en el modelo |
-| No se escribió (por ahora solo perfiles en I y chapas): … | Esas marcas no son perfiles en I ni chapas; el resto sí se escribió |
-| No hay zapatas, así que no hay barras que programar. | {{ui:Bending}} sin zapatas |
+| Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; consulte [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son una cantonera o un tubo redondo con un corte, un tubo redondo con agujeros, un perfil en U, cantonera, tubo o chapa con un extremo cortado en ángulo, o rejilla, que se compra a medida; consulte [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| No hay zapatas, así que no hay barras que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimen como "?". | El nombre del modelo o una calidad tiene caracteres que la fuente del PDF no tiene |
 
-{{ui:Shop drawing}} aparece desactivado: el modelo todavía no tiene piezas.
+{{ui:Plano de taller}} aparece desactivado: el modelo todavía no tiene piezas.
 
 ## Las descargas no aparecen
 
@@ -149,21 +149,21 @@ Cada guardado y cada exportación es una descarga del navegador. Compruebe la li
 
 ## Problemas sin conexión
 
-El botón {{ui:Save for offline}} de la barra de aplicaciones muestra en qué estado está la copia sin conexión. Cómo funciona el guardado: [Trabajar sin conexión](common:offline).
+El botón {{ui:Guardar para uso sin conexión}} de la barra de aplicaciones muestra en qué estado está la copia sin conexión. Cómo funciona el guardado: [Trabajar sin conexión](common:offline).
 
 | El botón muestra | Qué significa | Qué hacer |
 |---|---|---|
-| {{ui:Save for offline}} | Todavía no hay copia sin conexión en este navegador | Elíjalo con conexión |
-| Guardando 5 de 20 | El guardado está en curso | Espere a {{ui:Offline ready}}; mantenga la pestaña abierta |
-| {{ui:Offline ready}} | DetailCraft, su vista 3D, todas las exportaciones y esta ayuda funcionan sin conexión | Nada. Haga clic para {{ui:Save again (get the newest version)}} o {{ui:Remove the offline copy}} |
-| {{ui:Could not save}} | Algunos archivos no se descargaron | Compruebe su conexión y haga clic para volver a intentarlo |
-| {{ui:Offline not available}} | Esta ventana no puede guardar una copia sin conexión: las ventanas privadas y algunos equipos administrados lo impiden | Use una ventana normal o trabaje en línea |
+| {{ui:Guardar para uso sin conexión}} | Todavía no hay copia sin conexión en este navegador | Elíjalo con conexión |
+| Guardando 5 de 20 | El guardado está en curso | Espere a {{ui:Listo sin conexión}}; mantenga la pestaña abierta |
+| {{ui:Listo sin conexión}} | DetailCraft, su vista 3D, todas las exportaciones y esta ayuda funcionan sin conexión | Nada. Haga clic para {{ui:Guardar de nuevo (obtener la versión más reciente)}} o {{ui:Quitar la copia sin conexión}} |
+| {{ui:No se pudo guardar}} | Algunos archivos no se descargaron | Compruebe su conexión y haga clic para volver a intentarlo |
+| {{ui:Sin conexión no disponible}} | Esta ventana no puede guardar una copia sin conexión: las ventanas privadas y algunos equipos administrados lo impiden | Use una ventana normal o trabaje en línea |
 
-Si no tiene conexión y el botón no muestra {{ui:Offline ready}}, no recargue ni cierre la pestaña: lo que ya se ha cargado sigue funcionando. Guarde su modelo con {{key:Mod+S}} y espere a tener conexión de nuevo.
+Si no tiene conexión y el botón no muestra {{ui:Listo sin conexión}}, no recargue ni cierre la pestaña: lo que ya se ha cargado sigue funcionando. Guarde su modelo con {{key:Mod+S}} y espere a tener conexión de nuevo.
 
 ## Trabajo sin guardar
 
-Si el navegador pregunta si quiere salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse y después pulse {{key:Mod+S}}. DetailCraft no puede recuperar un modelo después de cerrar la pestaña.
+Si el navegador pregunta si quiere salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse y después pulse {{key:Mod+S}}. Si la pestaña o el navegador se cerraron antes de guardar, abra DetailCraft otra vez en el mismo navegador: pregunta **¿Recuperar su trabajo?** y le devuelve la copia que conservó. Consulte [Recuperar su trabajo](common:recover).
 
 ## Sigue sin funcionar
 

@@ -264,8 +264,11 @@ function buildPlatform(rec, ctx) {
   }
   // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
   for (let j = 0; j < qs.length; j++) mains.forEach(([a, b], i) => add({ key: `PM-${j + 1}-${i + 1}`, type: 'beam', group: 'platform', role: 'Main beam', profile: rec.mainSection, start: P(a, qs[j], z), end: P(b, qs[j], z) }));
-  // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-  for (let i = 0; i < ps.length; i++) (i === 0 || i === ps.length - 1 ? sides : spanBySpan(qs)).forEach(([a, b], j) => add({ key: `PJ-${i + 1}-${j + 1}`, type: 'beam', group: 'platform', role: 'Joist', profile: rec.secSection, start: P(ps[i], a, z), end: P(ps[i], b, z) }));
+  for (let i = 0; i < ps.length; i++) {
+    const side = i === 0 || i === ps.length - 1, carries = side && rec.columns === 'corners' && qs.length > 2;   // the inner main beams frame into the two sides, so these are main beams as well
+    // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
+    (side ? sides : spanBySpan(qs)).forEach(([a, b], j) => add({ key: `PJ-${i + 1}-${j + 1}`, type: 'beam', group: 'platform', role: carries ? 'Edge beam' : 'Joist', profile: carries ? rec.mainSection : rec.secSection, start: P(ps[i], a, z), end: P(ps[i], b, z) }));
+  }
   if (rec.columns !== 'none') {
     const pts = [];
     if (rec.columns === 'grid') { for (let i = 0; i < ps.length; i++) for (let j = 0; j < qs.length; j++) pts.push([i, j]); }
@@ -294,7 +297,8 @@ function buildPlatform(rec, ctx) {
     const w = sq[j] - 20, len = sp[i] - 20;   // 10 mm gap round each panel; width across the joists, length along the main beams
     const pm = (ps[i] + ps[i + 1]) / 2, qm = (qs[j] + qs[j + 1]) / 2;
     parts.push({ key: `D-${i + 1}-${j + 1}`, type: 'plate', group: 'deck', role, profileName: 'PL' + te + 'x' + r1(w), material: rec.material,
-      start: P(pm - len / 2, qm, zd), end: P(pm + len / 2, qm, zd), rotation: 0, position: 'middle', attachTo: null, holes: [], markAs: 'p', _L: len });
+      start: P(pm - len / 2, qm, zd), end: P(pm + len / 2, qm, zd), rotation: 0, position: 'middle', attachTo: null, holes: [], markAs: 'p', _L: len,
+      ...(dk.kind === 'grating' ? { bought: true, label: `Grating ${dk.barDepth}x${dk.barT}/${dk.barPitch} x ${r1(w)}` } : {}) });
   }
   if (partial) problems.push({ code: 'opening-partial', fills: { n: partial } });
   if (cut) problems.push({ code: 'opening-cut', fills: { n: cut }, note: true });
@@ -337,7 +341,10 @@ function buildGuard(rec, ctx) {
   const seen = new Set();
   for (const e of edges) {
     const L = e.len, dx = (e.b[0] - e.a[0]) / L, dy = (e.b[1] - e.a[1]) / L, dz = (e.b[2] - e.a[2]) / L, turn = uprightTurn(dy, -dx);
-    const Q = (s, up) => [r3(e.a[0] + dx * s), r3(e.a[1] + dy * s), r3(e.a[2] + dz * s + up)];
+    const Q = (s, up, o = 0) => [r3(e.a[0] + dx * s - dy * o), r3(e.a[1] + dy * s + dx * o), r3(e.a[2] + dz * s + up)];   // o: to the left of the way round, inside a platform
+    // where the next edge starts at this one's end (or the last one ends at its start), what runs beside the posts meets there: per mm beside them, this much off (or on, at an inner corner)
+    const at = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1, half = (f, g) => { const a = [f.b[0] - f.a[0], f.b[1] - f.a[1]], b = [g.b[0] - g.a[0], g.b[1] - g.a[1]]; return Math.tan(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / 2); };
+    const before = edges.find((f) => f !== e && at(f.b, e.a)), after = edges.find((f) => f !== e && at(e.b, f.a)), off0 = before ? half(before, e) : 0, off1 = after ? half(e, after) : 0;
     const cuts = gaps.filter((g) => g.edge === e.edge || (!rec.host.plant && g.edge === e.edge)).map((g) => [g.at, Math.min(L, g.at + g.width)]).sort((a, b) => a[0] - b[0]);
     const segs = []; let cur = 0;
     for (const [a, b] of cuts) { if (a > cur + 100) segs.push([cur, a]); cur = Math.max(cur, b); }
@@ -356,13 +363,15 @@ function buildGuard(rec, ctx) {
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
         parts.push({ ...base, key: gk + 'post' + (i + 1), type: 'column', role: 'Rail post', profileName: rec.postSection, start: Q(s, 0), end: Q(s, zc - dRail / 2), rotation: turn, position: 'middle', attachTo: rk });
       }
+      // what runs below the top rail passes the posts on their inner face, in one piece
+      const run = (o, up) => ({ start: Q(s0 + (s0 < 1e-6 ? o * off0 : 0), up, o), end: Q(s1 - (s1 > L - 1e-6 ? o * off1 : 0), up, o) });
       for (let m = 1; m <= nInter; m++) {
         const zz = zToe + (zUnder - zToe) * (m / (nInter + 1));
         // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-        parts.push({ ...base, key: gk + 'mid' + m, type: 'stringer', role: m === 1 && nInter === 2 ? 'Knee rail' : 'Midrail', profileName: rec.railSection, start: Q(s0, zz), end: Q(s1, zz), rotation: 0, position: 'middle', attachTo: rk });
+        parts.push({ ...base, key: gk + 'mid' + m, type: 'stringer', role: m === 1 && nInter === 2 ? 'Knee rail' : 'Midrail', profileName: rec.railSection, ...run((dPost + dRail) / 2, zz), rotation: 0, position: 'middle', attachTo: rk });
       }
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-      parts.push({ ...base, key: gk + 'toe', type: 'plate', role: 'Toe plate', profileName: rec.toePlate, start: Q(s0, toeH / 2), end: Q(s1, toeH / 2), rotation: 90, position: 'middle', attachTo: rk });
+      parts.push({ ...base, key: gk + 'toe', type: 'plate', role: 'Toe plate', profileName: rec.toePlate, ...run((dPost + toeT) / 2, toeH / 2), rotation: 90, position: 'middle', attachTo: rk });
     });
   }
   return { members: [], parts, problems, _meta: { dPost, toeT, opening: r1(opening) } };
@@ -403,13 +412,20 @@ function buildLadder(rec, ctx) {
   for (let k = 1; k <= nr; k++) parts.push({ ...base, key: 'rung' + k, type: 'stringer', role: 'Ladder rung', profileName: rec.rungSection, start: Q(rec.clearWidth / 2, z0 + pitch * k - top.p[2]), end: Q(-rec.clearWidth / 2, z0 + pitch * k - top.p[2]), rotation: 0, position: 'middle', attachTo: 'stileL' });
   // a cage: flat-bar hoops of six sides in a half ring behind the climber (open on the platform side), from 2.2 m above the foot up to the top landing + 1.1 m, joined by vertical bars
   if (cage) {
-    const rad = 380, cen = off + Lr.behind / 2 + 100;
-    const C = (a, z) => Q(Math.cos(a) * rad, z - top.p[2], cen + Math.sin(a) * rad);
-    const zs = []; for (let z = z0 + 2200; z < top.p[2] + 1; z += 1200) zs.push(z);
+    const rad = 380, cen = off + Lr.behind / 2 + 100, hw = 50, ht = 6, bt = 6, bw = 30;   // hoops PL6x50, bars PL6x30
+    const C = (a, z, q = rad) => Q(Math.cos(a) * q, z - top.p[2], cen + Math.sin(a) * q);
+    // the first hoop 2.2 m above the foot, the last at the bars' top, the rest between them no more than 1.2 m apart
+    const zLow = z0 + 2200, zHigh = zTopStile - hw / 2, bays = Math.max(1, Math.ceil((zHigh - zLow) / 1200 - 1e-9));
+    const zs = zHigh - zLow < hw || zLow > top.p[2] + 1 ? [] : Array.from({ length: bays + 1 }, (_, i) => zLow + (zHigh - zLow) * (i / bays));
     // i18n-ignore: mark pattern, an identifier written into marks
-    zs.forEach((z, hi) => { for (let s = 0; s < 6; s++) parts.push({ ...base, key: `hoop${hi + 1}-${s + 1}`, type: 'stringer', role: 'Cage hoop', profileName: 'PL6x50', start: C(Math.PI * s / 6, z), end: C(Math.PI * (s + 1) / 6, z), rotation: 0, position: 'middle', attachTo: 'stileL' }); });
-    // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-    if (zs.length) for (let s = 0; s <= 6; s += 1.5) { const k = Math.round(s * 2) / 2; parts.push({ ...base, key: 'cagebar' + (parts.length + 1), type: 'stringer', role: 'Cage bar', profileName: 'PL6x30', start: C(Math.PI * k / 6, zs[0]), end: C(Math.PI * k / 6, zTopStile), rotation: turn, position: 'middle', attachTo: 'stileL' }); }
+    zs.forEach((z, hi) => { for (let s = 0; s < 6; s++) parts.push({ ...base, key: `hoop${hi + 1}-${s + 1}`, type: 'stringer', role: 'Cage hoop', profileName: `PL${ht}x${hw}`, start: C(Math.PI * s / 6, z), end: C(Math.PI * (s + 1) / 6, z), rotation: 90, position: 'middle', attachTo: 'stileL' }); });
+    // the bars stand inside the hoops, flat against them: at a corner the bar's edges meet the two sides, between corners its face lies on the side
+    if (zs.length) for (let s = 0; s <= 6; s += 1.5) {
+      const h15 = Math.PI / 12, a = Math.PI * s / 6, q = s % 1 ? rad * Math.cos(h15) - ht / 2 - bt / 2 : rad - ht / 2 / Math.cos(h15) - bw / 2 * Math.tan(h15) - bt / 2;
+      const p0 = C(a, zLow - hw / 2, q), out = [nx * Math.sin(a) + lx * Math.cos(a), ny * Math.sin(a) + ly * Math.cos(a)];   // the way out from the cage's middle there
+      // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
+      parts.push({ ...base, key: 'cagebar' + (parts.length + 1), type: 'stringer', role: 'Cage bar', profileName: `PL${bt}x${bw}`, start: p0, end: [p0[0], p0[1], r3(zTopStile)], rotation: Math.atan2(out[1], out[0]) / R, position: 'middle', attachTo: 'stileL' });
+    }
   }
   return { members: [], parts, problems, _meta: { rungs: nr, pitch: r1(pitch), height: r1(H), cage } };
 }
@@ -437,14 +453,14 @@ export function countMembers(rec0) {
 /** The cut list: one row per section and length with the quantity and the mass of one and of all. Grating's mass is the equivalent plate (noted). */
 export function cutList(layout, { profileOf = () => null } = {}) {
   const rows = new Map();
-  const put = (group, role, section, length, note) => {
+  const put = (group, role, section, length, note, by = section) => {   // by: the section it weighs as
     const L = Math.round(length * 10) / 10, key = section + '|' + L + '|' + group + '|' + role;
-    if (!rows.has(key)) { const pr = profileOf(section); rows.set(key, { item: 0, group, role, section, length: L, qty: 0, unitKg: pr && pr.mass ? Math.round(pr.mass * L / 1000 * 100) / 100 : 0, totalKg: 0, note: note || '' }); }
+    if (!rows.has(key)) { const pr = profileOf(by); rows.set(key, { item: 0, group, role, section, length: L, qty: 0, unitKg: pr && pr.mass ? Math.round(pr.mass * L / 1000 * 100) / 100 : 0, totalKg: 0, note: note || '' }); }
     rows.get(key).qty++;
   };
   for (const m of layout.members) put(m.group.replace(/\d+$/, ''), m.role, m.profile, Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]));
   // i18n-ignore: cut-list note written into the cut list file
-  for (const p of layout.parts) put(p.group.replace(/^g\d+s\d+$/, 'guard'), p.role, p.profileName, p.length, /^Grating/.test(p.role) ? 'equivalent solid plate of the bars (bearing bar depth x thickness / pitch); cross bars and banding not counted' : '');
+  for (const p of layout.parts) put(p.group.replace(/^g\d+s\d+$/, 'guard'), p.role, p.label || p.profileName, p.length, /^Grating/.test(p.role) ? 'bought grating; weight as the equivalent solid plate of the bars (bearing bar depth x thickness / pitch); cross bars and banding not counted' : '', p.profileName);
   const out = [...rows.values()].sort((a, b) => a.group.localeCompare(b.group) || a.role.localeCompare(b.role) || b.length - a.length);
   out.forEach((r, i) => { r.item = i + 1; r.totalKg = Math.round(r.unitKg * r.qty * 100) / 100; });
   return { rows: out, totalKg: Math.round(out.reduce((a, r) => a + r.totalKg, 0) * 10) / 10, count: out.reduce((a, r) => a + r.qty, 0) };

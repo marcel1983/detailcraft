@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 089a1f5b
+from: a649f6e9
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -21,11 +21,11 @@ La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Editar}} van 
 
 | Grupo | Botones | Qué hacen |
 |---|---|---|
-| {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` más antiguo) o un archivo IFC, guardan uno o abren el marco de ejemplo |
-| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Viga}}, {{ui:Pilar}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Zapata}}, {{ui:Escalera}} | La herramienta que usa el siguiente clic en la vista |
-| {{ui:Conectar}} | {{ui:Chapas de testa}}, {{ui:Placa de base}}, y en {{ui:Más}}: {{ui:Cartelas de cortante}}, {{ui:Empalme}}, {{ui:Cartela}}, {{ui:Similares}} | Añaden una conexión a la viga, pilar o diagonal seleccionada, o copian la conexión seleccionada a cada unión similar |
-| {{ui:Editar}} | {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Más}} | Retroceden y avanzan por las ediciones; copian la selección y la pegan. {{ui:Más}} abre un menú con {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla |
-| {{ui:Salida}} | {{ui:IFC}}, {{ui:Archivos NC}}, {{ui:Lista}}, {{ui:Plano de taller}}, {{ui:Planos}}, y en {{ui:Más}}: {{ui:Doblado}}, {{ui:Informe de pesos por fase}}, {{ui:Archivo KISS para software de fabricación}} | Descargan una exportación o abren las hojas de planos |
+| {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Guardar para 0.10}}, {{ui:Cerrar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` más antiguo) o un archivo IFC, guardan uno (o una copia para la versión 0.10 y anteriores), lo cierran o abren el marco de ejemplo |
+| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Viga}}, {{ui:Pilar}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Zapata}}, {{ui:Escalera}}, {{ui:Estructura de planta}}, y en {{ui:Más}}: {{ui:Chapa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Tornillo individual}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. {{ui:Estructura de planta}} abre una ventana para racks de tuberías, plataformas, barandillas y escalas |
+| {{ui:Conectar}} | {{ui:Chapas de testa}}, {{ui:Placa de base}}, y en {{ui:Más}}: {{ui:Cartelas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Chapas de ala}}, {{ui:Placas de correa}}, {{ui:Empalme}}, {{ui:Cartela}}, {{ui:Inglete}}, {{ui:Similares}} | Añaden una conexión a los elementos seleccionados, o copian la conexión seleccionada a cada unión similar |
+| {{ui:Editar}} | {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Más}} | Retroceden y avanzan por las ediciones; copian la selección y la pegan. {{ui:Más}} abre un menú con {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Mover}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla; [Mis objetos](topic:my-objects); {{ui:Seleccionar similares}} y la selección por material, fase o conjunto; y {{ui:Bloquear}} y {{ui:Desbloquear}} |
+| {{ui:Salida}} | {{ui:IFC}}, {{ui:USD}}, {{ui:Archivos NC}}, {{ui:Lista}}, {{ui:Plano de taller}}, {{ui:Planos}}, y en {{ui:Más}}: {{ui:Doblado}}, {{ui:Planos de armado}}, {{ui:Lista de malla (CSV)}}, {{ui:Lista de soldaduras y soldaduras por puntos}}, {{ui:Informe de pesos por fase}}, {{ui:Archivo KISS para software de fabricación}}, {{ui:Archivos de corte (DXF)}}, {{ui:Comprobar con IDS…}} | Descargan una exportación, abren las hojas de planos o comprueban el modelo con un IDS |
 
 Los botones y elementos de menú que no pueden actuar en ese momento aparecen atenuados, y al pasar el ratón sobre uno se indica el motivo. {{ui:Chapas de testa}} necesita una viga seleccionada, {{ui:Placa de base}} un pilar seleccionado, {{ui:Similares}} una conexión seleccionada, {{ui:Plano de taller}} un modelo con piezas, {{ui:Copiar}} una barra o zapata seleccionada, y {{ui:Pegar}} algo copiado. Consulte [Copiar, pegar y duplicar](topic:copy-paste).
 

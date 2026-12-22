@@ -5,8 +5,8 @@ keywords: usd, usda, usdc, usdz, openusd, exportar, acero, conjunto, marcas, per
 from: b276806d
 ---
 
-1. Elija {{ui:USD}} en el grupo {{ui:Output}}.
-2. Seleccione {{ui:Text (.usda)}}, {{ui:Binary (.usdc)}} o {{ui:Package (.usdz)}}.
+1. Elija {{ui:USD}} en el grupo {{ui:Salida}}.
+2. Seleccione {{ui:Texto (.usda)}}, {{ui:Binario (.usdc)}} o {{ui:Paquete (.usdz)}}.
 
 Cada conjunto es un objeto que contiene sus piezas; cada pieza es su sección a lo largo de su longitud, con los recortes hechos. Cada pieza lleva su marca de pieza, perfil, calidad, longitud y peso. Todo está en metros, con Z hacia arriba.
 

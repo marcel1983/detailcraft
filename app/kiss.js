@@ -37,6 +37,9 @@ import { holeSpot } from './profiles.js';
 const KG_LB = 2.20462262185;
 const IN = 25.4;
 const clean = (s, n) => String(s ?? '').replace(/[,\r\n\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const PLAIN = { ß: 'ss', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ı: 'i' };
+/** Letters without their accents, for the job number (it takes A to Z only). */
+const plain = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ßæÆœŒøØłŁđĐı]/g, (c) => PLAIN[c]);
 const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -87,7 +90,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   const d = date instanceof Date ? date : new Date(date);
   const mmddyy = pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + '/' + pad2(d.getFullYear() % 100);
   const hhmmss = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
-  const jobNo = (clean(job || state.job || state.name, 50).replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8)) || 'JOB';
+  const jobNo = (plain(clean(job || state.job || state.name, 50)).replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8)) || 'JOB';
   const W = (kg) => f2(metric ? kg : kg * KG_LB);
   const area = (m2) => f2(metric ? m2 : m2 * 10.7639104167);
   put('KISS', '1.1', 'DetailCraft');
@@ -106,7 +109,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   };
   const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {
-    const [type, size] = kissShape(part.profile, metric);
+    const [type, size] = part.bought ? ['MI', part.profileName.toUpperCase()] : kissShape(part.profile, metric);   // grating: bought, not plate
     put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean(part.role || nameOf(part), 40),
       clean(part.name || part.role || nameOf(part), 30), '', W(part.weight), '', part.profile.kind === 'PL' ? area((part.outline ? outlineArea(part.outline) : part.profile.b * cutLength(part)) / 1e6) : '');
   };

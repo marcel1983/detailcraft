@@ -30,7 +30,7 @@ import { localK, addGeometric, loadSet } from '../frame/frame-solve.js';
 import { axesOf } from '../frame/frame-model.js';
 import { plasticOf, gauge } from './hinge.js';
 import { G_MM, NOTE, influence, reduceVec, mulCsr, dot, csrComb, resample, rayleighCoeffs } from './dyn-core.js';
-import { storiesOf, floorMotion, driftVector, massesFromCases, driftRows } from './stories.js';
+import { storiesOf, floorMotion, floorLift, driftVector, massesFromCases, driftRows } from './stories.js';
 
 export { plasticOf };
 export const PUSH_NOTE = NOTE;
@@ -152,7 +152,7 @@ function beamResponse(nl, k, ul, st) {
       for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) S[i * m + j] = dot(A[i], kA[j]) + (i === j ? H[i] : 0);
       kep = Float64Array.from(kt);
       const inv = [];
-      for (let j = 0; j < m; j++) { const col = solveDense(S, Float64Array.from({ length: m }, (_, i) => (i === j ? 1 : 0)), m); if (!col) { if (process.env.NLDBG) console.log('singular S', Array.from(S), active, Array.from(H)); return { f: ff, kep: kt, dp, kap, N: (ff[6] - ff[0]) / 2, active: [] }; } inv.push(col); }
+      for (let j = 0; j < m; j++) { const col = solveDense(S, Float64Array.from({ length: m }, (_, i) => (i === j ? 1 : 0)), m); if (!col) return { f: ff, kep: kt, dp, kap, N: (ff[6] - ff[0]) / 2, active: [] }; inv.push(col); }
       for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) { let s = 0; for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) s += kA[i][a] * inv[j][i] * kA[j][b]; kep[a * 12 + b] -= s; }
     }
     return { f: ff, kep, dp, kap, N: (ff[6] - ff[0]) / 2, active };
@@ -233,15 +233,11 @@ function fixControl(K, c) {                                                     
   return { Kp, row };
 }
 
-function modalPattern(nl, dir, pattern, massesList) {
+function lumpedPattern(nl, dir) {
   const ai = AX.indexOf(dir), sys = nl.sys;
   const r = influence(sys, ai), mr = mulCsr(sys.M, r), F = new Float64Array(sys.ndof);
-  let phi1 = null;
-  if (pattern === 'mode') {
-    const { modal: solveModal } = nl; void solveModal;
-  }
   for (let i = 0; i < sys.ndof; i++) F[i] = r[i] ? mr[i] : 0;
-  return { F, r, mr };
+  return { F, r };
 }
 
 export function pushoverOfFrame(frame, opts = {}) {
@@ -252,7 +248,7 @@ export function pushoverOfFrame(frame, opts = {}) {
   const sys = nl.sys;
   if (!sys.ndof) return { ok: false, error: { code: 'no-dofs' }, warnings };
   if (!nl.els.some((e) => e.cap.ok && (e.end[0] || e.end[1]))) return { ok: false, error: { code: 'no-hinges' }, warnings };
-  const { F: Flump, r } = modalPattern(nl, dir, opts.pattern);
+  const { F: Flump, r } = lumpedPattern(nl, dir);
   let Fp = Flump;
   if (opts.pattern !== 'uniform') {                                                                  // first mode of the same model (with the masses asked for)
     const mo = modalOfFrame(frame, { n: 3, masses: opts.massList || null });
@@ -326,10 +322,6 @@ export function pushoverOfFrame(frame, opts = {}) {
     curve.push({ delta: ud, V, lambda: lam });
     if (V > peak.V) peak = { V, delta: ud };
     st.kap.forEach((k, m) => k.forEach((v, h) => { const key = m + ':' + h; if (v > 0 && !seen.has(key)) { seen.add(key); events.push({ member: frame.members[m].id, index: m, end: h === 0 ? 'i' : 'j', delta: ud, V, step }); } }));
-    if (step % 5 === 0 && curve.length > 8 && peak.V > 0) {                                           // a plateau: the load no longer rises over the last steps
-      const a = curve[curve.length - 6], b = curve[curve.length - 1], k0 = curve[1].V / curve[1].delta;
-      if (a && k0 > 0 && (b.V - a.V) / (b.delta - a.delta) < 1e-4 * k0 && b.V > 0.5 * peak.V && false) { stopped = 'plateau'; }
-    }
     if (V < 0.2 * peak.V && peak.V > 0) { stopped = 'strength-lost'; break; }
     dstep = Math.min(target / nsteps, dstep * 1.5);
   }
@@ -384,8 +376,7 @@ export function nlTimeHistoryOfFrame(frame, opts = {}) {
   let acc = Float64Array.from(r, (x) => -x * ag[0]);
   const roof = new Float64Array(ns), base = new Float64Array(ns), t = new Float64Array(ns), np = stories.reduce((s2, q) => s2 + q.probes.length, 0);
   const dmax = new Float64Array(2 * np), events = [], seen = new Set();
-  const axis = ai === 1 ? 1 : 0;
-  const record = (i, full, a) => { roof[i] = top >= 0 ? floorMotion(nl.fem, stories[top], full)[axis] : 0; let vb = 0; for (let q = 0; q < n; q++) if (r[q]) vb += a.fint[q] - Fg[q]; base[i] = vb; const d = driftVector(nl.fem, stories, full); for (let k = 0; k < d.length; k++) dmax[k] = Math.max(dmax[k], Math.abs(d[k])); };
+  const record = (i, full, a) => { roof[i] = top < 0 ? 0 : ai === 2 ? floorLift(stories[top], full) : floorMotion(nl.fem, stories[top], full)[ai]; let vb = 0; for (let q = 0; q < n; q++) if (r[q]) vb += a.fint[q] - Fg[q]; base[i] = vb; const d = driftVector(nl.fem, stories, full); for (let k = 0; k < d.length; k++) dmax[k] = Math.max(dmax[k], Math.abs(d[k])); };
   { const a0 = assemble(nl, u, st); record(0, expandFull(sys, u), a0); }
   for (let i = 0; i + 1 < ns; i++) {
     t[i + 1] = (i + 1) * h;

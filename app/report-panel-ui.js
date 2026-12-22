@@ -67,7 +67,7 @@ export function mountReportPanel(ctx) {
     } else if (ST.reportTab === 'analysis') {
       out.push(...(ST.analysis ? ST.analysis.panel() : []));
     } else if (ST.reportTab === 'phases') {
-      const T = reportTables(phaseReport(ST.model.state, ST.built, ST.marks, ST.schedule));
+      const T = reportTables(phaseReport(ST.model.state, ST.built, ST.marks, ST.schedule), ST.settings.dims);
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('rep.summary')),
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repCsv: '' }, onclick: ctx.exportReport }, tr('rep.csv')),
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf'))));

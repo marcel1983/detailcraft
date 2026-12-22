@@ -14,7 +14,7 @@ In the {{ui:Output}} group, open {{ui:More}} and choose {{ui:KISS file for fabri
 - For each assembly mark: its main part (quantity = how many of the assembly), a drawing line (A-B1 and so on, the assembly drawing's number), an assembly line (name, type, weight, overall length, depth and width), one sequence line per [phase](topic:phases) the assembly is in, and labor lines: holes (how many, diameter, thickness through), copes and welds.
 - Then each part attached to it, with the **total** quantity (per assembly × assemblies), as the standard asks.
 - Loose bolts and anchor rods on drawing BOLTS, assembly FIELD.
-- Every line gives the type (W, C, L, HSS, PL, or MI for a custom profile), size, grade, cut length in millimeters, part name and weight.
+- Every line gives the type (W, C, L, HSS, PL, or MI for a custom profile and for Pipe sizes), size, grade, cut length in millimeters, part name and weight.
 
 ## Imperial or metric
 
@@ -27,5 +27,5 @@ In [DetailCraft settings](topic:settings), **KISS file sizes** chooses:
 Lengths are always in millimeters with two decimals, whatever the setting: the KISS standard asks for that and the receiving program converts them.
 
 :::note
-Grades are cut to the standard's eight characters: A572 Gr 50 becomes A572-50. Commas in names become spaces (the format has no quoting). Check one import in your program before relying on it: DetailCraft's KISS files are checked against the standard here, not in a fabrication program yet.
+Grades are cut to the standard's eight characters: A572 Gr 50 becomes A572-50. Commas in names become spaces (the format has no quoting). The job number takes only plain letters and digits: accented letters lose their accent. Check one import in your program before relying on it: DetailCraft's KISS files are checked against the standard here, not in a fabrication program yet.
 :::

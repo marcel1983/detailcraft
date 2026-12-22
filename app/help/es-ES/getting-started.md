@@ -2,7 +2,7 @@
 title: Primeros pasos con DetailCraft
 summary: Qué hace DetailCraft hoy, cómo abrirlo y un primer modelo desde las rejillas hasta un plano de taller en diez minutos.
 keywords: inicio, primer modelo, introducción, detallado de acero, armadura, inicio rápido, tutorial, visión general
-from: 80cdebaf
+from: df80e5bc
 ---
 
 DetailCraft es la aplicación de detallado de acero y armadura de la familia CadCraft. Usted construye un modelo 3D de un marco de acero sobre rejillas y niveles, lo conecta y obtiene lo que necesita el taller: marcas de pieza y de conjunto, una lista de materiales, planos de taller de una sola pieza, archivos NC DSTV, un modelo IFC y una tabla de doblado para las zapatas.
@@ -13,11 +13,11 @@ Esta es una versión temprana. Hace bien una lista corta de cosas en lugar de to
 
 - Rejillas y niveles que introduce usted, en milímetros.
 - Pilares, vigas, diagonales y placas a partir de catálogos publicados de perfiles (AISC W, S, C, L, HSS y Pipe; europeos IPE, HEA, HEB y UPN; británicos UB, UC, PFC, EA, UEA, SHS, RHS y CHS), además de sus propios perfiles paramétricos.
-- Dos conexiones: una chapa de testa atornillada desde una viga a un ala de pilar, y una placa de base de pilar con cuatro barras de anclaje. Cada una se puede copiar a todas las uniones similares.
-- Agujeros y recortes introducidos por posición.
-- Zapatas aisladas rectangulares con emparrillado inferior y barras de arranque.
+- Nueve uniones: chapas de testa, cartelas de cortante, ángulos de alma, chapas de ala, placas de correa, empalmes, cartelas de diagonal, ingletes y placas de base de pilar con cuatro barras de anclaje. La mayoría se puede copiar a todas las uniones similares.
+- Agujeros, agujeros alargados y recortes introducidos por posición.
+- Zapatas aisladas rectangulares con emparrillado inferior y barras de arranque, y las barras de vigas, pilares, losas y muros de hormigón.
 - Marcas de pieza y de conjunto que se actualizan solas tras cada cambio.
-- Exportaciones: IFC4, archivos NC DSTV (perfiles en I y placas), lista de materiales en CSV, tabla de doblado en CSV y un PDF de plano de taller de una pieza.
+- Exportaciones: IFC, archivos NC DSTV, lista de materiales y tabla de doblado en CSV, un plano de taller de cada pieza, y plantas, alzados y planos de conjunto en PDF, DWG o DXF. La lista completa está en [Abrir, guardar y exportar archivos](topic:files#exports).
 
 ## Abrir DetailCraft
 
@@ -34,7 +34,7 @@ Sus modelos se quedan en su equipo. Al abrir un modelo, el navegador lo lee, y a
 Está sin conexión. DetailCraft funciona sin conexión solo si antes se guardó para uso sin conexión: el botón {{ui:Guardar para uso sin conexión}} de la barra de aplicación debe mostrar entonces {{ui:Listo sin conexión}}. Consulte [Trabajar sin conexión](common:offline).
 :::
 
-**Archivos recientes en la pantalla de inicio** aparecen como mosaicos con una pequeña imagen de cada archivo tal como se veía en su último guardado; los dos botones junto a {{ui:Archivos recientes}} cambian a una lista simple y vuelven. Las imágenes se quedan en este ordenador, nunca se envían a ninguna parte y desaparecen cuando quita un archivo de la lista. {{ui:Añadir una descripción}} bajo un mosaico o fila toma una línea con sus propias palabras (hasta 200 caracteres); se guarda con la entrada de ese archivo solo en este ordenador, no se escribe en el archivo. Los archivos se listan en Chrome, Edge y CadCraft Studio; donde guardar es una descarga, la imagen va al archivo que abrió. Pulse Intro para conservar una descripción, o Esc para dejarla como estaba. La pantalla de inicio muestra los seis archivos más recientes y recuerda para cada aplicación si eligió mosaicos o la lista. Un archivo no guardado desde que llegaron las imágenes muestra un icono simple hasta su siguiente guardado.
+**Archivos recientes en la pantalla de inicio** aparecen como mosaicos con una pequeña imagen de cada archivo tal como se veía en su último guardado; los dos botones junto a {{ui:Archivos recientes}} cambian a una lista simple y vuelven. Las imágenes se quedan en este ordenador, nunca se envían a ninguna parte y desaparecen cuando quita un archivo de la lista. {{ui:Añadir una descripción}} bajo un mosaico o fila toma una línea con sus propias palabras (hasta 200 caracteres); se guarda con la entrada de ese archivo solo en este ordenador, no se escribe en el archivo. Los archivos se listan en Chrome, Edge y CadCraft Studio; donde guardar es una descarga, la imagen va al archivo que abrió. Pulse Intro para conservar una descripción, o Esc para dejarla como estaba. La pantalla de inicio muestra los seis archivos más recientes y recuerda para cada aplicación si eligió mosaicos o la lista. Un archivo no guardado desde que llegaron las imágenes muestra un icono simple hasta su siguiente guardado. En la versión de laboratorio, {{ui:Guardar lista}}, bajo la lista, guarda recent-files.csv, un archivo de hoja de cálculo con una línea por cada archivo de esta aplicación en la lista de recientes: nombre, carpeta, tamaño en bytes, último cambio, última apertura, último guardado aquí y su descripción. Incluye los archivos que siguen a los que se muestran, hasta los veinte que conserva la aplicación, así que es una lista de archivos recientes y no de todos los archivos de una carpeta. En un navegador el archivo se descarga y la columna de carpeta queda vacía; CadCraft Studio pregunta dónde guardarlo. Un archivo guardado como descarga no tiene tamaño. Un texto que una hoja de cálculo ejecutaría como fórmula se conserva como texto, con un apóstrofo delante. La tarjeta de inicio corta de un teléfono no muestra el botón. Encima, **Abiertos ahora** nombra los archivos abiertos en esta ventana (cuando hay dos o más; un clic lleva a ese), y **Última sesión** devuelve los archivos que estaban abiertos cuando se cerró la aplicación, con **Reabrir todos** y un botón para cada uno; el navegador puede volver a pedir permiso para cada archivo, un archivo que ya no está lo indica, y la lista se ofrece una sola vez. **Vaciar la lista** también la vacía.
 
 ## Vea primero el ejemplo
 
@@ -62,9 +62,13 @@ Un modelo nuevo ya tiene las rejillas 1 a 3 por A a B a 6000 mm y dos niveles: N
 9. Elija {{ui:Chapas de testa}} en el grupo {{ui:Conectar}}. Ambos extremos reciben una chapa de testa atornillada, la viga se recorta para ajustarse y la primera chapa de testa queda seleccionada.
 10. Haga clic de nuevo en la viga.
 11. Elija {{ui:Plano de taller}} en el grupo {{ui:Salida}}. Se abre una vista previa del plano de taller de la viga. Elija {{ui:Descargar PDF}}.
-12. Pulse {{key:Mod+S}} para guardar el modelo. El navegador descarga `Sin título.detailcraft.json`.
+12. Pulse {{key:Mod+S}} para guardar el modelo. El navegador descarga `Sin título.detailcraft`.
 
 Cambie el nombre del modelo en el campo {{ui:Nombre}}, arriba a la izquierda, antes de guardar, para que el archivo y cada exportación lleven ese nombre.
+
+En la versión de laboratorio, {{ui:Recorrido por la pantalla}} repasa las herramientas, la vista 3D, la lista del modelo, Propiedades, los informes, la búsqueda de comandos y la Ayuda, uno por uno, en la disposición que usted tiene. Ábralo desde {{ui:Ayuda}} o desde la tarjeta de inicio; se omite una parte que su disposición no muestre.
+
+En la versión de laboratorio, el primer inicio ofrece una tarjeta corta: {{ui:Muéstreme}} la abre, y su segundo paso, {{ui:Elija su disposición}}, dibuja hasta cuatro disposiciones de pantalla con la que está en uso seleccionada. Elija una y la aplicación cambia al instante; si sigue sin elegir, conserva la que tiene. El último paso ofrece el {{ui:Recorrido por la pantalla}} para la disposición que eligió. Lo primero que dibuje cierra la tarjeta, y en un teléfono se omite el paso de la disposición.
 
 ## Qué hacer a continuación
 

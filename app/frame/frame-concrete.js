@@ -180,8 +180,8 @@ export function seismicCases(frame, concrete, { name = (dir, sign) => `E${dir}${
  * The period of the analysed frame by Rayleigh's method, T = 2π √( Σ wᵢ δᵢ² / ( g Σ fᵢ δᵢ ) ) (ASCE/SEI 7-22 12.8.2: "the fundamental period shall be established using the
  * structural properties and deformational characteristics of the resisting elements in a properly substantiated analysis"; Rayleigh's quotient is the textbook form, e.g. Chopra,
  * Dynamics of Structures, the Rayleigh quotient): wᵢ the seismic weight of each floor (the floors' w), fᵢ the forces the seismic case put on it, δᵢ the floor's
- * elastic displacement under them (the sum of the storey drifts up from the base, at the floor's centre). It is an upper bound of the true fundamental period; 12.8.2 then caps the
- * period used at Cu·Ta, which `elf` does. One result per direction that has a solved seismic case (EX1 / EY1).
+ * elastic displacement under them (the sum of the storey drifts up from the base, at the floor's centre). Rayleigh's quotient never gives a frequency below the true one, so this
+ * period is a lower bound of the true fundamental period (forces from it are not too small); 12.8.2 then caps the period used at Cu·Ta, which `elf` does. One result per direction that has a solved seismic case (EX1 / EY1).
  *   → { ok, X?: { T, floors: [{ id, w, f, delta }] }, Y?: … } | { ok: false, error: 'no-cases' | 'no-weights' | 'no-motion' }
  */
 export function rayleighPeriods(frame, sol, concrete) {

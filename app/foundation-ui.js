@@ -90,7 +90,8 @@ export function mountFoundation(app) {
         const dx = n.x - f.x, dy = n.y - f.y, lx = c * dx + s * dy, ly = -s * dx + c * dy;
         if (Math.abs(lx) > f.L / 2 + 1 || Math.abs(ly) > f.B / 2 + 1 || n.z < f.top - f.H - 1 || n.z > f.top + f.H) continue;
         const k = idx.get(sp.node), at = (key) => { const R = res.sol.results[key]; return R ? toFootingAxes(Array.from(R.reactions.subarray(6 * k, 6 * k + 6)), f.rotation || 0) : null; };
-        const col = model().state.members.find((m) => m.type === 'column' && Math.hypot(m.start[0] - n.x, m.start[1] - n.y) < 2);
+        const at2 = (q) => Math.hypot(q[0] - n.x, q[1] - n.y) < 2, cols = model().state.members.filter((m) => m.type === 'column' && at2(m.start));
+        const col = cols.find((m) => [m.start, m.end].some((q) => at2(q) && Math.abs(q[2] - n.z) < 2)) || cols[0];   // of the columns one above another, the one that stands here
         const w = col && app.profileSize?.(col.profile);
         if (!w) { sized = false; break; }   // punching goes by the column's size: it is not made up
         const on = columnOnFooting(w, frame(col.start, col.end, col.rotation || 0).v, f.rotation || 0);

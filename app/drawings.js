@@ -41,6 +41,7 @@ import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
 import { getProfile, holeSpot } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
+import { treadDetail } from './steelstair/steelstair.js';
 import { crc32 } from './zip.js';
 import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, DEFAULT_PAPER } from './paper.js';
@@ -1270,7 +1271,7 @@ export function stairSheet(state, built, marks, st, i) {
   const G = stairGeometry(st, (name) => getProfile(name, state.profiles)), g = G.gen, rec = g.rec;
   const S = sheetBuilder();
   frameOfSheet(S);
-  const k = SHEET.k, W = SHEET.w, Hs = SHEET.h, td = treadDetailOf(g);
+  const k = SHEET.k, W = SHEET.w, Hs = SHEET.h, td = treadDetail(g);
   const asm = marks.asmMark.get(st.id + '.f1stringerL') || st.id;
   S.T(t('sheet.stair.title', { id: asm }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.stair.sub', { rule: g.rule, n: g.n, r: lenText(g.riser), g: lenText(g.going), pitch: Math.round(g.pitch * 10) / 10, f: g.flights.length, l: g.landings.length }), 22, Hs - 24, 2.6);
@@ -1297,7 +1298,7 @@ export function stairSheet(state, built, marks, st, i) {
   // tread detail, 1:ns: the section (side) and the end flange (the tread seen from the stringer)
   const ns = pickScale(Math.max(td.depth, 60), 140), ox = 40, oy = Math.max(70, y - 40 - td.fold / ns);
   const X = (v) => ox + v / ns, Y = (v) => oy + v / ns;   // section: x from the nosing, y up from the plate's underside
-  const tt = td.t;
+  const tt = td.bar ? td.bar.depth : td.t;
   S.T(t('sheet.stair.tread'), 28, Y(tt) + 14, 2.8, { bold: true });
   if (td.type === 'folded') S.P([[X(0), Y(-td.fold)], [X(tt), Y(-td.fold)], [X(tt), Y(0)], [X(td.depth), Y(0)], [X(td.depth), Y(tt)], [X(0), Y(tt)]], { ...STYLE.outline, closed: true });
   else S.rect(X(0), Y(0), X(td.depth), Y(tt), STYLE.outline);
@@ -1305,29 +1306,21 @@ export function stairSheet(state, built, marks, st, i) {
   S.dimV(Y(0), Y(tt), X(td.depth) + 8, X(td.depth), tt, 'tread', 1);
   if (td.fold) S.dimV(Y(-td.fold), Y(0), X(0) - 8, X(0), td.fold, 'tread', -1);
   S.T(t('sheet.stair.tread.nosing', { n: td.nosing }), X(0), Y(tt) + 4, 2.1);
-  const fx = ox + td.depth / ns + 40;   // the end flange, seen from the stringer: depth across, the return down
-  const fh = td.fold || 40;
-  S.rect(fx, Y(-fh), fx + td.depth / ns, Y(0), STYLE.outline);
+  const fx = ox + td.depth / ns + 40, fh = td.endH;   // the end plate, seen from the stringer: depth across, as tall as the return; a welded tread has none
+  if (td.bolted) S.rect(fx + td.endFrom / ns, Y(-fh), fx + td.depth / ns, Y(0), STYLE.outline);
   if (td.bolted) for (const a of td.holeAt) S.C([fx + a / ns, Y(-fh / 2)], Math.max(0.5, td.holeD / 2 / ns), { w: 0.25 });
-  S.dimH(fx, fx + td.depth / ns, Y(-fh) - 8, Y(-fh), td.depth, 'tread');
+  if (td.bolted) S.dimH(fx, fx + td.depth / ns, Y(-fh) - 8, Y(-fh), td.depth, 'tread');
   if (td.bolted) S.dimH(fx, fx + td.holeAt[0] / ns, Y(0) + 6, Y(0), td.holeAt[0], 'tread');
-  let ny = Y(-(td.fold || 40)) - 22;   // under the section's dimensions
-  const notes = [t('sheet.stair.tread.t', { type: t('app.stair.gen.tread.' + td.type), t: td.t, depth: lenText(td.depth), width: lenText(td.width), count: td.count })];
-  if (td.fold) notes.push(t('sheet.stair.tread.fold', { fold: td.fold }));
-  if (td.bolted) notes.push(t('sheet.stair.tread.holes', { d: td.holeD, a: td.holeAt[0], b: td.holeAt[1] }));
+  let ny = Y(-td.endH) - 22;   // under the section's dimensions
+  const notes = [t('sheet.stair.tread.t', { type: t('app.stair.gen.tread.' + td.type), t: tt, depth: lenText(td.depth), width: lenText(td.width), count: td.count })];
+  if (td.fold) notes.push(t('sheet.stair.tread.fold', { fold: td.fold }), t('sheet.stair.tread.flat', { flat: lenText(td.flat), r: lenText(td.radius) }));
+  if (td.bolted) notes.push(t(td.bar ? 'sheet.stair.tread.bought' : 'sheet.stair.tread.endplate', { t: td.endT, d: td.holeD, a: td.holeAt[0], b: td.holeAt[1] }));
   else notes.push(t('sheet.stair.tread.weld'));
   if (td.bar) notes.push(t('sheet.stair.tread.bar', td.bar));
   notes.push(t('sheet.stair.note'));
   for (const n of notes) { S.T(n, 28, ny, 2.1); ny -= 4.4; }
   return { id: 'stair:' + st.id, kind: 'stair', title: t('sheet.stair.title', { id: asm }), scale: ratio(nx) + ' / ' + ratio(ns), S, sortKey: i };
 }
-/** The numbers the tread detail draws; steelstair.js treadDetail, kept next to the drawing. */
-const treadDetailOf = (g) => {
-  const rec = g.rec, tr = rec.tread, bolted = rec.fix === 'bolt' || (rec.fix === 'auto' && rec.treadType !== 'chequer'), depth = g.going + tr.nosing;
-  return { type: rec.treadType, width: rec.width, depth: Math.round(depth * 10) / 10, t: rec.treadType === 'grating' ? Math.round((tr.barDepth * tr.barT / tr.barPitch) * 100) / 100 : tr.t, nosing: tr.nosing, fold: rec.treadType === 'folded' ? tr.fold : 0,
-    bolted, holeD: tr.bolt + 2, holeAt: [0.3, 0.7].map((f) => Math.round((f * depth) * 10) / 10), bar: rec.treadType === 'grating' ? { depth: tr.barDepth, t: tr.barT, pitch: tr.barPitch } : null, count: g.stats.treadCount };
-};
-
 /**
  * Holes in a view: paper axes i, j of the local [x, u, v] point, view axis k. A hole whose axis runs into
  * the view is a circle with crosshair center lines; one square to the view is a pair of hidden lines

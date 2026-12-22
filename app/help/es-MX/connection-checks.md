@@ -38,7 +38,7 @@ En una placa de cortante, la tabla empieza por la resistencia del grupo de perno
 
 ## Valores EN
 
-La revisión necesita una clase de perno EN y un grado de placa EN. Una conexión con grados US (A325, A36) nunca se convierte: dice "La revisión EN necesita una clase de perno y un grado de placa EN". Presione {{ui:Usar valores EN}} para fijar la clase de perno 8.8 y el grado de placa S355, o escríbalos en los parámetros {{ui:Clase de perno (EN)}} y {{ui:Material de la placa}} (S235, S275, S355 o S450). Una clase de perno vacía se lee como 8.8 cuando el proyecto se diseña según EN (Análisis › Revisiones de diseño).
+La revisión necesita una clase de perno EN y un grado de placa EN. Una conexión con grados US (A325, A36) nunca se convierte: dice "La revisión EN necesita una clase de perno y un grado de placa EN". Presione {{ui:Usar valores EN}} para fijar la clase de perno 8.8 y el grado de placa S355, o escríbalos en los parámetros {{ui:Clase de tornillo (EN)}} y {{ui:Material de la placa}} (S235, S275, S355 o S450). Una clase de perno vacía se lee como 8.8 cuando el proyecto se diseña según EN (Análisis › Revisiones de diseño).
 
 El grado de la viga, la columna o la diagonal es el material del propio miembro cuando es un grado EN; si no, el grado de diseño EN del proyecto.
 

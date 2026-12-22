@@ -366,6 +366,8 @@ export function attachClassroom(client, view, opts = {}) {
   const isOwn = (o) => !!(o.x && keep.has(o.x) && o.d === sharedDir());
   const wrapped = {
     __cls: true, app: inner.app, schema: inner.schema,
+    /** True while the file open here is this window's own and nobody else edits it: an app undoes there with its own steps. */
+    get ownSteps() { return mode !== 'off' && !helpActive() && !looking; },
     onLocalChange() {},                                              // LiveClient registered with the app's adapter before we were here
     touched(ops) {
       const out = [];
@@ -529,6 +531,7 @@ export function attachClassroom(client, view, opts = {}) {
     if (mode !== 'in') return;
     let raw; try { raw = inner.snapshot(); } catch { return; }
     if (!(raw instanceof Uint8Array)) return;
+    if (raw.length > MAX_COPY) { try { raw = inner.snapshot({ lean: true }); } catch { return; } }   // an app that can leaves out its pictures
     if (raw.length > MAX_COPY) {
       big = true; publish();
       const b = sealPayload(client.c, 's', { k: 'B' }); if (b) sendQuiet([wireOp(myRoom(), 's', 'B', b)]);
@@ -618,13 +621,13 @@ export function attachClassroom(client, view, opts = {}) {
     if (!room || room.big || !cp) return { ok: false, reason: room && room.big ? 'big' : 'nocopy' };
     if (looking && looking !== r) backToClass();
     if (!looking) { try { own = inner.snapshot(); } catch { return { ok: false, reason: 'own' }; } }
+    globalThis.ccClassLookIn = { room: r, name: room.name };   // before the copy comes in: the app must neither save nor autosave it as its own
     try {
       inner.load(cp.snap, 0);
       for (const ops of cp.ops) inner.apply(ops, 'remote');
       if (inner.afterApply) inner.afterApply({ commits: 1 });
-    } catch (e) { if (own) { try { inner.load(own, 0); } catch { /* nothing more to do */ } } own = null; return { ok: false, reason: 'load' }; }
+    } catch (e) { if (own) { try { inner.load(own, 0); } catch { /* nothing more to do */ } } own = null; looking = null; globalThis.ccClassLookIn = null; return { ok: false, reason: 'load' }; }
     looking = r; helping = false;
-    globalThis.ccClassLookIn = { room: r, name: room.name };
     const f = globalThis.ccLiveFollow; if (f && f.follow) f.follow(room.c);
     emit('change');
     return { ok: true };

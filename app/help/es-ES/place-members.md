@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 707e439a
+from: c56a367c
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -12,7 +12,7 @@ Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una 
 1. Elija {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}) o {{ui:Diagonal}} ({{key:R}}) en el grupo {{ui:Colocar}}.
 2. El panel {{ui:Propiedades}} de la derecha pasa a «Colocar un pilar» (o una viga, o una diagonal) y muestra las opciones de la siguiente pieza:
    - {{ui:Perfil}}: elíjalo de la lista. Los tamaños se agrupan por catálogo (perfiles W, perfiles en U, cantoneras, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS y sus perfiles a medida). Consulte el [Catálogo de perfiles](topic:profile-catalog).
-   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, S235, S275 o S355.
+   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 o S355.
    - {{ui:Posición}}: dónde se sitúa la sección sobre la línea entre los dos puntos: {{ui:Cara superior del acero sobre la línea}}, {{ui:Centrada sobre la línea}} o {{ui:Cara inferior sobre la línea}}.
    - {{ui:Giro (°)}}: gira la sección alrededor del propio eje de la pieza.
    - {{ui:Hasta}} (solo pilares): {{ui:El siguiente nivel}}, o el nombre de un nivel.
@@ -75,7 +75,7 @@ Para un pilar o una cimentación, el formulario tiene un solo punto: {{ui:Rejill
 
 Cada cambio es un paso de deshacer. Debajo de los campos verá la {{ui:Marca de pieza}}, el {{ui:Conjunto}}, la {{ui:Longitud de corte}}, el {{ui:Peso}} (bruto: no se descuentan agujeros ni recortes) y el catálogo del que procede el perfil.
 
-Las piezas todavía no se pueden arrastrar ni formar en matriz. Para hacer otra igual, cópiela y péguela, o duplíquela ({{key:Mod+D}}): consulte [Copiar, pegar y duplicar](topic:copy-paste).
+Para mover una pieza seleccionada también puede arrastrarla, o pulsar {{key:M}} y elegir dos puntos. Para hacer otras iguales, haga una matriz ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)), cópiela y péguela, o duplíquela ({{key:Mod+D}}): consulte [Copiar, pegar y duplicar](topic:copy-paste).
 
 ## Curvar un elemento
 
@@ -93,9 +93,9 @@ Selecciónela y pulse {{key:Delete}} o {{key:Backspace}}, o elija {{ui:Borrar}}.
 
 ## Cosas que conviene saber
 
-- **Hacia dónde mira un pilar.** Con {{ui:Giro (°)}} 0, las alas de un pilar miran a lo largo de x, hacia las líneas de rejilla numeradas vecinas. Una viga de la rejilla 1 a la 2 se une por un ala; una viga de A a B se une por el alma. Las placas de extremo solo se construyen en las alas, así que si sus vigas van de A a B, dé a esos pilares un giro de 90.
+- **Hacia dónde mira un pilar.** Con {{ui:Giro (°)}} 0, las alas de un pilar miran a lo largo de x, hacia las líneas de rejilla numeradas vecinas. Una viga de la rejilla 1 a la 2 se une por un ala; una viga de A a B se une por el alma. Las [chapas de testa](topic:end-plates) se construyen en ambas. Si quiere esas vigas en un ala, dé a los pilares un giro de 90.
 - **Las vigas de un nivel cuelgan por debajo** con la opción {{ui:Cara superior del acero sobre la línea}} por defecto. Elija {{ui:Centrada sobre la línea}} si sus niveles son ejes de las piezas.
 - **Los pilares van de nivel a nivel.** Para un pilar que atraviese dos plantas, ponga {{ui:Hasta}} en el nivel superior.
-- **Se permiten vigas inclinadas** (elija extremos a niveles distintos), pero todavía no se construyen placas de extremo en ellas.
+- **Se permiten vigas inclinadas** (elija extremos a niveles distintos). Las chapas de testa admiten una pendiente de hasta 30°; las [cartelas de cortante](topic:shear-tabs), de hasta 60°.
 
 Siguiente: [Conectar vigas a pilares con placas de extremo](topic:end-plates).

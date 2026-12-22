@@ -33,7 +33,7 @@ A field reads {{ui:Several}} when the picked items differ; it is left as it is u
 
 ## The weld list
 
-{{ui:Export CSV}} and {{ui:Export JSON}} download one line per weld: the assembly mark, the part marks, the kind, size, length, class, treatment, x, y, z and, for a spot weld, its name. Lengths and places are in millimeters. For a fillet weld, x, y, z is the middle of the welded part (the second part named); for a spot weld it is the point itself. The tab shows the first 500 lines; the files hold them all. In the JSON file the keys are always in English.
+{{ui:Export CSV}} and {{ui:Export JSON}} download one line per weld: the assembly mark, the part marks, the kind, size, length, class, treatment, x, y, z and, for a spot weld, its name. In the tab and the CSV file, sizes, lengths and places follow {{ui:Units on the drawings and lists}} in the settings (millimeters, or feet and inches to 1/16 in.); the JSON file is always in millimeters. For a fillet weld, x, y, z is the middle of the welded part (the second part named); for a spot weld it is the point itself. The tab shows the first 500 lines; the files hold them all. In the JSON file the keys are always in English.
 
 ## Spot welds from a CSV file
 

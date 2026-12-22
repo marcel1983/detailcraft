@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: aee2a3ca
+from: 502a73d5
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -70,5 +70,5 @@ Elija {{ui:Plano de taller}} junto al pilar para obtener una hoja con el pilar e
 
 - Pilares redondos, espirales y pilares que no son rectangulares: no construidos.
 - Cercos de esquina y transversales dentro de la sección, y detallado sísmico (ACI 318-19 capítulo 18): no construidos.
-- Empalmes en posiciones que usted elija, o escalonados: todas las barras se solapan en una misma sección.
+- Un solape escalonado en el forjado: allí todas las barras se solapan en una misma sección. Las barras más largas que la longitud comercial pueden solaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: véase [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las barras bastan para la carga: eso es el diseño del ingeniero.

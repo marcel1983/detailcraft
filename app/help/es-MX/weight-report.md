@@ -2,7 +2,7 @@
 title: Reporte de materiales y peso por fase
 summary: Longitudes de corte, cantidades, pesos y áreas de pintura por fase, con sus pernos y varillas, en tabla, CSV o PDF.
 keywords: reporte, peso, tonelaje, kg, pintura, área de pintura, área superficial, recubrimiento, longitud de corte, lista de materiales, fase, BOM, csv, pdf
-from: 337d6d92
+from: 051fd9b3
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fase}}, o abra la pestaña {{ui:Por fase}} debajo de la vista. Muestra:
@@ -10,7 +10,7 @@ En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fas
 - **Resumen por fase**: para cada fase, el número de piezas, el peso de acero, el área de pintura, los pernos y anclas, y las varillas; luego los totales.
 - **Una tabla por fase**: cada marca de pieza con su tipo, perfil, material, longitud de corte, cantidad, peso unitario, peso y área de pintura; luego sus pernos y anclas.
 
-{{ui:Descargar CSV}} guarda las mismas tablas en un solo archivo CSV (`<name> weight report.csv`). {{ui:Descargar PDF}} genera un reporte en el tamaño de hoja de [Configuración de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuando en la página siguiente, y todas las páginas numeradas.
+{{ui:Descargar CSV}} guarda las mismas tablas en un solo archivo CSV (`<name> weight report.csv`). {{ui:Descargar PDF}} genera un reporte en el tamaño de hoja de [Configuración de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuando en la página siguiente, y todas las páginas numeradas. La pestaña y los dos archivos siguen las unidades de los planos y listas elegidas en la configuración: en pies y pulgadas, los pesos van en libras y las áreas de pintura en pies cuadrados.
 
 ## Cómo se calculan las cifras
 

@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 6799788d
+from: 35e8dd7a
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -42,7 +42,7 @@ Seleccione el elemento (en la vista o por su nombre en la pestaña {{ui:Concreto
 
 Cada cambio es un paso de deshacer. Un cambio que no se puede construir se rechaza y la barra de estado indica por qué, por ejemplo: «El vano no cabe dentro del elemento con su recubrimiento».
 
-Los estribos y amarres son cerrados, con ambos ganchos en una misma esquina. Las barras de una viga entran en la columna de concreto en sus extremos hasta la cara lejana de la columna menos el recubrimiento; donde no hay columna, indique la {{ui:Longitud de apoyo al inicio (mm)}} y la del final.
+Los estribos y amarres son cerrados, con ambos ganchos en una misma esquina; la separación menor cubre al menos la longitud de la zona extrema que usted escribe. Las barras de una viga entran en la columna de concreto en sus extremos hasta la cara lejana de la columna menos el recubrimiento; donde no hay columna, indique la {{ui:Longitud de apoyo al inicio (mm)}} y la del final.
 
 ### Distribuir por una regla
 
@@ -84,7 +84,7 @@ Las barras más largas que la {{ui:Longitud de varilla comercial (mm)}} (12000 d
 
 No cubierto: barras acodadas en un traslape, empalmes mecánicos y soldados, traslapes en barras que siguen una curva o una forma libre.
 
-**ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros valores), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1.
+**ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros valores), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el traslape en tensión).
 
 **EN 1992-1-1**: anclaje 8.4.4 con fbd de 8.4.2 (adherencia buena o mala), traslapes 8.7.3 con α6 para cada barra traslapada en una misma sección. γc, γs y αct inician con los valores recomendados; configure los de su anexo nacional.
 
@@ -94,7 +94,7 @@ La capa inferior o superior de una losa, y la cara cercana o lejana de un muro, 
 
 Escriba la hoja: el diámetro y la separación de los alambres a lo largo y a lo ancho, su longitud y ancho, cuánto sobresale cada juego de alambres más allá del último alambre del otro juego, y qué alambres quedan más cerca de la cara. Los valores empiezan como ejemplos sencillos (alambres de 8 mm a 200 mm en ambos sentidos, una hoja de 4800 por 2400 mm, traslapes de 250 mm). Ajústelos a la hoja y a los traslapes que haya elegido su ingeniero: DetailCraft no tiene una tabla de hojas estándar ni aplica ninguna regla de código al traslape, así que lo que escribe es lo que se coloca. {{ui:Guardar como}} guarda un tipo de hoja con la estructura para la próxima capa; {{ui:Eliminar}} lo elimina.
 
-Las hojas se colocan desde la {{ui:Esquina de inicio}} en filas, cada una traslapada con la anterior por el traslape a lo largo y a lo ancho. Se cortan en el borde del concreto menos el recubrimiento y en los vanos redondos, y una pieza más angosta que una separación de alambre se omite (la pestaña dice cuántas). {{ui:Cada segunda fila empieza con media hoja}} escalona las juntas; {{ui:Desfase de todas las hojas}} mueve todas las hojas, y los bordes se vuelven a cortar. El centro del alambre exterior queda a un recubrimiento más la mitad de su diámetro de la cara, y el alambre interior queda contra él.
+Las hojas se colocan desde la {{ui:Esquina de inicio}} en filas, cada una traslapada con la anterior por el traslape a lo largo y a lo ancho. Se cortan en el borde del concreto menos el recubrimiento. Un vano dentro de una hoja se recorta de ella y la hoja queda de una pieza; uno que la cruza por completo deja dos piezas, y una pieza más angosta que una separación de alambre se omite (la pestaña dice cuántas). {{ui:Cada segunda fila empieza con media hoja}} escalona las juntas; {{ui:Desfase de todas las hojas}} mueve todas las hojas, y los bordes se vuelven a cortar. El centro del alambre exterior queda a un recubrimiento más la mitad de su diámetro de la cara, y el alambre interior queda contra él.
 
 El plano bajo el formulario muestra el contorno de cada hoja, una diagonal y su marca: M1 para una hoja completa, M1a, M1b para los tamaños cortados. Haga clic en una hoja para {{ui:Mover}}la una distancia escrita o {{ui:Retirar}}la; {{ui:Regresar}} devuelve una hoja retirada. Cada cambio es un paso de deshacer. La vista 3D dibuja cada alambre como una línea fina, o solo el contorno de cada hoja por encima de 500 hojas.
 
@@ -123,9 +123,9 @@ No se conoce el tamaño del agregado, así que la separación libre se verifica 
 
 ## Vanos, refuerzos y barras de borde
 
-Elija {{ui:Agregar un vano}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina.
+Elija {{ui:Agregar un vano}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina. Cuando el borde de la losa o del muro no deja lugar para un refuerzo, o corta su longitud más allá del vano, las verificaciones lo dicen.
 
-Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape.
+Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape. En los extremos de un muro van a la separación de las barras horizontales que cierran.
 
 ## Marcas de barra y tabla de doblado
 
@@ -139,7 +139,7 @@ Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada c
 
 ## Barras de un archivo IFC
 
-{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué.
+{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué. Las varillas con patas iguales pero dobleces distintos reciben marcas distintas, y la tabla da el ángulo de cada doblez de una varilla sin forma estándar (el signo menos indica que dobla hacia el otro lado).
 
 Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella. Los ajustes de diseño (norma, resistencias, largo comercial) vuelven con él; un archivo de una versión anterior no los trae, y el informe dice cuáles se usaron.
 

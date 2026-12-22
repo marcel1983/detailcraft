@@ -18,6 +18,10 @@
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
+import { readModel, FORMAT, VERSION_FORMED } from './model.js';
+import { pngSize } from './areaclip.js';
+import { cleanIdsRef, idsHash } from './ids/record.js';
+import { cleanPicture } from './picture.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
@@ -35,6 +39,44 @@ const CORE = stateCore({
 function eachId(v, see) {
   if (Array.isArray(v)) v.forEach((x) => eachId(x, see));
   else if (v && typeof v === 'object') { if (typeof v.id === 'string' && /^[a-z]\d+$/.test(v.id)) see(v.id); for (const k in v) if (typeof v[k] === 'object') eachId(v[k], see); }
+}
+
+/** Texts the state only names by hash (the pictures' PNGs, the IDS): how much of them goes along with one edit and with a snapshot. */
+const STEP_TEXT = 600 * 1024, SNAPSHOT_TEXT = 48 * 1024 * 1024;
+
+// ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
+const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
+const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id' };
+const plainText = (v) => v === undefined || v === null || v === '';
+/** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
+function kept(a, b) {
+  if (a === undefined) return true;
+  if (a === null) return b === undefined || b === null;
+  if (typeof a === 'number') return typeof b === 'number' && Math.abs(a - b) <= 0.01;
+  if (Array.isArray(a)) return Array.isArray(b) ? a.length === b.length && a.every((x, i) => kept(x, b[i])) : !a.length && b === undefined;
+  if (typeof a === 'object') return b && typeof b === 'object' && !Array.isArray(b) ? Object.keys(a).every((k) => kept(a[k], b[k])) : !Object.keys(a).length && b === undefined;
+  return a === b || (plainText(a) && plainText(b));
+}
+/** The state as the file reader gives it back, and what it would not keep as it is (names like `members/m3`, `grids`). Throws when it cannot be read at all. */
+function readBack(s) {
+  const out = readModel({ ...s, format: FORMAT, version: VERSION_FORMED }).state, bad = new Set();
+  for (const k of Object.keys(s)) {
+    if (['format', 'version', 'seq', 'pictures', 'ids'].includes(k)) continue;
+    const f = BY_ID[k];
+    if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
+    if (s[k] === undefined) continue;
+    if (!Array.isArray(s[k])) { bad.add(k); continue; }
+    const by = new Map((out[k] || []).map((x) => [x[f], x])), seen = new Set();
+    for (const x of s[k]) { const id = x?.[f]; if (seen.has(id) || !kept(x, by.get(id)) || !by.has(id)) bad.add(k + '/' + id); seen.add(id); }
+  }
+  // these two come without their text here (it is in the Model, by hash)
+  if (s.pictures !== undefined && !(Array.isArray(s.pictures) && s.pictures.every((p) => p && typeof p.id === 'string' && kept(p, { id: p.id, ...cleanPicture(p) })))) bad.add('pictures');
+  if (s.ids && !cleanIdsRef(s.ids)) bad.add('ids');
+  if (Array.isArray(s.pictures)) out.pictures = s.pictures.map((p) => { const c = cleanPicture(p); return c && c.hash && typeof p.id === 'string' ? { id: p.id, ...c } : null; }).filter(Boolean);
+  if (!out.pictures?.length) delete out.pictures;
+  if (cleanIdsRef(s.ids)) out.ids = s.ids;
+  return { state: out, bad };
 }
 
 export function createLive(getModel) {
@@ -62,11 +104,36 @@ export function createLive(getModel) {
   // next local step is cut against a stale table (its `before` names chunks that are gone, and others' edits look like this person's)
   const adopt = (keys) => { const m = M(); if (m.h && typeof m.h.sync === 'function') m.h.sync(m.state, keys ? { keys } : {}); };
   const changed = () => { const m = M(); m.version++; if (!queued) { queued = true; Promise.resolve().then(() => { queued = false; M().emit('change'); }); } };
+  /** The pictures' PNGs and the IDS text that `ops` (or, without ops, the whole state) names, up to `max` characters in all. */
+  function textsOf(max, ops = null) {
+    const m = M(), said = ops && JSON.stringify(ops.map((o) => o.v ?? null)), out = [];
+    let left = max;
+    const take = (h, store) => { const text = h && (!said || said.includes(h)) ? store?.get(h) : null; if (text && text.length <= left && !out.includes(text)) { out.push(text); left -= text.length; } };
+    take(m.state.ids?.hash, m.idsTexts);
+    for (const p of m.state.pictures || []) take(p.hash, m.pictureSrcs);
+    return out;
+  }
+  /** Keeps the texts that came with an edit or a snapshot, when the state names them. */
+  function keepTexts(list) {
+    if (!Array.isArray(list)) return;
+    const m = M();
+    for (const text of list.slice(0, 60)) {
+      if (typeof text !== 'string' || text.length > 8e6) continue;
+      const h = idsHash(text);
+      if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
+    }
+  }
   const live = {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
     onLocalChange(cb) { live.report = cb; },
-    apply(ops) { CORE.apply(M().state, ops); adopt(); changed(); },
+    apply(ops, origin) {
+      const m = M(), top = m.undoStack.at(-1) || m.redoStack.at(-1);
+      if (top?.own && origin === 'remote') { m.undoStack = []; m.redoStack = []; }   // someone else is in this file now: its own steps would take their edits back
+      CORE.apply(m.state, ops.filter(pathOk));
+      for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
+      adopt(); changed();
+    },
     invert(ops) { return CORE.invert(M().state, ops); },
     touched: (ops) => CORE.touched(ops),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
@@ -100,20 +167,30 @@ export function createLive(getModel) {
       return { sheet: '', box: unbounded ? null : [box[0], box[1], box[2], box[3]], cur: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
     },
     sheetLabel() { return t('live.where.model'); },
-    /** The host's checks: every member a connection, bolt group or stair names is in the model once the edit is in. */
+    /** The host's checks: the model with the edit in it reads as a file does, nothing refused or changed that was not before; and every member a
+     *  connection, bolt group or stair names is in it. */
     validate(ops) {
-      const s = CORE.apply(JSON.parse(JSON.stringify(M().state)), ops);
+      if (!Array.isArray(ops) || !ops.every((op) => op && typeof op === 'object' && pathOk(op))) return 'invalid';
+      const now = M().state;
+      let s;
+      try {
+        s = CORE.apply(JSON.parse(JSON.stringify(now)), ops);
+        const { bad } = readBack(s);
+        if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
+      } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? Object.values(v).some(bad) : false);
       for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined })) return 'invalid';
       return null;
     },
-    snapshot() { return pack({ v: SCHEMA, state: JSON.stringify(M().state) }); },
+    /** `lean`: without the pictures' PNGs and the IDS text (a class room's copy has a small limit). An older window reads only `state`. */
+    snapshot({ lean = false } = {}) { const texts = lean ? [] : textsOf(SNAPSHOT_TEXT); return pack({ v: SCHEMA, state: JSON.stringify(M().state), ...(texts.length ? { texts } : {}) }); },
     load(bytes) {
       const x = unpack(bytes);
       if (!x || x.v !== SCHEMA || typeof x.state !== 'string') throw new Error('live snapshot: unknown format');   // i18n-ignore (protocol)
-      const m = M(), seq = m.state.seq;
-      m.state = Object.assign(JSON.parse(x.state), { seq });
+      const m = M(), seq = m.state.seq, got = JSON.parse(x.state), back = readBack(got);
+      m.state = Object.assign(back.bad.size ? back.state : got, { seq });   // as a file is read: what cannot be used is left out
+      keepTexts(x.texts);
       m.undoStack = []; m.redoStack = [];
       claimIds();
       m.version++; m.emit('load');
@@ -126,23 +203,35 @@ export function createLive(getModel) {
       claimIds();
       c.on('welcome', () => claimIds());
       const orig = { change: m.change, undo: m.undo, redo: m.redo };
+      const send = (label, a, b) => {
+        const ops = CORE.diff(a, b);
+        if (!ops.length) return;
+        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...CORE.diff(b, a)] };
+        if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)
+      };
+      // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.
+      const own = () => !!client?.adapter?.ownSteps;
+      const step = (k, st) => {
+        if (!m[st].at(-1)?.own) return null;
+        const a = JSON.parse(JSON.stringify(m.state)), l = orig[k].call(m);
+        if (l !== null) send(l, a, m.state);
+        return l;
+      };
       m.change = function (label, fn) {
         const n = m.undoStack.length, top0 = m.undoStack[n - 1];
         const r = orig.change.call(m, label, fn);
         const top = m.undoStack[m.undoStack.length - 1];
         if (client && top && top !== top0 && !top.live) {
-          top.live = true;
-          const a = JSON.parse(top.before), b = m.state;
-          const ops = CORE.diff(a, b);
-          if (ops.length) { const mark = { o: 'g', g: 's' + (++g) }; client.localChange({ label: label || '', ops: [mark, ...ops], inverse: [mark, ...CORE.diff(b, a)] }); }
+          top.live = true; top.own = own();
+          send(label, JSON.parse(top.before), m.state);
         }
         return r;
       };
       const topLabel = (st) => (st.length ? st[st.length - 1].label || '' : '');
-      m.undo = () => { const l = topLabel(client.undoStack); if (!client.undo()) return null; m.emit('undo'); return l; };
-      m.redo = () => { const l = topLabel(client.redoStack); if (!client.redo()) return null; m.emit('redo'); return l; };
-      Object.defineProperty(m, 'canUndo', { configurable: true, get: () => !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do')) });
-      Object.defineProperty(m, 'canRedo', { configurable: true, get: () => !!client && client.canRedo() });
+      m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); if (!client.undo()) return null; m.emit('undo'); return l; };
+      m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); if (!client.redo()) return null; m.emit('redo'); return l; };
+      Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? !!m.undoStack.at(-1)?.own : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
+      Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? !!m.redoStack.at(-1)?.own : !!client && client.canRedo()) });
       live.restore = () => { for (const k of ['change', 'undo', 'redo', 'canUndo', 'canRedo']) delete m[k]; };
       return live;
     },

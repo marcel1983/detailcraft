@@ -62,8 +62,8 @@ calculation that cannot be read is refused, and the status bar says where it wen
 
 A length can be typed with its unit, and it is turned into millimeters: feet and inches (`12'-6 1/2"`, `12'6`, `3/4"`,
 `6 in`, `3 ft 6 in`) or metric (`450mm`, `45 cm`, `1.2 m`). They mix with a calculation: `(24'-0")/3`, `12'-6" + 300` (a
-number with no unit added to a length is millimeters). A number with no unit is read as before. The drawings stay in
-millimeters.
+number with no unit added to a length is millimeters). A number with no unit is read as before. The model stays in
+millimeters; the drawings and lists can be in feet and inches ([DetailCraft settings](topic:settings#drawings)).
 
 ## Move, rotate or mirror
 
@@ -96,5 +96,5 @@ Lock the members you are done with, so that nothing changes them by mistake whil
 - A locked member cannot be moved, stretched, reshaped, cut, drilled, renamed, moved to another phase or deleted. Neither can the parts welded to it: lock an assembly's main member to lock the whole assembly.
 - No connection to it can be added, changed or deleted, because a connection's plates, holes and bolts are on its members.
 - An edit that would change something locked is refused whole, and the status bar says so. Deleting a locked column together with a free beam deletes neither.
-- Its {{ui:Properties}} say it is locked and show {{ui:Unlock}}. For a part welded to a locked member they show {{ui:Unlock the assembly}}. {{ui:Unlock}} in the {{ui:Edit}} › {{ui:More}} menu unlocks the members selected.
+- Its {{ui:Properties}} say it is locked and show {{ui:Unlock}}. For a part welded to a locked member they show {{ui:Unlock the assembly}}. {{ui:Unlock}} in the {{ui:Edit}} › {{ui:More}} menu unlocks the members selected. Its shop drawing can still be opened: that changes nothing.
 - The lock is kept in the saved file. A copy of a locked member is not locked. {{key:Ctrl}}+{{key:Z}} undoes a lock like any other edit.

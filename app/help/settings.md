@@ -19,7 +19,7 @@ Which profiles and grades the placing tools start with:
 | {{ui:Brace}} | HSS6x6x1/4, A500 Gr C | HEA160, S355 |
 | {{ui:Plate}} | A36 | S355 |
 
-US shapes is the start. The European choice uses an HEA160 for braces because DetailCraft's EN catalog has no hollow sections yet ([Profile catalog](topic:profile-catalog)). You can still pick any profile and grade for the next piece in the {{ui:Properties}} panel while a placing tool is on. Members already in the model keep their own profile and grade.
+US shapes is the start. {{ui:New HSS members (US steel)}} starts them in A500 Gr C or, if that is what your supplier has, in A500 Gr B. The European choice starts braces with an HEA160; for a hollow brace pick an SHS, RHS or CHS size ([Profile catalog](topic:profile-catalog)). You can still pick any profile and grade for the next piece in the {{ui:Properties}} panel while a placing tool is on. Members already in the model keep their own profile and grade.
 
 ## Duplicate and paste
 
@@ -49,6 +49,8 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 **Custom size (mm)**: type a width and a height, or pick {{ui:Custom size (the boxes below)}} in the list, and the drawings go on that sheet. It can be 297 to 2000 mm wide and 210 to 2000 mm high: on a narrower sheet the notes and tables of the drawings do not fit, so A4 and ANSI B are not offered upright either. On an upright or tall sheet the views are laid out as on a landscape one, at the scale its width allows; the rest of the height stays free. See [General-arrangement and assembly drawings](topic:drawings).
 
 **How shop and assembly drawings are dimensioned**: chained, from one end or both, the figure height, equal spaces as one figure, and which groups are dimensioned (holes, edges of the welded parts, heights, overall). See [Choose how dimensions are made](topic:drawings#choose-how-dimensions-are-made).
+
+**Add approval sheets** (off at the start): the plans and elevations once more, with the section of each member instead of its mark. **List where each assembly goes** (off at the start): a table on each assembly drawing with the place of every assembly of that mark. **Cut a section at each group of plates** (off at the start): lettered sections on assembly drawings instead of the views of the two ends. See [How the dimensions are written](topic:drawings#how-the-dimensions-are-written).
 
 ## Rebar
 

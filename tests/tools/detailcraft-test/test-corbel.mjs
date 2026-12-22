@@ -62,7 +62,7 @@ r = K.checkCorbel({ ...base, Nuc: 20, prevented: true });
 ok(near(r.figures.Nuc, 20, 1e-9) && !get(r, 'nuc-raised') && near(r.figures.An, 20000 / (0.75 * 420), 1e-9), 'tension prevented: Nuc 20 as typed (An = 63.5)');
 // hardened surface
 r = K.checkCorbel({ ...base, surface: 'hardened' });
-ok(near(r.figures.Avf, 952.4, 0.05) && get(r, 'shear-max').status === 'note', 'hardened: μ 1.0, Avf = 952.4, shear limit a note');
+ok(near(r.figures.Avf, 952.4, 0.05) && get(r, 'shear-max').status === 'ok', 'hardened and roughened: μ 1.0, Avf = 952.4, the same greatest shear as a plane cast with the column (ACI 318-19 16.5.2.4, Table 22.9.4.4)');
 r = K.checkCorbel({ ...base, lambda: 0.75 });
 ok(get(r, 'shear-max').status === 'note' && near(r.figures.mu, 1.05, 1e-9), 'lightweight: limit a note, μ = 1.4λ');
 // d from h, cover, bar

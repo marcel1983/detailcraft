@@ -28,6 +28,7 @@ Changing the leg or the weld metal, or editing the model, clears the table: it w
 
 - **ASCE 7 + AISC 360:** fillet weld metal (the angle of the load to the weld counts, J2.4), base metal shear rupture (J4.2), and full-penetration butt welds (Table J2.5). Two fillets on the two faces of a web share its thickness. A flange whose base metal passes only with its whole thickness reads *not checked*.
 - **EN 1990 + EN 1993:** fillet welds by the simplified method of EN 1993-1-8 4.5.3.3 and butt welds from 4.7.1.
+- Each group takes the grade of the members that meet there, the weakest one.
 - Detailing warnings against the minimum and maximum leg and the minimum length, with the value they were compared with.
 
 The weld group is treated as a line section and loaded by the elastic vector method: every part of the weld takes the force from the member's axial force, both shears, torsion and both bending moments, added as vectors.

@@ -4,10 +4,20 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 194093ce
+from: 564f33f9
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
+
+## En la versión de laboratorio (0.16)
+
+- **Diga de qué tipo de informe se trata, y adjunte el registro y una copia del archivo.** {{ui:Informar de un problema}} (en {{ui:Acerca de}}) tiene tres opciones encima del texto, {{ui:Un problema}}, {{ui:Una idea}} y {{ui:Una pregunta}}, y dos casillas: {{ui:Adjuntar el registro de actividad}} (con {{ui:Ver lo que se envía}}) y {{ui:Adjuntar una copia del archivo abierto}} (su archivo de modelo abierto, con su tamaño). Van en un solo zip que solo ve nuestro personal y se conserva 14 días; no se envía nada hasta que elija {{ui:Enviar}}.
+- **Tamaño de la interfaz: Automático.** {{ui:Configuración}} › {{ui:General}} › {{ui:Tamaño de la interfaz}} tiene una última opción nueva, {{ui:Automático}}: las barras, los paneles, los cuadros de diálogo y la barra táctil toman su tamaño del ancho de su pantalla (90 % en una portátil de 13 pulgadas, 100 % en un monitor de 1920, 120 % desde 2400 puntos, 130 % desde 3200), una línea bajo la lista dice cuál, y el tamaño cambia cuando pasa la ventana a otra pantalla. Un tamaño que haya elegido antes nunca cambia. Todas las aplicaciones siguen esa elección.
+- **DetailCraft: revise una ménsula de concreto según ACI 318-19**: fricción por cortante, acero principal de tensión, estribos cerrados y apoyo bajo la placa, con su sección dibujada a escala. Vea [Revisiones de ménsulas](topic:corbels).
+- **DetailCraft: revise una zapata de muro según ACI 318-19**: marque una carga en Revisiones de cimentación como muro de concreto o de mampostería y lea flexión, cortante, acero a lo largo del muro, anclaje y capacidad de carga por metro de muro. Vea [Una zapata de muro](topic:foundation-checks#a-wall-footing).
+- **Las sugerencias del asistente que no ha decidido se conservan** en este navegador y se ofrecen de nuevo cuando abre el archivo: **Recuperar** o **Descartar**. Un archivo que nunca se guardó no conserva ninguna. Vea [Dejar que solo sugiera](topic:use-with-ai-assistants).
+- **DetailCraft: revise una viga pretensada según ACI 318-19**: esfuerzo en el torón, esfuerzos en la transferencia y en servicio, y resistencia a flexión. Vea [Una viga pretensada](topic:concrete-and-seismic#a-pretensioned-beam).
+- **Un asistente o un script puede manejar la propia ventana: listar y presionar botones, ejecutar comandos, escribir respuestas y tomar una imagen de la ventana.** Está desactivado hasta que marque **Presione botones y tome imágenes de la ventana** en Asistentes, en Configuración. Vea [Usar DetailCraft con un asistente de IA](topic:use-with-ai-assistants).
 
 ## Nuevo en 0.14
 

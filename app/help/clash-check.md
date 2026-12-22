@@ -49,4 +49,4 @@ A brace or beam that runs into a column with no connection between them **is** a
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
-- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not.
+- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not. A rolled member is checked as if it were straight, on the line between its ends, and a bent plate as if it were flat: check those by eye.

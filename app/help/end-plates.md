@@ -28,7 +28,7 @@ At rotation 0 a column's flanges face along the numbered grid direction (x). A b
 
 1. Choose {{ui:Select}} ({{key:V}}) and click the beam.
 2. Choose {{ui:End plates}} in the {{ui:Connect}} group, or {{ui:Add end plates}} in the {{ui:Properties}} panel.
-3. Every free end of the beam that meets a column flange or web square gets a plate. The status bar says "2 end plates added. Select one to change its plate, bolts and weld; Similar copies it to joints like it."
+3. Every free end of the beam that meets a column gets a plate. The status bar says "2 end plates added. Select one to change its plate, bolts and weld; Similar copies it to joints like it."
 4. The first new end plate is selected and its settings are in the {{ui:Properties}} panel.
 
 If nothing happens, read the status bar:

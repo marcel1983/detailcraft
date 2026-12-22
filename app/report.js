@@ -9,8 +9,8 @@
  *     phases: it gets a row in each). Weights are gross (holes and copes not taken off), as in the bill of materials.
  *     Paint area = the section's outside perimeter × the cut length (m²): both faces and the edges of a plate, the
  *     outside of a tube; ends and holes not counted. Rebar = the bars of the phase's footings.
- *   reportCsv(report) → CSV text: a summary table, then one table per phase (parts, then bolts, then rebar)
- *   reportSheets(report, { paper, model, date }) → display lists for pdf.js: the summary first, then each phase,
+ *   reportCsv(report, dims) → CSV text: a summary table, then one table per phase (parts, then bolts, then rebar)
+ *   reportSheets(report, { paper, model, date, dims }) → display lists for pdf.js: the summary first, then each phase,
  *     tables carried over to as many pages as they need; every page framed, titled and numbered "page n of N"
  * Words come from the app's language file (t()).
  */
@@ -21,9 +21,12 @@ import { boltList } from './marks.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { paperOf } from './paper.js';
+import { dimStyle, withUnits, lenText, sizeText, plateText, weightText, areaText, headText } from './dim-style.js';
 
-const kg1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
-const m2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+const inFeet = () => dimStyle().units === 'ftin';   // the report is in the drawings' units (dim-style.js)
+const kg1 = (v) => (inFeet() ? weightText(v) : (Math.round(v * 10) / 10).toFixed(1));
+const m2 = (v) => (inFeet() ? areaText(v) : (Math.round(v * 100) / 100).toFixed(2));
+const head = (keys) => keys.map((k) => headText(t('rep.col.' + k)));
 /** The length a part is cut to: a rolled one (curve.js) is cut along its curved center line, longer than the straight line between its ends. */
 export const cutLength = (part) => (part.curve ? part.curve.dev : part.length);
 export const paintArea = (part) => (part.outline ? (2 * outlineArea(part.outline) + outlinePerimeter(part.outline) * part.profile.t) / 1e6 : part.profile.perimeter * cutLength(part) / 1e6);
@@ -54,37 +57,40 @@ export function phaseReport(state, built, marks, schedule) {
 
 export const phaseTitle = (ph) => (ph.name ? t('rep.phase.named', { n: ph.n, name: ph.name }) : t('phase.default', { n: ph.n }));
 
-/** The tables of the report as rows (header first), for the CSV, the PDF and the page. */
-export function reportTables(rep) {
-  const summary = [[t('rep.col.phase'), t('rep.col.parts'), t('rep.col.steel'), t('rep.col.paint'), t('rep.col.bolts'), t('rep.col.rebar')],
+/** The tables of the report as rows (header first), for the CSV, the PDF and the page; `dims` = the drawings' style, whose units they follow. */
+export function reportTables(rep, dims = null) {
+  if (dims) return withUnits(dims, () => reportTables(rep));
+  const summary = [head(['phase', 'parts', 'steel', 'paint', 'bolts', 'rebar']),
     ...rep.phases.map((p) => [phaseTitle(p), String(p.totals.parts), kg1(p.totals.weight), m2(p.totals.paint), String(p.totals.bolts), kg1(p.totals.rebar)]),
     [t('rep.total'), String(rep.totals.parts), kg1(rep.totals.weight), m2(rep.totals.paint), String(rep.totals.bolts), kg1(rep.totals.rebar)]];
   const phases = rep.phases.map((p) => ({
     title: phaseTitle(p),
-    parts: [[t('rep.col.mark'), t('rep.col.type'), t('rep.col.profile'), t('rep.col.material'), t('rep.col.length'), t('rep.col.count'), t('rep.col.each'), t('rep.col.kg'), t('rep.col.paint')],
-      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), r.profile, r.material, String(Math.round(r.length)), String(r.count), kg1(r.unitWeight), kg1(r.weight), m2(r.paint)]),
+    parts: [head(['mark', 'type', 'profile', 'material', 'length', 'count', 'each', 'kg', 'paint']),
+      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), kg1(r.unitWeight), kg1(r.weight), m2(r.paint)]),
       [t('rep.total'), '', '', '', '', String(p.totals.parts), '', kg1(p.totals.weight), m2(p.totals.paint)]],
-    bolts: [[t('rep.col.fastener'), t('rep.col.dia'), t('rep.col.blen'), t('rep.col.grade'), t('rep.col.count')],
-      ...p.bolts.map((b) => [t(b.kind === 'ANCHORBOLT' ? 'rep.rod' : 'rep.bolt'), String(b.d), String(b.length), b.grade, String(b.count)])],
+    bolts: [head(['fastener', 'dia', 'blen', 'grade', 'count']),
+      ...p.bolts.map((b) => [t(b.kind === 'ANCHORBOLT' ? 'rep.rod' : 'rep.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])],
     rebar: p.rebar,
   }));
   return { summary, phases };
 }
 
-export function reportCsv(rep) {
+export function reportCsv(rep, dims = null) {
+  if (dims) return withUnits(dims, () => reportCsv(rep));
   const T = reportTables(rep);
   const out = [toCsv([[t('rep.csv.summary')], ...T.summary])];
   for (const p of T.phases) {
     out.push(toCsv([[p.title], ...p.parts]));
     if (p.bolts.length > 1) out.push(toCsv([[t('rep.csv.bolts', { phase: p.title })], ...p.bolts]));
-    out.push(toCsv([[t('rep.csv.rebar', { phase: p.title }), kg1(p.rebar)]]));
+    out.push(toCsv([[headText(t('rep.csv.rebar', { phase: p.title })), kg1(p.rebar)]]));
   }
   return out.join('\r\n');
 }
 
 // ---- PDF pages ----
 
-export function reportSheets(rep, { paper = 'A3', model = '', date = '' } = {}) {
+export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = null } = {}) {
+  if (dims) return withUnits(dims, () => reportSheets(rep, { paper, model, date }));
   const P = paperOf(paper);
   const T = reportTables(rep);
   const pages = [];
@@ -133,7 +139,7 @@ export function reportSheets(rep, { paper = 'A3', model = '', date = '' } = {}) 
     table(p.title, p.parts, new Set([4, 5, 6, 7, 8]));
     if (p.bolts.length > 1) table(t('rep.boltsof'), p.bolts, new Set([1, 2, 4]));
     if (y < bottom) newPage();
-    text(t('rep.rebarof', { kg: kg1(p.rebar) }), 20, y, { h: 2.4 });
+    text(headText(t('rep.rebarof', { kg: kg1(p.rebar) })), 20, y, { h: 2.4 });
     y -= line * 2;
   }
   pages.forEach((pg, i) => pg.items.push({ k: 'text', s: t('rep.page', { n: i + 1, of: pages.length }), x: P.w - 20, y: 14, h: 2.2, align: 'right', rot: 0, bold: false }));

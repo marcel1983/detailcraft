@@ -31,11 +31,11 @@ Seleccione una cartela (haga clic en la placa) para cambiar sus ajustes. {{ui:Ap
 
 ## Un tubo atornillado a su cartela
 
-Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la cartela}}. Entonces no queda soldadura para la obra:
+Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la placa de nudo}}. Entonces no queda soldadura para la obra:
 
 - Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Solape del tubo sobre la cartela}}, y se suelda allí. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
 - Sobresale del tubo por sus tornillos: {{ui:Tornillos}} filas a lo largo de la diagonal, {{ui:Tornillos a lo ancho del arriostramiento}} en cada una, y {{ui:De los últimos tornillos al extremo del tubo}} detrás de ellos.
-- La cartela queda junto a la placa, en uno u otro {{ui:Lado de la cartela}}, y su esquina se corta a escuadra con la diagonal para que termine en el tubo.
+- La cartela queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con la diagonal para que termine en el tubo.
 - La placa pertenece al conjunto de la diagonal. El plano de la diagonal dice cómo ranurar el tubo.
 
 Una cartela importada, o una que comparten dos diagonales, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla la diagonal a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un tornillo está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.

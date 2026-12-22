@@ -6,7 +6,7 @@ order: 30
 keywords: open, save, export, download, file, json, ifc, nc1, dstv, csv, pdf, zip, formats, import
 ---
 
-DetailCraft has one file of its own, the model, and five exports. Every save and every export is a download. Nothing is uploaded, and nothing is kept on a server.
+DetailCraft has one file of its own, the model, and a set of exports. Every save and every export is a download. Nothing is uploaded, and nothing is kept on a server.
 
 ## The model file
 
@@ -49,7 +49,7 @@ DetailCraft checks every field of a file before it uses it. Anything it cannot u
 
 ### What it opens
 
-Its own model files (`.detailcraft`, or an older `.json`, up to 50 MB) and IFC files (`.ifc`, IFC2X3 or IFC4, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). It does not open DWG, DXF or any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc)."
+Its own model files (`.detailcraft`, or an older `.json`, up to 50 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). It does not open DWG, DXF or any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc)."
 
 ## Lost work, recent files, the desktop app
 
@@ -60,22 +60,26 @@ Its own model files (`.detailcraft`, or an older `.json`, up to 50 MB) and IFC f
 
 ## Exports
 
-All exports use the model name. Choose them in the {{ui:Output}} group.
+All exports use the model name. Choose them in the {{ui:Output}} group; some are in its {{ui:More}} menu.
 
 | Button | File | What is in it |
 |---|---|---|
-| {{ui:IFC}} | `<name>.ifc` | IFC4: storeys, grids, every steel part as a profile extrusion with its holes and copes, assemblies, bolts and anchor rods, footings and every bar. See [Export IFC](topic:ifc-export). |
+| {{ui:IFC}} | `<name>.ifc` | IFC 4.3 or IFC4, which you pick: storeys, grids, every steel part as a profile extrusion with its holes and copes, assemblies, bolts and anchor rods, footings and every bar. See [Export IFC](topic:ifc-export). |
 | {{ui:NC files}} | `<name> NC.zip` | One DSTV `.nc1` file per part mark. See [Send NC files to the shop](topic:nc-export). |
 | {{ui:BOM}} | `<name> BOM.csv` | Three tables in one file: parts, assemblies, and bolts and anchor rods. See [Marks and the bill of materials](topic:marks-and-bom). |
 | {{ui:Bending}} | `<name> bending schedule.csv` | Every bar mark in the footings. See [Footings and rebar](topic:footings-and-rebar). |
 | {{ui:Shop drawing}} | `<name> <mark>.pdf` | `<name> Shop drawings.pdf` holds a sheet per part mark; {{ui:Download this sheet}} gives the one shown (A3 unless you chose another size). See [Make shop drawings](topic:shop-drawings). |
 | {{ui:Drawings}} | `<name> drawings.pdf`, `<name> <sheet>.pdf`; `<name> <sheet>.dwg` or `.dxf`, several in `<name> drawings DWG.zip` (or `DXF.zip`) | The plans, elevations and assembly drawings on the sheet size you chose; DWG and DXF at full size, 1 unit = 1 mm on the paper. See [General-arrangement and assembly drawings](topic:drawings). |
+| {{ui:USD}} | `<name>.usda`, `.usdc` or `.usdz` | The steel parts as 3D objects. See [Export the steel model as USD](topic:usd). |
+| {{ui:Weight report by phase}} | `<name> weight report.csv` or `.pdf` | Weights by phase; the button opens the tab it is downloaded from. See [Weight report](topic:weight-report). |
+| {{ui:KISS file for fabrication software}} | `<name>.kss` | The bill of materials for a fabrication program. See [Export a KISS file](topic:kiss-export). |
+| {{ui:Cutting files (DXF)}} | `<name> DXF.zip` | One DXF per plate mark at full size, with its outline and holes. |
 
 ### Notes on the CSV files
 
 - They start with a byte-order mark so spreadsheet programs read accented characters correctly.
 - A cell that starts with `=`, `+`, `-` or `@` (and is not a plain number) gets a leading apostrophe, so a spreadsheet never runs it as a formula.
-- Lengths are millimeters and weights kilograms.
+- Lengths are millimeters and weights kilograms. When you choose feet and inches for the drawings, the bill of materials, the cut list and the plate list follow, with weights in pounds ([General-arrangement and assembly drawings](topic:drawings)).
 
 ### Notes on the PDF
 
@@ -83,7 +87,7 @@ Text in the PDF uses the standard Helvetica font. Characters it does not have (o
 
 ## Units
 
-DetailCraft works in millimeters throughout: grids, levels, coordinates, profiles, holes and every export. Profile names keep their published form (W12x50 is a US designation even though its dimensions are shown in mm). There is no imperial input yet.
+DetailCraft works in millimeters throughout: grids, levels, coordinates, profiles, holes and every export. Profile names keep their published form (W12x50 is a US designation even though its dimensions are shown in mm). A length can also be typed in feet and inches, and it is turned into millimeters ([Select by window, move, rotate, mirror, change many](topic:select-and-change)).
 
 ## Online and offline
 
@@ -95,8 +99,8 @@ To use DetailCraft with no connection later, choose {{ui:Save for offline}} in t
 You are offline. If the app bar shows {{ui:Offline ready}}, opening, saving and exporting work as usual. If it does not, keep this tab open, do not reload it until you are back online, and save your model now.
 :::
 
-Cloud saving is not available yet, and there are no desktop builds yet. Back up your `.detailcraft` files the way you back up any other work file. More in [Where your files go](common:your-files).
+Cloud saving is not available yet. Back up your `.detailcraft` files the way you back up any other work file. More in [Where your files go](common:your-files).
 
 ## Unsaved work
 
-DetailCraft keeps the model only in the open tab. If you close or reload the tab with unsaved changes, the browser asks whether to leave the page; its wording is the browser's own. Save with {{key:Mod+S}} often.
+Until you save, your changes are only in the open tab and in the copy this browser keeps for recovery ([Lost work, recent files, the desktop app](topic:files#lost-work-recent-files-the-desktop-app)). If you close or reload the tab with unsaved changes, the browser asks whether to leave the page; its wording is the browser's own. Save with {{key:Mod+S}} often.

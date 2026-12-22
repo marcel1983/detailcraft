@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 128f16e5
+from: 4f98a405
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -35,10 +35,10 @@ La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un c
 
 ## Identificadores estables para las re-exportaciones
 
-El identificador IFC de cada elemento (GlobalId) se calcula a partir del nombre del modelo y del identificador propio del elemento en el modelo. Si exporta el mismo modelo dos veces, los identificadores coinciden, de modo que el software que compara versiones puede saber qué ha cambiado.
+El identificador IFC de cada elemento (GlobalId) se calcula a partir de un número que el modelo guarda en su archivo y del identificador propio del elemento en el modelo. Si exporta el mismo modelo dos veces, los identificadores coinciden, de modo que el software que compara versiones puede saber qué ha cambiado.
 
 :::warning
-Cambiar el nombre del modelo cambia todos los identificadores. Mantenga el mismo nombre de modelo entre emisiones de un proyecto.
+En un modelo guardado antes de que existiera ese número, los identificadores se calculan a partir del nombre: cambiar el nombre los cambia todos, así que manténgalo entre emisiones de un proyecto.
 :::
 
 ## Compruébelo
@@ -53,16 +53,16 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 
 ## Importar
 
-{{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrar un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3 o IFC4:
+{{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrar un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3, IFC4 o IFC4X3:
 
 - **Vigas, pilares, diagonales y placas** cuyo cuerpo sea una extrusión de un perfil que DetailCraft conoce, asociados al catálogo o conservados como perfil personalizado; **ejes** y **niveles** a partir de la malla y las plantas del archivo.
-- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Los huecos ranurados con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o las dos alas, como un agujero en cada una.
+- **Agujeros:** todo hueco circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: el alma o las alas de un perfil en I o en U, las paredes de un tubo, una placa, las alas de un angular. Los huecos ranurados con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o las dos alas, como un agujero en cada una. Un hueco sin profundidad no corta nada y aparece en el informe.
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y huecos, en cualquier posición; véase [Chapas de cualquier forma](topic:shaped-plates).
 - **Conjuntos:** las piezas de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Rebajes:** un hueco rectangular que ocupa todo el ancho de un perfil en I o en U desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
-- **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
+- **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Un elemento de fijación que contiene varios vástagos se importa como otros tantos tornillos. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
 
-El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas y barras, agujeros rectangulares, agujeros en tubos redondos y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó).
+El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas, agujeros rectangulares, huecos girados respecto a la pieza, chapas plegadas y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó). También avisa cuando algo ha entrado solo en parte: un elemento con un corte que no se ha podido leer, un elemento sin material (se busca también en su tipo) y la calidad que se ha puesto en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
 
 ## Qué conserva y qué omite una ida y vuelta IFC
 
@@ -71,7 +71,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 **Se conserva**
 
 - La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
-- Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes.
+- Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes. Los ejes en una sola dirección no se escriben: una rejilla IFC necesita las dos, y la barra de estado lo dice.
 - Agujeros circulares y ranurados, y rebajes rectangulares en el extremo de un perfil en I.
 - Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.
 - Conjuntos: las piezas se mantienen juntas, con las mismas marcas de conjunto.

@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: dc15cf44
+from: 958b31d4
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -27,7 +27,7 @@ Con rotación 0, las alas de una columna miran en la dirección de los ejes nume
 
 1. Elija {{ui:Seleccionar}} ({{key:V}}) y haga clic en la viga.
 2. Elija {{ui:Placas de extremo}} en el grupo {{ui:Conectar}}, o {{ui:Agregar placas de extremo}} en el panel {{ui:Propiedades}}.
-3. Cada extremo libre de la viga que llega a un ala o alma de columna a escuadra recibe una placa. La barra de estado dice "2 placas de extremo agregadas. Seleccione una para cambiar su placa, pernos y soldadura; Similares la copia a uniones como ella."
+3. Cada extremo libre de la viga que llega a una columna recibe una placa. La barra de estado dice "2 placas de extremo agregadas. Seleccione una para cambiar su placa, pernos y soldadura; Similares la copia a uniones como ella."
 4. La primera placa de extremo nueva queda seleccionada y su configuración aparece en el panel {{ui:Propiedades}}.
 
 Si no pasa nada, lea la barra de estado:

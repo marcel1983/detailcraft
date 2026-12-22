@@ -11,7 +11,7 @@
  *   host = {
  *     el(tag, props, …children), t(key, fills)                     the app's ui-util el() and i18n t()
  *     cls: { block, note, head, table, btn, primary, link, select, input, error }   the app's class names
- *     version() → number                                           changes whenever the model changes (results go stale)
+ *     version() → number or text                                   changes whenever the model changes (results go stale)
  *     analysis() → settings                                        { bases, beamEnds, braces, cases, combos, supports, ends }
  *     setAnalysis(label, next)                                     one undo step (the app cleans `next`)
  *     analyse() → { frame, sol }                                   frame = { model, parts, nodes, skipped, notes, warnings }
@@ -295,10 +295,12 @@ export function framePanel(host) {
     return t('frame.err.' + e.code, { at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '', member: e.member || '' });
   }
 
+  const frameWarn = (w) => t('frame.warn.' + w.code, { node: pointOf(w.node), dof: w.dof !== undefined ? t('frame.dof.' + w.dof) : '', id: w.id ?? '' });
+
   // ---- downloads ----
   function tablesNow() {
     const data = reportData(result.frame.model, result.sol);
-    const notes = result.frame.notes.map((x) => t(x.key, { n: x.n }));
+    const notes = [...(result.frame.warnings || []).map((w) => frameWarn(w)), ...result.frame.notes.map((x) => t(x.key, { n: x.n }))];
     if (result.sol.secondOrder) notes.push(t('frame.so.note', { seg: result.sol.secondOrder.segments }));
     const tables = reportTables(data, t, { notes, model: result.frame.model, totals: result.frame.totals || [] });
     if (designNow()) tables.push(...designTables(designNow(), t));
@@ -616,8 +618,9 @@ export function framePanel(host) {
       x.combos = [...x.combos.filter((c) => !c.limit), ...gen.combos];
       x.design = D;
     });
-    host.print(t('frame.des.made', { n: gen.combos.length, clause: D.code === 'en' ? 'EN 1990' : 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : ''));
+    host.print(t('frame.des.made', { n: gen.combos.length, clause: D.code === 'en' ? 'EN 1990' : 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + tooMany(gen));
   }
+  const tooMany = (gen) => { const w = gen.warnings.find((q) => q.code === 'too-many'); return w ? ' ' + t('frame.des.too-many', { n: w.n, max: w.max }) : ''; };
   function runDesign() {
     const a = current(), D = cleanDesign(a.design);
     if (D.code === 'none') { host.print(t('frame.des.err.no-code')); return; }
@@ -674,7 +677,7 @@ export function framePanel(host) {
     if (!result || result.error) return { ok: false, error: 'no-solution' };
     const v = host.version();
     let res;
-    try { res = await breakFrame(result.frame.model, D, { B: host.breakit.B, connections: host.breakit.connections ? host.breakit.connections(result.frame) : [], cancelled: () => v !== host.version() }); }
+    try { res = await breakFrame(result.frame.model, D, { B: host.breakit.B, secondOrder: !!current().secondOrder, connections: host.breakit.connections ? host.breakit.connections(result.frame) : [], cancelled: () => v !== host.version() }); }
     catch (err) { host.print(t('frame.break.err.internal', { error: err?.message || String(err) })); return { ok: false, error: 'internal' }; }
     if (v !== host.version()) return { ok: false, error: 'stale' };      // the model changed while it ran: not wanted
     brk = { version: v, res };
@@ -700,12 +703,12 @@ export function framePanel(host) {
     if (!res) { out.push(note(brk && brk.version !== host.version() ? t('frame.des.stale') : t('frame.break.none-yet'), { 'data-fa-break-state': '' })); return el('div', { className: C.block + ' fa-break' }, ...out); }
     const r = res.reserve;
     if (res.combo) out.push(note(t('frame.break.combo', { name: res.combo.name, util: pct(res.combo.util), member: host.member(res.combo.member)?.label || res.combo.member || '' }), { 'data-fa-break-combo': '' }));
-    if (r && r.factor !== null) out.push(note(t(r.bounded === false ? 'frame.break.reserve-unbounded' : 'frame.break.reserve', { f: Number(r.factor.toPrecision(3)) }), { 'data-fa-break-reserve': '' }));
+    if (r && r.factor !== null) out.push(note(t(r.bounded === false ? 'frame.break.reserve-unbounded' : 'frame.break.reserve', { f: Number((r.bounded === false ? r.atLeast : r.factor).toPrecision(3)) }), { 'data-fa-break-reserve': '' }));
     out.push(table([t('frame.break.col-what'), t('frame.des.util'), t('frame.break.col-factor'), t('frame.des.state')], [1, 2], res.findings.map((f) => el('tr', { 'data-fa-break-row': f.kind + ':' + (f.failing ? 'fail' : 'ok') },
       el('td', {}, t('frame.break.kind-' + f.kind) + ': ' + (f.subject.label || f.subject.id)), el('td', { className: 'n' }, f.util === null || f.util === undefined ? '' : pct(f.util)),
-      el('td', { className: 'n' }, f.factor === null || f.factor === undefined ? '' : Number(f.factor.toPrecision(3)) + ' ×'), td(f.failing ? t('frame.des.st.fail') : t('frame.des.st.ok')))), { 'data-fa-break-table': '' }));
+      el('td', { className: 'n' }, f.factor === null || f.factor === undefined ? '' : Number.isFinite(f.factor) ? Number(f.factor.toPrecision(3)) + ' ×' : f.what?.atLeast ? '≥ ' + f.what.atLeast + ' ×' : ''), td(f.failing ? t('frame.des.st.fail') : t('frame.des.st.ok')))), { 'data-fa-break-table': '' }));
     if (res.notChecked.length) out.push(note(t('frame.break.not-checked', { n: res.notChecked.length })));
-    out.push(note(t('frame.break.limits')));
+    out.push(note(t(res.secondOrder ? 'frame.break.limits-second' : 'frame.break.limits')));
     return el('div', { className: C.block + ' fa-break' }, ...out);
   }
 
@@ -865,7 +868,7 @@ export function framePanel(host) {
     out.push(note(t('frame.ui.summary', { nodes: result.frame.model.nodes.length, members: result.frame.model.members.length, dofs: sol.dofs, ms: result.ms, fz: KN(-R.applied[2]), rz: KN(R.reacted[2]) })
       + (mode === 'deflected' && shown?.scale ? ' ' + t('frame.ui.scale-used', { s: shown.scale >= 10 ? Math.round(shown.scale) : Number(shown.scale.toPrecision(2)) }) : ''), { 'data-fa-summary': '' }));
     if (R.second) out.push(note(R.second.converged ? t('frame.so.result', { n: R.second.iterations, a: R.second.amplification.toFixed(3), seg: R.second.segments }) : t('frame.so.not-converged', { n: R.second.iterations }), { className: C.note + (R.second.converged ? '' : ' fa-warn'), 'data-fa-second-result': '' }));
-    for (const w of [...sol.warnings.slice(0, 6), ...(result.frame.warnings || []).slice(0, 3)]) out.push(note(t('frame.warn.' + w.code, { node: pointOf(w.node), dof: w.dof !== undefined ? t('frame.dof.' + w.dof) : '', id: w.id ?? '' }), { className: C.note + ' fa-warn' }));
+    for (const w of [...(result.frame.warnings || []).slice(0, 8), ...sol.warnings.slice(0, 6)]) out.push(note(frameWarn(w), { 'data-fa-warn': w.code, className: C.note + ' fa-warn' }));
     if (result.frame.skipped.length) out.push(note(t('frame.ui.skipped', { n: result.frame.skipped.length, ids: result.frame.skipped.slice(0, 8).map((s) => host.member(s.id)?.label || s.id).join(', ') }), { className: C.note + ' fa-warn' }));
     const res = partResults(result.frame.parts, sol, setKey);
     const rows = [...res].sort((x, y) => y[1].ext.My.abs - x[1].ext.My.abs);

@@ -14,11 +14,11 @@ This is an early build. It does a short list of things carefully rather than eve
 
 - Grids and levels you type in, in millimeters.
 - Columns, beams, braces and plates from published profile catalogs (AISC W, S, C, L, HSS and Pipe; European IPE, HEA, HEB and UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS and CHS), plus your own parametric profiles.
-- Two connections: a bolted end plate from a beam to a column flange, and a column base plate with four anchor rods. Each can be copied to every similar joint.
-- Holes and copes typed in by position.
-- Rectangular pad footings with a bottom mat and starter bars.
+- Nine connections: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, brace gussets, miters, and column base plates with four anchor rods. Most can be copied to every similar joint.
+- Holes, slotted holes and copes typed in by position.
+- Rectangular pad footings with a bottom mat and starter bars, and the bars of concrete beams, columns, slabs and walls.
 - Part and assembly marks that update by themselves after every change.
-- Exports: IFC4, DSTV NC files (I-shapes and plates), bill of materials as CSV, bending schedule as CSV, and a shop drawing PDF of one part.
+- Exports: IFC, DSTV NC files, bill of materials and bending schedule as CSV, a shop drawing of every part, and plans, elevations and assembly drawings as PDF, DWG or DXF. The full list is in [Open, save and export files](topic:files#exports).
 
 ## Open DetailCraft
 

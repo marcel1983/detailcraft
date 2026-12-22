@@ -4,7 +4,7 @@ summary: Revisiones de interferencias y ediciones más rápidas en modelos de ac
 section: start
 order: 7
 keywords: novedades 0.11, versión anterior, whats new, 0.11, notas de versión, changelog, cambios, versión, funciones nuevas, revisión de interferencias, más rápido, modelos grandes, edición, concreto armado, varillas, vigas, columnas, losas, muros, refuerzo en ifc, planos de taller, tabla de doblado, escalera de acero, zancas, peldaños, descansillos, pasamanos, lista de corte, zeman, archivos nc, xml, revisiones de cimentación, marcadores, cortante en zapata, en vivo, acoplar, estilo de interfaz, iconos, tema
-from: 12a15229
+from: b0333ff7
 ---
 
 Esto es lo que cambió en DetailCraft en CadCraft Studio 0.11 respecto a 0.10. Lo principal son revisiones más rápidas en modelos grandes, detallado de concreto armado y un generador de escaleras de acero.
@@ -28,7 +28,7 @@ Esto es lo que cambió en DetailCraft en CadCraft Studio 0.11 respecto a 0.10. L
 
 - ProFit3D rechazaba el XML de Zeman: la línea 2 debe ser el comentario «File written … by Zeman Export Tool».
 - Las revisiones de cimentación mostraban {placeholders} cuando faltaba un valor o se omitía una revisión, y un cortante Vy en la zapata desplazaba la presión del terreno en la dirección equivocada. Véase [Revisiones de cimentación](topic:foundation-checks).
-- Studio Live: las ventanas de DetailCraft en una sesión terminan otra vez en el mismo modelo.
+- TeamWork: las ventanas de DetailCraft en una sesión terminan otra vez en el mismo modelo.
 
 ## En todas las aplicaciones
 

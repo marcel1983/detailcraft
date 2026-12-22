@@ -27,18 +27,18 @@ Each `.nc1` file describes one part mark. Lines end with CR LF. Text fields carr
 | Radius | Fillet radius (0 for AISC channels) | 0 | Outside corner radius | 0 | 0 |
 | Weight per meter | kg/m | kg/m | kg/m | kg/m | kg/m² |
 | Paint surface per meter | Outside perimeter, m²/m | ← | ← | ← | 2 (both faces, m²/m²) |
-| Saw angles (4 fields) | 0 (square) | ← | ← | ← | ← |
-| Text fields (4) | `-` | ← | ← | ← | ← |
+| Saw angles (4 fields) | 0 (square); an I-shape's end cut at an angle: its angles in degrees | 0 | 0 | 0 | 0 |
+| Text fields (4) | Notes on rolling, bends, weld preparation and countersinks when the part has them, else `-` | ← | ← | ← | ← |
 
 Plates follow the standard's column "for the sheets". The standard has no column for round tubes: DetailCraft writes the diameter as both height and flange width and the wall as both thicknesses.
 
 ## Outer contours (AK)
 
-- **I-shapes and channels:** the web (v), with a rectangular notch for each cope; each flange (o and u), shortened at an end where a cope is at least as deep as the flange.
+- **I-shapes and channels:** the web (v), with a notch for each cope, its inside corner rounded when the cope has a radius and its long edge sloped when the cope is cut at an angle; each flange (o and u), shortened at an end where a cope is at least as deep as the flange. The outlines of an I-shape follow an end cut at an angle.
 - **Rectangular HSS:** both side walls (v and h), notched for copes, and the top and bottom walls (o and u).
 - **Angles:** one rectangle per leg (v and u). Copes on angles are not written: such a part is listed as not written. An angle brace bolted to a [gusset](topic:brace-gussets) has its holes on the leg that is bolted: v for the leg along the part's u, u for the leg along its v.
 - **Round HSS:** one rectangle on v, the tube seen from the front (length × diameter).
-- **Plates:** one rectangle on face v.
+- **Plates:** one rectangle on face v, or the true contour of a plate with an outline of its own, with its cutouts as inner contours (IK).
 
 Each contour is closed (the first point is repeated at the end) and runs counter-clockwise.
 
@@ -71,4 +71,4 @@ Check how your machine software reads channel faces before cutting: some program
 
 ## Not written
 
-Inner contours, markings (SI), saw angles other than square, a countersink's large diameter and angle (written as header text; see [Weld edge preparation](topic:weld-preparation)), holes in round tubes (DetailCraft has none), and copes on angles and round tubes.
+The list of what is left out, and of the parts that get no file, is in [Send NC files to the shop](topic:nc-export#what-is-not-written). A countersink's large diameter and angle are written as header text only; see [Weld edge preparation](topic:weld-preparation). The part mark (SI) and the outlines of the plates welded to an I-shape (KO) are written.

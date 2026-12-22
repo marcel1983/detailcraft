@@ -16,10 +16,10 @@ DetailCraft marks the model by itself. There is no numbering command and nothing
 
 ## How parts are marked
 
-- **Part marks:** c for columns, b for beams, br for braces, st for stair stringers, p for plates (including end plates and base plates), a for clip angles. Then a number: c1, c2, b1, p1 … When parts sit in more than one phase, a phase number comes first, for example 2-b1.
-- **Assembly marks:** C, B, BR or P. An assembly is a main member and the plates welded to it, such as a beam with its two end plates, or a column with its base plate.
-- Two parts share a mark when they have the same profile, material and cut length, and the same holes and copes, all within 1 mm, even if one is turned end for end or upside down relative to the other.
-- Numbering runs columns first, then beams, braces and plates; within each, by profile name, then longest first.
+- **Part marks:** c for columns, b for beams, br for braces, st for stair stringers, p for plates (including end plates and base plates), a for clip angles, hr for guard rails, ld for ladders. Then a number: c1, c2, b1, p1 … When parts sit in more than one phase, a phase number comes first, for example 2-b1.
+- **Assembly marks:** C, B, BR, ST, HR, LD or P. An assembly is a main member, the plates welded to it and what is welded to those, such as a beam with its two end plates, or a column with its base plate.
+- Two parts share a mark when they have the same profile, material and cut length, and the same holes, slots, copes, end cuts, bends and weld preparation, even if one is turned end for end or upside down relative to the other.
+- Numbering runs columns first, then beams, braces, stair stringers and plates; within each, by profile name, then longest first.
 
 The full rules, including which turns count for channels and angles: [Mark rules](topic:mark-rules).
 

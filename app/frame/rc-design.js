@@ -14,7 +14,7 @@
  * Per member, at every station of every strength combination (N, Vy, Vz, T, My, Mz from the diagram; Pu = −N):
  *   role 'auto': a vertical member, or one whose largest Pu reaches 0.10 f'c Ag, is a column; otherwise a beam.
  *   beam    flexure about y for the sign of My (bars on the tension side; 22.2, Table 21.2.2), about z the same, added
- *           linearly when both act (conservative); εt ≥ 0.004 (9.3.3.1); As,min (9.6.1.2); shear Vz (and Vy) with the ties
+ *           linearly when both act (conservative); tension-controlled, εt ≥ εty + 0.003 (9.3.3.1); As,min (9.6.1.2); shear Vz (and Vy) with the ties
  *           (Table 22.5.5.1, 22.5.8.5.3, 22.5.1.2); axial tension, or Pu ≥ 0.10 f'c Ag: also N with My and Mz on the φ outline (22.4,
  *           Table 21.2.2), added linearly when both moments act (conservative); Av,min (9.6.3.1, 9.6.3.4); tie spacing (9.7.6.2.2; columns 10.7.6.5.2,
  *           the same limits). Column tie detailing (25.7.2: 16 db, 48 dtie, least dimension) is not checked: no bar sizes here
@@ -27,7 +27,7 @@
  *           Mc = δns · max(M2, M2,min) (6.6.4.5): δns = Cm / (1 − Pu / 0.75 Pc) ≥ 1, Pc = π² (EI)eff / (k ℓu)² with (EI)eff = 0.4 Ec Ig / (1 + βdns)
  *           (Eq. 6.6.4.4.4a; βdns = `rc.betaDns`, default 0.6, the share of the factored axial load that is sustained), Cm = 0.6 − 0.4 M1/M2 ≥ 0.4 (6.6.4.5.3a, the same sign; no loads
  *           between the ends; 1.0 with them, or when M2,min governs), M2,min = Pu (15 + 0.03 h) (6.6.4.5.4); Pu ≥ 0.75 Pc is a failure (the column
- *           buckles). Each axis on its own. A SWAY column with k ℓu / r > 22 is "partly checked: sway magnification (6.6.4.6) not built" — it needs
+ *           buckles), and so is δns over 1.4 (6.2.5.3: the moment with second-order effects may not pass 1.4 times the first-order one). Each axis on its own. A SWAY column with k ℓu / r > 22 is "partly checked: sway magnification (6.6.4.6) not built" — it needs
  *           the second-order (P-Δ) analysis or the stability index Q of the whole storey, which the frame solver does not give.
  *   both    torsion above φ Tth (22.7.4.1) → "partly checked: torsion not designed"; the moments are first-order (as the analysis) apart from the above.
  *
@@ -59,6 +59,7 @@ export function cleanRc(x) {
   return out;
 }
 
+const MAX_SECOND_ORDER = 1.4;   // ACI 318-19 6.2.5.3
 const maxAbs = (a) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
 /** Capacities a section needs once (both axes, both signs, the P–M diagrams). */
@@ -172,7 +173,7 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
           if (g.M2 >= g.M2min) { if (ax === 'y') My = Math.sign(My || 1) * Math.max(Math.abs(My), g.Mc); else Mz = Math.sign(Mz || 1) * Math.max(Math.abs(Mz), g.Mc); }
           else keep('rc-pm', 'ACI 318-19 6.6.4.5.4 (M2,min about ' + ax + ')', ACI.pmRatio(S.D[ax], Pu, g.Mc), 1, x);
         }
-        if (mag && q === 0) for (const ax of ['y', 'z']) { if (mag[ax].unstable) keep('rc-slender-buckling', 'ACI 318-19 6.6.4.5.2', Pu, 0.75 * mag[ax].Pc, x, 'N'); }
+        if (mag && q === 0) for (const ax of ['y', 'z']) { if (mag[ax].unstable) keep('rc-slender-buckling', 'ACI 318-19 6.6.4.5.2', Pu, 0.75 * mag[ax].Pc, x, 'N'); else if (mag[ax].slender) keep('rc-second-order', 'ACI 318-19 6.2.5.3', mag[ax].delta, MAX_SECOND_ORDER, x); }
         if (role === 'beam') {
           const fy = S.flex['y' + (My >= 0 ? '+' : '-')], fz = S.flex['z' + (Mz >= 0 ? '+' : '-')];
           const ry = fy ? Math.abs(My) / fy.phiMn : Infinity, rz = fz ? Math.abs(Mz) / fz.phiMn : Infinity;
@@ -184,7 +185,7 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
             keep('rc-pm', 'ACI 318-19 22.4 + Table 21.2.2' + (both ? ' (linear)' : ''), r, 1, x);
           }
           if (Math.abs(My) > 1e-6 && fy) {
-            if (!fy.ductile) keep('rc-ductility', 'ACI 318-19 9.3.3.1', 0.004, fy.epsT, x);
+            if (!fy.ductile) keep('rc-ductility', 'ACI 318-19 9.3.3.1', fy.epsTy + 0.003, fy.epsT, x);
             if (!fy.AsMinOk) keep('rc-as-min', 'ACI 318-19 9.6.1.2', fy.AsMin, fy.As, x, 'mm²');
           }
         } else {

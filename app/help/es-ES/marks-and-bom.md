@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: 58dea737
+from: f111e2bd
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -15,10 +15,10 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 
 ## Cómo se marcan las piezas
 
-- **Marcas de pieza:** c para pilares, b para vigas, br para diagonales, st para zancas de escalera, p para placas (incluidas las placas de testa y las placas de base), a para ángulos de alma. Después, un número: c1, c2, b1, p1… Cuando las piezas están en más de una fase, el número de fase va delante, por ejemplo 2-b1.
-- **Marcas de conjunto:** C, B, BR o P. Un conjunto es un elemento principal y las placas soldadas a él, como una viga con sus dos placas de testa, o un pilar con su placa de base.
-- Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros y rebajes, todo ello dentro de 1 mm, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
-- La numeración va primero con los pilares, y después con vigas, diagonales y placas; dentro de cada grupo, por nombre de perfil, primero la más larga.
+- **Marcas de pieza:** c para pilares, b para vigas, br para diagonales, st para zancas de escalera, p para placas (incluidas las placas de testa y las placas de base), a para ángulos de alma, hr para barandillas, ld para escalas. Después, un número: c1, c2, b1, p1… Cuando las piezas están en más de una fase, el número de fase va delante, por ejemplo 2-b1.
+- **Marcas de conjunto:** C, B, BR, ST, HR, LD o P. Un conjunto es un elemento principal, las placas soldadas a él y lo que va soldado a esas placas, como una viga con sus dos placas de testa, o un pilar con su placa de base.
+- Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros, ranuras, recortes, cortes de extremo, plegados y preparación para soldar, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
+- La numeración va primero con los pilares, y después con vigas, diagonales, zancas de escalera y placas; dentro de cada grupo, por nombre de perfil, primero la más larga.
 
 Las reglas completas, incluidos los giros que cuentan en perfiles en U y angulares: [Reglas de marcado](topic:mark-rules).
 

@@ -9,10 +9,10 @@ La mayoría de los tornillos y soldaduras vienen de una conexión. Cuando necesi
 
 ## Colocar un tornillo
 
-1. En el grupo {{ui:Colocar}}, abra {{ui:Más}} y elija {{ui:Tornillo suelto}}.
-2. En el panel {{ui:Propiedades}} fije el {{ui:Tipo}} ({{ui:Tornillo}} o {{ui:Barra de anclaje}}), el {{ui:Diámetro}}, la {{ui:Longitud}} y el {{ui:Grado}}.
+1. En el grupo {{ui:Colocar}}, abra {{ui:Más}} y elija {{ui:Tornillo individual}}.
+2. En el panel {{ui:Propiedades}} fije el {{ui:Tipo}} ({{ui:Tornillo}} o {{ui:Barra de anclaje}}), el {{ui:Diámetro}}, la {{ui:Longitud}} y el {{ui:Clase resistente}}.
 3. Elija el plano en el que seleccionar ({{ui:Dibujar sobre}}: un nivel, o una línea de rejilla con letra o número). La vista gira para coincidir. Un clic cerca de una intersección de rejilla la toma exactamente; en otro sitio el punto se redondea al paso de captura.
-4. Haga clic donde va la cabeza. El tornillo corre a lo largo de la normal del plano. Marque {{ui:Orientar al otro lado}} para que vaya contra la normal.
+4. Haga clic donde va la cabeza. El tornillo corre a lo largo de la normal del plano. Marque {{ui:Apuntar al otro lado}} para que vaya contra la normal.
 
 ## Escribir las coordenadas
 
@@ -20,9 +20,9 @@ En {{ui:Tornillos por coordenadas}}, escriba un tornillo por línea: `x, y, z`, 
 
 ## Colocar una soldadura puntual
 
-1. Elija {{ui:Soldadura puntual}} en el mismo menú {{ui:Más}}.
-2. Haga clic en una placa en la vista, o escriba líneas `x, y, z`. La soldadura va a la cara de la placa más cercana dentro de {{ui:Buscar una placa a menos de}}. Lejos de toda placa no se suelda nada y la línea de estado lo dice.
-3. Indique un {{ui:Diámetro de la soldadura puntual (0 = sin indicar)}} si quiere que quede anotado.
+1. Elija {{ui:Soldadura individual}} en el mismo menú {{ui:Más}}.
+2. Haga clic en una placa en la vista, o escriba líneas `x, y, z`. La soldadura va a la cara de la placa más cercana, hasta la distancia de {{ui:Buscar una chapa dentro de}}. Lejos de toda placa no se suelda nada y la línea de estado lo dice.
+3. Indique un {{ui:Diámetro de la soldadura (0 = no indicado)}} si quiere que quede anotado.
 
 Una soldadura puntual colocada aquí es el mismo registro que la pestaña {{ui:Soldaduras}} lee de un archivo CSV, así que aparece en esa lista y en la exportación de soldaduras.
 

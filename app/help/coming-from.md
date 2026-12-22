@@ -18,23 +18,23 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 |---|---|
 | Creating grids with coordinates in a grid dialog | {{ui:Grids}} in the left panel: labels and the spacings between lines, not absolute coordinates. Numbered lines run one way, lettered lines the other |
 | Levels as grid Z coordinates | A separate {{ui:Levels}} list, name and elevation per row, applied with {{ui:Apply levels}} |
-| Picking points anywhere with snaps | Clicks snap to grid intersections only. Off-grid points are typed into a member's {{ui:Ends (x, y, z mm)}} |
+| Picking points anywhere with snaps | The member tools snap to grid intersections only. Off-grid points are typed into a member's {{ui:Ends (x, y, z mm)}} |
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
 | The profile catalog | A fixed list of 2,311 published sizes (AISC W, S, C, L, HSS, Pipe; European IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS and cold-formed hollow sections), plus parametric plates and your own {{ui:Custom profile}} sections |
-| Material catalog | Seven grades in a list: A992, A36, A572 Gr 50, A500 Gr C, S235, S275, S355 |
-| Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. Only two connections exist (end plate to column flange, base plate) |
+| Material catalog | Eight grades in a list: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
+| Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. There are nine: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, gussets, miters and base plates |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
-| Numbering with series and start numbers | No command: marks update by themselves after every change, with fixed prefixes c, b, br, p and C, B, BR, P |
-| Bolt and hole dialogs | Holes are typed in by face and position. Bolts come only from connections |
-| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes only. Connection cut-backs are automatic |
-| Reports and templates | Three fixed reports in tabs at the bottom, and CSV downloads |
-| Drawing creation and the drawing list | One shop drawing per part mark, all made at once, previewed then downloaded as one PDF or sheet by sheet. Nothing is kept or edited |
-| NC file export | {{ui:NC files}}: one DSTV file per part mark, I-shapes and plates only, zipped |
-| IFC export | {{ui:IFC}}: IFC4 of the whole model, with rebar |
-| Rebar in any concrete part | Rebar only in rectangular pad footings, US bar sizes, with a bottom mat and starter bars |
-| Model saved in a project folder, multi-user | One `.detailcraft` file you download. Single user, on your computer |
+| Numbering with series and start numbers | No command: marks update by themselves after every change, with the prefixes c, b, br, p and C, B, BR, P ([Mark rules](topic:mark-rules)) |
+| Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
+| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
+| Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
+| Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
+| NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. A few shapes get no file ([What is not written](topic:nc-export#what-is-not-written)) |
+| IFC export | {{ui:IFC}}: IFC 4.3 or IFC4 of the whole model, with rebar |
+| Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
+| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
 | Undo history | {{key:Mod+Z}} and {{key:Mod+Y}}, up to 200 steps, kept until you open or start another model |
 
 ## Differences that trip people up
@@ -45,7 +45,7 @@ There is no numbering step. Marks are recalculated after every change, so they a
 
 ### Middle mouse button zooms; it does not pan
 
-In the 3D view: left-drag turns, right-drag pans, the wheel zooms, and dragging with the middle button also zooms. Holding {{key:Shift}} while left-dragging pans too. The wheel zooms toward the middle of the view, not toward the pointer. There is no rotation-center pick: the model turns around the middle of the view. See [Move around the 3D view](topic:navigate-3d).
+In the 3D view: left-drag turns, right-drag pans, the wheel zooms, and dragging with the middle button also zooms. Holding {{key:Ctrl}} or {{key:Mod}} while left-dragging pans too; holding {{key:Shift}} draws a selection window. The wheel zooms toward the middle of the view, not toward the pointer. There is no rotation-center pick: the model turns around the middle of the view. See [Move around the 3D view](topic:navigate-3d).
 
 ### Columns face one way by default
 
@@ -65,7 +65,7 @@ Members keep their coordinates when you change the grid spacing; nothing moves w
 
 ### Connections are not designed
 
-The two connections place plates, holes, bolts and welds from the numbers you give. There is no design check of any kind, only edge and spacing warnings (from EN 1993-1-8 Table 3.3).
+The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (from EN 1993-1-8 Table 3.3). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
 
 ### Holes are not cut in the 3D view
 
@@ -75,18 +75,18 @@ Holes show as dark plugs. They are true holes in the NC files, the shop drawings
 
 The steel weight does not deduct holes or copes, and the bolt weight is not included.
 
-### Millimeters only
+### The model is in millimeters
 
-Everything is typed and shown in millimeters, even for AISC shapes. Profile names keep their published form (W12x50, HSS6x6x1/4).
+Everything is shown in millimeters, even for AISC shapes. You can type a length in feet and inches, and it is turned into millimeters. The drawings, the bill of materials and the cut list can be in feet and inches ([DetailCraft settings](topic:settings#drawings)). Profile names keep their published form (W12x50, HSS6x6x1/4).
 
-### No drawings to manage
+### Drawings are made again, not edited
 
-There is no drawing list, no drawing editor, no general arrangement or assembly drawings. A shop drawing is made when you ask for it and downloaded; to change it, change the model and make it again.
+The sheets are made from the model each time you open them. To change one, change the model and make it again. What is kept is what you issued: the revisions, the log and the marks on those sheets ([Issue drawings and revisions](topic:drawings#issue-drawings-and-revisions)).
 
 ### It runs in a browser
 
-Saving downloads a file. Keyboard shortcuts that the browser keeps for itself cannot be used. Your models never leave your computer: see [Where your files go](common:your-files).
+Saving downloads a file. Keyboard shortcuts that the browser keeps for itself cannot be used. DetailCraft does not upload your models: see [Where your files go](common:your-files).
 
 ## What to keep doing in your current software
 
-Today DetailCraft suits small frames, checking an idea, teaching, or producing NC files and shop drawings for simple beam and column work. Keep complex connections, general arrangement drawings, erection drawings, multi-user projects and anything listed in [What is not built yet](topic:not-built-yet) in the software you use now.
+Today DetailCraft suits small frames, checking an idea, teaching, or producing NC files, shop drawings and general arrangement drawings for simple beam and column work. Keep complex connections, large projects and anything listed in [What is not built yet](topic:not-built-yet) in the software you use now.

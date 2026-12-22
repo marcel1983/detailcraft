@@ -2,7 +2,7 @@
 title: Lista de corte
 summary: Agrupe las vigas, pilares, riostras y zancas en longitudes comerciales con ancho de corte, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, optimización de corte, anidado, longitud comercial, barra, ancho de corte, sierra, recorte, retal, desperdicio, combinar, compra, varias, empalme, empalme de taller
-from: 8b56100c
+from: e6bd72e2
 ---
 
 La pestaña {{ui:Lista de corte}}, bajo la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.
@@ -36,8 +36,11 @@ Marque {{ui:Empalmar piezas para comprar menos barras}} cuando su taller une pie
 - Ninguna pieza de una parte empalmada es más corta que {{ui:Tramo mínimo de un empalme (mm)}} (1000 para empezar).
 - Un empalme queda al menos a 150 mm de los agujeros, cortes y partes soldadas de cada pieza con esa marca.
 - {{ui:No empalmar nunca (marcas o perfiles)}} mantiene las piezas enteras: marcas o nombres de perfil separados por espacios. Un nombre que termina en `*` toma todos los que empiezan así: `L*`, `HSS6x6x1/4`, `br3`. Úselo para diagonales con una zona protegida, barras o elementos a la vista.
+- {{ui:Abertura de raíz de un empalme (mm)}} (0 para empezar) se descuenta de los tramos en cada soldadura, la mitad a cada lado, para que la pieza unida salga con su longitud.
 
 En una barra, `b12 (1/2) 4200` es la primera de las dos piezas de b12. La lista de empalmes de taller, bajo las barras, da cada pieza empalmada y el lugar de sus empalmes, desde el inicio de la pieza.
+
+Con los empalmes activos, {{ui:Archivos NC}} también escribe un archivo por cada tramo que cortar, numerado desde TR-01: los tramos de igual perfil, material y longitud comparten número. Esos archivos solo cortan, a escuadra y sin agujeros. Taladre, recorte las alas y corte los extremos cuando la pieza ya esté unida y recta, con el archivo de su propia marca; una tabla en el mismo ZIP dice en qué piezas va cada tramo.
 
 La lista dice dónde va un empalme, no cómo se hace. Calcule la soldadura y haga que el ingeniero responsable acepte los empalmes y sus lugares. El modelo, sus pesos y sus planos no cambian. El resultado es bueno, no está demostrado que sea el mejor.
 

@@ -2,7 +2,7 @@
 title: Novedades de la versión 0.9 (anteriores)
 summary: Tamaños de acero del Reino Unido y ángulos desiguales, planos de taller para cada pieza en un solo juego de PDF, Mis perfiles para secciones personalizadas, P-Delta y frecuencias naturales, cargas de viento ASCE 7, sitio sísmico y combinaciones, y cursores en vivo con Seguir.
 keywords: novedades 0.9, versión anterior, novedades, qué hay de nuevo, notas de la versión, registro de cambios, 0.9, acero del reino unido, blue book, ub, uc, pfc, shs, rhs, chs, ángulo desigual, plano de taller, planos de taller, juego de hojas, marca de pieza, pdf, mis perfiles, perfil personalizado, p-delta, segundo orden, frecuencia natural, elementos finitos, masa modal, carga de viento, asce 7, sísmico, clase de sitio, usgs, combinaciones de carga, lrfd, asd, en vivo, cursores, seguir, personas, descripciones emergentes, novedades, notas de la versión, registro de cambios, cambios, 0.8, 0.8.1, versión, nuevas funciones, montaje, grúa, tabla de carga, película, piloto automático, conexiones, varillas, congestión, cimentación, zapata, losa, armazón, madera, perfil ligero, lista de cortes, constructibilidad, acceso para soldar, proveedor, existencias, tiempo de entrega, qué falla primero, concreto, sísmico, losa, idiomas, asistente
-from: 35494642
+from: ab4fb96a
 ---
 
 Esto es lo que cambió en DetailCraft 0.9, en comparación con la 0.8.1. La 0.9 trae los tamaños de acero del Reino Unido, un plano de taller para cada pieza en una sola operación, una pestaña {{ui:Análisis}} más grande para marcos y una vista de los cursores de los demás cuando trabajan juntos.
@@ -24,8 +24,8 @@ Esto es lo que cambió en DetailCraft 0.9, en comparación con la 0.8.1. La 0.9 
 
 ### Trabajo en conjunto
 
-- **Cursores y nombres.** En una sesión en vivo, el puntero de cada persona se dibuja en el modelo con su nombre y color, y lo que seleccionó recibe un recuadro.
-- **Seguir a una persona.** Abra {{ui:Personas}} en la sesión y elija {{ui:Seguir}} junto a un nombre; su vista se mueve con la de esa persona. El anfitrión puede elegir {{ui:Pedir a todos que me sigan}}. Vea [Seguir a una persona en una sesión en vivo](topic:follow-in-live).
+- **Cursores y nombres.** En una sesión de TeamWork, el puntero de cada persona se dibuja en el modelo con su nombre y color, y lo que seleccionó recibe un recuadro.
+- **Seguir a una persona.** Abra {{ui:Personas}} en la sesión y elija {{ui:Seguir}} junto a un nombre; su vista se mueve con la de esa persona. El anfitrión puede elegir {{ui:Pedir a todos que me sigan}}. Vea [Seguir a una persona en una sesión de TeamWork](topic:follow-in-live).
 
 ### En todas las apps
 

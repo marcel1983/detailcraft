@@ -161,6 +161,8 @@ export function build(state, opts = {}) {
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
+    // these are welded to the end itself, so a cut set there by hand leaves the weld in the air; the holes of the others are measured to the cut below
+    if ((c.type === 'baseplate' || (c.type === 'clipangle' && c.params?.webWeld)) && r.setbacks.some((s) => drafts.get(s.member)?.m.cuts.some((q) => q.kind === 'skew' && q.end === s.end && (q.web || q.flange || q.back)))) problems.push({ ref: c.id, text: t('conn.err.cut-weld'), hard: true });
     if (r.welds.some(weldPending)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) { d.setback[s.end] = Math.max(d.setback[s.end], s.by); if (c.type === 'endplate') d.plated[s.end] = true; } }   // plated: its end is welded to a plate, so it is cut to meet it
     for (const g of r.bevels || []) { const d = drafts.get(g.member); if (d) d.bevels[g.end] = g.groove; }   // an end's flanges beveled for a groove weld to a plate
@@ -304,11 +306,13 @@ export function build(state, opts = {}) {
       finish({
         endCuts,
         id: st.id + '.' + q.key, member: null, conn: null, stair: st.id, type: q.type, role: q.role, ifc: q.type === 'stringer' ? 'IfcMember' : q.type === 'column' ? 'IfcColumn' : 'IfcPlate', name: q.role,
-        profile, profileName: profile.name, material: q.material, frame: f, voff: 0, length: f.len, start, end,
+        profile, profileName: q.label || profile.name, material: q.material, frame: f, voff: 0, length: f.len, start, end, ...(q.bought ? { bought: true } : {}),   // label, bought: grating, drawn as a plate of its weight and called what it is
+        ...(q.bends ? { bends: { list: q.bends, ...bendLayout(q.bends, profile.t, 0) } } : {}),
         position: 'middle', rotation: q.rotation, holes: (q.holes || []).map((h) => ({ face: profile.kind === 'PL' ? 'plate' : h.face, x: h.x - a0, y: h.y, d: h.d, conn: null })), cuts: [], setback: { start: 0, end: 0 }, attachTo: q.attachTo ? st.id + '.' + q.attachTo : null,
         phase: st.phase || 1,
       });
     }
+    for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
     for (const w of g.welds) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
@@ -327,7 +331,7 @@ export function build(state, opts = {}) {
         const f = frame(q.start, q.end, q.rotation);
         finish({
           id: pl.id + '.' + q.key, member: null, conn: null, plant: pl.id, type: q.type, role: q.role, ifc: IFC_CLASS[q.type] || 'IfcMember', name: q.role, markAs: q.markAs || null,
-          profile, profileName: profile.name, material: q.material, frame: f, voff: 0, length: f.len, start: q.start, end: q.end, position: q.position || 'middle', rotation: q.rotation,
+          profile, profileName: q.label || profile.name, ...(q.bought ? { bought: true } : {}), material: q.material, frame: f, voff: 0, length: f.len, start: q.start, end: q.end, position: q.position || 'middle', rotation: q.rotation,
           holes: [], cuts: [], setback: { start: 0, end: 0 }, endCuts: null, attachTo: q.attachTo ? pl.id + '.' + q.attachTo : null, phase: pl.phase || 1,
         });
       }

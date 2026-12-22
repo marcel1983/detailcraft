@@ -6,7 +6,8 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, weldCsv, weldJson, planSpots, manyTargets, fmt, kindText, COLUMNS } from './weld-list.js';
+import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, COLUMNS } from './weld-list.js';
+import { dimStyle, withUnits, headText, lenText } from './dim-style.js';
 
 const SHOWN = 500;   // rows drawn in the tab; the files always hold them all
 
@@ -86,7 +87,7 @@ export function mountWelds(ctx) {
     const list = rows();
     if (!list.length) { print(tr('weld.none')); return; }
     const ok = kind === 'json' ? await download(stem() + '.json', weldJson(list, state().name), 'application/json')
-      : await download(stem() + '.csv', '﻿' + weldCsv(list), 'text/csv');
+      : await download(stem() + '.csv', '﻿' + weldCsv(list, ST.settings.dims), 'text/csv');
     if (ok) print(tr('weld.saved', { n: list.length }));
   }
 
@@ -113,6 +114,7 @@ export function mountWelds(ctx) {
   const head = (title, ...more) => el('div', { className: 'dc-rep-head' }, el('h3', {}, title), ...more);
   const why = { number: 'weld.spot.why.number', diameter: 'weld.spot.why.diameter', off: 'weld.spot.why.off', dup: 'weld.spot.why.dup', max: 'weld.spot.why.max' };
 
+  const inUnits = (fn) => withUnits(ST.settings.dims, fn);   // the list follows the drawings' units
   function panel() {
     const s = state(), list = rows(), out = [];
     out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json'))));
@@ -145,7 +147,7 @@ export function mountWelds(ctx) {
     }
     if (s.spotWelds?.length) {
       out.push(el('ul', { className: 'dc-list', dataset: { weldSpotList: '' } }, ...s.spotWelds.slice(0, 200).map((w, i) => {
-        const label = tr('weld.spot.item', { name: w.name || String(i + 1), mark: ST.marks.partMark.get(w.on) || tr('weld.spot.no-plate'), at: w.p.map(fmt).join(', ') });
+        const label = tr('weld.spot.item', { name: w.name || String(i + 1), mark: ST.marks.partMark.get(w.on) || tr('weld.spot.no-plate'), at: inUnits(() => w.p.map((v) => (dimStyle().units === 'ftin' ? lenText(v) : fmt(v))).join(', ')) });
         return el('li', {}, el('span', { className: 'dc-ellip' }, label),
           el('button', { type: 'button', className: 'shell-x', title: tr('weld.spot.remove', { name: w.name || String(i + 1) }), 'aria-label': tr('weld.spot.remove', { name: w.name || String(i + 1) }), onclick: () => edit(tr('weld.undo.spots-remove'), (tx) => tx.removeSpotWelds([w.id])) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })));
       })));
@@ -156,11 +158,11 @@ export function mountWelds(ctx) {
     else {
       const numeric = new Set(['size', 'length', 'x', 'y', 'z']);
       out.push(el('table', { className: 'dc-table', dataset: { weldTable: '' } },
-        el('thead', {}, el('tr', {}, ...COLUMNS.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, tr('weld.col.' + c))))),
-        el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...COLUMNS.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, c === 'kind' ? kindText(r.kind) : fmt(r[c]))))))));
+        el('thead', {}, el('tr', {}, ...COLUMNS.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, inUnits(() => headText(tr('weld.col.' + c))))))),
+        el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...COLUMNS.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, inUnits(() => cellText(r, c)))))))));
       if (list.length > SHOWN) out.push(el('p', { className: 'dc-note' }, tr('weld.list.more', { n: SHOWN, total: list.length })));
     }
-    out.push(el('p', { className: 'dc-note' }, tr('weld.list.note')));
+    out.push(el('p', { className: 'dc-note' }, tr(inUnits(() => dimStyle().units) === 'ftin' ? 'weld.list.note-ftin' : 'weld.list.note')));
     out.push(...(ST.prep?.panel() || []));   // FX.1153 / FX.1154: the preparation list
     return out;
   }

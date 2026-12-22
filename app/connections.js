@@ -1619,8 +1619,9 @@ export function buildMitre(conn, ctx) {
       out_.bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: sub(M, mul(n, p.mGap / 2 + p.tp)), axis: n, kind: 'BOLT' });
     }
     for (const [P, key] of [[A, pa.key], [B, pb.key]]) {
-      const cosX = Math.abs(dot(n, P.frame.x));
-      out_.welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [P.m.id, key], length: P.profile.perimeter / cosX, where: t('conn.weld.mitre'), allRound: true });
+      const cosX = Math.abs(dot(n, P.frame.x));   // the cut runs across the web's depth: only what lies along the depth is longer on it, not the flanges' widths
+      const round = P.profile.loops[0].reduce((s, [u, v], i, l) => { const q = l[(i + 1) % l.length]; return s + Math.hypot(q[0] - u, (q[1] - v) / cosX); }, 0);
+      out_.welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [P.m.id, key], length: round, where: t('conn.weld.mitre'), allRound: true });
     }
     // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
     const e2 = (width - g) / 2;
@@ -1648,17 +1649,18 @@ export function buildMitre(conn, ctx) {
       const at = far + p.stiffDist + p.stiffT / 2;
       const reachFar = dot(sub(add(o, mul(P.frame.x, end === 'start' ? P.frame.len : 0)), J), e);   // the member's other end, from the joint
       if (at + p.stiffT / 2 > reachFar - 1e-6) { problems.push(t('conn.warn.mi-stiff-room')); continue; }
-      const hS = pr.d - 2 * pr.tf, wS = (pr.bf - pr.tw) / 2;
+      const hS = pr.d - 2 * pr.tf, wS = (pr.bf - pr.tw) / 2, clip = pr.r > 0 ? Math.min(ceil5(pr.r + 3), maxStiffClip(wS, hS)) : 0;   // clip: its two corners at the web, clear of the section's fillets
       const C = add(J, mul(e, at));
       for (const sg of [1, -1]) {
         const c = add(C, mul(P.frame.u, sg * (pr.tw / 2 + wS / 2)));
         const st = sub(c, mul(P.frame.v, hS / 2)), en = add(c, mul(P.frame.v, hS / 2));
         const f0 = frame(st, en, 0);
         const rot = Math.atan2(-dot(e, f0.u), dot(e, f0.v)) * 180 / Math.PI;
-        const key = conn.id + '.s' + tag + (sg > 0 ? '1' : '2');
-        out_.plates.push({ key, role: t('conn.role.mitre-stiffener'), profileName: plName(p.stiffT, wS), material: p.plateGrade || 'A36',
+        const key = conn.id + '.s' + tag + (sg > 0 ? '1' : '2'), w2 = wS / 2, c1 = clip, web = dot(frame(st, en, rot).u, P.frame.u) * sg > 0 ? -1 : 1;   // web: the side of the plate the member's web is on
+        const pts = web < 0 ? [[0, -w2 + c1], [c1, -w2], [hS - c1, -w2], [hS, -w2 + c1], [hS, w2], [0, w2]] : [[0, -w2], [hS, -w2], [hS, w2 - c1], [hS - c1, w2], [c1, w2], [0, w2 - c1]];
+        out_.plates.push({ ...(c1 > 0 ? { outline: { pts } } : {}), key, role: t('conn.role.mitre-stiffener'), profileName: plName(p.stiffT, wS), material: p.plateGrade || 'A36',
           start: st, end: en, rotation: rot, position: 'middle', attachTo: P.m.id });
-        out_.welds.push({ conn: conn.id, kind: 'fillet', size: Math.min(p.weld, p.stiffT), between: [P.m.id, key], length: 2 * hS + 4 * wS, where: t('conn.weld.mitre-stiffener'), both: true });
+        out_.welds.push({ conn: conn.id, kind: 'fillet', size: Math.min(p.weld, p.stiffT), between: [P.m.id, key], length: 2 * (hS - 2 * clip) + 4 * (wS - clip), where: t('conn.weld.mitre-stiffener'), both: true });
       }
     }
   }

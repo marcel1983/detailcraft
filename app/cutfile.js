@@ -55,7 +55,7 @@ export function cutFiles(built, marks) {
   const files = [];
   for (const row of marks.parts) {
     const part = built.byId.get(row.ids[0]);
-    if (!part || part.profile.kind !== 'PL' || part.type !== 'plate') continue;
+    if (!part || part.profile.kind !== 'PL' || part.type !== 'plate' || part.bought) continue;
     const name = [safe(row.mark), 't' + safe(part.profile.t), safe(part.material), 'x' + row.count].filter(Boolean).join(' ') + '.dxf';
     files.push({ name, data: plateDxf(part, row.mark) });
   }

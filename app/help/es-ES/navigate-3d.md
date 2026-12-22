@@ -2,7 +2,7 @@
 title: Moverse por la vista 3D
 summary: Gire, desplace y haga zoom con ratón, trackpad o pantalla táctil, y cuándo usar Planta y Alzado en su lugar.
 keywords: orbitar, girar, desplazar, zoom, navegar, vista, cámara, trackpad, táctil, planta, alzado, ajustar, ratón
-from: f3734c22
+from: 7ebe5a28
 ---
 
 La vista tiene tres modos, elegidos en la barra de vistas situada encima: {{ui:3D}}, {{ui:Planta}} y {{ui:Alzado}}. Los botones del ratón hacen cosas distintas en 3D que en Planta y Alzado, así que lea ambas tablas.
@@ -13,7 +13,7 @@ La vista tiene tres modos, elegidos en la barra de vistas situada encima: {{ui:3
 | Para | Haga lo siguiente |
 |---|---|
 | Girar alrededor del modelo | Arrastre con el botón izquierdo |
-| Desplazar | Arrastre con el botón derecho, o mantenga {{key:Shift}} y arrastre con el botón izquierdo |
+| Desplazar | Arrastre con el botón derecho, o mantenga pulsado {{key:Ctrl}} o {{key:Mod}} y arrastre con el botón izquierdo |
 | Hacer zoom | Gire la rueda, o arrastre arriba y abajo con el botón central (rueda pulsada) |
 | Seleccionar una pieza | Haga clic en ella (un clic que mueva menos de unos píxeles) |
 | Ver el modelo completo | El botón de ajustar, en el extremo derecho de la barra de vistas |
@@ -40,8 +40,9 @@ Estas vistas miran de frente al modelo y no pueden girarse.
 :::mouse
 | Para | Haga lo siguiente |
 |---|---|
-| Desplazar | Arrastre con el botón izquierdo o el derecho |
-| Hacer zoom | Gire la rueda, o arrastre arriba y abajo con el botón central |
+| Desplazar | Arrastre con el botón derecho, o con el central mientras {{ui:Seleccionar}} está activa. Con una herramienta de colocación también desplaza el botón izquierdo |
+| Hacer zoom | Gire la rueda |
+| Seleccionar varias piezas | Con {{ui:Seleccionar}}, arrastre una ventana con el botón izquierdo |
 | Seleccionar una pieza | Haga clic en ella |
 :::
 
@@ -58,9 +59,9 @@ Estas vistas miran de frente al modelo y no pueden girarse.
 :::mac
 - **Zoom:** deslice hacia arriba o abajo con dos dedos, o pellizque. Ambos llegan a la vista como zoom.
 - **Girar (3D):** pulse el trackpad y arrastre con un dedo. Si usa tocar para hacer clic, el doble toque y arrastre también funciona cuando el arrastre está activado en **Ajustes del Sistema, Accesibilidad, Control del puntero, Opciones del trackpad**.
-- **Desplazar (3D):** mantenga {{key:Shift}} y arrastre. Mantener {{key:Ctrl}} o {{key:Mod}} mientras arrastra también desplaza. Un clic con dos dedos es un clic derecho, pero arrastrar con él resulta incómodo en un trackpad.
-- **Desplazar (Planta y Alzado):** simplemente arrastre.
-- Un Magic Mouse no tiene botón central: use el arrastre con {{key:Shift}} para desplazar y un deslizamiento sobre su superficie para hacer zoom.
+- **Desplazar (3D):** mantenga {{key:Ctrl}} o {{key:Mod}} y arrastre. Un clic con dos dedos es un clic derecho, pero arrastrar con él resulta incómodo en un trackpad.
+- **Desplazar (Planta y Alzado):** simplemente arrastre mientras una herramienta de colocación está activa. Con {{ui:Seleccionar}}, arrastrar dibuja una ventana de selección.
+- Un Magic Mouse no tiene botón central: use el arrastre con {{key:Mod}} para desplazar y un deslizamiento sobre su superficie para hacer zoom.
 :::
 
 Más sobre el clic derecho y el desplazamiento sin ratón: [Teclas, ratones y trackpads](common:keys).
@@ -81,7 +82,7 @@ Los alzados solo existen sobre líneas de rejilla con letra. Para trabajar en un
 - El acero tiene prioridad sobre el hormigón: un clic en un pilar dentro de una zapata transparente selecciona el pilar. Haga clic en la zapata lejos del pilar, o en una de sus barras, para seleccionar la zapata.
 - Haga clic en un tornillo o en una placa de testa para seleccionar su unión.
 - En Planta y Alzado, las piezas recortadas no se pueden pulsar.
-- Mantenga pulsado {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic para añadir una pieza a la selección o quitarla; {{key:Mod+A}} selecciona todo. Todavía no hay selección por ventana (arrastrar un recuadro). Lo que puede hacer con varias: [Copiar, pegar y duplicar](topic:copy-paste).
+- Mantenga pulsado {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic para añadir una pieza a la selección o quitarla; {{key:Mod+A}} selecciona todo. Para seleccionar con una ventana, arrastre con el botón izquierdo en Planta o Alzado, o mantenga {{key:Shift}} y arrastre en 3D ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). Lo que puede hacer con varias: [Copiar, pegar y duplicar](topic:copy-paste).
 
 También puede seleccionar desde listas: haga clic en una marca de {{ui:Marcas de pieza}} a la izquierda, en una marca de pieza de la pestaña {{ui:Lista de materiales}}, o en {{ui:Seleccionar}} junto a una línea de {{ui:Problemas}}.
 

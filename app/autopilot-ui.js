@@ -12,7 +12,8 @@ import { readNum } from './numtext.js';
 import { propose, apply, autopilotProblems } from './autopilot.js';
 
 export function mountAutopilot(app) {
-  const o = { uniformKNm: 0, reactionKN: 0, grade: 'A325', code: 'project', moment: [], mitres: false };   // this window's choices; they are not saved in the model
+  const START = { uniformKNm: 0, reactionKN: 0, grade: 'A325', code: 'project', moment: [], mitres: false };
+  const o = { ...START };   // this window's choices for the open file; they are not saved in the model
   let fid = 0;
   const field = (text, input) => { input.id = input.id || 'dc-ap' + (++fid); return [el('label', { for: input.id }, text), input]; };
   const num = (value, onSet) => {
@@ -20,8 +21,8 @@ export function mountAutopilot(app) {
     i.addEventListener('change', () => { const r = readNum(i.value); if (!r.ok || r.value < 0) { i.setAttribute('aria-invalid', 'true'); app.print(t('app.num.bad')); return; } i.removeAttribute('aria-invalid'); onSet(r.value); });
     return i;
   };
-  let of = null;   // the model the moment beams were ticked in
-  const run = () => { if (of !== app.getModel()) { of = app.getModel(); o.moment = []; } return propose(app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }); };
+  let of = null;   // the model the choices were made in: they say nothing about another (its members have the same ids)
+  const run = () => { if (of !== app.getModel()) { of = app.getModel(); Object.assign(o, START, { moment: [] }); } return propose(app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }); };
   const problems = () => autopilotProblems(run(), { labelOf: app.label, t: (k, v) => t(k, v) });
 
   function panel() {

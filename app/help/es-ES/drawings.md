@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 60569f6f
+from: 35d116b3
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -44,6 +44,16 @@ Los planos de conjunto y de pieza dan la longitud en filas bajo la vista:
 Las cifras de una fila suman la longitud total indicada debajo.
 
 Si su taller taladra cada pieza con su propio plano, elija {{ui:Dónde van las chapas}} en {{ui:Cotas en los planos de conjunto}} en los [ajustes de DetailCraft](topic:settings#drawings). Los planos de conjunto acotan entonces la posición de cada pieza soldada y las medidas totales; los agujeros siguen dibujados y una nota remite al lector a los planos de pieza. La elección cambia todas las hojas de conjunto, así que las hojas ya emitidas aparecen como cambiadas.
+
+Elija {{ui:Dónde van las placas, un taladro de cada una}} si quien arma también comprueba cada chapa por un agujero. Cada chapa soldada recibe entonces un agujero en las vistas a lo largo de la pieza, o el primero y el último cuando los agujeros no están centrados en la chapa. Una chapa inclinada recibe dos posiciones: donde toca la pieza y su punto más lejano. La pieza principal conserva todos sus agujeros, y las vistas de extremo conservan la disposición completa.
+
+Active {{ui:Cortar una sección en cada grupo de placas}} para tener secciones con letra en lugar de las vistas de los dos extremos. A–A es la más cercana al extremo final; las flechas de la vista de alzado indican hacia dónde mira cada sección, hacia el inicio. Los grupos con las mismas piezas en los mismos lugares comparten letra y se dibujan una vez. Si no caben todas las secciones en la hoja a 1:20 o mayor, el plano conserva sus vistas de extremo: elija una hoja más grande. Los símbolos de soldadura pasan a las secciones.
+
+Active {{ui:Añadir la vista inferior}} para tener una tercera vista debajo de la planta. Muestra la otra ala desde fuera, con su lado lejano arriba. Una hoja sin sitio para ella, como la A3, la omite: elija una más grande.
+
+Para enviar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Añadir láminas de aprobación}} en los mismos ajustes. El juego trae entonces cada planta y alzado otra vez, numerados desde AP-01, con la sección de cada elemento en lugar de su marca. Las demás hojas conservan su número.
+
+Active {{ui:Listar dónde va cada conjunto}} para que cada plano de conjunto lleve una tabla con los ejes, la cantidad y los niveles de los conjuntos de esa marca. A/1–2 es sobre el eje A, del eje 1 al 2; B+1500 es 1500 mm después del eje B. Si no caben todos en la hoja, la última línea dice cuántos faltan.
 
 ## Elija cómo se acota
 
@@ -87,7 +97,7 @@ El estado es la descripción de la última emisión de la hoja, por ejemplo "Par
 
 La línea sobre la vista previa indica la situación de la hoja mostrada: **Sin emitir todavía**, **Rev B, emitida … ; sin cambios desde entonces**, o, en rojo, **Cambiada desde la rev B: requiere reemisión**. La lista de hojas marca las hojas emitidas con su revisión y las que requieren reemisión.
 
-- Escriba para qué es la emisión (empieza como "Emitido para fabricación") y elija {{ui:Emitir esta hoja}}, o {{ui:Emitir hojas modificadas}} para cada hoja nueva o cambiada desde su última emisión.
+- Escriba para qué es la emisión (empieza como "Emitido para fabricación") y elija {{ui:Emitir esta hoja}}, o {{ui:Emitir las hojas modificadas}} para cada hoja nueva o cambiada desde su última emisión.
 - La primera emisión de una hoja es la revisión A, después B, C y así sucesivamente (se omiten I y O).
 - El cajetín muestra el número de plano con su revisión ("A-B1  rev B"), y junto a él una tabla de revisiones enumera las últimas emisiones: revisión, fecha y descripción. En una hoja pequeña muestra las que quepan.
 - Una hoja "cambia" cuando cambia lo que se dibuja en ella: una pieza movida, un agujero nuevo, una marca renumerada. La fecha, el número de hojas y la propia tabla de revisiones no cuentan. Cambiar el tamaño de hoja cambia todas las hojas.

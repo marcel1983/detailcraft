@@ -2,10 +2,10 @@
 title: Explorar el marco de ejemplo
 summary: Abra el marco de dos crujías integrado y úselo para conocer lo que genera DetailCraft, desde las marcas hasta los archivos NC.
 keywords: ejemplo, muestra, demo, marco, aprender, recorrido, probar
-from: 5c5944dd
+from: ca8c77a3
 ---
 
-El marco de ejemplo es un modelo pequeño y completo: aparece al menos una vez cada tipo de elemento que construye DetailCraft. Es la forma más rápida de aprender la aplicación y de probar una exportación antes de confiar en ella.
+El marco de ejemplo es un modelo pequeño y completo: columnas, vigas, un contraviento, placas, dos tipos de conexión y zapatas con varillas. Es la forma más rápida de aprender la aplicación y de probar una exportación antes de confiar en ella.
 
 ## Abrirlo
 
@@ -32,8 +32,8 @@ La muestra se abre como un modelo nuevo llamado «Marco de ejemplo». No cambia 
 4. Haga clic en una placa de extremo (o en uno de sus pernos). El panel {{ui:Propiedades}} muestra la configuración de la placa, del perno y de la soldadura, los pernos que genera (con su longitud calculada a partir del agarre) y cualquier advertencia de distancia al borde.
 5. Abra la pestaña {{ui:Lista de materiales}}. Las piezas, los ensambles (una viga con sus dos placas de extremo es un ensamble) y los pernos y barras de anclaje aparecen enumerados con sus pesos. Debe ver seis marcas de pieza: c1 (las dos columnas centrales) y c2 (las cuatro columnas de esquina), ambas W12x50 de 3975 mm; b1, cuatro vigas W16x26 de 5650 mm; br1, el contraviento; p1, ocho placas de extremo PL20x180; y p2, seis placas base PL25x400. Los sujetadores son 64 pernos 20 x 70 A325 y 24 barras de anclaje 20 x 575.
 6. Abra la pestaña {{ui:Tabla de doblado}}. Las seis zapatas idénticas comparten marcas de barra; la zapata del pedestal agrega las suyas.
-7. Haga clic en el contraviento y mire el grupo {{ui:Salida}}: {{ui:Plano de taller}} aparece atenuado, porque los planos de taller, por ahora, solo cubren perfiles I y placas.
-8. Elija {{ui:Archivos NC}}. El archivo ZIP contiene un archivo para cada marca de perfil I y de placa; la barra de estado indica que la marca del contraviento no se escribió.
+7. Haga clic en el contraviento y elija {{ui:Plano de taller}} en el grupo {{ui:Salida}}: la vista previa se abre en la hoja del contraviento.
+8. Elija {{ui:Archivos NC}}. El archivo ZIP contiene seis archivos, uno por cada marca de pieza, incluido el contraviento.
 9. Elija {{ui:IFC}} y abra el archivo en cualquier visor de IFC para comprobar cómo lo lee su otro software.
 
 ## Usarlo como punto de partida

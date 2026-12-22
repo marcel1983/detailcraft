@@ -2,10 +2,10 @@
 title: Explorar el marco de ejemplo
 summary: Abra el marco de dos vanos incluido y úselo para aprender lo que genera DetailCraft, desde las marcas hasta los archivos NC.
 keywords: ejemplo, muestra, demo, marco, aprender, recorrido, probar
-from: 5c5944dd
+from: ca8c77a3
 ---
 
-El marco de ejemplo es un modelo pequeño y completo: aparece al menos una vez cada tipo de elemento que genera DetailCraft. Es la forma más rápida de conocer la aplicación y de probar una exportación antes de confiar en ella.
+El marco de ejemplo es un modelo pequeño y completo: pilares, vigas, una diagonal, placas, dos tipos de unión y zapatas con armadura. Es la forma más rápida de conocer la aplicación y de probar una exportación antes de confiar en ella.
 
 ## Abrirlo
 
@@ -32,8 +32,8 @@ El ejemplo se abre como un modelo nuevo llamado "Marco de ejemplo". No cambia na
 4. Pulse una placa de testa (o uno de sus tornillos). El panel {{ui:Propiedades}} muestra los ajustes de placa, tornillo y soldadura, los tornillos que genera (con su longitud calculada a partir del agarre) y las advertencias de distancia al borde.
 5. Abra la pestaña {{ui:Lista de materiales}}. Se listan las piezas, los conjuntos (una viga con sus dos placas de testa es un conjunto), y los tornillos y barras de anclaje, con sus pesos. Debe ver seis marcas de pieza: c1 (los dos pilares centrales) y c2 (los cuatro pilares de esquina), ambos W12x50 de 3975 mm; b1, cuatro vigas W16x26 de 5650 mm; br1, la diagonal; p1, ocho placas de testa PL20x180; y p2, seis placas base PL25x400. Los elementos de fijación son 64 tornillos 20 x 70 A325 y 24 barras de anclaje 20 x 575.
 6. Abra la pestaña {{ui:Tabla de doblado}}. Las seis zapatas idénticas comparten marcas de barra; la zapata del pedestal añade las suyas.
-7. Pulse la diagonal y mire el grupo {{ui:Salida}}: {{ui:Plano de taller}} aparece atenuado, porque por ahora los planos de taller cubren solo perfiles en I y placas.
-8. Elija {{ui:Archivos NC}}. El zip contiene un archivo por cada marca de perfil en I y de placa; la barra de estado indica que la marca de la diagonal no se escribió.
+7. Pulse la diagonal y elija {{ui:Plano de taller}} en el grupo {{ui:Salida}}: la vista previa se abre en la hoja de la diagonal.
+8. Elija {{ui:Archivos NC}}. El zip contiene seis archivos, uno por cada marca de pieza, incluida la diagonal.
 9. Elija {{ui:IFC}} y abra el archivo con cualquier visor IFC para comprobar cómo lo lee su otro software.
 
 ## Úselo como punto de partida

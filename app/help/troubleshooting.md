@@ -37,7 +37,7 @@ More in [Browsers and computers](common:browsers).
 
 - **No intersection near the click.** Placing tools snap to grid intersections only. A click away from every dot does nothing. Move closer until the dot lights up.
 - **The tool is {{ui:Select}} and you clicked empty space.** That clears the selection.
-- **You dragged.** A press and release more than a few pixels apart is a drag: it turns or pans the view.
+- **You dragged.** A press and release more than a few pixels apart is a drag: it turns or pans the view, draws a selection window, or moves the part you pressed on.
 - **The part is cut away.** In {{ui:Plan}} and {{ui:Elevation}}, steel outside the cut is hidden and cannot be clicked. Switch to {{ui:3D}}.
 - **The intersection is at the wrong level.** In {{ui:3D}}, intersections at several levels can overlap on screen; the click takes the nearest one. Use {{ui:Plan}} or {{ui:Elevation}}.
 
@@ -58,9 +58,9 @@ More in [Browsers and computers](common:browsers).
 
 End plates need the beam's end exactly on a vertical column's line, between its bottom and top (within 1 mm). Check the beam's {{ui:Ends (x, y, z mm)}} and the column's position.
 
-### "End plates are built for level beams only (this beam slopes)."
+### "End plates are built for beams that slope 30° at most." / "An end plate takes a beam that slopes or one that meets the column at an angle in plan, not both at once."
 
-Both ends of the beam must be at the same height.
+Use a [shear tab](topic:shear-tabs) for these joints: it takes a slope of up to 60°, and a slope together with an angle in plan.
 
 ### "End plates need the beam upright (rotation 0)."
 
@@ -68,7 +68,7 @@ Set the beam's {{ui:Rotation (°)}} back to 0.
 
 ### "End plates need an I-shape beam." / "End plates need an I-shape column."
 
-Only I-shapes (W, IPE, HEA, HEB or a custom I) take end plates.
+Only I-shapes (W, IPE, HEA, HEB or a custom I) take end plates. A [shear tab](topic:shear-tabs) also takes a channel beam.
 
 ### "The beam end is not on the column line any more."
 
@@ -80,7 +80,7 @@ The connections at both ends cut the member back further than its length, for ex
 
 ### "No other joints like this one … are without a connection."
 
-{{ui:Similar}} copies only to joints with the same beam profile, column profile and kind of connection, beam into a flange, that do not have a connection yet.
+{{ui:Similar}} copies only to joints with the same beam profile and column profile, where the beam meets the column the same way (into a flange, into the web, or at an angle), that do not have a connection yet.
 
 ### "Both ends already have connections." / "This column already has a base plate."
 
@@ -88,7 +88,7 @@ Select the existing connection to change it, or delete it first.
 
 ## Warnings in the Problems tab
 
-Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the EN 1993-1-8 Table 3.3 minimums (edge 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole). If your project uses other rules, the warning may not apply; DetailCraft does not design connections.
+Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the EN 1993-1-8 Table 3.3 minimums (edge 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole). If your project uses other rules, the warning may not apply. These warnings are not a strength check; for that see [Check a connection to EN 1993-1-8](topic:connection-checks).
 
 "a hole is off the end of the part" means a hole's x is less than 0 or more than the cut length. Remember x is from the cut start, after connections cut the part back.
 
@@ -117,7 +117,7 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 
 | Message | Cause |
 |---|---|
-| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json). IFC import is not built yet. | The file is not a `.detailcraft` or `.json` file |
+| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc). | The file is of another kind, for example a DWG or DXF |
 | This is not a DetailCraft model (not JSON). | The file is damaged or is some other JSON |
 | This is not a DetailCraft model. | A JSON file from another program |
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |
@@ -130,8 +130,8 @@ When a file opens with warnings such as "2 members were not valid and left out."
 | Message | Cause |
 |---|---|
 | Nothing to export yet. | {{ui:IFC}} with an empty model |
-| No I-shape or plate parts to write NC files for. | Only channels, angles or tubes in the model |
-| Not written (only I-shapes and plates so far): … | Those marks are not I-shapes or plates; the rest were written |
+| None of the parts can go to an NC file. | Every part is of a kind that gets no file; see [What is not written](topic:nc-export#what-is-not-written) |
+| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a channel, angle, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
 | No footings, so no bars to schedule. | {{ui:Bending}} with no footings |
 | … character(s) outside the PDF font printed as "?". | The model name or a grade has characters the PDF font lacks |
 
@@ -164,7 +164,7 @@ If you are offline and the button does not read {{ui:Offline ready}}, do not rel
 
 ## Unsaved work
 
-If the browser asks whether to leave the page, DetailCraft has unsaved changes. Choose to stay, then press {{key:Mod+S}}. DetailCraft cannot recover a model after the tab is closed.
+If the browser asks whether to leave the page, DetailCraft has unsaved changes. Choose to stay, then press {{key:Mod+S}}. If the tab or the browser stopped before you saved, open DetailCraft again in the same browser: it asks **Recover your work?** and gives back the copy it kept. See [Recover your work](common:recover).
 
 ## Still stuck
 
