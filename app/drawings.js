@@ -1384,7 +1384,7 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   return { y, left, right: listRight, w: width };
 }
 
-export function assemblySheet(built, marks, row, i) {
+export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast: a scale 1:n known to be too large
   saidOver();
   const G = assemblyGeometry(built, marks, row.ids[0]);
   const { main, boxes, holes, ext, face } = G;
@@ -1402,7 +1402,7 @@ export function assemblySheet(built, marks, row, i) {
   const k = SHEET.k, W = SHEET.w, Hs = SHEET.h;
   const roomX = Math.min(W, 1.6 * Hs) - 28 - 62 * k - 68, roomV = 48 * k, roomU = 32 * k;
   // scales: length, then depth / width across where they would be too thin to read
-  const nx = sheetScale('views', pickScale(ex[1] - ex[0], roomX));
+  const nx = sheetScale('views', Math.max(atLeast, pickScale(ex[1] - ex[0], roomX)));
   let nv = nx, nu = nx;
   if ((ev[1] - ev[0]) / nx < 20) nv = pickScale(ev[1] - ev[0], roomV);
   if ((eu[1] - eu[0]) / nx < 15) nu = pickScale(eu[1] - eu[0], roomU);
@@ -1437,11 +1437,14 @@ export function assemblySheet(built, marks, row, i) {
     return out.filter((p) => { const k = Math.round(p[0] * 10) + '|' + p[1]; if (seen.has(k)) return false; seen.add(k); return true; });
   };
   const yt = yb - (rowsX.some((r) => r.vals.length > 2) ? far(14 + 16 * rowsX.length) : far(24)) - (SECTIONS && !face && boxes.length ? 7 : 0), Yt = (u) => yt - (eu[1] - u) / nu;                 // top view: x across, u up (its top at yt)
+  // a short deep piece (a plate alone) at the scale of its length can be higher than its room: the part list starts lower, and where that leaves too little the scale is smaller
+  const usual = Math.min(104, yt - roomU - 8), band = Math.min(usual, Yt(eu[0]) - 8);   // part list and notes start here, going down
+  const least = Math.min(usual, Math.max(72, 17 + 4.6 * (new Set([main, ...G.subs].map((q) => marks.partMark.get(q.id))).size + 2 + (ST ? 1 : 0)))), next = SCALES.find((n) => n > nx);
+  if (next && (band < least || ((ev[1] - ev[0]) / nv > roomV && Yf(ev[1]) > Hs - 34))) return assemblySheet(built, marks, row, i, next);
   S.track.frame('front', (x) => X(x), (v) => Yf(v), [X(ex[0]), Yf(ev[0]), X(ex[1]), Yf(ev[1])]);   // for dimensions added on the sheet (dim-adjust.js)
   S.track.frame('top', (x) => X(x), (u) => Yt(u), [X(ex[0]), Yt(eu[0]), X(ex[1]), Yt(eu[1])]);
   S.view('front', X, Yf, [X(ex[0]), Yf(ev[0]), X(ex[1]), Yf(ev[1])], asmLook(G, [1, 0, 0], [0, 0, 1]));
   S.view('top', X, Yt, [X(ex[0]), Yt(eu[0]), X(ex[1]), Yt(eu[1])], asmLook(G, [1, 0, 0], [0, 1, 0]));
-  const band = Math.min(104, yt - roomU - 8);                             // part list and notes start here, going down
   const mainMark = row.main, asmMark = row.mark;
 
   S.toView('front');

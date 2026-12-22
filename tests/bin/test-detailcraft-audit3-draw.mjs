@@ -263,5 +263,18 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   ok(cell.s.id.startsWith('parts:') && cell.all.some((s) => /Assembly B1 ×\d, B2 ×\d/.test(s)), 'and in its cell', cell.all.filter((s) => /B\d/.test(s)).join(' | '));
 }
 
+// a small plate alone (and a short beam): its views stay on the sheet and clear of the part list and the notes
+{
+  const bad = [], n0 = (s) => s.items.filter((i) => i.k === 'text');
+  for (const [type, profile, L] of [['plate', 'PL10x150', 300], ['plate', 'PL10x100', 100], ['plate', 'PL10x300', 300], ['plate', 'PL20x600', 600], ['beam', 'W12x26', 300]]) for (const paper of ['A4', 'A3', 'A2', 'A1']) {
+    const m = model((tx) => { const id = tx.addMember({ type, profile, start: [0, 0, 0], end: [L, 0, 0] }); if (type === 'plate') tx.addHole(id, { face: 'plate', x: L / 3, y: 0, d: 22 }); });
+    const s = sheets(m, { paper }).find((x) => x.kind === 'assembly'), top = (re) => Math.max(...n0(s).filter((i) => re.test(i.s)).map((i) => i.y + i.h)), list = top(/^Part list/), notes = top(/^Notes$/);
+    const of = s.views.filter((v) => v.id === 'front' || v.id === 'top').map((v) => v.box);
+    if (of.length !== 2 || of.some((b) => b.y0 < list || b.y0 < notes || b.y0 < 11 || b.y1 > s.h - 28)) bad.push([paper, profile, L, s.scale, list, ...of.map((b) => [b.y0, b.y1].map(Math.round))].join(' '));
+    if (paper === 'A3' && profile === 'PL10x150') ok(s.scale === '1:2 / 1:1', 'where the list has room under the plate it moves down and the plate keeps its scale', s.scale);
+  }
+  ok(!bad.length, 'no list over a view, no view off the sheet', bad.join(' | '));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
