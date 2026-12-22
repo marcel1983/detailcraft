@@ -1181,7 +1181,7 @@ export function buildBasePlate(conn, ctx, more = null) {
     const lug = { key: conn.id + '.lug', role: t('conn.role.lug'), profileName: plName(p.lugT, p.lugD), material: p.plateGrade || 'A36',
       start: [a[0], a[1], z], end: [b[0], b[1], z], rotation: 90, position: 'middle', attachTo: conn.column };
     plates.push(lug);
-    welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, lug.key], length: 2 * (p.lugW + p.lugT), ...whereAt('conn.weld.lug'), allRound: true });
+    welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [more ? plate.key : conn.column, lug.key], length: 2 * (p.lugW + p.lugT), ...whereAt('conn.weld.lug'), allRound: true });
     if (p.lugD <= grout + 1e-6) problems.push(t('conn.warn.lug-grout', { d: num(p.lugD), g: num(grout) }));
     if (p.lugW > (more?.across ? p.width : p.length) || p.lugT > (more?.across ? p.length : p.width)) problems.push(t('conn.warn.lug-big'));
   }

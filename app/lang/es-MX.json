@@ -7733,5 +7733,6 @@
   },
   "base.sheet.pocket": "hueco {w} x {t}, a trazos",
   "frame.joint.geo.round": "su placa base es redonda",
-  "frame.joint.geo.rods": "sus anclas no son dos a cada lado de la columna"
+  "frame.joint.geo.rods": "sus anclas no son dos a cada lado de la columna",
+  "base.sheet.patterns": "Distribuciones de anclas"
 }

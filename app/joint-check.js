@@ -97,6 +97,8 @@ export function jointDesc(state, conn, built = null) {
       weld: { a: p.weld / Math.SQRT2, L: hw, n: 2 } } };
   }
   if (conn.type === 'baseplate') {
+    if (plateSize(allParams(conn)).round) return geom('round');
+    if (!fourRods(conn)) return geom('rods');   // the check knows two lines of two, one on each side of the column
     const C = byId(conn.column), cp = sec(state, C), g = gradeOf(state, C);
     if (!cp || cp.kind !== 'I') return geom('columnSection');
     if (!isEN(g.grade)) return need('memberGrade');
@@ -104,8 +106,6 @@ export function jointDesc(state, conn, built = null) {
     const conc = p.concrete || (D.code === 'en' ? 'C25/30' : '');
     if (!conc) return need('concrete');
     if (!p.concrete) note.push('concreteFromProject');
-    if (plateSize(allParams(conn)).round) return geom('round');
-    if (!fourRods(conn)) return geom('rods');   // the check knows two lines of two, one on each side of the column
     const ec = p.sx / 2 - cp.d / 2, ea = (p.length - p.sx) / 2, eb = (p.width - p.sy) / 2;
     if (!(ec > 0) || !(ea > 0) || !(eb > 0)) return geom('edges');
     return { note, desc: { type: 'baseplate', ...common, d: p.rodD,

@@ -7838,5 +7838,6 @@
   },
   "base.sheet.pocket": "pocket {w} x {t}, dashed",
   "frame.joint.geo.round": "its base plate is round",
-  "frame.joint.geo.rods": "its anchor rods are not two on each side of the column"
+  "frame.joint.geo.rods": "its anchor rods are not two on each side of the column",
+  "base.sheet.patterns": "Anchor rod patterns"
 }

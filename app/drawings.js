@@ -2070,10 +2070,9 @@ export function anchorSheet(state, built, marks, i) {
   const diags = anchorDiagonals(state.grids);
   const tablesH = (rodRows.length + bpRows.length) * 4.4 + 2 * 9 + (diags ? 16.4 : 10);   // the notes under them: two lines, four with diagonals
   const detW = Math.max(tableW, 70), detH = Math.min(70, (AREA.y1 - AREA.y0 - 6 - tablesH) / patMark.size - 10);
-  for (const [k, pm] of patMark) {
-    const g = groups.find((x) => patKey(x) === k);
-    if (detH < 30) break;
-    const cx = tx0 + detW / 2, cy = ty - 6 - detH / 2;
+  /** One pattern's detail, its heading at (tx0, ty), in a room detW × detH. */
+  const pattern = (S, k, pm, tx0, ty, detW, detH) => {
+    const g = groups.find((x) => patKey(x) === k), cx = tx0 + detW / 2, cy = ty - 6 - detH / 2;
     const pl = plateRing(g), F = footOf(state, g.c, g.col.voff), W = (x, y) => [F.p[0] + F.v[0] * x + F.u[0] * y, F.p[1] + F.v[1] * x + F.u[1] * y];
     const cc = [g.col.start[0], g.col.start[1]];
     const ext = Math.max(...pl.map((q) => Math.max(Math.abs(q[0] - cc[0]), Math.abs(q[1] - cc[1])))) * 2 + 60;
@@ -2085,7 +2084,7 @@ export function anchorSheet(state, built, marks, i) {
     for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return D([w[0], w[1]]); }), { ...STYLE.thin, closed: true });
     const half = ext / 2 / n;
     S.P([[cx - half, cy], [cx + half, cy]], STYLE.center); S.P([[cx, cy - half], [cx, cy + half]], STYLE.center);
-    const xs = uniq(g.rods.map((r) => r.head[0])), ys = uniq(g.rods.map((r) => r.head[1]));
+    const typed = g.more && g.all.rodPattern === 4, xs = uniq([...g.rods.map((r) => r.head[0]), ...(typed ? [cc[0]] : [])]), ys = uniq([...g.rods.map((r) => r.head[1]), ...(typed ? [cc[1]] : [])]);   // rods typed one by one: from the column's middle
     for (const r of g.rods) { const q = D([r.head[0], r.head[1]]); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3 }); }
     for (const h of g.c.extra?.holes || []) S.C(D(W(h.x, h.y)), Math.max(0.5, h.d / 2 / n), STYLE.thin);
     if (g.more && g.lug.length) { const [w, th, turned] = g.lug, [a, b] = turned ? [th / 2, w / 2] : [w / 2, th / 2]; S.P([[a, b], [-a, b], [-a, -b], [a, -b]].map(([x, y]) => D(W(x, y))), { ...STYLE.hidden, closed: true }); }
@@ -2098,8 +2097,9 @@ export function anchorSheet(state, built, marks, i) {
     S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
     const says = [...(ring ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(g.all.rodCircle), a: fmt(g.all.rodTurn) })] : []), ...(g.c.extra?.holes ? [t('base.sheet.holes', { n: g.c.extra.holes.length, d: [...new Set(g.c.extra.holes.map((h) => lenText(h.d)))].join(', ') })] : []), ...(g.more && g.lug[3] ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]) })] : [])];
     if (says.length) { const s = says.join('; '); S.T(s, tx0, ty - 3.4, Math.min(2.1, 2.1 * detW / textWidth(s, 2.1))); }
-    ty -= detH + 10;
-  }
+  };
+  const small = detH < 30, more = small && groups.some((g) => g.more);   // no room for them: patterns the tables do not say all of go on a sheet of their own
+  if (!small) for (const [k, pm] of patMark) { pattern(S, k, pm, tx0, ty, detW, detH); ty -= detH + 10; }
   S.toView(null);
   ty = drawTable(rodRows, wR, t('dwg.anchor.rods'), ty);
   ty = drawTable(bpRows, wB, t('dwg.anchor.plates'), ty);
@@ -2147,7 +2147,17 @@ export function anchorSheet(state, built, marks, i) {
   const lowest = Math.min(...groups.map((g) => g.top));
   S.T(t('dwg.anchor.title') + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('dwg.anchor.sub', { z: (lowest >= 0 ? '+' : '') + lenText(lowest) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  return { id: 'anchor', kind: 'anchor', title: t('dwg.anchor.title'), scale: ratio(s), S, sortKey: i, rods: { marks: [...rodMark.values()], count: groups.reduce((t, g) => t + g.rods.length, 0), rows: rodRows, plates: bpRows } };
+  const sheet = { id: 'anchor', kind: 'anchor', title: t('dwg.anchor.title'), scale: ratio(s), S, sortKey: i, rods: { marks: [...rodMark.values()], count: groups.reduce((t, g) => t + g.rods.length, 0), rows: rodRows, plates: bpRows } };
+  if (!more) return sheet;
+  const cols = 3, w = (AREA.x1 - AREA.x0) / cols, h = (AREA.y1 - AREA.y0) / 2, per = 2 * cols - 1, list = [...patMark], out = [sheet];   // the last place is the title block's
+  for (let n = 0; n < list.length; n += per) {
+    const D = sheetBuilder(), page = n / per + 1; frameOfSheet(D);
+    D.T(t('base.sheet.patterns'), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
+    list.slice(n, n + per).forEach(([k, pm], q) => pattern(D, k, pm, AREA.x0 + 4 + (q % cols) * w, AREA.y1 - 4 - Math.floor(q / cols) * h, w - 12, h - 14));
+    D.toView(null);
+    out.push({ id: 'anchor:' + (page + 1), kind: 'anchor', title: t('base.sheet.patterns'), scale: t('sheet.field.scales'), S: D, sortKey: i + page });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
