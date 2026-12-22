@@ -86,6 +86,7 @@ export class View3D {
     this.scene.add(sun);
     this.root = new THREE.Group();
     this.root.scale.setScalar(MM);
+    this.root.updateMatrixWorld();   // a model opened before the first frame is drawn is measured with it
     this.scene.add(this.root);
     this.overlay = new THREE.Group();
     this.overlay.scale.setScalar(MM);

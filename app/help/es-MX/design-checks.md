@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: d8a90e40
+from: 7b16555c
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -18,7 +18,7 @@ Es una **ayuda hasta que un ingeniero lo haya revisado**. Usa solo fuerzas de pr
 - **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 y las revisiones de miembros de ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocódigo): las combinaciones de EN 1990 (Ec. 6.10, o 6.10a y 6.10b) y las revisiones de miembros de EN 1993-1-1.
 
-Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la resistencia de fluencia inferior por encima de 40 mm).
+Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la resistencia de fluencia inferior por encima de 40 mm). Cada miembro se revisa con el acero que dice su material; el grado que elija es para los miembros que no dicen ninguno. Se conocen los tubos de A500 Gr B y Gr C; los circulares, con su fluencia menor.
 
 ## Generar las combinaciones
 
@@ -33,13 +33,13 @@ Pulse {{ui:Revisar miembros}}. Para cada perfil I de acero, la tabla muestra su 
 Las revisiones, con la cláusula que sigue cada una (se listan en el informe):
 
 - tensión, compresión con pandeo por flexión y por torsión, flexión alrededor de ambos ejes con pandeo lateral-torsional, cortante, y flexión con fuerza axial;
-- deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código).
+- deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código). Se mide en todo el miembro dibujado, claro por claro; un extremo libre, desde el punto del que cuelga.
 
 **Longitudes.** La longitud arriostrada es una proporción de cada tramo analizado (1 = sin arriostrar); los arriostramientos se toman equidistantes desde el inicio. Los factores K multiplican la longitud para el pandeo. Una unión donde llega otro miembro divide un miembro, y cada tramo se revisa con su propia longitud, como si estuviera arriostrado en ese punto.
 
 ## Lo que no se revisa
 
-Un miembro muestra **no revisado**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión deja fuera las revisiones de compresión, y el miembro aparece como *cumple, revisado parcialmente*. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: efectos de segundo orden, torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
+Un miembro muestra **no revisado**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión deja fuera las revisiones de compresión, y el miembro aparece como *cumple, revisado parcialmente*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: efectos de segundo orden, torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
 
 ## El informe
 
