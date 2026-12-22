@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: d87ee3d1
+from: 69454753
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -49,6 +49,7 @@ La escala se elige de una lista (de 1:1 hasta 1:200) para que la pieza quepa en 
 
 ## Conviene saber
 
+- Para cortar una sección de la parte, ampliar un detalle o agregar una vista, vea [Cortar una sección, ampliar un detalle o agregar una vista](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view).
 - La cantidad es el número de piezas con esa marca en el modelo. Las marcas pueden renumerarse después de un cambio; vea [Revisar marcas y la lista de materiales](topic:marks-and-bom).
 - Cada hoja es una sola pieza. La hoja de una placa lleva los símbolos de sus soldaduras; la de un miembro da su soldadura como texto. Cuando las placas de una misma marca llevan soldaduras distintas, la hoja de la placa da las de cada ensamble; la de un miembro avisa que no son iguales. Los planos de ensamble y los planos de arreglo general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para marcarla, abra el PDF en una app de marcado de PDF como MarkupCraft.
 - El cajetín dice «compilación de laboratorio de DetailCraft — milímetros».

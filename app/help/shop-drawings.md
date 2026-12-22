@@ -50,6 +50,7 @@ The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A 
 
 ## Things to know
 
+- To cut a section of the part, draw a detail larger or add a view, see [Cut a section, enlarge a detail or add a view](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view).
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
 - Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".

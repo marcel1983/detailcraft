@@ -352,6 +352,11 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-joint-verdict.is-fail { border-left-width: .5rem; border-left-color: var(--layer-red, #c62828); background: var(--sheet); }
 .dc-joint-verdict.is-fail::before { content: "\2715  "; font-weight: 700; }
 .dc-dimbar-conns:not([hidden]) { display: contents; }
+/* sections, details and saved views asked for on a sheet (user-views-ui.js) */
+.dc-uview { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.dc-uview-f { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.dc-uview-i { min-width: 0; max-width: 14rem; font: inherit; }
+.dc-uview-go { font-weight: 600; }
 .dc-param-hit { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
 label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563eb); }
 /* the Title blocks window (title-block-ui.js) */

@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref
+keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -77,6 +77,33 @@ In the {{ui:Drawings}} window and the shop drawing window, click a dimension on 
 - **Go to its connection**: a dimension of a connection's holes or plates has a button for each connection it measures, under the sheet. It closes the window, selects that connection and marks in its properties the parameters whose value is one of the dimension's figures (the 75 of a row of holes: the pitch). Change it there and open the window again: the sheet is made from the model as it is now. When no parameter has that figure, the dimension comes from where the parts are, and the message says so.
 
 Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and the bar offers to remove the adjustments that no longer apply; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
+
+## Cut a section, enlarge a detail or add a view
+
+The bar under the sheet, in the {{ui:Drawings}} window and in the shop drawing window, has three buttons for the views you want beyond those the set makes on its own.
+
+**{{ui:Section}}**
+
+1. Click where the cut begins and where it ends, on any view of the sheet, or drag from one to the other. A line nearly level or upright is made so; hold {{key:Alt}} for any other angle.
+2. Click the side to look to, or press {{ui:Turn round}}.
+3. Type the {{ui:Depth}}: how far behind the cut the section shows. Empty shows all there is.
+4. Choose the {{ui:Scale}} and the sheet, and press {{ui:Add}}.
+
+What the cut goes through is drawn heavy and hatched. The section shows what its line crosses, no wider than the line.
+
+**{{ui:Detail}}**: click the middle, then how far it reaches, and choose a circle or a box and a scale. The circle or box stays on the view with its number.
+
+**{{ui:View}}**: the model, or on an assembly or part sheet that piece alone, as the 3D view is now, as a plan at a level, an elevation at a grid line or from one side. Turn on {{ui:Cut}} to take away what stands before a plane, and give a depth from there.
+
+A new view goes where the sheet has room. When it has none, it goes to a sheet of its own: D-01, D-02 and so on, at the end of the set. You choose the sheet under {{ui:On sheet}}. The cut or circle says the sheet its view is on when it is another, and the view says where it is from. The views cut on part drawings that go to a D sheet are in the {{ui:Drawings}} window.
+
+Click a view to drag it to its place, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Click a cut or a circle to drag it, whole or by an end or edge. {{ui:Edit view}} changes the name, depth, scale and sheet; {{key:Delete}} takes the view away. You can add dimensions in these views, and cut a section or a detail of one of them.
+
+- **They follow the model.** A cut holds on to the member it crosses, and one across several pieces of a plan or elevation to the nearest grid line. It moves with it, and a deeper beam gets a longer cut. The name stays when plates or other sections come and go; the lettered sections of an assembly drawing skip the letters you use.
+- **When its piece, level or grid line is gone**, a view is not drawn. The bar says how many are not drawn, each with its reason, and offers {{ui:Attach again}} or {{ui:Delete view}}.
+- They are saved in the model file, go in the PDF, DWG and DXF, can be undone, and count as part of the sheet when it is issued: a changed one gets a revision cloud.
+- A view of more than 300 parts is drawn as the plans and elevations are, and marks only the pieces that have room. The line under it says how many have none.
+- Welds have no symbols in these views, and no dimension is put in them for you.
 
 ## Choose the sheet size
 
