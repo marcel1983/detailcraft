@@ -12,7 +12,9 @@
  * Axis = the part's x, RefDirection = its u (so profile X = u, profile Y = v). Holes and copes are
  * IfcOpeningElement + IfcRelVoidsElement. Tag = part mark. Plates welded to a member are grouped with
  * it in an IfcElementAssembly (.FACTORY.), Tag = assembly mark. Bolts and anchor rods:
- * IfcMechanicalFastener (.BOLT. / .ANCHORBOLT.) with NominalDiameter, NominalLength and a cylinder.
+ * IfcMechanicalFastener (.BOLT. / .ANCHORBOLT.) with NominalDiameter, NominalLength and a cylinder. Shear studs (studs.js) the same
+ * (.STUDSHEARCONNECTOR.), a shank and a head: those of the shop in their beam's assembly, those of the field in their storey. The beam's set holds
+ * their definition (ShearStuds, JSON with the id its studs carry as Tag) and its Camber; the beam's body stays straight.
  * Footings: IfcFooting (.PAD_FOOTING.); each placed bar an IfcReinforcingBar (.MAIN.) with NominalDiameter,
  * CrossSectionArea, BarLength and an IfcSweptDiskSolid along an IfcIndexedPolyCurve (lines + true arcs).
  * Reinforced concrete (0.9 RC.1): IfcBeam / IfcColumn / IfcSlab (.FLOOR.) / IfcWall with openings, the "DetailCraft" property set
@@ -38,6 +40,7 @@ import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop } from './slot.js';
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
+import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
@@ -216,6 +219,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       props.push(['WeldKind', 'IFCLABEL', wd?.kind || 'fillet'], ['WeldedTo', 'IFCLABEL', marks.partMark.get(rec.attach) || '']);   // FX.1152: readable for other software; the import reads WeldSize
       if (wd?.length > 0) props.push(['WeldLength', 'IFCLENGTHMEASURE', wd.length]);
     }
+    if (part.camber) psets[psets.length - 1][1].push(['Camber', 'IFCLENGTHMEASURE', part.camber.c]);
+    if (built.studs?.has(part.id)) psets[psets.length - 1][1].push(['ShearStudCount', 'IFCINTEGER', built.studs.get(part.id).at.length], ['ShearStuds', 'IFCTEXT', JSON.stringify({ id: part.id, ...built.studs.get(part.id).spec })]);
     if (rec?.role) psets[psets.length - 1][1].push(['BuiltUp', 'IFCTEXT', JSON.stringify({ role: rec.role, ...(rec.builtup || {}) })]);
     if (rec?.role) psets[psets.length - 1][1].push(['BuiltUpRole', 'IFCLABEL', rec.role]);
     // holes
@@ -255,14 +260,30 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   writing = '';
   for (const [el, op, k] of voids) w.add('IFCRELVOIDSELEMENT(' + S(seed('void' + k)) + ',$,$,$,' + el + ',' + op + ')');
 
-  // assemblies: a member with plates welded to it
+  // shear studs, before the assemblies: those welded in the shop go in theirs
+  const shopStudIds = new Map(), round = new Map();   // round: one circle for each size, whoever has it
+  const circle = (r) => round.get(r) || round.set(r, w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(r) + ')')).get(r);
+  for (const [pid, q] of built.studs || []) {
+    const part = built.byId.get(pid), s = q.spec, head = STUD_HEADS[s.d], list = [];
+    if (!elementOf.has(pid)) continue;
+    q.at.forEach((a, i) => {
+      const { foot, up } = studPoint(part, q, a), st = storeyFor(foot[2]), lp = place(st, foot, up, part.frame.x);
+      const cap = w.add('IFCEXTRUDEDAREASOLID(' + circle(head.D / 2) + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, 0, s.length - head.T]) + ',$,$)') + ',' + DZ + ',' + R(head.T) + ')');
+      const id = w.add('IFCMECHANICALFASTENER(' + S(seed('stud' + pid + ':' + i)) + ',$,' + S('Shear stud ' + s.d + ' x ' + s.length) + ',$,' + S('Shear stud, ' + s.where) + ',' + lp + ',' + shape([extrude(circle(s.d / 2), s.length - head.T), cap]) + ',' + S(pid) + ',' + R(s.d) + ',' + R(s.length) + ',.STUDSHEARCONNECTOR.)');   // i18n-ignore (IFC element name, a data format)
+      if (s.where === 'shop') list.push(id); else st.contents.push(id);
+    });
+    if (list.length) shopStudIds.set(pid, list);
+  }
+
+  // assemblies: a member with plates or studs welded to it
   for (const a of marks.assemblies) {
     for (const mainId of a.ids) {
       const subs = built.parts.filter((p) => marks.asmOf.get(p.id) === mainId && p.id !== mainId);
       const main = elementOf.get(mainId);
-      if (!subs.length) { main.st.contents.push(main.id); continue; }
+      const pegs = shopStudIds.get(mainId) || [];
+      if (!subs.length && !pegs.length) { main.st.contents.push(main.id); continue; }
       const asm = w.add('IFCELEMENTASSEMBLY(' + S(seed('asm' + mainId)) + ',$,' + S(a.mark) + ",$,'Assembly'," + w.add('IFCLOCALPLACEMENT(' + main.st.lp + ',' + WCS + ')') + ',$,' + S(a.mark) + ',.FACTORY.,.NOTDEFINED.)');
-      w.add('IFCRELAGGREGATES(' + S(seed('rel-asm' + mainId)) + ',$,$,$,' + asm + ',(' + [main.id, ...subs.map((s) => elementOf.get(s.id).id)].join(',') + '))');
+      w.add('IFCRELAGGREGATES(' + S(seed('rel-asm' + mainId)) + ',$,$,$,' + asm + ',(' + [main.id, ...subs.map((s) => elementOf.get(s.id).id), ...pegs].join(',') + '))');
       main.st.contents.push(asm);
       // FX.1152: a built-up beam says so on its assembly, with the depths at both ends (the import reads the plates' own sets)
       const mrec = memberRec.get(built.byId.get(mainId)?.member);

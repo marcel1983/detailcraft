@@ -29,10 +29,11 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | Holes and copes | Openings (IfcOpeningElement) cut from the part |
 | A member and its welded plates | An assembly (IfcElementAssembly) tagged with the assembly mark |
 | Bolts and anchor rods | IfcMechanicalFastener with diameter and length |
+| [Shear studs](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener of type STUDSHEARCONNECTOR, one for each stud; the ones welded in the shop are in their beam's assembly |
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
 
-Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written straight, on the line between its ends, with its developed length as its length.
+Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written straight, on the line between its ends, with its developed length as its length. A beam's camber is a property, Camber: the beam itself is written straight.
 
 ## Stable ids for re-exports
 

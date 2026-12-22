@@ -30,6 +30,7 @@ import { isBeamEnd, mainOf, membersOf } from './connections.js';
 import { dist2 } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { sub, norm } from './geom.js';
 import { rolledPoint, stations } from './curve.js';   // a member rolled to an arc
+import { shopStuds, studPoint } from './studs.js';
 
 const TYPE_RANK = { column: 0, stringer: 3, beam: 1, brace: 2, plate: 4 };
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -128,9 +129,10 @@ export function picks(state, built, marks) {
     const each = parts.map(boxesOf), bx = each.flat(), mid = each.map(middleOf);
     const pts = bx.flatMap((b) => [b.a, b.b]);
     const lo = [0, 1, 2].map((i) => Math.min(...pts.map((q) => q[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((q) => q[i])));
-    const weight = parts.reduce((t, q) => t + q.weight, 0);
+    const st = shopStuds(built, mainId), extra = st ? st.at.length * st.weight : 0;   // the studs the shop welded on (studs.js) are lifted with it
+    const weight = parts.reduce((t, q) => t + q.weight, 0) + extra;
     // the centre of gravity of the assembly: weight-weighted centres of its parts (bolts and welds add to the rigging percentage, not here)
-    const cg = [0, 1, 2].map((i) => parts.reduce((t, q, k) => t + q.weight * mid[k][i], 0) / (weight || 1));
+    const cg = [0, 1, 2].map((i) => (parts.reduce((t, q, k) => t + q.weight * mid[k][i], 0) + (st ? st.weight * st.at.reduce((t, a) => t + studPoint(main, st, a).foot[i], 0) : 0)) / (weight || 1));
     out.push({
       id: mainId, mark: marks.asmMark?.get(mainId) || marks.partMark?.get(mainId) || mainId, type: main.type, member: main.member || null, stair: main.stair || null,
       profile: main.profileName, phase: main.phase || 1, parts: parts.map((q) => q.id), weight, cg, lo, hi, top: Math.max(...bx.map(topOf)), boxes: bx,

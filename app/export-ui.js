@@ -12,6 +12,7 @@ import { ncRefusal, writeNc1, markOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
 import { bomTables, fastenerNotes } from './marks.js';
+import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
 import { listSheets } from './lists-xlsx.js';
@@ -163,7 +164,7 @@ export function mountExports(ctx) {
   }
   async function exportBom() {
     const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims, ctx.built), w = withUnits(ctx.settings.dims, weightCols);
-    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(ctx.built.bolts)].map((n) => [n])]]), 'text/csv'))) return;
+    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(ctx.built.bolts, studList(ctx.built))].map((n) => [n])]]), 'text/csv'))) return;
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
   }
 

@@ -11,6 +11,7 @@ let langStringsOnce = null;
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { bomTables, fastenerNotes } from './marks.js';
+import { studList } from './studs.js';
 import { reportTables, phaseReport } from './report.js';
 import { scheduleTable } from './rebar.js';
 
@@ -45,7 +46,7 @@ export function mountReportPanel(ctx) {
       if (all) out.push(el('p', { className: 'dc-note' }, tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
       out.push(table(t.parts, t.numeric.parts, (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, t.numeric.assemblies));
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts).map((n) => el('p', { className: 'dc-note' }, n)));
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
     } else if (ST.reportTab === 'welds') {
       out.push(...(ST.welds ? ST.welds.panel() : []));   // MW.659
     } else if (ST.reportTab === 'clashes') {

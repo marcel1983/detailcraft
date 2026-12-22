@@ -4,7 +4,7 @@
  *
  *   netWeight(part) → kg     the part's gross weight (build.js) less what removed(part) says
  *   removed(part) → { holes, copes, ends } kg      what is taken off, by kind
- *   netAssemblies(built, marks) → Map(main part id → kg)     each assembly's parts added up
+ *   netAssemblies(built, marks) → Map(main part id → kg)     each assembly's parts added up, and its shop studs, as in its gross weight (marks.js)
  * Which of the two weights the lists and the drawings' part list show is the drawing style's `weights` (dim-style.js weightCols).
  *
  * The gross weight is the section's published mass per meter times the length between the part's two farthest points; what is taken off
@@ -22,6 +22,7 @@ import { endX } from './geom.js';
 import { straight } from './curve.js';
 import { elevationOutline } from './end-cut.js';
 import { tessellate, inPolygon } from './plate.js';
+import { shopStuds } from './studs.js';
 import { coneDepth } from './prep.js';
 
 const GAUSS = [[-Math.sqrt(0.6), 5 / 9], [0, 8 / 9], [Math.sqrt(0.6), 5 / 9]];   // three points: exact to the fifth power
@@ -86,5 +87,6 @@ export function netWeight(part) { const r = removed(part); return Math.max(0, pa
 export function netAssemblies(built, marks) {
   const out = new Map();
   for (const [id, main] of marks.asmOf) { const p = built.byId.get(id); if (p) out.set(main, (out.get(main) || 0) + netWeight(p)); }
+  for (const id of out.keys()) { const q = shopStuds(built, id); if (q) out.set(id, out.get(id) + q.at.length * q.weight); }
   return out;
 }

@@ -2,7 +2,7 @@
 /**
  * build.js — turns the stored model into the parts a fabricator gets. No DOM. Millimeters.
  *
- *   build(state) → { parts, bolts, welds, footings, problems, byId, infos (connection id → what its generator reports: a shear
+ *   build(state) → { parts, bolts, welds, footings, problems, byId, studs (Map part id → its shear studs, studs.js), infos (connection id → what its generator reports: a shear
  *                  tab's face/skew/slope, a gusset's mode, a mitre's angle and joint frame) }
  *
  * part = { id, member (stored member id or null), conn (connection id or null), type, role, ifc,
@@ -39,6 +39,7 @@ import { buildPurlinCleat } from './purlin.js';
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
+import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
@@ -258,6 +259,7 @@ export function build(state, opts = {}) {
     };
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;
+    if (d.m.camber && !cv) made.camber = { c: d.m.camber, ...upOf(f) };   // studs.js: a note, the part stays straight
     if (d.m.bends && d.profile.kind === 'PL') made.bends = { list: d.m.bends.map((q) => ({ ...q })), ...bendLayout(d.m.bends, d.profile.t, a) };   // bend.js: made flat, drawn bent
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
@@ -392,6 +394,9 @@ export function build(state, opts = {}) {
       if (h.conn && heldAt.get(h.conn) === p.member && codes.get(h.conn) !== 'aisc' && e >= -0.5 && e < 1.2 * h.d - 1e-6 && !told.has(h.conn)) { told.add(h.conn); problems.push({ ref: h.conn, text: t('conn.warn.support-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * h.d) / 10) }) }); }
     }
   }
+  // last, on the parts as they came out: the studs miss what is on the flange (or it is said)
+  const st = buildStuds(state.members.filter((m) => m.studs && byId.has(m.id)).map((m) => [byId.get(m.id), m.studs]), parts);
+  problems.push(...st.problems);
   const footSeen = cache ? new Map() : null;
   const footings = state.footings.map((f) => {
     if (!cache) return { f, bars: footingBars(f), problems: footingProblems(f) };
@@ -403,5 +408,5 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
   problems.push(...boltLimits(state, { parts, bolts }));
-  return { parts, byId, bolts, welds, footings, problems, infos };
+  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos };
 }

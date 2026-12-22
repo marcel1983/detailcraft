@@ -20,6 +20,8 @@
  *               locked: true, optional: may not be changed until it is unlocked (lock.js)
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
  *               version 5, so an older build refuses it rather than drawing it straight)
+ *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
+ *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; an older build drops them)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -106,6 +108,7 @@ import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, 
 import { cleanSlot } from './slot.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
+import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
@@ -638,6 +641,14 @@ class Tx {
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
+    if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
+      next.camber = cleanCamber(patch.camber) || undefined;
+      if (!next.camber && patch.camber !== null && Number(patch.camber) !== 0) throw new Error(t('camber.err.value', { max: CAMBER_MAX }));
+    }
+    if (patch.studs !== undefined) {
+      next.studs = cleanStuds(patch.studs) || undefined;
+      if (!next.studs && patch.studs) throw new Error(t('studs.err.values'));
+    }
     if (patch.bends !== undefined) {   // bend.js
       const b = cleanBends(patch.bends);
       if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
@@ -649,7 +660,7 @@ class Tx {
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
@@ -1083,6 +1094,9 @@ function checkMember(m, custom) {
   if (m.outline) shapeMember(m, custom);
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve && !riseFits(Math.hypot(dx, dy, dz), m.curve.rise)) throw new Error(t('model.err.curve-rise'));
+  if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }
+  if (m.curve && m.camber) throw new Error(t('camber.err.rolled'));   // a rolled beam has its shape already
+  if (m.curve && m.studs) throw new Error(t('studs.err.rolled'));
   if (m.bends) {   // bend.js: across a rectangular plate only
     const pl = getProfile(m.profile, custom);
     if (m.type !== 'plate' || pl.kind !== 'PL') delete m.bends;
@@ -1102,6 +1116,11 @@ function shapeFields(mem, src, custom) {
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
   if (cv && riseFits(Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), cv.rise)) mem.curve = cv;
+  if (mem.type === 'beam' && !mem.curve) {   // studs.js; one that does not read is let go
+    const cb = src.camber && cleanCamber(src.camber), st = cleanStuds(src.studs);
+    if (cb) mem.camber = cb;
+    if (st) mem.studs = st;
+  }
   const bends = mem.type === 'plate' && !mem.outline ? cleanBends(src.bends) : [], pl = bends.length && getProfile(mem.profile, custom);   // bend.js; bends that do not fit the plate are let go
   if (pl && pl.kind === 'PL' && !checkBends(bends, Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), pl.t)) mem.bends = bends;
 }

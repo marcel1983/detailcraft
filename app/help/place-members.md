@@ -88,6 +88,35 @@ The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawi
 
 Clash and constructability checks, the analysis and the IFC and USD files still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
 
+## Camber a beam
+
+1. Select the beam, or several.
+2. In the {{ui:Properties}} panel, type {{ui:Camber at mid-length (mm, 0 = none)}}: how far the shop bends the beam up at mid-length, before it is loaded. Feet and inches work too, for example 3/4".
+
+Camber is a note for the shop. The beam stays straight in 3D, in the drawings' views, in the cut length and in the NC file. Its part and assembly drawings say it in words, with a small sketch when the sheet has room, and ask for the natural mill camber up; the plan writes c = 20 beside the mark. Two beams that differ only in camber get different marks. A beam rolled to a curve cannot have camber as well.
+
+## Put shear studs on a beam
+
+For a composite beam, on an I-shape, a channel or a rectangular tube:
+
+1. Select the beam. In the {{ui:Properties}} panel, under {{ui:Shear studs}}, choose {{ui:Add studs}}.
+2. Set the diameter (10, 13, 16, 19, 22 or 25 mm), the height after welding, the rows across the flange and the distance between them.
+3. Under {{ui:Set out by}} choose {{ui:A spacing}}, {{ui:A total number}} or {{ui:Zones}}. Zones are written as number x length, one after the other: 12 x 2500; 6 x 3000; 12. The number counts the studs of all rows, and the last zone can go without a length.
+4. Set how far the first and the last stud stand from the ends of the steel, and whether they are {{ui:Welded}} {{ui:in the shop}} or {{ui:in the field}}.
+
+To give other beams the same studs, select them all together and choose {{ui:Put the studs of B1 on all the beams}}.
+
+Shop studs belong to the assembly: they are in its views, part list, weight and mark. Field studs are only counted, on the plan and in the bill of materials.
+
+The {{ui:Problems}} tab warns when:
+
+- a stud meets a plate, a bolt, a hole, a cope or another member on the flange. Turn on {{ui:Leave out studs that meet something}} to skip those places, then check that enough studs are left;
+- the diameter, the height or a spacing is outside AISC 360-22 sections I8.1 and I8.2, or a stud is closer to the edge of the flange than AWS D1.1:2020 clause 9.4.5 allows, or the flange is thinner than clause 9.2.7 asks for, over the web too. Choose {{ui:Slab over the beam}} so the right limits are used.
+
+DetailCraft does not work out how many studs the beam needs: that number comes from the engineer.
+
+An older version of DetailCraft opens a model with camber or shear studs without them, and saves it without them. Use the same version on a shared model.
+
 ## Delete a member
 
 Select it and press {{key:Delete}} or {{key:Backspace}}, or choose {{ui:Delete}}. Connections on it go too. {{key:Mod+Z}} brings everything back.

@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 51f05665
+from: aff2cf47
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -19,6 +19,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Despatines en ángulos, tubos redondos y C y Z formadas en frío, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I, canales, tes y tubos rectangulares: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pescado en el tubo en el que asienta, su bisel a través de la pared y su forma en los archivos NC e IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
 | Miembros curvos en la revisión de choques, el análisis y los archivos IFC y USD; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
+| La cantidad de pernos de cortante que necesita una viga compuesta, su resistencia y la losa que va encima; pernos en una viga rolada, en una viga soldada a otra como parte de ella y en la revisión de choques | Escriba la cantidad que da el ingeniero en {{ui:Pernos de cortante}} ([Poner pernos de cortante en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se revisan con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Placas dobladas en la revisión de choques; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
 | La pestaña de montaje y los archivos NC, IFC y KISS en pies y pulgadas; ejes, niveles y perfiles personalizados escritos en pies y pulgadas | Los planos, la lista de materiales, el reporte de peso por fase, la lista de soldaduras, la lista de corte y la lista de placas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de ensamble](topic:drawings)); casi todas las demás longitudes se pueden escribir en pies y pulgadas, y se convierten a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil personalizado que algo en el modelo usa | Dé antes otro perfil a esos miembros, o agregue el corregido con un nombre nuevo ([Editar o quitar un perfil personalizado](topic:plates-and-profiles#edit-or-remove-a-custom-profile)) |
@@ -77,9 +78,10 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
 | Archivos NC de tubos redondos con agujeros, de ángulos y tubos redondos con un recorte, de C y Z formadas en frío, y de canales, ángulos, tes, tubos y placas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); vea [Enviar archivos NC al taller](topic:nc-export) |
-| Perforaciones para pernos, pernos, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
+| Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares, placas dobladas y perforaciones en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |
 | Pesos de pernos métricos, anclas y grados que no sean A325 y A490; tuercas y rondanas en pernos colocados sueltos | La lista de pernos los cuenta y dice cuántos no tienen peso ([Marcas y lista de materiales](topic:marks-and-bom)) |
+| Pernos de cortante de un archivo IFC de otro programa como pernos de su viga | Entran como pernos sueltos, cada uno en su lugar. Los de un archivo IFC escrito por DetailCraft vuelven a su viga |
 | Diseños personalizados de informes | Los archivos CSV y un libro de Excel con todas las listas, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |
 
 ## Paneles
