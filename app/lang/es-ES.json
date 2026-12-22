@@ -1233,6 +1233,7 @@
   "sheet.weld.pjp.pending": "Soldadura de penetración parcial (PJP) PENDIENTE: bisel, profundidad S y garganta E por definir, {where} ({between})",
   "sheet.weld.pjp": "Soldadura de penetración parcial (PJP) {s}({e}), bisel de {angle}°{root}, {where} ({between})",
   "sheet.weld.pjp.root": ", separación de raíz de {root} mm",
+  "sheet.weld.here": "Soldadura de {marks}: como dice su símbolo en este plano.",
   "sheet.weld.note": {
     "one": "{weld}.",
     "other": "{weld}, {n} lugares."
@@ -7302,6 +7303,7 @@
   "note.rev.title": "Sin sujetar",
   "note.rev.hint": "Nada de esto se imprime, exporta ni emite hasta que decida qué hacer. Las notas de esta hoja se ven en rojo, donde estaban la última vez.",
   "note.rev.here": "Sin sujetar en esta hoja",
+  "lost.part": "una pieza que ya no está",
   "note.rev.nosheet": "Notas sin hoja",
   "note.rev.welds": "Símbolos de soldadura cambiados en esta hoja",
   "note.rev.again": "Sujetar de nuevo",

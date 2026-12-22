@@ -117,6 +117,7 @@ export function rehome(tx, s, { marks, built = null, after = null }) {
     let y = x;
     if (at && !views) y = { ...y, sheet: at.sheet, own: at.own, piece: at.piece };
     if (at?.from && list === 'sheetEdits') { const m = !x.old && match(at.kind, at.from, at.own), key = m ? twinKey(x.key, m, ctx, at.from) : null; y = { ...y, ...(key ? { key } : { old: x.old || x.own }) }; }
+    if (list === 'sheetEdits' && x.kind !== 'view') { const ids = (x.key.split('|')[2] || '').replace(/#\d+$/, '').split('+'); if (ids.some(was)) { const names = ids.map((id) => marks.partMark.get(id)).join(' – '); if (y.names !== names && ids.every((id) => marks.partMark.has(id))) y = { ...y, names }; } }   // what it was about, for the list of what is left out
     for (const k of ['anchor', 'c']) if (y[k]) { const a = move(y[k]); if (a !== y[k]) y = { ...y, [k]: a }; }
     for (const k of ['ends', 'line']) if (y[k]) { const l = y[k].map(move); if (l.some((a, i) => a !== y[k][i])) y = { ...y, [k]: l }; }
     if (views) {

@@ -33,8 +33,9 @@
  *   recordsOf(state, marks) → { dimEdits, sheetEdits, annots, sheetOpts, userViews, userCuts }: Maps of sheet id → its records, by where their
  *     sheet is now (sheet-anchor.js sheetOf); sheetOpts one record each; userViews by the sheet they are drawn on (key '' = one of their own),
  *     userCuts by the sheet they are cut on
- *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters? }, only what differs from the set's.
+ *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters?, welds? }, only what differs from the set's.
  *     letters: the names of the sections a person cut on the sheet or put on it, which its lettered sections skip (node-sections.js)
+ *     welds: the ids (drawings.js weldId) of those whose symbol a person changed on this sheet only, which its notes do not say otherwise
  *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
  *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
@@ -55,6 +56,8 @@ export function optionsFor(ctx, id, what) {
   if (rec) for (const k of ['paper', 'asmDims', 'layout', 'sections', 'below', 'scale']) if (rec[k] !== undefined) out[k] = rec[k];
   const own = [...(ctx.recs?.userCuts.get(id) || []), ...(ctx.recs?.userViews.get(id) || [])].filter((v) => v.kind === 'section').map((v) => v.name);
   if (own.length) out.letters = new Set(own);
+  const welds = (ctx.recs?.sheetEdits.get(id) || []).filter((r) => r.kind === 'weld' && r.over && !r.old).map((r) => r.key.split('|').slice(2).join('|').replace(/#\d+$/, ''));
+  if (welds.length) out.welds = new Set(welds);
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;
 }

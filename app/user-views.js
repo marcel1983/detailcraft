@@ -40,6 +40,7 @@ import { lenText } from './dim-style.js';
 import { letterOf } from './node-sections.js';
 import { optionsFor } from './sheet-context.js';
 import { sheetOf, onOf, resolveAnchor, partAnchor, toModel, toPaper } from './sheet-anchor.js';
+import { applyEdits } from './dim-adjust.js';
 import { cellParts, cellBoxes } from './part-sheets.js';
 import { t } from './i18n.js';
 
@@ -748,12 +749,14 @@ export function drawUserViews(sheet, ctx) {
   } };
   /** A view that did not fit here takes its cut with it. */
   const erase = (id) => { const gone = new Set(drawn.get(id)), key = 'note:cut:' + id; if (!gone.size) return; for (const list of [S.items, S.regions]) for (let i = list.length; i--;) if (gone.has(list[i]) || list[i].key === key) list.splice(i, 1); S.prints.delete(key); };
+  /** The sheet with its dimensions where a person put them. */
+  const moved = recs.dimEdits?.get(sheet.id) || [], placed = () => (moved.length ? applyEdits(S, S.track.groups, moved, S.track.frames).items : S.items);
   mark(false);
   const scales = new Set(), shown = [];
   for (const rec of [...here.filter((r) => r.at), ...here.filter((r) => !r.at)]) {   // those put by hand first: the others keep clear of them
     const v = seen(rec, ctx);
     if (!v.ok) { say(rec, v.why); continue; }
-    const p = settle(v, sheet.id, ctx, () => takenOn(S.items, S.views, ctx, sheet.id));
+    const p = settle(v, sheet.id, ctx, () => takenOn(placed(), S.views, ctx, sheet.id));
     if (!p) { say(rec, 'room'); erase(rec.id); continue; }
     const want = rec.scale || rec.auto;
     if (want && p.n !== want) sheet.opts?.said?.push({ which: rec.kind === 'detail' ? 'details' : 'sections', want, used: p.n });

@@ -1363,6 +1363,7 @@
   "sheet.weld.pjp.pending": "Partial joint penetration weld (PJP) PENDING: bevel, depth S and throat E to be given, {where} ({between})",
   "sheet.weld.pjp": "Partial joint penetration weld (PJP) {s}({e}), {angle}° bevel{root}, {where} ({between})",
   "sheet.weld.pjp.root": ", {root} mm root opening",
+  "sheet.weld.here": "Weld of {marks}: as its symbol on this sheet says.",
   "sheet.weld.note": {
     "one": "{weld}.",
     "other": "{weld}, {n} places."
@@ -7400,6 +7401,7 @@
   "note.rev.title": "Unattached",
   "note.rev.hint": "None of this is printed, exported or issued until you decide about it. Notes of this sheet show in red, where they were last.",
   "note.rev.here": "Unattached on this sheet",
+  "lost.part": "a piece that is gone",
   "note.rev.nosheet": "Notes without a sheet",
   "note.rev.welds": "Weld symbols changed on this sheet",
   "note.rev.again": "Attach again",

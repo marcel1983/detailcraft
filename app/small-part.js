@@ -196,8 +196,17 @@ function plateWelds(sheet, part, info, ex, ey, i0) {
     seen.add(key);
     const tip = [ex(at.x), ey(at.y)];
     const look = { ...kit.weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1 };
-    const fits = (test, reach) => { let found = false; kit.drawWeldSymbol({ ...kit.sheetBuilder(), taken: [...S.taken], open: (b) => { const ok = test(b); found ||= ok; return ok; } }, tip, w.size, { ...look, reach }); return found; };
-    const [test, reach] = [[open, 6], [open, 12], [open, 18], [open, 25], [open, 32], [free, 6]].find((q) => fits(...q)) || [clear, 6];
+    /** Tried on a sheet of its own: is there a place, and does the arrow get there without passing through a hole, as if it were about that one? */
+    const fits = (test, reach, dir = look.dir, past = false) => {
+      let found = false;
+      const T = kit.sheetBuilder();
+      kit.drawWeldSymbol({ ...T, taken: [...S.taken], open: (b) => { const ok = test(b); found ||= ok; return ok; } }, tip, w.size, { ...look, reach, dir });
+      const line = T.items[0].pts;
+      return found && (past || !holes.some((q) => line.some((p, i) => i && through(line[i - 1], p, { x0: q.x0 - 0.4, x1: q.x1 + 0.4, y0: q.y0 - 0.4, y1: q.y1 + 0.4 }))));
+    };
+    const tries = [[open, 6], [open, 12], [open, 18], [open, 25], [open, 32], [free, 6]], short = tries.find((q) => fits(...q));
+    const [test, reach, dir = look.dir] = short || [18, 25, 32, 40].flatMap((r) => [[open, r], [open, r, -look.dir], [free, r], [free, r, -look.dir]]).find((q) => fits(...q)) || tries.find((q) => fits(q[0], q[1], look.dir, true)) || [clear, 6];
+    look.dir = dir;
     S.open = test; look.reach = reach;
     S.mark('weld', kit.weldId(w), tip, () => kit.drawWeldSymbol(S, tip, w.size, look));
   }

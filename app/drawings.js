@@ -500,7 +500,7 @@ export function withSheet(o, fn) {
     if (has('asmDims')) ASM_DIMS = o.asmDims;
     if (has('asm3d')) ASM_3D = o.asm3d;
     if (has('hiddenLines')) HIDDEN = o.hiddenLines;
-    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null }, fn) : fn;
+    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null, welds: o.welds || null }, fn) : fn;
     return o.dims ? withDims(o.dims, run) : run();
   } finally {
     Object.assign(SHEET, was[0]); Object.assign(TB, was[1]);
@@ -1139,8 +1139,10 @@ function shopNotes(G, marks) {
   for (const q of joints) notes.push(t(q.count < q.total ? 'sheet.splice.some' : 'sheet.splice.note', { mark, n: q.count, total: q.total, pieces: q.pieces.join(' + '), at: q.at.map(lenText).join(', '), cuts: q.cuts.map(lenText).join(' + '), root: lenText(SPLICES.gap) }));
   if (joints.length) notes.push(t(groove(SPLICES.gap) ? 'sheet.splice.weld' : 'sheet.splice.weld-wps'));
   const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
-  for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
+  const own = sheetNow().welds, byHand = (w) => !!own?.has(weldId(w));   // a symbol changed on this sheet only: the notes send to it, not to the model's weld
+  for (const [weld, n] of count(G.welds.filter((w) => !byHand(w)).map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
+  for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
@@ -2151,10 +2153,11 @@ function revisionClouds(S, prints, base, welds) {
     if (weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
     (byKey.get(g.key) || byKey.set(g.key, []).get(g.key)).push(g);
   }
+  const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
   const clouds = [];
   for (const [key, list] of byKey) for (const g of list) {
     const pad = 2.5;
-    const b = { x0: Math.max(AREA.x0, g.x0 - pad), y0: Math.max(11, g.y0 - pad), x1: Math.min(SHEET.w - 11, g.x1 + pad), y1: Math.min(SHEET.h - 11, g.y1 + pad) };
+    const b = roundWords({ x0: Math.max(AREA.x0, g.x0 - pad), y0: Math.max(11, g.y0 - pad), x1: Math.min(SHEET.w - 11, g.x1 + pad), y1: Math.min(SHEET.h - 11, g.y1 + pad) }, words);
     if (clouds.some((c) => c.key === key && c.x0 <= b.x0 + 0.1 && c.y0 <= b.y0 + 0.1 && c.x1 >= b.x1 - 0.1 && c.y1 >= b.y1 - 0.1)) continue;
     S.P(cloudPath(b), { w: 0.3, closed: true });
     // the revision triangle at the cloud's top right corner
@@ -2164,6 +2167,17 @@ function revisionClouds(S, prints, base, welds) {
     clouds.push({ key, ...b });
   }
   return clouds;
+}
+const CLOUD_REACH = 10;   // mm a side of a cloud goes out at most, not to run through words
+/** The box of a cloud with its sides moved out past the words they would run through, where that is not far. */
+function roundWords(b0, words) {
+  let b = b0;
+  for (let i = 0; i < 6; i++) {
+    const cut = words.find((w) => overlap(w, b) && (w.x0 < b.x0 || w.x1 > b.x1 || w.y0 < b.y0 || w.y1 > b.y1) && [w.x0 >= b0.x0 - CLOUD_REACH, w.x1 <= b0.x1 + CLOUD_REACH, w.y0 >= b0.y0 - CLOUD_REACH, w.y1 <= b0.y1 + CLOUD_REACH].every(Boolean) && w.x0 >= 11 && w.y0 >= 11 && w.x1 <= SHEET.w - 11 && w.y1 <= SHEET.h - 11);
+    if (!cut) break;
+    b = { x0: Math.min(b.x0, cut.x0), y0: Math.min(b.y0, cut.y0), x1: Math.max(b.x1, cut.x1), y1: Math.max(b.y1, cut.y1) };
+  }
+  return b;
 }
 /** Under which name a part's weld print is stored with an issue. */
 const weldKey = (key) => key.replace('part:', 'part:weld:');

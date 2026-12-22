@@ -13,7 +13,7 @@
 import { applyEdits } from './dim-adjust.js';
 import { contentHash } from './issues.js';
 import { drawUserViews } from './user-views.js';
-import { moveMarks, moveViews } from './sheet-moves.js';
+import { moveMarks, moveViews, frameOf } from './sheet-moves.js';
 import { drawAnnots } from './annotations.js';
 
 /** The list `a` with the contents of `b`: the sheet builder's functions keep writing to it. */
@@ -22,7 +22,7 @@ const refill = (a, b) => { if (a === b) return; a.length = 0; for (const x of b)
 export function finishSheet(sheet, ctx) {
   const S = sheet.S;
   drawUserViews(sheet, ctx);
-  const ed = applyEdits(S, S.track.groups, ctx.recs.dimEdits.get(sheet.id) || [], S.track.frames);
+  const ed = applyEdits(S, S.track.groups, ctx.recs.dimEdits.get(sheet.id) || [], S.track.frames, frameOf(sheet));
   refill(S.items, ed.items); refill(S.dims, ed.dims);
   sheet.adjust = ed.adjust;
   moveMarks(sheet, ctx);

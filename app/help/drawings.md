@@ -116,7 +116,7 @@ Each change can be undone, and it is saved in the model file, so it comes back e
 
 What the cut goes through is drawn heavy and hatched. The section shows what its line crosses, no wider than the line. A short cut on a plan or elevation, about one member, shows only the part of the building that is on that sheet; a longer one shows all it crosses.
 
-**{{ui:Detail}}**: click the middle, then how far it reaches, and choose a circle or a box and a scale. The circle or box stays on the view with its number. A detail of an assembly or a part has its hidden edges and its holes dashed.
+**{{ui:Detail}}**: click the middle, then how far it reaches, and choose a circle or a box and a scale. {{ui:Automatic}} picks one, never smaller than the view's, and the detail keeps it. If the middle is just off the steel, the detail holds on to the nearest piece. The circle or box stays on the view with its number. A detail of an assembly or a part has its hidden edges and its holes dashed.
 
 **{{ui:View}}**: the model, or on an assembly or part sheet that piece alone, as the 3D view is now, as a plan at a level, an elevation at a grid line or from one side. Turn on {{ui:Cut}} to take away what stands before a plane, and give a depth from there.
 
@@ -150,9 +150,9 @@ The symbol is drawn as you fill it in. The arrow side is under the line and the 
 ### Change a weld symbol of the model
 Double-click it, or choose {{ui:Change a weld symbol…}} and click it.
 - {{ui:Change the weld}} opens the connection it comes from, at its weld sizes: every sheet and the weld list follow. A weld that comes from no connection is changed in the properties of the piece.
-- {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. A taller symbol that would lie on the steel or a text is put farther from it. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
+- {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. The notes of the sheet then send to its symbol for that weld and do not give the model's size; the drawings of its parts still do. A taller symbol that would lie on the steel or a text is put farther from it. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
 ### Notes with nothing to hold on to
-When you delete a piece that has equal ones, the sheet of its mark goes on with another of them, and what you put on it stays. When the last one goes and another piece gets the mark, its sheet starts clean: nothing passes to a piece of another profile or length.
+What you put on a sheet (notes, sections, details, moved dimensions and marks, its paper and scale) is about a piece. If you delete or change that piece and others are still as it was, all of it stays with them, on their sheet; the changed piece gets a mark and a sheet of its own, without it. If you change all the equal pieces, it goes with them. When the last one is deleted and another piece gets the mark, its sheet starts clean: nothing passes to a piece with another profile, length, holes or welded parts.
 
 When the piece, the view or the grid line a note points at is gone, or the piece no longer reaches the point, the note is not put on something else: it is left out of the PDF, DWG, DXF and issues, shows in red where it was, and {{ui:Unattached}} under the sheet lists it. Attach it again, fix it to the paper or delete it. The list also has the dimensions, moved marks and views, and sections that have lost their hold, what is on a sheet that is not in the set any more, and the weld symbols changed on this sheet. Issuing asks first when there are any, and says how many of each.
 

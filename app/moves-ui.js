@@ -10,7 +10,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { inBox, toPaper } from './sheet-canvas.js';
-import { changedWeld } from './sheet-lost.js';
+import { changedWeld, partsOf } from './sheet-lost.js';
 import { alignedIn, canHide, clampTo, itemsOf, roomOf, landing, markBox, markOffset, overlaps, placeMark, viewBoxes, viewLabel, wordsOf } from './sheet-moves.js';
 
 const half = (v) => Math.round(v * 2) / 2 + 0;
@@ -99,8 +99,7 @@ export function moveTool(host) {
     up() { const d = drag; drag = null; if (d && (d.by[0] || d.by[1])) move(d.by); paint(); sync(); },
     cancel() { drag = null; sync(); },
     lost() {
-      const parts = (key) => (key.split('|')[2] || '').replace(/#\d+$/, '').split('+').filter(Boolean).map((id) => host.ctx.marks?.partMark.get(id) || id).join(' – ');
-      return lost().map((o) => { const r = record(o.id); return { title: tr('lost.moves'), n: 1, words: r.kind === 'view' ? nameOfView(r.key) : tr(r.kind === 'weld' ? 'move.weld' : 'move.mark', { text: parts(r.key) }).trim(), why: tr(r.hide ? 'lost.moves.hidden' : 'lost.moves.moved'), acts: [[tr('lost.remove'), () => commit(tr('move.undo.lost'), free([r.id]))]] }; });
+      return lost().map((o) => { const r = record(o.id); return { title: tr('lost.moves'), n: 1, words: r.kind === 'view' ? nameOfView(r.key) : tr(r.kind === 'weld' ? 'move.weld' : 'move.mark', { text: partsOf(r.key, host.ctx.marks, r) }).trim(), why: tr(r.hide ? 'lost.moves.hidden' : 'lost.moves.moved'), acts: [[tr('lost.remove'), () => commit(tr('move.undo.lost'), free([r.id]))]] }; });
     },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

@@ -120,10 +120,10 @@ function placedSymbols(S, kit, all, room) {
     const mine = all.filter((q) => q.view === view).slice(0, SYMBOLS - done.length); if (!mine.length) continue;
     // from the middle outwards, each half's lines towards the middle; else, where many stand close together, the first k to the left and the rest to the right, the outermost lowest: then no leader has another symbol in its way
     const l = [...mine].sort((a, b) => a.tip[0] - b.tip[0]), orders = [[...l.filter((q) => q.dir > 0).reverse(), ...l.filter((q) => q.dir < 0)], ...l.map((_, k) => [...l.slice(0, k).map((q) => ({ ...q, dir: -1, from: q })), ...l.slice(k).reverse().map((q) => ({ ...q, dir: 1, from: q }))])];
-    const title = S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: others.filter((it) => it.k === 'text').map(itemBox), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim }))) };
+    const title = S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: others.filter((it) => it.k === 'text').map(wordBox), holes: others.filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.pts.length > 8))).map(itemBox).filter((b) => b.x1 - b.x0 < 25), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim }))) };
     let best = null;
     for (let up = 0; up <= (title ? AWAY : 0) && best?.length !== mine.length; up += ROW) {
-      const box = title && itemBox({ ...title, y: title.y + up });
+      const box = title && wordBox({ ...title, y: title.y + up });
       if (up && (box.y1 > room.y1 || still.words.some((b) => meet(b, box)) || still.lines.some(({ s }) => through(...s, box)))) break;
       for (const order of orders) { const got = fitted(order, { ...still, words: box ? [...still.words, box] : still.words }, room, kit); if (!best || got.length > best.length) best = Object.assign(got, { up }); if (best.length === mine.length) break; }
     }
@@ -132,6 +132,8 @@ function placedSymbols(S, kit, all, room) {
   }
   return done;
 }
+/** Where words are: bold ones are somewhat wider in print than textWidth says, which a long title shows. */
+const wordBox = (it) => { const b = itemBox(it); return it.bold && !it.rot ? { ...b, x0: b.x0 - (it.align === 'right' ? 1 : it.align === 'center' ? 0.5 : 0) * 0.05 * (b.x1 - b.x0), x1: b.x1 + (it.align === 'right' ? 0 : it.align === 'center' ? 0.5 : 1) * 0.05 * (b.x1 - b.x0) } : b; };
 /** The symbol just there: the drawing of it would look for a place of its own. */
 const symbolAt = (S, kit, q, { dir, reach, up }) => { const g = q.look.cjp?.angle || q.look.pjp?.angle; kit.drawWeldSymbol({ P: S.P, T: S.T, C: S.C, welds: S.welds, taken: [], open: () => true }, q.tip, q.w.size, { ...q.look, dir, reach, lift: up - (g ? 9.5 : 6) }); };
 function fitted(list, still, room, kit) {
@@ -139,6 +141,7 @@ function fitted(list, still, room, kit) {
   for (const q of list) {
     const ways = [], g = q.look.cjp?.angle || q.look.pjp?.angle, first = g ? 7.8 : 4;
     for (let i = 0; i < ROWS; i++) for (const side of q.low === null ? [1] : [1, -1]) for (const reach of REACH) for (const dir of [q.dir, -q.dir]) { const up = side > 0 ? Math.max(q.top + first - q.tip[1], first + 1) + ROW * i : q.low - first - q.tip[1] - ROW * i; if (Math.abs(up) >= reach * 0.4) ways.push({ dir, reach, up, cost: Math.hypot(reach, up) + reach * 0.5 + (dir === q.dir ? 0 : 3) }); }
+    for (const at of ways) if (still.holes.some((b) => through(q.tip, [q.tip[0] + at.dir * at.reach, q.tip[1] + at.up], pad(b, 0.4)))) at.cost += 60;   // an arrow through a hole reads as pointing at it: only when there is nothing else
     for (const at of ways.sort((a, b) => a.cost - b.cost)) {
       const knee = [q.tip[0] + at.dir * at.reach, q.tip[1] + at.up], [w, h] = q.size ||= sizeOf(q, kit), box = { x0: at.dir > 0 ? knee[0] : knee[0] - w, x1: at.dir > 0 ? knee[0] + w : knee[0], y0: knee[1] - h[0], y1: knee[1] + h[1] }, wide = pad(box, 0.7);
       if (box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1) continue;
@@ -201,7 +204,7 @@ export function drawMemberWelds(S, part, { ex, ey, fy, info }) {
       const clear = (b) => !lines.some((l) => through(...l, b));
       const tie = (p) => { const c = [p[0] + tw / 2, p[1] < y0 ? p[1] + 0.8 * H + 0.4 : p[1] - 0.5], to = p[1] < y0 ? y0 : y1; return Math.abs(c[1] - to) > 1.5 && (p[1] < y0 || p[1] > y1) && c[0] >= x0 && c[0] <= x1 ? [c, [c[0], to]] : null; };   // its line to the trace, when it is farther off
       const plain = (p) => { const l = tie(p); return !l || !S.taken.some((b) => through(...l, b)); };
-      const spot = cands.find((p) => free(box(p)) && clear(box(p)) && plain(p)) || cands.find((p) => free(box(p)) && clear(box(p))) || cands.find((p) => free(box(p))) || cands[0];
+      const spot = cands.find((p) => free(box(p)) && clear(box(p)) && plain(p)) || cands.find((p) => free(box(p)) && plain(p)) || cands.find((p) => free(box(p)) && clear(box(p))) || cands.find((p) => free(box(p))) || cands[0];
       S.inView(q.view, () => S.mark('mark', q.id, [Math.min(Math.max(spot[0] + tw / 2, x0), x1), Math.min(Math.max(spot[1] + 0.7, y0), y1)], () => { S.T(text, spot[0], spot[1], H); const l = tie(spot); if (l) { S.P(l, { w: 0.13 }); lines.push(l); } }));
       S.taken.push(box(spot));
     }

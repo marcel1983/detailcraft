@@ -7,7 +7,7 @@
  *       a sheet builder calls begin before it draws a dimension, a chain or a row of them and end after; nested calls join the
  *       outer group. dir 'h' (the line runs across, it moves up or down) or 'v' (it moves left or right); from = where its
  *       extension lines start (paper y for 'h', x for 'v'); sig = what it measures (its value, or its stations), in model mm
- *   applyEdits(sheet, groups, edits) → { items, dims, adjust }   the sheet with its edits ({ key, hide?, shift? }) applied;
+ *   applyEdits(sheet, groups, edits, frames, frame) → { items, dims, adjust }   the sheet with its edits ({ key, hide?, shift? }) applied;
  *       adjust = { groups: [{ key, dir, label, box, shift, hidden, vw?, edit? }], lost: [keys of edits with nothing left to apply to] };
  *       vw: the view its items are tagged with (drawings.js sheetBuilder), edit: the id of the record that moved it
  *   dimKey(group, n) → the key: view, direction, what it measures and, for two the same, which one (n)
@@ -192,7 +192,9 @@ function moved(it, dir, from, d) {
 }
 
 const tags = (vw, e) => ({ ...(vw ? { vw } : {}), ...(e?.id ? { edit: e.id } : {}) });
-export function applyEdits(sheet, groups, edits = [], frames = []) {
+/** How far a dimension has to go back across itself to be inside the sheet's frame: 0 when it is. */
+const back = (box, dir, f) => { const [a, b] = dir === 'h' ? ['y0', 'y1'] : ['x0', 'x1']; return !f ? 0 : box[a] < f[a] + 1 ? f[a] + 1 - box[a] : box[b] > f[b] - 1 ? f[b] - 1 - box[b] : 0; };
+export function applyEdits(sheet, groups, edits = [], frames = [], frame = null) {
   const snaps = snapsOf(sheet.items, groups, frames), adds = edits.filter((e) => e.add);
   edits = edits.filter((e) => !e.add);
   const seen = new Map(), keyed = groups.map((g) => { const base = dimKey(g, 0), n = seen.get(base) || 0; seen.set(base, n + 1); return { ...g, key: dimKey(g, n) }; });
@@ -202,7 +204,11 @@ export function applyEdits(sheet, groups, edits = [], frames = []) {
     const e = by.get(g.key);
     g.shift = e?.shift || 0; g.hidden = !!e?.hide;
     if (g.hidden) { for (let i = g.i0; i < g.i1; i++) drop.add(i); for (let i = g.d0; i < g.d1; i++) dropDims.add(i); }
-    else if (g.shift) for (let i = g.i0; i < g.i1; i++) items[i] = moved(items[i], g.dir, g.from, g.shift);
+    else if (g.shift) {
+      const own = items.slice(g.i0, g.i1), at = (d) => own.map((it) => moved(it, g.dir, g.from, d)), out = back(boxOf(own), g.dir, frame) ? 0 : back(boxOf(at(g.shift)), g.dir, frame);
+      if (out) g.shift = Math.sign(g.shift) * Math.max(0, Math.abs(g.shift) - Math.abs(out));   // no farther than the frame
+      at(g.shift).forEach((it, i) => { items[g.i0 + i] = it; });
+    }
   }
   const keys = new Set(keyed.map((g) => g.key));
   const adjust = {
@@ -217,10 +223,12 @@ export function applyEdits(sheet, groups, edits = [], frames = []) {
     const there = (p) => snaps.some((s) => s.view === f.view && Math.hypot(s.p[0] - p[0], s.p[1] - p[1]) < SNAP);
     if (!f || !there(pa) || !there(pb)) { adjust.lost.push(e.key); continue; }
     const k = e.add.dir === 'h' ? 0 : 1, value = Math.abs(e.add.b[k] - e.add.a[k]);
-    const d = drawAdded(e, pa, pb, value);
+    let d = drawAdded(e, pa, pb, value);
+    const off = e.add.off + (e.shift || 0), out = back(boxOf(d.items), e.add.dir, frame), more = out && Math.sign(off + out) === Math.sign(off) ? out : 0;   // dropped at the edge: just inside the frame
+    if (more) d = drawAdded({ ...e, shift: (e.shift || 0) + more }, pa, pb, value);
     extra.push(...d.items.map((it) => ({ ...it, vw: e.add.view })));
     extraDims.push({ dir: e.add.dir, value: Math.round(value), view: e.add.view, added: true });
-    adjust.groups.push({ key: e.key, dir: e.add.dir, shift: e.shift || 0, hidden: false, box: boxOf(d.items), label: d.label, add: e.add, ...tags(e.add.view, e) });
+    adjust.groups.push({ key: e.key, dir: e.add.dir, shift: (e.shift || 0) + more, hidden: false, box: boxOf(d.items), label: d.label, add: e.add, ...tags(e.add.view, e) });
   }
   if (!drop.size && !edits.some((e) => e.shift) && !extra.length) return { items: sheet.items, dims: sheet.dims, adjust };
   return { items: [...items.filter((_, i) => !drop.has(i)), ...extra], dims: [...(sheet.dims || []).filter((_, i) => !dropDims.has(i)), ...extraDims], adjust };

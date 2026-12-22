@@ -358,7 +358,7 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-dimbar-conns:not([hidden]) { display: contents; }
 /* sections, details and saved views asked for on a sheet (user-views-ui.js) */
 .dc-uview { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
-.dc-uview-f { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.dc-dimbar .dc-uview .dc-uview-f { display: inline-flex; flex-direction: row; align-items: center; gap: .4rem; white-space: nowrap; }
 .dc-uview-i { min-width: 0; max-width: 14rem; font: inherit; }
 .dc-uview-go { font-weight: 600; }
 .dc-dimbar[data-dimbar] .dc-dimbar-conns[data-dimbar-slot] > .btn-line { align-self: center; }   /* a label beside them does not put them at the foot of the line (app-shell.css) */

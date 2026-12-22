@@ -10,12 +10,20 @@
  *   shopIds(state, marks) → the ids the part drawings can have, where the sheets themselves are not at hand
  *   lostOn(sheet, state) → { notes, welds, moves, dims, views }: how many of each kind this sheet leaves out. welds: symbols changed on it whose weld is gone or
  *       says something else now
+ *   partsOf(key, marks, record) → the marks of the parts a changed mark or weld symbol is about, also when they are gone
  *   nameOf(sheet id) → the name in it, for a sentence
  */
 import { sheetOf, onOf } from './sheet-anchor.js';
 import { homeless } from './user-views.js';
 import { KIT } from './drawings.js';
+import { t } from './i18n.js';
 
+/** What a mark or weld symbol of a sheet is about, by its key: the marks of its parts; those it had (rec.names, sheet-anchor.js rehome) when one is gone. */
+export function partsOf(key, marks, rec = null) {
+  if (!/^(mark|weld)\|/.test(key)) return key.split('|')[2] || key;   // a level, a hole
+  const ids = (key.split('|')[2] || '').replace(/#\d+$/, '').split('+').filter(Boolean), now = ids.map((id) => marks?.partMark.get(id));
+  return now.every(Boolean) ? now.join(' – ') : rec?.names || now.map((m) => m || t('lost.part')).join(' – ');
+}
 const LISTS = ['annots', 'dimEdits', 'sheetEdits'];
 const isShop = (id) => /^(shop|parts):/.test(id);
 export const nameOf = (id) => String(id).replace(/^[a-z]+:/, '').replace(/~.*$/, '');

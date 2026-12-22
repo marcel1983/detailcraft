@@ -8,7 +8,7 @@
  *   state.annots      [{ id 'n12', sheet, own?, view?, kind, anchor?, ends?, off?, pts?, text?, h?, bold?, align?, box?, wrap?, w?, dash?, weld?, last? }]
  *                     kind: note | leader | weld | line | rect | cloud | circle. off, pts: paper mm from the anchor. wrap: the width a text
  *                     breaks at. last: where it was drawn last (paper mm), to find an orphan again.
- *   state.sheetEdits  [{ id, sheet, own?, kind: view|mark|weld, key, d?, hide?, tail?, ends?, over?, was? }]   key: an item's `mk` for a mark or
+ *   state.sheetEdits  [{ id, sheet, own?, kind: view|mark|weld, key, d?, hide?, tail?, ends?, over?, was?, names? }]   names: the marks its parts had, once one is gone. key: an item's `mk` for a mark or
  *                     a weld, its `vw` for a view (drawings.js sheetBuilder). over: a WELD drawn instead; was: the weldForm it was made over.
  *   state.sheetOpts   [{ id, sheet, own?, paper?, scale?, dims?, asmDims?, layout?, sections?, below?, fields? }]   one sheet's own settings.
  *                     scale: { views, depth, width, sections, ends, details }, 1:n each (sheet-context.js sheetScale). dims: only the keys that differ.
@@ -96,7 +96,7 @@ function cleanSheetEdit(x) {
   if (!at || !key || !['view', 'mark', 'weld'].includes(x.kind)) return null;
   const d = vec(x.d, 2, 5000), over = x.kind === 'weld' ? cleanWeld(x.over) : null;
   const out = said({ d: d && (d[0] || d[1]) ? d : null, hide: x.hide === true, tail: x.kind === 'weld' ? words(x.tail, 80) : '', ends: x.kind === 'weld' ? list(x.ends, 20, cleanAnchor) : [], over, was: over ? words(x.was, 600) : '' });
-  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, ...(at.own && typeof x.old === 'string' && ID.test(x.old) ? { old: x.old } : {}), kind: x.kind, key, ...out } : null;
+  return Object.keys(out).length ? { id: recId(at.sheet, at.own, x.kind, key), ...at, ...(at.own && typeof x.old === 'string' && ID.test(x.old) ? { old: x.old } : {}), kind: x.kind, key, ...out, ...said({ names: words(x.names, 120) }) } : null;
 }
 
 /** Dimension settings with only the keys `o` gives (dim-style.js cleanDims says what each may be). */

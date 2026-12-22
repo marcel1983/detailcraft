@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 91c4c608
+from: 297399aa
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -132,7 +132,7 @@ Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vue
 
 Lo que el corte atraviesa se dibuja con línea gruesa y rayado. La sección muestra lo que cruza su línea, sin pasar del ancho de la línea. Un corte corto en una planta o elevación, en torno a un miembro, muestra solo la parte del edificio que está en esa hoja; uno más largo muestra todo lo que cruza.
 
-**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. El círculo o el rectángulo queda en la vista con su número. Un detalle de un ensamble o de una parte lleva a trazos sus aristas ocultas y sus agujeros.
+**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. {{ui:Automática}} elige una, nunca menor que la de la vista, y el detalle la conserva. Si el centro queda justo fuera del acero, el detalle se sujeta a la pieza más cercana. El círculo o el rectángulo queda en la vista con su número. Un detalle de un ensamble o de una parte lleva a trazos sus aristas ocultas y sus agujeros.
 
 **{{ui:Vista}}**: el modelo, o en la hoja de un ensamble o de una parte solo esa pieza, como está ahora la vista 3D, como planta en un nivel, elevación en un eje o desde un lado. Active {{ui:Cortar}} para quitar lo que está delante de un plano, y dé una profundidad desde ahí.
 
@@ -166,9 +166,9 @@ El símbolo se dibuja mientras lo llena. El lado de la flecha está debajo de la
 ### Cambiar un símbolo de soldadura del modelo
 Haga doble clic en él, o elija {{ui:Cambiar un símbolo de soldadura…}} y haga clic en él.
 - {{ui:Cambiar la soldadura}} abre la conexión de la que viene, en sus tamaños de soldadura: todas las hojas y la lista de soldaduras la siguen. Una soldadura que no viene de una conexión se cambia en las propiedades de la pieza.
-- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Un símbolo más alto que quedaría sobre el acero o un texto se pone más lejos. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Agregar una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
+- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Las notas de la hoja remiten entonces a su símbolo para esa soldadura y no dan el tamaño del modelo; los planos de sus piezas sí lo dan. Un símbolo más alto que quedaría sobre el acero o un texto se pone más lejos. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Agregar una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
 ### Notas sin nada que las sujete
-Si elimina una pieza que tiene otras iguales, la hoja de su marca sigue con otra de ellas y conserva lo que puso en ella. Cuando se elimina la última y otra pieza recibe la marca, su hoja empieza limpia: nada pasa a una pieza de otro perfil o de otro largo.
+Lo que pone en una hoja (notas, secciones, detalles, cotas y marcas movidas, su papel y su escala) es de una pieza. Si elimina o cambia esa pieza y otras siguen como era, todo se queda con ellas, en su hoja; la pieza cambiada recibe su propia marca y su propia hoja, sin nada de eso. Si cambia todas las piezas iguales, va con ellas. Cuando se elimina la última y otra pieza recibe la marca, su hoja empieza limpia: nada pasa a una pieza de otro perfil, otro largo, otros agujeros u otras piezas soldadas.
 
 Cuando la pieza, la vista o el eje que señala una nota ya no está, o la pieza ya no llega a ese punto, la nota no pasa a otra cosa: queda fuera del PDF, el DWG, el DXF y las emisiones, se ve en rojo donde estaba, y {{ui:Sin sujetar}}, bajo la hoja, la muestra en una lista. Sujétela de nuevo, fíjela al papel o elimínela. La lista también tiene las cotas, las marcas y vistas movidas y las secciones que ya no tienen de qué sujetarse, lo que está en una hoja que ya no es del juego y los símbolos de soldadura cambiados en esta hoja. Al emitir se pregunta antes cuando hay algo, y se dice cuánto de cada cosa.
 

@@ -21,7 +21,7 @@ import { sheetOf } from './sheet-anchor.js';
 import { recordsOf } from './sheet-context.js';
 import { weldId } from './drawings.js';
 import { keyNow } from './sheet-moves.js';
-import { strays, shopIds, lostOn, changedWeld, nameOf } from './sheet-lost.js';
+import { strays, shopIds, lostOn, changedWeld, nameOf, partsOf } from './sheet-lost.js';
 import { drawNote, findNote, itemsBox, autoWeld, weldEdit, WELD_H } from './annotations.js';
 import { weldFrom, formOf } from './weld-symbol.js';
 import { pickPoint, anchorAs, noteAt, weldAt } from './note-pick.js';
@@ -206,7 +206,7 @@ export function noteTool(host) {
         ...part(tr('note.rev.nosheet'), gone.map((rec) => item(saying(rec), tr('note.rev.was', { sheet: nameOf(rec.sheet) }), act('note.rev.move', () => keep('note.undo.attach', toPaperHere(rec))), act('note.delete', () => drop([rec.id]))))),
         ...part(tr('lost.nosheet'), [...byName.values()].map((q) => item(tr(q.name, { n: q.ids.length }), tr('note.rev.was', { sheet: q.at }), act('lost.remove', () => { if (host.commit(tr('lost.undo'), (tx) => { for (const x of q.ids) if (q.k === 'dimEdits') tx.setDimEdit({ sheet: x.sheet, key: x.key }, x.id); else tx.dropSheetRecords(q.k, [x.id]); })) { paint(); sync(); } })))),
         ...[...more].flatMap(([title, rows]) => part(title, rows.map((x) => item(x.words, x.why, ...x.acts.map(([label, fn, leave]) => act(null, fn, !leave, label)))))),
-        ...part(tr('note.rev.welds'), welds.map((e) => { const why = weldWhy(e), names = e.key.split('|')[2]?.split('+').map((id) => ctx.marks.partMark.get(id) || id).join(' – ') || e.key;
+        ...part(tr('note.rev.welds'), welds.map((e) => { const why = weldWhy(e), names = partsOf(e.key, ctx.marks, e);
           return item(names, tr(why === 'stale' ? 'note.weld.stale' : why === 'mark' ? 'note.weld.gone' : why === 'end' ? 'note.weld.end' : e.hide ? 'note.weld.hidden' : e.over ? 'note.weld.over' : 'note.weld.more'),
             ...(why === 'stale' ? [act('note.weld.still', () => { const m = weldEdit(e, sheet(), world(), weldId); if (m.mark) setWeld(m.mark, { was: m.now }); })] : []),
             act('note.weld.back', () => { if (host.commit(tr('note.undo.weld-back'), (tx) => tx.setSheetRecord('sheetEdits', without(e, 'over', 'was', 'tail', 'ends', 'hide'), e.id))) { paint(); sync(); } })); })));
