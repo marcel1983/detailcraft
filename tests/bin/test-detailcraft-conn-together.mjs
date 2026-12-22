@@ -128,6 +128,24 @@ for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
   const plain = knee('HSS6X6X1/4', { cut: false }), bare = JSON.parse(plain.m.toJSON()).version; ok(bare < M.VERSION_CONN || M.VERSION_CONN === bare && plain.m.state.connections[0].params.slotCut !== undefined, 'a model with neither is of an older version', bare);
 }
 
+// ---- a slot too short for its gusset ----
+{
+  const { clashCheck } = await load('clash.js');
+  for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
+    const x = knee(profile), n = () => clashCheck(x.m.state, x.build()).clashes.length, cut = Q.slotsOf(x.build().byId.get(x.br))[0], { conn: _c, ref: _r, ...own } = cut;
+    same(n(), 0, profile + ': the gusset fits in its slot'); x.m.change('typed', (tx) => tx.addCut(x.br, { ...own, length: 100 })); same(n(), 1, profile + ': a shorter one typed by hand is a clash'); x.m.undo();
+    x.m.change('typed', (tx) => tx.addCut(x.br, { ...own, width: 5 })); same(n(), 1, profile + ': and one too narrow');
+    const old = knee(profile, { cut: false }); same(clashCheck(old.m.state, old.build()).clashes.length, 0, profile + ': a tube with only a note says nothing, as before');
+  }
+}
+
+// ---- symbols ----
+{
+  const { drawWeld, weldFrom } = await load('weld-symbol.js'), said = (w) => { const out = []; drawWeld({ P() {}, C() {}, T: (s) => out.push(s) }, { tips: [[0, 0]], knee: [5, 5], dir: 1, h: 2 }, w); return out; };
+  ok(said(weldFrom({ hand: 'y1', kind: 'plug', size: 20, pitch: 100, sides: 'near' })).includes('Ø20') && said(weldFrom({ hand: 'y1', kind: 'plug', size: 20, len: 60, pitch: 100, sides: 'near' })).includes('20'), 'a round plug has its diameter sign, a slot its width');
+  ok(said({ arrow: { type: 'plug', size: 20 } }).includes('20'), 'a symbol placed on a sheet before stays as it was');
+}
+
 // ---- live sharing: a slot and a weld in one edit ----
 {
   const { createLive } = await load('live.js'), a = knee(), b = new M.Model(); b.load(a.m.toJSON());

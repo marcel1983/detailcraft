@@ -2,7 +2,7 @@
 title: Soldar dos piezas a mano
 summary: Ponga una soldadura en un borde o una línea donde se tocan dos piezas, defina su tipo, tamaño, lados y paso, y véala en 3D, en los planos, en la lista de soldaduras y en el archivo IFC.
 keywords: soldadura, soldadura a mano, soldar dos piezas, en ángulo, a tope, CJP, PJP, soldadura de tapón, ranura rellena, bisel abocinado, intermitente, alternada, paso, soldadura en obra, soldadura de campo, todo alrededor, símbolo de soldadura, longitud de soldadura, IfcFastener
-from: ae8e17cd
+from: 31f98cae
 ---
 
 Las conexiones traen sus propias soldaduras. Para lo demás, como una chapa que usted ha colocado, ponga la soldadura a mano en las dos piezas. La soldadura pertenece a las piezas: cuando se mueven o cambian de tamaño, su lugar y su longitud las siguen.
@@ -45,6 +45,6 @@ Una soldadura de taller entre dos ensamblajes distintos también es un problema:
 
 ## Límites
 
-- Las líneas se buscan en chapas y perfiles rectos. Una pieza doblada en prensa o un perfil curvado no tiene líneas propias; elija el borde de la pieza soldada a él.
+- Las líneas se buscan en chapas y perfiles rectos, y en los bordes de las ranuras de un tubo, cada lado de una ranura en cada pared por separado. Una pieza doblada en prensa o un perfil curvado no tiene líneas propias; elija el borde de la pieza soldada a él.
 - DetailCraft no revisa la resistencia ni el tamaño mínimo de estas soldaduras.
-- Los símbolos siguen la forma común de AWS. Revise los de tapón, ranura abocinada y soldadura alternada con su propia norma antes de emitir los planos.
+- Los símbolos siguen la forma de AWS como la muestra el Manual de AISC (Tabla 8-2). Las soldaduras alternadas no están en esa tabla: revise su símbolo, y los que su propia norma dibuje de otra manera, antes de emitir los planos.

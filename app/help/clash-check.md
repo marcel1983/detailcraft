@@ -38,7 +38,7 @@ A bolt is a clash when it goes through steel that has no hole for it, when its h
 ## What is not a clash
 
 - Parts that only touch: a plate against a flange, a base plate on its footing, two members end to end. **Tolerance (mm)** sets how far two parts may run into each other before it counts (1 mm to start; up to 50).
-- Parts a connection joins: an end plate with its beam and with the column flange it is bolted to, the beam and the column of that joint, a base plate with its column, a splice's plates with both pieces, a brace with its gusset. The connection means them to meet.
+- Parts a connection joins: an end plate with its beam and with the column flange it is bolted to, the beam and the column of that joint, a base plate with its column, a splice's plates with both pieces, a brace with its gusset. The connection means them to meet. A tube with slots in that end is checked all the same: a gusset or plate that does not fit in its slot is a clash.
 - A base plate's shear lug in the footing under it (it sits in a grout pocket).
 - A bolt in its own holes, anchor rods and rebar.
 - The parts of one stair, ladder, guard rail or platform with each other.

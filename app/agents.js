@@ -36,6 +36,8 @@
  *   footing_add      edit    a pad footing with its mat and starters, as Place footing does (Model.addFooting)
  *   footing_set      edit    changes a footing (Model.updateFooting)
  *   bolt_add         edit    loose bolts or anchor rods (Model.addBolt)
+ *   weld_places      read    the lines where two parts touch (hand-welds.js seams)
+ *   weld_add         edit    a weld on one of them · weld_update, weld_delete: changes and deletes those (Model.addWeld, updateWeld, removeWelds)
  *   undo             edit    undoes the assistant's last steps (others' only with any: true)
  *   model_save       save    the app's own Save
  *   model_export     export  IFC, NC files, BOM, bending schedule, KISS or cut list: to a path in Studio (no window) or the app's own download
@@ -59,6 +61,7 @@ import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_M
 import { trimMembers, splitMembers, joinMembers, addHoleArray, MAX_PIECES, MAX_GAP } from './edit-members.js';
 import { filterMembers, combine, MODES } from './select-filter.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
+import { HAND_TYPES, HAND_SIDES, seams, cutLine } from './hand-welds.js';   // welds put in by hand
 
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
@@ -151,6 +154,30 @@ export function detailTools(app) {
     if (o.level !== undefined) return { kind: 'level', name: o.level };
     if (o.plane) return { kind: 'plane', p: o.plane.point, n: o.plane.normal };
     return { kind: 'grid', axis: o.axis || (M().state.grids.x.some((g) => g.label === o.grid) ? 'x' : 'y'), label: o.grid };
+  };
+  // ---- welds put in by hand (hand-welds.js) ----
+  const PAIR = { description: 'The two parts, by id.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 2, maxItems: 2 };
+  const WELD = {
+    type: { description: 'fillet, cjp (full penetration), pjp (partial), plug (a slot weld when len is given) or flare (flare-bevel).', type: 'string', enum: HAND_TYPES },
+    size: { description: 'A fillet\'s leg, a plug\'s diameter or a slot\'s width, mm. Left out: to be decided.', type: 'number', minimum: 0, maximum: 300 }, sizeFar: { description: 'The far side\'s leg when it is another, mm.', type: 'number', minimum: 0, maximum: 300 },
+    sides: { description: 'near (default), far, both or stagger.', type: 'string', enum: HAND_SIDES }, len: { description: 'Length of each weld, mm; with pitch. Of a plug: the slot\'s length.', type: 'number', minimum: 1, maximum: 100000 }, pitch: { description: 'Center to center, mm.', type: 'number', minimum: 1, maximum: 100000 },
+    field: { description: 'true: made on site.', type: 'boolean' }, allRound: { description: 'true: all around.', type: 'boolean' },
+    groove: { description: 'Of a groove: angle (degrees), root, depth and throat (mm), bar (backing bar), double.', ...obj({ angle: { type: 'number' }, root: { type: 'number' }, depth: { type: 'number' }, throat: { type: 'number' }, bar: { type: 'boolean' }, double: { type: 'boolean' } }) },
+    tail: { description: 'Words in the symbol\'s tail.', type: 'string', maxLength: 60 },
+  };
+  const placesOf = (ids) => {
+    const b = app.built(), [p, q] = ids.map((id) => {
+      const part = b.byId.get(id), own = part ? [] : b.parts.filter((x) => x.conn === id.split('.')[0]).map((x) => x.id);
+      if (!part) throw new Error('No part "' + id + '".' + (own.length ? ' That connection has ' + own.slice(0, 20).join(', ') + '.' : ''));
+      return part;
+    });
+    if (p === q) throw new Error('Name two different parts.');
+    return seams(p, q, { memberOf: (id) => M().state.members.find((m) => m.id === id) || null });
+  };
+  /** What a weld came to, and what is wrong with it. */
+  const madeWeld = (id) => {
+    const b = app.built(), w = b.welds.find((x) => x.hand === id), { id: _i, on, at: _a, ...said } = M().state.welds.find((x) => x.id === id);
+    return { id, parts: on, ...structuredClone(said), made: !!w, length: w ? r1(w.length) : 0, problems: b.problems.filter((p) => p.ref === id).map((p) => ({ text: p.text, hard: !!p.hard })) };
   };
   const byMark = (mark) => {
     const p = app.marks().parts.find((x) => x.mark.toLowerCase() === String(mark).toLowerCase());
@@ -611,6 +638,41 @@ export function detailTools(app) {
         }, ['d', 'length', 'head', 'axis']) },
       }, ['bolts']),
       run: (a) => ({ added: step('add bolts', (tx) => a.bolts.map((b) => tx.addBolt(b))) }),
+    },
+    {
+      name: 'weld_places', group: 'read', title: 'Where two parts can be welded',
+      description: 'The lines where two parts touch, longest first: what weld_add takes as place. A part is a member (m…), or a piece of a connection by the id parts_list and this tool\'s errors give (j7.gusset). Each row: its number, length (mm), the part whose edge or line it is, whether it goes all round, and its two ends [x, y, z].',
+      inputSchema: obj({ parts: PAIR }, ['parts']),
+      run: (a) => ({ places: placesOf(a.parts).map((s, i) => ({ place: i + 1, length: r1(s.length), on: s.at.part, ...(s.whole ? { allRound: true } : {}), from: s.path[0].map(r1), to: s.path[s.path.length - 1].map(r1) })) }),
+    },
+    {
+      name: 'weld_add', group: 'edit', rollbackPreview: true, title: 'Weld two parts',
+      description: 'Puts a weld on a line where two parts touch, as the Weld on two parts tool does. place is a row of weld_places (default 1, the longest); from and to (mm along it) take a stretch. A connection brings its own welds: do not add those again. A weld is a detail to make, not a strength check. One undo step.',
+      inputSchema: obj({ parts: PAIR, place: { description: 'The number of the line in weld_places.', type: 'integer', minimum: 1, maximum: 10000 }, from: { description: 'Where it starts, mm along the line.', type: 'number', minimum: 0 }, to: { description: 'Where it ends, mm along the line.', type: 'number', minimum: 0 }, ...WELD }, ['parts', 'type']),
+      run: ({ parts, place = 1, from, to, ...a }) => {
+        const s = placesOf(parts)[place - 1];
+        if (!s) throw new Error('There is no place ' + place + ' where those two parts touch.');
+        const at = structuredClone(s.at), f = from || 0, e = to ?? s.length;
+        if (f > 0 || to !== undefined) {
+          if (s.whole) throw new Error('That line goes all round: from and to are for the others.');
+          if (!(e - f >= 1) || e > s.length + 0.5) throw new Error('The line is ' + r1(s.length) + ' mm long.');
+          if (at.kind === 'edge') { at.to = to === undefined || e > s.length - 0.5 ? at.to : at.from + e; at.from += f; } else at.pts = cutLine(at.pts, f, e);
+        }
+        const id = step('weld two parts', (tx) => tx.addWeld({ on: parts, at, ...a }));
+        return madeWeld(id);
+      },
+    },
+    {
+      name: 'weld_update', group: 'edit', rollbackPreview: true, title: 'Change a weld put in by hand',
+      description: 'Changes a weld put in on two parts (y…). Fields left out are kept; null takes one off. Its place stays. One undo step.',
+      inputSchema: obj({ id: { description: 'Weld id (y…).', type: 'string', maxLength: 80 }, ...Object.fromEntries(Object.entries(WELD).map(([k, v]) => [k, k === 'type' ? v : { ...v, type: [v.type, 'null'], ...(v.enum ? { enum: [...v.enum, null] } : {}) }])) }, ['id']),
+      run: ({ id, ...a }) => { if (!M().state.welds?.some((w) => w.id === id)) throw new Error('No weld "' + id + '".'); step('change a weld', (tx) => tx.updateWeld(id, a)); return madeWeld(id); },
+    },
+    {
+      name: 'weld_delete', group: 'edit', rollbackPreview: true, title: 'Delete welds put in by hand',
+      description: 'Deletes welds put in on two parts, by id (y…). The parts stay. One undo step.',
+      inputSchema: obj({ ids: { description: 'Weld ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 } }, ['ids']),
+      run: (a) => { const bad = a.ids.filter((id) => !M().state.welds?.some((w) => w.id === id)); if (bad.length) throw new Error('Unknown welds: ' + bad.slice(0, 10).join(', ') + '.'); step('delete welds', (tx) => tx.removeWelds(a.ids)); return { deleted: a.ids }; },
     },
   ];
 }

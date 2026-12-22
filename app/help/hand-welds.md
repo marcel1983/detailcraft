@@ -46,6 +46,6 @@ A shop weld between two different assemblies is a problem too: mark it as made o
 
 ## Limits
 
-- Lines are found on plates and straight members. A part bent on a press brake or a rolled member has no lines of its own; pick the edge of the part welded to it.
+- Lines are found on plates and straight members, and on the edges of the slots in a tube, each side of a slot in each wall by itself. A part bent on a press brake or a rolled member has no lines of its own; pick the edge of the part welded to it.
 - DetailCraft does not check the strength or the least size of these welds.
-- The symbols follow the common AWS form. Check plug, flare-bevel and staggered symbols against your own standard before you issue the drawings.
+- The symbols follow the AWS form as the AISC Manual shows it (Table 8-2). Staggered welds are not in that table: check their symbol, and any your own standard draws another way, before you issue the drawings.

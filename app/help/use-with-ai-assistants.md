@@ -68,6 +68,9 @@ All lengths are millimeters, points `[x, y, z]` with z up, as in the model.
 | `footing_add` | Edit | A reinforced-concrete pad footing, as the {{ui:Footing}} tool makes it: middle point, top, length, width, depth, rotation, concrete, mat bars and starters |
 | `footing_set` | Edit | Changes one footing (the fields of `footing_add`; mat and starters are merged into what it has) |
 | `bolt_add` | Edit | Loose bolts or anchor rods: for each, its diameter, length, grade, kind (bolt or anchor bolt), head point and axis (the direction from the head to the tip) |
+| `weld_places` | Read | The lines where two parts touch, longest first: the places a weld can go |
+| `weld_add` | Edit | A weld on one of those lines, with its type, size, sides, pitch and shop or site, as the {{ui:Weld on two parts}} tool makes it (see [Weld two parts by hand](topic:hand-welds)) |
+| `weld_update`, `weld_delete` | Edit | Changes or deletes welds put in that way |
 | `undo` | Edit | Takes back the assistant's last steps |
 | `model_save` | Save | DetailCraft's own {{ui:Save}}. With a `path` (a `.detailcraft` file in an allowed folder) it is Save as, and later saves go there; a model with no file yet needs a path |
 | `model_export` | Export | IFC, NC files, BOM, bending schedule, KISS file or cut list, as the {{ui:Output}} buttons make them |

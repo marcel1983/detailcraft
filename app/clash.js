@@ -9,7 +9,8 @@
  * Two solids clash when one reaches more than `tol` into the other; parts that only touch (a plate on a flange, a
  * base plate on its footing) do not. Not reported, because the model means them to meet:
  *   - the parts of one connection with each other and with the members it joins (an end plate, its beam, the column
- *     flange it is bolted to; a base plate and its column), and the members a connection joins;
+ *     flange it is bolted to; a base plate and its column), and the members a connection joins. A tube with a slot at the connection's
+ *     end is looked at all the same: the plate has to fit in the slot;
  *   - bolts and anchor rods (they pass through holes) and rebar;
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
@@ -29,7 +30,7 @@ import { copeDepthAt, copeIn } from './cope.js';
 import { slotsOf, inSlot, slotGap, slotPlanes } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
-import { membersOf } from './conn-kinds.js';
+import { membersOf, endsOf } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
 
@@ -338,16 +339,24 @@ export function overlapOf(A, B, tol = 1, stop = null) {
   return best;
 }
 
+/** The tubes with a slot at the end a connection holds, each with that connection ("tube|connection"): its plate has to fit in the slot, so the two are looked at. */
+function slottedFor(state, S) {
+  const out = new Set(), tubes = new Map(S.filter((s) => s.slot).map((s) => [s.id, slotsOf(s.slot).map((c) => c.end)]));
+  if (tubes.size) for (const c of state.connections) for (const [id, end] of endsOf(c)) if (end && tubes.get(id)?.includes(end)) out.add(id + '|' + c.id);
+  return out;
+}
+
 export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const t0 = Date.now();
   const S = solids(state, built, phases);
   const skip = intended(state, built);
+  const cutFor = slottedFor(state, S);
   const clashes = [];
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];
     if (A.kind === 'concrete' && B.kind === 'concrete') continue;
-    if (skip.has(A.id + '|' + B.id)) continue;
+    if (skip.has(A.id + '|' + B.id) && !cutFor.has(A.id + '|' + B.conn) && !cutFor.has(B.id + '|' + A.conn)) continue;
     if (A.conn && A.conn === B.conn) continue;                  // two plates of one connection
     if (A.stair && A.stair === B.stair) continue;                // the stringers and treads of one stair (welded together)
     if (A.plant && A.plant === B.plant) continue;                // the rungs and stiles of one ladder, the rails and posts of one guard rail
