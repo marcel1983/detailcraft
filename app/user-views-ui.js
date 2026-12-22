@@ -190,12 +190,12 @@ export function userViewTool(host) {
     if (!ok) return;
     letGo();
     pick = { id, part: viewBox(id) ? 'view' : 'cut' };
-    full(id, made.name);
+    full(id, made);
     paint(); sync(); canvas.focus();
   }
   /** The sheet chosen may be full at that scale: said at once, whichever sheet it is. */
-  function full(id, name) {
-    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && /^(room|full)$/.test(o.why)))) { note = tr('uview.ui.noroom', { name }); pick = null; sync(); }
+  function full(id, r) {
+    if ([sheet(), ...(app.dwgSet?.sheets || [])].some((q) => q?.orphans?.some((o) => o.list === 'userViews' && o.id === id && /^(room|full)$/.test(o.why)))) { note = tr('uview.ui.noroom', { name: words(r) }); pick = null; sync(); }
   }
   const words = (r) => ({ section: () => tr('uview.ui.a.section', { name: r.name }), detail: () => tr('uview.ui.a.detail', { name: r.name }), saved: () => r.name })[r.kind]();
   const save = (r, label) => commit(tr(label, { name: r.name }), (tx) => tx.setSheetRecord('userViews', r));
@@ -216,7 +216,7 @@ export function userViewTool(host) {
     if (!made || !dx && !dy) return;
     made = { ...made, id: r.id, ...(r.at ? { at: r.at } : {}) };
     if (r.kind === 'detail' && d.grip === 'edge') made = suited(made) || made;
-    if (save(made, 'uview.undo.cut') !== false) full(r.id, r.name);
+    if (save(made, 'uview.undo.cut') !== false) full(r.id, r);
   }
   function ends({ q, grip, d: [dx, dy], p, e }) {
     const by = (w) => [w[0] + dx, w[1] + dy];
@@ -366,7 +366,7 @@ export function userViewTool(host) {
   tool.lost = () => {
     const s = sheet();
     if (!s?.views) return [];
-    const all = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => q.orphans || []).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
+    const all = [...[s, ...(kind === 'dwg' ? (app.dwgSet?.sheets || []).filter((q) => q !== s && q.id.startsWith('views:')) : [])].flatMap((q) => (q.orphans || []).map((o) => (q !== s && o.why === 'room' ? { ...o, why: 'full' } : o))).filter((o) => o.list === 'userViews' && rec(o.id)), ...records().filter((x) => homeless(x, now())).map((x) => ({ id: x.id, why: 'on' }))].filter((o, i, all) => all.findIndex((q) => q.id === o.id) === i);
     return all.map((o) => {
       const x = rec(o.id), held = /^(room|full)$/.test(o.why) || (o.why === 'on' && resolveView(x, now()).ok), again = x.kind !== 'saved' && o.why !== 'cut' && !held;   // held: it needs another sheet only
       return { title: tr('lost.views'), n: 1, words: words(x), why: whyOf(o), acts: [...(again ? [[tr('uview.ui.again'), () => start(x.kind, x), true]] : []), ...(held ? [[tr('uview.ui.other'), () => away(x)]] : []), [tr('uview.ui.delete'), () => drop([x.id])]] };

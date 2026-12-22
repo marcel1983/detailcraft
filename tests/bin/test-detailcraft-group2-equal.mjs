@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* SPDX-License-Identifier: Apache-2.0
  * test-detailcraft-group2-equal.mjs — what is on the drawing of several equal pieces when one of them changes, goes to another phase or lies the other
- * way round; packed sheets taken apart; the scale of a detail, a view with no room, and what the notes and the weld lines of a sheet say then.
+ * way round; packed sheets taken apart; the scale of a detail, a view with no room, what the notes and the weld lines of a sheet say then; the room
+ * a new detail is offered, and larger figures in the cell of an angle.
  *
  *   node bin/test-detailcraft-group2-equal.mjs
  */
@@ -134,6 +135,26 @@ for (const flip of [false, true]) for (const issued of [false, true]) {
   m.change('e', (tx) => tx.addHole(s.own, { face: 'web', x: 2500, y: 0, d: 30 })); const t = dwg(m.state).find((q) => q.id === s.id); ok(t.own !== s.own && has(t, 'PL') && has(t, '11'), 'the sheet is made from the other beam, with its notes', t.own); same(clouds(), [], 'no cloud on the notes, the detail or the changed weld');
   const n = m.state.annots.find((x) => x.text === 'N900'); m.change('t', (tx) => tx.setSheetRecord('annots', { ...n, text: 'N901' })); same(clouds(), ['note:' + n.id], 'a note that changes has one'); m.undo();
   const u = dwg(m.state).find((q) => q.id === s.id), w = ctxOf(m.state), tips = u.marks.filter((q) => q.kind === 'mark' && q.id !== u.own).map((q) => Pk.pickPoint(u, q.tip, w)?.anchor).filter(Boolean), pl = m.state.annots.find((x) => x.text === 'PL'), z = tips.find((x) => x.part && x.part !== pl.anchor.part); if (z) { m.change('a', (tx) => tx.setSheetRecord('annots', { ...pl, anchor: z })); same(clouds(), ['note:' + pl.id], 'and so has one whose arrow goes to the plate at the other end'); } else ok(false, 'a plate at the other end');
+}
+
+// ---- 9. the room a new detail is offered on its own sheet is there once its mark is drawn ----
+{
+  const m = followed(sampleModel()), sheet = () => dwg(m.state).find((q) => q.id === 'assembly:B1'), s0 = sheet(), F = s0.views[0], b = F.box, c0 = ctxOf(m.state), q = Pk.pickPoint(s0, [b.x0 + 120, b.y1], c0);
+  m.change('n', (tx) => { tx.setSheetRecord('annots', { sheet: s0.id, own: s0.own, view: q.view, kind: 'leader', anchor: q.anchor, off: [20, 14], text: 'GRIND SMOOTH THIS FACE' }); tx.setSheetRecord('userViews', Uv.newSection(s0, F.id, [[b.x0 + 70, b.y1 + 3], [b.x0 + 70, b.y0 - 3]], 1, { name: 'A', depth: 500, on: s0.id, onOwn: s0.own }, c0)); });
+  let said = 0, none = 0; const wrong = [];
+  for (const y of [-12, -20, -30]) for (const r of [8, 9.5, 10.8, 12]) for (const x of [1.2, -2]) {
+    const s = sheet(), c = ctxOf(m.state), d = Uv.newDetail(s, F.id, [b.x1 + x, b.y1 + y], r, { name: '1', on: s.id, onOwn: s.own }, c), n = Dw.KIT.withSheet({ paper: s.paper }, () => Uv.roomScale({ ...d, id: 'v0' }, s.views[0], s.id, c, s));
+    if (!n) { none++; continue; } said++; m.change('d', (tx) => tx.setSheetRecord('userViews', { ...d, auto: n })); if (sheet().orphans?.length) wrong.push([x, y, r, n].join()); m.undo();
+  }
+  ok(said > 0 && none > 0, 'some have room there, some not', said + ' ' + none); same(wrong, [], 'each that is offered a place is drawn');
+}
+
+// ---- 10. larger figures in a cell of a packed sheet keep off the title of an angle's other leg ----
+{
+  const m = fresh(); m.change('x', (tx) => { const col = tx.addMember({ type: 'column', profile: 'W12x50', material: 'A992', start: [0, 0, 0], end: [0, 0, 4000] }), b = tx.addMember({ type: 'beam', profile: 'W16x26', material: 'A992', start: [0, 0, 2000], end: [6000, 0, 2000] }); tx.addConnection({ type: 'clipangle', beam: b, end: 'start', column: col, params: {} }); for (const L of [260, 300]) tx.addMember({ type: 'plate', profile: 'PL10x150', material: 'A36', position: 'middle', start: [0, 5000 + L * 10, 0], end: [L, 5000 + L * 10, 0] }); }); pack(m);
+  const id = 'parts:' + m.state.partSheets[0].id; let seen = 0; const under = [];
+  for (const h of [2.2, 3, 3.5, 4]) { m.change('d', (tx) => tx.setSheetRecord('sheetOpts', { sheet: id, dims: { style: 'running', ord: 'center', h } })); const s = shop(m.state).find((q) => q.id === id), title = s.items.find((i) => i.k === 'text' && i.bold && i.vw?.startsWith('leg:')); if (!title) continue; seen++; for (const i of s.items) if (i.k === 'text' && i !== title && i.vw === title.vw && !i.rot && i.y < title.y + 1.6 && i.y + 0.72 * i.h > title.y) under.push(h + ': ' + i.s); }
+  ok(seen > 1, 'an angle is drawn with its two legs', String(seen)); same(under, [], 'no figure is as high as the title over the leg');
 }
 
 console.log(`equal pieces, packed sheets and details: ${pass} passed, ${fail} failed`);

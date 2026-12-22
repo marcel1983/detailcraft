@@ -218,7 +218,7 @@ const hasLeg = (part) => part.profile.kind !== 'PL' && (part.holes.some((h) => h
 function leg(S, part, info, n, x0, yTop) {
   const p = part.profile, L = part.length, h2 = p.depth / 2, bf = p.width, b2 = bf / 2, s = 1 / n, V = nameOf('leg', part, info), DS = dimStyle(), own = part.conn ? [part.conn] : null;
   const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t, holes = part.holes.filter((h) => h.face === 'top' || h.face === 'bottom'), slant = ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);
-  const y0 = yTop - (slant ? 11 : 5) - bf * s, ex = (x) => x0 + x * s, fy = (u) => y0 + (u + b2) * s, box = [ex(0), fy(-b2), ex(L), fy(b2)];
+  const y0 = yTop - (slant ? 11 : Math.max(5, far(5))) - bf * s, ex = (x) => x0 + x * s, fy = (u) => y0 + (u + b2) * s, box = [ex(0), fy(-b2), ex(L), fy(b2)];
   const cope = (end) => part.cuts.find((c) => c.kind === 'cope' && c.end === end && c.side === 'top');
   S.track.frame(V, ex, fy, box); S.view(V, ex, fy, box, partLook(part, 'u')); S.toView(V); S.track.using(own);
   S.T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(n) }), x0, yTop - 2.6, 2.2, { bold: true });

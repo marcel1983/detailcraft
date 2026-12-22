@@ -15,7 +15,7 @@
  *   cutOn(rec, ctx, views) → where its mark goes on the sheet it was cut on: { v, a, b, look, c, rx, ry }, paper mm; or null
  *   placeFor(rec, ctx, items, views) → { at, n } a free place on the sheet (inside kit.withSheet of its paper), or null · findSheet(rec, ctx, o, own) → 'views:<n>' with room for it
  *   homeless(rec, ctx) → is the sheet it was put on gone
- *   cutItems(rec, q, sheetId, ctx) → that mark as display items · nextName(kind, state, sheet) · sheetNumber(id, ctx) · viewSheet(n)
+ *   cutItems(rec, q, sheetId, ctx, among) → that mark as display items · nextName(kind, state, sheet) · sheetNumber(id, ctx) · viewSheet(n)
  *
  * What a record holds: `frame` is how the view it was cut in looks at the model, in that view's own space (sheet-anchor.js: the world, or the main part's
  * x, u, v), so it turns with the piece. `line` are the ends of a cut in that view's millimeters; `c` what it follows: a part, a grid line, or nothing (a cut
@@ -633,7 +633,10 @@ const seen = (rec, ctx) => { const v = resolveView(rec, ctx); return v.ok ? { ..
 
 export function placeFor(rec, ctx, items, views, id = '') {
   const v = seen(rec, ctx);
-  return v.ok ? settle(v, id, ctx, () => takenOn(items, views, ctx, id)) : null;
+  if (!v.ok) return null;
+  // a new one that is cut on this sheet too: its mark takes room before it does
+  const fresh = rec.kind !== 'saved' && rec.src && !rec.src.view.startsWith('uv:') && sheetOf(rec.src, ctx.marks) === id && !(ctx.recs.userCuts.get(id) || []).some((r) => r.id === rec.id), q = fresh ? cutOn(rec, ctx, views) : null;
+  return settle(v, id, ctx, () => takenOn(q ? [...items, ...cutItems(rec, q, id, ctx, items)] : items, views, ctx, id));
 }
 const roomOn = (rec, ctx, o, p) => !!ctx.kit.withSheet({ ...o, ...p.opts }, () => { drawUserViews(p, ctx); return placeFor({ ...rec, at: null }, ctx, p.S.items, p.S.views, p.id); });
 /**
@@ -689,11 +692,12 @@ export function sheetNumber(id, ctx) {
   if (kind === 'parts') return (ctx.state.partSheets || []).find((y) => y.id === name)?.number || '';
   return '';
 }
-/** The mark alone, as display items: to show it before it is made. q as cutOn gives it. */
-export function cutItems(rec, q, here, ctx) {
-  const S = ctx.kit.sheetBuilder();
+/** The mark alone, as display items: to show it before it is made. q as cutOn gives it; among: what is on the sheet, for its name or number to keep off. */
+export function cutItems(rec, q, here, ctx, among = []) {
+  const S = ctx.kit.sheetBuilder(), n = among.length;
+  S.items.push(...among);
   drawCut(S, rec, q, here, ctx);
-  return S.items;
+  return S.items.slice(n);
 }
 function drawCut(S, rec, q, here, ctx) {
   const { kit } = ctx, { STYLE } = kit, on = rec.on ? sheetOf(onOf(rec), ctx.marks) : viewSheet(1), to = on === here ? '' : sheetNumber(on, ctx) || baseOf(on, ctx)?.title || '';
