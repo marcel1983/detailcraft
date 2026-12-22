@@ -45,6 +45,8 @@ Las cifras de una fila suman la longitud total indicada debajo.
 
 Si su taller perfora cada parte con su propio plano, elija {{ui:Dónde van las placas}} en {{ui:Cotas en los planos de ensamble}} en la [configuración de DetailCraft](topic:settings#drawings). Los planos de ensamble acotan entonces la posición de cada parte soldada y las medidas totales; los agujeros siguen dibujados y una nota remite al lector a los planos de parte. La elección cambia todas las hojas de ensamble, así que las hojas ya emitidas aparecen como cambiadas.
 
+Para mandar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Agregar láminas de aprobación}} en la misma configuración. El juego trae entonces cada planta y elevación otra vez, numerada desde AP-01, con la sección de cada miembro en lugar de su marca. Las demás hojas conservan su número.
+
 ## Elegir cómo se acotan
 
 En {{ui:Cómo se acotan los planos de pieza y de ensamble}}, en la [configuración de DetailCraft](topic:settings#drawings), se elige para todos los planos de ensamble y de pieza del conjunto:

@@ -38,6 +38,8 @@ The figures of a row add up to the overall length below it.
 
 If your shop drills every part from its own drawing, choose {{ui:Where the plates go}} under {{ui:Dimensions on assembly drawings}} in [DetailCraft settings](topic:settings#drawings). Assembly drawings then dimension the place of each welded part and the overall sizes; the holes stay drawn, and a note sends the reader to the part drawings. The choice changes every assembly sheet, so sheets already issued show as changed.
 
+To send sizes and places for approval before the marks matter, turn on {{ui:Add approval sheets}} in the same settings. The set then has every plan and elevation once more, numbered AP-01 on, with the section of each member instead of its mark. The other sheets keep their numbers.
+
 ## Choose how dimensions are made
 
 Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft settings](topic:settings#drawings) you choose, for every assembly and part drawing of the set:

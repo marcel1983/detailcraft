@@ -8,7 +8,7 @@
  *   size: GA views fit the drawing area left by the frame and the title block band; assembly drawings grow their view
  *   rooms with the sheet's height (paper.k) and keep the dimension gaps and text sizes as they are, so a bigger sheet
  *   draws at a larger standard scale. The part list's columns are as wide as their contents.
- *   sheet = { id, kind: 'plan'|'elevation'|'anchor'|'field'|'assembly', number, title, w, h, items, dims, labels, scale }
+ *   sheet = { id, kind: 'plan'|'elevation'|'anchor'|'field'|'approval'|'assembly', number, title, w, h, items, dims, labels, scale }
  *   The anchor bolt plan (0.4 D18) comes after the GA plans and elevations when the model has base plates.
  *
  * Nothing here is stored: the set is made again from the model every time it is asked for, and each
@@ -415,6 +415,7 @@ function edgeDist(p, poly) {
   }
   return best;
 }
+let APPROVAL = false;             // while the approval sheets are drawn: the plans and elevations with each member's section instead of its mark
 let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all', or 'plates' = where the attached parts go, the holes being on each part's drawing
 let ASM_3D = true;                // a 3D view on assembly drawings with room for one
 let HIDDEN = true;                // hidden-line removal on (drawingSet's hiddenLines; off only to compare in tests)
@@ -632,7 +633,7 @@ function drawPrims(S, prims, M, s) {
     const key = pr.part ? pr.part.id : pr.footing.id;
     if (done.has(key)) continue;
     done.add(key);
-    const text = pr.part ? pr.tag + ' ' + pr.part.profileName : pr.tag;
+    const text = pr.part ? (APPROVAL ? '' : pr.tag + ' ') + pr.part.profileName : pr.tag;
     if (pr.along) {
       const a = M(pr.along[0]), b = M(pr.along[1]);
       let ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -705,7 +706,7 @@ export function planSheet(state, built, marks, level, i) {
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   drawPrims(S, prims, M, s);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-  S.T(t('sheet.plan.sub', { below: lenText(below), above: lenText(above) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1487,30 +1488,36 @@ export function modelRef(state) {
   return crc32(new TextEncoder().encode(JSON.stringify(state))).toString(16).toUpperCase().padStart(8, '0');
 }
 
-/** Every GA plan and elevation, then every assembly drawing, with title blocks. */
-export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+/**
+ * Every GA plan and elevation, then every assembly drawing, with title blocks. `approval`: also each plan and elevation again as an
+ * approval sheet (AP-01 …, after the GA sheets, whose numbers stay): the members' sections in place of their marks, for the
+ * designer to check before the marks matter.
+ */
+export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   usePaper(paper, block);
   HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d;
-  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb)); } finally { usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
+  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
 }
 
 /**
  * Prints of every part and footing (0.4 D19), CRC-32 of what a sheet shows of it, so a cloud marks only a change you can
  * see there: { detail (assembly drawings, anchor plan): profile, material, ends, turn, holes, cuts; ga (plans and
- * elevations, which draw no holes or copes): profile, material, ends, turn, and the assembly mark written beside it }.
+ * elevations, which draw no holes or copes): profile, material, ends, turn, and the assembly mark written beside it;
+ * approval: the same without the mark, which those sheets do not show }.
  * A footing: its size, place, bars and mark.
  */
 export function partPrints(built, marks) {
   const r = (v) => Math.round(v * 10) / 10;
   const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(16).toUpperCase().padStart(8, '0');
-  const detail = new Map(), ga = new Map();
+  const detail = new Map(), ga = new Map(), approval = new Map();
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
     detail.set('part:' + p.id, crc([...body, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth), ...(c.r > 0 ? [r(c.r)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn)] : [])])]));
+    approval.set('part:' + p.id, crc(body));
     ga.set('part:' + p.id, crc([...body, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
-  for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); }
-  return { detail, ga };
+  for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); approval.set('footing:' + id, v); }
+  return { detail, ga, approval };
 }
 
 /**
@@ -1576,16 +1583,22 @@ function revisionTable(S, log) {
   });
 }
 
-function makeSet(state, built, marks, date, ptb = null) {
+function makeSet(state, built, marks, date, ptb = null, approval = false) {
   const ref = modelRef(state);
   const raw = [];
-  [...state.levels].sort((a, b) => a.z - b.z).forEach((lv, i) => { const s = planSheet(state, built, marks, lv, i); if (s) raw.push(s); });
-  for (const g of state.grids.y) { const s = elevationSheet(state, built, marks, g, 'y'); if (s) raw.push(s); }
-  for (const g of state.grids.x) { const s = elevationSheet(state, built, marks, g, 'x'); if (s) raw.push(s); }
+  const views = () => {   // the plans and elevations: marked, and once more for approval
+    const out = [];
+    [...state.levels].sort((a, b) => a.z - b.z).forEach((lv, i) => out.push(planSheet(state, built, marks, lv, i)));
+    for (const g of state.grids.y) out.push(elevationSheet(state, built, marks, g, 'y'));
+    for (const g of state.grids.x) out.push(elevationSheet(state, built, marks, g, 'x'));
+    return out.filter(Boolean);
+  };
+  raw.push(...views());
   const anchor = anchorSheet(state, built, marks, raw.length);
   if (anchor) raw.push(anchor);
   raw.push(...fieldSheets(state, built, marks));
   const nGa = raw.length;
+  if (approval) { APPROVAL = true; raw.push(...views().map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) }))); APPROVAL = false; }
   for (const a of marks.assemblies) raw.push(assemblySheet(built, marks, a));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(stairSheet(state, built, marks, st, raw.length));   // 0.10 SU.1814c
   const printSets = partPrints(built, marks);
@@ -1594,16 +1607,16 @@ function makeSet(state, built, marks, date, ptb = null) {
   const sheets = raw.map((r, k) => {
     const ed = applyEdits(r.S, r.S.track.groups, edits.get(r.id) || [], r.S.track.frames);
     if (ed.items !== r.S.items) { r.S.items.splice(0, r.S.items.length, ...ed.items); r.S.dims.splice(0, r.S.dims.length, ...ed.dims); }
-    const number = r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : 'GA-' + String(k + 1).padStart(2, '0');
+    const number = r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : r.kind === 'approval' ? 'AP-' + String(k + 1 - nGa).padStart(2, '0') : 'GA-' + String(k + 1).padStart(2, '0');
     const hash = contentHash(r.S.items);
     const log = (state.issues || []).filter((x) => x.sheet === r.id);
     const rev = log.length ? log[log.length - 1].rev : '';
-    const allPrints = r.kind === 'plan' || r.kind === 'elevation' ? printSets.ga : printSets.detail;
+    const allPrints = r.kind === 'plan' || r.kind === 'elevation' ? printSets.ga : r.kind === 'approval' ? printSets.approval : printSets.detail;
     const prints = {};
     for (const g of r.S.regions) if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key);
     const base = cloudBase(log, hash);
     const clouds = base ? revisionClouds(r.S, allPrints, base) : [];
-    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + SHEET.key.replace('-', ' ') };
+    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + SHEET.key.replace('-', ' ') };
     if (SHEET.strip) sideTitle(r.S, tb, log, hash, ptb); else { titleBlock(r.S, tb); revisionTable(r.S, log); }
     return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: r.S.items, dims: r.S.dims, adjust: ed.adjust, labels: r.S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: r.S.welds, hash, rev, prints, clouds };
   });
