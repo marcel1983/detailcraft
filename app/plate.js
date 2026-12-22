@@ -321,7 +321,11 @@ export function worldLoops(part, v = 0, maxDeg = 7.5) {
   return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, maxDeg).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
 }
 /** Every corner of the plate's solid, both faces (for views and extents). */
-export const worldCorners = (part) => [-part.profile.t / 2, part.profile.t / 2].flatMap((v) => worldLoops(part, v)[0]);
+export const worldCorners = (part) => {
+  const p = part.profile;
+  if (p.t === undefined && !part.outline) return [-p.depth / 2, p.depth / 2].flatMap((v) => [[0, -1], [part.length, -1], [part.length, 1], [0, 1]].map(([x, k]) => toWorld(part.frame, x, k * p.width / 2, v, part.voff || 0)));   // a rolled piece without one thickness (a tee): the box it fits in
+  return [-p.t / 2, p.t / 2].flatMap((v) => worldLoops(part, v)[0]);
+};
 
 /** Centroid of the face in plate coordinates [x, y] (cutouts taken off). */
 export function centroid(o) {

@@ -13,23 +13,9 @@ const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/a
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
 const { joints } = await import('../lib/sj-check.mjs');
-const X = await joints(load), { ok, same, near, M, B, G, K, said, bad, T, Tpl, Q, Tr, Ed, Clip } = X;
+const X = await joints(load), { ok, same, near, post, M, B, G, K, said, bad, T, Tpl, Q, Tr, Ed, Clip } = X;
 const Sh = await load('conn-shear.js');
 
-/** A column at the origin with beams out of it: dirs [[degrees, rise, params, profile]]. */
-function post(profile, dirs, { type = 'sheartab', rot = 0, start = true, colPos = 'middle' } = {}) {
-  const m = new M.Model(), x = { m, beams: [], c: [] };
-  m.change('x', (tx) => {
-    x.col = tx.addMember({ type: 'column', profile, start: [0, 0, 0], end: [0, 0, 5000], rotation: rot, position: colPos });
-    for (const [deg, rise = 0, params = {}, bp = 'W12x26'] of dirs) {
-      const a = deg * Math.PI / 180, far = [4000 * Math.cos(a), 4000 * Math.sin(a), 3000 + rise], at = [0, 0, 3000];
-      const b = tx.addMember({ type: 'beam', profile: bp, start: start ? at : far, end: start ? far : at, position: 'top' }); x.beams.push(b);
-      x.c.push(tx.addConnection(K.newOne(tx.s, { type, beam: b, end: start ? 'start' : 'end', column: x.col, params })));
-    }
-  });
-  x.build = () => B.build(m.state);
-  return x;
-}
 const TUBES = ['HSS8X8X3/8', 'HSS6X4X1/4', 'HSS8.625X0.322'];
 
 // ---- a tab on the wall ----

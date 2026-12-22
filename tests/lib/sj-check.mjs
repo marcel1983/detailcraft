@@ -64,11 +64,39 @@ export async function joints(load) {
     for (const p of first.parts) { const no = X.Nc.ncRefusal(p); if (no) ok(typeof no === 'string' && no.length > 5, name + ': NC refused with a reason'); else { const nc = X.Nc.writeNc1(p, { order: 'A', mark: 'p1', count: 1 }); ok(/^ST/.test(nc) && !/NaN|undefined|Infinity/.test(nc) && (nc.match(/^BO/m) || !(p.holes || []).length), name + ': NC of ' + p.id); } }
     // the sheets, issued, then opened in other languages; and a change that is seen
     { const l = sheets(m); ok(l.length > 2 && l.every((s) => !/NaN|undefined/.test(JSON.stringify(s.items))), name + ': the sheets are drawn', l.length);
+      const broken = l.filter((s) => s.items.some((i) => [i.x, i.y, ...(i.pts || i.p || []).flat()].some((v) => typeof v === 'number' && !Number.isFinite(v))) || /"(x|y)":null|\[null,|,null\]/.test(JSON.stringify(s.items)) || /1:(1000|2000|5000|10000)\b/.test(JSON.stringify(s.items))); same(broken.map((s) => s.id), [], name + ': every line is on the paper, at a scale one can read');
       for (const s of l.filter((q) => q.kind === 'field' || q.kind === 'assembly' || /detail|part/.test(q.id))) { const o = labels(s); ok(!o.length, name + ': no label on another, ' + s.id, o.slice(0, 3).join(' | ')); }
       for (const s of sets(m)) { const list = X.Is.planIssue(s.sheets, m.state.issues, s.sheets.map((q) => q.id), { date: '2026-01-05', plain: s.plain() }); m.change('issue', (tx) => tx.addIssues(list)); } const saved = m.toJSON(), changed = () => sets(m).flatMap((s) => { const st = X.Is.sheetStatus(s.sheets, m.state.issues); return s.sheets.filter((q) => st.get(q.id).changed || q.clouds?.length).map((q) => q.id); });
       for (const q of ['en', 'es-MX', 'es-ES', 'ar']) { lang(q); m.load(saved); same(changed(), [], name + ': opened in ' + q + ', as issued'); } lang('en');
-      const c = m.state.connections[0], size = ['weld', 'boltD', 'tp'].find((k) => c.params[k] > 0); m.change('size', (tx) => tx.updateConnection(c.id, { [size]: c.params[size] + 3 })); ok(changed().length > 0, name + ': another size is seen in the sheets'); }
+      const c = m.state.connections[0], size = ['boltD', 'tp', 'weld'].find((k) => c.params[k] > 0); m.change('size', (tx) => tx.updateConnection(c.id, { [size]: c.params[size] + 3 })); ok(changed().length > 0, name + ': another size is seen in the sheets'); }
   }
   X.rounds = rounds;
-  return Object.assign(X, { ok, near, same, said, bad, sheets, labels, end() { console.log((fail ? 'FAILED: ' : 'ok: ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); } });
+  /** A column at the origin with beams out of it: dirs [[degrees, rise, params, profile]]. */
+  function post(profile, dirs, { type = 'sheartab', rot = 0, start = true } = {}) {
+    const m = new X.M.Model(), x = { m, beams: [], c: [] };
+    m.change('x', (tx) => {
+      x.col = tx.addMember({ type: 'column', profile, start: [0, 0, 0], end: [0, 0, 5000], rotation: rot });
+      for (const [deg, rise = 0, params = {}, bp = 'W12x26'] of dirs) {
+        const a = deg * Math.PI / 180, far = [4000 * Math.cos(a), 4000 * Math.sin(a), 3000 + rise], at = [0, 0, 3000];
+        const b = tx.addMember({ type: 'beam', profile: bp, start: start ? at : far, end: start ? far : at, position: 'top' }); x.beams.push(b);
+        x.c.push(tx.addConnection(X.K.newOne(tx.s, { type, beam: b, end: start ? 'start' : 'end', column: x.col, params })));
+      }
+    });
+    x.build = () => X.B.build(m.state);
+    return x;
+  }
+  /** A beam into a girder's web, its top dz under the girder's, at deg from square. */
+  function girder(g, b, dz, type, params = {}, { deg = 0, start = true, far = null } = {}) {
+    const m = new X.M.Model(), x = { m, c: [], beams: [] }, a = deg * Math.PI / 180, z = 3000 - dz;
+    m.change('x', (tx) => {
+      x.col = tx.addMember({ type: 'beam', profile: g, start: [0, -2500, 3000], end: [0, 2500, 3000], position: 'top' });
+      for (const [sg, prof, more] of [[1, b, params], ...(far ? [[-1, far.profile || b, far.params || params]] : [])]) {
+        const P = [0, 0, z], Q = [sg * 3500 * Math.cos(a), sg * 3500 * Math.sin(a), z], id = tx.addMember({ type: 'beam', profile: prof, start: start ? P : Q, end: start ? Q : P, position: 'top' });
+        x.beams.push(id); x.c.push(tx.addConnection(X.K.newOne(tx.s, { type, beam: id, end: start ? 'start' : 'end', column: x.col, params: more })));
+      }
+    });
+    x.build = () => X.B.build(m.state);
+    return x;
+  }
+  return Object.assign(X, { post, girder, ok, near, same, said, bad, sheets, labels, end() { console.log((fail ? 'FAILED: ' : 'ok: ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); } });
 }
