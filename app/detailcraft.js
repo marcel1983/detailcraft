@@ -1681,6 +1681,8 @@ async function start(root) {
     get marks() { return ST.marks; },
     get lastFocus() { return ST.lastFocus; }, set lastFocus(v) { ST.lastFocus = v; },
     get dwgSet() { return ST.dwgSet; }, set dwgSet(v) { ST.dwgSet = v; },
+    // how the 3D view looks at the model now, for a saved view (user-views-ui.js): across, up and toward the eye
+    eye: () => { const e = ST.view?.camera?.matrixWorld?.elements; return e ? { R: [e[0], e[1], e[2]], U: [e[4], e[5], e[6]], N: [e[8], e[9], e[10]] } : null; },
     // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
     connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + connKind(c)), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
     connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },

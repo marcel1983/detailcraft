@@ -499,7 +499,7 @@ export function withSheet(o, fn) {
     if (has('asmDims')) ASM_DIMS = o.asmDims;
     if (has('asm3d')) ASM_3D = o.asm3d;
     if (has('hiddenLines')) HIDDEN = o.hiddenLines;
-    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null }, fn) : fn;
+    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null }, fn) : fn;
     return o.dims ? withDims(o.dims, run) : run();
   } finally {
     Object.assign(SHEET, was[0]); Object.assign(TB, was[1]);
@@ -1176,7 +1176,7 @@ function stackedSheet(built, marks, row) {
   const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
-  const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)), asmMark = row.mark;
+  const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters), asmMark = row.mark;
   const NEAR = 15, GAP = DS.h + 1.5, W = SHEET.w, Hs = SHEET.h, X0 = 38, top = Hs - 14, floor = 14;
   const rows = VIEWS.map((v) => { const r = viewRows(G, v); return { ...r, totals: joints.length ? joints.map((q) => [...new Set([...r.total, ...q.at])].sort((a, b) => a - b)) : [r.total] }; }), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
   const at = (n) => {
@@ -1473,7 +1473,7 @@ export function assemblySheet(built, marks, row, i) {
     const at = places.find((q) => Math.abs(q.x - cx) < 1 && Math.abs(q.y - top) < 1);   // a plate on each side of the web: one label for the two
     if (!at) places.push({ x: cx, y: top, marks: [b.mark], ids: [b.part.id] }); else { at.ids.push(b.part.id); if (!at.marks.includes(b.mark)) at.marks.push(b.mark); }
   }
-  const cuts = SECTIONS && !face && boxes.length ? sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)) : [];
+  const cuts = SECTIONS && !face && boxes.length ? sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters) : [];
   if (cuts.length || ST) S.taken.push({ x0: X(ex[1]) + 6, x1: X(ex[1]) + 30, y0: Yf(ev[0]) - 3, y1: Yf(ev[1]) + 4 });   // the row of heights comes here
   for (const c of cuts) for (const nd of c.nodes) {   // cut just past the group's parts, the arrows to the start
     const x = Math.min(X(ex[1]) + 4, X(nd.x1) + 2), hi = Yf(ev[1]) + 1, lo = Yf(ev[0]) - 1;
@@ -2255,7 +2255,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
     for (const g of S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); }
     const base = cloudBase(log, hash);
     const clouds = base ? revisionClouds(S, allPrints, base, weldPrints) : [];
-    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
+    const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
     const fields = { id: r.id, title: r.title, sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));

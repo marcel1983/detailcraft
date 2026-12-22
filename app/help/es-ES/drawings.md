@@ -1,8 +1,8 @@
 ---
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
-keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 705ffebe
+keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte
+from: 3e3d7de3
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -112,6 +112,33 @@ En la ventana {{ui:Planos}} y en la de plano de taller, haga clic en una cota de
 - **Ir a su conexión**: una cota de los taladros o las chapas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de taladros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
 Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un taladro más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y la barra ofrece quitar los ajustes que ya no aplican; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+
+## Cortar una sección, ampliar un detalle o añadir una vista
+
+La barra bajo la hoja, en la ventana {{ui:Planos}} y en la de plano de taller, tiene tres botones para las vistas que quiera además de las que el juego de planos hace por su cuenta.
+
+**{{ui:Sección}}**
+
+1. Haga clic donde empieza el corte y donde termina, en cualquier vista de la hoja, o arrastre de un punto al otro. Una línea casi horizontal o vertical queda así; mantenga {{key:Alt}} para otro ángulo.
+2. Haga clic en el lado hacia el que se mira, o pulse {{ui:Invertir}}.
+3. Escriba la {{ui:Profundidad}}: hasta dónde muestra la sección detrás del corte. Vacía muestra todo lo que hay.
+4. Elija la {{ui:Escala}} y la hoja, y pulse {{ui:Añadir}}.
+
+Lo que el corte atraviesa se dibuja con línea gruesa y rayado. La sección muestra lo que cruza su línea, sin pasar del ancho de la línea. Un corte corto en una planta o un alzado, en torno a un elemento, muestra solo la parte del edificio que está en esa hoja; uno más largo muestra todo lo que cruza.
+
+**{{ui:Detalle}}**: haga clic en el centro y luego hasta donde llega, y elija círculo o rectángulo y una escala. El círculo o el rectángulo queda en la vista con su número. Un detalle de un conjunto o de una pieza lleva a trazos sus aristas ocultas y sus agujeros.
+
+**{{ui:Vista}}**: el modelo, o en la hoja de un conjunto o de una pieza solo ella, como está ahora la vista 3D, como planta en un nivel, alzado en una rejilla o desde un lado. Active {{ui:Cortar}} para quitar lo que está delante de un plano, y dé una profundidad desde ahí.
+
+Una vista nueva va donde la hoja tiene sitio. Si no lo tiene, va a una hoja propia: D-01, D-02, etcétera, al final del juego de planos. La hoja se elige en {{ui:En la hoja}}. El corte o el círculo dice en qué hoja está su vista cuando es otra, y la vista dice de dónde viene. Las vistas cortadas en planos de piezas que van a una hoja D están en la ventana {{ui:Planos}}.
+
+Haga clic en una vista para arrastrarla a su sitio, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Haga clic en un corte o un círculo para arrastrarlo, entero o por un extremo o borde. {{ui:Editar vista}} cambia el nombre, la profundidad, la escala y la hoja; {{key:Delete}} quita la vista. En estas vistas puede añadir cotas, y cortar una sección o un detalle de una de ellas.
+
+- **Siguen al modelo.** Un corte se fija al elemento que cruza, y uno largo que cruza varias piezas de una planta o un alzado, a la línea de rejilla más cercana. Se mueve con él o con ella, y una viga de más canto tiene un corte más largo. El nombre no cambia cuando se añaden o quitan placas u otras secciones; las secciones con letra de un plano de conjunto saltan las letras que usted usa.
+- **Cuando su pieza, nivel o rejilla ya no existe**, la vista no se dibuja. La barra dice cuántas hay sin dibujar, cada una con su motivo, y ofrece {{ui:Volver a fijar}} o {{ui:Eliminar vista}}. La que se quedó sin hoja, o no cabe en la suya, tiene {{ui:Poner en otra hoja}}.
+- Se guardan en el archivo del modelo, van en el PDF, DWG y DXF, se pueden deshacer y cuentan como parte de la hoja cuando se emite: la que cambia lleva una nube de revisión.
+- Una vista solo lleva las marcas que caben, y la línea bajo ella dice cuántas no caben. Una de más de 300 piezas se dibuja como las plantas y los alzados.
+- Las soldaduras no llevan símbolo en estas vistas, y no se les pone ninguna cota por usted.
 
 ## La vista 3D
 
