@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: 67040a1d
+from: 595b234c
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -33,9 +33,9 @@ Seleccione una placa de nudo (haga clic en la placa) para cambiar sus ajustes. {
 
 Ponga {{ui:Extremo del tubo}} en {{ui:Una placa en el tubo, atornillada a la placa de nudo}}. Entonces no queda soldadura para la obra:
 
-- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Traslape del tubo sobre la placa de nudo}}, y se suelda allí. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
+- Una placa se introduce en el extremo del tubo en el taller, con la profundidad del {{ui:Traslape del tubo sobre la placa de nudo}}, y se suelda allí. Atraviesa las dos paredes: con {{ui:Placa del tubo: ancho}} en 0 tiene el ancho que piden sus pernos, y al menos el del tubo y sus soldaduras. Su soldadura empieza en 0, sin decidir: los planos la muestran como PENDIENTE hasta que escriba la medida del ingeniero.
 - Sobresale del tubo por sus pernos: {{ui:Pernos}} filas a lo largo del contraviento, {{ui:Pernos a lo ancho del contraviento}} en cada una, y {{ui:De los últimos pernos al extremo del tubo}} detrás de ellos.
-- La placa de nudo queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con el contraviento para que termine en el tubo.
+- La placa de nudo queda junto a la placa, en uno u otro {{ui:Lado de la placa de nudo}}, y su esquina se corta a escuadra con el contraviento para que termine antes del tubo, a lo que {{ui:De los últimos pernos al extremo del tubo}} (50) pase de {{ui:Distancia de los pernos al extremo}} (40). Si las dos medidas son iguales, toca el tubo.
 - La placa pertenece al ensamble del contraviento. El plano del contraviento dice cómo ranurar el tubo.
 
 Una placa de nudo importada, o una que comparten dos contravientos, puede quedarse como la placa que es: [Uniones de un modelo importado](topic:imported-joints) atornilla el contraviento a ella y deja su forma intacta. DetailCraft entonces le dice cuándo un perno está demasiado cerca del borde de la placa o cuándo la placa choca con el tubo.

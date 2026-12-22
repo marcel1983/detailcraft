@@ -34,9 +34,9 @@ Select a gusset (click the plate) to change its settings. {{ui:Apply to similar 
 
 Set {{ui:Tube's end}} to {{ui:A plate in the tube, bolted to the gusset}}. Then no weld is left for the site:
 
-- A plate is slotted into the tube's end in the shop, as deep as {{ui:Tube lap on the gusset}}, and welded there. Its weld starts at 0, not decided: the drawings show it as PENDING until you enter the engineer's size.
+- A plate is slotted into the tube's end in the shop, as deep as {{ui:Tube lap on the gusset}}, and welded there. It goes through both walls: at {{ui:Plate in the tube: width}} 0 it is as wide as its bolts need, and at least the tube and its welds. Its weld starts at 0, not decided: the drawings show it as PENDING until you enter the engineer's size.
 - It stands out of the tube by its bolts: {{ui:Bolts}} rows along the brace, {{ui:Bolts across the brace}} in each, and {{ui:Last bolts to the tube's end}} behind them.
-- The gusset lies beside the plate, on either {{ui:Side of the gusset}}, and its corner is cut square to the brace so that it stops at the tube.
+- The gusset lies beside the plate, on either {{ui:Side of the gusset}}, and its corner is cut square to the brace so that it stops short of the tube, by as much as {{ui:Last bolts to the tube's end}} (50) is more than {{ui:Bolt end distance}} (40). With the two equal, it touches the tube.
 - The plate belongs to the brace's assembly. The brace's drawing says how to slot the tube.
 
 An imported gusset, or one that two braces share, can stay the plate it is: [Connections from imported joints](topic:imported-joints) bolts the brace to it and leaves its shape alone. DetailCraft then tells you when a bolt is too near the plate's edge or the plate runs into the tube.

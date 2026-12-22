@@ -1983,7 +1983,7 @@
   "conn.help.brace-gap": "El contraviento se recorta para que su extremo libre por esta medida a todo miembro de la junta y a una placa base.",
   "conn.help.brace-gauge": "Del talón del ángulo a la línea de pernos. 0 = el centro del ala (ángulos) o el centro (soleras).",
   "conn.help.tube": "Soldado a la placa de nudo en obra, o con una placa que se suelda en el tubo en taller y se atornilla a la placa de nudo en obra.",
-  "conn.help.tube-w": "0 = calculado con los pernos y su distancia al extremo.",
+  "conn.help.tube-w": "0 = calculado con los pernos y su distancia al extremo, y al menos el tubo y sus soldaduras.",
   "conn.help.tube-end": "La placa de nudo termina antes del tubo, así que también debe caber su propia distancia al borde.",
   "conn.role.gusset": "Placa de nudo",
   "conn.role.tube-plate": "Placa en el extremo del contraviento",
@@ -5211,7 +5211,7 @@
   "frame.joint.note.notchecked.splice": "No revisado: los empalmes no están hechos en esta revisión.",
   "frame.joint.note.notchecked.mitre": "No revisado: las uniones a inglete no están hechas en esta revisión.",
   "frame.joint.note.notchecked.type": "No revisado: este tipo de conexión no está hecho en esta revisión.",
-  "frame.joint.note.notchecked.gussettube": "No revisado: solo se hace una placa de unión con ángulo o solera atornillados; un tubo ranurado sobre la placa no.",
+  "frame.joint.note.notchecked.gussettube": "No revisado: un tubo atornillado a su placa de unión con una placa en su extremo no se incluye en esta revisión.",
   "frame.joint.note.needsen": "La revisión EN necesita una clase de perno y un grado de placa EN.",
   "frame.joint.note.geometry": "Las distancias al borde o las secciones no permiten la revisión.",
   "frame.joint.note.notbuilt.bolts": "No hecho: pernos pretensados y de deslizamiento crítico, uniones largas, forros, agujeros sobredimensionados y ranurados.",
@@ -6349,5 +6349,10 @@
   "bend.err.values": "Una placa admite hasta {max} dobleces, cada uno de 1 a 179 grados con radio interior de 0 o más.",
   "bend.err.outline": "Una placa doblada se queda rectangular: quite sus dobleces antes de cambiar su contorno.",
   "model.warn.bends": {"one": "{n} placa tiene dobleces que no le caben y se abrió sin ellos.", "other": "{n} placas tienen dobleces que no les caben y se abrieron sin ellos."},
-  "build.warn.bolts-meet": "Los pernos de esta unión y los de la del otro lado chocan entre sí: {l} mm de pernos en {s} mm entre sus cabezas. Use pernos más cortos, o aleje las líneas de pernos de una de las uniones."
+  "build.warn.bolts-meet": "Los pernos de esta unión y los de la del otro lado chocan entre sí: {l} mm de pernos en {s} mm entre sus cabezas. Use pernos más cortos, o aleje las líneas de pernos de una de las uniones.",
+  "conn.warn.gu-tube-narrow": "La placa del tubo tiene {w} mm de ancho: necesita {min} mm para atravesar las dos paredes y soldarse a ellas.",
+  "conn.err.gu-tube-size": "La placa del tubo necesita un espesor, un ancho y un traslape de 1 mm o más (ancho 0 = calculado).",
+  "frame.joint.type.moment": "Placas de patín",
+  "frame.joint.type.clipangle": "Ángulos de alma",
+  "frame.joint.type.purlin": "Placa de larguero"
 }

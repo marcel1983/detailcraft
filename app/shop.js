@@ -36,7 +36,7 @@ import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
-import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight } from './prep-draw.js';   // FX.1153/FX.1154
+import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
@@ -299,6 +299,7 @@ function drawPart(part0, info) {
   for (const line of info.weldLines || []) { ly -= 4.2; T(line, 30, ly, 2.3); }
   if (moreWelds) { ly -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), 30, ly, 2.5); }
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
+  for (const line of endBevelRows(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }   // the flanges a groove weld has beveled
   for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);

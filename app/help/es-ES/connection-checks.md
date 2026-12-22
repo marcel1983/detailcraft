@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: 61b6433d
+from: 099f6a71
 ---
 
 :::warning
@@ -30,14 +30,14 @@ En una cartela de cortante, la tabla empieza por la resistencia del grupo de tor
 ### Qué no se comprueba
 
 - Una chapa de testa que transmite momento (necesita el método de componentes). Dice "no comprobado".
-- Empalmes e ingletes. Dicen "no comprobado".
+- [Chapas de ala](topic:flange-plates), ángulos de alma, placas de correa, empalmes e ingletes. Dicen "no comprobado".
 - Una placa base con tracción y momento juntos, o con un momento que el método no cubre. Dice "no comprobado", salvo que falle una parte que sí se comprobó.
 - Una placa base con un momento alrededor del eje débil del pilar. Dice "no comprobado".
 - Al levantarse, la soldadura del pilar a la placa base y el agarre de las barras de anclaje en el hormigón.
 - Un esfuerzo axil en una cartela de cortante o una chapa de testa. Cuando pasa de una parte pequeña (5 %) de la resistencia de la unión, dice "no comprobado".
 - Tornillos pretensados, uniones largas, chapas de relleno, agujeros sobredimensionados, agujeros alargados (una cartela de cortante con ellos no se comprueba), efecto palanca, y el pilar o la viga a los que se hace la unión.
 - Un solo angular atornillado por un ala pierde resistencia por su excentricidad; esa reducción no está incorporada.
-- Un tubo ranurado sobre una cartela.
+- Un tubo atornillado a su cartela con una placa en su extremo. Dice "no comprobado".
 
 ## Valores EN
 
