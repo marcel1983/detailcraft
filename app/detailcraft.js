@@ -434,7 +434,7 @@ async function start(root) {
           const nb = (x, lo, hi, d) => (Number.isFinite(Number(x)) && Number(x) >= lo && Number(x) <= hi ? Number(x) : d);
           out.nest = { stock: st.length ? st : [6000, 12000], kerf: nb(v.nest.kerf, 0, 20, 3), trim: nb(v.nest.trim, 0, 500, 0), keep: nb(v.nest.keep, 0, 30000, 500),
             stockBy: typeof v.nest.stockBy === 'string' ? v.nest.stockBy.slice(0, 300) : '',
-            splice: v.nest.splice === true, spliceMin: nb(v.nest.spliceMin, 100, 10000, 1000), spliceNot: typeof v.nest.spliceNot === 'string' ? v.nest.spliceNot.slice(0, 200) : '' };
+            splice: v.nest.splice === true, spliceMin: nb(v.nest.spliceMin, 100, 10000, 1000), spliceGap: nb(v.nest.spliceGap, 0, 20, 0), spliceNot: typeof v.nest.spliceNot === 'string' ? v.nest.spliceNot.slice(0, 200) : '' };
         }
         if (['imperial', 'metric'].includes(v.barNames)) out.barNames = v.barNames;
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
@@ -1513,7 +1513,7 @@ async function start(root) {
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
   function nestResult() {
     const o = ST.settings.nest;
-    return nestBars(o.splice ? piecesFromMarks(ST.marks, ST.built, { keep: o.spliceNot || '' }) : piecesFromMarks(ST.marks), { stock: { ...readStockBy(o.stockBy).by, '*': o.stock }, kerf: o.kerf, trim: o.trim, keep: o.keep, splice: o.splice ? { min: o.spliceMin || 1000 } : null });
+    return nestBars(o.splice ? piecesFromMarks(ST.marks, ST.built, { keep: o.spliceNot || '' }) : piecesFromMarks(ST.marks), { stock: { ...readStockBy(o.stockBy).by, '*': o.stock }, kerf: o.kerf, trim: o.trim, keep: o.keep, splice: o.splice ? { min: o.spliceMin || 1000, gap: o.spliceGap || 0 } : null });
   }
   function nestPanel() {
     const o = ST.settings.nest;
@@ -1530,7 +1530,7 @@ async function start(root) {
     form.append(...field(tr('nest.splice'), splice));
     if (o.splice) {
       const not = el('input', { type: 'text', className: 'dc-input', value: o.spliceNot || '', dataset: { nestSpliceNot: '' }, size: 18, placeholder: 'L* HSS6x6x1/4 br3', onchange: () => setN({ spliceNot: not.value.slice(0, 200) }) });
-      form.append(...field(tr('nest.splice.min'), numIn(o.spliceMin || 1000, (v) => setN({ spliceMin: v }), { min: 100, max: 10000 })), ...field(tr('nest.splice.not'), not));
+      form.append(...field(tr('nest.splice.min'), numIn(o.spliceMin || 1000, (v) => setN({ spliceMin: v }), { min: 100, max: 10000 })), ...field(tr('nest.splice.gap'), numIn(o.spliceGap || 0, (v) => setN({ spliceGap: v }), { min: 0, max: 20 })), ...field(tr('nest.splice.not'), not));
     }
     const res = nestResult(), T = cutListTables(res, ST.settings.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
