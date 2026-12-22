@@ -94,8 +94,10 @@ const plates = (at, { grade = 'A325', d = 20, hole = 22, t = 10, slot = null, si
   ok(/AISC/.test(said(q.now('asce-aisc', { cache }))) && /2\.2·d0/.test(said(q.now('en', { cache }))) && !/2\.2·d0/.test(said(q.now('asce-aisc', { cache }))), 'a cached build follows the code');
 }
 {   // a stair's bolts
-  const { m, now } = model((tx) => tx.addStair({ ...St.STAIR_DEFAULTS, x: 0, y: 0, z: 0 })), b = now('asce-aisc'), bolts = b.bolts.filter((x) => x.stair), seen = new Set(Bl.boltedHoles(b, () => true).map((h) => h.bolt));
-  ok(!bolts.length || bolts.some((x) => seen.has(x)), 'a stair\'s bolts are looked at too', bolts.length + ' ' + seen.size);
+  const { now } = model((tx) => tx.addStair({ ...St.STAIR_DEFAULTS, gen: 1, rise: 3000, stringer: 'PL12x250', endCuts: 'floor', x: 0, y: 0, z: 0 })), b = now('asce-aisc'), bolts = b.bolts.filter((x) => x.stair), seen = new Set(Bl.boltedHoles(b, () => true).map((h) => h.bolt));
+  ok(bolts.length > 20 && bolts.every((x) => seen.has(x)), 'a stair\'s bolts are looked at too', bolts.length + ' ' + seen.size);
+  ok(!/in a row/.test(said(b)), 'from one tread to the next is not a row: no two parts are held by both', said(b));
+  ok(!said(now('en')), 'and an ordinary one keeps the EN limits', said(now('en')));
 }
 {   // many: 400 connections in well under a second
   const { m, now } = model((tx) => { for (let i = 0; i < 200; i++) { const y = i * 3000, c = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, y, 0], end: [0, y, 6000] }), g = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, y, 4500], end: [6000, y, 4500], position: 'top' }); tx.addConnection({ type: 'endplate', beam: g, end: 'start', column: c }); tx.addConnection({ type: 'baseplate', column: c }); } });

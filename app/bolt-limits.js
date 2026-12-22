@@ -15,7 +15,7 @@
  *         diameter only by approval: that is said apart
  *   J3.6  of a plate, an angle or a flange: the nearest edge at most 12 t and 6 in. (150 mm) from the bolt nearest to it (a bolt inside
  *         a group, with others between it and the edge, is not told); the bolts of one row between plates,
- *         or a plate and a shape, at most 24 t of the thinner part and 12 in. (300 mm) apart, (a), painted or not exposed. (b), bare
+ *         or a plate and a shape, that both hold, at most 24 t of the thinner part and 12 in. (300 mm) apart, (a), painted or not exposed. (b), bare
  *         weathering steel, is not looked at: the model does not say what is painted
  * To EN 1993-1-8 Table 3.3 only the smallest distances: 1.2 d0 to an edge (1.5 d0 from a slot's axis and the middles of its round ends) and
  * 2.2 d0 between centers, its smaller spacing, since the model does not say which way the bolts are loaded (2.4 d0 across the load).
@@ -153,8 +153,8 @@ export function boltLimits(state, built) {
       }
     });
   }
-  const thin = new Map();   // the thinnest part each bolt goes through, and how many
-  for (const q of holes) { const had = thin.get(q.bolt) || { t: Infinity, n: 0 }; had.t = Math.min(had.t, q.t); had.n++; thin.set(q.bolt, had); }
+  const thin = new Map();   // the thinnest part each bolt goes through, and which parts
+  for (const q of holes) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
   const faces = byFace(holes);
 
   for (const list of faces.values()) {
@@ -186,11 +186,12 @@ export function boltLimits(state, built) {
     }
     if (part.profile.kind !== 'PL') continue;   // J3.6 (a): along a row, a plate on a plate or on a shape
     const rows = new Map();
-    for (const x of hs) if (!x.rod && thin.get(x.q.bolt).n > 1) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
+    for (const x of hs) if (!x.rod && thin.get(x.q.bolt).in.size > 1) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
     for (const group of rows.values()) {
       const lines = (across, along) => { const m = new Map(); for (const x of group) { const k = Math.round(x.h[across]); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()].map((l) => l.sort((a, b) => a.h[along] - b.h[along])); };
       const xs = lines('y', 'x'), ys = lines('x', 'y'), most = (l) => Math.max(...l.map((q) => q.length)), long = most(xs) >= most(ys) ? 'x' : 'y';   // the row runs the way it has more bolts
       for (const l of long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
+        const A = thin.get(l[i - 1].q.bolt).in; if (![...thin.get(l[i].q.bolt).in].some((id) => id !== part.id && A.has(id))) continue;   // the same two parts: a stringer's bolts from one tread to the next hold nothing together
         const s = l[i].h[long] - l[i - 1].h[long], th = Math.min(thin.get(l[i].q.bolt).t, thin.get(l[i - 1].q.bolt).t), cap = minEdge(l[i].d).table === 'J3.4' ? 12 * IN : 300, max = Math.min(24 * th, cap);
         if (s > max + TOL) say(l[i].q, 'space-max', s / max, 'conn.warn.aisc-space-max', { s: r1(s), max: r1(max), t: r1(th), cap: r1(cap) });
       }
