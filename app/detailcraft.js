@@ -419,7 +419,7 @@ async function start(root) {
         if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (isPaperKey(v.paper)) out.paper = v.paper;
-        if (['all', 'plates'].includes(v.asmDims)) out.asmDims = v.asmDims;
+        if (['all', 'plates', 'locate'].includes(v.asmDims)) out.asmDims = v.asmDims;
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
@@ -537,7 +537,7 @@ async function start(root) {
         if (setEl('dcPaper')) fillPaper(setEl('dcPaper'), true);
         for (const [n, v] of [['dcPaperW', paperOf(key).w], ['dcPaperH', paperOf(key).h]]) if (setEl(n)) setEl(n).value = String(Math.round(v));   // the size chosen, brought inside the limits
       }
-      else if (t.name === 'dcAsmDims') setSetting('asmDims', t.value === 'plates' ? 'plates' : 'all');
+      else if (t.name === 'dcAsmDims') setSetting('asmDims', ['plates', 'locate'].includes(t.value) ? t.value : 'all');
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
