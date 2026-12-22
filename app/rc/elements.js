@@ -241,7 +241,7 @@ function stationsByRule(x0, x1, zl, es, s, rules, db, issues) {
   const a = ep.map((p) => x0 + p), b = ep.map((p) => x1 - p);
   const m0 = a[a.length - 1], m1 = b[b.length - 1], gap = m1 - m0;
   const mid = [];
-  if (rules.mid) { const r = by(rules.mid, gap, s, 2, 'middle'); for (const p of r.pos) if (p > 1e-6 && p < gap - 1e-6) mid.push(m0 + p); }   // the first and last places are the end zones' own
+  if (rules.mid) { const r = by(rules.mid, gap, s, 2, 'middle'); const on = Math.max(db, 1e-6); for (const p of r.pos) if (p >= on && p <= gap - on) mid.push(m0 + p); }   // a place on the end zones' first or last stirrup is that one
   else { const nm = Math.ceil(gap / s - 1e-9); for (let i = 1; i < nm; i++) mid.push(m0 + gap * i / nm); }
   return [...a, ...mid, ...b.reverse()];
 }
