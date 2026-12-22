@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * connections.js — the two connections DetailCraft builds, as generators. No DOM. Millimeters.
+ * connections.js — the connections DetailCraft builds, as generators. No DOM. Millimeters.
  * A connection stores only its type, the parts it joins and its parameters; its plate, holes, bolts,
  * welds and the cut-back of the parts it joins are made again from those whenever the model is built
  * (build.js), so moving or resizing a member carries its connections along.
@@ -22,11 +22,11 @@
  *               the brace and the support's axis; an angle (through the leg lying in that plane) or a flat bar is bolted to
  *               it with one line of bolts, a tube is slotted over it and welded (knife plate). The brace is cut back clear
  *               of every member at the joint and of a base plate there. Stored as { brace, end, support }.
- *   splice    — two I-shapes of one profile end to end (beam or column, 0.4 D21): bolted flange cover plates outside both
- *               flanges and web cover plates on both sides of the web; each piece is cut back so the ends are jointGap apart. Stored as
- *               { a, aEnd (a's end at the joint), b }; the plates ship bolted to a (its assembly), not welded.
  *               With `tube` 1 the tube has a plate slotted into it in the shop, and that plate is bolted to the gusset; the gusset can then
  *               be a plate that is already in the model (`support` names it), which is only drilled
+ *   splice    — two I-shapes end to end, of one profile or of depths within SPLICE_DEPTH_MAX (beam or column, 0.4 D21): bolted flange cover plates outside both
+ *               flanges and web cover plates on both sides of the web; each piece is cut back so the ends are jointGap apart. Stored as
+ *               { a, aEnd (a's end at the joint), b }; the plates ship bolted to a (its assembly), not welded.
  *   mitre     — two I-shapes meeting at an angle (0.7.1 71.20, DC-AUTO-CONNECTIONS): both ends cut on the plane that halves the
  *               angle (a plane cut, `planes` below, not a setback), and optionally an end plate welded to each end, the two plates
  *               bolted together, and a pair of web stiffeners in each member. Stored as { a, aEnd, b, bEnd }; each plate and its
@@ -159,6 +159,17 @@ export const EN_EXTRA = Object.freeze({
 /** The typed forces of the EN check: kept in the connection's params (undoable, saved) but shown by the check block, not in the parameter list. */
 export const CHECK_KEYS = new Set(['forceV', 'forceN', 'forceNc', 'forceM']);
 export const PARAM_CHOICES = { seat: [0, 1], seatRows: [1, 2], seatStiff: [0, 1], cstSides: [0, 1, 2], stiffeners: [0, 2, 4], washers: [0, 1], plates: [0, 1], outRow: [0, 1], stiffs: [0, 1], sides: [1, 2], legs: [0, 1], webWeld: [0, 1], girder: [0, 1], full: [0, 1], walls: [0, 1], side: [0, 1], flip: [0, 1], out: [0, 1, 2], plumb: [0, 1], fpJoint: [0, 1, 2], fpBack: [0, 1], fpDouble: [0, 1], fJoint: [0, 1, 2], fBack: [0, 1], fDouble: [0, 1], tube: [0, 1], tubeSide: [0, 1] };
+/** Sizes that must be more than 0, each with when it counts (any other number may be 0: none, automatic or not decided yet). */
+const always = () => true;
+const MUST_SIZES = {
+  tp: (p, type) => type !== 'mitre' || !!p.plates, width: always, length: always, height: always, boltD: always, hole: always, rodD: always,
+  cstT: (p) => p.cstSides > 0, haunchTw: (p) => p.haunchD > 0, haunchTf: (p) => p.haunchD > 0, fpT: always, fpW: always, fpD: always, fpHole: always,
+  seatLen: (p) => p.seat === 1, topLen: (p) => p.seat === 1, seatStT: (p) => p.seat === 1 && p.seatStiff === 1,
+  stiffT: (p) => p.stiffeners > 0 || p.stiffs > 0, stiffH: (p) => p.stiffeners > 0, lugT: (p) => p.lugD > 0, lugW: (p) => p.lugD > 0,
+  flangeT: always, webT: always, tubeT: (p) => p.tube === 1, lap: always,
+};
+/** The sizes a connection of this type needs and has at 0. */
+export const zeroSizes = (type, p) => Object.keys(MUST_SIZES).filter((k) => typeof p[k] === 'number' && !(p[k] > 0) && MUST_SIZES[k](p, type));
 /** Numbers that may be under 0. */
 export const SIGNED_KEYS = new Set(['ev', 'lift']);
 /** Settings that mean something only where the support is a girder. */
@@ -334,10 +345,6 @@ export function similarBraceEnds(state, conn) {
 }
 export const mainOf = (c) => membersOf(c)[0];
 
-/**
- * Where two members meet end to end in line: [{ a, aEnd, b, bEnd, gap }] — a's end within 50 mm of b's end, the two
- * parallel and on one line (within 1 mm), both I-shapes of one profile is not required here (buildSplice checks).
- */
 /** A hash of points in cubes of side `cell`: `add(i, p)`, then `near(p)` gives the indices added from the cube of p and its 26 neighbours (every point within `cell` of p, and a few more). */
 export function pointGrid(cell) {
   const g = new Map(), k = (x, y, z) => x + ',' + y + ',' + z, c = (v) => Math.floor(v / cell);
@@ -350,6 +357,10 @@ export function pointGrid(cell) {
     },
   };
 }
+/**
+ * Where two members meet end to end in line: [{ a, aEnd, b, bEnd, gap }] — a's end within 50 mm of b's end, the two
+ * parallel and on one line (within 1 mm), of any section (buildSplice checks that both are I-shapes).
+ */
 export function findSplices(state, ids = null) {
   const ms = state.members.filter((m) => !ids || ids.includes(m.id));
   const out = [];
@@ -489,6 +500,21 @@ export function similarColumns(state, conn) {
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
 
 /**
+ * The column's flange or web that `awayH` (level) points at: { n (its outward normal), off (from the column's line), onWeb, across (along the
+ * face), mid (where the section's middle is along it, from the line) }. A column whose position is not 'middle' stands beside its line.
+ */
+function columnFace(C, awayH) {
+  const fc = C.frame, cp = C.profile, dv = dot(awayH, fc.v), du = dot(awayH, fc.u), onWeb = Math.abs(du) > Math.abs(dv), sg = Math.sign(onWeb ? du : dv);
+  return { n: mul(onWeb ? fc.u : fc.v, sg), off: onWeb ? cp.tw / 2 : cp.d / 2 + sg * C.voff, onWeb, across: onWeb ? fc.v : fc.u, mid: onWeb ? C.voff : 0 };
+}
+/** What does not stand at the middle of a column's web (`lat` off it) can run into a flange: the connection, `wide` across, or the beam. */
+function offWeb(cp, lat, wide, beam, problems) {
+  const room = cp.d / 2 - cp.tf, flat = room - (cp.r || 0), e = Math.abs(lat) + wide / 2 - flat, b = Math.abs(lat) + beam / 2 - room;
+  if (wide <= 2 * flat + 1e-6 && e > 1e-6) problems.push(t('conn.warn.web-plate-off', { e: num(e) }));
+  if (beam <= 2 * room + 1e-6 && b > 1e-6) problems.push(t('conn.warn.web-beam-off', { e: num(b) }));
+}
+
+/**
  * End plate. ctx: { parts (Map member id → resolved part draft: { m, profile, frame, voff, setback }) }.
  * Returns { setbacks: [{ member, end, by }], plates: [plate part drafts], holes: [{ member|plateKey, world, face, d }],
  *           bolts: [...], welds: [...], problems: [string] } or { problems } when it cannot be built.
@@ -507,38 +533,38 @@ export function buildEndPlate(conn, ctx) {
   if (Math.abs(rise) > 0.5774) return { problems: [t('conn.err.ep-level-only')] };
   if (Math.abs(B.frame.u[2]) > 1e-6 || B.frame.v[2] < 0) return { problems: [t('conn.err.ep-upright')] };
   const beamAway = norm([O[0] - N[0], O[1] - N[1], 0]);
-  const fc = C.frame;
   // FX.1100: the plate lies on the column face the beam points at (flange outside, or web), square to the COLUMN; a beam that meets it at an angle
   // (a ring beam of a polygon plan) is cut on the plate's plane, so `away` below is the face's outward normal, and the beam's own direction is beamAway
-  const dvB = dot(beamAway, fc.v), duB = dot(beamAway, fc.u);
-  const onWeb = Math.abs(duB) > Math.abs(dvB);
-  const away = onWeb ? mul(fc.u, Math.sign(duB)) : mul(fc.v, Math.sign(dvB));
-  const dv = dot(away, fc.v);
+  const S = columnFace(C, beamAway), { onWeb, n: away, off: faceOff } = S;   // faceOff: column line → the face the plate bears on (flange outside, or web)
+  const dv = dot(away, C.frame.v);
   const cosA = dot(beamAway, away);
   if (cosA < 0.5) return { problems: [t('conn.err.st-too-skewed')] };
   if (!level && cosA < 0.9999) return { problems: [t('conn.err.ep-both-ways')] };
   const square = cosA > 0.9999;
   const problems = [];
   const bp = B.profile, cp = C.profile;
-  const faceOff = onWeb ? cp.tw / 2 : cp.d / 2;            // column axis → the face the plate bears on (flange outside, or web)
   // a sloped beam is cut plumb on the plate: its depth there is its depth over the cosine, and its top is where its line meets the plate
   const tilt = Math.hypot(1, rise), D = bp.d * tilt, tfV = bp.tf * tilt, beamTop = N[2] + B.voff * tilt + (faceOff + p.tp) * rise + D / 2;
   const hD = p.haunchD > 0 && square && level ? p.haunchD : 0, extB = hD ? Math.max(p.extBottom, hD) : p.extBottom;   // a haunch: on a level, square joint
   if (p.haunchD > 0 && !hD) problems.push(t('conn.warn.haunch-level'));
   const hp = D + p.extTop + extB;
   const zBot = beamTop - D - extB, zTop = beamTop + p.extTop;
-  const ctr = add(N, mul(away, faceOff + p.tp / 2));
+  const w = norm([away[1], -away[0], 0]);                 // across the joint, horizontal (= the plate's u)
+  // a beam at an angle reaches the plate beside the column's line: the plate and its bolts are centered where it lands
+  const M = square ? N : add(N, mul(w, (faceOff + p.tp) * dot(beamAway, w) / cosA)), lat = dot(sub(M, N), S.across) - S.mid;   // lat: from the middle of the column's face
+  const edge = (onWeb ? cp.d : cp.bf) / 2, past = Math.abs(lat) - p.width / 2 - edge;
+  if (past >= 0) return { problems: [t('conn.err.off-face', { e: num(past) })] };
+  const ctr = add(M, mul(away, faceOff + p.tp / 2));
   const rot = Math.atan2(away[1], away[0]) * 180 / Math.PI;
   const plate = { key: conn.id + '.plate', role: t('conn.role.endplate'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
     start: [ctr[0], ctr[1], zBot], end: [ctr[0], ctr[1], zTop], rotation: rot, position: 'middle', attachTo: conn.beam };
-  const w = norm([away[1], -away[0], 0]);                 // across the joint, horizontal (= the plate's u)
   const zc = (zBot + zTop) / 2;
   const rows = Math.max(1, Math.round(p.rows));
   const split = p.mid > 0 && rows % 2 === 0, half = rows / 2, span = split ? p.mid + (rows - 2) * p.pitch : (rows - 1) * p.pitch;   // in two halves: round the two flanges
   const high = (i) => (split ? (i < half ? p.mid / 2 + (half - 1 - i) * p.pitch : -p.mid / 2 - (i - half) * p.pitch) : ((rows - 1) / 2 - i) * p.pitch);
   const holes = [], bolts = [];
   const faceName = onWeb ? 'web' : dv > 0 ? 'top' : 'bottom';   // which column face (section +v = 'top' flange)
-  const flangeFace = add(N, mul(away, faceOff));
+  const flangeFace = add(M, mul(away, faceOff));
   const grip = p.tp + (onWeb ? cp.tw : cp.tf);
   const boltLen = p.boltL || ceil5(grip + p.allowance);
   for (let i = 0; i < rows; i++) {
@@ -564,14 +590,21 @@ export function buildEndPlate(conn, ctx) {
     const clear = cp.d - 2 * cp.tf - 2 * cp.r;
     if (p.width > clear + 1e-6) problems.push(t('conn.warn.web-plate-wide', { w: num(p.width), clear: num(clear) }));
     if (bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
+    offWeb(cp, lat, p.width, bp.bf, problems);
   } else {
-    if (p.gauge / 2 - d0 / 2 < cp.tw / 2 + cp.r) problems.push(t('conn.warn.holes-web'));
-    if (p.gauge / 2 + d0 / 2 > cp.bf / 2) problems.push(t('conn.warn.holes-off-flange'));
+    const lines = [1, -1].map((sg) => Math.abs(lat + sg * p.gauge / 2));   // the two bolt lines, from the column's web
+    if (lines.some((g) => g - d0 / 2 < cp.tw / 2 + cp.r)) problems.push(t('conn.warn.holes-web'));
+    if (lines.some((g) => g + d0 / 2 > cp.bf / 2)) problems.push(t('conn.warn.holes-off-flange'));
     if (p.width > cp.bf + 1e-6) problems.push(t('conn.warn.plate-wide'));
+    else if (Math.abs(lat) + p.width / 2 > cp.bf / 2 + 1e-6) problems.push(t('conn.warn.plate-off-flange', { e: num(Math.abs(lat) + p.width / 2 - cp.bf / 2) }));
   }
+  const hFoot = beamTop - D - hD, hTop = hD ? hFoot + p.haunchTf * Math.hypot(1, hD / (p.haunchL > 0 ? p.haunchL : 2 * hD)) : 0;   // the haunch's flange at the plate
   for (let i = 0; i < rows; i++) {
     const z = zc + high(i);
-    const inBeam = z > beamTop - D && z < beamTop;
+    const inBeam = z > beamTop - D && z < beamTop, clear = d0 / 2 + p.weld;
+    if (!inBeam && Math.max(z - beamTop, beamTop - D - z) < clear) problems.push(t('conn.warn.row-near-flange', { row: i + 1 }));
+    if (hD && z + clear > hFoot && z - clear < hTop) problems.push(t('conn.warn.row-near-haunch', { row: i + 1 }));
+    if (hD && z <= beamTop - D && z >= hTop && p.gauge / 2 < p.haunchTw / 2 + clear) problems.push(t('conn.warn.gauge-tight'));
     if (inBeam && (Math.abs(z - (beamTop - D / 2)) + d0 / 2 > D / 2 - tfV - p.weld)) problems.push(t('conn.warn.row-near-flange', { row: i + 1 }));
     if (inBeam && p.gauge / 2 - d0 / 2 < bp.tw / 2 + p.weld) problems.push(t('conn.warn.gauge-tight'));
   }
@@ -583,7 +616,7 @@ export function buildEndPlate(conn, ctx) {
   }
   if (hD) { const h = haunch(conn, p, bp, hD, plate.key, (s, u, v) => [N[0] + away[0] * s + w[0] * u, N[1] + away[1] * s + w[1] * u, beamTop - D / 2 + v], faceOff + p.tp, w, problems); plates.push(...h.plates); welds.push(...h.welds); }
   if (!square) {
-    // the beam's end section, seen on the plate, is wider by 1 / cos of the angle; its web and bolts keep their centerline on the column axis
+    // the beam's end section, seen on the plate, is wider by 1 / cos of the angle, and so is its web
     const spread = bp.bf / cosA;
     if (spread > p.width + 1e-6) problems.push(t('conn.warn.ep-skew-wide', { w: num(p.width), need: num(spread) }));
     if (p.gauge / 2 - d0 / 2 < bp.tw / (2 * cosA) + p.weld) problems.push(t('conn.warn.gauge-tight'));
@@ -604,13 +637,6 @@ export function buildEndPlate(conn, ctx) {
 export const stiffFull = (cp) => Math.floor((cp.bf - cp.tw) * 5 + 1e-9) / 10;
 /** Largest clip of a column stiffener's corners at the web: half its width and a quarter of its length (leaves a land to weld). */
 export const maxStiffClip = (w, L) => Math.min(w / 2, L / 4);
-/**
- * 0.14 MW.502: stiffeners inside a column, between its flanges, at the levels of a beam's two flanges (each centered on its flange).
- * A pair (both sides of the web) or one plate (the +u side) at each level; each is `cstT` thick, `cstWidth` wide from the web face
- * (0 = out to the flange tip), as long as the clear distance between the flanges, with `cstClip` cut off its two corners at the web
- * (the fillet). A number that does not fit is changed to the nearest that does, and listed. Plates belong to the column.
- * ctx: B, C the beam's and column's drafts; beamTop the level of the beam's top. Pushes the notes into `problems`.
- */
 /**
  * A haunch under a beam's end at its end plate: a sloped flange, its outer face from the plate's foot (haunchD under the bottom flange) to
  * the bottom flange haunchL out, and a triangular web in the beam's web plane, under the flange and the plate. at(s, u, v): s along
@@ -641,6 +667,13 @@ function haunch(conn, p, bp, hD, plateKey, at, s0, across, problems) {
   return { plates: [flange, web], welds };
 }
 
+/**
+ * 0.14 MW.502: stiffeners inside a column, between its flanges, at the levels of a beam's two flanges (each centered on its flange).
+ * A pair (both sides of the web) or one plate (the +u side) at each level; each is `cstT` thick, `cstWidth` wide from the web face
+ * (0 = out to the flange tip), as long as the clear distance between the flanges, with `cstClip` cut off its two corners at the web
+ * (the fillet). A number that does not fit is changed to the nearest that does, and listed. Plates belong to the column.
+ * ctx: B, C the beam's and column's drafts; beamTop the level of the beam's top. Pushes the notes into `problems`.
+ */
 function columnStiffeners(conn, p, B, C, beamTop, problems) {
   const out = { plates: [], welds: [] };
   const cp = C.profile, bp = B.profile, fc = C.frame;
@@ -656,7 +689,7 @@ function columnStiffeners(conn, p, B, C, beamTop, problems) {
   const cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]);
   const z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]);
   const levels = [[beamTop - bp.tf / 2, 't'], [beamTop - bp.d + bp.tf / 2, 'b']];
-  const ax = [C.m.start[0], C.m.start[1]];
+  const ax = add(C.m.start, mul(cv, C.voff));
   const sides = p.cstSides >= 2 ? [1, -1] : [1];
   const tag = { t: t('conn.cst.top'), b: t('conn.cst.bottom') };
   levels.forEach(([zLv, lv], li) => {
@@ -675,7 +708,7 @@ function columnStiffeners(conn, p, B, C, beamTop, problems) {
         ? [[0, -hw + c], [c, -hw], [L - c, -hw], [L, -hw + c], [L, hw], [0, hw]]
         : [[0, -hw], [L, -hw], [L, hw - c], [L - c, hw], [c, hw], [0, hw - c]] } : null;
       const key = conn.id + '.cs' + (li * 2 + si + 1);
-      out.plates.push({ key, role: t('conn.role.col-stiffener'), profileName: 'PL' + num(p.cstT) + 'x' + num(w), material: p.plateGrade || 'A36',
+      out.plates.push({ key, role: t('conn.role.col-stiffener'), profileName: plName(p.cstT, w), material: p.plateGrade || 'A36',
         start: st, end: en, rotation: 0, position: 'middle', attachTo: conn.column, ...(outline ? { outline } : {}) });
       // fillets both sides of the plate: along the web (its length less the clips) and along each flange (its width less the clip)
       out.welds.push({ conn: conn.id, kind: 'fillet', size: p.cstWeld, between: [conn.column, key], length: 2 * (L - 2 * c) + 4 * (w - c), where: t('conn.weld.col-stiffener') });
@@ -686,7 +719,7 @@ function columnStiffeners(conn, p, B, C, beamTop, problems) {
 
 /**
  * The face a beam end bears on: { n (its outward normal), off (from the reference line), onWeb, girder } or { error }. A column's flange or
- * web; a girder's web, with how far its flanges reach (`half`) and its clear height there, [lo, hi] from the beam's center line.
+ * web (columnFace, which gives across and mid as well); a girder's web, with how far its flanges reach (`half`) and its clear height there, [lo, hi] from the beam's center line.
  */
 function supportFace(conn, B, C, dir) {
   const N = B.m[conn.end], fc = C.frame, cp = C.profile, awayH = norm([dir[0], dir[1], 0]);
@@ -703,8 +736,8 @@ function supportFace(conn, B, C, dir) {
   if (!isVertical(C.m)) return { error: 'conn.err.column-not-vertical' };
   const z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]);
   if (Math.abs(N[0] - C.m.start[0]) > TOL || Math.abs(N[1] - C.m.start[1]) > TOL || N[2] < z0 - TOL || N[2] > z1 + TOL) return { error: 'conn.err.beam-off-column' };
-  const dv = dot(awayH, fc.v), du = dot(awayH, fc.u), onWeb = Math.abs(du) > Math.abs(dv);
-  return { n: onWeb ? mul(fc.u, Math.sign(du)) : mul(fc.v, Math.sign(dv)), off: (onWeb ? cp.tw / 2 : cp.d / 2) + (conn.params?.pad > 0 ? conn.params.pad : 0), onWeb, girder: null };
+  const S = columnFace(C, awayH);
+  return { ...S, off: S.off + (conn.params?.pad > 0 ? conn.params.pad : 0), girder: null };
 }
 /** The copes that let a beam past its girder's flanges: { cuts, lo, hi } with what is left of its web, from its center line. `stop`: where the beam ends, along it. */
 function copesAt(conn, B, S, dir, stop, gap) {
@@ -719,7 +752,7 @@ function copesAt(conn, B, S, dir, stop, gap) {
 /**
  * Shear tab (single plate): beam web to column flange or web, square or skewed in plan, level or sloped.
  * The support face is the column face the beam's axis points at (flange outside, or web); the tab lies against the beam
- * web on its +u side, in the web's plane, from the support face out by `width`; the bolt row runs along the beam's own
+ * web on its +u side (−u with flip), in the web's plane, from the support face out by `width`; the bolt row runs along the beam's own
  * vertical (v) at `eh` from the face, `rows` bolts `pitch` apart, centered on the beam depth plus `ev`.
  */
 export function buildShearTab(conn, ctx) {
@@ -763,6 +796,14 @@ export function buildShearTab(conn, ctx) {
   const uMid = uWeb + sd * p.tp / 2;
   let sFace = 0;
   for (const u of [uWeb, uWeb + sd * p.tp]) sFace = Math.max(sFace, (faceOff - dot(mul(U, u), n)) / cosA);
+  if (!gd) {   // where the tab's end stands on the face, from its middle: on the flange, or on the web between the flanges
+    const beamAt = sFace * dot(dir, S.across) - S.mid, on = [uWeb, uWeb + sd * p.tp].map((u) => beamAt + u * dot(U, S.across)), lo = Math.min(...on), hi = Math.max(...on);
+    const out = Math.max(lo, -hi) - (onWeb ? cp.d : cp.bf) / 2, past = Math.max(hi, -lo) - cp.bf / 2;
+    if (out >= 0) return { problems: [t('conn.err.off-face', { e: num(out) })] };
+    if (onWeb) offWeb(cp, (lo + hi) / 2, hi - lo, 0, problems);
+    else if (past > 1e-6 && p.tp <= cp.bf) problems.push(t('conn.warn.plate-off-flange', { e: num(past) }));
+    if (onWeb && !colOut) offWeb(cp, beamAt, 0, bp.bf, problems);
+  }
   const cp_ = coped ? copesAt(conn, B, S, dir, setback, p.gap) : null, ext = reach ? (half - faceOff) / (plumb ? 1 : cosA) : 0, W = Math.round((p.width + ext) * 100) / 100;   // ext: how much longer the plate is to reach past the flange
   const rows = Math.max(1, Math.round(p.rows));
   const vc = p.ev + (cp_ ? (cp_.lo + cp_.hi) / 2 : 0), len_ = (rows - 1) * p.pitch + 2 * p.edge, vt = vc + (p.lift || 0);   // vc the middle of the bolts, vt of the plate there
@@ -867,12 +908,16 @@ export function buildMoment(conn, ctx) {
   const stop = tab.setbacks[0].by, rows = Math.max(1, Math.round(p.fpRows)), plumbEnd = Math.abs(lean) > 1e-6 && B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end), first = (plumbEnd ? stop + (Math.abs(lean) * bp.d / 2 + Math.abs(dot(U, S.n)) * bp.bf / 2 - bp.d / 2 * lean) / cos - starts(1) + (lean < 0 ? p.fpT * -lean / cos : 0) : stop - Math.min(starts(1), starts(-1))) + p.fpFirst, L = root + first + (rows - 1) * p.fpPitch + p.fpEdge;   // first from the plate's start, L from the column's face
   const problems = [...tab.problems], plates = [...tab.plates], holes = [...tab.holes], bolts = [...tab.bolts], welds = [...tab.welds];
   if (S.onWeb && L < tips + 1) return { problems: [t('conn.err.mo-short')] };
+  // a column that stands beside its line: its web's middle is `uc` across from the beam's, and the plate takes in both
+  const w = Math.min(p.fpW, W) / 2, uc = S.onWeb ? S.mid * dot(S.across, U) : 0, uLo = Math.min(uc - W / 2, -w), uHi = Math.max(uc + W / 2, w);
+  const um = uc ? (uLo + uHi) / 2 : 0, PW = uc ? Math.round((uHi - uLo) * 100) / 100 : W;
   const grip = p.fpT + bp.tf, length = p.fpL || ceil5(grip + p.allowance), d2 = bp.d / 2;
   for (const sg of [1, -1]) {
-    const key = conn.id + (sg > 0 ? '.top' : '.bottom'), v = sg * (d2 + p.fpT / 2), s0 = starts(sg), c0 = at(s0, 0, v), c1 = at(s0 + L - root, 0, v), f0 = frame(c0, c1, 0);
-    const plate = { key, role: t(sg > 0 ? 'conn.role.mo-top' : 'conn.role.mo-bottom'), profileName: plateName(p.fpT, W), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: Math.atan2(-dot(V, f0.u), dot(V, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.column };
+    const key = conn.id + (sg > 0 ? '.top' : '.bottom'), v = sg * (d2 + p.fpT / 2), s0 = starts(sg), c0 = at(s0, um, v), c1 = at(s0 + L - root, um, v), f0 = frame(c0, c1, 0);
+    const plate = { key, role: t(sg > 0 ? 'conn.role.mo-top' : 'conn.role.mo-bottom'), profileName: plateName(p.fpT, PW), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: Math.atan2(-dot(V, f0.u), dot(V, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.column };
     if (S.onWeb) {
-      const h = W / 2, w = Math.min(p.fpW, W) / 2, cx = Math.max(clip - (p.pad || 0), 0.1), pts = [[0, -h + clip], [cx, -h], [tips, -h], [L, -w], [L, w], [tips, h], [cx, h], [0, h - clip]];   // on a doubler the fillet is that much behind it
+      const turn = Math.sign(dot(frame(c0, c1, plate.rotation).u, U)) || 1, a = turn * (uc - um), b = turn * -um;   // the column's middle and the beam's, across the plate
+      const h = W / 2, cx = Math.max(clip - (p.pad || 0), 0.1), pts = [[0, a - h + clip], [cx, a - h], [tips, a - h], [L, b - w], [L, b + w], [tips, a + h], [cx, a + h], [0, a + h - clip]];   // on a doubler the fillet is that much behind it
       plate.outline = { pts: pts.map(([x, y], i) => [i > 1 && i < 6 ? x - root : x, y, 0]) };
     }
     if (bevel && (cjp || depth)) plate.preps = (S.onWeb ? [1, 5, 7] : [3]).map((edge, i) => ({ id: 'g' + (i + 1), edge, type: G.dbl ? 'double-bevel' : 'bevel', angle: bevel, land: G.land, gap: root, side: sg > 0 ? 'near' : 'far' }));   // the outer faces are cut, so the two plates are one piece
@@ -968,6 +1013,7 @@ export function buildClipAngles(conn, ctx) {
     const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0), need = 2 * (w2 + onCol);
     if (need > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(need), clear: num(room) }));
     if (bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
+    offWeb(cp, S.mid, need, bp.bf, problems);
   } else {
     if (half - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.holes-web'));
     if (cp.bf / 2 - half < 1.2 * d0) problems.push(t('conn.warn.ca-flange-edge', { e: num(cp.bf / 2 - half), min: num(1.2 * d0) }));
@@ -1044,12 +1090,15 @@ function buildSeat(conn, p, B, C) {
       }
     }
   }
-  if (p.seatG - p.gap < 1.2 * d0) problems.push(t('conn.warn.st-beam-edge'));
+  if (p.seatG - p.gap < 1.2 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(p.seatG - p.gap) }));
   if (gB < 2.4 * d0 || (bp.bf - gB) / 2 < 1.2 * d0) problems.push(t('conn.warn.seat-flange', { g: num(gB), bf: num(bp.bf) }));
-  if (onWeb) { const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0); if (Math.max(p.seatLen, p.topLen) > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(Math.max(p.seatLen, p.topLen)), clear: num(room) })); }
+  if (onWeb) { const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0); if (Math.max(p.seatLen, p.topLen) > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(Math.max(p.seatLen, p.topLen)), clear: num(room) })); offWeb(cp, S.mid, Math.max(p.seatLen, p.topLen), bp.bf, problems); }
   else if ((cp.bf - p.seatGauge) / 2 < 1.2 * d0 || p.seatGauge / 2 - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.seat-col', { g: num(p.seatGauge), bf: num(cp.bf) }));
   return { setbacks: [{ member: conn.beam, end: conn.end, by: face + p.gap }], plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, seat: true, stiffened: p.seatStiff === 1 } };
 }
+
+/** A web's face from the section's middle, on its +u side (sg 1) or its −u side: a channel's web is at its back, on −u. */
+const webFaceAt = (q, sg) => (q.kind === 'C' ? (sg > 0 ? q.tw - q.bf / 2 : q.bf / 2) : q.tw / 2);
 
 /** Column base plate with four anchor rods, and (0.4 D20) a grout gap, stiffeners, a shear lug and plate washers. */
 export function buildBasePlate(conn, ctx) {
@@ -1058,13 +1107,13 @@ export function buildBasePlate(conn, ctx) {
   if (!C) return { problems: [t('conn.err.column-missing')] };
   if (!isVertical(C.m)) return { problems: [t('conn.err.bp-vertical')] };
   const bottomEnd = C.m.start[2] <= C.m.end[2] ? 'start' : 'end';
-  const Bn = C.m[bottomEnd];
   const fc = C.frame;
   const cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]);
+  const Bn = add(C.m[bottomEnd], mul(cv, C.voff));   // the middle of the section's foot (a column can stand beside its line)
   const zc = Bn[2] + p.tp / 2;
   const s = add(add(Bn, mul(cv, -p.length / 2)), [0, 0, p.tp / 2]), e = add(add(Bn, mul(cv, p.length / 2)), [0, 0, p.tp / 2]);
   // plate x runs along the column depth; its u must be the column's u (or −u): rotation 0 gives u = Z × x
-  const plate = { key: conn.id + '.plate', role: t('conn.role.baseplate'), profileName: 'PL' + num(p.tp) + 'x' + num(p.width), material: p.plateGrade || 'A36',
+  const plate = { key: conn.id + '.plate', role: t('conn.role.baseplate'), profileName: plName(p.tp, p.width), material: p.plateGrade || 'A36',
     start: [s[0], s[1], zc], end: [e[0], e[1], zc], rotation: 0, position: 'middle', attachTo: conn.column };
   const holes = [], bolts = [];
   const grout = p.grout || 0;
@@ -1082,14 +1131,16 @@ export function buildBasePlate(conn, ctx) {
     : [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, plate.key], length: cp.perimeter, where: t('conn.weld.column-base'), allRound: true }];
   const top = Bn[2] + p.tp;
   // stiffeners: vertical plates on the base plate, from the column face out to the plate edge
-  if (p.stiffeners === 2 || p.stiffeners === 4) {
-    const hd = cp.depth / 2, hw = cp.kind === 'I' || cp.kind === 'C' ? cp.tw / 2 : cp.width / 2;
-    const runs = [[cv, hd, p.length / 2], [mul(cv, -1), hd, p.length / 2]];
-    if (p.stiffeners === 4) runs.push([cu, hw, p.width / 2], [mul(cu, -1), hw, p.width / 2]);
-    runs.forEach(([dir, from, to], i) => {
+  if (p.stiffeners && cp.kind === 'L') problems.push(t('conn.warn.stiff-angle'));   // no web to stand in line with
+  else if (p.stiffeners === 2 || p.stiffeners === 4) {
+    const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2);
+    const web = cp.kind === 'C' ? mul(cu, (cp.tw - cp.bf) / 2) : [0, 0, 0];   // the web's middle, from the section's
+    const runs = [[cv, hd, p.length / 2, web], [mul(cv, -1), hd, p.length / 2, web]];
+    if (p.stiffeners === 4) runs.push([cu, hw(1), p.width / 2, [0, 0, 0]], [mul(cu, -1), hw(-1), p.width / 2, [0, 0, 0]]);
+    runs.forEach(([dir, from, to, by], i) => {
       if (to - from < 20) { problems.push(t('conn.warn.stiff-room')); return; }
-      const a = add(Bn, mul(dir, from)), b = add(Bn, mul(dir, to)), z = top + p.stiffH / 2;
-      const st = { key: conn.id + '.st' + (i + 1), role: t('conn.role.stiffener'), profileName: 'PL' + num(p.stiffT) + 'x' + num(p.stiffH), material: p.plateGrade || 'A36',
+      const a = add(add(Bn, by), mul(dir, from)), b = add(add(Bn, by), mul(dir, to)), z = top + p.stiffH / 2;
+      const st = { key: conn.id + '.st' + (i + 1), role: t('conn.role.stiffener'), profileName: plName(p.stiffT, p.stiffH), material: p.plateGrade || 'A36',
         start: [a[0], a[1], z], end: [b[0], b[1], z], rotation: 90, position: 'middle', attachTo: conn.column };
       plates.push(st);
       welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, st.key], length: 2 * (p.stiffH + (to - from)), where: t('conn.weld.stiffener') });
@@ -1098,7 +1149,7 @@ export function buildBasePlate(conn, ctx) {
   // shear lug: a vertical plate under the base plate, in line with the column depth
   if (p.lugD > 0) {
     const a = add(Bn, mul(cv, -p.lugW / 2)), b = add(Bn, mul(cv, p.lugW / 2)), z = Bn[2] - p.lugD / 2;
-    const lug = { key: conn.id + '.lug', role: t('conn.role.lug'), profileName: 'PL' + num(p.lugT) + 'x' + num(p.lugD), material: p.plateGrade || 'A36',
+    const lug = { key: conn.id + '.lug', role: t('conn.role.lug'), profileName: plName(p.lugT, p.lugD), material: p.plateGrade || 'A36',
       start: [a[0], a[1], z], end: [b[0], b[1], z], rotation: 90, position: 'middle', attachTo: conn.column };
     plates.push(lug);
     welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, lug.key], length: 2 * (p.lugW + p.lugT), where: t('conn.weld.lug'), allRound: true });
@@ -1113,12 +1164,12 @@ export function buildBasePlate(conn, ctx) {
     else {
       bolts.forEach((bt, i) => {
         const c0 = [bt.head[0], bt.head[1]], z = top + wt / 2;
-        const w = { key: conn.id + '.w' + (i + 1), role: t('conn.role.washer'), profileName: 'PL' + num(wt) + 'x' + num(ws), material: p.plateGrade || 'A36',
+        const w = { key: conn.id + '.w' + (i + 1), role: t('conn.role.washer'), profileName: plName(wt, ws), material: p.plateGrade || 'A36',
           start: [c0[0] - cv[0] * ws / 2, c0[1] - cv[1] * ws / 2, z], end: [c0[0] + cv[0] * ws / 2, c0[1] + cv[1] * ws / 2, z], rotation: 0, position: 'middle', attachTo: conn.column, loose: true };
         plates.push(w);
         holes.push({ target: w.key, world: [c0[0], c0[1], z], face: 'plate', d: p.rodD + 25.4 / 16 });
       });
-      if (row && !p.washerSize && ws < p.hole + 1e-6) problems.push(t('conn.warn.washer-hole'));
+      if (ws < p.hole + 1e-6) problems.push(t('conn.warn.washer-hole'));
       if (p.projection < wt + p.rodD) problems.push(t('conn.warn.washer-projection', { min: num(wt + p.rodD) }));
     }
   }
@@ -1153,14 +1204,15 @@ export function buildSplice(conn, ctx) {
   const U = A.frame.u, V = A.frame.v;
   const mid = add(J, mul(out_, dot(dJ, out_) / 2));                                 // the middle of the joint
   const W = (s, u, v) => add(mid, add(mul(out_, s), add(mul(U, u), mul(V, v + A.voff))));
-  const d2 = dMax / 2, gap = p.jointGap;
-  const setbacks = [{ member: conn.a, end: conn.aEnd, by: Math.max(0, gap / 2 - dot(dJ, out_) / 2) }, { member: conn.b, end: bNear, by: Math.max(0, gap / 2 - dot(dJ, out_) / 2) }];
+  const d2 = dMax / 2, apart = dot(dJ, out_), gap = Math.max(p.jointGap, apart);   // pieces modeled farther apart than the gap stay there, and the plates reach over it
+  if (apart > p.jointGap + 0.5) problems.push(t('conn.warn.sp-apart', { g: num(apart), gap: num(p.jointGap) }));
+  const setbacks = [{ member: conn.a, end: conn.aEnd, by: Math.max(0, gap / 2 - apart / 2) }, { member: conn.b, end: bNear, by: Math.max(0, gap / 2 - apart / 2) }];
   const plates = [], holes = [], bolts = [];
   const plateAlong = (key, role, t_, width, length, u, v, Wdir, s0 = -length / 2, on = conn.a) => {
     const c0 = W(s0, u, v), c1 = W(s0 + length, u, v);
     const f0 = frame(c0, c1, 0);
     const rot = Math.atan2(dot(Wdir, f0.v), dot(Wdir, f0.u)) * 180 / Math.PI;
-    const pl = { key: conn.id + '.' + key, role, profileName: 'PL' + num(t_) + 'x' + num(width), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: on };
+    const pl = { key: conn.id + '.' + key, role, profileName: plName(t_, width), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: on };
     plates.push(pl);
     return pl;
   };
@@ -1210,6 +1262,7 @@ export function buildSplice(conn, ctx) {
   for (const [e, name] of [[p.flangeEdge, 'flangeEdge'], [p.webEdge, 'webEdge']]) if (e < 1.2 * d0) problems.push(t('conn.warn.sp-edge', { name: t(PARAM_LABEL_KEYS[name]), e: num(e), min: num(1.2 * d0) }));
   if (nF > 1 && p.flangePitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.flangePitch), min: num(2.2 * d0) }));
   if (nW > 1 && p.webPitch < 2.4 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitch), min: num(2.4 * d0) }));
+  if (cW > 1 && p.webPitchX < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitchX), min: num(2.2 * d0) }));
   if (gF < 2.4 * d0) problems.push(t('conn.warn.sp-gauge', { g: num(gF), min: num(2.4 * d0) }));
   if ((bfMin - gF) / 2 < 1.2 * d0) problems.push(t('conn.warn.sp-gauge-edge', { e: num((bfMin - gF) / 2), min: num(1.2 * d0) }));
   if (gF / 2 - d0 / 2 < Math.max(ap.tw / 2 + (ap.r || 0), bpf.tw / 2 + (bpf.r || 0))) problems.push(t('conn.warn.sp-gauge-web'));
@@ -1322,11 +1375,11 @@ export function buildGusset(conn, ctx) {
     const leg1 = Math.abs(dot(V, nP)) > 0.99, leg2 = Math.abs(dot(U, nP)) > 0.99;
     if (!leg1 && !leg2) return { problems: [t('conn.err.gu-turn')] };
     mode = 'bolt'; legT = bp.t;
-    const g = p.braceGauge || bp.b / 2, h = bp.b / 2;
-    // the gusset against the back of the leg lying in its plane: the leg along u (back face v = −b/2) or along v (u = −b/2)
-    if (leg1) { o = dot(V, nP) * (-h + bv - tg / 2); hole = { face: 'bottom', u: -h + g, v: -h + bp.t / 2 }; }
-    else { o = dot(U, nP) * (-h - tg / 2) + dot(V, nP) * bv; hole = { face: 'web', u: -h + bp.t / 2, v: -h + g }; }
-    if (bp.b - g < 1.2 * p.hole) problems.push(t('conn.warn.gu-toe', { e: num(bp.b - g), min: num(1.2 * p.hole) }));
+    const leg = leg1 ? bp.b : bp.h ?? bp.b, g = p.braceGauge || leg / 2, hu = bp.width / 2, hv = bp.depth / 2;   // the bolted leg; the heel is at −hu, −hv
+    // the gusset against the back of the leg lying in its plane: the leg along u (back face v = −hv) or along v (u = −hu)
+    if (leg1) { o = dot(V, nP) * (-hv + bv - tg / 2); hole = { face: 'bottom', u: -hu + g, v: -hv + bp.t / 2 }; }
+    else { o = dot(U, nP) * (-hu - tg / 2) + dot(V, nP) * bv; hole = { face: 'web', u: -hu + bp.t / 2, v: -hv + g }; }
+    if (leg - g < 1.2 * p.hole) problems.push(t('conn.warn.gu-toe', { e: num(leg - g), min: num(1.2 * p.hole) }));
     if (g - p.hole / 2 < bp.t) problems.push(t('conn.warn.gu-heel'));
   }
   // cut back: the brace's end corners clear of every member at the joint (beside it, or past its end) and of a base plate
@@ -1385,7 +1438,13 @@ export function buildGusset(conn, ctx) {
   }
   // the plate: from the support's face out past the bolts (or the lap), along the support as far as they need
   const sc = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(mul(S.frame.u, a * S.profile.width / 2), mul(S.frame.v, b * S.profile.depth / 2 + S.voff)));
-  const w0 = Math.max(...sc.map((c) => dot(c, wv)));
+  let w0 = Math.max(...sc.map((c) => dot(c, wv)));
+  const sq = S.profile, side = dot(S.frame.u, wv);
+  if (Math.abs(side) > 0.99 && (sq.kind === 'I' || (sq.kind === 'C' && side > 0))) {   // at a web: in between the flanges to its face (a channel's back is flat)
+    const off = Math.abs(o * dot(nP, S.frame.v) - S.voff);                  // the gusset's middle from the section's
+    if (off - tg / 2 >= sq.d / 2) return { problems: [...problems, t('conn.err.off-face', { e: num(off - tg / 2 - sq.d / 2) })] };
+    if (off + tg / 2 <= sq.d / 2 - sq.tf + 1e-6) w0 = webFaceAt(sq, Math.sign(side)); else problems.push(t('conn.warn.gu-web'));
+  }
   // margin round what the gusset carries: the bolts' end distance; for a tube, room for the welds where it leaves the slot
   const mg = mode !== 'knife' ? p.braceEdge : 2 * p.weld + 10;
   let a0 = Math.min(...pts.map((q) => q[0])) - mg, a1 = Math.max(...pts.map((q) => q[0])) + mg;
@@ -1424,7 +1483,7 @@ export function buildGusset(conn, ctx) {
   const rot = Math.atan2(dot(wv, f0.v), dot(wv, f0.u)) * 180 / Math.PI;
   const wide = outline ? top - w0 : Math.round(w1 - w0), turn = Math.sign(dot(frame(c0, c1, rot).u, wv)) || 1;
   if (outline) { const l = outline.map(([a, w]) => [a - a0, turn * (w - wm), 0]); outline = { pts: turn > 0 ? l : reverseLoop(l) }; }
-  plates.push({ ...(outline ? { outline } : {}), key: gkey, role: t('conn.role.gusset'), profileName: outline ? plateName(tg, Math.round(wide * 100) / 100) : 'PL' + num(tg) + 'x' + num(wide), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.support });
+  plates.push({ ...(outline ? { outline } : {}), key: gkey, role: t('conn.role.gusset'), profileName: outline ? plateName(tg, Math.round(wide * 100) / 100) : plName(tg, wide), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.support });
   welds.unshift({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, gkey], length: 2 * foot, where: t('conn.weld.gusset'), ...(tb ? { both: true } : {}) });
   return { setbacks, plates, holes, bolts, welds, problems: [...new Set(problems)], info: { mode, setback } };
 }
@@ -1534,7 +1593,7 @@ export function buildMitre(conn, ctx) {
       const st = add(c, mul(out, s0)), en = add(c, mul(out, s1));
       const f0 = frame(st, en, 0);
       const rot = Math.atan2(-dot(n, f0.u), dot(n, f0.v)) * 180 / Math.PI;
-      return { key: conn.id + '.' + key, role: t('conn.role.mitre-plate'), profileName: 'PL' + num(p.tp) + 'x' + num(width), material: p.plateGrade || 'A36',
+      return { key: conn.id + '.' + key, role: t('conn.role.mitre-plate'), profileName: plName(p.tp, width), material: p.plateGrade || 'A36',
         start: st, end: en, rotation: rot, position: 'middle', attachTo: member };
     };
     const pa = plate('pa', conn.a, faceA, 1), pb = plate('pb', conn.b, faceB, -1);
@@ -1597,7 +1656,7 @@ export function buildMitre(conn, ctx) {
         const f0 = frame(st, en, 0);
         const rot = Math.atan2(-dot(e, f0.u), dot(e, f0.v)) * 180 / Math.PI;
         const key = conn.id + '.s' + tag + (sg > 0 ? '1' : '2');
-        out_.plates.push({ key, role: t('conn.role.mitre-stiffener'), profileName: 'PL' + num(p.stiffT) + 'x' + num(wS), material: p.plateGrade || 'A36',
+        out_.plates.push({ key, role: t('conn.role.mitre-stiffener'), profileName: plName(p.stiffT, wS), material: p.plateGrade || 'A36',
           start: st, end: en, rotation: rot, position: 'middle', attachTo: P.m.id });
         out_.welds.push({ conn: conn.id, kind: 'fillet', size: Math.min(p.weld, p.stiffT), between: [P.m.id, key], length: 2 * hS + 4 * wS, where: t('conn.weld.mitre-stiffener') });
       }
@@ -1608,4 +1667,6 @@ export function buildMitre(conn, ctx) {
 }
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
+/** A plate's section name: its thickness as plateName gives it, its width to 0.1 mm. */
+const plName = (T, w) => plateName(T, num(w));
 export { isVertical };

@@ -82,12 +82,12 @@ export function mountWelds(ctx) {
   }
 
   const stem = () => safeName() + ' ' + tr('weld.file');
-  function exportList(kind) {
+  async function exportList(kind) {
     const list = rows();
     if (!list.length) { print(tr('weld.none')); return; }
-    if (kind === 'json') download(stem() + '.json', weldJson(list, state().name), 'application/json');
-    else download(stem() + '.csv', '﻿' + weldCsv(list), 'text/csv');
-    print(tr('weld.saved', { n: list.length }));
+    const ok = kind === 'json' ? await download(stem() + '.json', weldJson(list, state().name), 'application/json')
+      : await download(stem() + '.csv', '﻿' + weldCsv(list), 'text/csv');
+    if (ok) print(tr('weld.saved', { n: list.length }));
   }
 
   /** Reads one CSV file of points into the model (one undo step). */

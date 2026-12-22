@@ -6,6 +6,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { commitBoxes } from './num-box.js';
 import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, transformRefs } from './transform.js';
 import { pointAt } from './model.js';
 import { copyClip, readClip, pasteInto } from './clipboard.js';
@@ -30,7 +31,7 @@ export function mountXf(ctx) {
         el('button', { type: 'button', className: 'btn-line btn-sm-dc', title: tr('xf.move.pick.title'), onclick: () => setTool('move') }, tr('xf.move.pick'))));
     mv.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of mv.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(mv)) return;
       let xf;
       try { xf = moveXf(...off); } catch { print(tr('xf.bad.offset')); return; }
       runXf(own, xf, keep.checked, { kind: 'move', d: off.slice() });
@@ -46,7 +47,7 @@ export function mountXf(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.rotate.go'))));
     ro.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of ro.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(ro)) return;
       let c;
       if (about) { const [gy, gx] = about.split('/'); const p = pointAt(s, gy, gx, s.levels[0].name); c = p && [p[0], p[1]]; }
       else { const m = selectionCenter(s, own); c = m && [m[0], m[1]]; }
@@ -69,7 +70,7 @@ export function mountXf(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.axis.go'))));
     ax.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of ax.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(ax)) return;
       let a = p1, b = p2;
       if (axis !== 'pts') { const m = selectionCenter(s, own); if (!m) return; a = m; b = axis === 'x' ? [m[0] + 1000, m[1], m[2]] : [m[0], m[1] + 1000, m[2]]; }
       let xf;
@@ -122,7 +123,7 @@ export function mountXf(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.array.go'))));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of f.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(f)) return;
       let step;
       if (kind === 'turn') {
         let c;

@@ -1353,7 +1353,7 @@ section('Haunched end plates');
   const Cl = await load('clash.js'), W16 = Pr.getProfile('W16x36'), W14 = Pr.getProfile('W14x68'), E = Cn.ENDPLATE_DEFAULTS;
   const make = (params = {}, o = {}) => {
     const m = new Md.Model(Md.starterState('Haunch')), id = {};
-    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation: o.rot || 0 }); id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [5000, 0, 4000 + (o.rise || 0)] }); id.j = tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c, params: { rows: 6, pitch: 110, ...params } }); });
+    m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 6000], rotation: o.rot || 0 }); id.b = tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4000], end: [5000, 0, 4000 + (o.rise || 0)] }); id.j = tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c, params: { rows: 4, pitch: 150, ...params } }); });
     const b = build(m.state); return { m, id, b, k: Mk.markParts(b), P: (k) => b.byId.get(id.j + '.' + k), text: b.problems.filter((x) => x.ref === id.j).map((x) => x.text).join('|') };
   };
   ok(E.haunchD === 0 && !make().P('hfl'), 'no haunch by default: models made before are unchanged');
@@ -2084,7 +2084,8 @@ section('Shear tabs: square, on a web, skewed and sloped (D5, D6, D7)');
   ok(Cl.clashCheck(sq.m.state, sq.built).clashes.length === 0, 'clash check: beam, tab and column do not run into each other');
   const web = joint(6000, 0, 0, 90);
   ok(!web.built.problems.length && near(web.built.byId.get(web.b).setback.start, W12.tw / 2 + STD.gap, 1e-6) && Cl.clashCheck(web.m.state, web.built).clashes.length === 0, 'on a column web: cut back to tw/2 + gap, no clash, no problems');
-  for (const [label, dx, dy, dz] of [['skewed 30° in plan', 6000 * Math.cos(Math.PI / 6), 6000 * Math.sin(Math.PI / 6), 0], ['skewed 45°', 4243, 4243, 0], ['sloped 1 in 10', 6000, 0, 600], ['skewed 20° and sloped down', 5638, 2052, -400]]) {
+  ok(/outside the support/.test(joint(4243, 4243, 0).built.problems.find((p) => p.hard)?.text), 'skewed 45°: the beam passes beside this column\'s flange, so the tab would hang in the air: refused');
+  for (const [label, dx, dy, dz] of [['skewed 30° in plan', 6000 * Math.cos(Math.PI / 6), 6000 * Math.sin(Math.PI / 6), 0], ['sloped 1 in 10', 6000, 0, 600], ['skewed 20° and sloped down', 5638, 2052, -400]]) {
     const k = joint(dx, dy, dz);
     const hard = k.built.problems.filter((p) => p.hard);
     ok(!hard.length && coaxial(k.built, k.j) && Cl.clashCheck(k.m.state, k.built).clashes.length === 0, label + ': builds, bolts through both holes, no clash (cut back ' + k.built.byId.get(k.b).setback.start.toFixed(1) + ' mm)', JSON.stringify(hard));
@@ -3416,7 +3417,7 @@ section('Assistants and scripts: DetailCraft\'s live tools (X.12)');
   const cur = () => { if (cache.v !== model.version || cache.m !== model) { cache.b = build(model.state); cache.k = Object.assign(Mk.markParts(cache.b), { footingMark: Mk.markFootings(model.state.footings) }); cache.v = model.version; cache.m = model; } return cache; };
   const app = {
     model: () => model, built: () => cur().b, marks: () => cur().k, selected: () => sel, select: (r) => { sel = r; return sel.length; }, busy: () => null,
-    save: async () => { saved++; model.markSaved(); }, exports: Object.fromEntries(['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist'].map((f) => [f, async () => { exported.push(f); }])),
+    save: async () => { saved++; model.markSaved(); }, downloads: () => exported.length, exports: Object.fromEntries(['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist'].map((f) => [f, async () => { exported.push(f); }])),
   };
   let allowed = ['read'];
   const d = createDispatcher({ server: { name: 'detailcraft', title: 'DetailCraft', version: 'test' }, allowed: () => allowed });

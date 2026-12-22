@@ -40,7 +40,10 @@ export function lengthMm(s) {
   return ft === null || inch === null ? null : Math.round((ft * 12 + inch) * 25.4 * 1e6) / 1e6;
 }
 
+/** Every way a foot or an inch mark is typed or pasted (curved quotes, primes, "ft", "feet") as the plain ' and " the calculator knows: 12’-6” and 12ft-6in are lengths, not subtractions. */
+const plainMarks = (s) => s.replace(/[‘’‛′´ʹʼ]/g, "'").replace(/[“”‟″ʺ]/g, '"').replace(/(\d)\s*(?:feet|foot|ft\.?)(?![a-z])/gi, "$1'");
+
 export function readNum(raw) {
-  const r = calc(String(raw ?? '').trim(), (x) => { const v = one(x); if (v !== null) return { value: v, unit: false }; const L = lengthMm(x); return L === null ? null : { value: L, unit: true }; });
+  const r = calc(plainMarks(String(raw ?? '').trim()), (x) => { const v = one(x); if (v !== null) return { value: v, unit: false }; const L = lengthMm(x); return L === null ? null : { value: L, unit: true }; });
   return r.ok ? { ok: true, value: r.value } : r;
 }

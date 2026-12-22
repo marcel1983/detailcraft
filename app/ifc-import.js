@@ -9,8 +9,8 @@ import { t } from './i18n.js';
  *
  * Steel: IfcBeam / IfcColumn / IfcMember / IfcPlate (and their IFC4 …StandardCase types) become DetailCraft
  * beams / columns / braces / plates when their body is ONE IfcExtrudedAreaSolid (also through an
- * IfcMappedItem, or as the first operand of an IfcBooleanClippingResult — the clipping is then left
- * out and said in the report) of a profile DetailCraft can draw:
+ * IfcMappedItem, or as the first operand of an IfcBooleanClippingResult: a plane that cuts an end off
+ * comes in as that end's cut; any other clipping is left out and said in the report) of a profile DetailCraft can draw:
  *   IfcIShapeProfileDef → an I-shape; IfcUShapeProfileDef → a channel; IfcLShapeProfileDef (equal legs, or unequal when the catalog has the size)
  *   → an angle; IfcRectangleHollowProfileDef → rectangular HSS; IfcCircleHollowProfileDef → round HSS;
  *   IfcRectangleProfileDef → a plate PL<t>x<w> (IfcPlate, or anything thin) or a flat bar;
@@ -29,17 +29,18 @@ import { t } from './i18n.js';
  * the thickness, the longer of the other two the length.
  * IfcGrid axes parallel to world X / Y become grids (numbered: lines x = const; lettered: y = const);
  * IfcBuildingStorey → levels (elevation from the placement, else the Elevation attribute).
- * Every other product (walls, slabs, bolts, openings, footings, bars, spaces, annotations …; all but the
+ * Every other product (walls, slabs, footings, spaces, annotations …; all but the openings, bolts and bars below and the
  * site, building, storeys and grids) is counted by class in the report with the reason; nothing is
  * dropped silently (the test checks the counts against IfcOpenShell's). Connections are not rebuilt (an IFC carries their
  * plates and bolts, not the rule).
  * Holes and copes (0.4 D11): an IfcOpeningElement voiding (IfcRelVoidsElement) a member that came in becomes
  *   - a hole when it is a round extrusion (IfcCircleProfileDef) square to a face the part has: an I-shape's or channel's
  *     web (axis along u) or flanges (along v; top or bottom by which side its middle is on), a tube's side walls or top
- *     and bottom, a plate's face, an angle's legs; one hole through both walls of a tube is kept once;
+ *     and bottom, a plate's face, an angle's legs; one hole through both walls of a tube is kept once. A slot with half
+ *     circles for ends (IfcRoundedRectangleProfileDef, or drawn as a curve) becomes a slotted hole the same way;
  *   - a cope when it is a rectangular extrusion that takes the full width of an I-shape or channel from one end down
  *     from the top or up from the bottom (length and depth = how far it reaches into the part);
- *   anything else (a slot, a round tube's hole, a notch in the middle) is reported with its reason.
+ *   anything else (a round tube's hole, a cope with a sloped cut, a notch in the middle) is reported with its reason.
  * Bolts (0.4 D11): IfcMechanicalFastener / IfcFastener become loose bolts (model bolts): head = where the body's
  *   extrusion starts (else the placement), axis = the extrusion (else the placement's Z), diameter and length from
  *   NominalDiameter / NominalLength (else the body), grade from ObjectType (else the material), ANCHORBOLT kept.
@@ -452,14 +453,18 @@ function convert(W, api, mid, fallbackName) {
         }
       } else {
         const cat = catalogMatch(kind, prof.dims, prof.pname);
-        if (cat) profileName = cat;
+        let off = prof.pos.O.map((v) => v * toMm);
+        if (cat) {
+          profileName = cat;
+          const pr = kind === 'RHS' ? getProfile(cat) : null;
+          if (pr && !(close(pr.h, prof.dims.h) && close(pr.b, prof.dims.b))) { [U, V] = [V, mul(U, -1)]; off = [off[1], -off[0]]; }   // a tube lying on its side: the catalog's standing one, turned 90 degrees
+        }
         else {
           const p = { kind, ...prof.dims };
           if (kind === 'I' && !(p.r >= 0)) p.r = 0;
           profileName = custom(customs, prof.pname, p, kind + ' ' + Object.values(prof.dims).map(r1).join('x'));
         }
-        // a profile offset by half its depth along v: top / bottom of steel on the line (only when U is the profile's X)
-        const off = prof.pos.O.map((v) => v * toMm);
+        // a profile offset by half its depth along v: top / bottom of steel on the line (or along X, for a tube turned on its side)
         if (Math.abs(off[0]) < 0.01 && off[1] !== 0) {
           const pr = getProfile(profileName, [...customs.values()].map((c) => c.profile));
           const dd = pr ? pr.depth : 0;

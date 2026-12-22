@@ -19,7 +19,7 @@ Escriba la {{ui:Presión admisible sobre el terreno}} y el {{ui:Coeficiente de r
 
 Cada zapata tiene una lista de cargas de pilar. Utilice {{ui:Añadir una carga de pilar}} y rellene la fila de servicio (para presión, deslizamiento y vuelco) y la fila mayorada (para las comprobaciones de resistencia): la carga vertical P hacia abajo, los esfuerzos horizontales Vx y Vy en la cara superior de la zapata, los momentos Mx y My, la posición del pilar sobre la zapata y su tamaño.
 
-O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
+O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Una zapata cuyo pilar tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
 
 ## Qué se comprueba
 
@@ -42,13 +42,13 @@ Una zapata combinada o una losa se toma como rígida, y el cortante y el momento
 
 ## Una losa flexible sobre muelles
 
-Marque {{ui:Analizar esta zapata como losa flexible sobre muelles}} cuando la zapata lleve muchos pilares y la zapata rígida sea demasiado tosca. La zapata se convierte en una placa de elementos de cuatro nudos sobre un lecho de muelles (el {{ui:ks}} que escribió, concentrado en los nudos), y la carga de cada pilar se reparte entre los nudos de su propia huella. Una segunda tabla da la mayor presión del terreno y el asiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con la armadura que necesita, la tracción en la cara superior frente a la resistencia del hormigón sin armar (la zapata no tiene barras superiores), el cortante en una dirección a d de los pilares, y el punzonamiento con la presión propia de los muelles. La malla se afina hasta que un pilar tiene tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el terreno sobre ella se compensan y se omiten.
+Marque {{ui:Analizar esta zapata como losa flexible sobre muelles}} cuando la zapata lleve muchos pilares y la zapata rígida sea demasiado tosca. La zapata se convierte en una placa de elementos de cuatro nudos sobre un lecho de muelles (el {{ui:ks}} que escribió, concentrado en los nudos), y la carga de cada pilar se reparte entre los nudos de su propia huella. Una segunda tabla da la mayor presión del terreno y el asiento (y la diferencia entre el mayor y el menor), el momento flector en cada dirección con la armadura que necesita, la tracción en la cara superior frente a la resistencia del hormigón sin armar (la zapata no tiene barras superiores), el mayor cortante en una dirección contra la dirección más débil sin cercos, y el punzonamiento con la presión propia de los muelles. La malla se afina hasta que un pilar tiene tres elementos de ancho; una losa grande tarda unos segundos. El peso propio de la losa y el terreno sobre ella se compensan y se omiten.
 
 Todos los fallos figuran en el panel {{ui:Problemas}} con su cláusula.
 
 ## Grupos de pilotes y muros de contención
 
-{{ui:Añadir un grupo de pilotes}} coloca una cuadrícula de pilotes bajo un encepado rígido: escriba la carga y los momentos, y lo que un pilote puede soportar a compresión y a tracción (los valores del diseño de pilotes, no los de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico), y se comprueban la mayor compresión y cualquier tracción.
+{{ui:Añadir un grupo de pilotes}} coloca una cuadrícula de pilotes bajo un encepado rígido: escriba la carga y los momentos, y lo que un pilote puede soportar a compresión y a tracción (los valores del diseño de pilotes, no los de esta pestaña). La reacción de cada pilote es P/n más su parte de los momentos (método elástico; un My positivo carga más el lado +x y un Mx positivo el lado −y), y se comprueban la mayor compresión y cualquier tracción.
 
 {{ui:Añadir un muro de contención}} comprueba un muro en voladizo sobre relleno horizontal, por metro: presión activa de Rankine, vuelco alrededor de la puntera, deslizamiento y presión en la base. No se tiene en cuenta la presión pasiva delante de la puntera. Su asistente puede ejecutar las mismas comprobaciones con `pile_group_check` y `retaining_wall_check`.
 

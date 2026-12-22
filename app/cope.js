@@ -3,9 +3,8 @@
  * cope.js — the inside corner of a cope. No DOM. Millimeters.
  *
  * A cope may carry `r`, the radius of its inside (re-entrant) corner: shops cut copes with a radius there rather than a
- * sharp notch. 0 or missing = a square corner, as before. The outline builders (shop drawings, assembly drawings, NC) list
- * each cope as three points with the inside corner in the middle; `filletLoop` rounds the corners asked for and gives the
- * loop with bulges, as plate outlines carry them (plate.js: [x, y, b], b = tan(included angle / 4), + counter-clockwise).
+ * sharp notch. 0 or missing = a square corner, as before. `copedOutline` is the outline the shop drawings, the assembly
+ * drawings and the NC file draw; `filletLoop` rounds the corners asked for and gives the loop with bulges, as plate outlines carry them (plate.js: [x, y, b], b = tan(included angle / 4), + counter-clockwise).
  *
  * A cope may also carry `depthIn`, its depth at the inside corner when that differs from `depth` (its depth at the part's end):
  * the cope's long cut then runs at an angle, as on a sloped beam coped level to a girder. Missing = the same depth (a level cut).
@@ -42,11 +41,41 @@ export function filletLoop(pts, radii) {
   return out;
 }
 
-/** Three points of a cope's notch with the inside corner in the middle, pushed onto out, and their radii onto rr. */
-export function pushNotch(out, rr, c, a, corner, b) {
-  out.push(a, corner, b);
-  rr.push(0, c.r > 0 ? c.r : 0, 0);
+/**
+ * A member's side with its copes notched, counter-clockwise from the lower left: the one outline the part drawing, the assembly drawing and the
+ * NC file draw. L its length, lo and hi the heights of its two edges, copes its copes, x0(y) / x1(y) where the start's / the end's face is at
+ * height y (square ends: 0 and L). A cope is measured from the square end; where that end is also cut at an angle, the notch starts where its
+ * long cut meets the slanted face, and nothing is left of it when the face is past it. between: { start, end }: points of a face that is not a
+ * straight line there, from the lower one up (a tube's saddle cut). → a loop with bulges.
+ */
+export function copedOutline(L, lo, hi, copes = [], x0 = () => 0, x1 = () => L, between = {}) {
+  const pts = [], radii = [];
+  const corner = (end, side) => {   // from the face, round the notch, to the edge
+    const c = copes.find((q) => q.end === end && q.side === side), top = side === 'top', edge = top ? hi : lo, into = top ? -1 : 1;
+    const face = end === 'start' ? x0 : x1, base = end === 'start' ? 0 : L, dir = end === 'start' ? 1 : -1, back = (y) => (face(y) - base) * dir;
+    if (!c) return [[face(edge), edge, 0]];
+    const at = (d, y) => [base + dir * d, edge + into * y, 0], over = (y) => back(edge + into * y) - c.length;
+    const outer = over(0) >= 0, inner = over(copeIn(c)) >= 0;   // is the face past the cope's short cut, at the edge and at the inside corner?
+    if (outer && inner) return [[face(edge), edge, 0]];
+    const toEdge = outer ? [at(c.length, zero((y) => -over(y), 0, copeIn(c))), [face(edge), edge, 0]] : [at(c.length, 0)];
+    if (inner) return [at(c.length, zero(over, 0, copeIn(c))), ...toEdge];
+    const off = (d) => d - back(edge + into * copeDepthAt(c, d)), d = Math.abs(off(0)) < 1e-9 ? 0 : zero(off, Math.min(0, -off(0)), c.length);
+    return [at(d, copeDepthAt(c, d)), [...at(c.length, copeIn(c)).slice(0, 2), c.r > 0 ? c.r : 0], ...toEdge];
+  };
+  const add = (list) => { for (const [x, y, r] of list) { pts.push([x, y]); radii.push(r || 0); } };
+  add(corner('start', 'bottom')); add(corner('end', 'bottom').reverse());
+  add(between.end || []);
+  add(corner('end', 'top')); add(corner('start', 'top').reverse());
+  add([...(between.start || [])].reverse());
+  return filletLoop(pts, radii);
 }
+/** Where f, under 0 at a and over it at b, is 0. */
+function zero(f, a, b) {
+  for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; }
+  return Math.round((a + b) / 2 * 1e6) / 1e6;
+}
+/** How far from the end `x` (its face there) a flange `t` thick starts: past the cope on its side when that one is deep enough to cut it off. */
+export const pastCope = (c, L, x, t) => (!c || Math.min(c.depth, copeIn(c)) < t ? x : c.end === 'start' ? Math.max(c.length, x) : Math.min(L - c.length, x));
 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 function unit(v) { const l = Math.hypot(v[0], v[1]); return l > 1e-12 ? [v[0] / l, v[1] / l] : null; }

@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: dc6fa2d2
+from: 67040a1d
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -25,7 +25,7 @@ Seleccione una cartela (haga clic en la placa) para cambiar sus ajustes. {{ui:Ap
 
 - **Recorte.** La diagonal se acorta en ese extremo hasta que sus esquinas quedan libres, según la {{ui:Holgura de la diagonal}} (25), respecto de cada elemento de la unión (a su lado, o más allá de su extremo cuando el elemento termina ahí) y de una placa de base bajo el pilar.
 - **Tornillos (angulares, pletinas).** {{ui:Tornillos}} (3) en una línea a lo largo de la diagonal, el primero a {{ui:Distancia al extremo del tornillo}} (40) del extremo cortado, con {{ui:Paso de tornillos}} (75). En un angular atraviesan el ala situada en el plano de la cartela, a {{ui:Gramil de tornillos}} desde el talón (0 = el centro del ala); en una pletina, sobre su línea central (o desplazados de ella según el gramil). Agarre del tornillo = el ala o la pletina + la cartela.
-- **La cartela.** Un rectángulo: desde la cara del apoyo hacia fuera, más allá del último tornillo la distancia al extremo, y a lo largo del apoyo lo que necesiten los tornillos. Se apoya en el dorso del ala del angular (o en la cara de la pletina). En un tubo atraviesa el centro del tubo, con el {{ui:Solape del tubo sobre la cartela}} (200) del tubo, dejando espacio para las soldaduras.
+- **La cartela.** Un rectángulo: desde la cara del apoyo hacia fuera, más allá del último tornillo la distancia al extremo, y a lo largo del apoyo lo que necesiten los tornillos. Se apoya en el dorso del ala del angular (o en la cara de la pletina). En un tubo atraviesa el centro del tubo, con el {{ui:Solape del tubo sobre la cartela}} (200) del tubo, dejando espacio para las soldaduras. En un alma entra entre las alas hasta el alma.
 - **Uniones.** En la base de un pilar, la cartela baja hasta la placa de base. Cuando una viga cruza la unión (una diagonal que sube hasta una esquina viga-pilar), la cartela queda por debajo o por encima de la viga. Si con eso los tornillos o el solape no tienen su distancia al extremo, DetailCraft avisa.
 - **Soldaduras.** La cartela con su apoyo, por ambos lados. Un tubo con la cartela, en cuatro líneas a lo largo del solape.
 

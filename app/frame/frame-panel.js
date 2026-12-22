@@ -310,22 +310,22 @@ export function framePanel(host) {
     if (modalOk()) tables.push(...modalTables());
     return tables;
   }
-  function exportPdf() {
+  async function exportPdf() {
     const today = new Date().toISOString().slice(0, 10);
     const { bytes, missing } = reportPdf(tablesNow(), { title: t('frame.ui.report-title'), sub: [result.frame.model.name, today].filter(Boolean).join('   '), page: (n, of) => t('frame.ui.page', { n, of }), continued: t('frame.ui.continued') });
-    host.download(host.fileName() + '-analysis.pdf', bytes, 'application/pdf');
+    if ((await host.download(host.fileName() + '-analysis.pdf', bytes, 'application/pdf')) === false) return;   // false: it was not saved (the host said why)
     host.print(missing ? t('frame.ui.pdf-missing', { n: missing }) : t('frame.ui.pdf-done'));
   }
-  function exportCsv() {
-    host.download(host.fileName() + '-analysis.csv', '﻿' + reportCsv(tablesNow()), 'text/csv');
+  async function exportCsv() {
+    if ((await host.download(host.fileName() + '-analysis.csv', '﻿' + reportCsv(tablesNow()), 'text/csv')) === false) return;
     host.print(t('frame.ui.csv-done'));
   }
-  function exportCraft() {
+  async function exportCraft() {
     const fm0 = result?.frame ? result.frame.model : host.analyse().frame.model;
     if (fm0.plates?.length || fm0.diaphragms?.length) { host.print(t('frame.ui.craft-plates')); return; }       // frame3d has no plates or floors: a file without them would mislead
     const fm = result?.frame ? result.frame.model : host.analyse().frame.model;
     const text = toCraftScript(fm, { title: t('frame.ui.craft-title', { name: fm.name || '' }), note: t('frame.ui.craft-note') });
-    host.download(host.fileName() + '-frame.craft', text, 'text/plain');
+    if ((await host.download(host.fileName() + '-frame.craft', text, 'text/plain')) === false) return;
     host.print(t('frame.ui.craft-done'));
   }
 

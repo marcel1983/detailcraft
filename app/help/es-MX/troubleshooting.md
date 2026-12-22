@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: a5dc1615
+from: a5a9166c
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -56,12 +56,6 @@ Más en [Navegadores y equipos](common:browsers).
 ### "Esta viga no termina en una línea de columna."
 
 Las placas de extremo necesitan que el extremo de la viga esté exactamente sobre la línea de una columna vertical, entre su base y su parte superior (dentro de 1 mm). Revise los {{ui:Extremos (x, y, z mm)}} de la viga y la posición de la columna.
-
-### "Esta viga llega al alma de una columna o en ángulo"
-
-O en {{ui:Problemas}}: "Las vigas que llegan al alma de una columna aún no se construyen: gire la columna 90° o use otra conexión."
-
-La viga llega al alma de la columna. Seleccione la columna, ponga {{ui:Rotación (°)}} en 90 y vuelva a intentar. Las uniones sesgadas no se construyen.
 
 ### "Las placas de extremo solo se construyen para vigas horizontales (esta viga tiene pendiente)."
 

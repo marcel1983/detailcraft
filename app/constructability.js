@@ -7,8 +7,8 @@
  *   constructability(state, built, opts) → [problem]
  *
  * Five rules:
- *   cons.access   a bolt or nut a wrench cannot reach: the socket's cylinder, from the bearing face outward for the socket's length, runs into
- *                 another part (the beam's web or flange, the column's other flange, a plate).
+ *   cons.access   a bolt or nut a wrench cannot reach: the socket's cylinder, outward for the socket's length from the head's bearing face or the nut's outer
+ *                 face, runs into another part (the beam's web or flange, the column's other flange, a plate).
  *   cons.bolts    bolts so close that the socket over one touches the head of the next.
  *   cons.weld     fillet weld sizes outside the limits of AISC 360-16 J2.2b and Table J2.4: the smallest by the thinner part's thickness
  *                 (3 mm to 6.35 mm thick, 5 mm to 12.7, 6 mm to 19.05, 8 mm above) and, along an edge of material under 6.35 mm, no bigger than
@@ -108,7 +108,7 @@ export function constructability(state, built, optsIn = {}) {
         if (on.has('access')) for (const sd of sides) {
           const [u, v] = perp(sd.dir);
           let first = null;
-          let pts = discs.get(Rs);   // a grid over the socket's disc, fine enough to meet a 6 mm web; one per radius
+          let pts = discs.get(Rs);   // a grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius
           if (!pts) {
             const step = Math.max(2.5, Rs / 8); pts = [[0, 0]];
             for (let gx = -Rs; gx <= Rs; gx += step) for (let gy = -Rs; gy <= Rs; gy += step) if ((gx || gy) && gx * gx + gy * gy <= Rs * Rs) pts.push([gx, gy]);

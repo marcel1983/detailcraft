@@ -22,6 +22,7 @@ import { t } from './i18n.js';
 import { outlineOf } from './plate.js';
 import { cell } from './csv.js';
 import { faceThickness } from './profiles.js';
+import { dimStyle, lenText } from './dim-style.js';
 
 export const PREP_TYPES = ['v', 'double-v', 'bevel', 'double-bevel'];
 export const SIDES = ['near', 'far'];
@@ -52,7 +53,7 @@ export function cleanCone(c) {
 /** The depth of a cone for a hole of diameter d. */
 export const coneDepth = (d, cone) => (cone.D > d ? r3((cone.D - d) / 2 / Math.tan(rad(cone.angle / 2))) : 0);
 /** The thickness a cone is cut into: the wall the hole goes through (one wall of a tube). */
-export const coneWall = (profile, face) => (profile.kind === 'RHS' ? profile.t : faceThickness(profile, face));
+export const coneWall = (profile, face) => (profile.kind === 'RHS' || profile.kind === 'CHS' ? profile.t : faceThickness(profile, face));
 /** Why a cone cannot be made on this hole: a message key (prep.err.*) or null. */
 export function coneProblem(d, cone, wall) {
   if (!(cone.D > d)) return 'prep.err.cone-wide';
@@ -94,12 +95,12 @@ export function partCones(part) {
   return (part?.holes || []).filter((h) => h.cone).map((h, k) => ({ ...h, n: k + 1, depth: coneDepth(h.d, h.cone) }));
 }
 
-const f = (v) => String(r3(v));
+const f = (v) => String(r3(v)), fl = (v) => (dimStyle().units === 'ftin' ? lenText(v) : f(v));   // an angle, a length (NC and DXF files: always mm)
 export const sideText = (s) => t('prep.side.' + (s === 'far' ? 'far' : 'near'));
 export const typeText = (ty) => t('prep.type.' + ty);
 /** One preparation in words, as the panel, the drawing notes and the lists say it. */
-export const prepText = (g) => t(isDouble(g.type) ? 'prep.text.double' : 'prep.text', { type: typeText(g.type), angle: f(g.angle), land: f(g.land), gap: f(g.gap), side: sideText(g.side) });
-export const coneText = (d, c) => t('cone.text', { d: f(d), D: f(c.D), angle: f(c.angle), depth: f(coneDepth(d, c)), side: sideText(c.side) });
+export const prepText = (g) => t(isDouble(g.type) ? 'prep.text.double' : 'prep.text', { type: typeText(g.type), angle: f(g.angle), land: fl(g.land), gap: fl(g.gap), side: sideText(g.side) });
+export const coneText = (d, c) => t('cone.text', { d: fl(d), D: fl(c.D), angle: f(c.angle), depth: fl(coneDepth(d, c)), side: sideText(c.side) });
 
 /**
  * The same edge preparations on the same edges after a plate is mirrored across its middle line (y becomes -y). A plate with an outline has its

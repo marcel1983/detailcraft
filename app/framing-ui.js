@@ -42,15 +42,14 @@ export function mountFraming(app) {
     return i;
   };
   const select = (value, options, onSet, label = (v) => v) => { const s = el('select', { className: 'select-cc' }, ...options.map((o) => el('option', { value: o, selected: o === value }, label(o)))); s.addEventListener('change', () => onSet(s.value)); return s; };
-  const saveSvg = (p, i) => { app.download(app.safeName() + ' ' + nameOf(p, i) + '.svg', panelSvg(built(p), { title: nameOf(p, i) }), 'image/svg+xml'); app.print(t('frm.saved.svg')); };
+  const saveSvg = async (p, i) => { if (await app.download(app.safeName() + ' ' + nameOf(p, i) + '.svg', panelSvg(built(p), { title: nameOf(p, i) }), 'image/svg+xml')) app.print(t('frm.saved.svg')); };
   const cutRows = (p) => cutList(built(p)).map((r) => [r.mark, t('frm.piece.' + r.kind), r.size, Math.round(r.length * 10) / 10, r.count, r.total]);
   const heads = () => ['mark', 'piece', 'size', 'length', 'count', 'total'].map((k) => t('frm.col.' + k));
-  const saveCsv = () => {
+  const saveCsv = async () => {
     const sections = panels().map((p, i) => [nameOf(p, i), [heads(), ...cutRows(p)]]);
     const nest = nestPanels(panels().map(built));
     sections.push([t('frm.stock'), [[t('frm.col.size'), t('frm.col.stock'), t('frm.col.cuts'), t('frm.col.drop')], ...nest.groups.flatMap((g) => g.bars.map((b) => [g.profile, b.stock, b.cuts.length, Math.round(b.drop)]))]]);
-    app.download(app.safeName() + ' ' + t('frm.file') + '.csv', '﻿' + sectionsCsv(sections), 'text/csv');
-    app.print(t('frm.saved.csv', { n: panels().length }));
+    if (await app.download(app.safeName() + ' ' + t('frm.file') + '.csv', '﻿' + sectionsCsv(sections), 'text/csv')) app.print(t('frm.saved.csv', { n: panels().length }));
   };
 
   const placedCount = (p) => model().state.members.filter((m) => m.panel && m.panel === p.id).length;
@@ -78,8 +77,7 @@ export function mountFraming(app) {
     const list = panels();
     if (!list.length) return;
     const r = await panelsPdf(list.map(built), { names: list.map(nameOf), project: model().state.name, words: pdfWords(), title: t('frm.title'), date: new Date().toISOString().slice(0, 10) });
-    app.download(app.safeName() + ' ' + t('frm.file') + '.pdf', r.bytes, 'application/pdf');
-    app.print(t('frm.saved.pdf', { n: list.length }));
+    if (await app.download(app.safeName() + ' ' + t('frm.file') + '.pdf', r.bytes, 'application/pdf')) app.print(t('frm.saved.pdf', { n: list.length }));
   }
 
   function panelCard(p, i) {

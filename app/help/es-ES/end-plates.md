@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 65002fba
+from: dc15cf44
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -14,7 +14,7 @@ DetailCraft no calcula uniones. Los ajustes son valores de partida para que los 
 ## Qué puede unir
 
 - Una viga de perfil doble T **en posición vertical** (rotación 0), horizontal o con pendiente de hasta 30°. La placa queda a plomo sobre el pilar, sus tornillos son horizontales y una viga con pendiente se corta a plomo contra ella.
-- Al **ala** o al **alma** de un pilar de perfil doble T **vertical**, a escuadra.
+- Al **ala** o al **alma** de un pilar de perfil doble T **vertical**. También sirve una viga en ángulo en planta: la chapa y sus tornillos se centran donde la viga llega al pilar.
 - El extremo de la viga debe situarse sobre la línea del pilar, entre la base y la cabeza del pilar.
 
 Una viga que tiene pendiente y además llega al pilar con un ángulo en planta, y las secciones que no son doble T, se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
@@ -80,7 +80,8 @@ La unión se construye igualmente, pero estos avisos aparecen bajo ella y en la 
 - Paso entre filas inferior a 2.2 × el diámetro del agujero, o gramil inferior a 2.4 × el diámetro del agujero.
 - Agujeros que entran en el alma del pilar o en su acuerdo, o fuera del ala del pilar.
 - Una placa más ancha que el ala del pilar o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
-- Una fila de tornillos demasiado cerca de un ala de viga, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
+- Una fila de tornillos demasiado cerca de un ala de la viga, por dentro o por fuera, o del ala de la cartela, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
+- Agujeros más cerca del extremo del pilar que 1.2 × el diámetro del agujero.
 
 ## Soldaduras a tope en las alas de la viga
 

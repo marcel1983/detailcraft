@@ -29,6 +29,9 @@ export function mountClipboard(ctx) {
     if (c.connections) out.push(tr('app.count.connections', { n: c.connections }));
     if (c.footings) out.push(tr('app.count.footings', { n: c.footings }));
     if (c.stairs) out.push(tr('app.count.stairs', { n: c.stairs }));
+    if (c.rc) out.push(tr('app.count.rc', { n: c.rc }));
+    if (c.rcbars) out.push(tr('app.count.rcbars', { n: c.rcbars }));
+    if (c.pictures) out.push(tr('app.count.pictures', { n: c.pictures }));
     return out.length ? out.join(tr('app.count.sep')) : tr('app.count.nothing');
   }
   /** Copies the selection into a clip (not yet the clipboard). Says why when it can't. */
@@ -58,7 +61,11 @@ export function mountClipboard(ctx) {
     const refs = selected();
     const r = copySelection();
     if (!r) return;
-    if (deleteRefs(refs, tr('app.undo.cut'))) print(tr('app.cut.done', { what: countText(r.counts) }) + leftOutText(r.counts));
+    const taken = (x) => ['member', 'footing', 'stair'].includes(x.kind);   // what a copy holds (copyClip); connections go with their members, the rest stays
+    if (!deleteRefs(refs.filter(taken), tr('app.undo.cut'))) return;
+    setSelection(refs.filter((x) => !taken(x)));
+    const stayed = selected().length;
+    print(tr('app.cut.done', { what: countText(r.counts) }) + leftOutText(r.counts) + (stayed ? ' ' + tr('app.cut.stayed', { n: stayed }) : ''));
   }
   function startPaste(inPlace) {
     const c = currentClip(true);

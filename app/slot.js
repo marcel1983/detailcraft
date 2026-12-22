@@ -42,7 +42,7 @@ export function slotRing(c, r, half, dir, n = 8) {
   return out;
 }
 /** Its size as drawings write it after Ø: "22", or width and overall length for a slot. */
-export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slotted', { d: round(h.d), l: r1(h.slot.run + h.d) }) : round(h.d));
+export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slotted', { d: round(h.d), l: round(r1(h.slot.run + h.d)) }) : round(h.d));
 /** What a slot adds to a list that names a hole's form; nothing for a round hole, so what was written before stays as it was. */
 export const slotForm = (h, round = (v) => v) => [...(h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []), ...(h.wall ? ['wall' + h.wall] : [])];
 /** Half of what a slot adds to the hole's reach along x on its face. */

@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: a5dc1615
+from: a5a9166c
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problems}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -56,12 +56,6 @@ Más información en [Navegadores y ordenadores](common:browsers).
 ### "Esta viga no termina en una línea de pilar."
 
 Las placas de testa necesitan que el extremo de la viga esté exactamente sobre la línea de un pilar vertical, entre su base y su parte superior (con una tolerancia de 1 mm). Compruebe los {{ui:Ends (x, y, z mm)}} de la viga y la posición del pilar.
-
-### "Esta viga llega al alma de un pilar o en ángulo"
-
-O en {{ui:Problems}}: "Las vigas que llegan al alma de un pilar todavía no se construyen: gire el pilar 90° o use otra conexión."
-
-La viga llega al alma del pilar. Seleccione el pilar y ponga {{ui:Rotation (°)}} en 90, y después vuelva a intentarlo. Las uniones oblicuas todavía no se construyen.
 
 ### "Las placas de testa solo se construyen para vigas horizontales (esta viga tiene pendiente)."
 

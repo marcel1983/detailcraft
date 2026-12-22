@@ -2,7 +2,7 @@
 title: Teclas y acciones del ratón
 summary: Cada atajo de teclado y cada acción del ratón, trackpad y pantalla táctil en DetailCraft, según el código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 49a5bca7
+from: 8f44bdcf
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Command; en los demás equipos es Ctrl.
@@ -44,7 +44,7 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o de nú
 | {{key:Mod+V}} | {{ui:Pegar}}: la copia sigue al puntero; haga clic en una intersección de ejes para colocarla |
 | {{key:Mod+Shift+V}} | {{ui:Pegar en el mismo lugar}}: en las coordenadas desde las que se copió |
 | {{key:Mod+D}} | {{ui:Duplicar}}: una copia inmediata, desplazada por el desfase de [Configuración de DetailCraft](topic:settings) |
-| {{key:Mod+A}} | {{ui:Seleccionar todo}}: cada miembro, conexión y zapata |
+| {{key:Mod+A}} | {{ui:Seleccionar todo}}: todo lo de las fases visibles |
 | {{key:Esc}} | {{ui:No seleccionar nada}} |
 
 Si ha seleccionado texto en la página (por ejemplo, en una tabla de informe) y nada en el modelo, {{key:Mod+C}} copia el texto, como de costumbre.

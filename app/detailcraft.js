@@ -33,7 +33,7 @@
  * window.detailcraft exposes the model and actions for the browser check.
  */
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, connPhase, recoverText } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -90,6 +90,8 @@ import { genDefaults } from './stair-ui.js';   // 0.10 SU.1814c: the steel stair
 import { mountAutopilot } from './autopilot-ui.js';   // 0.8 EG.73: the Autopilot tab (connections for the open joints)
 import { mountErection } from './erection-ui.js';   // 0.8 EG.72: the Erection tab (crane chart, picks, the movie file)
 import { mountAnalysis } from './analysis-ui.js';   // 0.6 LC.4: the Analysis tab (frame analysis, an aid, not a code check)
+import { numBox } from './num-box.js';
+import { writeModel, saved } from './save-file.js';
 import { mountUndoHook } from './undo-hook.js';   // 0.9 EG.77: tells Studio each finished step
 import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
@@ -558,7 +560,7 @@ async function start(root) {
       const b = e.target.closest?.('[data-ptpl-apply], [data-ptpl-import], [data-ptpl-export]');
       if (!b) return;
       if (b.hasAttribute('data-ptpl-apply')) { const id = setEl('dcPtpl')?.value || 'default', tpl = builtinTemplate(id); if (tpl) applyTemplate(tpl, tr('ptpl.name.' + id)); return; }
-      if (b.hasAttribute('data-ptpl-export')) { download(tr('ptpl.file') + '.json', JSON.stringify(templateOf(ST.settings, ST.model.state.numbering, tr('ptpl.file')), null, 2) + '\n', 'application/json'); print(tr('ptpl.exported')); return; }
+      if (b.hasAttribute('data-ptpl-export')) { if (await download(tr('ptpl.file') + '.json', JSON.stringify(templateOf(ST.settings, ST.model.state.numbering, tr('ptpl.file')), null, 2) + '\n', 'application/json')) print(tr('ptpl.exported')); return; }
       let files;
       try { files = await fileHost.openFile({ types: [{ description: 'DetailCraft project templates', extensions: ['.json'] }] }); } catch (err) { print(tr('file.open.failed', { error: err.message || String(err) })); return; }   // i18n-ignore: a file type label
       if (!files?.[0]) return;
@@ -741,10 +743,10 @@ async function start(root) {
     setEdit('paste', canPaste || !!storedArea(), tr('app.bar.paste'), tr('app.bar.paste.why'));
     setEdit('paste-in-place', canPaste, tr('app.bar.paste-in-place'), tr('app.bar.paste.why'));
     const any = ST.model.state.members.length + ST.model.state.footings.length > 0;
-    setEdit('select-all', any, tr('app.bar.select-all'), tr('app.bar.select-all.why'));
     setEdit('select-similar', picked.some((r) => r.kind === 'member' || r.kind === 'conn'), tr('app.bar.select-similar'), tr('app.bar.select-similar.why'));
     for (const w of ['material', 'phase', 'mark']) setEdit('select-' + w, picked.some((r) => r.kind === 'member'), tr('app.bar.select-' + w), tr('app.bar.select-same.why'));
     const st = ST.model.state, content = any || st.stairs.length + st.connections.length > 0 || !!st.rc?.elements.length || !!st.rc?.loose.length;
+    setEdit('select-all', content || !!st.pictures?.length, tr('app.bar.select-all'), tr('app.bar.select-all.why'));
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
       if (a === 'new' || a === 'close') b.disabled = !content && !ST.model.dirty;
@@ -879,12 +881,13 @@ async function start(root) {
     const s = ST.model.state;
     const vis = (x) => !hiddenPhases.has(x.phase || 1);
     const mem = s.members.filter(vis), foot = s.footings.filter(vis), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c))), sts = (s.stairs || []).filter(vis);
-    const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id }))];
+    const rcs = (s.rc?.elements || []).filter(vis), bars = s.rc?.loose || [], pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
+    const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id })),
+      ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id }))];
     if (!refs.length) { print(hiddenPhases.size ? tr('phase.all.hidden') : tr('app.sel.all.empty')); return; }
     setSelection(refs);
-    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length }) }) + (hiddenPhases.size ? ' ' + tr('phase.all.note') : ''));
+    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length, rc: rcs.length, rcbars: bars.length, pictures: pics.length }) }) + (hiddenPhases.size ? ' ' + tr('phase.all.note') : ''));
   }
-  /** Every member like a selected one (its type and profile) and every connection of a selected connection's kind, in the phases shown. */
   /** lock.js: locks the selected members (and what is welded to them), or unlocks them and the assemblies they are welded into. */
   function lockSelection(on) {
     const ms = selected().filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
@@ -893,6 +896,7 @@ async function start(root) {
     const n = edit(tr(on ? 'app.undo.lock' : 'app.undo.unlock'), (tx) => tx.setLocked(ids, on));
     if (n !== null) print(tr(on ? 'app.lock.done' : 'app.unlock.done', { n }));
   }
+  /** Every member like a selected one (its type and profile) and every connection of a selected connection's kind, in the phases shown. */
   function selectSimilar() {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state, cur = selected(), vis = (x) => !hiddenPhases.has(x.phase || 1);
@@ -1051,7 +1055,7 @@ async function start(root) {
     if (on) hiddenPhases.delete(n); else hiddenPhases.add(n);
     if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); }
     // what is hidden cannot stay selected
-    setSelection(selected().filter((r) => !hiddenPhases.has(r.kind === 'conn' ? connPhase(ST.model.state, ST.model.connection(r.id)) : (r.kind === 'member' ? ST.model.member(r.id) : r.kind === 'stair' ? ST.model.stair(r.id) : ST.model.footing(r.id))?.phase || 1)));
+    setSelection(selected().filter((r) => !hiddenPhases.has(refPhase(ST.model.state, r))));
     renderPhases();
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));
@@ -1161,18 +1165,8 @@ async function start(root) {
   ST.fid = 0;
   /** A labeled field row pair for a .dc-props grid. */
   function field(label, input) { if (!input.id) input.id = 'dc-f' + (++ST.fid); return [el('label', { for: input.id }, label), input]; }
-  // a number box reads arithmetic too (0.6 DF.3, numtext.js: 2*450, 4500/3): a text box, refusals say where they went wrong
-  function numIn(value, onSet, o = {}) {
-    const i = el('input', { type: 'text', className: 'dc-input dc-num', value: String(Math.round(value * 1000) / 1000), id: o.id, autocomplete: 'off', spellcheck: false });
-    i.addEventListener('change', () => {
-      if (i.value.trim() === '') { i.setAttribute('aria-invalid', 'true'); print(tr('app.num.bad')); return; }
-      const r = readNum(i.value);
-      if (!r.ok) { i.setAttribute('aria-invalid', 'true'); print(tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text })); return; }
-      i.removeAttribute('aria-invalid');
-      onSet(r.value);
-    });
-    return i;
-  }
+  // a number box reads arithmetic too (0.6 DF.3, numtext.js: 2*450, 4500/3) and keeps to o.min and o.max (num-box.js): a text box, refusals say where they went wrong
+  function numIn(value, onSet, o = {}) { return numBox(print, value, onSet, o); }
   function textIn(value, onSet, o = {}) {
     const i = el('input', { type: 'text', className: 'dc-input', value: value ?? '', maxLength: o.max || 40, id: o.id, autocomplete: 'off' });
     i.addEventListener('change', () => onSet(i.value));
@@ -1296,7 +1290,7 @@ async function start(root) {
   ST.supply = mountSupply({ getModel: () => ST.model, edit, print, nest: nestResult, built: () => ST.built, rerender: renderReport, setProblems: (list) => ST.supplySet?.(list) });
   ST.framing = mountFraming({ getModel: () => ST.model, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => ST.frmSet?.(list) });
   ST.corbel = mountCorbel({ getModel: () => ST.model, edit, print, rerender: renderReport, setProblems: (list) => ST.cbSet?.(list) });   // MW.1055
-  ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.customProfiles || []); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
+  ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
   ST.rcUi = mountRc({ getModel: () => ST.model, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
     barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.settings.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
@@ -1324,8 +1318,9 @@ async function start(root) {
   const openTypes = () => { const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))]; return ext.length ? [...OPEN_TYPES, { description: 'Add-on files', extensions: ext }] : OPEN_TYPES; };   // i18n-ignore
   const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
   ST.saveTarget = null;               // the HostFile the open model came from, when it can be written in place
-  /** Every export and download: a copy (the browser downloads it; the desktop asks where). */
-  function download(name, data, type) { fileHost.download(data, name, type); }
+  /** Every export and download: a copy (the browser downloads it; the desktop asks where). Resolves true when it was saved: only then say so. */
+  let downloads = 0;   // how many were saved: an assistant's export is told so only then
+  async function download(name, data, type) { const ok = saved(await fileHost.download(data, name, type), print); if (ok) downloads++; return ok; }
   // ---- AI assistants and scripts (0.4 X.12; agents.js on host.js's control channel): off until Settings › Assistants ----
   window.detailcraftControl = installAgents({
     model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis,
@@ -1338,7 +1333,7 @@ async function start(root) {
       const r = steelUsd(ST.built, ST.marks, { format, name: safeName() });
       return { data: r.data, report: r.report, name: safeName(), type: format === 'usda' ? 'model/vnd.usda' : format === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' };
     },
-    download,
+    download, downloads: () => downloads,
     exports: { ifc: exportIfc, nc: exportNc, bom: exportBom, bending: exportBending, kiss: exportKiss, cutlist: exportNest },
   });
   // ---- the shell's modules (0.8 round 3; docs/apps/shell-modules.md § Mounting): calc sheets, design reasons, running totals, lessons, Suggest, activity, Ask ----
@@ -1366,19 +1361,20 @@ async function start(root) {
   async function saveModel() {
     ST.shellMount?.beforeSave();
     const name = safeName() + '.detailcraft';   // DC.130: was .detailcraft.json
-    const was = ST.saveTarget;
-    const r = await fileHost.save({ target: was, data: ST.model.toJSON(), name, types: MODEL_TYPES });
+    const was = ST.saveTarget, m = ST.model;
+    const r = await writeModel(fileHost, m, { target: was, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
+    const told = () => { print(r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })); return true; };
+    if (ST.model !== m) return told();   // another model was opened while this one was written: the file is not that one's
     if (r.target?.writable) ST.saveTarget = r.target;
-    ST.model.markSaved();
     // 2026-12-09: a NEW file the person named in the Save dialog (Studio, or a browser that saves in place) names the model: the title bar and the tab follow it.
     // A plain Save over the same file, and a download, change nothing. The file is written once more with its new name inside, so opening it shows the same name.
     const fileKey = (f) => (f && (f.path || f.name)) || '';
     if (r.how === 'written' && fileKey(r.target) && fileKey(r.target) !== fileKey(was)) {
       const stem = String(r.name || r.target?.name || '').replace(/^.*[\\/]/, '').replace(/\.(detailcraft|json)$/i, '').trim();
       if (stem && stem !== safeName() && edit(tr('app.undo.rename-model'), (tx) => tx.setName(stem))) {
-        const again = await fileHost.save({ target: ST.saveTarget, data: ST.model.toJSON(), name: safeName() + '.detailcraft', types: MODEL_TYPES });
-        if (again.ok) ST.model.markSaved();   // if this write fails the model stays marked unsaved, so the next Save writes it
+        await writeModel(fileHost, m, { target: ST.saveTarget, name: safeName() + '.detailcraft', types: MODEL_TYPES });   // if this write fails the model stays marked unsaved, so the next Save writes it
+        if (ST.model !== m) return told();
       }
     }
     renderBar();
@@ -1386,8 +1382,7 @@ async function start(root) {
     // MW.670: the start screen's picture of this file is the view as it is at this save (a browser save writes a new file)
     if (r.target?.handle || r.path) ST.docFile = r.target;
     if (ST.docFile && ST.view) { ST.view.renderNow(); fileHost.recentPicture(ST.docFile, ui.canvas); }
-    print(r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name }));
-    return true;
+    return told();
   }
   /** 0.11 DC.27: Save for 0.10: a copy whose new ids are numbered again into the range 0.10 and older read (model.js olderCopy).
    *  Only when someone picks it; Save (Ctrl+S) always writes the model as it is. The copy is not this model's file. */
@@ -1410,7 +1405,7 @@ async function start(root) {
   async function confirmDiscard() {
     if (!ST.model.dirty) return true;
     const c = await ask({ title: tr('app.ask.unsaved.title'), text: tr('app.ask.unsaved.text', { name: ST.model.state.name }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['discard', tr('app.ask.unsaved.discard'), 'btn-line btn-danger'], ['save', tr('app.ask.unsaved.save'), 'btn-plot']] });
-    if (c === 'save') return saveModel();
+    if (c === 'save') return (await saveModel()) && confirmDiscard();   // an edit made while it was written is asked about again
     return c === 'discard';
   }
   async function newModel(closing = false) {
@@ -1518,14 +1513,14 @@ async function start(root) {
     const by = el('input', { type: 'text', className: 'dc-input', value: o.stockBy || '', dataset: { nestStockBy: '' }, size: 18, placeholder: 'W*: 12000; HSS*: 6000 9000' });
     by.addEventListener('change', () => { const { bad } = readStockBy(by.value); if (bad.length) { by.setAttribute('aria-invalid', 'true'); print(tr('nest.err.stock-by', { rule: bad[0] })); } else setN({ stockBy: by.value.trim().slice(0, 300) }); });
     const form = el('div', { className: 'dc-props dc-nest-form' }, ...field(tr('nest.stock'), stock), ...field(tr('nest.stock-by'), by),
-      ...field(tr('nest.kerf'), numIn(o.kerf, (v) => setN({ kerf: Math.min(20, v) }), { min: 0 })), ...field(tr('nest.trim'), numIn(o.trim, (v) => setN({ trim: Math.min(500, v) }), { min: 0 })),
-      ...field(tr('nest.keep-from'), numIn(o.keep, (v) => setN({ keep: v }), { min: 0 })));
+      ...field(tr('nest.kerf'), numIn(o.kerf, (v) => setN({ kerf: v }), { min: 0, max: 20 })), ...field(tr('nest.trim'), numIn(o.trim, (v) => setN({ trim: v }), { min: 0, max: 500 })),
+      ...field(tr('nest.keep-from'), numIn(o.keep, (v) => setN({ keep: v }), { min: 0, max: 30000 })));
     // shop splices: off to start; its two settings show when it is on
     const splice = el('input', { type: 'checkbox', checked: !!o.splice, dataset: { nestSplice: '' }, onchange: () => setN({ splice: splice.checked }) });
     form.append(...field(tr('nest.splice'), splice));
     if (o.splice) {
       const not = el('input', { type: 'text', className: 'dc-input', value: o.spliceNot || '', dataset: { nestSpliceNot: '' }, size: 18, placeholder: 'L* HSS6x6x1/4 br3', onchange: () => setN({ spliceNot: not.value.slice(0, 200) }) });
-      form.append(...field(tr('nest.splice.min'), numIn(o.spliceMin || 1000, (v) => setN({ spliceMin: Math.max(100, Math.min(10000, v)) }), { min: 100 })), ...field(tr('nest.splice.not'), not));
+      form.append(...field(tr('nest.splice.min'), numIn(o.spliceMin || 1000, (v) => setN({ spliceMin: v }), { min: 100, max: 10000 })), ...field(tr('nest.splice.not'), not));
     }
     const res = nestResult(), T = cutListTables(res, ST.settings.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
@@ -1554,6 +1549,7 @@ async function start(root) {
     get settings() { return ST.settings; },
     get model() { return ST.model; },
     get built() { return ST.built; },
+    get rcb() { return ST.rcb; },
     get marks() { return ST.marks; },
     get lastFocus() { return ST.lastFocus; }, set lastFocus(v) { ST.lastFocus = v; },
     get dwgSet() { return ST.dwgSet; }, set dwgSet(v) { ST.dwgSet = v; },
@@ -1707,6 +1703,8 @@ async function start(root) {
       setModel(m);
       setTool('select');
       print(tr('file.recovered', { name: m.state.name }) + (warnings.length ? ' ' + warnings.join(' ') : ''));
+      refreshAutosave();
+      return adoc.save();                   // false = no new copy could be written: the old one is kept
     },
   });
 

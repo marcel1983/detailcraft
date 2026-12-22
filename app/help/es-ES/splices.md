@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo, con placas cubrejuntas atornilladas en las alas y en el alma.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: 21e25a8e
+from: a2fd5304
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -25,7 +25,7 @@ Seleccione el empalme (haga clic en una de sus placas) para cambiar sus ajustes 
 
 | Ajuste | Valor predeterminado | Qué hace |
 |---|---|---|
-| Separación entre los extremos | 10 | Cada pieza se recorta la mitad de esta separación |
+| Separación entre los extremos | 10 | Cada pieza se recorta la mitad de esta separación. Si las piezas se dibujaron más separadas, se quedan ahí y las chapas se hacen más largas |
 | Diámetro del tornillo, agujero, calidad, margen de longitud | 20, 22, A325, 30 | Igual que en las placas de testa |
 | Espesor de la chapa de ala | 12 | La placa tiene el mismo ancho que el ala |
 | Filas de tornillos en el ala (cada lado) | 3 | Filas a lo ancho del ala, a cada lado de la unión |

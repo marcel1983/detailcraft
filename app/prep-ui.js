@@ -6,8 +6,9 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { commitBoxes } from './num-box.js';
 import { getProfile } from './profiles.js';
-import { PREP_TYPES, SIDES, PREP_DEFAULT, CONE_DEFAULT, ANGLE_RANGE, CONE_RANGE, GAP_MAX, COLUMNS, edgesOf, partPreps, prepText, coneText, prepMark, coneMark, prepRows, prepCsv, prepJson, cellText } from './prep.js';
+import { PREP_TYPES, SIDES, PREP_DEFAULT, CONE_DEFAULT, ANGLE_RANGE, CONE_RANGE, CONE_D_MAX, GAP_MAX, COLUMNS, edgesOf, partPreps, prepText, coneText, prepMark, coneMark, prepRows, prepCsv, prepJson, cellText } from './prep.js';
 
 const SHOWN = 300;
 const f1 = (v) => String(Math.round(v * 10) / 10 + 0);
@@ -36,14 +37,14 @@ export function mountPrepUi(ctx) {
     const form = el('form', { className: 'dc-props', dataset: { prepForm: '' } },
       ...field(tr('prep.f.edge'), selectIn(edges.map((e) => [String(e.i), tr('prep.edge.opt', { n: e.i + 1, len: f1(e.len), from: f1(e.a[0]) + ', ' + f1(e.a[1] + part.profile.b / 2), to: f1(e.b[0]) + ', ' + f1(e.b[1] + part.profile.b / 2) })]), String(f.edge), (v) => { f.edge = Number(v); })),
       ...field(tr('prep.f.type'), selectIn(PREP_TYPES.map((x) => [x, tr('prep.type.' + x)]), f.type, (v) => { f.type = v; })),
-      ...field(tr('prep.f.angle'), numIn(f.angle, (v) => { f.angle = v; }, { min: ANGLE_RANGE[0] })),
+      ...field(tr('prep.f.angle'), numIn(f.angle, (v) => { f.angle = v; }, { min: ANGLE_RANGE[0], max: ANGLE_RANGE[1] })),
       ...field(tr('prep.f.land'), numIn(f.land, (v) => { f.land = v; }, { min: 0 })),
-      ...field(tr('prep.f.gap'), numIn(f.gap, (v) => { f.gap = v; }, { min: 0 })),
+      ...field(tr('prep.f.gap'), numIn(f.gap, (v) => { f.gap = v; }, { min: 0, max: GAP_MAX })),
       ...field(tr('prep.f.side'), selectIn(SIDES.map((x) => [x, tr('prep.side.' + x)]), f.side, (v) => { f.side = v; })),
       el('div', { className: 'dc-actions span' }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc', dataset: { prepAdd: '' } }, tr('prep.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       if (edit(tr('prep.undo.add'), (tx) => tx.addPrep(m.id, f))) print(tr('prep.added'));
     });
     box.append(form, el('p', { className: 'dc-note' }, tr('prep.note.edge', { thickness: f1(part.profile.t) })), el('p', { className: 'dc-note' }, tr('prep.note.weight')));
@@ -62,19 +63,20 @@ export function mountPrepUi(ctx) {
       rmButton(tr('cone.remove'), 'coneRemove', () => { if (edit(tr('cone.undo.remove'), (tx) => tx.setHoleCone(m.id, h.id, null)) !== null) print(tr('cone.removed')); }))));
     if (!withCone.length) list.append(el('li', { className: 'dc-muted' }, tr('cone.none')));
     box.append(list);
-    const f = draft.cone;
-    if (!m.holes.some((h) => h.id === f.hole)) { f.hole = m.holes[0].id; f.D = 0; }
-    const cur = () => m.holes.find((h) => h.id === f.hole);
+    const f = draft.cone, round = m.holes.filter((h) => !h.slot);   // a slot takes no countersink
+    if (!round.length) { box.append(el('p', { className: 'dc-note' }, tr('cone.slots-only'))); return box; }
+    if (!round.some((h) => h.id === f.hole)) { f.hole = round[0].id; f.D = 0; }
+    const cur = () => round.find((h) => h.id === f.hole);
     if (!(f.D > 0)) f.D = Math.round(cur().d * 1.6 * 10) / 10;
     const form = el('form', { className: 'dc-props', dataset: { coneForm: '' } },
-      ...field(tr('cone.f.hole'), selectIn(m.holes.map((h) => [h.id, tr('cone.hole.opt', { d: f1(h.d), x: f1(h.x), y: f1(h.y) })]), f.hole, (v) => { f.hole = v; f.D = 0; ctx.renderProps(); })),
-      ...field(tr('cone.f.D'), numIn(f.D, (v) => { f.D = v; }, { min: 1 })),
-      ...field(tr('cone.f.angle'), numIn(f.angle, (v) => { f.angle = v; }, { min: CONE_RANGE[0] })),
+      ...field(tr('cone.f.hole'), selectIn(round.map((h) => [h.id, tr('cone.hole.opt', { d: f1(h.d), x: f1(h.x), y: f1(h.y) })]), f.hole, (v) => { f.hole = v; f.D = 0; ctx.renderProps(); })),
+      ...field(tr('cone.f.D'), numIn(f.D, (v) => { f.D = v; }, { min: 1, max: CONE_D_MAX })),
+      ...field(tr('cone.f.angle'), numIn(f.angle, (v) => { f.angle = v; }, { min: CONE_RANGE[0], max: CONE_RANGE[1] })),
       ...field(tr('cone.f.side'), selectIn(SIDES.map((x) => [x, tr('prep.side.' + x)]), f.side, (v) => { f.side = v; })),
       el('div', { className: 'dc-actions span' }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc', dataset: { coneAdd: '' } }, tr('cone.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      for (const i of form.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+      if (!commitBoxes(form)) return;
       if (edit(tr('cone.undo.add'), (tx) => tx.setHoleCone(m.id, f.hole, { D: f.D, angle: f.angle, side: f.side }))) print(tr('cone.added'));
     });
     box.append(form, el('p', { className: 'dc-note' }, tr('cone.note')));
@@ -94,12 +96,11 @@ export function mountPrepUi(ctx) {
   /** The preparation list at the end of the Welds tab. */
   function panel() {
     const rows = prepRows(ST.built, ST.marks), out = [];
-    const exportList = (kind) => {
+    const exportList = async (kind) => {
       if (!rows.length) { print(tr('prep.list.none')); return; }
       const stem = safeName() + ' ' + tr('prep.file');
-      if (kind === 'json') download(stem + '.json', prepJson(rows, ST.model.state.name), 'application/json');
-      else download(stem + '.csv', '﻿' + prepCsv(rows), 'text/csv');
-      print(tr('prep.list.saved', { n: rows.length }));
+      if (await (kind === 'json' ? download(stem + '.json', prepJson(rows, ST.model.state.name), 'application/json')
+        : download(stem + '.csv', '﻿' + prepCsv(rows), 'text/csv'))) print(tr('prep.list.saved', { n: rows.length }));
     };
     const btn = (label, data, fn) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [data]: '' }, onclick: fn }, label);
     out.push(el('div', { className: 'dc-rep-head', dataset: { prepPanel: '' } }, el('h3', {}, tr('prep.list.title', { n: rows.length })), btn(tr('weld.export.csv'), 'prepCsv', () => exportList('csv')), btn(tr('weld.export.json'), 'prepJson', () => exportList('json'))));

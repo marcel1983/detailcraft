@@ -26,7 +26,7 @@ Select the splice (click one of its plates) to change its settings in the right 
 
 | Setting | Default | What it does |
 |---|---|---|
-| Gap between the ends | 10 | Each piece is cut back by half of it |
+| Gap between the ends | 10 | Each piece is cut back by half of it. Pieces drawn farther apart than this stay there, and the plates are made longer |
 | Bolt diameter, hole, grade, length allowance | 20, 22, A325, 30 | As for end plates |
 | Flange plate thickness | 12 | The plate is as wide as the flange |
 | Flange bolt rows (each side) | 3 | Rows across the flange on each side of the joint |

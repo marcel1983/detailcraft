@@ -16,6 +16,7 @@ import { RULES, KINDS, defaults, clean, build as plantBuild } from './plantsteel
 import { propose as autoPropose, apply as autoApply } from './autopilot.js';
 import { membersOf } from './connections.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
+import { commitBoxes } from './num-box.js';
 
 const HARD = new Set(['record', 'section', 'host-gone', 'no-path', 'short']);
 const EDGE = ['south', 'east', 'north', 'west'];
@@ -135,7 +136,7 @@ export function mountPlant(ctx) {
           p0.append(...hostSel(false));
           const edges = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('plant.f.edges')));
           for (let e = 0; e < 4; e++) edges.append(tick('plant.edge.' + EDGE[e], () => draft.host.edges.includes(e), (v) => { draft.host.edges = v ? [...new Set([...draft.host.edges, e])].sort() : draft.host.edges.filter((x) => x !== e); }));
-          p0.append(edges, ...ruleSel(), ...n('plant.f.railtop', () => draft.top || Math.round(RULES[draft.rule].guard.top * 10) / 10, (v) => { draft.top = v; }, { min: 500 }),
+          p0.append(edges, ...ruleSel(), ...n('plant.f.railtop', () => draft.top || Math.round(RULES[draft.rule].guard.top * 10) / 10, (v) => { draft.top = v; }, { min: 0 }),
             ...sec('plant.f.post', () => draft.postSection, (v) => { draft.postSection = v; }), ...sec('plant.f.rail', () => draft.railSection, (v) => { draft.railSection = v; }),
             ...sec('plant.f.toe', () => draft.toePlate, (v) => { draft.toePlate = v; }), ...n('plant.f.postspacing', () => draft.postSpacingMax, (v) => { draft.postSpacingMax = v; }, { min: 400 }),
             ...field(tr('plant.f.material'), selectIn(materialOptions(), draft.material, (v) => { draft.material = v; update(); })));
@@ -195,7 +196,7 @@ export function mountPlant(ctx) {
       }
 
       function commit(connect) {
-        for (const i of fields.querySelectorAll('input[type="text"]')) i.dispatchEvent(new Event('change'));
+        if (!commitBoxes(fields, 'input[type="text"]')) return;
         const rec = cur();
         if (!rec || !ok.v) return;
         const res = plantBuild(rec, { profileOf, lookup: lookupWith(pid, rec) });

@@ -6,6 +6,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { commitBoxes } from './num-box.js';
 import { nodeName } from './model.js';
 import { getProfile, plateName } from './profiles.js';
 import { plateFromWorld, bulgeFromRadius, radiusOf, rectOutline, outlineArea, arcOf } from './plate.js';
@@ -177,6 +178,7 @@ export function mountPlateUi(ctx) {
     const save = (next, label = 'plate.undo.points') => {
       const ok = edit(tr(label), (tx) => tx.updateMember(m.id, { outline: { pts: next[0], inner: next.slice(1) } }));
       if (!ok) renderProps();
+      if (ok?.lostPreps) print(tr('plate.preps.lost', { n: ok.lostPreps }));
       return ok;
     };
     const copy = () => loops.map((l) => l.map((q) => q.slice()));
@@ -204,7 +206,8 @@ export function mountPlateUi(ctx) {
           if (g) { const ang = g.a0 + g.sweep / 2, half = Math.tan(g.sweep / 8); mid = [g.c[0] + g.r * Math.cos(ang), g.c[1] + g.r * Math.sin(ang), half]; next[li][i] = [a[0], a[1], half]; }
           else mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
           next[li].splice(i + 1, 0, mid);
-          if (save(next, 'plate.undo.point-add')) print(tr('plate.point.added', { n: n + 1 }));
+          const ok = save(next, 'plate.undo.point-add');
+          if (ok && !ok.lostPreps) print(tr('plate.point.added', { n: n + 1 }));
         };
         const remove = () => { const next = copy(); next[li].splice(i, 1); if (li && next[li].length < 3) next.splice(li, 1); save(next, 'plate.undo.point-remove'); };
         body.append(el('tr', {}, el('th', { scope: 'row' }, String(n)), cell(q[0], 'x', (v) => setXY(0, v)), cell(q[1] + w / 2, 'y', (v) => setXY(1, v)), cell(radiusOf(q, loop[nextAt], q[2] || 0), 'r', setR),
@@ -241,7 +244,7 @@ export function mountPlateUi(ctx) {
         el('div', { className: 'dc-actions span' }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc', dataset: { builtupApply: '' } }, tr('builtup.apply'))));
       p.addEventListener('submit', (e) => {
         e.preventDefault();
-        for (const i of p.querySelectorAll('input')) i.dispatchEvent(new Event('change'));
+        if (!commitBoxes(p)) return;
         if (edit(tr('builtup.undo.change'), (tx) => updateBuiltup(tx, ST.model.state, m.id, spec))) print(tr('builtup.changed'));
       });
       out.push(p);
@@ -253,7 +256,7 @@ export function mountPlateUi(ctx) {
         el('p', { className: 'dc-sub' }, tr('asm.title', { mark: ST.marks.asmMark.get(mainId) || '', n: parts.length, kg: kg.toFixed(2) })),
         el('div', { className: 'dc-actions' },
           button(tr('asm.select'), () => setSelection(parts.map((q) => ({ kind: 'member', id: q.id }))), { data: { asmSelect: '' } }),
-          button(tr(m.attach ? 'asm.leave' : 'asm.apart'), () => { if (edit(tr('asm.undo.apart'), (tx) => tx.setAttach(m.attach ? [m.id] : parts.slice(1).map((q) => q.id).filter((id) => id !== m.id), null))) print(tr('asm.apart.done')); }))));
+          button(tr(m.attach ? 'asm.leave' : 'asm.apart'), () => { if (edit(tr('asm.undo.apart'), (tx) => tx.setAttach(m.attach ? [m.id] : parts.map((q) => q.id).filter((id) => id !== mainId), null))) print(tr('asm.apart.done')); }))));
     }
     return out;
   }
