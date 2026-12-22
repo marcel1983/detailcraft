@@ -1,0 +1,580 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * edit-members.js — trim or extend, split and join members, and an array of holes. No DOM. Millimeters.
+ *
+ *   trimMembers(tx, ids, target, { end, gap, fit })     moves one end of each member along its own line to a target
+ *       target { kind: 'member', id, at: 'face' | 'line' }   another member: the first face the member runs into, or its drawn line
+ *              { kind: 'level', name } | { kind: 'grid', axis: 'x' | 'y', label }   a level or a grid line's vertical plane
+ *              { kind: 'plane', p, n }                       any plane, by a point and its normal
+ *       end 'near' (the end nearest the target), 'start' or 'end' · gap: left short of the target, along the member ·
+ *       fit: the end is cut along the face, level or grid plane instead of square
+ *   splitMembers(tx, ids, at, { gap })                  cuts each member across, square
+ *       at { kind: 'distance', x, from: 'start' | 'end' } | { kind: 'equal', n } | { kind: 'point', p } (square to the member) |
+ *          { kind: 'member', id } (where the two cross) | a level, grid or plane target as above
+ *       gap: opened evenly about each cut; equal pieces stay equal
+ *   joinMembers(tx, ids)                                makes members that lie end to end in one line one member
+ *   addHoleArray(tx, ids, pattern)                      one rectangular pattern of holes on each member or plate
+ *       pattern { face: 'auto' | a face, from: 'start' | 'end' | 'middle', x, y, cols, rows, pitch, gauge, d, slot?: { run, a } }
+ *   askedGen(state, ids)                                how many of them a rack or platform made (they are detached by these edits: asked first)
+ *
+ * All run inside model.change, so each is one undo step, is refused whole when it would change something locked, and goes to a live session
+ * like any other edit. Each looks at a member first and changes it only when nothing is in doubt; with several members, those that cannot be
+ * done are left as they are: → { done: [ids], skipped: [{ id, why }], … }. When none can be done the first reason is thrown.
+ *
+ * What is on a member stays where it is in the model, on the piece of steel it sits on: holes, copes and end cuts, edge preparations, parts
+ * welded to it, connections (at its ends and where others frame into it), spot welds, and the frame analysis' loads, end rules and supports.
+ * In doubt, so refused: a rolled, shaped, bent or built-up member; a hole, cope, connection or welded part that the cut goes through; a
+ * connection on the end that would be moved (a base plate follows its column); a joint with something left on it. Holes, and loads, on steel
+ * that a trim takes away go with it, and are counted.
+ */
+import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt } from './geom.js';
+import { getProfile, holeFaces } from './profiles.js';
+import { isBeamEnd, membersOf } from './connections.js';
+import { build } from './build.js';
+import { lockedIds } from './lock.js';
+import { inPolygon, tessellate } from './plate.js';
+import { t } from './i18n.js';
+
+export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
+export const JOIN_GAP = 50;         // mm between two ends that still are one joint (as a splice's, connections.js findSplices)
+export const MAX_PIECES = 100, MAX_HOLES = 2000;   // holes: what a file is read with on one member (model.js)
+export const MAX_GAP = 1000;
+const TOL = 1, EPS = 1e-6;
+const tidy = (n) => (Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : Math.round(n * 1e6) / 1e6) + 0;
+const at = (m, x) => add(m.start, mul(frame(m.start, m.end).x, x)).map(tidy);
+const other = (end) => (end === 'start' ? 'end' : 'start');
+const mm = (v) => String(Math.round(v * 10) / 10);
+const no = (key, fills) => new Error(t('edit.err.' + key, fills));
+
+// ---- what is on a member, and where ----
+
+/** Only what the edited members' own ends and holes depend on is built: they, and the members and connections that touch them. */
+function builtAround(state, ids) {
+  const set = new Set(ids), near = state.connections.filter((c) => membersOf(c).some((id) => set.has(id)));
+  const all = near.some((c) => c.type === 'gusset');   // a gusset looks at every member at its joint
+  const want = new Set([...ids, ...near.flatMap(membersOf)]);
+  return build({ ...state, members: all ? state.members : state.members.filter((m) => want.has(m.id)), connections: all ? state.connections : near, footings: [], stairs: [], bolts: [], plant: [] });
+}
+/** A member as the edits look at it: f its frame, L its line's length, a and b where its steel starts and ends along the line. */
+function look(state, built, m) {
+  const f = frame(m.start, m.end, m.rotation), prof = getProfile(m.profile, state.profiles), part = built?.byId.get(m.id);
+  const a = part ? dot(sub(part.frame.o, m.start), f.x) : 0;
+  return { m, f, prof, part, L: f.len, a, b: part ? a + part.length : f.len, voff: prof ? voffFor(m.position, prof.depth) : 0 };
+}
+/** How far a hole reaches along its part, each way. */
+const reach = (h) => Math.max(h.d, h.cone?.D || 0) / 2 + (h.slot ? h.slot.run / 2 * Math.abs(Math.cos(h.slot.a * Math.PI / 180)) : 0);
+/** Where the line of m and the line of o pass nearest each other: { x along m, k along o, off apart } or null when they run the same way. */
+function crossing(m, o) {
+  const p = frame(m.start, m.end), q = frame(o.start, o.end), w = sub(m.start, o.start), b = dot(p.x, q.x), den = 1 - b * b;
+  if (den < 1e-4) return null;
+  const d = dot(p.x, w), e = dot(q.x, w), x = (b * e - d) / den, k = (e - b * d) / den;
+  return { x, k, off: len(sub(add(m.start, mul(p.x, x)), add(o.start, mul(q.x, k)))) };
+}
+const lower = (m) => (m.start[2] <= m.end[2] ? 'start' : 'end');   // the foot a base plate goes under (connections.js buildBasePlate)
+/** Which end of member id a connection is on, or null when something frames into it along its length (or passes over it). */
+function endOf(state, c, id) {
+  if (isBeamEnd(c)) return c.beam === id ? c.end : null;
+  if (c.type === 'gusset') return c.brace === id ? c.end : null;
+  if (c.type === 'baseplate') return lower(state.members.find((m) => m.id === id));
+  if (c.type === 'mitre') return c.a === id ? c.aEnd : c.bEnd;
+  if (c.type !== 'splice') return null;
+  if (c.a === id) return c.aEnd;
+  const by = (k) => state.members.find((m) => m.id === k), J = by(c.a)[c.aEnd], B = by(id);
+  return len(sub(B.start, J)) <= len(sub(B.end, J)) ? 'start' : 'end';
+}
+/** The stretch of member S (look) a connection takes: its joint, its holes in the member and its plates on it, along the line. */
+function connRange(state, built, c, S) {
+  const id = S.m.id, by = (k) => state.members.find((m) => m.id === k), end = endOf(state, c, id), along = (p) => dot(sub(p, S.m.start), S.f.x);
+  const x = end ? (end === 'start' ? 0 : S.L) : c.type === 'purlin' ? crossing(S.m, by(c.purlin === id ? c.support : c.purlin))?.x ?? 0 : along(by(c.type === 'gusset' ? c.brace : c.beam)[c.end]);
+  const xs = [x], guest = end ? null : by(c.type === 'purlin' ? (c.purlin === id ? c.support : c.purlin) : c.type === 'gusset' ? c.brace : c.beam), gp = guest && getProfile(guest.profile, state.profiles);
+  if (gp) { const g = frame(guest.start, guest.end, guest.rotation), k = (Math.abs(dot(g.u, S.f.x)) * gp.width + Math.abs(dot(g.v, S.f.x)) * gp.depth) / 2; xs.push(x - k, x + k); }   // what frames in sits on one piece, all its width
+  for (const h of S.part?.holes || []) if (h.conn === c.id) xs.push(S.a + h.x - reach(h), S.a + h.x + reach(h));
+  for (const p of built.parts) if (p.conn === c.id && p.attachTo === id) for (const s of [0, p.length]) xs.push(...sectionBoxAt(p.frame, s, p.profile.width, p.profile.depth, p.voff).map(along));
+  return { end, x, lo: Math.min(...xs), hi: Math.max(...xs) };
+}
+/** The stretch a part welded to S takes. */
+function weldedRange(state, m, S) {
+  const f = frame(m.start, m.end, m.rotation), p = getProfile(m.profile, state.profiles), xs = [0, f.len].flatMap((s) => sectionBoxAt(f, s, p?.width || 0, p?.depth || 0, p ? voffFor(m.position, p.depth) : 0)).map((q) => dot(sub(q, S.m.start), S.f.x));
+  return { lo: Math.min(...xs), hi: Math.max(...xs) };
+}
+
+/** Members these edits do not take: the reason, or null. */
+function refusal(m, prof, locked) {
+  if (!m) return new Error(t('model.err.member-gone'));
+  if (locked.has(m.id)) return no('locked');
+  if (!prof) return new Error(t('model.err.profile-unknown', { name: m.profile }));
+  if (m.curve) return no('curved');
+  if (m.builtup || m.role) return no('builtup');
+  if (m.outline) return no('outline');
+  if (m.bends) return no('bent');
+  return null;
+}
+/**
+ * plan(id) looks at a member, throws the reason it cannot be done, and returns the change to make. What cannot be done is left and told, unless
+ * nothing could be. An error of the change itself is not caught: model.change then takes everything back.
+ */
+function each(ids, plan) {
+  const done = [], skipped = [];
+  for (const id of [...new Set(ids)]) {
+    let change;
+    try { change = plan(id); } catch (e) { skipped.push({ id, why: e.message }); continue; }
+    change();
+    done.push(id);
+  }
+  if (!done.length) throw new Error(skipped[0]?.why || t('edit.err.none'));
+  return { done, skipped };
+}
+export const askedGen = (state, ids) => state.members.filter((m) => m.gen && ids.includes(m.id)).length;
+const gapOf = (g) => { const v = Number(g || 0); if (!(v >= 0 && v <= MAX_GAP)) throw no('gap', { max: MAX_GAP }); return v; };
+
+// ---- the frame analysis' loads (state.analysis; frame/frame-panel.js cleanLoad) ----
+
+/** A line load of a member of length L on the stretch s0 → s1 of it, measured from s0; null when none of it is there. */
+function clipLoad(l, L, s0, s1) {
+  const lo = l.a ?? 0, hi = Math.max(lo, l.b ?? L), w2 = l.w2 ?? l.w, S = Math.max(lo, s0), E = Math.min(hi, s1);
+  if (E - S <= EPS) return null;
+  const w = (x) => l.w + (w2 - l.w) * (x - lo) / (hi - lo || 1), { a: _a, b: _b, w2: _w, ...out } = l;
+  out.w = tidy(w(S));
+  if (Math.abs(w2 - l.w) > 1e-12) out.w2 = tidy(w(E));
+  if (S - s0 > EPS || s1 - E > EPS) { out.a = tidy(S - s0); out.b = tidy(E - s0); }
+  return out;
+}
+/** state.analysis changed through fn (a copy), when there is one. */
+function withAnalysis(tx, fn) { if (tx.s.analysis) { const A = structuredClone(tx.s.analysis); fn(A); tx.s.analysis = A; } }
+/** Replaces the loads of every case: fn(load) → the loads it becomes. */
+const mapLoads = (A, fn) => { for (const c of A.cases || []) c.loads = c.loads.flatMap((l) => fn(l)); };
+const bound = (A) => [...(A.supports || []), ...(A.cases || []).flatMap((c) => c.loads)].filter((x) => x.on);
+
+// ---- targets ----
+
+/** A target that is a plane, as { p, n }; null for a member. */
+function planeOf(state, T) {
+  if (T.kind === 'plane') { const n = T.n.map(Number), p = T.p.map(Number), l = len(n); if (!(l > 0) || ![...n, ...p].every(Number.isFinite)) throw no('target'); return { p, n: mul(n, 1 / l) }; }
+  if (T.kind === 'level') { const l = state.levels.find((x) => x.name === T.name); if (!l) throw no('target'); return { p: [0, 0, l.z], n: [0, 0, 1] }; }
+  if (T.kind === 'grid') { const g = state.grids[T.axis]?.find((x) => x.label === T.label); if (!g) throw no('target'); return T.axis === 'x' ? { p: [g.at, 0, 0], n: [1, 0, 0] } : { p: [0, g.at, 0], n: [0, 1, 0] }; }
+  return null;
+}
+/** Where the line of S meets a plane. */
+function meets(S, P) {
+  const nx = dot(P.n, S.f.x);
+  if (Math.abs(nx) < 0.02) throw no('parallel');   // about a degree: the end would run away along it
+  return dot(P.n, sub(P.p, S.m.start)) / nx;
+}
+const size = (S) => Math.max(S.prof.width, S.prof.depth);
+/** The member a target names, as look() sees it, and where S crosses it. */
+function targetMember(state, S, id) {
+  const m = state.members.find((x) => x.id === id), prof = m && getProfile(m.profile, state.profiles);
+  if (!m || !prof) throw no('target');
+  if (m.id === S.m.id) throw no('itself');
+  if (m.curve) throw no('target-curved');
+  const T = look(state, null, m), X = crossing(S.m, m);
+  if (!X) throw no('parallel');
+  const mid = (Q) => { const o = mul(Q.f.v, Q.voff); return { start: add(Q.m.start, o), end: add(Q.m.end, o) }; };
+  const room = (size(S) + size(T)) / 2 + 50;   // from middle to middle: touching, with a cleat's room between them
+  if (X.k < -room || X.k > T.L + room || crossing(mid(S), mid(T)).off > room) throw no('miss');
+  return { T, X };
+}
+/** The face of T that S runs into, coming from its `from` end: a plane { p, n }. The section's middle runs into it, so a beam finds a column's web between the flanges. */
+function faceOf(S, T, from) {
+  const way = from === 'start' ? 1 : -1, o = add(S.m[from], mul(S.f.v, S.voff)), d = mul(S.f.x, way), rel = sub(o, add(T.m.start, mul(T.f.v, T.voff)));
+  const P = [dot(rel, T.f.u), dot(rel, T.f.v)], D = [dot(d, T.f.u), dot(d, T.f.v)], hits = [];
+  for (const loop of T.prof.loops) for (let i = 0; i < loop.length; i++) {
+    const A = loop[i], B = loop[(i + 1) % loop.length], ex = B[0] - A[0], ey = B[1] - A[1], den = D[0] * ey - D[1] * ex, l = Math.hypot(ex, ey);
+    if (l < 1e-9 || Math.abs(den) < 1e-9 * l) continue;
+    const s = ((A[0] - P[0]) * ey - (A[1] - P[1]) * ex) / den, k = ((A[0] - P[0]) * D[1] - (A[1] - P[1]) * D[0]) / den;
+    if (k >= -1e-9 && k <= 1 + 1e-9) hits.push({ s, n: add(mul(T.f.u, ey / l), mul(T.f.v, -ex / l)) });
+  }
+  if (!hits.length) throw no('miss');
+  const front = hits.filter((h) => h.s > EPS).sort((a, b) => a.s - b.s)[0];
+  if (!front || hits.some((h) => h.s <= EPS)) throw no('behind');   // it starts inside the target, or past it
+  const p = add(o, mul(d, front.s)), k = dot(sub(p, T.m.start), T.f.x);
+  if (k < -size(S) / 2 - TOL || k > T.L + size(S) / 2 + TOL) throw no('miss');
+  return { p, n: front.n };
+}
+
+// ---- trim or extend ----
+
+export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = false } = {}) {
+  const g = gapOf(gap), locked = lockedIds(tx.s), built = builtAround(tx.s, ids);
+  let holes = 0, loads = 0;
+  const r = each(ids.filter((id) => !(target.kind === 'member' && id === target.id && ids.length > 1)), (id) => {
+    const state = tx.s, m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
+    if (why) throw why;
+    const S = look(state, built, m), plan = planTrim(state, built, S, target, end, g, fit);
+    return () => applyTrim(S, plan);
+  });
+  return { ...r, holes, loads };
+
+  function applyTrim(S, plan) {
+    const m = S.m, id = m.id;
+    if (m.gen) tx.detachMember(id);
+    tx.updateMember(id, { start: plan.start, end: plan.end, holes: plan.holes });
+    if (plan.cut !== undefined) {
+      for (const c of m.cuts.filter((c) => c.kind !== 'cope' && c.end === plan.which)) tx.removeCut(id, c.id);
+      if (plan.cut) tx.addCut(id, plan.cut);
+    }
+    holes += plan.lost;
+    withAnalysis(tx, (A) => mapLoads(A, (l) => {
+      if (l.member !== id) return [l];
+      if (l.type === 'point') { if (l.a < plan.s0 - 0.5 || l.a > plan.s1 + 0.5) { loads++; return []; } return [{ ...l, a: tidy(Math.min(Math.max(l.a - plan.s0, 0), plan.s1 - plan.s0)) }]; }
+      if (l.a === undefined && l.b === undefined && (l.w2 === undefined || l.w2 === l.w)) return [l];   // over the whole member, whatever its length
+      const c = clipLoad(l, S.L, plan.s0, plan.s1);
+      if (!c) loads++;
+      return c ? [c] : [];
+    }));
+  }
+}
+
+/** Where a trim leaves a member: { which, s0, s1 (its new line along the old one), start, end, holes, lost, cut? }. Throws the reason it cannot. */
+function planTrim(state, built, S, target, end, gap, fit) {
+  const { m, f, L } = S;
+  let P = planeOf(state, target), X = null, T = null, x;
+  if (P) x = meets(S, P); else ({ T, X } = targetMember(state, S, target.id), x = X.x);
+  const which = end === 'start' || end === 'end' ? end : Math.abs(x) < Math.abs(L - x) ? 'start' : 'end', out = which === 'end' ? 1 : -1;   // out: the way the member runs out of that end
+  if (T && target.at !== 'line') { P = faceOf(S, T, other(which)); x = dot(sub(P.p, m.start), f.x); }   // P.p is on the section's middle line
+  let cut;
+  if (fit && P) {
+    if (m.type === 'plate') throw no('fit-plate');
+    const nx = dot(P.n, f.x);
+    if (Math.abs(nx) < 0.02) throw no('parallel');
+    const F = { c: (dot(P.n, sub(P.p, m.start)) - S.voff * dot(P.n, f.v)) / nx - out * gap, ku: -dot(P.n, f.u) / nx, kv: -dot(P.n, f.v) / nx };
+    // the square end goes to the cut's longest point, so the cut only takes steel off (geom.js cutFace)
+    x = F.c + out * (Math.abs(F.ku) * S.prof.width / 2 + Math.abs(F.kv) * S.prof.depth / 2);
+    const c = faceCut(F, which, f, S.prof.width, S.prof.depth, x);
+    if (c === null) throw no('fit-angle');
+    cut = c || null;
+  } else x -= out * gap;
+  const s0 = which === 'start' ? x : 0, s1 = which === 'end' ? x : L;
+  if (s1 - s0 < MIN_PIECE) throw no('trim-short', { min: MIN_PIECE });
+  // the steel's own ends keep their distance from the line's (a cut set back), but for one cut along a face
+  const a = s0 + (cut !== undefined && which === 'start' ? 0 : S.a), b = s1 - (cut !== undefined && which === 'end' ? 0 : L - S.b), moved = Math.abs(which === 'start' ? s0 : s1 - L) > EPS;
+  const shorter = which === 'start' ? s0 > EPS : s1 < L - EPS;
+  const gone = (r) => (which === 'start' ? r.lo < a - 0.5 : r.hi > b + 0.5);
+  for (const c of state.connections) {
+    if (!membersOf(c).includes(m.id)) continue;
+    const r = connRange(state, built, c, S);
+    if (r.end === which) { if (moved && c.type !== 'baseplate') throw no('trim-conn', { id: c.id }); if (cut !== undefined) throw no('fit-conn', { id: c.id }); continue; }
+    if (shorter && gone(r)) throw no('trim-off', { id: c.id });
+  }
+  if (shorter) for (const w of state.members) if (w.attach === m.id && gone(weldedRange(state, w, S))) throw no('trim-welded', { name: w.name || w.id });
+  const holes = [];
+  let lost = 0;
+  for (const h of m.holes) {
+    const p = S.a + h.x, r = reach(h);
+    if (shorter && (which === 'start' ? p + r <= a : p - r >= b)) { lost++; continue; }
+    if (shorter && (which === 'start' ? p - r < a : p + r > b)) throw no('trim-hole');
+    holes.push({ ...h, x: tidy(p - a) });
+  }
+  for (const c of S.part?.cuts || []) if (c.kind === 'cope' && c.length > b - a) throw no('trim-cope');
+  return { which, s0, s1, holes, lost, cut, start: which === 'start' ? at(m, x) : m.start, end: which === 'end' ? at(m, x) : m.end };
+}
+
+// ---- split ----
+
+/** The stretches a split leaves of a member of length L: [[from, to]]. */
+export function piecesOf(L, stations, gap = 0) {
+  const s = [...stations].sort((a, b) => a - b), out = [];
+  let from = 0;
+  for (const x of s) { out.push([from, x - gap / 2]); from = x + gap / 2; }
+  out.push([from, L]);
+  return out;
+}
+function stationsOf(state, S, how, gap) {
+  if (how.kind === 'equal') {
+    const n = Number(how.n);
+    if (!Number.isInteger(n) || n < 2 || n > MAX_PIECES) throw no('pieces', { max: MAX_PIECES });
+    const p = (S.L - (n - 1) * gap) / n;
+    return Array.from({ length: n - 1 }, (_, i) => (i + 1) * (p + gap) - gap / 2);
+  }
+  if (how.kind === 'distance') { const x = Number(how.x); if (!Number.isFinite(x)) throw no('split-off'); return [how.from === 'end' ? S.L - x : x]; }
+  if (how.kind === 'point') { const p = how.p.map(Number); if (p.length !== 3 || !p.every(Number.isFinite)) throw no('split-off'); return [dot(sub(p, S.m.start), S.f.x)]; }
+  if (how.kind === 'member') return [targetMember(state, S, how.id).X.x];
+  return [meets(S, planeOf(state, how))];
+}
+
+export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
+  const g = gapOf(gap), locked = lockedIds(tx.s), built = builtAround(tx.s, ids), pieces = [];
+  if (!['equal', 'distance', 'point', 'member', 'level', 'grid', 'plane'].includes(how?.kind)) throw no('target');
+  const r = each(ids.filter((id) => !(how.kind === 'member' && id === how.id && ids.length > 1)), (id) => {
+    const state = tx.s, m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
+    if (why) throw why;
+    const S = look(state, built, m), cuts = stationsOf(state, S, how, g);
+    if (cuts.some((x) => x <= 0 || x >= S.L)) throw no('split-off');
+    const plan = planSplit(state, built, S, piecesOf(S.L, cuts, g));
+    return () => pieces.push(...applySplit(tx, S, plan));
+  });
+  return { ...r, pieces };
+}
+
+/** What goes to which piece: { runs, holes: [per piece], conns: [[connection, piece, its end or null]], welded: [[id, piece]], preps }. Throws when a cut goes through something. */
+function planSplit(state, built, S, runs) {
+  const { m, L } = S, n = runs.length - 1;
+  runs.forEach(([a, b], i) => { if ((i === n ? Math.min(b, S.b) : b) - (i ? a : Math.max(a, S.a)) < MIN_PIECE) throw no('split-short', { min: MIN_PIECE }); });
+  /** The one piece a stretch of the member lies on. */
+  const on = (lo, hi, why) => { const i = runs.findIndex(([a, b], k) => (k === 0 || lo >= a - 0.01) && (k === n || hi <= b + 0.01)); if (i < 0) throw why; return i; };
+  const holes = runs.map(() => []);
+  for (const h of m.holes) { const p = S.a + h.x, i = on(p - reach(h), p + reach(h), no('split-hole')); holes[i].push({ ...h, x: tidy(i ? p - runs[i][0] : h.x) }); }
+  // copes made by connections count too: they are cut in the steel
+  for (const c of S.part?.cuts || m.cuts) if (c.kind === 'cope' && (c.end === 'start' ? S.a + c.length > runs[0][1] : S.b - c.length < runs[n][0])) throw no('split-cope');
+  const conns = [];
+  for (const c of state.connections) {
+    if (!membersOf(c).includes(m.id)) continue;
+    const r = connRange(state, built, c, S), why = no('split-conn', { id: c.id });
+    conns.push([c, r.end ? (on(r.lo, r.hi, why), r.end === 'start' ? 0 : n) : on(r.lo, r.hi, why)]);
+    if (r.end && on(r.lo, r.hi, why) !== (r.end === 'start' ? 0 : n)) throw why;
+  }
+  const welded = state.members.filter((w) => w.attach === m.id).map((w) => { const r = weldedRange(state, w, S); return [w.id, on(r.lo, r.hi, no('split-welded', { name: w.name || w.id }))]; });
+  return { runs, holes, conns, welded };
+}
+
+function applySplit(tx, S, { runs, holes, conns, welded }) {
+  const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]);
+  if (m.gen) tx.detachMember(id);
+  const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m;
+  const made = [id];
+  // a plate's edges: 0 and 2 along it, 1 across its end, 3 across its start (plate.js rectOutline)
+  const edges = (i) => src.preps.filter((g) => g.edge === 0 || g.edge === 2 || (g.edge === 3 && i === 0) || (g.edge === 1 && i === n));
+  for (let i = 1; i <= n; i++) {
+    const nid = tx.addMember({ ...like, start: P[i][0], end: P[i][1] });
+    for (const h of holes[i]) tx.addHole(nid, h);
+    if (i === n) for (const c of src.cuts) if (c.end === 'end') tx.addCut(nid, c);
+    for (const g of edges(i)) tx.addPrep(nid, g);
+    made.push(nid);
+  }
+  tx.updateMember(id, { start: P[0][0], end: P[0][1], holes: holes[0], cuts: src.cuts.filter((c) => c.end !== 'end'), ...(src.preps.length ? { preps: edges(0) } : {}) });
+  for (const [c, i] of conns) if (i) repoint(tx, c, id, made[i]);
+  for (const [w, i] of welded) if (i) { const x = tx.s.members.find((q) => q.id === w); tx.setAttach([w], made[i], x.weld || 0); }
+  const pieceAt = (x) => { let best = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - x, x - b, 0); if (e < d - EPS) { d = e; best = i; } }); return best; };
+  for (const w of tx.s.spotWelds || []) if (w.on === id) w.on = made[pieceAt(dot(sub(w.p, m.start), S.f.x))];
+  const q = tx.s.weldQc?.asm?.[id];
+  if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k })), q);
+  withAnalysis(tx, (A) => {
+    const last = made[n];
+    mapLoads(A, (l) => {
+      if (l.type === 'total' && l.members.includes(id)) {
+        if (l.share !== 'equal') return [{ ...l, members: [...l.members, ...made.slice(1)] }];   // by length: the pieces carry what the member did
+        const rest = l.members.filter((k) => k !== id), k = l.members.length;   // in equal shares: the pieces have the member's one share between them
+        return [...(rest.length ? [{ ...l, members: rest, F: l.F * (k - 1) / k }] : []), { ...l, members: [...made], F: l.F / k, share: 'length' }];
+      }
+      if (l.member !== id) return [l];
+      if (l.type === 'point') { const i = pieceAt(l.a), [a, b] = runs[i]; return [{ ...l, member: made[i], a: tidy(Math.min(Math.max(l.a - a, 0), l.a > S.L ? Infinity : b - a)) }]; }
+      return runs.flatMap(([a, b], i) => { const c = clipLoad(l, S.L, a, b); return c ? [{ ...c, member: made[i] }] : []; });
+    });
+    for (const e of A.ends || []) if (e.member === id && e.end === 'end') e.member = last;
+    for (const x of bound(A)) if (x.on.member === id && x.on.end === 'end') x.on.member = last;
+    // where the rule for free ends is a pin, a member cut in two would fold at the cut: the cut ends are held rigid, as the member was
+    const rule = m.type === 'beam' ? A.beamEnds : m.type === 'brace' ? A.braces : 'rigid', touch = runs.every(([a], i) => !i || a - runs[i - 1][1] <= TOL);
+    if (rule === 'pinned' && touch && A.ends) for (let i = 0; i < n; i++) A.ends.push({ member: made[i], end: 'end', kind: 'rigid' }, { member: made[i + 1], end: 'start', kind: 'rigid' });
+    const o = A.design?.overrides;
+    if (o?.[id]) for (const k of made.slice(1)) o[k] = { ...o[id] };
+  });
+  return made;
+}
+/** A connection's member `was` is now `id`. */
+function repoint(tx, c, was, id) {
+  const x = tx.s.connections.find((q) => q.id === c.id);
+  for (const k of ['beam', 'column', 'a', 'b', 'brace', 'support', 'purlin']) if (x[k] === was) x[k] = id;
+  tx.s.connections = [...tx.s.connections];   // the tables of taken ends are made again (model.js _conTable)
+  return x;
+}
+
+// ---- join ----
+
+export function joinMembers(tx, ids) {
+  const list = [...new Set(ids)];
+  if (list.length < 2) throw no('join-two');
+  // along the first one's line, so that each meets the one before
+  const first = tx.s.members.find((m) => m.id === list[0]), x = first && frame(first.start, first.end).x, key = (m) => dot(add(m.start, m.end), x);
+  const order = list.map((id) => tx.s.members.find((m) => m.id === id));
+  if (order.some((m) => !m)) throw new Error(t('model.err.member-gone'));
+  order.sort((p, q) => key(p) - key(q) || list.indexOf(p.id) - list.indexOf(q.id));
+  let keep = order[0].id, splices = 0;
+  for (const m of order.slice(1)) splices += joinTwo(tx, keep, m.id);
+  return { id: keep, joined: order.length, splices };
+}
+
+/** b becomes part of a. Returns how many splices between them went. */
+function joinTwo(tx, aId, bId) {
+  const state = tx.s, locked = lockedIds(state), A0 = state.members.find((m) => m.id === aId), B0 = state.members.find((m) => m.id === bId);
+  for (const m of [A0, B0]) { const why = refusal(m, m && getProfile(m.profile, state.profiles), locked); if (why) throw why; }
+  const built = builtAround(state, [aId, bId]), A = look(state, built, A0), B = look(state, built, B0), a = A.m, b = B.m;
+  if (a.type !== b.type || a.profile.toUpperCase() !== b.profile.toUpperCase()) throw no('join-profile');
+  if (a.material.toUpperCase() !== b.material.toUpperCase()) throw no('join-material');
+  if ((a.phase || 1) !== (b.phase || 1)) throw no('join-phase');
+  const sx = Math.sign(dot(A.f.x, B.f.x)), along = (p) => dot(sub(p, a.start), A.f.x), off = (p) => len(sub(sub(p, a.start), mul(A.f.x, along(p))));
+  if (Math.abs(dot(A.f.x, B.f.x)) < 0.9999 || off(b.start) > TOL || off(b.end) > TOL) throw no('join-line');
+  let eA = null, eB = null, apart = Infinity;
+  for (const p of ['start', 'end']) for (const q of ['start', 'end']) {
+    const out = p === 'end' ? 1 : -1, d = out * (along(b[q]) - along(a[p])), beyond = out * (along(b[other(q)]) - along(b[q]));
+    if (beyond > 0 && Math.abs(d) < Math.abs(apart)) [eA, eB, apart] = [p, q, d];
+  }
+  if (!eA || apart > JOIN_GAP || apart < -TOL) throw no('join-apart', { max: JOIN_GAP });
+  const { su, sv } = sameSection(A, B);
+  if ((a.attach || null) !== (b.attach || null) && b.attach !== a.id && a.attach !== b.id) throw no('join-asm');
+  // the joint itself: only the splice between the two may be there
+  const splices = [], moves = [];
+  for (const c of state.connections) {
+    const mine = membersOf(c), hasA = mine.includes(a.id), hasB = mine.includes(b.id);
+    if (hasA && hasB) { if (c.type !== 'splice') throw no('join-conn', { id: c.id }); splices.push(c.id); continue; }
+    if (hasA && endOf(state, c, a.id) === eA) throw no('join-conn', { id: c.id });
+    if (!hasB) continue;
+    const e = endOf(state, c, b.id);
+    if (e === eB) throw no('join-conn', { id: c.id });
+    if (c.type === 'purlin' && state.connections.some((x) => x.type === 'purlin' && x !== c && (c.purlin === b.id ? x.purlin === a.id && x.support === c.support : x.support === a.id && x.purlin === c.purlin))) throw no('join-conn', { id: c.id });
+    moves.push([c, e]);
+  }
+  for (const [S, e] of [[A, eA], [B, eB]]) if (S.m.cuts.some((c) => c.end === e)) throw no('join-cut');
+  const start = eA === 'end' ? a.start : b[other(eB)], end = eA === 'end' ? b[other(eB)] : a.end, zero = along(start), L = along(end) - zero;
+  const shiftA = -zero, toB = (x) => along(b.start) - zero + sx * x;   // a place along b, along the joined line
+  const newA = eA === 'end' ? A.a : eB === 'end' ? B.a : B.L - B.b;     // how far the steel starts behind the line, as at that end now
+  const holes = a.holes.map((h) => ({ ...h, x: tidy(shiftA + A.a + h.x - newA) }));
+  const turnA = (s) => (s.a === undefined ? s : { ...s, a: (180 - s.a) % 180 });
+  for (const h of b.holes) {
+    const k = { ...h, x: tidy(toB(B.a + h.x) - newA) }, across = h.face === 'web' ? sv : su, through = h.face === 'web' ? su : sv;
+    k.y = tidy(across * h.y);
+    if (through < 0) { if (h.face === 'top' || h.face === 'bottom') k.face = h.face === 'top' ? 'bottom' : 'top'; if (h.wall) k.wall = -h.wall; if (h.cone) k.cone = { ...h.cone, side: h.cone.side === 'far' ? 'near' : 'far' }; }
+    if (h.slot && sx * across < 0) k.slot = turnA(h.slot);
+    holes.push(k);
+  }
+  if (holes.length > MAX_HOLES) throw no('holes-max', { max: MAX_HOLES });
+  const cutsB = b.cuts.map((c) => {
+    if (c.kind === 'saddle' && (sx < 0 || su < 0)) throw no('join-saddle');
+    const k = { ...c, end: eA };
+    if (c.side && sv < 0) k.side = c.side === 'top' ? 'bottom' : 'top';
+    if (c.kind === 'skew') { k.web = sv * c.web || 0; k.flange = su * c.flange || 0; }
+    return k;
+  });
+  const preps = joinPreps(a, b, eA, eB, su, sv), weldedOn = state.members.filter((w) => w.attach === b.id && w.id !== a.id).map((w) => [w.id, w.weld || 0]);
+  const loadsOf = joinLoads(state.analysis, a, b, A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
+
+  // nothing is in doubt: change it
+  for (const m of [a, b]) if (m.gen) tx.detachMember(m.id);
+  const name = a.name || b.name;
+  if (a.attach === b.id) { const m = b.attach || null; tx.setAttach([a.id], m, m ? b.weld || 0 : 0); }
+  for (const [w, size_] of weldedOn) tx.setAttach([w], a.id, size_);
+  tx.updateMember(a.id, { start, end, name, holes: holes.slice(0, a.holes.length), ...(preps ? { preps } : {}) });
+  for (const h of holes.slice(a.holes.length)) tx.addHole(a.id, h);
+  for (const c of cutsB) tx.addCut(a.id, c);
+  if (preps) for (const g of a.preps || []) if (!g.id) g.id = tx.nextId('g');
+  tx.removeConnections(splices);
+  for (const [c, e] of moves) { const x = repoint(tx, c, b.id, a.id); if (e) { if (isBeamEnd(x) || x.type === 'gusset') x.end = eA; else if (x.a === a.id && x.aEnd) x.aEnd = eA; else if (x.b === a.id && x.bEnd) x.bEnd = eA; } }
+  for (const w of tx.s.spotWelds || []) if (w.on === b.id) w.on = a.id;
+  tx.removeMembers([b.id]);
+  if (loadsOf) withAnalysis(tx, loadsOf);
+  if (tx.s.weldQc?.asm?.[b.id]) tx.setWeldOverride('asm', b.id, { cls: '', treatment: '' });
+  return splices.length;
+}
+
+/** Is b's section the same steel as a's, on the same line? → how b's u and v run in a's (±1). An I-shape drawn from the other end is; a channel is not until it is turned. */
+function sameSection(A, B) {
+  const su = Math.round(dot(A.f.u, B.f.u)), sv = Math.round(dot(A.f.v, B.f.v)), all = (S, U, V) => S.prof.loops.flatMap((l) => l.map(([u, v]) => { const w = add(mul(S.f.u, u), mul(S.f.v, v + S.voff)); return [dot(w, U), dot(w, V)]; }));
+  if (!su || !sv || Math.abs(dot(A.f.v, B.f.v)) < 0.9999) throw no('join-turned');
+  const P = all(A, A.f.u, A.f.v), Q = all(B, A.f.u, A.f.v);
+  if (P.length !== Q.length || !Q.every((q) => P.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5))) throw no('join-turned');
+  return { su, sv };
+}
+/** The edge preparations of two plates made one: the long edges must agree, the edges at the joint are gone. Undefined when there are none. */
+function joinPreps(a, b, eA, eB, su, sv) {
+  if (!a.preps?.length && !b.preps?.length) return undefined;
+  const turned = (b.preps || []).map((g) => ({ ...g, edge: g.edge === 0 || g.edge === 2 ? (su < 0 ? 2 - g.edge : g.edge) : g.edge, side: sv < 0 ? (g.side === 'far' ? 'near' : 'far') : g.side }));
+  const long = (list, e) => { const g = list.find((q) => q.edge === e); return g ? [g.type, g.angle, g.land, g.gap, g.side].join() : ''; }, edge = (end) => (end === 'end' ? 1 : 3);
+  for (const e of [0, 2]) if (long(a.preps || [], e) !== long(turned, e)) throw no('join-preps');
+  const { ...far } = turned.find((g) => g.edge === edge(other(eB))) || {};
+  delete far.id;
+  return [...(a.preps || []).filter((g) => g.edge !== edge(eA)), ...(far.type ? [{ ...far, edge: edge(eA) }] : [])];
+}
+/** The change to the frame analysis when b is joined to a, or null without one. Throws when a total load names only one of the two. */
+function joinLoads(analysis, a, b, LA, LB, shiftA, toB, L, apart, sign) {
+  if (!analysis) return null;
+  for (const c of analysis.cases || []) for (const l of c.loads) if (l.type === 'total' && l.members.includes(a.id) !== l.members.includes(b.id)) throw no('join-total');
+  return (An) => {
+    const joint = shiftA ? shiftA : LA;   // where a ends at the joint, on the joined line
+    mapLoads(An, (l) => {
+      if (l.type === 'total' && l.members.includes(b.id)) {
+        const rest = l.members.filter((k) => k !== b.id), n = l.members.length;
+        if (l.share !== 'equal') return [{ ...l, members: rest }];
+        const others = rest.filter((k) => k !== a.id);   // the two shares stay on the joined member
+        return [...(others.length ? [{ ...l, members: others, F: l.F * (n - 2) / n }] : []), { ...l, members: [a.id], F: l.F * 2 / n }];
+      }
+      if (l.member !== a.id && l.member !== b.id) return [l];
+      const onB = l.member === b.id, k = onB ? sign[l.dir] ?? 1 : 1, place = onB ? toB : (x) => shiftA + x;   // a member's own axes turn with it
+      if (l.type === 'point') return [{ ...l, member: a.id, P: k * l.P, a: tidy(Math.max(0, place(l.a))) }];
+      const from = place(l.a ?? 0), to = place(l.b ?? (onB ? LB : LA)), w = k * l.w, w2 = k * (l.w2 ?? l.w), [lo, hi, p, q] = from <= to ? [from, to, w, w2] : [to, from, w2, w];
+      return [{ ...l, member: a.id, a: tidy(Math.max(0, lo)), b: tidy(hi), w: p, w2: q }];
+    });
+    // a load that ran on over the joint is one again
+    const meets_ = (x) => x >= Math.min(joint, joint - apart) - TOL && x <= Math.max(joint, joint + apart) + TOL;
+    for (const c of An.cases || []) {
+      const mine = c.loads.filter((l) => l.type === 'udl' && l.member === a.id);
+      for (const l of mine) {
+        if (!c.loads.includes(l)) continue;
+        const slope = (l.w2 - l.w) / (l.b - l.a);
+        const nxt = mine.find((q) => q !== l && c.loads.includes(q) && q.dir === l.dir && meets_(l.b) && meets_(q.a) && q.a >= l.b - TOL && Math.abs(q.w - l.w2 - slope * (q.a - l.b)) < 1e-4 && Math.abs((q.w2 - q.w) / (q.b - q.a) - slope) < 1e-6);
+        if (nxt) { l.b = nxt.b; l.w2 = nxt.w2; c.loads.splice(c.loads.indexOf(nxt), 1); }
+      }
+      for (const l of mine) { if (Math.abs(l.w2 - l.w) < 1e-12) delete l.w2; if (l.a < 0.01 && l.b > L - 0.01) { delete l.a; delete l.b; } }
+    }
+    const eA = shiftA ? 'start' : 'end', eB = Math.abs(toB(0) - joint) <= Math.abs(toB(LB) - joint) ? 'start' : 'end';
+    An.ends = (An.ends || []).filter((e) => !(e.member === a.id && e.end === eA) && !(e.member === b.id && e.end === eB));
+    for (const e of An.ends) if (e.member === b.id) { e.member = a.id; e.end = eA; }
+    for (const x of bound(An)) {
+      const m = x.on.member === a.id ? a : x.on.member === b.id ? b : null;
+      if (!m) continue;
+      if (x.on.end === (m === a ? eA : eB)) { x.at = [...m[x.on.end]]; delete x.on; } else if (m === b) x.on = { member: a.id, end: eA };   // one at the joint stays at that place
+    }
+    if (An.design?.overrides) delete An.design.overrides[b.id];
+  };
+}
+
+// ---- an array of holes ----
+
+/** The room a hole has across a face: [least, most] of its edges' y, and what it must stay clear of in the middle (a web's thickness). */
+function faceRoom(p, face) {
+  if (face === 'plate') return { lo: -p.b / 2, hi: p.b / 2, mid: 0 };
+  const half = (face === 'web' ? p.depth : p.width) / 2;
+  if (p.kind === 'I') return face === 'web' ? { lo: -half + p.tf, hi: half - p.tf, mid: 0 } : { lo: -half, hi: half, mid: p.tw / 2 };
+  if (p.kind === 'C') return face === 'web' ? { lo: -half + p.tf, hi: half - p.tf, mid: 0 } : { lo: -half + p.tw, hi: half, mid: 0 };
+  if (p.kind === 'L') return { lo: -half + p.t, hi: half, mid: 0 };
+  return { lo: -half, hi: half, mid: 0 };
+}
+/** The places of a pattern on a part of length L: [{ x, y }], columns along it, rows across, centered on y. */
+export function holePlaces(p, L) {
+  const w = (p.cols - 1) * p.pitch, x0 = p.from === 'end' ? L - p.x - w : p.from === 'middle' ? L / 2 + p.x - w / 2 : p.x, out = [];
+  for (let i = 0; i < p.cols; i++) for (let k = 0; k < p.rows; k++) out.push({ x: tidy(x0 + i * p.pitch), y: tidy(p.y + (k - (p.rows - 1) / 2) * p.gauge) });
+  return out;
+}
+export function addHoleArray(tx, ids, pattern) {
+  const num = (k, d) => { const v = Number(pattern[k] ?? d); if (!Number.isFinite(v)) throw no('holes-values'); return v; };
+  const p = { face: pattern.face || 'auto', from: pattern.from || 'start', x: num('x', 100), y: num('y', 0), cols: num('cols', 1), rows: num('rows', 1), pitch: num('pitch', 0), gauge: num('gauge', 0), d: num('d', 22) };
+  const slot = pattern.slot && Number(pattern.slot.run) > 0 ? { run: Number(pattern.slot.run), a: Number(pattern.slot.a) || 0 } : null, h0 = { d: p.d, slot }, along = reach(h0), across = p.d / 2 + (slot ? slot.run / 2 * Math.abs(Math.sin(slot.a * Math.PI / 180)) : 0);
+  if (![p.cols, p.rows].every((n) => Number.isInteger(n) && n >= 1) || p.cols * p.rows > MAX_HOLES) throw no('holes-count', { max: MAX_HOLES });
+  if (!(p.d > 0 && p.d <= 200)) throw no('holes-values');
+  if ((p.cols > 1 && p.pitch <= 2 * along) || (p.rows > 1 && p.gauge <= 2 * across)) throw no('holes-pitch');
+  const locked = lockedIds(tx.s), built = builtAround(tx.s, ids);
+  let holes = 0, there = 0;
+  const r = each(ids, (id) => {
+    const m = tx.s.members.find((x) => x.id === id), prof = m && getProfile(m.profile, tx.s.profiles);
+    if (!m) throw new Error(t('model.err.member-gone'));
+    if (locked.has(id)) throw no('locked');
+    const faces = holeFaces(prof), face = p.face === 'auto' ? faces[0] : p.face;
+    if (!face || !faces.includes(face)) throw no('holes-face');
+    const L = built.byId.get(id)?.length ?? len(sub(m.end, m.start)), room = faceRoom(prof, face), loops = m.outline ? [m.outline.pts, ...(m.outline.inner || [])].map((l) => tessellate(l)) : null;
+    const round = (q) => Array.from({ length: 16 }, (_, i) => [q.x + along * Math.cos(i * Math.PI / 8), q.y + across * Math.sin(i * Math.PI / 8)]);
+    const places = holePlaces(p, L);
+    for (const q of places) {
+      if (q.x - along < 0 || q.x + along > L || q.y - across < room.lo || q.y + across > room.hi || (room.mid && Math.abs(q.y) - across < room.mid)) throw no('holes-off');
+      if (loops && !round(q).every((c) => inPolygon(c, loops[0]) && !loops.slice(1).some((l) => inPolygon(c, l)))) throw no('holes-off');
+    }
+    const free = places.filter((q) => !m.holes.some((h) => h.face === face && Math.abs(h.x - q.x) < 0.5 && Math.abs(h.y - q.y) < 0.5));   // asked for twice: one hole
+    if (!free.length) throw no('holes-there');
+    if (m.holes.length + free.length > MAX_HOLES) throw no('holes-max', { max: MAX_HOLES });
+    return () => {
+      for (const q of free) tx.addHole(id, { face, x: q.x, y: q.y, d: p.d, ...(slot ? { slot } : {}) });
+      holes += free.length; there += places.length - free.length;
+    };
+  });
+  return { ...r, holes, there };
+}
+
+/** The end cut a fit makes, for the tests: the plane it lies on, back from the member. */
+export const cutPlane = (cut, m, prof) => cutFace(cut, frame(m.start, m.end, m.rotation), prof.width, prof.depth, cut.end === 'start' ? 0 : len(sub(m.end, m.start)));
