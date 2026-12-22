@@ -35,7 +35,7 @@
 import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt, endX } from './geom.js';
 import { getProfile, holeFaces, holeSpot, isBent } from './profiles.js';
 import { copeDepthAt } from './cope.js';
-import { connKind, isBeamEnd, membersOf } from './connections.js';
+import { connKind, membersOf, kindHas, kindAsk, endAt as endOf } from './conn-kinds.js';
 import { build } from './build.js';
 import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
@@ -61,7 +61,7 @@ const conn = (c) => ({ id: c.id + ' (' + t('app.props.' + connKind(c)) + ')' });
 /** Only what the edited members' own ends and holes depend on is built: they, and the members and connections that touch them. */
 function builtAround(state, ids) {
   const set = new Set(ids), near = state.connections.filter((c) => membersOf(c).some((id) => set.has(id)));
-  const all = near.some((c) => c.type === 'gusset');   // a gusset looks at every member at its joint
+  const all = near.some((c) => kindHas(c, 'scans'));   // a gusset looks at every member at its joint
   const want = new Set([...ids, ...near.flatMap(membersOf)]);
   return build({ ...state, members: all ? state.members : state.members.filter((m) => want.has(m.id)), connections: all ? state.connections : near, footings: [], stairs: [], bolts: [], plant: [] });
 }
@@ -87,24 +87,15 @@ function crossing(m, o) {
   const d = dot(p.x, w), e = dot(q.x, w), x = (b * e - d) / den, k = (e - b * d) / den;
   return { x, k, off: len(sub(add(m.start, mul(p.x, x)), add(o.start, mul(q.x, k)))) };
 }
-const lower = (m) => (m.start[2] <= m.end[2] ? 'start' : 'end');   // the foot a base plate goes under (connections.js buildBasePlate)
-/** Which end of member id a connection is on, or null when something frames into it along its length (or passes over it). */
-function endOf(state, c, id) {
-  if (isBeamEnd(c)) return c.beam === id ? c.end : null;
-  if (c.type === 'gusset') return c.brace === id ? c.end : null;
-  if (c.type === 'baseplate') return lower(state.members.find((m) => m.id === id));
-  if (c.type === 'mitre') return c.a === id ? c.aEnd : c.bEnd;
-  if (c.type !== 'splice') return null;
-  if (c.a === id) return c.aEnd;
-  const by = (k) => state.members.find((m) => m.id === k), J = by(c.a)[c.aEnd], B = by(id);
-  return len(sub(B.start, J)) <= len(sub(B.end, J)) ? 'start' : 'end';
-}
 /** The stretch of member S (look) a connection takes: its joint, its holes in the member and its plates on it, along the line. */
 function connRange(state, built, c, S) {
   const id = S.m.id, by = (k) => state.members.find((m) => m.id === k), end = endOf(state, c, id), along = (p) => dot(sub(p, S.m.start), S.f.x);
-  const x = end ? (end === 'start' ? 0 : S.L) : c.type === 'purlin' ? crossing(S.m, by(c.purlin === id ? c.support : c.purlin))?.x ?? 0 : along(by(c.type === 'gusset' ? c.brace : c.beam)[c.end]);
-  const xs = [x], guest = end ? null : by(c.type === 'purlin' ? (c.purlin === id ? c.support : c.purlin) : c.type === 'gusset' ? c.brace : c.beam), gp = guest && getProfile(guest.profile, state.profiles);
-  if (gp) { const g = frame(guest.start, guest.end, guest.rotation), k = (Math.abs(dot(g.u, S.f.x)) * gp.width + Math.abs(dot(g.v, S.f.x)) * gp.depth) / 2; xs.push(x - k, x + k); }   // what frames in sits on one piece, all its width
+  const guests = end ? [] : (kindAsk(c, 'guests', c, id) || []).map((g) => ({ m: by(g.id), end: g.end })).filter((g) => g.m), spot = (g) => (g.end ? along(g.m[g.end]) : crossing(S.m, g.m)?.x ?? 0);
+  const x = end ? (end === 'start' ? 0 : S.L) : guests.length ? spot(guests[0]) : 0, xs = [x];
+  for (const { m: guest, end: e } of guests) {   // what frames in sits on one piece, all its width
+    const gp = getProfile(guest.profile, state.profiles), at = spot({ m: guest, end: e }), g = frame(guest.start, guest.end, guest.rotation);
+    if (gp) { const k = (Math.abs(dot(g.u, S.f.x)) * gp.width + Math.abs(dot(g.v, S.f.x)) * gp.depth) / 2; xs.push(at - k, at + k); }
+  }
   for (const h of S.part?.holes || []) if (h.conn === c.id) xs.push(S.a + h.x - reach(h), S.a + h.x + reach(h));
   for (const p of built.parts) if (p.conn === c.id && p.attachTo === id) for (const s of [0, p.length]) xs.push(...sectionBoxAt(p.frame, s, p.profile.width, p.profile.depth, p.voff).map(along));
   return { end, x, lo: Math.min(...xs), hi: Math.max(...xs) };
@@ -296,7 +287,7 @@ function planTrim(state, built, S, target, end, gap, fit) {
   for (const c of state.connections) {
     if (!membersOf(c).includes(m.id)) continue;
     const r = connRange(state, built, c, S);
-    if (r.end === which) { if (moved && c.type !== 'baseplate') throw no('trim-conn', conn(c)); if (cut !== undefined) throw no('fit-conn', conn(c)); continue; }
+    if (r.end === which) { if (moved && !kindHas(c, 'movesWithEnd')) throw no('trim-conn', conn(c)); if (cut !== undefined) throw no('fit-conn', conn(c)); continue; }
     if (cutting && gone(r)) throw no('trim-off', conn(c));
   }
   if (cutting) for (const w of state.members) if (w.attach === m.id && gone(weldedRange(state, w, S))) throw no('trim-welded', { name: w.name || w.id });
@@ -435,7 +426,7 @@ function applySplit(tx, S, { runs, holes, conns, welded, studs, camber }) {
 /** A connection's member `was` is now `id`. */
 function repoint(tx, c, was, id) {
   const x = tx.s.connections.find((q) => q.id === c.id);
-  for (const k of ['beam', 'column', 'a', 'b', 'brace', 'support', 'purlin']) if (x[k] === was) x[k] = id;
+  kindAsk(x, 'mapMembers', x, (k) => (k === was ? id : k));
   tx.s.connections = [...tx.s.connections];   // the tables of taken ends are made again (model.js _conTable)
   return x;
 }
@@ -483,12 +474,14 @@ function joinTwo(tx, aId, bId) {
   const splices = [], moves = [];
   for (const c of state.connections) {
     const mine = membersOf(c), hasA = mine.includes(a.id), hasB = mine.includes(b.id);
-    if (hasA && hasB) { if (c.type !== 'splice') throw no('join-conn', conn(c)); splices.push(c.id); continue; }
+    if (hasA && hasB) { if (!kindHas(c, 'joins')) throw no('join-conn', conn(c)); splices.push(c.id); continue; }
     if (hasA && endOf(state, c, a.id) === eA) throw no('join-conn', conn(c));
     if (!hasB) continue;
     const e = endOf(state, c, b.id);
     if (e === eB) throw no('join-conn', conn(c));
-    if (c.type === 'purlin' && state.connections.some((x) => x.type === 'purlin' && x !== c && (c.purlin === b.id ? x.purlin === a.id && x.support === c.support : x.support === a.id && x.purlin === c.purlin))) throw no('join-conn', conn(c));
+    const then = structuredClone(c), has = new Set(state.connections.flatMap((x) => (x === c ? [] : kindAsk(x, 'takes', x) || [])));
+    kindAsk(then, 'mapMembers', then, (k) => (k === b.id ? a.id : k)); if (e) kindAsk(then, 'setEnd', then, a.id, eA);
+    if ((kindAsk(then, 'takes', then) || []).some((k) => has.has(k))) throw no('join-conn', conn(c));   // both pieces have the same one on them
     for (const id of mine) { const w = lockedOther(state, locked, id); if (w) throw w; }
     moves.push([c, e]);
   }
@@ -542,7 +535,7 @@ function joinTwo(tx, aId, bId) {
   for (const c of cutsB) tx.addCut(a.id, c);
   if (preps) for (const g of a.preps || []) if (!g.id) g.id = tx.nextId('g');
   tx.removeConnections(splices);
-  for (const [c, e] of moves) { const x = repoint(tx, c, b.id, a.id); if (e) { if (isBeamEnd(x) || x.type === 'gusset') x.end = eA; else if (x.a === a.id && x.aEnd) x.aEnd = eA; else if (x.b === a.id && x.bEnd) x.bEnd = eA; } }
+  for (const [c, e] of moves) { const x = repoint(tx, c, b.id, a.id); if (e) kindAsk(x, 'setEnd', x, a.id, eA); }
   for (const w of tx.s.spotWelds || []) if (w.on === b.id) w.on = a.id;
   tx.removeMembers([b.id]);
   if (loadsOf) withAnalysis(tx, loadsOf);

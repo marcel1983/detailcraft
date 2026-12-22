@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * conn-kinds.js — the registry of connection kinds. No DOM, and no import, so any module can ask it.
+ *
+ * Whatever depends on a connection's type asks here instead of testing `c.type`. A kind is defined in its own file with
+ * defineKind(type, entry); conn-all.js imports every file that defines one. KIND_ORDER has the order of lists and the names kept for kinds
+ * that are to come: one that no file has defined is an unknown type everywhere (it is offered nowhere, and a file's connections of it are
+ * left out with a warning, as always). extendKind(type, more) adds a method or settings to a kind another file defines.
+ *
+ * An entry (only what is marked * is required):
+ *   defaults*   { param: value }: what a new connection starts with; every one is written to the file
+ *   ids*        ['brace', 'support']: the fields that name members, in the order they are stored and told
+ *   main        the one of `ids` whose assembly its plates join (default: the first)
+ *   columnsOnly true: (a beamEnd) at a column only, never at a girder
+ *   endKeys     { brace: 'end' }: of the members it holds at an end, the field that says which end
+ *   beamEnd     true: it holds a beam's end at a column or a girder ({ beam, end, column }), one to a beam end
+ *   members(c)  every member it joins, main first (default: from ids and main). A kind with a list of members gives members, place, ends, setEnd and mapMembers
+ *   place(raw)  the fields that name its members and ends, cleaned, in the order they are stored (default: from ids and endKeys)
+ *   ends(c)     [[member id, 'start'|'end']] as stored (default: from endKeys)
+ *   setEnd(c, id, end), mapMembers(c, fn)     change them in c: fn(old id) → new id
+ *   endAt(state, c, id)   which end of the member it is on, or null along its length (default: from ends)
+ *   guests(c, id)         [{ id, end }] what it brings to member id along its length (end null: where the two lines pass)
+ *   holds(state, c)       [[member id, end]] the ends it takes care of, for the clash fixes (default: endAt of every member)
+ *   carried(state, c)     [[member id, the one that carries it]] for the order of erection (default: none)
+ *   takes(c)              texts: what only one connection can have ('end:m1:start'); another with one of them is refused with `taken` (a text key)
+ *   fits(c, member)       may it be added? member(id) → the member or undefined (default: they exist and are different)
+ *   wrong(c)              true: a file's connection makes no sense, it is left out (default: a member joined to itself)
+ *   late                  fields a loaded connection has after its params (the order of old files)
+ *   free(state, ids)      [{ type, …members }] where one could be added at the members `ids` (null: everywhere)
+ *   similar(state, c)     the same for free places like c's
+ *   build(c, { parts, conns })   the generator: { setbacks, plates, holes, bolts, welds, problems, info?, cuts?, planes?, bevels? } or { problems }
+ *   scans                 true: the generator reads more than its own members (every part, the other connections), so it is never kept between builds
+ *   weldsEnd(c)           true: it is welded to the member's end itself (a cut set there by hand leaves the weld in the air)
+ *   plated                true: the end is cut to meet a plate
+ *   hides(p, k, x)        true: setting k says nothing now. x: { c, girder, profile(id) → profile or undefined, info }
+ *   rows(c, x)            what its panel says it joins: [text key, { member } | { end } | { text }]
+ *   bolts                 the text key of its bolts (default app.k.bolts); weldLines(c): how many of its welds the panel lists (default 1)
+ *   note(c)               a text under the settings, or null
+ *   texts                 { undo, none, added } keys of "apply to similar" and of the generic "add" command
+ *   offer                 { icon, words: ['TYPED'] }: gives the kind a command (connect.<type>), a menu item, and a place in the assistant's connection_add, through `free`. Texts:
+ *                         input.cmd.connect.<type>, app.btn.conn.<type>, app.btn.conn.<type>.title. help: an English line for the assistant
+ *   drawnAs               the kind whose views its field detail has (default: itself); null: it has none
+ *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); breaks: bolts in a row, for the joints "Break it" speaks of
+ *   closes                true: it closes the end of a tube
+ *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
+ *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
+ *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned }) → params to change in a mirror, or null (Sets of member ids)
+ *   nick(c)               another name for some of its connections (clip angles as a seat)
+ *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
+ *   sizes                 params that must be more than 0, as connections.js MUST_SIZES
+ */
+export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate']);
+const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
+const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
+const KINDS = new Map(), MORE = new Map();
+/** The starting values of each kind that is defined. */
+export const DEFAULTS_OF = Object.create(null);
+
+const side = (e) => (e === 'start' ? 'start' : 'end');
+const ANY = {
+  members(c) { const main = this.main || this.ids[0]; return [c[main], ...this.ids.filter((k) => k !== main).map((k) => c[k])]; },
+  place(raw) { const out = {}; for (const k of this.ids) { out[k] = raw[k]; if (this.endKeys?.[k]) out[this.endKeys[k]] = side(raw[this.endKeys[k]]); } return out; },
+  ends(c) { return Object.entries(this.endKeys || {}).filter(([k]) => c[k]).map(([k, e]) => [c[k], c[e]]); },
+  setEnd(c, id, end) { for (const [k, e] of Object.entries(this.endKeys || {})) if (c[k] === id) { c[e] = end; return; } },
+  mapMembers(c, fn) { for (const k of this.ids) if (c[k] !== undefined) c[k] = fn(c[k]); },
+  endAt(state, c, id) { return this.ends(c).find(([m]) => m === id)?.[1] ?? null; },
+  guests(c, id) { return this.ends(c).filter(([m]) => m !== id).map(([m, end]) => ({ id: m, end })); },
+  holds(state, c) { return this.members(c).map((id) => [id, this.endAt(state, c, id)]).filter(([, e]) => e); },
+  carried: () => [], takes: () => [], taken: 'model.err.end-taken',
+  fits(c, member) { return this.members(c).every(member) && !this.wrong(c); },
+  wrong(c) { const l = this.members(c); return new Set(l).size < l.length; },
+  free: () => [], similar: () => [], weldsEnd: () => false, hides: () => false, rows: () => [], weldLines: () => 1, note: () => null, mirrored: () => null, nick: () => null,
+};
+/** What every kind that holds a beam's end shares. */
+const BEAM_END = {
+  ids: ['beam', 'column'], endKeys: { beam: 'end' }, late: ['beam', 'end'],
+  takes: (c) => ['end:' + c.beam + ':' + c.end], fits: () => true, wrong: () => false,   // as always: it is not looked at when it is added
+  carried: (state, c) => [[c.beam, c.column]], analysis: 'rigid',
+  rows: (c, x) => [['app.k.beam', { member: c.beam }], ['app.k.end', { end: c.end }], [x.girder ? 'app.k.girder' : 'app.k.column', { member: c.column }]],
+};
+
+export function defineKind(type, entry) {
+  if (!named(type)) throw new Error('conn-kinds: put "' + type + '" in KIND_ORDER');
+  if (KINDS.has(type)) throw new Error('conn-kinds: "' + type + '" is defined twice');
+  const k = { ...ANY, ...(entry.beamEnd ? BEAM_END : {}), drawnAs: type, ...entry, type };
+  KINDS.set(type, k); DEFAULTS_OF[type] = k.defaults;
+  return k;
+}
+/**
+ * Adds to a kind that another file defines (before or after this call), without editing it:
+ *   params    { name: value }: settings that are in a connection only once they differ from this value, so an old model stays as it is
+ *   methods   [{ when(c), build(c, ctx), … }]: another way to make it. The first whose when(c) is true gives `build` and any other entry it has
+ *             (weldsEnd, plated, scans, weldLines …) in place of the kind's
+ *   hides(p, k, x)   as in an entry, beside the kind's own
+ *   extra, design, sizes     as in an entry (extra: one file per kind)
+ */
+export function extendKind(type, { params = {}, methods = [], hides, ...rest }) {
+  if (!named(type)) throw new Error('conn-kinds: no kind "' + type + '"');
+  const m = MORE.get(type) || MORE.set(type, { params: {}, methods: [], hides: [], rest: {} }).get(type);
+  for (const k of Object.keys(params)) if (Object.hasOwn(m.params, k)) throw new Error('conn-kinds: ' + type + '.' + k + ' is added twice');
+  for (const k of Object.keys(rest)) if (Object.hasOwn(m.rest, k)) throw new Error('conn-kinds: ' + type + '.' + k + ' is given twice');
+  Object.assign(m.params, params); m.methods.push(...methods); if (hides) m.hides.push(hides); Object.assign(m.rest, rest);
+}
+
+/** A kind's entry by its type, or undefined. */
+export const kindOfType = (type) => KINDS.get(type);
+/** Something of a connection's kind: what the method it is made by says, else what was added to the kind, else the kind. Undefined for an unknown type. */
+export function kindHas(c, what) {
+  const k = KINDS.get(c?.type); if (!k) return undefined;
+  const more = MORE.get(c.type); if (!more) return k[what];
+  const m = more.methods.find((x) => x.when(c));
+  return m && m[what] !== undefined ? m[what] : more.rest[what] !== undefined ? more.rest[what] : k[what];
+}
+/** Calls it: kindAsk(c, 'endAt', state, c, id). Undefined for an unknown type. */
+export function kindAsk(c, what, ...args) { const f = kindHas(c, what); return typeof f === 'function' ? f.apply(KINDS.get(c.type), args) : f; }
+/** The types that are defined, in order. */
+export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) => !KIND_ORDER.includes(t))].filter((t) => KINDS.has(t));
+/** The kinds that offer a command of their own (the first nine have theirs in the page). */
+export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
+
+/** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
+export const connKind = (c) => (KINDS.get(c?.type)?.nick(c) || c?.type);
+/** Connections at a beam's end (they join a beam and a column; the beam is the main member). */
+export const isBeamEnd = (c) => !!c && KINDS.get(c.type)?.beamEnd === true;
+/** The members a connection joins, main first (the one whose assembly its plates join). */
+export const membersOf = (c) => (KINDS.has(c.type) ? kindAsk(c, 'members', c) : [c.column]);
+export const mainOf = (c) => membersOf(c)[0];
+/** The members in the order they are stored. */
+export const listedMembers = (c) => { const k = KINDS.get(c.type), a = k ? k.ids.map((x) => c[x]) : []; return [...new Set([...a, ...membersOf(c)])].filter(Boolean); };
+/** [[member id, end]] as stored. */
+export const endsOf = (c) => kindAsk(c, 'ends', c) || [];
+/** Which end of member id the connection is on, or null when it is along its length. */
+export const endAt = (state, c, id) => kindAsk(c, 'endAt', state, c, id) ?? null;
+/** The members and ends of `j` as a row for addConnection of this type (a finder's answer has more in it). */
+export const rowOf = (type, j) => ({ type, ...KINDS.get(type).place(j) });
+/** A new connection at place `row` made like c. */
+export const likeOf = (c, row) => ({ ...row, params: c.params });
+/** The beam ends that have a connection: a Set of 'm1:start'. */
+export const takenBeamEnds = (conns) => new Set(conns.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+
+/** The settings a connection has only once they are set, with what they are until then: { name: value }. */
+export const laterParams = (type) => ({ ...KINDS.get(type)?.extraEn, ...MORE.get(type)?.params });
+/** Of those, the ones that leave the file again when they are put back to it (a build before file version 8 does not know them). */
+export const newParams = (type) => MORE.get(type)?.params || {};
+/** A connection's settings with every one a generator may read. */
+export const allParams = (c) => ({ ...newParams(c.type), ...c.params });
+/** Does this setting say nothing now? */
+export function hidden(c, p, k, x) {
+  const kind = KINDS.get(c.type); if (!kind) return false;
+  return kind.hides(p, k, x) || (MORE.get(c.type)?.hides || []).some((f) => f(p, k, x));
+}
+/** Does the connection (or the template) hold something a build before file version 8 cannot read? */
+export const needsConnVersion = (c) => !FILE_V2.has(c.type) || !!c.extra || !!c.design || Object.keys(newParams(c.type)).some((k) => c.params?.[k] !== undefined);

@@ -29,7 +29,7 @@
  */
 import { frame, voffFor, dot, sub } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
-import { membersOf } from './connections.js';
+import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
@@ -250,12 +250,12 @@ export function transformRefs(tx, state, refs, xf) {
     tx.updateMember(m.id, { start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
       ...(xf.det < 0 && m.outline ? { outline: mirrorOutline(m.outline), rigid: true } : {}),
       ...(xf.det < 0 && m.preps?.length && !['C', 'L'].includes(prof?.kind) ? { preps: mirrorPreps(m.preps, m.outline?.pts?.length || 4, !!m.outline) } : {}) });   // FX.1153: the edges follow the mirrored outline   // FX.852: the outline turns over with its holes
-    if (out.turned) for (const c of state.connections) if (c.type === 'gusset' && c.brace === m.id) tx.swapConnectionEnd(c.id);   // its gusset stays on the same physical end
+    if (out.turned) for (const c of state.connections) if (kindHas(c, 'turns') && endsOf(c).some(([id]) => id === m.id)) tx.swapConnectionEnd(c.id, m.id);   // its gusset stays on the same physical end
     if (out.turned) turned.add(m.id);
     n++;
   }
-  // a mirror puts a bolted tube's gusset on the mirrored side: the side is counted from the brace and the support's direction, so a support turned end for end has changed it already
-  if (xf.det < 0) for (const c of state.connections) if (c.type === 'gusset' && c.params.tube === 1 && memberIds.has(c.brace) && !turned.has(c.support)) tx.updateConnection(c.id, { tubeSide: c.params.tubeSide ? 0 : 1 });
+  // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
+  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned }); if (p) tx.updateConnection(c.id, p); }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   for (const id of loose) tx.detachMember(id);
   if (loose.length) notes.push({ key: 'xf.note.detached', n: loose.length });

@@ -45,7 +45,7 @@
  * Results per drawn member: frame-panel.js partResults(frame.parts, sol, key); the panel itself: analysis-ui.js.
  */
 import { getProfile, outline } from './profiles.js';
-import { isBeamEnd } from './connections.js';
+import { isBeamEnd, kindHas, endsOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
 import { hollowRecord } from './frame/frame-members.js';
@@ -137,11 +137,11 @@ export function frameOf(state, analysis) {
   let nConc = 0, nCracked = 0;
   // end rules
   const endKind = new Map();         // 'memberId:start|end' → 'rigid' | 'pinned'
-  const counts = { sheartab: 0, clipangle: 0, moment: 0, endplate: 0, free: 0, brace: 0, own: 0 };
+  const counts = { joints: new Map(), free: 0, brace: 0, own: 0 };
   for (const c of state.connections || []) {
     if (!isBeamEnd(c)) continue;
     const k = c.beam + ':' + c.end;
-    if (c.type === 'sheartab' || c.type === 'clipangle') { endKind.set(k, 'pinned'); counts[c.type]++; } else { endKind.set(k, 'rigid'); counts[c.type]++; }
+    endKind.set(k, kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }
   for (const { m } of drawn) for (const end of ['start', 'end']) {
     const k = m.id + ':' + end;
@@ -242,7 +242,7 @@ export function frameOf(state, analysis) {
   // beam and brace ends that touch no other member and no support
   const meet = new Map(), freeEnds = [], loose = [];
   for (const q of members) for (const n of [q.i, q.j]) meet.set(n, (meet.get(n) || 0) + 1);
-  const joinedEnds = new Set((state.connections || []).flatMap((c) => [[c.beam, c.end], [c.brace, c.end], [c.a, c.aEnd], [c.b, c.bEnd]]).filter(([id]) => id).map(([id, end]) => id + ':' + end));
+  const joinedEnds = new Set((state.connections || []).flatMap(endsOf).map(([id, end]) => id + ':' + end));
   for (const { m } of drawn) if (m.type !== 'column') for (const [end, q] of [['start', parts.get(m.id)?.[0]], ['end', parts.get(m.id)?.at(-1)]]) {
     if (!q) continue;
     const n = end === 'start' ? members[q.k].i : members[q.k].j;
@@ -300,10 +300,7 @@ export function frameOf(state, analysis) {
   };
   const { model, warnings } = cleanFrame(raw);
   notes.push({ key: A.bases === 'pinned' ? 'frame.note.bases-pinned' : 'frame.note.bases-fixed', n: nBases });
-  if (counts.endplate) notes.push({ key: 'frame.note.endplate', n: counts.endplate });
-  if (counts.sheartab) notes.push({ key: 'frame.note.sheartab', n: counts.sheartab });
-  if (counts.moment) notes.push({ key: 'frame.note.moment', n: counts.moment });
-  if (counts.clipangle) notes.push({ key: 'frame.note.clipangle', n: counts.clipangle });
+  for (const type of new Set(['endplate', 'sheartab', 'moment', 'clipangle', ...counts.joints.keys()])) if (counts.joints.has(type)) notes.push({ key: 'frame.note.' + type, n: counts.joints.get(type) });
   if (counts.free) notes.push({ key: A.beamEnds === 'pinned' ? 'frame.note.free-pinned' : 'frame.note.free-rigid', n: counts.free });
   if (counts.brace) notes.push({ key: A.braces === 'pinned' ? 'frame.note.braces-pinned' : 'frame.note.braces-rigid', n: counts.brace / 2 });
   if (counts.own) notes.push({ key: 'frame.note.own-ends', n: counts.own });

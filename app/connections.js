@@ -38,6 +38,7 @@
  */
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
+import { defineKind, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas } from './conn-kinds.js';   // what depends on a connection's type
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
 import { t } from './i18n.js';
@@ -292,14 +293,24 @@ export const PARAM_HELP = byKey({
   jointGap: 'conn.help.joint-gap', flangeGauge: 'conn.help.flange-gauge', webH: 'conn.help.web-h', flangeEdge: 'conn.help.sp-edge', webEdge: 'conn.help.sp-edge',
 });
 
+/**
+ * A setting another file adds to a kind (conn-kinds.js extendKind params, or a new kind's own): its texts and what values it takes, by name.
+ * { label, help? (text keys), choices? [0, 1, 2] (each named by app.conn.choice.<name in small letters>.<n>), signed? (may be under 0), must? (p, type) → it cannot be 0, place? (each joint keeps its own) }
+ */
+export function defineParams(list) {
+  for (const [k, q] of Object.entries(list)) {
+    if (Object.hasOwn(PARAM_LABELS, k)) throw new Error('connections: the setting "' + k + '" is there already');
+    Object.defineProperty(PARAM_LABELS, k, { get: () => t(q.label), enumerable: true });
+    if (q.help) Object.defineProperty(PARAM_HELP, k, { get: () => t(q.help), enumerable: true });
+    if (q.choices) PARAM_CHOICES[k] = q.choices;
+    if (q.signed) SIGNED_KEYS.add(k);
+    if (q.must) MUST_SIZES[k] = q.must;
+    if (q.place) PLACE_KEYS.add(k);
+  }
+}
+
 const TOL = 1;   // mm
-/** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
-export const connKind = (c) => (c?.type === 'clipangle' && c.params?.seat === 1 ? 'seat' : c?.type);
-/** Connections at a beam's end (they join a beam and a column; the beam is the main member). */
-export const isBeamEnd = (c) => c && (c.type === 'endplate' || c.type === 'sheartab' || c.type === 'clipangle' || c.type === 'moment');
-export const DEFAULTS_OF = { endplate: ENDPLATE_DEFAULTS, sheartab: SHEARTAB_DEFAULTS, clipangle: CLIPANGLE_DEFAULTS, moment: MOMENT_DEFAULTS, purlin: PURLIN_DEFAULTS, baseplate: BASEPLATE_DEFAULTS, splice: SPLICE_DEFAULTS, gusset: GUSSET_DEFAULTS, mitre: MITRE_DEFAULTS };
-/** The members a connection joins, main first (the one whose assembly its plates join). */
-export const membersOf = (c) => (c.type === 'splice' || c.type === 'mitre' ? [c.a, c.b] : c.type === 'gusset' ? [c.support, c.brace] : c.type === 'purlin' ? [c.support, c.purlin] : isBeamEnd(c) ? [c.beam, c.column] : [c.column]);
+export { DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind };
 
 /** The other connections of the same kind between members of the same sections: the ones that can take this one's settings. */
 export function likeConnections(state, conn) {
@@ -345,7 +356,6 @@ export function similarBraceEnds(state, conn) {
   const k = key(conn);
   return freeBraceEnds(state).filter((j) => key(j) === k);
 }
-export const mainOf = (c) => membersOf(c)[0];
 
 /** A hash of points in cubes of side `cell`: `add(i, p)`, then `near(p)` gives the indices added from the cube of p and its 26 neighbours (every point within `cell` of p, and a few more). */
 export function pointGrid(cell) {
@@ -455,12 +465,12 @@ export const findBeamEnds = (state, ids = null) => [...findJoints(state).filter(
 /** Joints like the given beam-end connection's (same beam profile, column profile and face) that have no connection yet. */
 export function similarJoints(state, conn) {
   const byId = new Map(state.members.map((m) => [m.id, m]));
-  const joints = conn.type === 'endplate' || conn.type === 'moment' ? findJoints(state) : findBeamEnds(state);
+  const joints = kindHas(conn, 'columnsOnly') ? findJoints(state) : findBeamEnds(state);
   const src = joints.find((j) => j.beam === conn.beam && j.end === conn.end);
   if (!src) return [];
   const key = (j) => byId.get(j.beam).profile.toUpperCase() + '|' + byId.get(j.column).profile.toUpperCase() + '|' + j.face + (j.girder ? '|' + rise(byId.get(j.beam), j.end, byId.get(j.column)) : '');
   const k = key(src);
-  const taken = new Set(state.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+  const taken = takenBeamEnds(state.connections);
   return joints.filter((j) => key(j) === k && !taken.has(j.beam + ':' + j.end));
 }
 /** How a beam sits against its girder, for telling like joints: both positions and the height between their lines. */
@@ -1685,3 +1695,81 @@ const num = (v) => String(Number(Number(v).toFixed(1)));
 /** A plate's section name: its thickness as plateName gives it, its width to 0.1 mm. */
 const plName = (T, w) => plateName(T, num(w));
 export { isVertical };
+
+// ---- the kinds of this file (conn-kinds.js says what each entry means; a purlin cleat is in purlin.js) ----
+const lowEnd = (m) => (!m || m.start[2] <= m.end[2] ? 'start' : 'end');   // the foot a base plate goes under (buildBasePlate)
+const memberOf = (state, id) => state.members.find((m) => m.id === id);
+/** Which end of splice piece b is at the joint: only a's is stored. */
+function endOfB(state, c) {
+  const A = memberOf(state, c.a), B = memberOf(state, c.b);
+  if (!A || !B) return null;
+  const J = A[c.aEnd]; return len(sub(B.start, J)) <= len(sub(B.end, J)) ? 'start' : 'end';
+}
+/** Two pieces: the upper one waits for the lower one; level pieces: the second named waits for the first. */
+function lowerFirst(state, c) {
+  const A = memberOf(state, c.a), B = memberOf(state, c.b);
+  if (!A || !B) return [];
+  return Math.min(A.start[2], A.end[2]) > Math.min(B.start[2], B.end[2]) + 1 ? [[A.id, B.id]] : [[B.id, A.id]];
+}
+const PIECES = {
+  ids: ['a', 'b'], members: (c) => [c.a, c.b], carried: lowerFirst,
+  rows: (c) => [['app.k.piece-a', { member: c.a }], ['app.k.piece-b', { member: c.b }]],
+};
+const beamEnd = (type, more) => defineKind(type, {
+  beamEnd: true, members: (c) => [c.beam, c.column],
+  free: (state, ids) => { const taken = takenBeamEnds(state.connections); return (more.columnsOnly ? findJoints(state).filter((j) => !ids || ids.includes(j.beam)) : findBeamEnds(state, ids)).filter((j) => !taken.has(j.beam + ':' + j.end)).map((j) => rowOf(type, j)); },
+  similar: (state, c) => similarJoints(state, c).map((j) => rowOf(type, j)),
+  texts: { undo: 'app.undo.similar.endplate', none: 'app.similar.endplate.none', added: 'app.similar.joints' },
+  ...more,
+});
+const threeIfGrooved = (c) => (c.params.fJoint > 0 ? 3 : 1);
+
+beamEnd('endplate', {
+  defaults: ENDPLATE_DEFAULTS, columnsOnly: true, build: buildEndPlate, plated: true, closes: true, breaks: 2, en: true, extraEn: EN_EXTRA.endplate,
+  hides: (p, k) => weldHides(p, k, 'f') || haunchHides(p, k), weldLines: threeIfGrooved,
+});
+beamEnd('sheartab', { defaults: SHEARTAB_DEFAULTS, build: buildShearTab, analysis: 'pinned', breaks: 1, en: true, extraEn: EN_EXTRA.sheartab });
+beamEnd('clipangle', {
+  defaults: CLIPANGLE_DEFAULTS, build: buildClipAngles, analysis: 'pinned', weldsEnd: (c) => !!c.params?.webWeld, hides: (p, k) => seatHides(p, k), nick: (c) => (c.params?.seat === 1 ? 'seat' : null),
+});
+beamEnd('moment', { defaults: MOMENT_DEFAULTS, columnsOnly: true, build: buildMoment, hides: (p, k) => weldHides(p, k), weldLines: () => 3 });
+defineKind('baseplate', {
+  defaults: BASEPLATE_DEFAULTS, ids: ['column'], members: (c) => [c.column], build: buildBasePlate,
+  endAt: (state, c, id) => (c.column === id ? lowEnd(memberOf(state, id)) : null), holds: (state, c) => [[c.column, 'start'], [c.column, 'end']],
+  takes: (c) => ['base:' + c.column], taken: 'model.err.base-taken', fits: () => true,
+  free: (state, ids) => { const has = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column)), by = new Map(state.members.map((m) => [m.id, m])); return (ids || [...by.keys()]).filter((id) => by.get(id)?.type === 'column' && !has.has(id)).map((column) => ({ type: 'baseplate', column })); },
+  similar: (state, c) => similarColumns(state, c).map((column) => ({ type: 'baseplate', column })),
+  texts: { undo: 'app.undo.similar.baseplate', none: 'app.similar.baseplate.none', added: 'app.similar.columns' },
+  weldsEnd: () => true, closes: true, en: true, extraEn: EN_EXTRA.baseplate, drawnAs: null, movesWithEnd: true, bolts: 'app.k.anchor-rods',
+  hides: (p, k) => weldHides(p, k, 'f'), weldLines: threeIfGrooved, rows: (c) => [['app.k.column', { member: c.column }]],
+  note: (c) => {
+    const p = c.params; if (!p.washers || (p.washerSize && p.washerT)) return null;
+    const row = dg1Row(p.rodD), r1 = (v) => String(Math.round(v * 10) / 10);
+    return row ? t('app.conn.washer-dg1', { size: r1(p.washerSize || row.washer), t: r1(p.washerT || row.washerT), rod: r1(row.rod) }) : t('conn.warn.washer-size');
+  },
+});
+defineKind('splice', {
+  ...PIECES, defaults: SPLICE_DEFAULTS, build: buildSplice, joins: true,
+  place: (c) => ({ a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b }), endKeys: { a: 'aEnd' },
+  endAt: (state, c, id) => (c.a === id ? c.aEnd : c.b === id ? endOfB(state, c) : null),
+  takes: (c) => ['splice:' + c.a + ':' + c.aEnd, 'splice:' + [c.a, c.b].sort().join('|')], taken: 'model.err.splice-taken',
+  free: (state, ids) => freeSplices(state, ids).map((j) => rowOf('splice', j)), similar: (state, c) => similarSplices(state, c).map((j) => rowOf('splice', j)),
+  texts: { undo: 'app.undo.splice', none: 'app.splice.none', added: 'app.splice.added2' },
+});
+defineKind('mitre', {
+  ...PIECES, defaults: MITRE_DEFAULTS, build: buildMitre, endKeys: { a: 'aEnd', b: 'bEnd' }, takes: (c) => ['mitre:' + c.a + ':' + c.aEnd, 'mitre:' + c.b + ':' + c.bEnd],
+  free: (state, ids) => freeMitres(state, ids).map((j) => rowOf('mitre', j)), similar: (state, c) => similarMitres(state, c).map((j) => rowOf('mitre', j)),
+  texts: { undo: 'app.undo.mitre', none: 'app.mitre.none', added: 'app.mitre.added' },
+  rows: (c, x) => { const r1 = (v) => String(Math.round(v * 10) / 10); return [...PIECES.rows(c), ...(x.info ? [['app.k.angle', { text: t('app.conn.mitre-angle', { angle: r1(x.info.angle), cut: r1(x.info.cut) }) }]] : [])]; },
+});
+defineKind('gusset', {
+  defaults: GUSSET_DEFAULTS, ids: ['brace', 'support'], main: 'support', members: (c) => [c.support, c.brace], endKeys: { brace: 'end' }, build: buildGusset, scans: true,   // it is cut back clear of every member at its joint
+  fits: (c, member) => member(c.brace)?.type === 'brace' && !!member(c.support) && c.brace !== c.support, takes: (c) => ['brace:' + c.brace + ':' + c.end],
+  carried: (state, c) => [[c.brace, c.support]], en: true, extraEn: EN_EXTRA.gusset, turns: true, weldLines: () => 3,
+  free: (state, ids) => freeBraceEnds(state, ids).map((j) => rowOf('gusset', j)), similar: (state, c) => similarBraceEnds(state, c).map((j) => rowOf('gusset', j)),
+  texts: { undo: 'app.undo.gusset', none: 'app.gusset.none', added: 'app.gusset.added' },
+  hides: (p, k, x) => gussetHides(p, k, x.profile(x.c.brace)?.kind, x.profile(x.c.support)?.kind === 'PL'),
+  // a mirror puts a bolted tube's gusset on the mirrored side: the side is counted from the brace and the support's direction, so a support turned end for end has changed it already
+  mirrored: (c, { moved, turned }) => (c.params.tube === 1 && moved.has(c.brace) && !turned.has(c.support) ? { tubeSide: c.params.tubeSide ? 0 : 1 } : null),
+  rows: (c) => [['app.k.brace', { member: c.brace }], ['app.k.end', { end: c.end }], ['app.k.support', { member: c.support }]],
+});

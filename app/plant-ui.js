@@ -14,7 +14,7 @@ import { el } from './ui-util.js';
 import { getProfile } from './profiles.js';
 import { RULES, KINDS, defaults, clean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { propose as autoPropose, apply as autoApply, frameTabs } from './autopilot.js';
-import { membersOf } from './connections.js';
+import { membersOf, kindHas } from './conn-kinds.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
 import { commitBoxes } from './num-box.js';
 import { readStockBy, stockFor } from './nest.js';
@@ -293,5 +293,5 @@ export function connectItems(s, pid, rec, splices) {
   }
   // a splice only where the generator ended a beam between its supports: elsewhere the beams of a generated frame end at a column or a girder, where the autopilot would see two collinear ends and propose one
   const pair = (a, b) => [a, b].sort().join('|'), idOf = new Map(s.members.filter((m) => mine.has(m.id)).map((m) => [m.gen.slice(pre.length), m.id])), joints = new Set(splices.map(([a, b]) => pair(idOf.get(a), idOf.get(b))));
-  return autoPropose(s, opts).items.filter((i) => (i.conn.type === 'splice' ? joints.has(pair(i.conn.a, i.conn.b)) : membersOf(i.conn).some((id) => mine.has(id))));
+  return autoPropose(s, opts).items.filter((i) => (kindHas(i.conn, 'joins') ? joints.has(pair(i.conn.a, i.conn.b)) : membersOf(i.conn).some((id) => mine.has(id))));
 }

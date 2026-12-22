@@ -13,6 +13,7 @@
  * templates (`strings` = the language catalog): the code is the language-free key, so an acceptance survives a change of language, and
  * the numbers give "required vs found". A sentence no template matches still gets a stable code (text.<hash>).
  */
+import { listedMembers, endsOf, endAt } from './conn-kinds.js';
 
 // which numbers of a message are "found" and which the limit, by key: [found var | null, op, required var(s)]
 const MEASURES = {
@@ -127,11 +128,9 @@ export function anchorOf(state, ref) {
   if (ref.kind === 'conn') {
     const c = (state.connections || []).find((q) => q.id === ref.id);
     if (!c) return null;
-    if (c.beam) return endOf(mem(c.beam), c.end) ? [...endOf(mem(c.beam), c.end)] : null;
-    if (c.brace) return endOf(mem(c.brace), c.end) ? [...endOf(mem(c.brace), c.end)] : null;
-    if (c.purlin) { const m = mem(c.purlin); return m ? mid(m.start, m.end) : null; }
-    if (c.a) return endOf(mem(c.a), c.aEnd) ? [...endOf(mem(c.a), c.aEnd)] : null;
-    if (c.column) { const m = mem(c.column); return m ? [...(m.start[2] <= m.end[2] ? m.start : m.end)] : null; }
+    const main = listedMembers(c)[0], m = mem(main), [at, which] = endsOf(c)[0] || [main, m && endAt(state, c, main)];
+    if (which) { const p = endOf(mem(at), which); return p ? [...p] : null; }
+    return m ? mid(m.start, m.end) : null;
   }
   return null;
 }

@@ -41,8 +41,8 @@ import { markParts, bomTables, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
-import { membersOf, connKind } from './connections.js';
-import { findJoints, similarJoints, similarColumns, freeSplices, similarSplices, freeBraceEnds, similarBraceEnds, freeMitres, similarMitres, PARAM_LABELS, PARAM_HELP, PARAM_CHOICES, dg1Row, isBeamEnd } from './connections.js';
+import { membersOf, connKind, offeredKinds, kindOfType } from './conn-kinds.js';
+import { PARAM_LABELS, PARAM_HELP, PARAM_CHOICES } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
 import { nestBars, piecesFromMarks, cutListTables, plateCutTable, readStockBy } from './nest.js';
@@ -735,6 +735,10 @@ async function start(root) {
   }
 
   // ---- toolbar ----
+  for (const k of offeredKinds()) {   // the kinds of connection with a command of their own go in the Connect menu, before "similar"
+    const last = ui.tools.querySelector('[data-connect-menu] [data-act="similar"]');
+    last?.before(el('button', { type: 'button', role: 'menuitem', dataset: { act: 'conn:' + k.type }, title: tr('app.btn.conn.' + k.type + '.title') }, tr('app.btn.conn.' + k.type)));
+  }
   ui.tools.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -749,6 +753,7 @@ async function start(root) {
   root.querySelector('.dc-viewbar [data-act="fit"]').addEventListener('click', () => ST.view?.fit());
   function act(a) {
     if (a.startsWith('tool:')) return setTool(a.slice(5));
+    if (a.startsWith('conn:')) return addOffered(kindOfType(a.slice(5)));
     switch (a) {
       case 'new': return newModel();
       case 'close': return newModel(true);   // 0.12 FX.666 (m-1711): close = back to an empty model (asks about unsaved changes)
@@ -1069,7 +1074,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, applySimilar } = mountConnAdd({
+  const { addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });

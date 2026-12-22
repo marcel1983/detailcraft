@@ -11,7 +11,9 @@
  * Fits are worked out for end plates (plate width against the column flange or the space between flanges, bolt gauge against the flange,
  * the column stiffeners); the other types take the numbers as they are.
  */
-import { DEFAULTS_OF, SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
+import { SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
+import { DEFAULTS_OF, kindHas } from './conn-kinds.js';
+import './conn-all.js';
 import { getProfile } from './profiles.js';
 
 export const TEMPLATE_FORMAT = 'detailcraft-connection-templates';
@@ -124,7 +126,7 @@ export function planUse(state, tpl, connIds) {
     if (c.type !== tpl.type) { skipped.push({ id, reason: 'type' }); continue; }
     const base = { ...c.params };
     for (const k of Object.keys(DEFAULTS_OF[c.type])) if (Object.hasOwn(tpl.params, k)) base[k] = tpl.params[k];
-    const fit = FIT[c.type] ? FIT[c.type](state, c, base, ctx) : { params: base, changes: [], skip: null };
+    const how = FIT[c.type] || kindHas(c, 'fit'), fit = how ? how(state, c, base, ctx) : { params: base, changes: [], skip: null };
     if (fit.skip) skipped.push({ id, reason: fit.skip }); else set.push({ id, params: fit.params, changes: fit.changes });
   }
   return { set, skipped };

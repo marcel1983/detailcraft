@@ -63,6 +63,7 @@ import { extraSheets, fullViews } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
+import { kindHas } from './conn-kinds.js';
 import { fieldTypes } from './field-details.js';
 import { endCutNotes, elevationOutline, saddleNotes } from './end-cut.js';
 import { partSolid, viewOf } from './solidview.js';
@@ -1831,11 +1832,11 @@ function detailView(S, g, v, cx, cy, n, marks, main, id) {
     S.P([q(-1.5, 0), q(L / 2 - 1, 0), q(L / 2 - 0.4, 1.4), q(L / 2 + 0.4, -1.4), q(L / 2 + 1, 0), q(L + 1.5, 0)], STYLE.thin);
   }
   // bolts seen end on: their center lines, and the rows with the edges of the plate they go through
-  const front = g.type === 'moment' && !main;   // the flange plate one looks at, not the one under it
+  const front = g.as === 'moment' && !main;   // the flange plate one looks at, not the one under it
   const on = g.bolts.filter((b) => (front ? -dot(b.axis, v.N) : Math.abs(dot(b.axis, v.N))) > 0.99), faced = g.plates.filter((p) => Math.abs(dot(p.frame.v, v.N)) > 0.99 && (!front || dot(sub(p.start, g.o), v.N) > 0));
   for (const b of on) { const [x, y] = M(loc(b.head)), r = Math.max(1.4, b.d / n + 0.6); S.P([[x - r, y], [x + r, y]], STYLE.center); S.P([[x, y - r], [x, y + r]], STYLE.center); }
   let low = Y(v.win[2]), left = X(v.win[0]);
-  if (on.length && g.type !== 'gusset') {
+  if (on.length && g.as !== 'gusset') {
     const at = on.map((b) => loc(b.head)), near = faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
     const edge = near.flatMap((p) => worldCorners(p).map(loc));
     const xs = uniq([...at.map((q) => q[0]), ...(edge.length ? [Math.min(...edge.map((q) => q[0])), Math.max(...edge.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
@@ -2127,7 +2128,7 @@ export function partPrints(built, marks, connections = []) {
   const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(16).toUpperCase().padStart(8, '0');
   const detail = new Map(), ga = new Map(), approval = new Map(), weld = new Map(), fieldWeld = new Map(), weldsOf = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
-  const moments = new Set(connections.filter((c) => c.type === 'moment').map((c) => c.id)), weldPrint = (l) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort());
+  const moments = new Set(connections.filter((c) => kindHas(c, 'drawnAs') === 'moment').map((c) => c.id)), weldPrint = (l) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort());
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
     // said only where a part has them, so the prints a sheet was issued with stay good for every other part

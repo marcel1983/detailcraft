@@ -28,7 +28,7 @@
  *                 own flange or another part, the weld there is blocked. Typical numbers, not a standard's: ask the fabricator for the process and nozzle.
  */
 import { solids, depthIn, solidIndex } from './clash.js';
-import { membersOf } from './connections.js';
+import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water'] });
@@ -260,12 +260,9 @@ export function constructability(state, built, optsIn = {}) {
     if (cache?.has('\0welds')) for (const k of [...cache.get('\0welds').keys()]) if (!weldKeys.has(k)) cache.get('\0welds').delete(k);   // keep only this run's welds
   }
   if (on.has('water')) {
-    const closing = new Set(['endplate', 'baseplate']);
-    const closed = new Set(), memberById = new Map();
-    for (const m of state.members) if (!memberById.has(m.id)) memberById.set(m.id, m);
+    const closed = new Set();
     for (const c of state.connections) {
-      if (!closing.has(c.type)) continue;
-      closed.add((c.type === 'baseplate' ? c.column : c.beam) + ':' + (c.type === 'baseplate' ? bottomEnd(memberById, c.column) : c.end));
+      if (kindHas(c, 'closes')) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
     for (const m of state.members) {
       const p = built.byId.get(m.id)?.profile;
@@ -282,7 +279,3 @@ export function constructability(state, built, optsIn = {}) {
   return out;
 }
 const b2grip = (b) => b.grip + 0;
-function bottomEnd(memberById, colId) {
-  const m = memberById.get(colId);
-  return m && m.start[2] <= m.end[2] ? 'start' : 'end';
-}

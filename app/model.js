@@ -82,7 +82,9 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { BASEPLATE_DEFAULTS, SIGNED_KEYS, PARAM_LABELS, zeroSizes, isBeamEnd, DEFAULTS_OF, EN_EXTRA, membersOf, mainOf } from './connections.js';
+import { SIGNED_KEYS, PARAM_LABELS, zeroSizes } from './connections.js';
+import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams } from './conn-kinds.js';
+import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
@@ -472,19 +474,16 @@ class Tx {
     if (this._mi?.a !== a || this._mi.n !== a.length) { const m = new Map(); for (const x of a) m.set(x.id, x); this._mi = { a, n: a.length, m }; }
     return this._mi.m.get(id);
   }
+  /** What the connections have taken (conn-kinds.js takes: a beam's end, a column's foot …). */
   _conTable() {
     const a = this._s.connections;
-    if (this._ci?.a !== a || this._ci.n !== a.length) {
-      const ends = new Set(), bases = new Set();
-      for (const x of a) { if (isBeamEnd(x)) ends.add(x.beam + ':' + x.end); else if (x.type === 'baseplate') bases.add(x.column); }
-      this._ci = { a, n: a.length, ends, bases };
-    }
+    if (this._ci?.a !== a || this._ci.n !== a.length) this._ci = { a, n: a.length, taken: new Set(a.flatMap((x) => kindAsk(x, 'takes', x) || [])) };
     return this._ci;
   }
   _conPushed(c) {
     const t = this._ci; if (!t) return;
     t.n = this._s.connections.length;
-    if (isBeamEnd(c)) t.ends.add(c.beam + ':' + c.end); else if (c.type === 'baseplate') t.bases.add(c.column);
+    for (const k of kindAsk(c, 'takes', c)) t.taken.add(k);
   }
   _memPushed(m) { const t = this._mi; if (t) { t.n = this._s.members.length; t.m.set(m.id, m); } }
   /** The raw state, for an edit that is not one of the hinted methods below: the history then looks at everything (0.10 PERF.21). */
@@ -863,50 +862,27 @@ class Tx {
   }
 
   addConnection(c) {
-    const id = this.nextId('j');
-    if (isBeamEnd(c)) {
-      if (this._conTable().ends.has(c.beam + ':' + c.end)) throw new Error(t('model.err.end-taken'));
-      const row = { id, type: c.type, beam: c.beam, end: c.end === 'start' ? 'start' : 'end', column: c.column, params: { ...DEFAULTS_OF[c.type], ...(c.params || {}) } };
-      this._s.connections.push(row); this._conPushed(row);
-    } else if (c.type === 'baseplate') {
-      if (this._conTable().bases.has(c.column)) throw new Error(t('model.err.base-taken'));
-      const row = { id, type: 'baseplate', column: c.column, params: { ...BASEPLATE_DEFAULTS, ...(c.params || {}) } };
-      this._s.connections.push(row); this._conPushed(row);
-    } else if (c.type === 'splice') {
-      if (!this._s.members.some((m) => m.id === c.a) || !this._s.members.some((m) => m.id === c.b) || c.a === c.b) throw new Error(t('model.err.conn-gone'));
-      const aEnd = c.aEnd === 'start' ? 'start' : 'end';
-      if (this._s.connections.some((x) => x.type === 'splice' && ((x.a === c.a && x.aEnd === aEnd) || (x.a === c.b && x.b === c.a) || (x.a === c.a && x.b === c.b)))) throw new Error(t('model.err.splice-taken'));
-      this._s.connections.push({ id, type: 'splice', a: c.a, aEnd, b: c.b, params: { ...DEFAULTS_OF.splice, ...(c.params || {}) } });
-    } else if (c.type === 'gusset') {
-      const br = this._s.members.find((m) => m.id === c.brace);
-      if (!br || br.type !== 'brace' || !this._s.members.some((m) => m.id === c.support) || c.brace === c.support) throw new Error(t('model.err.conn-gone'));
-      const end = c.end === 'start' ? 'start' : 'end';
-      if (this._s.connections.some((x) => x.type === 'gusset' && x.brace === c.brace && x.end === end)) throw new Error(t('model.err.end-taken'));
-      this._s.connections.push({ id, type: 'gusset', brace: c.brace, end, support: c.support, params: { ...DEFAULTS_OF.gusset, ...(c.params || {}) } });
-    } else if (c.type === 'purlin') {
-      if (!this._mem(c.purlin) || !this._mem(c.support) || c.purlin === c.support) throw new Error(t('model.err.conn-gone'));
-      if (this._s.connections.some((x) => x.type === 'purlin' && x.purlin === c.purlin && x.support === c.support)) throw new Error(t('model.err.purlin-taken'));
-      this._s.connections.push({ id, type: 'purlin', purlin: c.purlin, support: c.support, params: { ...DEFAULTS_OF.purlin, ...(c.params || {}) } });
-    } else if (c.type === 'mitre') {
-      if (!this._s.members.some((m) => m.id === c.a) || !this._s.members.some((m) => m.id === c.b) || c.a === c.b) throw new Error(t('model.err.conn-gone'));
-      const aEnd = c.aEnd === 'start' ? 'start' : 'end', bEnd = c.bEnd === 'start' ? 'start' : 'end';
-      const ends = new Set(this._s.connections.filter((x) => x.type === 'mitre').flatMap((x) => [x.a + ':' + x.aEnd, x.b + ':' + x.bEnd]));
-      if (ends.has(c.a + ':' + aEnd) || ends.has(c.b + ':' + bEnd)) throw new Error(t('model.err.end-taken'));
-      this._s.connections.push({ id, type: 'mitre', a: c.a, aEnd, b: c.b, bEnd, params: { ...DEFAULTS_OF.mitre, ...(c.params || {}) } });
-    } else throw new Error(t('model.err.conn-unknown'));
+    const id = this.nextId('j'), kind = kindOfType(c.type);
+    if (!kind) throw new Error(t('model.err.conn-unknown'));
+    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } };
+    if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
+    const { taken } = this._conTable();
+    if (kind.takes(row).some((k) => taken.has(k))) throw new Error(t(kind.taken));
+    this._s.connections.push(row); this._conPushed(row);
     this.keys.add('o:connections').add('e:connections:' + id);
     return id;
   }
   updateConnection(id, params) {
     const c = this._s.connections.find((x) => x.id === id);
     if (!c) throw new Error(t('model.err.conn-gone'));
-    const next = { ...c.params };
+    const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
     for (const [k, v] of Object.entries(params)) {
-      if (!(k in next) && k in (EN_EXTRA[c.type] || {})) next[k] = EN_EXTRA[c.type][k];   // 0.13 FX.745: an EN check parameter is written only once it is set
+      if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
       if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(t('model.err.param-mm', { name: k })); next[k] = n; }
       else next[k] = cleanText(v, 30);
     }
+    for (const k of Object.keys(fresh)) if (next[k] === fresh[k]) delete next[k];   // back to what it is without it
     const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed
     if (zero) throw new Error(t('model.err.param-zero', { name: PARAM_LABELS[zero] || zero }));
     c.params = next;
@@ -923,7 +899,11 @@ class Tx {
     return id;
   }
   removeTemplate(id) { this._s.connTemplates = (this._s.connTemplates || []).filter((x) => x.id !== id); }
-  swapConnectionEnd(id) { const c = this._s.connections.find((x) => x.id === id); if (c) c.end = c.end === 'start' ? 'end' : 'start'; }
+  /** A connection that stays on the same steel when member `id` is turned end for end (conn-kinds.js turns). */
+  swapConnectionEnd(cid, id) {
+    const c = this._s.connections.find((x) => x.id === cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
+    if (was) { kindAsk(c, 'setEnd', c, id, was === 'start' ? 'end' : 'start'); this._ci = null; }
+  }
   removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); }
 
   addFooting(f) {
@@ -1440,8 +1420,8 @@ export function readModel(text) {
   for (const m of s.members) if (m.attach && (!heads.has(m.attach) || heads.get(m.attach).attach)) { delete m.attach; delete m.weld; delete m.role; }
   let droppedC = 0;
   for (const c of first(j.connections, FILE_MAX.connections)) {
-    const base = DEFAULTS_OF[c?.type] || null;
-    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support) || (c.type === 'purlin' && c.purlin === c.support)) { droppedC++; continue; }
+    const base = DEFAULTS_OF[c?.type] || null, kind = kindOfType(c?.type);
+    if (!base || !membersOf(c).every((id) => memberIds.has(id)) || kind.wrong(c)) { droppedC++; continue; }
     const params = { ...base };
     for (const k of Object.keys(base)) {
       const v = c.params?.[k];
@@ -1449,17 +1429,16 @@ export function readModel(text) {
       if (typeof base[k] === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; }
       else params[k] = cleanText(v, 30) || base[k];
     }
-    for (const [k, d] of Object.entries(EN_EXTRA[c.type] || {})) {   // 0.13 FX.745: kept only when the file has them
+    const fresh = newParams(c.type);
+    for (const [k, d] of Object.entries(laterParams(c.type))) {   // 0.13 FX.745: kept only when the file has them
       const v = c.params?.[k];
       if (v === undefined) continue;
-      if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= 0 && n <= 10000) params[k] = n; } else params[k] = cleanText(v, 30);
+      if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; } else params[k] = cleanText(v, 30);
+      if (Object.hasOwn(fresh, k) && params[k] === fresh[k]) delete params[k];
     }
-    const conn = c.type === 'splice' ? { id: uid(c.id, 'j'), type: 'splice', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, params }
-      : c.type === 'gusset' ? { id: uid(c.id, 'j'), type: 'gusset', brace: c.brace, end: c.end === 'start' ? 'start' : 'end', support: c.support, params }
-        : c.type === 'purlin' ? { id: uid(c.id, 'j'), type: 'purlin', purlin: c.purlin, support: c.support, params }
-        : c.type === 'mitre' ? { id: uid(c.id, 'j'), type: 'mitre', a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, bEnd: c.bEnd === 'start' ? 'start' : 'end', params }
-        : { id: uid(c.id, 'j'), type: c.type, column: c.column, params };
-    if (isBeamEnd(c)) { conn.beam = c.beam; conn.end = c.end === 'start' ? 'start' : 'end'; }
+    const placed = kind.place(c), late = Object.fromEntries((kind.late || []).map((k) => [k, placed[k]]));
+    for (const k of kind.late || []) delete placed[k];
+    const conn = { id: uid(c.id, 'j'), type: c.type, ...placed, params, ...late };   // in the order the files have had
     s.connections.push(conn);
   }
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));

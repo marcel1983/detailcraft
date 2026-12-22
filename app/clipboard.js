@@ -21,7 +21,7 @@
  */
 import { readModel } from './model.js';
 import { t } from './i18n.js';
-import { membersOf } from './connections.js';
+import { membersOf, kindAsk } from './conn-kinds.js';
 import { stairOutline } from './transform.js';
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
@@ -106,11 +106,8 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
   for (const m of clip.members) if (m.attach && ids.has(m.attach)) tx.setAttach([ids.get(m.id)], ids.get(m.attach), m.weld || 0);
   for (const c of clip.connections) {
     if (!membersOf(c).every((m) => ids.has(m))) continue;
-    const id = c.type === 'splice' ? tx.addConnection({ type: 'splice', a: ids.get(c.a), aEnd: c.aEnd, b: ids.get(c.b), params: c.params })
-      : c.type === 'gusset' ? tx.addConnection({ type: 'gusset', brace: ids.get(c.brace), end: c.end, support: ids.get(c.support), params: c.params })
-      : c.type === 'purlin' ? tx.addConnection({ type: 'purlin', purlin: ids.get(c.purlin), support: ids.get(c.support), params: c.params })
-      : c.type === 'mitre' ? tx.addConnection({ type: 'mitre', a: ids.get(c.a), aEnd: c.aEnd, b: ids.get(c.b), bEnd: c.bEnd, params: c.params })
-      : tx.addConnection({ type: c.type, beam: c.beam ? ids.get(c.beam) : undefined, end: c.end, column: ids.get(c.column), params: c.params });
+    const q = structuredClone(c); kindAsk(q, 'mapMembers', q, (m) => ids.get(m));
+    const id = tx.addConnection(q);
     refs.push({ kind: 'conn', id });
   }
   for (const f of clip.footings) {

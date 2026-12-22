@@ -52,8 +52,7 @@ import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
-import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
-import { freeCrossings } from './purlin.js';
+import { listedMembers, kindOfType, offeredKinds, laterParams } from './conn-kinds.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
 import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
@@ -129,7 +128,7 @@ export function detailTools(app) {
   const describeRef = (r) => {
     const s = M().state, mk = app.marks();
     if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
-    if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: [c.beam, c.column, c.a, c.b, c.brace, c.purlin, c.support].filter(Boolean) }; }
+    if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: listedMembers(c) }; }
     if (r.kind === 'footing') { const f = s.footings.find((x) => x.id === r.id); return { ...r, mark: mk.footingMark?.get(r.id) || null, center: [f.x, f.y, f.top], size: [f.L, f.B, f.H] }; }
     const x = (s.stairs || []).find((q) => q.id === r.id); return { ...r, foot: [x.x, x.y, x.z], rise: x.rise, width: x.width };
   };
@@ -308,21 +307,12 @@ export function detailTools(app) {
     {
       name: 'connection_add', group: 'edit', rollbackPreview: true, title: 'Add connections',
       description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column; sheartab and clipangle also where it meets the web of another beam), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
-      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.', type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre'] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
+      inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.' + offeredKinds().map((k) => ' ' + k.type + ': ' + k.offer.help).join(''), type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre', ...offeredKinds().map((k) => k.type)] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
       run: (a) => {
         const s = M().state;
         const bad = a.members.filter((id) => !s.members.some((m) => m.id === id));
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
-        let todo = [];
-        if (isBeamEnd(a)) {
-          const taken = new Set(s.connections.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
-          todo = (a.type === 'endplate' || a.type === 'moment' ? findJoints(s) : findBeamEnds(s, a.members)).filter((j) => a.members.includes(j.beam) && !taken.has(j.beam + ':' + j.end)).map((j) => ({ type: a.type, beam: j.beam, end: j.end, column: j.column }));
-        } else if (a.type === 'baseplate') {
-          todo = a.members.filter((id) => s.members.find((m) => m.id === id).type === 'column' && !s.connections.some((c) => c.type === 'baseplate' && c.column === id)).map((id) => ({ type: 'baseplate', column: id }));
-        } else if (a.type === 'splice') todo = freeSplices(s, a.members).map((j) => ({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b }));
-        else if (a.type === 'purlin') todo = freeCrossings(s, a.members).map((j) => ({ type: 'purlin', purlin: j.purlin, support: j.support }));
-        else if (a.type === 'mitre') todo = freeMitres(s, a.members).map((j) => ({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd }));
-        else todo = freeBraceEnds(s, a.members).map((j) => ({ type: 'gusset', brace: j.brace, end: j.end, support: j.support }));
+        const todo = kindOfType(a.type).free(s, a.members);
         if (!todo.length) throw new Error('Nowhere to add a ' + a.type + ' on those members (no free joint of that kind).');
         const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(c)));
         const probs = app.built().problems.filter((p) => ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
@@ -466,7 +456,7 @@ export function detailTools(app) {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
-        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(EN_EXTRA[c.type] || {}, k); })))];
+        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(laterParams(c.type), k); })))];
         step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) tx.updateConnection(id, a.params); });
         const st = M().state;
         const probs = app.built().problems.filter((p) => a.ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));

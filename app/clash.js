@@ -28,7 +28,7 @@
 import { copeDepthAt, copeIn } from './cope.js';
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
-import { membersOf } from './connections.js';
+import { membersOf } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
 
@@ -295,7 +295,7 @@ export function intended(state, built) {
   for (const p of built.parts) if (p.conn) { const l = byConn.get(p.conn); if (l) l.push(p); else byConn.set(p.conn, [p]); }
   for (const c of state.connections) {
     const ids = membersOf(c);
-    if (ids.length === 2) pair(ids[0], ids[1]);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pair(ids[i], ids[j]);
     for (const p of byConn.get(c.id) || []) for (const id of ids) pair(p.id, id);
   }
   // FX.852: the parts of one welded assembly (a built-up member, an imported one) are meant to meet

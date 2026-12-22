@@ -12,7 +12,7 @@
  *   lockedIds(state)      the ids locked: locked members and the parts welded to them
  *   lockGuard(state)      null when nothing is locked; else { broken(stateAfter) } → how many locked things changed (0: none)
  */
-import { membersOf } from './connections.js';
+import { membersOf } from './conn-kinds.js';
 
 export function lockedIds(state) {
   const out = new Set(), locked = new Set();

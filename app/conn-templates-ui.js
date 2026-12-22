@@ -6,6 +6,7 @@
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
+import { isBeamEnd } from './conn-kinds.js';
 import { templateFromConn, withTemplate, planUse, templateFileText, readTemplateFile, readLocal, writeLocal } from './conn-templates.js';
 
 const storage = () => { try { return window.localStorage; } catch { return null; } };
@@ -20,7 +21,7 @@ export function mountConnTemplates(ctx) {
     const c = ST.model.connection(id);
     if (!c) return id;
     const part = (mid) => { const m = ST.model.member(mid); return m ? m.profile + ' ' + (ST.marks.partMark.get(mid) || '') : '?'; };
-    return c.beam ? part(c.beam) + ' / ' + part(c.column) : c.column ? part(c.column) : id;
+    return isBeamEnd(c) ? part(c.beam) + ' / ' + part(c.column) : c.column ? part(c.column) : id;
   };
 
   function use(tpl, ids) {

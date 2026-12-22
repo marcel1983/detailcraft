@@ -14,7 +14,7 @@
  *   combine(current, found, mode) → refs   mode 'replace' | 'add' | 'remove' | 'keep' (of the selection, only what was found); anything that is
  *       not a member stays with 'add' and 'remove' and goes with the others
  */
-import { membersOf } from './connections.js';
+import { membersOf } from './conn-kinds.js';
 import { lockedIds } from './lock.js';
 
 export const MODES = ['replace', 'add', 'remove', 'keep'];

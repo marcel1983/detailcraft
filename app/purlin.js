@@ -15,6 +15,8 @@
 import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
+import { defineKind } from './conn-kinds.js';
+import { PURLIN_DEFAULTS } from './connections.js';
 import { slotCheck } from './slot.js';
 import { enMin, edgeMin } from './bolt-code.js';
 
@@ -114,3 +116,11 @@ export function buildPurlinCleat(conn, ctx) {
   return { setbacks: [], plates: [plate], holes, bolts, welds: [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, plate.key], length: 2 * p.width, where: t('conn.weld.purlin') }],
     problems: [...new Set(problems)], info: { face: 'top', gap: c.gap, slope: Math.asin(Math.min(1, Math.abs(S.frame.x[2]))) * 180 / Math.PI } };
 }
+
+defineKind('purlin', {
+  defaults: PURLIN_DEFAULTS, ids: ['purlin', 'support'], main: 'support', members: (c) => [c.support, c.purlin], build: buildPurlinCleat, carried: (state, c) => [[c.purlin, c.support]],
+  takes: (c) => ['purlin:' + pair(c)], taken: 'model.err.purlin-taken', guests: (c, id) => [{ id: c.purlin === id ? c.support : c.purlin, end: null }],
+  free: (state, ids) => freeCrossings(state, ids).map(({ purlin, support }) => ({ type: 'purlin', purlin, support })), similar: (state, c) => similarCrossings(state, c).map(({ purlin, support }) => ({ type: 'purlin', purlin, support })),
+  texts: { undo: 'app.undo.purlin', none: 'app.purlin.none', added: 'app.purlin.added' },
+  rows: (c) => [['app.k.purlin', { member: c.purlin }], ['app.k.support', { member: c.support }]],
+});

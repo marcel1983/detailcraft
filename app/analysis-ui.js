@@ -18,6 +18,7 @@ import { showResults, clearResults, showUtilisation, clearUtilisation } from './
 import * as B from './study/breakit.js';   // 0.8 round 3 (EG.31): findings, reserve, Problems (lib/study, copied by tools/study/sync.mjs)
 import { frameLive } from './study/live.js';   // 0.8 round 3 (EG.29): live re-solve
 import { boltShearKN } from './autopilot.js';
+import { kindHas } from './conn-kinds.js';
 import { jointAllBlock, jointProblemList, onJointProblems, clearJoints } from './joint-check-ui.js';   // 0.13 FX.745 (P3): Check connections, forces from the solved frame
 
 /**
@@ -28,14 +29,14 @@ import { jointAllBlock, jointProblemList, onJointProblems, clearJoints } from '.
 export function breakConnections(state, frame) {
   const out = [];
   for (const c of state.connections || []) {
-    if (c.type !== 'endplate' && c.type !== 'sheartab') continue;
+    const across = kindHas(c, 'breaks'); if (!across) continue;
     const p = c.params || {}, rows = Math.round(p.rows);
     if (!(rows > 0) || !(p.boltD > 0)) continue;
     const list = frame.parts.get(c.beam);
     if (!list || !list.length) continue;
     const start = c.end === 'start', piece = start ? list[0] : list[list.length - 1], mem = frame.model.members[piece.k];
     if (!mem) continue;
-    out.push({ id: c.id, label: c.id, ends: [{ member: mem.id, end: start ? 'i' : 'j' }], shear: (c.type === 'endplate' ? 2 : 1) * rows * boltShearKN(p.boltD, p.grade) * 1000 });
+    out.push({ id: c.id, label: c.id, ends: [{ member: mem.id, end: start ? 'i' : 'j' }], shear: across * rows * boltShearKN(p.boltD, p.grade) * 1000 });
   }
   return out;
 }
