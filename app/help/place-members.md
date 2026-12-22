@@ -86,7 +86,7 @@ To move a selected member you can also drag it, or press {{key:M}} and pick two 
 
 The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawing shows it straight, at its developed length (measured along its center line), with its holes and copes measured the same way, and a note gives the radius and the axis to roll it to, which side of the drawing is the outside of the bend, and the chord and rise to check it by. The cut list, the weight, the paint area and the NC file use the developed length; the NC file is the straight bar the saw cuts, with the roll in its notes. The radius and the developed length show under the field. The rise must be less than half the member's length.
 
-Clash checks and the IFC file still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
+Clash and constructability checks, the analysis and the IFC and USD files still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
 
 ## Delete a member
 

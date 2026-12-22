@@ -6,26 +6,26 @@
  * measured on the line at mid-thickness). `member.bends = [{ at, angle, r }]`, up to MAX_BENDS, each across the full width:
  *   at     where the bend line is along the flat plate (mm from the start): the middle of the bend
  *   angle  how far the plate past it turns (degrees, 1 to 179, signed): + toward the plate's +v face, − toward its −v face
- *   r      the inside radius (mm, 0 or more)
+ *   r      the inside radius (mm, 0 or more); the plate's thickness when left out
  * The flat length of a bend is taken on the plate's mid-thickness (a K factor of 0.5): (r + t/2) × the angle in radians.
  * The first leg stays on the member's line; each bend turns what comes after it about the bend line (parallel to u).
  * Everything is made on the flat plate (holes, NC, weight, cut list); formed() puts a point of the flat plate where it is
- * after bending, for the 3D view, the plans and elevations, and the IFC solid. Clash checks see the flat plate.
+ * after bending, for the 3D view, the plans and elevations, and the IFC and USD solids. Clash checks see the flat plate.
  */
 
 export const MAX_BENDS = 8;
 const RAD = Math.PI / 180;
 
-/** Untrusted bends, cleaned of what is not a number; the checks that need the plate's size are in check(). */
+/** Untrusted bends, in order along the plate, without those that are not one; the checks that need the plate's size are in check(). */
 export function cleanBends(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   for (const b of list.slice(0, MAX_BENDS)) {
     if (!b || typeof b !== 'object') continue;
-    const at = Number(b.at), angle = Number(b.angle), r = b.r === undefined || b.r === null || b.r === '' ? NaN : Number(b.r);
-    if (!Number.isFinite(at) || !Number.isFinite(angle) || Math.abs(angle) < 1 || Math.abs(angle) > 179) continue;
+    const at = Number(b.at), angle = Number(b.angle), own = b.r !== undefined && b.r !== null && b.r !== '', r = Number(b.r);
+    if (!Number.isFinite(at) || !Number.isFinite(angle) || Math.abs(angle) < 1 || Math.abs(angle) > 179 || (own && !(r >= 0 && r < Infinity))) continue;
     const k = (v) => Math.round(v * 1000) / 1000;
-    out.push({ at: k(at), angle: k(angle), ...(Number.isFinite(r) && r >= 0 ? { r: k(r) } : {}) });
+    out.push({ at: k(at), angle: k(angle), ...(own ? { r: k(r) } : {}) });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -121,5 +121,6 @@ export function breaks(L) {
 export function sideLoop(L, t, len) {
   const xs = [0, ...breaks(L).filter((x) => x > 0 && x < len), len];
   const top = xs.map((x) => formed(L, t / 2, x)), bot = xs.map((x) => formed(L, -t / 2, x)).reverse();
-  return [...top, ...bot].map(([v, x]) => [x, v]);
+  const loop = [...top, ...bot].map(([v, x]) => [x, v]);
+  return loop.filter(([x, v], i) => { const [p, q] = loop[(i || loop.length) - 1]; return Math.hypot(x - p, v - q) > 1e-6; });   // an inside radius of 0: one corner, not ten
 }

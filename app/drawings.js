@@ -66,7 +66,7 @@ import { weldForm } from './marks.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
 import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
-import { bendPoint, stations, straight, arcBetween } from './curve.js';   // a member rolled to an arc
+import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a member rolled to an arc
 import { formed, sideLoop } from './bend.js';   // a plate bent on a press brake
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -514,8 +514,10 @@ function gaContent(state, built, marks, view) {
       // sloped member in plan: dashed, full length, on the level its upper end reaches
       const top = part.start[2] >= part.end[2] ? part.start : part.end;
       if (top[2] < view.lo || top[2] > view.hi) continue;
+      if (part.bends) { prims.push(...bentPrims(part, view, P, tag)); continue; }
       const a = P(toWorld(part.frame, 0, 0, 0, part.voff)), b = P(toWorld(part.frame, part.length, 0, 0, part.voff));
-      prims.push({ kind: 'line', pts: [a, b], style: { w: 0.35, dash: [3, 1.5] }, part, tag, along: [a, b], depth: depthOf(boxCorners(part)) });
+      const band = part.curve ? bentBand(part, 0, part.length, P) : null, arc = band?.center;
+      prims.push({ kind: 'line', pts: arc || [a, b], style: { w: 0.35, dash: [3, 1.5] }, part, tag, along: [a, b], ...(arc ? { arc, across: 0 } : {}), depth: depthOf(band ? band.corners : boxCorners(part)) });
       continue;
     }
     const r = clipAxis(part, view.A, view.lo, view.hi);
@@ -523,37 +525,22 @@ function gaContent(state, built, marks, view) {
     const depth = depthOf(boxCorners(part, r[0], r[1]));
     // a member slanting through an elevation's band belongs to another elevation: leave it out
     if (view.kind === 'elevation' && par < 0.98 && r[1] - r[0] < part.length - 1e-6) continue;
+    if (part.bends) { prims.push(...bentPrims(part, view, P, tag)); continue; }   // bend.js
     if (par >= 0.98) {
-      const tm = (r[0] + r[1]) / 2;
-      for (const loop of part.profile.loops) prims.push({ kind: 'loop', pts: loop.map(([u, v]) => P(toWorld(part.frame, tm, u, v, part.voff))), style: STYLE.outline, part, tag, section: true, depth });
+      const tm = (r[0] + r[1]) / 2, at = part.curve ? (u, v) => rolledPoint(part, tm, u, v) : (u, v) => toWorld(part.frame, tm, u, v, part.voff);
+      for (const loop of part.profile.loops) prims.push({ kind: 'loop', pts: loop.map(([u, v]) => P(at(u, v))), style: STYLE.outline, part, tag, section: true, depth });
       continue;
     }
     if (part.outline && Math.abs(dot(part.frame.v, view.N)) > 0.99) {   // FX.852: seen face on: the true outline (and its cutouts)
       for (const loop of worldLoops(part)) prims.push({ kind: 'loop', pts: loop.map(P), style: STYLE.outline, part, tag, depth });
       continue;
     }
-    if (part.bends) {   // bent (bend.js): seen along its bend lines, its true side; else each leg and each bend outlined
-      const Lb = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2, W = (u, v, x) => { const [V, X] = formed(Lb, v, x); return toWorld(part.frame, X, u, V, part.voff); };
-      const all = [];
-      if (Math.abs(dot(part.frame.u, view.N)) > 0.98) all.push(sideLoop(Lb, part.profile.t, part.length).map(([x, v]) => P(toWorld(part.frame, x, 0, v, part.voff))));
-      else {
-        const cuts = [0, ...Lb.bends.flatMap((q) => [q.s0, q.s1]), part.length];
-        for (let i = 0; i + 1 < cuts.length; i++) {
-          const a = cuts[i], b = cuts[i + 1], n = i % 2 ? 8 : 1, pts = [];
-          for (let k = 0; k <= n; k++) for (const [u, v] of [[-w, -t2], [w, -t2], [w, t2], [-w, t2]]) pts.push(P(W(u, v, a + (b - a) * k / n)));
-          all.push(hull(pts));
-        }
-      }
-      const a = P(W(0, 0, 0)), b = P(W(0, 0, Lb.bends[0].s0));
-      all.forEach((pts, i) => prims.push({ kind: 'loop', pts, style: STYLE.outline, part, tag: i ? '' : tag, along: [a, b], depth }));
-      continue;
-    }
     if (part.curve) {   // rolled (curve.js): the band between its outer edges along the arc
-      const band = bentBand(part, r[0], r[1], P), a = band.center[0], b = band.center[band.center.length - 1];
-      if (band.width / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: band.center, style: STYLE.thick, part, tag, along: [a, b], depth });
-      else prims.push({ kind: 'loop', pts: band.loop, style: STYLE.outline, part, tag, along: [a, b], depth });
+      const band = bentBand(part, r[0], r[1], P), arc = band.center, label = { along: [arc[0], arc[arc.length - 1]], arc, across: band.width }, deep = depthOf(band.corners);
+      if (band.width / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: arc, style: STYLE.thick, part, tag, ...label, depth: deep });
+      else prims.push({ kind: 'loop', pts: band.loop, style: STYLE.outline, part, tag, ...label, depth: deep });
       if ((part.profile.kind === 'I' || part.profile.kind === 'C') && Math.abs(dot(part.frame.v, view.N)) < 0.02) {
-        for (const sg of [1, -1]) prims.push({ kind: 'line', pts: stations(part.curve, r[0], r[1]).map((x) => P(bentWorld(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth });
+        for (const sg of [1, -1]) prims.push({ kind: 'line', pts: stations(part.curve, r[0], r[1]).map((x) => P(rolledPoint(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth: deep });
       }
       continue;
     }
@@ -584,26 +571,41 @@ function gaContent(state, built, marks, view) {
   return { prims, bbox: Number.isFinite(x0) ? { x0, y0, x1, y1 } : null };
 }
 
-/** A point of a rolled part (part x along the chord, u, v across) on its arc, in the world. */
-export function bentWorld(part, x, u, v) {
-  const [U, V, X] = bendPoint(part.curve, u, v, x);
-  return toWorld(part.frame, X, U, V, part.voff);
-}
-
-/** A rolled part from x = a to b in a view: its center line, the outline of its outer edges, and its widest width there (view mm). */
+/** A rolled part from x = a to b in a view: its center line, the outline of its outer edges, its widest width there (view mm) and its corners in the world. */
 function bentBand(part, a, b, P) {
   const w = part.profile.width / 2, d = part.profile.depth / 2, xs = stations(part.curve, a, b);
-  const center = xs.map((x) => P(bentWorld(part, x, 0, 0)));
+  const center = xs.map((x) => P(rolledPoint(part, x, 0, 0)));
   const A = center[0], B = center[center.length - 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L;
-  const hi = [], lo = [];
+  const hi = [], lo = [], corners = [];
   let width = 0;
   for (const x of xs) {
-    const q = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => P(bentWorld(part, x, u, v)));
+    const c = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => rolledPoint(part, x, u, v)), q = c.map(P);
     const k = q.map(([qx, qy]) => (qx - A[0]) * nx + (qy - A[1]) * ny);
-    hi.push(q[k.indexOf(Math.max(...k))]); lo.push(q[k.indexOf(Math.min(...k))]);
+    hi.push(q[k.indexOf(Math.max(...k))]); lo.push(q[k.indexOf(Math.min(...k))]); corners.push(...c);
     width = Math.max(width, Math.max(...k) - Math.min(...k));
   }
-  return { center, loop: [...hi, ...lo.reverse()], width };
+  return { center, loop: [...hi, ...lo.reverse()], width, corners };
+}
+
+/** A bent plate (bend.js) in a GA view: seen along its bend lines, its true side; else each leg and each bend outlined, each at its own depth. */
+function bentPrims(part, view, P, tag) {
+  const B = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2;
+  const at = (u, v, x) => { const [V, X] = formed(B, v, x); return toWorld(part.frame, X, u, V, part.voff); };
+  const prim = (pts, over) => { const d = over.map((p) => dot(p, view.N)); return { kind: 'loop', pts, style: STYLE.outline, part, depth: [Math.min(...d), Math.max(...d)] }; };
+  const cuts = [0, ...B.bends.flatMap((q) => [q.s0, q.s1]), part.length], pieces = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {   // leg, bend, leg …
+    const n = i % 2 ? 8 : 1, pts = [];
+    for (let k = 0; k <= n; k++) for (const [u, v] of [[-w, -t2], [w, -t2], [w, t2], [-w, t2]]) pts.push(at(u, v, cuts[i] + (cuts[i + 1] - cuts[i]) * k / n));
+    pieces.push(pts);
+  }
+  const out = Math.abs(dot(part.frame.u, view.N)) > 0.98
+    ? [prim(sideLoop(B, part.profile.t, part.length).map(([x, v]) => P(toWorld(part.frame, x, 0, v, part.voff))), pieces.flat())]
+    : pieces.map((pts) => prim(hull(pts.map(P)), pts));
+  // the mark is written along the leg that shows longest
+  let along = null, best = 0;
+  for (let i = 0; i + 1 < cuts.length; i += 2) { const a = P(at(0, 0, cuts[i])), b = P(at(0, 0, cuts[i + 1])), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > best) { best = l; along = [a, b]; } }
+  Object.assign(out[0], { tag, along });
+  return out;
 }
 
 /** Width of a projected outline across the line a→b (view mm). */
@@ -647,15 +649,17 @@ function drawPrims(S, prims, M, s) {
       if (ang > Math.PI / 2 + 1e-6) ang -= Math.PI; else if (ang <= -Math.PI / 2 + 1e-6) ang += Math.PI;
       // half the width the part is drawn with across its axis, then 1.2 mm clear; either side, then along it
       const nx = -Math.sin(ang), ny = Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang);
-      const half = pr.part ? Math.max(...prims.flatMap((q, i) => (q.part === pr.part ? mapped[i] : [])).map((q) => Math.abs((q[0] - a[0]) * nx + (q[1] - a[1]) * ny))) : 0;
+      const half = pr.arc ? pr.across / s / 2 : pr.part ? Math.max(...prims.flatMap((q, i) => (q.part === pr.part ? mapped[i] : [])).map((q) => Math.abs((q[0] - a[0]) * nx + (q[1] - a[1]) * ny))) : 0;
       const off = Math.min(half, 6) + 1.2;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const at = (k) => (pr.arc ? M(pr.arc[Math.round((k + 0.5) * (pr.arc.length - 1))]) : [(a[0] + b[0]) / 2 + tx * k * len, (a[1] + b[1]) / 2 + ty * k * len]);   // a rolled part's label goes along its arc
       const cands = [];
       for (const along of [0, 0.25, -0.25, 0.4, -0.4]) for (const side of [off, -(off + 2.2), off + 3, -(off + 5.2)]) {
-        cands.push([(a[0] + b[0]) / 2 + tx * along * len + nx * side, (a[1] + b[1]) / 2 + ty * along * len + ny * side, { align: 'center', rot: ang }]);
+        const q = at(along);
+        cands.push([q[0] + nx * side, q[1] + ny * side, { align: 'center', rot: ang }]);
       }
       // a leader points at the part where no other part runs, so braces that cross are told apart
-      const ats = [0, 0.25, -0.25, 0.4, -0.4].map((k) => [(a[0] + b[0]) / 2 + tx * k * len, (a[1] + b[1]) / 2 + ty * k * len]);
+      const ats = [0, 0.25, -0.25, 0.4, -0.4].map(at);
       const alone = ats.filter((q) => !prims.some((o, i) => o.part && o.part !== pr.part && boxes[i][0] < q[0] + 1 && boxes[i][2] > q[0] - 1 && boxes[i][1] < q[1] + 1 && boxes[i][3] > q[1] - 1 && mapped[i].some((p, j) => j + 1 < mapped[i].length + (o.kind === 'loop' ? 1 : 0) && crossesBox(p, mapped[i][(j + 1) % mapped[i].length], { x0: q[0] - 1, x1: q[0] + 1, y0: q[1] - 1, y1: q[1] + 1 }))));
       S.labelFree(text, cands, 2.2, alone.length ? alone : ats);
     } else {
@@ -781,7 +785,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const holes = [];
   for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: on(p, loc(g.c)), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h, sizeText), ...(h.cone ? { cone: h.cone.side } : {}), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
-  const bolts = built.bolts.filter((b) => conns.has(b.conn));
+  const bolts = built.bolts.filter((b) => conns.has(b.conn) || conns.has(b.also));
   const ids = new Set([mainId, ...subs.map((p) => p.id)]);
   const welds = built.welds.filter((w) => w.between.every((x) => ids.has(x)));
   const pd = face ? faceSection(main.profile.t, -main.profile.b / 2, main.profile.b / 2) : main.profile;
