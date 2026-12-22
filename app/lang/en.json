@@ -6450,5 +6450,6 @@
   "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
   "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
   "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
-  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm."
+  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm.",
+  "build.warn.bolts-meet": "The bolts of this joint and of the one on the other side run into each other: {l} mm of bolts in {s} mm between their heads. Use shorter bolts, or move the bolt lines of one joint clear."
 }

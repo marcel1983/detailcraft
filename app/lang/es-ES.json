@@ -6352,5 +6352,6 @@
   "build.warn.holes-sizes": "Esta unión y {other}, del otro lado, usan los mismos taladros pero piden dos medidas: {a} mm aquí y {b} mm allí. Se hace un solo taladro de {made} mm en cada punto: ponga la misma medida de taladro en las dos uniones.",
   "app.export.nc.unmarked": "Sin los contornos de las chapas soldadas, porque hay piezas con la misma marca que las llevan en puntos distintos: {marks}. Coloque esas chapas según los planos de conjunto.",
   "shopdwg.endcut.plate": "{end}: corte a {across}° de la escuadra a lo ancho, {thick}° en el espesor.",
-  "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm."
+  "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
+  "build.warn.bolts-meet": "Los tornillos de esta unión y los de la del otro lado chocan entre sí: {l} mm de tornillos en {s} mm entre sus cabezas. Use tornillos más cortos, o aleje las líneas de tornillos de una de las uniones."
 }

@@ -183,9 +183,9 @@ function samples(A, t0, t1, tol) {
   const n = Math.max(2, Math.min(40, Math.ceil((t1 - t0) / 10)));
   for (let k = 0; k <= n; k++) {
     const x = t0 + (t1 - t0) * k / n;
-    for (const [u, v] of sec) if (!A.ends || (x >= endX(A.ends, 'start', u, v) && x <= endX(A.ends, 'end', u, v))) pts.push(toWorld(A.frame, x, u, v, A.voff));
+    for (const [u, v] of sec) if (!coped(A, x, v) && (!A.ends || (x >= endX(A.ends, 'start', u, v) && x <= endX(A.ends, 'end', u, v)))) pts.push(toWorld(A.frame, x, u, v, A.voff));
   }
-  if (A.ends) for (const [u, v] of sec) for (const end of ['start', 'end']) { const x = endX(A.ends, end, u, v); if (A.ends.endCuts[end] && x >= t0 && x <= t1) pts.push(toWorld(A.frame, x, u, v, A.voff)); }   // the cut face itself
+  if (A.ends) for (const [u, v] of sec) for (const end of ['start', 'end']) { const x = endX(A.ends, end, u, v); if (A.ends.endCuts[end] && x >= t0 && x <= t1 && !coped(A, x, v)) pts.push(toWorld(A.frame, x, u, v, A.voff)); }   // the cut face itself
   return pts;
 }
 /** The points across A's section that samples() takes at each station; worked once per solid and tolerance (0.11 PERF.36: they were worked per pair). */
