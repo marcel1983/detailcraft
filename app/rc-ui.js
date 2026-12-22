@@ -8,6 +8,7 @@
  *           paper() → key, numIn, textIn, selectIn, field, download(name, data, type), safeName(), root, drawList(canvas, list), toPdf,
  *           remember() (focus to come back to), restoreFocus(), shapeCode(shape), scheduleDims(shape, dims), schedule() → merged schedule }
  */
+import { localDay } from './numtext.js';
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
@@ -403,7 +404,7 @@ export function mountRc(app) {
     const rb = app.rb(), sch = app.schedule();
     const paper = paperOf(app.paper());
     const ref = modelRef(S());
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDay();
     const s = rb.settings;
     const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code) };
     const items = rb.items.filter((it) => !only || it.el.id === only);

@@ -4,6 +4,7 @@
  * mountDrawings(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { localDay } from './numtext.js';
 import { drawingSet } from './drawings.js';
 import { toPdf } from './pdf.js';
 import { t as tr } from './i18n.js';
@@ -20,7 +21,7 @@ import { MAX_SHIFT, sigOf, spaceAt } from './dim-adjust.js';
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
 
-  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || new Date().toISOString().slice(0, 10), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, dims: ctx.settings.dims, titleBlock }); }
+  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, places: ctx.settings.places, dims: ctx.settings.dims, titleBlock }); }
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
     const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
@@ -87,7 +88,7 @@ export function mountDrawings(ctx) {
     ui.issueAll.disabled = !n;
   }
   function issueSheets(ids) {
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDay();
     const list = planIssue(ctx.dwgSet.sheets, ctx.model.state.issues, ids, { date, note: ui.issueNote.value });
     if (!list.length) return;
     if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(list); tx.keepMarks(keptFrom(ctx.marks, ctx.model.state.footings, ctx.dwgSet.sheets.filter((s) => list.some((x) => x.sheet === s.id)))); })) return;   // an issued mark stays
@@ -163,7 +164,7 @@ export function mountDrawings(ctx) {
   }
   /** (Re)makes the set: one sheet per part mark, on the chosen sheet size. Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at) {
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDay();
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
     const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, issues: ctx.model.state.issues, weld });
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
@@ -196,7 +197,7 @@ export function mountDrawings(ctx) {
     all.textContent = tr('issue.all', { n }); all.disabled = !n;
   }
   function issueShop(ids) {
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDay();
     const list = planIssue(shopSheets, ctx.model.state.issues, ids, { date, note: shopIssue('note').value });
     if (!list.length) return;
     if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(list); tx.keepMarks(keptFrom(ctx.marks, ctx.model.state.footings, shopSheets.filter((s) => list.some((x) => x.sheet === s.id)))); })) return;   // an issued part keeps its mark

@@ -9,7 +9,8 @@
 import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { readNum } from './numtext.js';
-import { SOIL_DEFAULTS, checkFooting, toFootingAxes, flexibleMat, pileGroup, retainingWall } from './foundation.js';
+import { frame } from './geom.js';
+import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, flexibleMat, pileGroup, retainingWall } from './foundation.js';
 
 const SET_KEYS = ['P', 'Vx', 'Vy', 'Mx', 'My'];
 const base = (id) => id.replace(/-[xy]$/, '');
@@ -92,7 +93,8 @@ export function mountFoundation(app) {
         const col = model().state.members.find((m) => m.type === 'column' && Math.hypot(m.start[0] - n.x, m.start[1] - n.y) < 2);
         const w = col && app.profileSize?.(col.profile);
         if (!w) { sized = false; break; }   // punching goes by the column's size: it is not made up
-        list.push({ x: Math.round(lx), y: Math.round(ly), cx: w[0], cy: w[1], ...(at(serviceKey) ? { service: at(serviceKey) } : {}), ...(at(strengthKey) ? { strength: at(strengthKey) } : {}) });
+        const on = columnOnFooting(w, frame(col.start, col.end, col.rotation || 0).v, f.rotation || 0);
+        list.push({ x: Math.round(lx), y: Math.round(ly), cx: on[0], cy: on[1], ...(at(serviceKey) ? { service: at(serviceKey) } : {}), ...(at(strengthKey) ? { strength: at(strengthKey) } : {}) });
       }
       if (!sized) unsized.push(app.label(f.id));
       else if (list.length) { next[f.id] = list; got += list.length; }

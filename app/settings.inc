@@ -22,6 +22,13 @@
     <label><input type="radio" name="dcSteel" value="us"> <i class="bi bi-rulers" aria-hidden="true"></i> <?= Lang::e('settings.steel.us') ?></label>
     <label><input type="radio" name="dcSteel" value="eu"> <i class="bi bi-rulers" aria-hidden="true"></i> <?= Lang::e('settings.steel.eu') ?></label>
   </div>
+  <div class="shell-row">
+    <label for="dc-set-hss"><?= Lang::e('set.hss.label') ?></label>
+    <select id="dc-set-hss" class="select-cc" name="dcHss">
+      <option value="C">A500 Gr C</option>
+      <option value="B">A500 Gr B</option>
+    </select>
+  </div>
   <p class="shell-hint-text"><?= Lang::e('settings.steel.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="edit" class="shell-set">
@@ -96,6 +103,8 @@
   <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>
   <label class="shell-check"><input type="checkbox" name="dcApproval"> <?= Lang::e('set.approval.label') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.approval.hint') ?></p>
+  <label class="shell-check"><input type="checkbox" name="dcPlaces"> <?= Lang::e('set.places.label') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.places.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="output" class="shell-set" data-project-template>
   <legend><?= Lang::e('ptpl.legend') ?></legend>

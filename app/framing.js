@@ -237,6 +237,13 @@ export function panelSvg(panel, { words = {}, title = '' } = {}) {
 
 // ---- what the model file keeps ----
 
+/** An id no panel has and no placed piece still carries: a panel's pieces are found by it, so one is never given twice. */
+export function newPanelId(state, kind) {
+  const used = new Set([...(state.framing?.panels || []).map((p) => p.id), ...state.members.map((m) => m.panel).filter(Boolean)]);
+  let n = (state.framing?.panels.length || 0) + 1;
+  while (['w', 'f', 'r'].some((k) => used.has('p' + n + k)) || used.has('p' + n)) n++;
+  return 'p' + n + kind[0];
+}
 export function cleanPanelSpec(j) {
   if (!j || typeof j !== 'object') return null;
   const kind = ['wall', 'floor', 'roof'].includes(j.kind) ? j.kind : null;

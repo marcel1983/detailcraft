@@ -63,6 +63,8 @@ The line **Result** shows the count and the true spacing, for example "7 bars at
 Bars longer than the {{ui:Stock bar length (mm)}} (12000 to start with) are cut into pieces, lapped. {{ui:Laps of the bar groups}} below the element's properties sets where the laps go (see "Where the laps go"). The table {{ui:Laps and anchorage}} lists every lap and every anchorage: what is needed, with the clause and its terms, and what the detail has.
 
 - A lap length of 0 means "as needed": the length the code gives, rounded up to 25 mm.
+- A wall's horizontal bars are lapped as top-cast bars (ACI 318-19 ψt = 1.3, EN 1992-1-1 poor bond), for they have more than 300 mm of fresh concrete under them.
+- In a beam, a lapped piece lies against the other toward the middle of the depth, so it does not run into the next bar or the stirrup.
 - Type your own lap length to use it instead. If it is shorter than needed, it is a problem (see below), and it is marked * in the table.
 - Anchorage is measured from the support face to the bar's end inside the support. A beam with no known support says so instead of checking it.
 - A column standing on a footing laps with the footing's starter bars, and on another column with that column's bars: their lap is checked too.
@@ -140,7 +142,7 @@ The sheets are made from the model each time, and again after every change while
 
 {{ui:File}} › {{ui:Import IFC}} now reads IfcReinforcingBar: the swept disk along its center line comes back as straight legs and bends, with its diameter, its mark and the element that holds it. The bars are kept as they were read (they are not turned into a beam's or a slab's rules), shown in the view, listed in the bending schedule and written out again with the IFC export. The import report says how many bars were read, of which sizes, in how many elements, and what was left out and why.
 
-A beam, column, slab or wall of that file that holds bars or whose material is concrete is not taken for steel; the report says so. DetailCraft's own IFC export carries each concrete element's definition, so it comes back as itself, and its bars are made again from it.
+A beam, column, slab or wall of that file that holds bars or whose material is concrete is not taken for steel; the report says so. DetailCraft's own IFC export carries each concrete element's definition, so it comes back as itself, and its bars are made again from it. The design settings (code, strengths, stock length) come back with it; a file from an older version has none, and the report says which were used.
 
 :::note
 Reading a structural design program's own files (not IFC) is not built: export IFC from it.

@@ -47,3 +47,6 @@ export function readNum(raw) {
   const r = calc(plainMarks(String(raw ?? '').trim()), (x) => { const v = one(x); if (v !== null) return { value: v, unit: false }; const L = lengthMm(x); return L === null ? null : { value: L, unit: true }; });
   return r.ok ? { ok: true, value: r.value } : r;
 }
+
+/** A day as YYYY-MM-DD by this computer's own clock (toISOString gives the day in Greenwich: tomorrow, on an evening in the Americas). */
+export function localDay(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }

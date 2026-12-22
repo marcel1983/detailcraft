@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 5046a3b4
+from: 6799788d
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -62,6 +62,8 @@ La línea **Resultado** muestra la cantidad y la separación real, por ejemplo "
 Las barras más largas que la {{ui:Longitud de varilla comercial (mm)}} (12000 de inicio) se cortan en piezas, traslapadas. Los {{ui:Traslapes de los grupos de barras}} bajo las propiedades del elemento fijan dónde van los traslapes (vea "Dónde van los traslapes"). La tabla {{ui:Traslapes y anclaje}} enumera cada traslape y cada anclaje: lo que se requiere, con la cláusula y sus términos, y lo que tiene el detalle.
 
 - Una longitud de traslape de 0 significa «según se requiera»: la longitud que da la norma, redondeada hacia arriba a 25 mm.
+- Las varillas horizontales de un muro se traslapan como varillas superiores (ACI 318-19 ψt = 1.3, EN 1992-1-1 mala adherencia), porque tienen más de 300 mm de concreto fresco debajo.
+- En una viga, la pieza traslapada va pegada a la otra hacia la mitad del peralte, para no chocar con la varilla vecina ni con el estribo.
 - Escriba su propia longitud de traslape para usarla en su lugar. Si es menor que la requerida, es un problema (vea abajo) y se marca con * en la tabla.
 - El anclaje se mide desde la cara del apoyo hasta el extremo de la barra dentro del apoyo. Una viga sin apoyo conocido lo indica en lugar de verificarlo.
 - Una columna apoyada en una zapata se traslapa con las barras de arranque de la zapata, y con otra columna, con las barras de esa columna: su traslape también se verifica.
@@ -139,7 +141,7 @@ Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada c
 
 {{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué.
 
-Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella.
+Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella. Los ajustes de diseño (norma, resistencias, largo comercial) vuelven con él; un archivo de una versión anterior no los trae, y el informe dice cuáles se usaron.
 
 :::note
 Leer los archivos propios de un programa de diseño estructural (que no sean IFC) no está disponible: exporte IFC desde ese programa.

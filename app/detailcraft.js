@@ -400,7 +400,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -413,6 +413,7 @@ async function start(root) {
       const v = src ?? JSON.parse(localStorage.getItem(SET_KEY) || '{}');
       if (v && typeof v === 'object') {
         if (v.steel === 'us' || v.steel === 'eu') out.steel = v.steel;
+        if (v.hss === 'B' || v.hss === 'C') out.hss = v.hss;   // the A500 grade of new HSS members
         if (Array.isArray(v.offset) && v.offset.length === 3 && v.offset.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1e6)) out.offset = v.offset.slice();
         if (typeof v.conns === 'boolean') out.conns = v.conns;
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
@@ -421,6 +422,7 @@ async function start(root) {
         if (isPaperKey(v.paper)) out.paper = v.paper;
         if (['all', 'plates', 'locate'].includes(v.asmDims)) out.asmDims = v.asmDims;
         if (typeof v.approval === 'boolean') out.approval = v.approval;
+        if (typeof v.places === 'boolean') out.places = v.places;
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
@@ -445,7 +447,7 @@ async function start(root) {
   const settingsDlg = document.querySelector('[data-app-settings]');
   function applySteel() {
     const st = STEEL[ST.settings.steel];
-    for (const t of ['beam', 'column', 'brace']) { opts[t].profile = st[t][0]; opts[t].material = st[t][1]; }
+    for (const t of ['beam', 'column', 'brace']) { opts[t].profile = st[t][0]; opts[t].material = st[t][1].replace(/^A500 Gr C$/, 'A500 Gr ' + ST.settings.hss); }
     opts.plate.material = st.plate;
     // new footings: ASTM bars and psi concrete with US steel; BS 4449 bars and a C-class with European steel (D9)
     const eu = ST.settings.steel === 'eu';
@@ -463,6 +465,7 @@ async function start(root) {
     if (!settingsDlg) return;
     const q = (n) => settingsDlg.querySelector('[name="' + n + '"]');
     settingsDlg.querySelectorAll('input[name="dcSteel"]').forEach((r) => { r.checked = r.value === ST.settings.steel; });
+    { const h = settingsDlg.querySelector('[name="dcHss"]'); if (h) { h.value = ST.settings.hss; h.disabled = ST.settings.steel !== 'us'; } }
     ['dcOffX', 'dcOffY', 'dcOffZ'].forEach((n, i) => { const f = q(n); if (f && document.activeElement !== f) { f.value = String(ST.settings.offset[i]); f.removeAttribute('aria-invalid'); } });
     const c = q('dcConns'), b = q('dcBolts');
     if (c) c.checked = ST.settings.conns;
@@ -475,6 +478,7 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
     if (q('dcAsmDims')) q('dcAsmDims').value = ST.settings.asmDims;
     if (q('dcApproval')) q('dcApproval').checked = ST.settings.approval;
+    if (q('dcPlaces')) q('dcPlaces').checked = ST.settings.places;
     const dm = ST.settings.dims;
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
@@ -500,7 +504,7 @@ async function start(root) {
   function setSetting(k, v, say) {
     ST.settings[k] = v;
     persistSettings();
-    if (k === 'steel') { applySteel(); if (ST.tool !== 'select') renderProps(); }
+    if (k === 'steel' || k === 'hss') { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (k === 'bolts') applyBolts();
     if (k === 'corner') syncCorner();
     syncSettingsForm();
@@ -510,7 +514,7 @@ async function start(root) {
   function reloadSettings() {
     const prev = ST.settings;
     ST.settings = readSettings();
-    if (ST.settings.steel !== prev.steel) { applySteel(); if (ST.tool !== 'select') renderProps(); }
+    if (ST.settings.steel !== prev.steel || ST.settings.hss !== prev.hss) { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (ST.settings.bolts !== prev.bolts || ST.settings.bars3d !== prev.bars3d) applyBolts();
     if (ST.settings.corner !== prev.corner) syncCorner();
     syncSettingsForm();
@@ -518,7 +522,8 @@ async function start(root) {
   if (settingsDlg) {
     settingsDlg.addEventListener('change', (e) => {
       const t = e.target;
-      if (t.name === 'dcSteel') setSetting('steel', t.value === 'eu' ? 'eu' : 'us', tr(t.value === 'eu' ? 'app.set.steel.eu' : 'app.set.steel.us'));
+      if (t.name === 'dcHss') setSetting('hss', t.value === 'B' ? 'B' : 'C');
+      else if (t.name === 'dcSteel') setSetting('steel', t.value === 'eu' ? 'eu' : 'us', tr(t.value === 'eu' ? 'app.set.steel.eu' : 'app.set.steel.us'));
       else if (/^dcOff[XYZ]$/.test(t.name)) {
         const v = Number(t.value);
         if (t.value === '' || !Number.isFinite(v) || Math.abs(v) > 1e6) { t.setAttribute('aria-invalid', 'true'); print(tr('app.set.offset.bad')); return; }
@@ -541,6 +546,7 @@ async function start(root) {
       }
       else if (t.name === 'dcAsmDims') setSetting('asmDims', ['plates', 'locate'].includes(t.value) ? t.value : 'all');
       else if (t.name === 'dcApproval') setSetting('approval', t.checked);
+      else if (t.name === 'dcPlaces') setSetting('places', t.checked);
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
@@ -1459,7 +1465,8 @@ async function start(root) {
     let text;
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
-    try { const { warnings } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable ? file : null; ST.docFile = file.handle || file.path ? file : null; setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '')); }
+    try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
+      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
   root.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); ui.drop.hidden = false; } });

@@ -2,7 +2,7 @@
 title: Comprobaciones de cimentación
 summary: Comprobar zapatas, zapatas combinadas y losas sobre el terreno que describa, asientos, una losa flexible sobre muelles, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa, asiento, coeficiente de balasto, muelles, pilar de borde, pilar de esquina, presión admisible, deslizamiento, vuelco, punzonamiento, cortante en una dirección, flexión, anclaje, armadura mínima, grupo de pilotes, muro de contención, ACI 318-19
-from: 85790112
+from: fd5d57bc
 ---
 
 :::warning
@@ -19,7 +19,7 @@ Escriba la {{ui:Presión admisible sobre el terreno}} y el {{ui:Coeficiente de r
 
 Cada zapata tiene una lista de cargas de pilar. Utilice {{ui:Añadir una carga de pilar}} y rellene la fila de servicio (para presión, deslizamiento y vuelco) y la fila mayorada (para las comprobaciones de resistencia): la carga vertical P hacia abajo, los esfuerzos horizontales Vx y Vy en la cara superior de la zapata, los momentos Mx y My, la posición del pilar sobre la zapata y su tamaño.
 
-O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Una zapata cuyo pilar tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
+O ejecute la pestaña {{ui:Análisis}} y pulse {{ui:Tomar las cargas de los pilares del Análisis}}: cada apoyo que se apoya en una zapata se convierte en una carga de pilar, a partir de los juegos de servicio y mayorados que elija. Una zapata cuyo pilar tiene un tamaño desconocido conserva las cargas que tenía, y la barra de estado la nombra. El ancho y el canto del pilar se toman según como está girado sobre la zapata; en un ángulo cualquiera, como el cuadrado más grande que cabe dentro de él. Un My positivo carga más el lado +x de la zapata; un Mx positivo carga más el lado −y.
 
 ## Qué se comprueba
 
