@@ -6433,5 +6433,8 @@
   "conn.warn.aisc-edge-c2": "{part}: el centro de un agujero agrandado o ranurado está a {e} mm de un borde, menos de {min} mm, {more} mm de ellos por el tipo de agujero (AISC 360-22, sección J3.5, tablas {table} y {table2}).",
   "conn.warn.aisc-edge-d": "{part}: el centro de un agujero está a {e} mm de un borde, menos que el diámetro del perno, {d} mm: no sin la aprobación del ingeniero responsable. El mínimo es {min} mm (AISC 360-22, sección J3.5, tabla {table}).",
   "conn.warn.aisc-edge-max": "{part}: el centro de un agujero está a {e} mm del borde más cercano, más de {max} mm: 12 veces el espesor de {t} mm, como máximo {cap} mm (AISC 360-22, sección J3.6).",
-  "conn.warn.aisc-space-max": "{part}: los pernos de una fila están a {s} mm, más de {max} mm: 24 veces los {t} mm de la parte más delgada, como máximo {cap} mm (AISC 360-22, sección J3.6(a))."
+  "conn.warn.aisc-space-max": "{part}: los pernos de una fila están a {s} mm, más de {max} mm: 24 veces los {t} mm de la parte más delgada, como máximo {cap} mm (AISC 360-22, sección J3.6(a)).",
+  "conn.warn.en-edge": "{part}: el centro de un agujero está a {e} mm de un borde, menos de {k} d0 = {min} mm (EN 1993-1-8, tabla 3.3).",
+  "conn.warn.en-space": "{part}: pernos a {s} mm entre centros, menos de 2.2 d0 = {min} mm (EN 1993-1-8, tabla 3.3).",
+  "xlsx.note.plates": "Placas por cortar: los pesos son los de la cara real, con los recortes descontados y los agujeros de pernos sin descontar."
 }

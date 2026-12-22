@@ -148,7 +148,7 @@ export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = 
   };
   newPage();
   table(t('rep.summary'), T.summary, new Set(T.numeric.summary));
-  for (const n of T.notes) for (const row of wrap(n, P.w - 40, 2.1)) { text(row, 20, y, { h: 2.1 }); y -= 3.4; }
+  for (const n of T.notes) for (const row of wrap(n, P.w - 40, 2.1)) { if (y < bottom) newPage(); text(row, 20, y, { h: 2.1 }); y -= 3.4; }
   y -= line;
   for (const p of T.phases) {
     if (y - 6 * line < bottom) newPage();

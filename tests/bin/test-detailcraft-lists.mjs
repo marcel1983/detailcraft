@@ -52,6 +52,11 @@ const m = sampleModel(), built = build(m.state), marks = Mk.markParts(built), di
   const words = (w) => { const s = Dw.drawingSet(m.state, built, marks, { dims: dims(w) }).sheets; return s.flatMap((x) => x.items.filter((i) => i.k === 'text').map((i) => i.s)); };
   const wg = words('gross'), wn = words('net'), wb = words('both');
   ok(!wg.some((s) => /\bnet\b/.test(s)) && wg.includes('kg each') && wn.includes('kg each, net') && !wn.includes('kg each') && wb.includes('kg each') && wb.includes('kg, net'), 'the drawings\' part list the same');
+  // side by side the list is wider: on a narrow sheet it must still end before the notes and the title block (W − 165)
+  for (const [paper, W] of [['A4', 297], ['A3-P', 297]]) for (const s of Dw.drawingSet(m.state, built, marks, { dims: dims('both'), paper }).sheets.filter((x) => x.kind === 'assembly')) {
+    const T = s.items.filter((i) => i.k === 'text'), heads = T.filter((i) => /^(kg, net|kg each, net|Paint m²)$/.test(i.s));
+    ok(heads.length >= 2 && T.some((i) => i.s === 'kg') && heads.every((i) => i.x <= W - 165), paper + ' ' + s.id + ': the part list with both weights keeps clear of the notes: ' + heads.map((i) => i.x.toFixed(0)));
+  }
 }
 {   // nuts, washers, weights
   const at = (d, len, kind = 'BOLT', more = {}) => ({ kind, d, length: len, grade: 'A325', grip: 30, ...more });
@@ -75,6 +80,9 @@ const m = sampleModel(), built = build(m.state), marks = Mk.markParts(built), di
   ok(Lx.toNumber('12.5') === 12.5 && Lx.toNumber("1'-3 1/2\"") === 15.5 && Lx.toNumber('5/8"') === 0.625 && Lx.toNumber('PL12') === 'PL12', 'figures as numbers, feet and inches in inches');
   const nest = Ns.nestBars(Ns.piecesFromMarks(marks, built)), sheets = Lx.listSheets({ state: m.state, built, marks, schedule: NOBARS, nest, dims: dims('both') });
   ok(['Parts', 'Assemblies', 'Bolts', 'Weight by phase', 'Welds', 'Bars to buy', 'Bars and cuts', 'Plates to cut', 'Notes'].every((n) => sheets.some((s) => s.name === n)), 'a sheet for every list: ' + sheets.map((s) => s.name).join());
+  const feet = Ns.plateCutTable(built, marks, { ...Ds.DIM_DEFAULTS, units: 'ftin' }), mm = Ns.plateCutTable(built, marks);
+  ok(/ft²/.test(feet[0][7]) && feet.slice(1).every((r, i) => Math.abs(Number(r[7]) - Number(mm[i + 1][7]) / 0.09290304) < 0.002), 'the plates\' areas are in the unit their heading names: ' + feet[1][7] + ' ft² for ' + mm[1][7] + ' m²');
+  ok(sheets.at(-1).rows.some(([r]) => /bolt holes not/.test(r)), 'the notes say what the plates\' weights leave in');
   const parts = sheets[0].rows; ok(parts.slice(1, -1).every((r) => r.slice(4).every((v) => typeof v === 'number')) && typeof parts[1][0] === 'string', 'weights, lengths and counts are numbers, marks are text');
   const bytes = Xl.writeXlsx(sheets, { date: new Date(2026, 0, 2) }), text = new TextDecoder().decode(bytes);
   ok(bytes[0] === 0x50 && bytes[1] === 0x4b && text.includes('<v>' + parts[1][7] + '</v>') && (text.match(/<worksheet /g) || []).length === sheets.length, 'the file holds the sheets with plain numbers');

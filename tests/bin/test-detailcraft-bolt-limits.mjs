@@ -59,10 +59,17 @@ const plates = (at, { grade = 'A325', d = 20, hole = 22, t = 10, slot = null, si
   // the code decides
   const tight = [[15, 0]];
   ok(!/AISC/.test(one(tight, { grade: '8.8' })) && !/AISC/.test(said(plates(tight).now('en'))) && /AISC/.test(said(plates(tight, { grade: '8.8' }).now('asce-aisc'))), 'an 8.8 bolt or an EN project is not held to AISC; an 8.8 bolt in an AISC project is');
+  // under EN a loose bolt is measured on the finished part too: 1.2 d0 to an edge, 1.5 d0 in a slot, 2.2 d0 between centers
+  const en = (at, o) => one(at, { grade: '8.8', ...o });
+  ok(/center is 26 mm from an edge, under 1\.2 d0 = 26\.4 mm \(EN 1993-1-8 Table 3\.3\)/.test(en([[26, 0]])) && !en([[26.4, 0]]), 'EN, a loose bolt: 26 < 26.4', en([[26, 0]]));
+  ok(/bolts 48 mm apart, center to center, under 2\.2 d0 = 48\.4 mm \(EN 1993-1-8 Table 3\.3\)/.test(en([[50, -24], [50, 24]])) && !en([[50, -24.2], [50, 24.2]]), 'EN: 48 < 48.4', en([[50, -24], [50, 24]]));
+  ok(/center is 32\.5 mm from an edge, under 1\.5 d0 = 33 mm/.test(en([[37.5, 0]], { slot: { run: 10, a: 0 } })) && !en([[37.5, 0]], { slot: { run: 10, a: 90 } }), 'EN: a slot from the middle of its round end', en([[37.5, 0]], { slot: { run: 10, a: 0 } }));
   // the problems list: the sentence is found back, with the value and the limit, and a preference is a note
   const strings = JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')), rows = (at) => { const q = plates(at); return Pd.dcProblems(q.now(), q.m.state, { strings }); };
   const e = rows([[25, 0]]).find((p) => p.code === 'conn.warn.aisc-edge'); ok(e?.severity === 'warning' && e.found.value === 25 && e.req.op === '>=' && e.req.value === 26 && e.about.length === 1, 'the problems list knows it, with the value, the limit and the part', JSON.stringify(e));
   ok(rows([[50, -27.5], [50, 27.5]]).find((p) => p.code === 'conn.warn.aisc-space3')?.severity === 'note', 'a preference is a note');
+  ok(rows([[50, 0], [260, 0], [50, 80], [260, 80]].map(([x, y]) => [x, y - 40])).every((p) => p.code !== 'conn.warn.aisc-space-max'), 'bolts 210 apart in 10 mm plates: under 240');
+  { const q = plates([[50, 0], [250, 0]], { t: 6 }), far = Pd.dcProblems(q.now(), q.m.state, { strings }).find((p) => p.code === 'conn.warn.aisc-space-max'); ok(far?.severity === 'warning' && far.found.value === 200 && far.req.value === 144, 'a maximum the code sets is a warning, not a preference', JSON.stringify(far)); }
 }
 {   // every kind of connection: each of its bolts is found in the holes it goes through, and a tight one is told
   const col = (tx, x, profile = 'W14x90') => tx.addMember({ type: 'column', profile, start: [x, 0, 0], end: [x, 0, 6000] }), beam = (tx, o = {}) => tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 4500], end: [6000, 0, 4500], position: 'top', ...o });

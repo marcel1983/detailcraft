@@ -48,7 +48,7 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null })
     if (nest.groups.length) { add('xlsx.stock', C.summary, [2, 4, 5, 6]); add('xlsx.bars', C.bars, [1, 2, 4]); }
     add('xlsx.splices', C.splices, [1, 3]);
     add('xlsx.plates', P, [1, 3, 4, 6, 7, 8, 9]);
-    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...metalNote(welds)].map((n) => [n]) });
+    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
     return out;
   });
 }

@@ -1169,8 +1169,12 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   }
 }
 
-/** The part list of an assembly at `at` (its left edge, or a function of its width), going down from `top`: { y, left, right, w }. */
-function partList(S, G, marks, row, at, top) {
+/**
+ * The part list of an assembly at `at` (its left edge, or a function of its width), going down from `top`: { y, left, right, w }. With gross and
+ * net weights side by side it can be wider than `room`: then its columns stand closer, its text goes down to 1.8 mm, and last the weights of
+ * one piece go (the totals and the quantity still say them).
+ */
+function partList(S, G, marks, row, at, top, room = Infinity) {
   const { main } = G, asmMark = row.mark;
   const groups = new Map();
   for (const q of [main, ...G.subs]) {
@@ -1185,12 +1189,17 @@ function partList(S, G, marks, row, at, top) {
   rowsT.push([t('sheet.asm.title', { mark: asmMark }), '', '', '', '', ...weights(null, total, null, net), areaText(paint)]);
   // columns as wide as their contents (2.2 mm text), 3 mm apart; numbers right-aligned
   const right = new Set([1, 3, ...[...rowsT[0].keys()].slice(5)]);
-  const widths = rowsT[0].map((_, ci) => Math.max(...rowsT.map((r, ri) => textWidth(r[ci] || '', 2.2, ri === 0 || ri === rowsT.length - 1))));
-  widths[0] = Math.max(widths[0], 8);
-  const width = widths.reduce((a, w) => a + w + 3, -3), left = typeof at === 'function' ? at(width) : at, colX = [];
+  let widths, width, size = 2.2, gap = 3;
+  const measure = () => { widths = rowsT[0].map((_, ci) => Math.max(...rowsT.map((r, ri) => textWidth(r[ci] || '', size, ri === 0 || ri === rowsT.length - 1)))); widths[0] = Math.max(widths[0], 8); width = widths.reduce((a, w) => a + w + gap, -gap); };
+  measure();
+  if (w.gross && w.net) {
+    for (; width > room && size > 1.8; measure()) { gap = 2; size = Math.max(1.8, size - 0.1); }
+    if (width > room) { for (const r of rowsT) { r.splice(7, 1); r.splice(5, 1); } measure(); }
+  }
+  const left = typeof at === 'function' ? at(width) : at, colX = [];
   let cxx = left;
-  widths.forEach((wd, ci) => { colX.push(right.has(ci) ? cxx + wd : cxx); cxx += wd + 3; });
-  const listRight = cxx - 3;
+  widths.forEach((wd, ci) => { colX.push(right.has(ci) ? cxx + wd : cxx); cxx += wd + gap; });
+  const listRight = cxx - gap;
   let y = top;
   S.T(t('sheet.parts.title', { count: row.count }), left, y + 2, 2.6, { bold: true });
   y -= 3;
@@ -1198,7 +1207,7 @@ function partList(S, G, marks, row, at, top) {
     y -= 4.6;
     r.forEach((c, ci) => {
       const xx = colX[ci];
-      S.T(c, xx, y, 2.2, { bold: ri === 0 || ri === rowsT.length - 1, align: right.has(ci) ? 'right' : 'left' });
+      S.T(c, xx, y, size, { bold: ri === 0 || ri === rowsT.length - 1, align: right.has(ci) ? 'right' : 'left' });
     });
     if (ri === 0 || ri === rowsT.length - 2) S.P([[left - 2, y - 1.3], [listRight, y - 1.3]], STYLE.thin);
   });
@@ -1458,7 +1467,7 @@ export function assemblySheet(built, marks, row, i) {
   if (!cuts.length) endViews();
 
   // ---- part list, loose bolts, welds ----
-  const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band);
+  const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band, W - 165 - 6 - 22);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseLines(G);
   if (bl.length) {

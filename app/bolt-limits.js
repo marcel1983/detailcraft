@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * bolt-limits.js — bolt spacing and edge distances to AISC 360-22, on the finished parts. No DOM. Millimeters.
+ * bolt-limits.js — bolt spacing and edge distances on the finished parts, to AISC 360-22 or EN 1993-1-8. No DOM. Millimeters.
  *
- *   boltLimits(state, built) → [{ ref, text }]   problems for build.js, for the bolts held to AISC (bolt-code.js); the others keep the EN
- *     1993-1-8 warnings their generators give
+ *   boltLimits(state, built) → [{ ref, text }]   problems for build.js: every bolt held to AISC (bolt-code.js); of those held to EN, the ones
+ *     no connection made (a stair's, a loose bolt), for a connection's generator gives the EN 1993-1-8 warnings of its own
  *   edgeMore(d, hole, slot) → C2 of Table J3.5 / J3.5M
  *   boltedHoles(built, wanted) → every hole with the bolt that goes through it
  *   freeEdges(part, face) → [[a, b]]     the free edges a hole on that face can be near, in the hole's own x, y
@@ -17,6 +17,8 @@
  *         a group, with others between it and the edge, is not told); the bolts of one row between plates,
  *         or a plate and a shape, at most 24 t of the thinner part and 12 in. (300 mm) apart, (a), painted or not exposed. (b), bare
  *         weathering steel, is not looked at: the model does not say what is painted
+ * To EN 1993-1-8 Table 3.3 only the smallest distances: 1.2 d0 to an edge (1.5 d0 from a slot's axis and the middles of its round ends) and
+ * 2.2 d0 between centers, its smaller spacing, since the model does not say which way the bolts are loaded (2.4 d0 across the load).
  * A diameter the metric table has no row for takes the next larger one's value; an inch bolt is one within 0.06 mm of a sixteenth in the table.
  * Anchor rods are held to J3.4 and J3.5 only; plate washers to nothing. The heel of an angle, the back of a channel's web and the faces of
  * flanges and tube walls are not edges.
@@ -130,21 +132,34 @@ export function boltedHoles(built, wanted) {
 export function boltLimits(state, built) {
   const conns = new Map((state.connections || []).map((c) => [c.id, c])), codes = new Map();
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
-  const holes = boltedHoles(built, (b) => codeOf(b) === 'aisc');
+  const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc'), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
   const worst = new Map();   // one line for each kind, connection and part: the worst of its places
   const say = (by, kind, x, key, fills) => {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);
     if (!had || x > had.x + 1e-9) worst.set(k, { x, ref, key, fills: { part: by.part.role || by.part.name || by.part.id, ...fills } });
   };
+  const byFace = (list) => { const m = new Map(); for (const q of list) { const k = q.part.id + '|' + q.h.face, l = m.get(k); if (l) l.push(q); else m.set(k, [q]); } return m; };
+  // a rolled part is measured as it is cut, along its center line
+  const placed = (part, h) => (part.curve ? { ...h, x: straight(part).holes[part.holes.indexOf(h)].x } : h);
+  if (holes.length < all.length) for (const list of byFace(all.filter((q) => codeOf(q.bolt) === 'en')).values()) {
+    const { part, h: { face } } = list[0], edges = freeEdges(part, face), hs = list.map((q) => ({ q, h: placed(part, q.h) }));
+    hs.forEach(({ q, h }, i) => {
+      const k = h.slot ? 1.5 : 1.2, min = k * h.d, e = offSteel(part, face, h) ? 0 : Math.min(Infinity, ...edges.flatMap((g) => slotEnds(h).map((c) => toEdge(c, g).e)));
+      if (e < min - TOL) say(q, 'edge', min - e, 'conn.warn.en-edge', { e: r1(e), k: String(k), min: r1(min) });
+      for (const o of hs.slice(i + 1)) {
+        if ((h.wall && o.h.wall && h.wall !== o.h.wall) || o.q.bolt === q.bolt) continue;
+        const s = Math.hypot(h.x - o.h.x, h.y - o.h.y), least = 2.2 * Math.max(h.d, o.h.d);
+        if (s < least - TOL) say(q, 'space', least - s, 'conn.warn.en-space', { s: r1(s), min: r1(least) });
+      }
+    });
+  }
   const thin = new Map();   // the thinnest part each bolt goes through, and how many
   for (const q of holes) { const had = thin.get(q.bolt) || { t: Infinity, n: 0 }; had.t = Math.min(had.t, q.t); had.n++; thin.set(q.bolt, had); }
-  const faces = new Map();
-  for (const q of holes) { const k = q.part.id + '|' + q.h.face; const l = faces.get(k); if (l) l.push(q); else faces.set(k, [q]); }
+  const faces = byFace(holes);
 
   for (const list of faces.values()) {
-    const { part, h: { face } } = list[0], edges = freeEdges(part, face), rolled = part.curve ? straight(part) : null;
-    const place = (q) => (rolled ? { ...q.h, x: rolled.holes[part.holes.indexOf(q.h)].x } : q.h);
-    const hs = list.map((q) => ({ q, h: place(q), d: q.bolt.d, rod: q.bolt.kind === 'ANCHORBOLT' })).sort((a, b) => a.h.x - b.h.x || a.h.y - b.h.y);
+    const { part, h: { face } } = list[0], edges = freeEdges(part, face);
+    const hs = list.map((q) => ({ q, h: placed(part, q.h), d: q.bolt.d, rod: q.bolt.kind === 'ANCHORBOLT' })).sort((a, b) => a.h.x - b.h.x || a.h.y - b.h.y);
     for (const { q, h, d, rod } of hs) {   // J3.5 and J3.6: to the edges
       const base = minEdge(d), more = edgeMore(d, h.d, h.slot?.run || 0), dir = h.slot ? slotDir(h) : null;
       let near = Infinity, beside = null, bad = null;

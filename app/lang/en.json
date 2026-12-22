@@ -6538,5 +6538,8 @@
   "conn.warn.aisc-edge-c2": "{part}: the center of an oversized or slotted hole is {e} mm from an edge, under {min} mm, {more} mm of it for the hole (AISC 360-22 Section J3.5, Tables {table} and {table2}).",
   "conn.warn.aisc-edge-d": "{part}: a bolt hole's center is {e} mm from an edge, less than the bolt's diameter, {d} mm: not without the engineer of record's approval. The minimum is {min} mm (AISC 360-22 Section J3.5, Table {table}).",
   "conn.warn.aisc-edge-max": "{part}: a bolt hole's center is {e} mm from the nearest edge, over {max} mm: 12 times the {t} mm thickness, at most {cap} mm (AISC 360-22 Section J3.6).",
-  "conn.warn.aisc-space-max": "{part}: bolts in a row are {s} mm apart, over {max} mm: 24 times the thinner part's {t} mm, at most {cap} mm (AISC 360-22 Section J3.6(a))."
+  "conn.warn.aisc-space-max": "{part}: bolts in a row are {s} mm apart, over {max} mm: 24 times the thinner part's {t} mm, at most {cap} mm (AISC 360-22 Section J3.6(a)).",
+  "conn.warn.en-edge": "{part}: a bolt hole's center is {e} mm from an edge, under {k} d0 = {min} mm (EN 1993-1-8 Table 3.3).",
+  "conn.warn.en-space": "{part}: bolts {s} mm apart, center to center, under 2.2 d0 = {min} mm (EN 1993-1-8 Table 3.3).",
+  "xlsx.note.plates": "Plates to cut: weights are of the true face, with cutouts taken off and bolt holes not."
 }
