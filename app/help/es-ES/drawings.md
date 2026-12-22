@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A1 o ANSI B a D, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 35d116b3
+from: 338d58dd
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -50,6 +50,8 @@ Elija {{ui:Dónde van las placas, un taladro de cada una}} si quien arma tambié
 Active {{ui:Cortar una sección en cada grupo de placas}} para tener secciones con letra en lugar de las vistas de los dos extremos. A–A es la más cercana al extremo final; las flechas de la vista de alzado indican hacia dónde mira cada sección, hacia el inicio. Los grupos con las mismas piezas en los mismos lugares comparten letra y se dibujan una vez. Si no caben todas las secciones en la hoja a 1:20 o mayor, el plano conserva sus vistas de extremo: elija una hoja más grande. Los símbolos de soldadura pasan a las secciones.
 
 Active {{ui:Añadir la vista inferior}} para tener una tercera vista debajo de la planta. Muestra la otra ala desde fuera, con su lado lejano arriba. Una hoja sin sitio para ella, como la A3, la omite: elija una más grande.
+
+En {{ui:Plano de conjunto}}, elija {{ui:Tres vistas apiladas, cada una con sus cotas}} para dar a quien arma el ala, el alma y la otra ala, una vista debajo de otra. Cada vista tiene sus propias filas: las dos caras de cada chapa, de modo que se leen el espesor y la distancia libre, un taladro de cada chapa taladrada y la longitud total arriba. La cadena va sobre la línea y las posiciones acumuladas, al final de las líneas de referencia, desde el corte inicial de la pieza; una placa base es negativa. Junto a cada grupo de chapas están los anchos y los gramiles. (N/S), (F/S) y (B/S) significan lado cercano, lado lejano y ambos lados del alma. Es para vigas, pilares y diagonales de extremos rectos; los demás, y las piezas demasiado largas para la hoja, conservan el plano normal.
 
 Para enviar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Añadir láminas de aprobación}} en los mismos ajustes. El juego trae entonces cada planta y alzado otra vez, numerados desde AP-01, con la sección de cada elemento en lugar de su marca. Las demás hojas conservan su número.
 

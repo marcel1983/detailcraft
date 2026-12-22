@@ -44,6 +44,8 @@ Turn on {{ui:Cut a section at each group of plates}} for lettered sections inste
 
 Turn on {{ui:Add the view from below}} for a third view under the top view. It shows the other flange from outside, with its far side up. A sheet without room for it, such as A3, leaves it out: choose a larger one.
 
+Under {{ui:Assembly drawing}}, choose {{ui:Three stacked views, each with its dimensions}} to give the fitter the flange, the web and the other flange one under the other. Each view has its own rows: both faces of every plate, so the thickness and the clear distance are there to read, one hole of each drilled plate, and the overall length on top. The chain is on the line and the running positions stand at the ends of the extension lines, from the member's cut start; a base plate is negative. Beside each group of plates are the widths and the hole gauges. (N/S), (F/S) and (B/S) mean near side, far side and both sides of the web. It is for beams, columns and braces with square ends; the rest, and members too long for the sheet, keep the usual drawing.
+
 To send sizes and places for approval before the marks matter, turn on {{ui:Add approval sheets}} in the same settings. The set then has every plan and elevation once more, numbered AP-01 on, with the section of each member instead of its mark. The other sheets keep their numbers.
 
 Turn on {{ui:List where each assembly goes}} to get a table on every assembly drawing with the grid lines, the quantity and the levels of the assemblies with that mark. A/1–2 is on grid A from grid 1 to grid 2; B+1500 is 1500 mm past grid B. When the sheet has no room for all of them, the last line says how many are left out.
