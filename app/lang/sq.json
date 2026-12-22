@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Kodi",
   "frame.weld.steel": "Çeliku dhe metali i saldimit",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Grupet e saldimeve si vija, metoda elastike vektoriale; forca e saldimit këndor nga AISC 360-16 J2.4 (këndi i ngarkesës me saldimin llogaritet), metali bazë nga J4.2, saldimet ballore nga Tabela J2.5.",
   "frame.weld.method-text-en": "Grupet e saldimeve si vija, metoda elastike vektoriale; qëndrueshmëria e saldimit këndor sipas metodës së thjeshtuar të EN 1993-1-8 4.5.3.3, saldimet ballore nga 4.7.1.",
   "frame.weld.not-built": "Nuk është ndërtuar",
   "frame.weld.not-built-text": "Saldimet me penetrim të pjesshëm, saldimet këndore të prera, saldimet me tapë dhe me prerje, saldimet me ndërprerje, metoda e qendrës së çastit, metoda direktionale EN, lodhja dhe prerja e bllokut të metalit bazë.",

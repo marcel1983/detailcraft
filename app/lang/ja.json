@@ -4324,7 +4324,6 @@
   "frame.weld.code": "規準",
   "frame.weld.steel": "鋼材と溶接金属",
   "frame.weld.method": "方法",
-  "frame.weld.method-text-asce-aisc": "溶接群を線として扱い、弾性ベクトル法で計算します。すみ肉溶接の強度は AISC 360-16 J2.4 (荷重の溶接線に対する角度を考慮)、母材は J4.2、突合せ溶接は Table J2.5 によります。",
   "frame.weld.method-text-en": "溶接群を線として扱い、弾性ベクトル法で計算します。すみ肉溶接の耐力は EN 1993-1-8 4.5.3.3 の簡易法、突合せ溶接は 4.7.1 によります。",
   "frame.weld.not-built": "未実装",
   "frame.weld.not-built-text": "部分溶け込み溶接、斜めのすみ肉溶接、栓溶接・スロット溶接、断続溶接、瞬間中心法、EN の方向法、疲労、母材のブロックせん断は確認していません。",

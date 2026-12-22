@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Staðall",
   "frame.weld.steel": "Stál og suðumálmur",
   "frame.weld.method": "Aðferð",
-  "frame.weld.method-text-asce-aisc": "Suðuhópar sem línur, teygjanleg viguraðferð; styrkur hornsuðu samkvæmt AISC 360-16 J2.4 (horn álags á suðuna telst með), grunnmálmur samkvæmt J4.2, stúfsuður samkvæmt töflu J2.5.",
   "frame.weld.method-text-en": "Suðuhópar sem línur, teygjanleg viguraðferð; viðnám hornsuðu samkvæmt einfaldaðri aðferð EN 1993-1-8 4.5.3.3, stúfsuður samkvæmt 4.7.1.",
   "frame.weld.not-built": "Ekki innleitt",
   "frame.weld.not-built-text": "Hálfgegnumsuður, skávaðir hornsuðir, tappa- og raufsuður, slitnar suður, augnabliksmiðjuaðferðin, EN stefnuaðferðin, þreyta og blokkarklipping grunnmálmsins.",

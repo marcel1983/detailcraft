@@ -46,7 +46,7 @@
  *   profiles: [custom parametric profiles]
  *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
- *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
+ *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
@@ -1265,6 +1265,7 @@ function cleanIssue(x) {
   // a sheet with several parts: their marks (revsByNumber). What its title block said, as a hash. Which kept print is its copy
   const covers = Array.isArray(x.covers) ? [...new Set(x.covers.slice(0, 200).map((v) => cleanText(v, 30)).filter(Boolean))] : [];
   if (covers.length) out.covers = covers;
+  if (typeof x.lang === 'string' && /^[A-Za-z][A-Za-z0-9-]{1,19}$/.test(x.lang) && /^[0-9A-F]{8}$/.test(String(x.plain))) Object.assign(out, { lang: x.lang, plain: x.plain });   // sheet-lang.js
   for (const k of ['tbHash', 'copy']) if (typeof x[k] === 'string' && (k === 'copy' ? /^[\w-]{8,80}$/ : /^[0-9A-F]{8}$/).test(x[k])) out[k] = x[k];
   return out;
 }

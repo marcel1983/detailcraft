@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norme",
   "frame.weld.steel": "Acier et métal d'apport",
   "frame.weld.method": "Méthode",
-  "frame.weld.method-text-asce-aisc": "Groupes de cordons traités comme des lignes, méthode vectorielle élastique ; résistance des cordons d'angle selon AISC 360-16 J2.4 (l'angle de la charge par rapport au cordon compte), métal de base selon J4.2, soudures bout à bout selon le tableau J2.5.",
   "frame.weld.method-text-en": "Groupes de cordons traités comme des lignes, méthode vectorielle élastique ; résistance des cordons d'angle par la méthode simplifiée de l'EN 1993-1-8 4.5.3.3, soudures bout à bout selon 4.7.1.",
   "frame.weld.not-built": "Pas encore disponible",
   "frame.weld.not-built-text": "Soudures à pénétration partielle, cordons d'angle obliques, soudures en bouchon et en entaille, soudures discontinues, méthode du centre instantané, méthode directionnelle de l'EN, fatigue et cisaillement de bloc du métal de base.",

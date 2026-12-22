@@ -4318,7 +4318,6 @@
   "frame.weld.code": "Tiêu chuẩn",
   "frame.weld.steel": "Thép và kim loại mối hàn",
   "frame.weld.method": "Phương pháp",
-  "frame.weld.method-text-asce-aisc": "Nhóm mối hàn coi như đường thẳng, phương pháp vector đàn hồi; cường độ mối hàn góc theo AISC 360-16 J2.4 (góc của tải so với mối hàn được tính), kim loại nền theo J4.2, mối hàn đối đầu theo Bảng J2.5.",
   "frame.weld.method-text-en": "Nhóm mối hàn coi như đường thẳng, phương pháp vector đàn hồi; sức kháng mối hàn góc theo phương pháp đơn giản hóa của EN 1993-1-8 4.5.3.3, mối hàn đối đầu theo 4.7.1.",
   "frame.weld.not-built": "Chưa xây dựng",
   "frame.weld.not-built-text": "Mối hàn thấu một phần, mối hàn góc xiên, mối hàn lỗ và rãnh, mối hàn gián đoạn, phương pháp tâm quay tức thời, phương pháp theo hướng EN, mỏi và cắt khối của kim loại nền.",

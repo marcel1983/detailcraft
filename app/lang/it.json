@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Acciaio e metallo d'apporto",
   "frame.weld.method": "Metodo",
-  "frame.weld.method-text-asce-aisc": "Gruppi di saldatura come linee, metodo vettoriale elastico; resistenza dei cordoni d'angolo da AISC 360-16 J2.4 (l'angolo del carico rispetto alla saldatura conta), metallo base da J4.2, saldature di testa dalla Tabella J2.5.",
   "frame.weld.method-text-en": "Gruppi di saldatura come linee, metodo vettoriale elastico; resistenza dei cordoni d'angolo con il metodo semplificato di EN 1993-1-8 4.5.3.3, saldature di testa da 4.7.1.",
   "frame.weld.not-built": "Non ancora implementato",
   "frame.weld.not-built-text": "Saldature a penetrazione parziale, cordoni inclinati, saldature a tappo e a fessura, saldature discontinue, metodo del centro istantaneo, metodo direzionale EN, fatica e taglio a blocco del metallo base.",

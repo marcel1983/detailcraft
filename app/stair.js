@@ -23,6 +23,7 @@
  */
 
 import { t } from './i18n.js';
+import { whereAt } from './sheet-lang.js';
 import { clean as genClean, build as genBuild } from './steelstair/steelstair.js';   // 0.10 SU.1814c: the steel stair generator (lib/steelstair)
 
 export const STAIR_DEFAULTS = Object.freeze({ dir: 0, rise: 3000, going: 280, width: 1000, maxRiser: 178, stringer: 'C10x15.3', tread: { t: 6, nosing: 25 }, material: 'A36' });
@@ -91,7 +92,7 @@ export function stairGeometry(s, profileOf) {
       start: P(mid, s.width / 2, i * r - s.tread.t / 2), end: P(mid, -s.width / 2, i * r - s.tread.t / 2), rotation: 0, position: 'middle', attachTo: 'stringerL' });
   }
   const welds = [];
-  for (let i = 1; i <= treads; i++) for (const sg of ['stringerL', 'stringerR']) welds.push({ between: [sg, 'tread' + i], size: Math.min(6, s.tread.t), length: 2 * depth, where: t('stair.weld.where'), both: true });
+  for (let i = 1; i <= treads; i++) for (const sg of ['stringerL', 'stringerR']) welds.push({ between: [sg, 'tread' + i], size: Math.min(6, s.tread.t), length: 2 * depth, ...whereAt('stair.weld.where'), both: true });
   // checks (starting values, not design)
   if (r > 178 + 1e-6 || r < 102 - 1e-6) problems.push({ code: 'riser', text: 'stair.prob.riser', fills: { r: Math.round(r * 10) / 10 } });
   if (g + 1e-6 < 279) problems.push({ code: 'going', text: 'stair.prob.going', fills: { g } });

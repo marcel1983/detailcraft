@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Stahl und Schweißgut",
   "frame.weld.method": "Verfahren",
-  "frame.weld.method-text-asce-aisc": "Schweißgruppen als Linien, elastische Vektormethode; Kehlnahtfestigkeit nach AISC 360-16 J2.4 (der Winkel der Last zur Naht zählt), Grundwerkstoff nach J4.2, Stumpfnähte nach Tabelle J2.5.",
   "frame.weld.method-text-en": "Schweißgruppen als Linien, elastische Vektormethode; Kehlnahttragfähigkeit nach dem vereinfachten Verfahren von EN 1993-1-8, 4.5.3.3, Stumpfnähte nach 4.7.1.",
   "frame.weld.not-built": "Noch nicht umgesetzt",
   "frame.weld.not-built-text": "Teildurchgeschweißte Nähte, schräge Kehlnähte, Lochschweißungen und Schlitzschweißungen, unterbrochene Schweißnähte, die Methode des momentanen Drehpols, das Richtungsverfahren nach EN, Ermüdung und Blockscherversagen des Grundwerkstoffs.",

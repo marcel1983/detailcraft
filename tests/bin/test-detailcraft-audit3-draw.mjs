@@ -97,7 +97,7 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   const cl = sheets(m).find((s) => s.id === 'assembly:B1').clouds;
   ok(cl.length > 0 && cl.every((c) => c.key === 'part:' + A.plates[0]), 'the plate whose weld went from 6 to 12 is clouded', cl.map((c) => c.key).join());
   // a sheet issued before welds had prints does not cloud what nobody changed
-  for (const q of Object.keys(m.state.issues[0].parts)) if (q.startsWith('part:weld:')) delete m.state.issues[0].parts[q];
+  for (const q of Object.keys(m.state.issues[0].parts)) if (/^part:(weld|as):/.test(q)) delete m.state.issues[0].parts[q];
   m.change('h', (tx) => tx.addHole(A.plates[1], { face: 'plate', x: 50, y: 0, d: 22 }));
   const c2 = sheets(m).find((s) => s.id === 'assembly:B1').clouds;
   ok(c2.length > 0 && c2.every((c) => c.key === 'part:' + A.plates[1]), 'an older issue: only the new hole', c2.map((c) => c.key).join());
@@ -212,6 +212,104 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   const most = (paper) => { const s = Sh.shopSet(b, k, { paper }).sheets.find((q) => q.profileName === 'PL20x200'), l = s.items.filter((i) => i.k === 'text' && !i.rot).map((i) => { const w = textWidth(i.s, i.h, i.bold), x = i.align === 'right' ? i.x - w : i.align === 'center' ? i.x - w / 2 : i.x; return { s: i.s, x0: x, x1: x + w, y0: i.y, y1: i.y + i.h * 0.7 }; }); return { n: l.filter((i) => i.s.startsWith('Welds in')).length, told: l.some((i) => i.s.startsWith('The welds are not the same')), hit: l.flatMap((p, i) => l.slice(i + 1).filter((q) => p.x0 < q.x1 - 0.3 && p.x1 > q.x0 + 0.3 && p.y0 < q.y1 - 0.2 && p.y1 > q.y0 + 0.2).map((q) => p.s + ' / ' + q.s)) }; };
   const a4 = most('A4'), a3 = most('A3');
   ok(a4.n === 1 && a4.told && !a4.hit.length && a3.n === 6 && a3.told && !a3.hit.length, 'one line on A4 beside the bevels, six on A3, and where the rest are', JSON.stringify([a4, a3]));
+}
+
+// an issued sheet drawn from another equal piece: no cloud round what is as it was
+{
+  let q;
+  const start = () => model((tx) => { q = [0, 2000, 4000].map((y) => beam(tx, y, [[1000, 6], [4000, 6]])); });
+  const issue = (m) => { const { k } = look(m), s = sheets(m); m.change('issue', (tx) => { tx.addIssues(Is.planIssue(s, m.state.issues, s.map((x) => x.id), { date: '2026-12-21' })); tx.keepMarks(K.keptFrom(k, m.state.footings, s)); }); };
+  const clouds = (m) => { const s = sheets(m).find((x) => x.id === 'assembly:B1'); return s.rev + ':' + [...new Set(s.clouds.map((c) => c.key.slice(5)))].sort().join(); };
+  const after = (fn, again) => { const m = start(); issue(m); m.change('edit', fn); const open = clouds(m); issue(m); return [open, clouds(m)].join(' ') + (again ? ' ' + again(m) : ''); };
+  ok(after((tx) => tx.addHole(q[0].id, { face: 'web', x: 2500, y: 0, d: 22 })) === 'A: B:', 'the first one drilled: the sheet of the others has no cloud', after((tx) => tx.addHole(q[0].id, { face: 'web', x: 2500, y: 0, d: 22 })));
+  ok(after((tx) => tx.removeMembers([q[0].id, ...q[0].plates])) === 'A: B:', 'the first one deleted: none');
+  ok(after((tx) => { for (const b of q) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); }) === `A:${q[0].id} B:${q[0].id}`, 'all of them drilled: a cloud round the beam only');
+  ok(after((tx) => { tx.removeMembers([q[0].id, ...q[0].plates]); for (const b of q.slice(1)) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); }) === `A:${q[1].id} B:${q[1].id}`, 'the first one deleted and the others drilled: the beam only');
+  ok(after((tx) => { tx.removeMembers([q[0].id, ...q[0].plates]); for (const b of q.slice(1)) tx.addHole(b.plates[1], { face: 'plate', x: 60, y: 0, d: 18 }); }) === `A:${q[1].plates[1]} B:${q[1].plates[1]}`, 'or one of their plates');
+  ok(after((tx) => { for (const b of q) tx.setAttach([b.plates[0]], b.id, 8); }) === `A:${q[0].plates[0]} B:${q[0].plates[0]}`, 'another weld: the plate');
+  const shift = (tx, id, dx) => { const p = tx.s.members.find((x) => x.id === id); tx.updateMember(id, { start: [p.start[0] + dx, p.start[1], p.start[2]], end: [p.end[0] + dx, p.end[1], p.end[2]] }); };
+  ok(after((tx) => { for (const b of q) shift(tx, b.plates[0], 50); }) === `A:${q[0].plates[0]} B:${q[0].plates[0]}`, 'a plate moved along the beam: the plate');
+  ok(after((tx) => { for (const b of q) shift(tx, b.id, -50); }).split(' ')[0] === `A:${[...q[0].plates].sort().join()}`, 'the beam moved under its plates: they are elsewhere on it');
+  // an issue from before this was kept says what it said: only pieces by their ids
+  const m = start(); issue(m); m.change('old', (tx) => { for (const x of tx.s.issues) x.parts = Object.fromEntries(Object.entries(x.parts).filter(([k]) => !k.startsWith('part:as:'))); for (const b of q) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); });
+  ok(clouds(m) === 'A:' + q[0].id, 'an older issue: the beam');
+}
+// the same for the site details
+{
+  const Sm = (await load('sample.js')).sampleModel(), issue = (s) => Sm.change('issue', (tx) => { tx.addIssues(Is.planIssue(s, Sm.state.issues, s.map((x) => x.id), { date: '2026-12-21' })); tx.keepMarks(K.keptFrom(look(Sm).k, Sm.state.footings, s)); });
+  const field = () => sheets(Sm).find((s) => s.id === 'field:1'), at = () => field().clouds.map((c) => c.key).join();
+  issue(sheets(Sm)); const was = field();
+  Sm.change('gone', (tx) => tx.removeMembers([Sm.state.connections.find((c) => c.type !== 'baseplate').beam]));
+  ok(was.hash !== field().hash && at() === '', 'a joint gone: its detail, drawn from the next like it, has no cloud', at());
+  const c = Sm.state.connections.find((x) => x.type === 'sheartab' || x.type === 'endplate'); Sm.change('bigger', (tx) => { for (const x of Sm.state.connections.filter((y) => y.type === c.type)) tx.updateConnection(x.id, { ...x.params, tp: x.params.tp + 4 }); });
+  ok(at() !== '', 'thicker plates in all of them: clouded');
+}
+
+// a part that goes to several assemblies: its drawing and its cell name each with its share of the quantity
+{
+  const many = (n) => model((tx) => { for (let k = 0; k < n; k++) for (let i = 0; i < (k ? 1 : 3); i++) beam(tx, 2000 * (3 * k + i), [[1000 + 100 * k, 6], [4000, 6]]); });
+  const one = (m, info = {}) => { const { b, k } = look(m), row = k.parts.find((r) => r.type === 'plate'), s = Sh.shopSet(b, k, { state: m.state, paper: 'A3', ...info }).sheets.find((x) => x.mark === row.mark || x.covers?.includes(row.mark)); return { s, row, k, all: texts(s) }; };
+  const named = (q) => q.all.filter((s) => /B\d/.test(s) && !/Weld/.test(s)).join(' ');
+  const two = one(many(2)), share = (q, mark) => q.row.ids.filter((id) => q.k.asmMark.get(q.k.asmOf.get(id)) === mark).length;
+  ok(two.row.count === 8 && named(two) === `B1 ×${share(two, 'B1')}, B2 ×${share(two, 'B2')}` && share(two, 'B1') + share(two, 'B2') === 8, 'two assemblies: both, with how many', named(two));
+  ok(named(one(many(1))) === 'B1', 'one assembly: its mark alone, as before', named(one(many(1))));
+  const lots = many(16), q = one(lots), said = /^((?:B\d+ ×\d, )*B\d+ ×\d) and (\d+) more$/.exec(named(q)), at = q.s.items.find((i) => i.s === named(q));
+  ok(said && said[1].split(', ').length + +said[2] === 16, 'sixteen: as many as fit, and how many more there are', named(q));
+  const { textWidth } = await load('pdf.js');
+  ok(at && textWidth(at.s, at.h, at.bold) <= 86.1, 'inside its box');
+  for (const o of [{ paper: 'A2', block: 'side' }]) { const z = one(lots, o), w = z.s.items.find((i) => i.s === named(z)); ok(/ more$/.test(named(z)) && textWidth(w.s, w.h, w.bold) <= 37.1, 'and in the block down the side', named(z)); }
+  const pk = many(2); pk.change('pack', (tx) => { const r = one(pk).row; tx.setSheetRecord('partSheets', { number: 'P-01', parts: [r.ids[0], ''], paper: 'A3', cols: 2 }); });
+  const cell = one(pk);
+  ok(cell.s.id.startsWith('parts:') && cell.all.some((s) => /Assembly B1 ×\d, B2 ×\d/.test(s)), 'and in its cell', cell.all.filter((s) => /B\d/.test(s)).join(' | '));
+}
+
+// a small plate alone (and a short beam): its views stay on the sheet and clear of the part list and the notes
+{
+  const bad = [], n0 = (s) => s.items.filter((i) => i.k === 'text');
+  for (const [type, profile, L] of [['plate', 'PL10x150', 300], ['plate', 'PL10x100', 100], ['plate', 'PL10x300', 300], ['plate', 'PL20x600', 600], ['beam', 'W12x26', 300]]) for (const paper of ['A4', 'A3', 'A2', 'A1']) {
+    const m = model((tx) => { const id = tx.addMember({ type, profile, start: [0, 0, 0], end: [L, 0, 0] }); if (type === 'plate') tx.addHole(id, { face: 'plate', x: L / 3, y: 0, d: 22 }); });
+    const s = sheets(m, { paper }).find((x) => x.kind === 'assembly'), top = (re) => Math.max(...n0(s).filter((i) => re.test(i.s)).map((i) => i.y + i.h)), list = top(/^Part list/), notes = top(/^Notes$/);
+    const of = s.views.filter((v) => v.id === 'front' || v.id === 'top').map((v) => v.box);
+    if (of.length !== 2 || of.some((b) => b.y0 < list || b.y0 < notes || b.y0 < 11 || b.y1 > s.h - 28)) bad.push([paper, profile, L, s.scale, list, ...of.map((b) => [b.y0, b.y1].map(Math.round))].join(' '));
+    if (paper === 'A3' && profile === 'PL10x150') ok(s.scale === '1:2 / 1:1', 'where the list has room under the plate it moves down and the plate keeps its scale', s.scale);
+  }
+  ok(!bad.length, 'no list over a view, no view off the sheet', bad.join(' | '));
+}
+
+// an issued project opened in another language: nothing changed, and what did change is still seen
+{
+  const I = await load('i18n.js'), read = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8')), lang = (l) => I.init({ locale: l, strings: { ...read('en'), ...read(l) } });
+  const Sl = await load('sheet-lang.js'), m = (await load('sample.js')).sampleModel(), o = { places: true, sections: true };
+  m.change('views', (tx) => {
+    tx.setSheetRecord('userViews', { kind: 'section', name: 'S1', src: { sheet: 'assembly:C1', own: 'm2', view: 'front' }, on: null, line: [{ t: 'view', view: 'front', m: [0, 0] }, { t: 'view', view: 'front', m: [0, 100] }], dir: -1, depth: 200, scale: 5 });
+    tx.setSheetRecord('partSheets', { number: 'P-01', parts: [look(m).k.parts.filter((r) => r.type === 'plate')[0].ids[0], ''], paper: 'A3', cols: 2 });
+  });
+  const both = () => { const { b, k } = look(m), weld = (p) => { const w = b.welds.find((x) => x.between.includes(p.id)); return w ? I.t('app.shop.weld', { size: w.size, where: Sl.whereOf(w), length: 100 }) : ''; }; return [Dw.drawingSet(m.state, b, k, { date: '2026-12-21', paper: 'A3', ...o }), Sh.shopSet(b, k, { state: m.state, issues: m.state.issues, paper: 'A3', weld })]; };
+  const issue = (bare) => { for (const set of both()) { const list = Is.planIssue(set.sheets, m.state.issues, set.sheets.map((s) => s.id), { date: '2026-12-21', ...(bare ? {} : { plain: set.plain() }) }); m.change('issue', (tx) => tx.addIssues(list)); } };
+  const changed = () => both().flatMap((set) => [...Is.sheetStatus(set.sheets, m.state.issues)].filter(([, x]) => x.changed).map(([id]) => id)).sort(), clouds = () => both()[0].sheets.concat(both()[1].sheets).filter((s) => s.clouds?.length).map((s) => s.id + ' ' + [...new Set(s.clouds.map((c) => c.key))].join('+'));
+  issue(); const text = m.toJSON(), all = both().flatMap((s) => s.sheets), first = m.state.issues[0];
+  ok(first.lang === 'en' && /^[0-9A-F]{8}$/.test(first.plain) && !changed().length, 'an issue says its language, and the sheets stand as issued');
+  for (const l of ['es-MX', 'de', 'ja', 'is', 'ar']) { lang(l); m.load(text); ok(!changed().length && !clouds().length, 'opened in ' + l + ': as issued', changed().join()); }
+  ok(all.length > 15 && both()[0].sheets.find((s) => s.kind === 'assembly').items.some((i) => /[\u0600-\u06ff]/.test(i.s || '')) && I.locale() === 'ar', 'though each is drawn in the language of the page');
+  const drill = (tx) => tx.addHole('m7', { face: 'web', x: 1500, y: 0, d: 22 });
+  m.change('hole', drill); const there = [changed(), clouds()];
+  lang('en'); m.load(text); m.change('hole', drill); const here = [changed(), clouds()];
+  ok(there[0].includes('assembly:B1') && there[0].length < all.length && there.join('|') === here.join('|'), 'a hole more: the same sheets and the same clouds as in its own language', there.join('|') + ' / ' + here.join('|'));
+  lang('es-MX'); issue(); ok(m.state.issues.at(-1).lang === 'es-MX' && !changed().length, 'issued again from there'); lang('en'); m.load(m.toJSON()); ok(!changed().length, 'and opened at home', changed().join());
+  // two places of a weld said with the same words: Icelandic says an end plate's and a mitre's alike
+  lang('is'); ok(I.t('conn.weld.beam-end') === I.t('conn.weld.mitre') && Sl.inNoLanguage(() => Sl.whereOf({ where: 'x', whereKey: 'conn.weld.beam-end' }) !== Sl.whereOf({ where: 'x', whereKey: 'conn.weld.mitre' })), 'two places with the same words stay two');
+  ok(look(m).b.welds.every((w) => w.whereKey && w.where === I.t(w.whereKey)), 'every weld of the model knows the text that says where it is');
+  // a sheet that waits for a new issue though its drawing is as issued (a part of it came back later from its own sheet), issued from another language
+  lang('en'); m.load(text);
+  { const p = m.state.partSheets[0].parts[0], k = look(m).k.parts.find((r) => r.ids.includes(p)); m.change('later', (tx) => { tx.addIssues([{ sheet: 'shop:' + k.mark, number: k.mark, rev: 'B', date: '2026-12-21', hash: '0000000A' }]); tx.setSheetRecord('partSheets', { ...m.state.partSheets[0], moved: [p], movedRev: { [p]: 'B' } }); }); }
+  const pid = both()[1].sheets.find((s) => s.id.startsWith('parts:')).id, was = m.state.issues.findLast((x) => x.sheet === pid);
+  lang('es-MX'); m.load(m.toJSON()); ok(changed().join() === pid, 'one packed sheet waits for its next issue', changed().join()); issue();
+  const now = m.state.issues.findLast((x) => x.sheet === pid);
+  ok(now.rev === 'C' && now.lang === 'es-MX' && now.hash !== was.hash && now.plain === was.plain && !changed().length, 'issued once from there it stands as issued, with its hash in that language', [now.rev, now.lang, changed().join()].join(' '));
+  lang('en'); m.load(m.toJSON()); ok(!changed().length, 'and at home', changed().join());
+  // issues without a language: compared as they were
+  const old = (await load('sample.js')).sampleModel(); m.load(old.toJSON()); issue(true);
+  ok(!m.state.issues[0].lang && !changed().length, 'an issue from before, in the language it was issued in: as issued'); m.change('hole', drill); ok(changed().includes('assembly:B1'), 'and changed when it is');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

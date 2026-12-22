@@ -38,7 +38,7 @@ import { drawTitle } from './title-layout.js';
 import { printOf } from './kept-marks.js';
 import { crc32 } from './zip.js';
 import { weldForm } from './marks.js';
-import { weldWays, weldLines, weldLine, shopRefusal } from './shop.js';
+import { asmsOf, weldWays, weldLines, weldLine, shopRefusal } from './shop.js';
 import { KIT } from './drawings.js';
 import { fitCell, smallKind, special, viewId, CELL_SCALES } from './small-part.js';
 
@@ -63,7 +63,7 @@ function infoOf(row, part, ctx, here = null) {
   if (!ctx.weldsOf) { ctx.weldsOf = new Map(); for (const w of ctx.built.welds) for (const id of w.between) (ctx.weldsOf.get(id) || ctx.weldsOf.set(id, []).get(id)).push(w); }
   const { marks } = ctx, { weldsOf } = ctx, plate = part.profile.kind === 'PL', ways = weldWays(weldsOf, marks, row), welds = shopWelds(part, { weldsOf, byId: ctx.built.byId, marks, ways, state: ctx.state }), lines = weldLines(ways, marks, plate, 1e4, 99, here);
   if (lines.length && plate) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();
-  return { ...ctx.info, ctx, mark: row.mark, count: row.count, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', welds, ways, weld: lines.length ? '' : weldLine(ctx.info, part, weldsOf.get(part.id), here), weldLines: lines };
+  return { ...ctx.info, ctx, mark: row.mark, count: row.count, asmMark: asmsOf(marks, row), welds, ways, weld: lines.length ? '' : weldLine(ctx.info, part, weldsOf.get(part.id), here), weldLines: lines };
 }
 
 /** Runs fn with a packed sheet's own paper and scale (fn is given all it has of its own). rec null: a sheet not made yet. */
@@ -155,7 +155,7 @@ export function packPlan(good, byId, ctx) {
 }
 
 /** What a cell says, to put a cloud round one that changed. */
-const printCell = (c) => crc32(new TextEncoder().encode(JSON.stringify(!c ? '' : [c.row.mark, c.row.count, c.part.material, c.fit.why || '', formOf(c.info.ctx.marks, c.row.mark), c.info.welds.map((q) => [weldForm(q.w), q.mark]), c.info.weldLines]))).toString(16).toUpperCase().padStart(8, '0');
+const printCell = (c) => crc32(new TextEncoder().encode(JSON.stringify(!c ? '' : [c.row.mark, c.row.count, ...(Array.isArray(c.info.asmMark) ? [c.info.asmMark] : []), c.part.material, c.fit.why || '', formOf(c.info.ctx.marks, c.row.mark), c.info.welds.map((q) => [weldForm(q.w), q.mark]), c.info.weldLines]))).toString(16).toUpperCase().padStart(8, '0');
 
 function drawSheet({ rec, number, cells, said, part }, nth, total, ctx) {
   const id = sheetId(rec.id), { info, kit } = ctx, on = cells.filter((c) => c && !c.fit.why), log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';

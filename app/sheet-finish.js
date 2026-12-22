@@ -12,6 +12,7 @@
  */
 import { applyEdits } from './dim-adjust.js';
 import { contentHash } from './issues.js';
+import { issuedHash } from './sheet-lang.js';
 import { drawUserViews } from './user-views.js';
 import { moveMarks, moveViews, frameOf } from './sheet-moves.js';
 import { drawAnnots } from './annotations.js';
@@ -28,7 +29,7 @@ export function finishSheet(sheet, ctx) {
   moveMarks(sheet, ctx);
   moveViews(sheet, ctx);
   drawAnnots(sheet, ctx);
-  sheet.hash = contentHash(S.items);
+  Object.assign(sheet, issuedHash(contentHash(S.items), sheet.id, ctx.info?.issues || ctx.state?.issues, ctx.plain));
   return sheet;
 }
 

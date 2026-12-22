@@ -584,7 +584,7 @@ function hidden(prims) {
 }
 const fitted = (s, w, h) => Math.min(h, h * w / Math.max(0.1, textWidth(s, h, true)));
 /** What a list of items looks like, from a corner of it. */
-function printOf(items, { x0, y0 }, more = []) {
+export function printOf(items, { x0, y0 }, more = []) {
   const r = (v) => Math.round(Math.round(v * 1e6) / 1e5) / 10 + 0, p = ([x, y]) => [r(x - x0), r(y - y0)];   // a hair more or less is the same place
   // of the marks their words only: where there was room for them is not what a reader compares, and nothing hangs on which piece came first
   const say = [...items.map((it) => (it.mk ? (it.k === 'text' ? [it.s] : null) : it.k === 'text' ? [it.s, p([it.x, it.y])] : it.k === 'circle' ? [p(it.c), r(it.r)] : [it.pts.map(p), it.dash])).filter(Boolean).map((q) => JSON.stringify(q)).sort()];

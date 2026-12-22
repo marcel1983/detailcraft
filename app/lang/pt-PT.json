@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Código",
   "frame.weld.steel": "Aço e metal de soldadura",
   "frame.weld.method": "Método",
-  "frame.weld.method-text-asce-aisc": "Grupos de soldadura como linhas, método vetorial elástico; resistência dos cordões de ângulo segundo AISC 360-16 J2.4 (conta o ângulo da carga em relação à soldadura), metal de base segundo J4.2, soldaduras de topo segundo a Tabela J2.5.",
   "frame.weld.method-text-en": "Grupos de soldadura como linhas, método vetorial elástico; resistência dos cordões de ângulo pelo método simplificado do EN 1993-1-8 4.5.3.3, soldaduras de topo segundo 4.7.1.",
   "frame.weld.not-built": "Ainda não implementado",
   "frame.weld.not-built-text": "Soldaduras de penetração parcial, cordões oblíquos, soldaduras de tampão e de rasgo, soldaduras descontínuas, método do centro instantâneo, método direcional do EN, fadiga e corte em bloco do metal de base.",
