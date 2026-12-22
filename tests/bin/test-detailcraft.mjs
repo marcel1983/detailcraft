@@ -277,7 +277,7 @@ section('Joints, refusals, apply to similar');
   ok(b.byId.get(c3).holes.filter((h) => h.face === 'web').length === 8, '… with 8 bolt holes in the column web');
   m.change('tight', (tx) => tx.updateConnection(m.state.connections[0].id, { pitch: 30, gauge: 40 }));
   const b2 = build(m.state);
-  ok(b2.problems.some((p) => /pitch 30 mm is under/.test(p.text)) && b2.problems.some((p) => /web or its fillet/.test(p.text)), 'tight pitch and gauge warned (EN 1993-1-8 Table 3.3, column web)');
+  ok(b2.problems.some((p) => /bolts 30 mm apart, center to center, under 2 2\/3 d/.test(p.text)) && b2.problems.some((p) => /web or its fillet/.test(p.text)), 'tight pitch and gauge warned (AISC 360-22 J3.4, column web)');
   ok(throws(() => m.change('neg', (tx) => tx.updateConnection(m.state.connections[0].id, { tp: -3 }))), 'negative plate thickness refused');
   m.change('bp', (tx) => tx.addConnection({ type: 'baseplate', column: c1 }));
   const simC = Cn.similarColumns(m.state, m.state.connections.find((c) => c.type === 'baseplate'));
@@ -1330,14 +1330,14 @@ section('Clip angles');
   // a sloped beam: the angles stand plumb on the columns, the bolt rows are plumb, the beam's end clears the face
   for (const rot of [0, 90]) {
     const q = make({ rot, rise: 600, plumb: true }), text = q.b.problems.map((x) => x.text).join('|'), beam = q.part(q.id.b), tag = 'sloped, rotation ' + rot;
-    ok(q.ang.length === 4 && !text && !An.clashCheck(q.m.state, q.b).clashes.length, tag + ': two angles at each end, no warning, no clash', text);
+    ok(q.ang.length === 4 && (rot ? /17\.2 mm from an edge/.test(text) : !text) && !An.clashCheck(q.m.state, q.b).clashes.length, tag + ': two angles at each end, no clash; on the thin web the plumb cut end stops near the holes, and that is told', text);
     ok(q.ang.every((x) => near(x.start[0], x.end[0], 1e-6) && near(x.start[1], x.end[1], 1e-6) && near(Math.abs(x.start[2] - x.end[2]), 2 * CA.edge + 2 * CA.pitch, 1e-6)), tag + ': the angles are plumb, as long as on a level beam');
     const at = (p, h) => Dw.holeGeom(p, h).c, all = q.b.parts.flatMap((p) => p.holes.map((h) => at(p, h)));
     ok(q.b.bolts.length === 18 && q.b.bolts.every((x) => all.filter((c) => { const d = [0, 1, 2].map((i) => c[i] - x.head[i]), s = d[0] * x.axis[0] + d[1] * x.axis[1] + d[2] * x.axis[2]; return Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.05 && s > 0 && s < x.grip; }).length === (x.shop ? 3 : 2)) && q.b.bolts.every((x) => Math.abs(x.axis[2]) < 1e-9), tag + ': every bolt is level and passes the holes it should');
     ok(beam.holes.length === 6 && new Set(beam.holes.map((h) => Math.round(h.x))).size > 2 && near(q.b.infos.get(q.id.j1).slope, Math.atan2(600, 5000) * 180 / Math.PI, 1e-6), tag + ': the web holes step along the beam with the slope');
   }
   ok(/cut square/.test(make({ rise: 600 }).b.problems.map((x) => x.text).join('|')) && !make({ rise: 600, p: { webWeld: 1 } }).b.problems.length, 'a sloped beam cut square: its web bolts are too near the end and it says so; welded angles have none');
-  ok(make({ p: { gCol: 95 } }).b.problems.some((x) => /leg on the column/.test(x.text)) && make({ p: { gWeb: 30 } }).b.problems.some((x) => /heel/.test(x.text)) && make({ p: { rows: 5 } }).b.problems.some((x) => /between the beam/.test(x.text)) && !make().b.problems.length, 'warnings for edges, the heel and the depth; none to start');
+  ok(make({ p: { gCol: 95 } }).b.problems.some((x) => /center is 6\.\d mm from an edge/.test(x.text)) && make({ p: { gWeb: 30 } }).b.problems.some((x) => /heel/.test(x.text)) && make({ p: { rows: 5 } }).b.problems.some((x) => /between the beam/.test(x.text)) && !make().b.problems.length, 'warnings for edges, the heel and the depth; none to start');
   // its files and drawings
   const q = make(), a1 = q.ang[0], nc = Nc.readNc1(Nc.writeNc1(a1, { mark: 'a1', count: 4 })), bo = nc.blocks.find((x) => x.type === 'BO').rows;
   ok(bo.filter((x) => x.face === 'u').every((x) => near(x.nums[1], CA.gWeb, 0.01)) && bo.filter((x) => x.face === 'v').every((x) => near(x.nums[1], CA.gCol, 0.01)) && bo.length === 6, 'NC: three holes in each leg, measured from the heel', JSON.stringify(bo.map((x) => [x.face, ...x.nums])));
@@ -1386,7 +1386,7 @@ section('Seated connections: a seat angle and a top angle');
     ok(q.k.asmOf.get(seat.id) === q.id.c && q.b.byId.get(q.id.b).holes.filter((h) => h.face === 'top').length === 2 && q.b.byId.get(q.id.b).holes.filter((h) => h.face === 'bottom').length === 2, tag + ': the angles ship with the column; the beam has two holes in each flange');
   }
   const two = make(0, { seatRows: 2 }); ok(two.b.bolts.filter((x) => x.conn === two.id.j).length === 10, 'two rows in the seat\'s column leg: ten bolts');
-  ok(/edge distance/.test(make(0, { seatG: 140 }).text) && /does not fit the column/.test(make(0, { seatGauge: 280 }).text), 'warnings: bolts too far from the heel, a gauge too wide for the column');
+  ok(/from an edge, less than the bolt's diameter/.test(make(0, { seatG: 140 }).text) && /does not fit the column/.test(make(0, { seatGauge: 280 }).text), 'warnings: bolts too far from the heel, a gauge too wide for the column');
   ok(Cn.seatHides({ seat: 1 }, 'gWeb') && !Cn.seatHides({ seat: 1 }, 'seatAngle') && Cn.seatHides({ seat: 0 }, 'topAngle') && !Cn.seatHides({ seat: 0 }, 'angle') && !Cn.seatHides({ seat: 1, seatRows: 2 }, 'pitch'), 'the properties show the seat\'s settings only for a seat');
   const q = make(), set = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, say = set.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
   ok(say.some((x) => /^Seated connections/.test(x)) && Cn.connKind(q.m.state.connections[0]) === 'seat', 'the site detail is called a seated connection');
@@ -1501,7 +1501,7 @@ section('Purlin cleats (purlin.js)');
   {   // slotted along the purlin: in the cleat only
     const q = roof({ params: { slotPu: 20 } }), sl = await load('slot.js'), pl = q.plates[0], h = pl.holes[0], d = sl.slotDir(h), w = [0, 1, 2].map((i) => pl.frame.x[i] * d[0] + pl.frame.u[i] * d[1]);
     ok(pl.holes.length === 4 && pl.holes.every((x) => x.slot && x.slot.run === 6) && near(Math.abs(w[0]), 1, 1e-6) && q.b.byId.get(q.id.p).holes.every((x) => !x.slot) && !q.text && !Cl.clashCheck(q.m.state, q.b).clashes.length, 'slotted cleat: its four holes run along the purlin, the purlin\'s stay round', w.join() + q.text);
-    ok(/pitch/i.test(roof({ params: { slotPu: 40 } }).text) && /stay round/.test(roof({ params: { slotPu: 14 } }).text), 'slots that nearly meet, and one no longer than the hole, are said');
+    ok(/of steel between two bolt holes/.test(roof({ params: { slotPu: 40 } }).text) && /stay round/.test(roof({ params: { slotPu: 14 } }).text), 'slots that nearly meet, and one no longer than the hole, are said');
   }
   for (const o of [{}, { flip: 1 }, { back: 1 }, { flip: 1, back: 1 }]) {
     const q = roof(o), tag = JSON.stringify(o), ax = q.b.byId.get(q.id.p).frame;
@@ -1725,7 +1725,7 @@ section('A brace tube with a bolted plate in its end');
   const lb = build(loose.state), found = Re.recognizeJoints(loose.state, lb, Mk.markParts(lb)); ok(found.found.length === 2 && found.found.every((s) => s.conn.type === 'gusset' && s.conn.support === map.get(id.p) && ['tubeT', 'bolts', 'bracePitch', 'tubeCols', 'tubeGauge', 'braceEdge', 'tubeEnd', 'lap', 'tubeWeld', 'boltD', 'hole'].every((x) => near(s.conn.params[x], { ...D, ...K, braceEdge: 40, tubeEnd: 40 }[x], 0.011))), 'both are found again, with their sizes', JSON.stringify(found));
   loose.change('join', (tx) => Re.applyJoints(tx, found)); const after = build(loose.state); ok(after.parts.length === lb.parts.length && after.bolts.length === lb.bolts.length && after.parts.reduce((n, p) => n + p.holes.length, 0) === lb.parts.reduce((n, p) => n + p.holes.length, 0) && !Cl.clashCheck(loose.state, after).clashes.length, 'and the steel is what it was');
   const J = (o) => { const q = new Md.Model(JSON.parse(JSON.stringify(m.state))); q.change('x', (tx) => o(tx)); return build(q.state).problems.map((x) => x.text).join('|'); };
-  ok(/no longer lies against/.test(J((tx) => tx.updateConnection(id.j[0], { tubeT: 20 }))) && /Only a tube with a plate/.test(J((tx) => tx.updateConnection(id.j[0], { tube: 0 }))) && /from a bolt to its edge/.test(J((tx) => tx.updateConnection(id.j[0], { tubeGauge: 260 }))), 'refused or told: not against the plate, a slotted tube, bolts off its edge');
+  ok(/no longer lies against/.test(J((tx) => tx.updateConnection(id.j[0], { tubeT: 20 }))) && /Only a tube with a plate/.test(J((tx) => tx.updateConnection(id.j[0], { tube: 0 }))) && /from an edge/.test(J((tx) => tx.updateConnection(id.j[0], { tubeGauge: 260 }))), 'refused or told: not against the plate, a slotted tube, bolts off its edge');
 }
 
 section('Flange plates: a moment connection');
@@ -1759,7 +1759,7 @@ section('Flange plates: a moment connection');
   }
   ok(/runs into the beam's fillets/.test(make(90, { eh: 110, width: 150, out: 2, baseH: 378.5 }, { rise: 693 }).text) && !/fillets/.test(make(90, { eh: 110, width: 150, out: 1, baseH: 378.5 }, { rise: 693 }).text), 'warning: the web plate meets the beam\'s fillets where its near corner goes in');
   ok(/mm gap under/.test(make(0, { fpT: 30, eh: 160, width: 200 }, { rise: 1200 }).text), 'warning: a steep slope leaves a gap under the plates\' square ends');
-  ok(/nut does not clear/.test(make(0, { fpGauge: 45 }).text), 'warning: the gauge'); ok(/runs into the flange plates/.test(make(90, { baseH: 402 }).text), 'warning: the web plate\'s height', make(90, { baseH: 402 }).text); ok(/beam's end/.test(make(0, { fpFirst: 20 }).text), 'warning: the first bolts');
+  ok(/nut does not clear/.test(make(0, { fpGauge: 45 }).text), 'warning: the gauge'); ok(/runs into the flange plates/.test(make(90, { baseH: 402 }).text), 'warning: the web plate\'s height', make(90, { baseH: 402 }).text); ok(/center is 20 mm from an edge/.test(make(0, { fpFirst: 20 }).text), 'warning: the first bolts');
   ok(DEF.fpWeld === 0 && DEF.weld === 0 && DEF.fpJoint === 0, 'the welds start undecided');
   for (const rotation of [0, 90]) for (const how of ['wps', 'bar', 'gouge']) {   // complete joint penetration
     const root = how === 'wps' ? 0 : 6, q = make(rotation, { fpJoint: 1, fpWeld: 0, fpBevel: how === 'wps' ? 0 : 45, fpRoot: 6, fpBack: how === 'bar' ? 1 : 0 }), f0 = make(rotation), onWeb = rotation === 90, tag = 'CJP ' + how + (onWeb ? ' at the web' : ' at the flange');
@@ -3910,7 +3910,7 @@ section('Slotted holes in clip angles and seats (slot.js slotCheck)');
   ok(ss.length === 4 && ss.every((w) => near(w[0], 1, 1e-6)) && s.mine.length === 2 && !s.text && s.b.byId.get(s.id.b).holes.every((h) => !h.slot), 'a seat: two slots in each angle, along the beam; the beam\'s holes stay round', s.text);
   const nc = Nc.writeNc1(s.mine[0], { mark: 'a1' }), rows = Nc.readNc1(typeof nc === 'string' ? nc : nc.text).blocks.find((x) => x.type === 'BO').rows;
   ok(rows.filter((r) => Nc.slotOf(r)).length === 2, 'the NC file of the angle has them');
-  ok(/1\.5 d0/.test(make({ slotCol: 28 }).text) && !make({}).mine.some((p) => p.holes.some((h) => h.slot)), 'the edges are checked for slots; round holes unless asked for');
+  ok(/slotted hole is 28\.6 mm from an edge, under 30 mm, 4 mm of it for the hole/.test(make({ slotCol: 28, gCol: 73 }).text) && !make({}).mine.some((p) => p.holes.some((h) => h.slot)), 'the edges are checked for slots; round holes unless asked for', make({ slotCol: 28 }).text);
   ok(Cn.seatHides({ seat: 1 }, 'slotCol') && !Cn.seatHides({ seat: 1 }, 'slotSeat') && Cn.seatHides({ seat: 0 }, 'slotSeat') && !Cn.seatHides({ seat: 0 }, 'slotCol'), 'the properties show the slot that goes with the kind chosen');
 }
 section('view cube copies');

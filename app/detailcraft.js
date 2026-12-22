@@ -494,6 +494,7 @@ async function start(root) {
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
     if (q('dcDimUnits')) q('dcDimUnits').value = dm.units;
+    if (q('dcWeights')) q('dcWeights').value = dm.weights;
     for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
     if (q('dcBlock')) q('dcBlock').value = ST.settings.block;
@@ -563,6 +564,7 @@ async function start(root) {
       else if (t.name === 'dcLayout') setSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
+      else if (t.name === 'dcWeights') setSetting('dims', cleanDims({ ...ST.settings.dims, weights: t.value }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
       else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.settings.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
@@ -736,6 +738,7 @@ async function start(root) {
       case 'cutdxf': return exportCutDxf();   // FX.852
       case 'nc-send': return sendNc();
       case 'bom': return exportBom();
+      case 'xlsx': return exportXlsx();
       case 'bending': return exportBending();
       case 'rc-mesh': return ST.rcUi.meshCsv();   // MW.407: the mesh list as CSV
       case 'rc-sheets': return ST.rcUi.openSheets(null);   // 0.9 RC.1: reinforcement shop drawings and bending sheets
@@ -773,7 +776,7 @@ async function start(root) {
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
       if (a === 'new' || a === 'close') b.disabled = !content && !ST.model.dirty;
-      else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
+      else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'xlsx', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
@@ -1286,13 +1289,14 @@ async function start(root) {
     get exportBom() { return exportBom; },
     get clashPanel() { return clashPanel; },
     get exportReport() { return exportReport; },
+    get exportXlsx() { return exportXlsx; },
     get exportReportPdf() { return exportReportPdf; },
     get exportBending() { return exportBending; },
     get kg() { return kg; },
     /** Keeps every mark as it is now (true), or lets all go and numbers afresh (false): one undo step. */
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
-  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
+  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
     print, safeName, download, nestResult, ask,
     get built() { return ST.built; },
     get model() { return ST.model; },
@@ -1303,7 +1307,7 @@ async function start(root) {
     get settings() { return ST.settings; },
   });
   // ---- reports ----
-  ST.welds = mountWelds({ ST, print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
+  ST.welds = mountWelds({ ST, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
   ST.prep = mountPrepUi({ ST, print, edit, field, numIn, selectIn, download, safeName, renderProps: () => renderProps() });   // FX.1153 / FX.1154
   ST.erection = mountErection({ getModel: () => ST.model, view: () => ST.view, built: () => ST.built, marks: () => ST.marks, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => { ST.extraProblems = list; ST.extraSet?.(list); } });
   window.detailcraftIssues = mountDetailIssues({ root, t: tr, model: () => ST.model, download: (data, name, type) => download(name, data, type) });   // 0.10 BK.48; tests
@@ -1354,7 +1358,7 @@ async function start(root) {
       return { data: r.data, report: r.report, name: safeName(), type: format === 'usda' ? 'model/vnd.usda' : format === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' };
     },
     download, downloads: () => downloads,
-    exports: { ifc: exportIfc, nc: exportNc, bom: exportBom, bending: exportBending, kiss: exportKiss, cutlist: exportNest },
+    exports: { ifc: exportIfc, nc: exportNc, bom: exportBom, bending: exportBending, kiss: exportKiss, cutlist: exportNest, lists: exportXlsx },
   });
   // ---- the shell's modules (0.8 round 3; docs/apps/shell-modules.md § Mounting): calc sheets, design reasons, running totals, lessons, Suggest, activity, Ask ----
   ST.shellMount = mountDetailShell({
@@ -1564,7 +1568,7 @@ async function start(root) {
     }
     const res = nestResult(), T = cutListTables(res, ST.settings.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
-      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv'))), form];
+      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: exportXlsx }, tr('xlsx.link'))), form];
     const plates = plateCutTable(ST.built, ST.marks, ST.settings.dims);   // FX.852
     const plateBlock = plates.length ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.plates'))), table(plates, [1, 3, 4, 6, 7, 8, 9]), el('p', { className: 'dc-note' }, tr('nest.plates.note'))] : [];
     if (!res.groups.length) { out.push(el('p', { className: 'dc-note' }, tr('nest.none')), ...plateBlock); return out; }

@@ -51,6 +51,7 @@ import { markParts } from './marks.js';
 import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
+import { netWeight } from './net-weight.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 
 const LIMIT = 1000;
@@ -95,7 +96,7 @@ export function partsRows(built, marks, a = {}) {
     total: rows.length, offset,
     parts: rows.slice(offset, offset + limit).map((p) => {
       const part = built.byId.get(p.ids[0]);
-      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count),
+      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count), netEachKg: part ? r1(netWeight(part)) : null, netKg: part ? r1(netWeight(part) * p.count) : null,
         phase: part?.phase || 1, assemblies: [...new Set(p.ids.map((id) => marks.asmMark.get(marks.asmOf.get(id))).filter(Boolean))], ids: p.ids.slice(0, 50) };
     }),
   };
@@ -135,7 +136,7 @@ export function detailTools(app) {
     },
     {
       name: 'parts_list', group: 'read', untrusted: true, title: 'List part marks',
-      description: 'The bill of materials by part mark: type, profile, material, cut length (mm), count, weight each and in all (kg, gross), phase, assembly marks and the part ids. Filters: type, profile, mark, phase.',
+      description: 'The bill of materials by part mark: type, profile, material, cut length (mm), count, weight each and in all (kg, gross; netEachKg and netKg with holes, copes and end cuts taken off), phase, assembly marks and the part ids. Filters: type, profile, mark, phase.',
       inputSchema: obj({ type: { description: 'Only parts of this type.', type: 'string', enum: ['beam', 'column', 'brace', 'plate', 'stringer', 'angle'] }, profile: { description: 'Only parts with this profile.', type: 'string', maxLength: 255 }, mark: { description: 'Only the part with this mark.', type: 'string', maxLength: 255 }, phase: { description: 'Only parts of this phase number.', type: 'integer', minimum: 1 },
         offset: { description: 'How many results to skip, for paging (default 0).', type: 'integer', minimum: 0 }, limit: { description: 'Most results to return in one call (use offset for the next page).', type: 'integer', minimum: 1, maximum: LIMIT } }),
       run: (a) => partsRows(app.built(), app.marks(), a),
@@ -375,17 +376,17 @@ export function detailTools(app) {
     },
     {
       name: 'model_export', group: 'export', title: 'Export',
-      description: 'One of DetailCraft\'s own exports: ifc (IFC4, a .ifc file), nc (DSTV NC files, a .zip), bom (CSV), bending (bending schedule CSV), kiss (KISS file), cutlist (cut list CSV). With a path (Studio) the file is written there with no window, inside the folders the person allowed (Settings › Assistants › Folders). WITHOUT a path it downloads the way the Output buttons do, and in Studio that opens a Save As window and waits for a person: give a path in Studio.',
+      description: 'One of DetailCraft\'s own exports: ifc (IFC4, a .ifc file), nc (DSTV NC files, a .zip), bom (CSV), bending (bending schedule CSV), kiss (KISS file), cutlist (cut list CSV), lists (every list in one .xlsx workbook, a sheet each). With a path (Studio) the file is written there with no window, inside the folders the person allowed (Settings › Assistants › Folders). WITHOUT a path it downloads the way the Output buttons do, and in Studio that opens a Save As window and waits for a person: give a path in Studio.',
       inputSchema: obj({
-        format: { description: 'ifc, nc, bom, bending, kiss or cutlist.', type: 'string', enum: ['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist'] },
-        path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: the file to write (.ifc for ifc, .zip for nc, .csv for bom, bending and cutlist) inside the folders the person allowed; without it the export downloads (a Save As window in Studio).' },
+        format: { description: 'ifc, nc, bom, bending, kiss, cutlist or lists.', type: 'string', enum: ['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist', 'lists'] },
+        path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: the file to write (.ifc for ifc, .zip for nc, .csv for bom, bending and cutlist, .xlsx for lists) inside the folders the person allowed; without it the export downloads (a Save As window in Studio).' },
         overwrite: { description: 'true replaces an existing file at the path (default false: an existing file is never overwritten).', type: 'boolean', default: false },
       }, ['format']),
       run: async (a) => {
         if (!a.path) { const was = app.downloads(); await app.exports[a.format](); return { exported: a.format, downloaded: app.downloads() > was }; }   // false: nothing to export, or the person closed the window
         const F = getHost({ app: 'detailcraft' }).control.files;
         if (!F.available) throw new Error('File paths work only in CadCraft Studio (the desktop app).');
-        const EXT = { ifc: 'ifc', nc: 'zip', bom: 'csv', bending: 'csv', cutlist: 'csv' }[a.format];
+        const EXT = { ifc: 'ifc', nc: 'zip', bom: 'csv', bending: 'csv', cutlist: 'csv', lists: 'xlsx' }[a.format];
         if (EXT && !new RegExp('\\.' + EXT + '$', 'i').test(a.path)) throw new ToolError('invalid_argument', 'A ' + a.format + ' export is a .' + EXT + ' file.', { next: ['Give a path ending in .' + EXT + '.'] });
         const r = await F.into(a.path, () => app.exports[a.format](), { overwrite: a.overwrite });
         if (!r.written.length) throw new ToolError('failed', r.errors[0] || 'Nothing was written to ' + a.path + '.', { next: ['If the file exists, call model_export again with overwrite true.', 'Check the path is inside the allowed folders.'] });

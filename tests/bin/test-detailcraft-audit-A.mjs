@@ -86,8 +86,8 @@ const gusset = (o, params = {}, col = {}) => read(make([column(col), brace(o)], 
   const pieces = (gap, params = {}) => read(make([beam(0, { profile: 'W16x26' }), beam(0, { profile: 'W16x26', start: [4000 + gap, 0, 3000], end: [8000, 0, 3000] })], (i) => ({ type: 'splice', a: i[0], aEnd: 'end', b: i[1], params })));
   const far = pieces(45), a = far.part(0);
   near(a.length - Math.max(...a.holes.map((h) => h.x)), 40, 1e-6, 'pieces 45 mm apart keep the 40 mm edge distance'); ok(/45 mm apart/.test(far.text), 'and it is told');
-  ok(!pieces(0).text && !pieces(10).text, 'within the gap: nothing to tell');
-  ok(/pitch 20 mm/.test(pieces(0, { webPitchX: 20 }).text), 'web bolts too close along the piece');
+  ok(![pieces(0), pieces(10)].some((q) => /apart in the model|under/.test(q.text)), 'within the gap: nothing to tell: ' + pieces(0).text);
+  ok(/bolts 20 mm apart, center to center, under 2 2\/3 d/.test(pieces(0, { webPitchX: 20 }).text), 'web bolts too close along the piece');
 }
 // base plate stiffeners at a channel and an angle; washers
 {
@@ -105,7 +105,7 @@ const gusset = (o, params = {}, col = {}) => read(make([column(col), brace(o)], 
   ok(/Bolt row 1 is too close/.test(rows(104)), 'a row on the flange face, from outside'); ok(!/too close/.test(rows(130)), 'one farther out is fine');
   ok(/haunch flange/.test(read(atColumn('endplate', { haunchD: 250, rows: 2, pitch: 500 })).text), 'a row at the haunch flange');
   const end = (z) => read(make([column({ end: [0, 0, 3000] }), beam(0, { position: 'middle', start: [0, 0, z], end: [4000, 0, z] })], (i) => ({ type: 'clipangle', beam: i[1], end: 'start', column: i[0], params: {} }))).text;
-  ok(/10 mm from the end of the column/.test(end(2915)), 'a hole near the column end: ' + end(2915)); ok(!end(2890), 'one far enough: ' + end(2890));
+  ok(/Column: a bolt hole's center is 10 mm from an edge/.test(end(2915)), 'a hole near the column end: ' + end(2915)); ok(!end(2890), 'one far enough: ' + end(2890));
 }
 // sizes at 0
 {

@@ -33,6 +33,8 @@ import { t } from './i18n.js';
 import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot, holeSize } from './slot.js';
+import { underCode, connCode } from './bolt-code.js';
+import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { buildPurlinCleat } from './purlin.js';
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
@@ -55,9 +57,9 @@ const CONN_BUILDERS = {
 };
 
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
-function generate(c, parts, conns, profiles) {
+function generate(c, parts, conns, profiles, code) {
   if (!Object.hasOwn(CONN_BUILDERS, c.type)) return { problems: [t('build.err.connection')] };   // 0.11 PERF.78: the table above build()
-  const r = CONN_BUILDERS[c.type](c, parts, conns);
+  const r = underCode(code, () => CONN_BUILDERS[c.type](c, parts, conns));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: PARAM_LABELS[k] || k }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
@@ -110,7 +112,7 @@ export function build(state, opts = {}) {
   const cache = opts.cache || null;
   let seen = null, fast = null;
   if (cache) {
-    const gk = JSON.stringify(state.profiles || []) + '|' + t('build.role.beam');   // a model's own sections change what every generator sees; the words of a kept part (its role) follow the language
+    const gk = JSON.stringify(state.profiles || []) + '|' + t('build.role.beam') + '|' + (state.analysis?.design?.code || '');   // a model's own sections change what every generator sees, and so does its design code (bolt-code.js); the words of a kept part (its role) follow the language
     if (cache.gk !== gk || !cache.conns) { cache.gk = gk; cache.rsn = new WeakMap(); cache.conns = new Map(); cache.parts = new Map(); cache.foot = new Map(); cache.pl = new Map(); cache.mver = new Map(); cache.mtext = new Map(); cache.cver = new Map(); cache.ctext = new Map(); cache.base = new Map(); cache.n = 0; cache.state = null; }
     seen = new Map();
     // opts.dirty: the chunk keys the model says changed since the last call (Model.dirtySince). When only elements changed, not the order of the members or connections,
@@ -165,7 +167,7 @@ export function build(state, opts = {}) {
       ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',');
       r = cache.conns.get(ck);
     }
-    if (!r) r = generate(c, drafts, state.connections, state.profiles);
+    if (!r) r = generate(c, drafts, state.connections, state.profiles, connCode(state, c));
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     if (r.info) infos.set(c.id, r.info);
@@ -365,6 +367,7 @@ export function build(state, opts = {}) {
     }
     part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
+  const codes = new Map(state.connections.map((c) => [c.id, connCode(state, c)])), least = (h) => (codes.get(h.conn) === 'aisc' ? 0.5 : 1.2) * h.d;   // under AISC here only a hole the cut goes through: bolt-limits.js measures the rest
   const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();
   for (const p of parts) {
     if (fresh.has(p)) {
@@ -379,13 +382,13 @@ export function build(state, opts = {}) {
       const near = new Map(), h2 = p.profile.depth / 2;
       for (const h of p.holes) {
         const [u, v] = h.face === 'web' ? [0, h.y] : [h.y, h.face === 'top' ? h2 : -h2], x = endX(p, end, u, v), e = end === 'start' ? h.x - x : x - h.x;
-        if (h.conn && e < 1.2 * h.d - 1e-6 && Math.abs(e) < p.length / 2 && !(near.get(h.conn)?.e <= e)) near.set(h.conn, { e, d: h.d });
+        if (h.conn && e < least(h) - 1e-6 && Math.abs(e) < p.length / 2 && !(near.get(h.conn)?.e <= e)) near.set(h.conn, { e, d: h.d });
       }
       for (const [conn, { e, d }] of near) problems.push({ ref: conn, text: t(e < d / 2 ? 'conn.err.cut-end' : 'conn.warn.cut-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * d) / 10) }), hard: e < d / 2 });
     }
     if (p.member) for (const h of p.holes) {   // a beam's connection near the end of the column or girder that holds it
       const e = Math.min(h.x, p.length - h.x);
-      if (h.conn && heldAt.get(h.conn) === p.member && e >= -0.5 && e < 1.2 * h.d - 1e-6 && !told.has(h.conn)) { told.add(h.conn); problems.push({ ref: h.conn, text: t('conn.warn.support-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * h.d) / 10) }) }); }
+      if (h.conn && heldAt.get(h.conn) === p.member && codes.get(h.conn) !== 'aisc' && e >= -0.5 && e < 1.2 * h.d - 1e-6 && !told.has(h.conn)) { told.add(h.conn); problems.push({ ref: h.conn, text: t('conn.warn.support-end', { e: String(Math.round(e * 10) / 10), min: String(Math.round(12 * h.d) / 10) }) }); }
     }
   }
   const footSeen = cache ? new Map() : null;
@@ -398,5 +401,6 @@ export function build(state, opts = {}) {
   });
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
+  problems.push(...boltLimits(state, { parts, bolts }));
   return { parts, byId, bolts, welds, footings, problems, infos };
 }

@@ -21,7 +21,7 @@ export const TEMPLATE_VERSION = 1;
 /** The settings a template may set (the rest stay as the user has them). */
 export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'below', 'layout', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceGap', 'spliceNot'];
-const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'units'];
+const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'units', 'weights'];
 
 /**
  * Built-in templates. `default` puts back what a new installation has. `latam-steel-building` is the setup for a steel

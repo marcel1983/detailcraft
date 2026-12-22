@@ -4,18 +4,21 @@
  * mountReportPanel(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { withUnits, headText, weightText } from './dim-style.js';
+import { withUnits, headText, weightText, weightCols } from './dim-style.js';
 import { dcProblems } from './problems-detailcraft.js';
 import { lazyStrings as langStrings } from './i18n.js';
 let langStringsOnce = null;
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { bomTables } from './marks.js';
+import { bomTables, fastenerNotes } from './marks.js';
 import { reportTables, phaseReport } from './report.js';
 import { scheduleTable } from './rebar.js';
 
 export function mountReportPanel(ctx) {
   const { ST, ui, setTool, select, refForPart, nestPanel, root } = ctx;
+
+  /** The link to the workbook with every list (lists-xlsx.js), beside each list's own CSV. */
+  const excel = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: ctx.exportXlsx }, tr('xlsx.link'));
 
   function renderReport() {
     for (const t of root.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === ST.reportTab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
@@ -33,15 +36,16 @@ export function mountReportPanel(ctx) {
         return el('li', { className: (x.hard ? 'is-hard' : '') + (acc ? ' is-accepted' : '') }, x.text, acc ? el('span', { className: 'dc-note' }, ' ' + tr('problems.tab.accepted', { reason: acc.reason })) : null, ref ? el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, tr('app.rep.select')) : null);
       })));
     } else if (ST.reportTab === 'bom') {
-      const t = bomTables(ST.marks, ST.built.bolts, ST.settings.dims);
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.settings.dims, () => headText(tr('app.rep.parts', { kg: weightText(t.totalWeight) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv'))));
+      const t = bomTables(ST.marks, ST.built.bolts, ST.settings.dims, ST.built), w = withUnits(ST.settings.dims, weightCols);
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.settings.dims, () => headText(tr(w.gross ? 'app.rep.parts' : 'app.rep.parts.net', { kg: weightText(w.gross ? t.totalWeight : t.totalNet) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv')), excel()),
+        el('p', { className: 'dc-note', dataset: { weightsShown: '' } }, tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net')));
       const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
       const link = (key, n, label, title, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, title, onclick }, label);
       if (all) out.push(el('p', { className: 'dc-note' }, tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
-      out.push(table(t.parts, [4, 5, 6, 7], (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, [3, 4, 5]));
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, [1, 2, 4]));
+      out.push(table(t.parts, t.numeric.parts, (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, t.numeric.assemblies));
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts).map((n) => el('p', { className: 'dc-note' }, n)));
     } else if (ST.reportTab === 'welds') {
       out.push(...(ST.welds ? ST.welds.panel() : []));   // MW.659
     } else if (ST.reportTab === 'clashes') {
@@ -70,13 +74,13 @@ export function mountReportPanel(ctx) {
       const T = reportTables(phaseReport(ST.model.state, ST.built, ST.marks, ST.schedule), ST.settings.dims);
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('rep.summary')),
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repCsv: '' }, onclick: ctx.exportReport }, tr('rep.csv')),
-        el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf'))));
-      out.push(table(T.summary, [1, 2, 3, 4, 5]));
+        el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf')), excel()));
+      out.push(table(T.summary, T.numeric.summary));
       for (const p of T.phases) {
-        out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, [4, 5, 6, 7, 8]));
-        if (p.bolts.length > 1) out.push(table(p.bolts, [1, 2, 4]));
+        out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, T.numeric.parts));
+        if (p.bolts.length > 1) out.push(table(p.bolts, T.numeric.bolts));
       }
-      out.push(el('p', { className: 'dc-note' }, tr('rep.note')));
+      out.push(...T.notes.map((n) => el('p', { className: 'dc-note' }, n)));
     } else {
       const rows = scheduleTable(ST.schedule.rows, { codes: ST.settings.shapeCodes, naming: ST.settings.barNames });
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bending2', { codes: tr('app.codes.' + ST.settings.shapeCodes) })), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBending }, tr('app.rep.csv'))));

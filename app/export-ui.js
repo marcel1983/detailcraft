@@ -11,11 +11,13 @@ import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } fr
 import { ncRefusal, writeNc1, markOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
-import { bomTables } from './marks.js';
+import { bomTables, fastenerNotes } from './marks.js';
 import { sectionsCsv, toCsv } from './csv.js';
+import { writeXlsx } from './xlsx.js';
+import { listSheets } from './lists-xlsx.js';
 import { cutListTables, plateCutTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
-import { withUnits } from './dim-style.js';
+import { withUnits, weightCols } from './dim-style.js';
 import { phaseReport, reportCsv, reportSheets } from './report.js';
 import { toPdf } from './pdf.js';
 import { paperLabel } from './paper.js';
@@ -160,9 +162,17 @@ export function mountExports(ctx) {
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
   async function exportBom() {
-    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims);
-    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv'))) return;
+    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims, ctx.built), w = withUnits(ctx.settings.dims, weightCols);
+    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(ctx.built.bolts)].map((n) => [n])]]), 'text/csv'))) return;
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
+  }
+
+  /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
+  async function exportXlsx() {
+    if (!ctx.built.parts.length) { print(tr('app.export.nothing')); return; }
+    const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims });
+    if (!(await download(safeName() + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
+    print(tr('xlsx.saved', { n: sheets.length - 1 }));   // the last one holds the notes
   }
 
   async function exportNest() {
@@ -195,5 +205,5 @@ export function mountExports(ctx) {
     print(tr('app.export.bending', { n: ctx.schedule.rows.length }));
   }
 
-  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportNest, exportReport, exportReportPdf, exportKiss, exportBending };
+  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending };
 }
