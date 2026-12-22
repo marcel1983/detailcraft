@@ -685,8 +685,9 @@ function haunch(conn, p, bp, hD, plateKey, at, s0, across, problems) {
  * (0 = out to the flange tip), as long as the clear distance between the flanges, with `cstClip` cut off its two corners at the web
  * (the fillet). A number that does not fit is changed to the nearest that does, and listed. Plates belong to the column.
  * ctx: B, C the beam's and column's drafts; beamTop the level of the beam's top. Pushes the notes into `problems`.
+ * Returns { plates, welds }. Other kinds call it too: what it takes and gives is held by test-detailcraft-conn-shape.mjs.
  */
-function columnStiffeners(conn, p, B, C, beamTop, problems) {
+export function columnStiffeners(conn, p, B, C, beamTop, problems) {
   const out = { plates: [], welds: [] };
   const cp = C.profile, bp = B.profile, fc = C.frame;
   const L = cp.d - 2 * cp.tf, full = stiffFull(cp);
