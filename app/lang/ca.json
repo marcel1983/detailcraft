@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Acer i metall d'aportació",
   "frame.weld.method": "Mètode",
-  "frame.weld.method-text-asce-aisc": "Grups de soldadura com a línies, mètode vectorial elàstic; resistència dels cordons d'angle segons AISC 360-16 J2.4 (compta l'angle de la càrrega respecte del cordó), metall base segons J4.2, soldadures a topall segons la taula J2.5.",
   "frame.weld.method-text-en": "Grups de soldadura com a línies, mètode vectorial elàstic; resistència dels cordons d'angle pel mètode simplificat d'EN 1993-1-8 4.5.3.3, soldadures a topall segons 4.7.1.",
   "frame.weld.not-built": "Encara no implementat",
   "frame.weld.not-built-text": "Soldadures de penetració parcial, cordons d'angle esbiaixats, soldadures de tap i de ranura, soldadures intermitents, el mètode del centre instantani, el mètode direccional d'EN, la fatiga i el tall en bloc del metall base.",

@@ -4430,7 +4430,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Acero y metal de soldadura",
   "frame.weld.method": "Método",
-  "frame.weld.method-text-asce-aisc": "Grupos de soldadura como líneas, método vectorial elástico; resistencia de filete según AISC 360-16 J2.4 (cuenta el ángulo de la carga respecto de la soldadura), metal base según J4.2, soldaduras a tope según la Tabla J2.5.",
   "frame.weld.method-text-en": "Grupos de soldadura como líneas, método vectorial elástico; resistencia de filete por el método simplificado de EN 1993-1-8 4.5.3.3, soldaduras a tope según 4.7.1.",
   "frame.weld.not-built": "No incluido",
   "frame.weld.not-built-text": "Soldaduras de penetración parcial, filetes oblicuos, soldaduras de tapón y de ranura, soldaduras intermitentes, método del centro instantáneo, método direccional EN, fatiga y cizalladura en bloque del metal base.",

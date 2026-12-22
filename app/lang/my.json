@@ -4316,7 +4316,6 @@
   "frame.weld.code": "စံနှုန်း",
   "frame.weld.steel": "သံမဏိနှင့် ဂဟေသတ္တု",
   "frame.weld.method": "နည်းလမ်း",
-  "frame.weld.method-text-asce-aisc": "ဂဟေအုပ်စုများကို မျဉ်းများအဖြစ် ထားသည်၊ elastic vector နည်းလမ်း; fillet ခံအား AISC 360-16 J2.4 မှ (ဝန်နှင့် ဂဟေကြား ထောင့်ကို ထည့်တွက်သည်), base metal J4.2 မှ, butt ဂဟေများ Table J2.5 မှ။",
   "frame.weld.method-text-en": "ဂဟေအုပ်စုများကို မျဉ်းများအဖြစ် ထားသည်၊ elastic vector နည်းလမ်း; fillet ခံအားကို EN 1993-1-8 4.5.3.3 ရှင်းလင်းသော နည်းလမ်းဖြင့်၊ butt ဂဟေများ 4.7.1 မှ။",
   "frame.weld.not-built": "မတည်ဆောက်ရသေးပါ",
   "frame.weld.not-built-text": "တစ်စိတ်တစ်ပိုင်းထိုးဝင်သော ဂဟေများ၊ ဘေးစောင်းနေသော fillet များ၊ plug နှင့် slot ဂဟေများ၊ ကွက်လပ်ရှိသော ဂဟေများ၊ instantaneous-centre နည်းလမ်း၊ EN directional နည်းလမ်း၊ fatigue နှင့် base metal ၏ block shear။",

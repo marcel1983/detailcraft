@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Code",
   "frame.weld.steel": "Bakal at weld metal",
   "frame.weld.method": "Paraan",
-  "frame.weld.method-text-asce-aisc": "Mga weld group bilang linya, elastic vector method; lakas ng fillet mula sa AISC 360-16 J2.4 (kasama ang anggulo ng load sa weld), base metal mula sa J4.2, butt weld mula sa Table J2.5.",
   "frame.weld.method-text-en": "Mga weld group bilang linya, elastic vector method; resistensya ng fillet ayon sa simplified method ng EN 1993-1-8 4.5.3.3, butt weld mula sa 4.7.1.",
   "frame.weld.not-built": "Hindi ginawa",
   "frame.weld.not-built-text": "Partial-penetration weld, skewed fillet, plug at slot weld, intermittent weld, instantaneous-centre method, EN directional method, fatigue, at block shear ng base metal.",

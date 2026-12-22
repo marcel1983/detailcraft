@@ -4649,7 +4649,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Stal i metal spoiny",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Grupy spoin jako linie, elastyczna metoda wektorowa; nośność spoin pachwinowych wg AISC 360-16 J2.4 (kąt obciążenia względem spoiny się liczy), metal rodzimy wg J4.2, spoiny czołowe wg tabeli J2.5.",
   "frame.weld.method-text-en": "Grupy spoin jako linie, elastyczna metoda wektorowa; nośność spoin pachwinowych metodą uproszczoną EN 1993-1-8 4.5.3.3, spoiny czołowe wg 4.7.1.",
   "frame.weld.not-built": "Jeszcze nie zbudowano",
   "frame.weld.not-built-text": "Spoiny z częściowym przetopem, skośne spoiny pachwinowe, spoiny punktowe i rowkowe, spoiny przerywane, metoda środka chwilowego, kierunkowa metoda EN, zmęczenie oraz ścinanie blokowe metalu rodzimego.",

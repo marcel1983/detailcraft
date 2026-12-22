@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Staal en lasmetaal",
   "frame.weld.method": "Methode",
-  "frame.weld.method-text-asce-aisc": "Lasgroepen als lijnen, elastische vectormethode; hoeklasweerstand volgens AISC 360-16 J2.4 (de hoek van de belasting ten opzichte van de las telt mee), grondmateriaal volgens J4.2, stompe lassen volgens tabel J2.5.",
   "frame.weld.method-text-en": "Lasgroepen als lijnen, elastische vectormethode; hoeklasweerstand volgens de vereenvoudigde methode van EN 1993-1-8 4.5.3.3, stompe lassen volgens 4.7.1.",
   "frame.weld.not-built": "Nog niet beschikbaar",
   "frame.weld.not-built-text": "Gedeeltelijk doorgelaste lassen, scheve hoeklassen, proplassen en sleuflassen, onderbroken lassen, de methode van het momentane draaipunt, de richtingsmethode van EN, vermoeiing en de blokafschuiving van het grondmateriaal.",

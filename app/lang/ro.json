@@ -4538,7 +4538,6 @@
   "frame.weld.code": "Normă",
   "frame.weld.steel": "Oțel și metal de adaos",
   "frame.weld.method": "Metodă",
-  "frame.weld.method-text-asce-aisc": "Grupuri de sudură ca linii, metoda vectorială elastică; rezistența cordoanelor de colț din AISC 360-16 J2.4 (unghiul sarcinii față de sudură se ia în calcul), metalul de bază din J4.2, sudurile cap la cap din tabelul J2.5.",
   "frame.weld.method-text-en": "Grupuri de sudură ca linii, metoda vectorială elastică; rezistența cordoanelor de colț prin metoda simplificată din EN 1993-1-8 4.5.3.3, sudurile cap la cap din 4.7.1.",
   "frame.weld.not-built": "încă nerealizat",
   "frame.weld.not-built-text": "Suduri cu penetrare parțială, cordoane înclinate, suduri în găuri și în fante, suduri întrerupte, metoda centrului instantaneu, metoda direcțională EN, oboseala și forfecarea în bloc a metalului de bază.",

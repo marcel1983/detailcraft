@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Stål og sveisemetall",
   "frame.weld.method": "Metode",
-  "frame.weld.method-text-asce-aisc": "Sveisegrupper som linjer, elastisk vektormetode; kjeveveisstyrke etter AISC 360-16 J2.4 (vinkelen mellom lasten og sveisen teller), grunnmateriale etter J4.2, stumsveiser etter tabell J2.5.",
   "frame.weld.method-text-en": "Sveisegrupper som linjer, elastisk vektormetode; kjeveveismotstand etter den forenklede metoden i EN 1993-1-8 4.5.3.3, stumsveiser etter 4.7.1.",
   "frame.weld.not-built": "Ikke bygget ennå",
   "frame.weld.not-built-text": "Delvis gjennomsveisede sveiser, skjeve kjeveveiser, plugg- og sporsveiser, intermitterende sveiser, metoden med øyeblikkelig sentrum, EN-retningsmetoden, utmatting og grunnmaterialets blokkskjær.",

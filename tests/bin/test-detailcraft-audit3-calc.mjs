@@ -274,5 +274,25 @@ await part('memory', async () => {
   ok(q.x.length === full.x.length && ['x', 'My', 'Vz', 'N'].every((key) => q[key].every((v, i) => Math.abs(v - full[key][i]) <= 1e-6 * Math.max(1, Math.abs(v)))), 'the same actions'); near(Math.max(...q.My.map(Math.abs)), 8 * 6 * 3e6 + 30 * 2.1e6, 1e3, '8 · 6 · 3 + 30 · 2.1 kN·m');
 });
 
+const near16 = (v, n) => Math.abs(v - n * 25.4 / 16) < 1e-9;
+await part('anchor rod holes', async () => {
+  const Cn = await load('connections.js'), Md = await load('model.js');
+  // AISC Design Guide 1, 2nd ed., Table 2.3: hole and least washer of each rod, in sixteenths of an inch
+  const want = { 12: [21, 32, 4], 14: [25, 40, 5], 16: [29, 48, 6], 20: [33, 48, 8], 24: [37, 56, 8], 28: [44, 64, 10], 32: [52, 80, 12], 40: [60, 88, 14] };
+  ok(Object.entries(want).every(([rod, w]) => { const r = Cn.dg1Row(rod * 25.4 / 16); return near16(r.rod, +rod) && near16(r.hole, w[0]) && near16(r.washer, w[1]) && near16(r.washerT, w[2]); }), 'every row of the table; a 2-1/2 in. rod: 3-3/4 in.');
+  const m = new Md.Model(Md.starterState('t')); m.change('a', (tx) => { const column = tx.addMember({ type: 'column', profile: 'W14X90', start: [0, 0, 0], end: [0, 0, 4000] }); tx.addConnection({ type: 'baseplate', column, params: { ...Cn.BASEPLATE_DEFAULTS, rodD: 63.5, hole: 82.55 } }); });
+  const n = new Md.Model(Md.starterState('t')); n.load(m.toJSON()); near(n.state.connections[0].params.hole, 82.55, 1e-9, 'a hole saved in a model stays');
+});
+
+await part('fillet welds by the elastic method', async () => {
+  const FW = await load('frame/frame-weld.js'), W = FW.cleanWeldSettings({ code: 'asce-aisc' }), seg = { kind: 'fillet', size: 8, y1: 0, z1: 0, y2: 100, z2: 0 };
+  const at = (f, w = W, mat = { fu: 450, fy: 345 }) => FW.segmentChecks(seg, { qx: 0, qy: 0, qz: 0, ...f }, w, mat)[0];
+  // 0.75 · 0.60 · 482.6 · 8 / √2 = 1228.5 N/mm, whatever the angle: 360-16 J2.4(b) and 360-22 J2.4 raise it only where strain compatibility is considered
+  for (const [f, what] of [[{ qy: 500 }, 'along the weld'], [{ qz: 500 }, 'square to it'], [{ qx: 500 }, 'along the member']]) near(at(f).capacity, 1228.5, 0.1, what);
+  ok(/J2\.4\(a\)/.test(at({ qx: 1 }).clause) && !/J2-5/.test(at({ qx: 1 }).clause) && !FW.SOURCES.some((s) => /J2-4|J2-5/.test(s)), 'the clause named is the one used: ' + at({ qx: 1 }).clause);
+  // EN 4.5.3.3: 450 / √3 / (0.9 · 1.25) · 8 / √2
+  near(at({ qx: 500 }, FW.cleanWeldSettings({ code: 'en' }), { fu: 450, fy: 355, betaW: 0.9 }).capacity, 450 / Math.sqrt(3) / 1.125 * 8 / Math.SQRT2, 0.01, 'EN as before');
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

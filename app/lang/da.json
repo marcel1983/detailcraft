@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Stål og svejsemetal",
   "frame.weld.method": "Metode",
-  "frame.weld.method-text-asce-aisc": "Svejsegrupper som linjer, elastisk vektormetode; kapacitet for kilesvejsninger efter AISC 360-16 J2.4 (lastens vinkel i forhold til svejsen tæller), grundmateriale efter J4.2, stumpsvejsninger efter tabel J2.5.",
   "frame.weld.method-text-en": "Svejsegrupper som linjer, elastisk vektormetode; kapacitet for kilesvejsninger efter den forenklede metode i EN 1993-1-8 4.5.3.3, stumpsvejsninger efter 4.7.1.",
   "frame.weld.not-built": "Ikke lavet endnu",
   "frame.weld.not-built-text": "Delvist gennemsvejste svejsninger, skæve kilesvejsninger, prop- og slidssvejsninger, intermitterende svejsninger, momentancentermetoden, EN's retningsmetode, udmattelse og grundmaterialets blokforskydning.",

@@ -4430,7 +4430,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Stål och svetsmetall",
   "frame.weld.method": "Metod",
-  "frame.weld.method-text-asce-aisc": "Svetsgrupper som linjer, elastisk vektormetod; kälsvetsens hållfasthet enligt AISC 360-16 J2.4 (lastens vinkel mot svetsen räknas), grundmaterial enligt J4.2, stumsvetsar enligt tabell J2.5.",
   "frame.weld.method-text-en": "Svetsgrupper som linjer, elastisk vektormetod; kälsvetsens bärförmåga enligt den förenklade metoden i SS-EN 1993-1-8 4.5.3.3, stumsvetsar enligt 4.7.1.",
   "frame.weld.not-built": "Finns inte ännu",
   "frame.weld.not-built-text": "Delgenomsvetsade svetsar, snedställda kälsvetsar, plug- och slitsvetsar, intermittenta svetsar, metoden med momentancentrum, EN:s riktningsmetod, utmattning och grundmaterialets blockskjuvning.",

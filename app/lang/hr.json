@@ -4538,7 +4538,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Čelik i materijal zavara",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Skupine zavara kao linije, elastična vektorska metoda; čvrstoća kutnih zavara prema AISC 360-16 J2.4 (računa se kut opterećenja prema zavaru), osnovni materijal prema J4.2, sučeoni zavari prema tablici J2.5.",
   "frame.weld.method-text-en": "Skupine zavara kao linije, elastična vektorska metoda; nosivost kutnih zavara pojednostavljenom metodom EN 1993-1-8 4.5.3.3, sučeoni zavari prema 4.7.1.",
   "frame.weld.not-built": "Još nije izrađeno",
   "frame.weld.not-built-text": "Djelomični provar, zakošeni kutni zavari, zavari u rupi i utoru, isprekidani zavari, metoda trenutnog središta, EN smjerna metoda, zamor i smično lomljenje bloka osnovnog materijala.",

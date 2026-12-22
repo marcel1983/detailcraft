@@ -4316,7 +4316,6 @@
   "frame.weld.code": "설계 기준",
   "frame.weld.steel": "강재 및 용접 금속",
   "frame.weld.method": "방법",
-  "frame.weld.method-text-asce-aisc": "용접 그룹을 선으로 보고 탄성 벡터법 적용. 필렛 강도는 AISC 360-16 J2.4(하중과 용접선의 각도 반영), 모재 강도는 J4.2, 맞대기 용접은 표 J2.5 기준.",
   "frame.weld.method-text-en": "용접 그룹을 선으로 보고 탄성 벡터법 적용. 필렛 저항은 EN 1993-1-8 4.5.3.3의 간이법, 맞대기 용접은 4.7.1 기준.",
   "frame.weld.not-built": "아직 만들지 않았습니다",
   "frame.weld.not-built-text": "부분 용입 용접, 비스듬한 필렛, 플러그 및 슬롯 용접, 단속 용접, 순간 중심법, EN 방향법, 피로, 모재의 블록 전단.",

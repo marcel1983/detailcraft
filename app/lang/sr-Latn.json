@@ -4538,7 +4538,6 @@
   "frame.weld.code": "Standard",
   "frame.weld.steel": "Čelik i metal šava",
   "frame.weld.method": "Metod",
-  "frame.weld.method-text-asce-aisc": "Grupe šavova kao linije, elastična vektorska metoda; nosivost ugaonih šavova prema AISC 360-16 J2.4 (ugao opterećenja prema šavu se uzima u obzir), osnovni metal prema J4.2, sučeljeni šavovi prema tabeli J2.5.",
   "frame.weld.method-text-en": "Grupe šavova kao linije, elastična vektorska metoda; nosivost ugaonih šavova po pojednostavljenoj metodi EN 1993-1-8 4.5.3.3, sučeljeni šavovi prema 4.7.1.",
   "frame.weld.not-built": "Nije obrađeno",
   "frame.weld.not-built-text": "Šavovi sa delimičnim provarom, kosi ugaoni šavovi, zavareni čepovi i žlebovi, isprekidani šavovi, metod trenutnog centra, direkcioni metod EN, zamor materijala i smicanje bloka osnovnog metala.",

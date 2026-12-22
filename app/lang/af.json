@@ -4430,7 +4430,6 @@
   "frame.weld.code": "Kode",
   "frame.weld.steel": "Staal en sweismetaal",
   "frame.weld.method": "Metode",
-  "frame.weld.method-text-asce-aisc": "Sweisgroepe as lyne, elastiese vektormetode; vulselsterkte volgens AISC 360-16 J2.4 (die hoek van die las op die belasting tel), basismetaal volgens J4.2, stompsweise volgens Tabel J2.5.",
   "frame.weld.method-text-en": "Sweisgroepe as lyne, elastiese vektormetode; vulselweerstand volgens die vereenvoudigde metode van EN 1993-1-8 4.5.3.3, stompsweise volgens 4.7.1.",
   "frame.weld.not-built": "Nie gebou nie",
   "frame.weld.not-built-text": "Gedeeltelike-deurdringingsweise, skuins vulsels, prop- en gleufsweise, onderbroke sweise, die oombliklike-sentrummetode, die EN-rigtingmetode, vermoeidheid en die basismetaal se blokskuif.",

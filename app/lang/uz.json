@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Meʼyor",
   "frame.weld.steel": "Poʻlat va payvand metali",
   "frame.weld.method": "Usul",
-  "frame.weld.method-text-asce-aisc": "Payvand guruhlari chiziq sifatida, elastik vektor usuli; burchakli payvand mustahkamligi AISC 360-16 J2.4 boʻyicha (yukning payvandga nisbatan burchagi hisobga olinadi), asosiy metall J4.2 boʻyicha, uchma-uch payvandlar jadval J2.5 boʻyicha.",
   "frame.weld.method-text-en": "Payvand guruhlari chiziq sifatida, elastik vektor usuli; burchakli payvand qarshiligi EN 1993-1-8 4.5.3.3 ning soddalashtirilgan usuli boʻyicha, uchma-uch payvandlar 4.7.1 boʻyicha.",
   "frame.weld.not-built": "Qurilmagan",
   "frame.weld.not-built-text": "Qisman kirishli payvandlar, qiyshiq burchakli payvandlar, tiqin va yuvuq payvandlar, uzilib-uzilib payvandlar, oniy markaz usuli, EN yoʻnalish usuli, charchash va asosiy metallning blok kesilishi.",

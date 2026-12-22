@@ -4538,7 +4538,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Ocel a svarový kov",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Svarové skupiny jako čáry, pružná vektorová metoda; pevnost koutových svarů podle AISC 360-16 J2.4 (úhel zatížení ke svaru se počítá), základní materiál podle J4.2, tupé svary podle tabulky J2.5.",
   "frame.weld.method-text-en": "Svarové skupiny jako čáry, pružná vektorová metoda; odpor koutových svarů zjednodušenou metodou EN 1993-1-8 4.5.3.3, tupé svary podle 4.7.1.",
   "frame.weld.not-built": "Ještě není hotovo",
   "frame.weld.not-built-text": "Svary s částečným průvarem, šikmé koutové svary, zátkové a drážkové svary, přerušované svary, metoda okamžitého středu, směrová metoda EN, únava a smyk bloku základního materiálu.",

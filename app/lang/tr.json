@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Standart",
   "frame.weld.steel": "Çelik ve kaynak metali",
   "frame.weld.method": "Yöntem",
-  "frame.weld.method-text-asce-aisc": "Kaynak grupları çizgi olarak, elastik vektör yöntemiyle; köşe kaynağı dayanımı AISC 360-16 J2.4'e göre (yükün kaynağa olan açısı hesaba katılır), ana metal J4.2'ye göre, alın kaynakları Tablo J2.5'e göre.",
   "frame.weld.method-text-en": "Kaynak grupları çizgi olarak, elastik vektör yöntemiyle; köşe kaynağı direnci EN 1993-1-8 4.5.3.3'teki basitleştirilmiş yöntemle, alın kaynakları 4.7.1'e göre.",
   "frame.weld.not-built": "Henüz yapılmadı",
   "frame.weld.not-built-text": "Kısmi nüfuziyetli kaynaklar, eğik köşe kaynakları, tapa ve yuva kaynakları, kesikli kaynaklar, anlık merkez yöntemi, EN yön yöntemi, yorulma ve ana metalin blok kesmesi.",

@@ -4649,7 +4649,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Plienas ir suvirinio siūlės metalas",
   "frame.weld.method": "Metodas",
-  "frame.weld.method-text-asce-aisc": "Suvirinimo grupės kaip linijos, tamprusis vektorių metodas; kampinės siūlės stiprumas pagal AISC 360-16 J2.4 (apkrovos kampas siūlės atžvilgiu skaičiuojamas), pagrindinis metalas pagal J4.2, sudurtinės siūlės pagal J2.5 lentelę.",
   "frame.weld.method-text-en": "Suvirinimo grupės kaip linijos, tamprusis vektorių metodas; kampinės siūlės atsparumas pagal supaprastintą EN 1993-1-8 4.5.3.3 metodą, sudurtinės siūlės pagal 4.7.1.",
   "frame.weld.not-built": "Neįgyvendinta",
   "frame.weld.not-built-text": "Dalinio įvirinimo siūlės, įstrižos kampinės siūlės, kištukinės ir tarpinės (angos) siūlės, pertraukiamos siūlės, momentinio centro metodas, EN krypties metodas, nuovargis ir pagrindinio metalo bloko nukirpimas.",
