@@ -400,7 +400,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
+  const SET_DEFAULTS = { steel: 'us', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -420,6 +420,7 @@ async function start(root) {
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (isPaperKey(v.paper)) out.paper = v.paper;
         if (['all', 'plates', 'locate'].includes(v.asmDims)) out.asmDims = v.asmDims;
+        if (typeof v.approval === 'boolean') out.approval = v.approval;
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
@@ -473,6 +474,7 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcBarNames"]').forEach((r) => { r.checked = r.value === ST.settings.barNames; });
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
     if (q('dcAsmDims')) q('dcAsmDims').value = ST.settings.asmDims;
+    if (q('dcApproval')) q('dcApproval').checked = ST.settings.approval;
     const dm = ST.settings.dims;
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
@@ -538,6 +540,7 @@ async function start(root) {
         for (const [n, v] of [['dcPaperW', paperOf(key).w], ['dcPaperH', paperOf(key).h]]) if (setEl(n)) setEl(n).value = String(Math.round(v));   // the size chosen, brought inside the limits
       }
       else if (t.name === 'dcAsmDims') setSetting('asmDims', ['plates', 'locate'].includes(t.value) ? t.value : 'all');
+      else if (t.name === 'dcApproval') setSetting('approval', t.checked);
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
