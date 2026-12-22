@@ -108,7 +108,7 @@ g.m.undo(); ok(JSON.stringify(g.m.state.welds) === kept, 'undo gives the same re
 }
 g.m.change('range', (tx) => tx.updateWeld(id, { at: { ...g.m.state.welds[0].at, from: 0, to: 280 } }));
 g.m.change('short', (tx) => tx.updateMember(g.plate, { end: [1200, 0, 50] }));
-{ const r = trouble(); ok(!r.made && /past the end|gone/.test(r.said[0] || ''), 'longer than its edge: ' + r.said); }
+{ const r = trouble(); ok(!r.made && /past an end|gone/.test(r.said[0] || ''), 'longer than its edge: ' + r.said); }
 g.m.undo(); g.m.undo();
 {
   const f = tee(), s = seamsOf(f).find((q) => q.at.kind === 'edge'); let y;
@@ -122,9 +122,10 @@ g.m.undo(); g.m.undo();
 // ---- the list ----
 ({ built, marks } = g.made());
 {
-  const rows = W.weldRows(g.m.state, built, marks), r = rows.find((x) => x.id === id);
+  const rows = W.weldRows(g.m.state, built, marks), r = rows.find((x) => x.hand === id);
   ok(W.columnsOf(rows).length === W.COLUMNS.length + 7 && r.length === 600 && r.line === 300 && r.sides === 'both' && r.field === 'shop', 'its row: ' + JSON.stringify(r));
   const csv = W.weldCsv(rows).split('\r\n'); ok(csv[0].startsWith(W.weldCsv([]).split('\r\n')[0] + ','), 'the new columns are the last');
+  ok(r.id === '1' && csv.some((l) => l.includes(',1,300,')), 'called by its number, not by its id: ' + r.id);
   ok(JSON.parse(W.weldJson(rows, 'x')).welds.some((x) => x.id === id && x.line === 300), 'and in the JSON');
 }
 
@@ -225,6 +226,63 @@ const pathOf = (a, y = a.y) => a.made().built.welds.find((x) => x.hand === y)?.p
   const b = tee(), at = seamsOf(b).find((q) => q.at.kind === 'edge').at, before = sheets(b).length; b.m.change('w', (tx) => tx.addWeld({ on: [b.beam, b.plate], at, type: 'fillet', size: 6, field: true }));
   const fs2 = sheets(b), fd = fs2.find((s) => (s.marks || []).some((m) => m.kind === 'weld')); ok(fs2.length === before + 1 && fd && /made on site/.test(words(fd)), 'a site weld has a detail on the field connections sheet: ' + fs2.map((s) => s.id));
   ok(H.cleanHandWeld({ on: [b.plate, b.beam], at: { ...at, edge: -1 }, type: 'fillet', size: 6 }).allRound, 'one round a whole outline says so in its symbol');
+}
+// ---- an edit of both ends, a cut at the start, more than one thing in one edit ----
+{
+  const at0 = seamsOf(tee({ attach: true })).find((s) => s.at.kind === 'edge' && s.at.v > 0).at;
+  const put = (at, on = 'plate') => { const a = tee({ attach: true }); let y; a.m.change('w', (tx) => { y = tx.addWeld({ on: [a.beam, a.plate], at: { ...at, part: a[on] }, type: 'fillet', size: 6 }); }); a.y = y; a.at = () => ({ x: pathOf(a) && ends(pathOf(a)), said: a.made().built.problems.filter((p) => p.ref === y).map((p) => p.text).join(' ') }); a.do = (id, patch) => a.m.change('e', (tx) => tx.updateMember(a[id], patch)); return a; };
+  for (const edge of [0, 2]) {   // the two long edges run opposite ways
+    const at = edge ? { ...at0, edge: (at0.edge + 2) % 4, dir: at0.dir.map((v) => -v) } : at0, a = put({ ...at, from: 50, to: 250 }), rec = () => a.m.state.welds[0].at, x0 = () => { const P = H.placeOf(a.part(a.plate), rec()); return P.near && ends(P.near); }, was = JSON.stringify([rec().from, rec().to]);
+    ok(x0() === '1050,1250', 'edge ' + edge + ': ' + x0());
+    a.do('plate', { start: [1150, 0, 50] }); ok(x0() === undefined && /past an end/.test(a.at().said), 'cut back at its start: a problem, not a shorter weld ' + JSON.stringify([rec(), a.at()]));
+    { const r = Md.readModel(a.m.toJSON()).state.welds; ok(JSON.stringify(r) === JSON.stringify(a.m.state.welds), 'and so it is in the file ' + JSON.stringify(r)); }
+    a.do('plate', { start: [1000, 0, 50] }); ok(x0() === '1050,1250' && JSON.stringify([rec().from, rec().to]) === was, 'put back: as it was ' + x0());
+    a.do('plate', { start: [1400, 0, 50], end: [1700, 0, 50] }); ok(x0() === '1450,1650', 'moved whole: it goes along ' + x0()); a.m.undo();
+    a.do('plate', { start: [960, 0, 50], end: [1340, 0, 50] }); ok(x0() === '1050,1250', 'longer at both ends in one edit: it stays ' + x0());
+    a.do('plate', { start: [1260, 0, 50], end: [1500, 0, 50] }); ok(!x0() && rec(), 'cut away under it'); a.do('plate', { start: [1000, 0, 50], end: [1300, 0, 50] }); ok(x0() === '1050,1250', 'and back ' + x0());
+  }
+  const h = tee().part('m1')?.profile || tee({}).made().built.parts[0].profile, top = h.depth / 2;
+  const b = put({ kind: 'line', pts: [[1050, 5, top], [1250, 5, top]] }, 'beam'); b.do('beam', { start: [-100, 0, 0], end: [6200, 0, 0] }); ok(b.at().x === '1050,1250', 'a line on a beam made longer at both ends ' + JSON.stringify(b.at()));
+  b.do('beam', { start: [-100, 500, 0], end: [6200, 500, 0] }); ok(b.m.state.welds[0].at.pts[0][0] === 1150, 'moved whole: its line is the same');
+  const c = put({ kind: 'line', pts: [[100, -50, 5], [200, -50, 5]] }); c.do('plate', { profile: 'PL12x100', start: [900, 0, 50] }); ok(c.at().x === '1100,1200' && c.m.state.welds[0].at.pts.every((p) => p[2] === 6), 'another thickness and another start in one edit ' + JSON.stringify([c.at(), c.m.state.welds[0].at]));
+  const d = put({ ...at0, edge: 1, dir: [0, 1], from: 20, to: 80 }); d.do('plate', { profile: 'PL10x120' }); ok(d.m.state.welds[0].at.from === 30 && d.m.state.welds[0].at.to === 90, 'a wider plate: a weld on its end stays on the steel ' + JSON.stringify(d.m.state.welds[0].at));
+}
+// ---- the names, one side, the assembly's own weld, made in ----
+{
+  const a = set(); let y2; a.m.change('w', (tx) => { y2 = tx.addWeld({ ...a.m.state.welds[0] }); }); const [w1, w2] = a.m.state.welds; ok(w1.no === 1 && w2.no === 2 && H.weldName(w2) === '2', 'numbered 1, 2');
+  const q = new Md.Model(); q.load(a.m.toJSON()); q.takeIdBlock(); let y3; q.change('w', (tx) => { y3 = tx.addWeld({ ...q.state.welds[0] }); }); ok(y3.length > 9 && H.weldName(q.state.welds[2]) === '3', 'after the file is opened again the next one is 3, whatever its id: ' + y3);
+  ok(build(q.state).problems.every((p) => !p.text.includes(y3)), 'and no text has the id');
+  q.change('u', (tx) => tx.updateWeld(y3, { size: 9 })); ok(q.state.welds[2].no === 3, 'an edit keeps it'); q.change('d', (tx) => tx.removeWelds([w1.id])); ok(q.state.welds.map((w) => w.no).join() === '2,3', 'the others keep theirs');
+  const old = JSON.parse(a.m.toJSON()); delete old.welds[0].no; old.welds[1].no = 7; ok(Md.readModel(JSON.stringify(old)).state.welds.map((w) => w.no).join() === '8,7', 'one without a number gets the next');
+}
+{
+  const m = new Md.Model(Md.starterState('Made up')); let b, p; m.change('a', (tx) => { b = tx.addMember({ type: 'beam', profile: 'W12X26', position: 'top', start: [0, 0, 0], end: [6000, 0, 0] }); p = tx.addMember({ type: 'column', profile: 'W8X31', start: [3000, 0, 0], end: [3000, 0, 2000] }); });
+  const B0 = build(m.state), s = H.seams(B0.byId.get(p), B0.byId.get(b), { memberOf: memberOf(m) }).find((q) => q.at.kind === 'line' && !q.whole && q.at.part === p); let y; m.change('w', (tx) => { y = tx.addWeld({ on: [b, p], at: s.at, type: 'fillet', size: 6, sizeFar: 8, sides: 'both', field: true }); });
+  const B1 = build(m.state), w = B1.welds.find((q) => q.hand === y); near(w.length, s.length, 'both sides on the edge of a section: the line once', 0.01); ok(w.sides === 'near' && !w.sizeFar && !w.both && B1.problems.some((q) => q.ref === y && !q.hard && /one side/.test(q.text)), 'drawn on one side, and said ' + JSON.stringify(B1.problems));
+  m.change('w', (tx) => tx.updateWeld(y, { sides: 'near', sizeFar: null })); ok(!build(m.state).problems.some((q) => q.ref === y), 'one side: nothing to say');
+}
+{
+  const d = tee({ attach: true, weld: 6 }), at = seamsOf(d).find((q) => q.at.kind === 'edge').at; let y; d.m.change('w', (tx) => { y = tx.addWeld({ on: [d.beam, d.plate], at, type: 'fillet', size: 6 }); });
+  ok(d.made().built.problems.some((p) => p.ref === y && /to 0/.test(p.text)), 'the weld of the assembly beside it: how to take it off is said'); d.m.change('z', (tx) => tx.setAttach([d.plate], d.beam, 0)); ok(d.made().built.welds.length === 1 && !d.made().built.problems.some((p) => p.ref === y), 'taken off');
+  ok(H.handJoined(d.m.state.welds, d.plate, d.beam) && !H.handJoined(d.m.state.welds, d.plate, 'm99') && !H.handJoined(undefined, 'm1', 'm2'), 'joined by hand');
+}
+{
+  const m = new Md.Model(Md.starterState('Made up')); let c, r, j; m.change('a', (tx) => { c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 5000] }); r = tx.addMember({ type: 'brace', profile: 'HSS4x4x1/4', start: [0, 0, 500], end: [4000, 0, 3500] }); j = tx.addConnection({ type: 'gusset', brace: r, end: 'start', support: c, params: { slotCut: 0 } }); });
+  ok(!('slotCut' in m.connection(j).params) && JSON.parse(m.toJSON()).version === JSON.parse(m.toJSON()).version && JSON.parse(m.toJSON()).version < 8, 'a setting at what it is without it is not kept: the file stays readable by older builds');
+  const g0 = m.state.connections[0], row = () => { const b = build(m.state), k = markParts(b); return W.weldRows(m.state, b, k); }; ok(row().every((x) => !('field' in x)) && W.columnsOf(row()).length === W.COLUMNS.length, 'without welds put in by hand the list is as it was');
+  const b = build(m.state), gp = b.parts.find((p) => p.conn === g0.id), s = H.seams(gp, b.byId.get(c), { memberOf: memberOf(m) })[0]; m.change('w', (tx) => tx.addWeld({ on: [gp.id, c], at: s.at, type: 'fillet', size: 6 }));
+  const rows = row().filter((x) => !x.hand).map((x) => x.field); ok(rows.includes('field') && rows.includes('shop') && rows.every(Boolean), 'with one, every weld says where it is made: ' + rows);
+}
+// ---- the clouds go round the weld that changed ----
+{
+  const Dr = await load('drawings.js'), Is = await load('issues.js'), a = tee({ attach: true }), at = seamsOf(a).find((q) => q.at.kind === 'edge' && q.at.v > 0).at; let y; a.m.change('w', (tx) => { y = tx.addWeld({ on: [a.beam, a.plate], at, type: 'fillet', size: 6 }); });
+  const sheet = () => { const { built: b, marks: k } = a.made(); return Dr.drawingSet(a.m.state, b, k, { date: '2026-01-01' }).sheets.find((s) => s.kind === 'assembly'); }, issue = () => { const s = sheet(); a.m.change('i', (tx) => { tx.s.issues = [...(tx.s.issues || []), ...Is.planIssue([s], a.m.state.issues || [], [s.id], { date: '2026-01-01', force: true }).map((q) => ({ ...q, id: q.sheet + '|' + q.rev }))]; }); };
+  issue(); ok(!sheet().clouds.length, 'issued: no cloud');
+  a.m.change('u', (tx) => tx.updateWeld(y, { size: 8, sides: 'stagger', len: 50, pitch: 100 })); let s = sheet(); const box = (key) => { const q = s.items.filter((i) => i.mk === key && i.k === 'text'); return q.map((i) => [i.x, i.y]); }, mk = s.marks.find((m) => m.kind === 'weld');
+  ok(s.clouds.length === 1 && s.clouds[0].key === 'weld:' + y && box(mk.key).length && box(mk.key).every(([x, v]) => x > s.clouds[0].x0 && x < s.clouds[0].x1 && v > s.clouds[0].y0 && v < s.clouds[0].y1), 'the weld changed: one cloud, round its symbol ' + JSON.stringify([s.clouds, box(mk.key)]));
+  issue(); s = sheet(); ok(s.clouds.length === 1 && s.clouds[0].key === 'weld:' + y, 'and it stays on the revision it made');
+  a.m.change('u', (tx) => tx.updateMember(a.plate, { profile: 'PL10x90' })); s = sheet(); ok(s.clouds.some((c) => c.key === 'part:' + a.plate), 'a changed plate is clouded as before');
+  a.m.undo(); issue(); a.m.change('d', (tx) => tx.removeWelds([y])); s = sheet(); ok(s.clouds.some((c) => c.key === 'part:' + a.plate), 'a weld taken off: round the part it was on ' + JSON.stringify(s.clouds));
 }
 // built edit by edit, as the page does: the same as built at once
 {

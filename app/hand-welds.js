@@ -2,11 +2,12 @@
 /**
  * hand-welds.js — welds a person puts in one by one, each with its place on the steel (state.welds). No DOM. Millimeters.
  *
- *   { id 'y<n>', on: [part id, part id], at, type, size?, sizeFar?, sides?, len?, pitch?, field?, allRound?, groove?, tail? }
+ *   { id 'y<n>', no, on: [part id, part id], at, type, size?, sizeFar?, sides?, len?, pitch?, field?, allRound?, groove?, tail? }
+ *     no        the number people know it by, 1, 2 …: given when it is put in and kept (weldName)
  *     on        the two parts it joins, by the ids build.js gives them ('m3', 'j7.plate', 's2.tread4')
  *     at        where it is, on one of the two:
  *                 { kind: 'edge', part, loop, edge, from, to, v, of, dir }   an edge of a plate's outline (loop 0 the outer one, 1… the cutouts; edge -1 all of the loop), from
- *                     `from` to `to` mm along it (to null: to its end); v 1 or -1: the face of the arrow side; of, dir: how many edges the loop had and which way this one ran
+ *                     `from` to `to` mm along it (to null: to its end; from below 0: the edge was cut back past where the weld starts, a problem); v 1 or -1: the face of the arrow side; of, dir: how many edges the loop had and which way this one ran
  *                     when it was picked, so an edge that is no longer the same one is seen
  *                 { kind: 'line', part, pts: [[x, u, v] …] }   a line on the part, in its own axes; x from the start of a member's line (a connection's part: from its own start)
  *     type      'fillet' | 'cjp' | 'pjp' | 'plug' | 'flare'
@@ -46,6 +47,15 @@ const fin = (v, lo, hi) => { const n = typeof v === 'string' && !v.trim() ? NaN 
 /** The stored thing a part comes from: a member, a connection, a stair or a plant record. */
 export const ownerOf = (partId) => String(partId).split('.')[0];
 
+/** What people call one: its number. */
+export const weldName = (w) => String(w?.no || w?.id || '');
+/** The number for the next one of a list. */
+export const nextNo = (list) => list.reduce((n, w) => Math.max(n, w.no || 0), 0) + 1;
+/** A number as a file gives it, or null. */
+export const cleanNo = (v) => (Number.isInteger(v) && v > 0 && v < 1e6 ? v : null);
+/** Does a weld put in by hand join these two parts already? */
+export const handJoined = (welds, a, b) => (welds || []).some((w) => w.on.includes(a) && w.on.includes(b));
+
 function cleanAt(a, on) {
   if (!a || typeof a !== 'object' || !on.includes(a.part)) return null;
   if (a.kind === 'line') {
@@ -55,7 +65,7 @@ function cleanAt(a, on) {
     return { kind: 'line', part: a.part, pts };
   }
   if (a.kind !== 'edge') return null;
-  const loop = Number(a.loop ?? 0), edge = Number(a.edge), of = Number(a.of), from = fin(a.from ?? 0, 0, 1e6), to = a.to === null || a.to === undefined ? null : fin(a.to, 0, 1e6);
+  const loop = Number(a.loop ?? 0), edge = Number(a.edge), of = Number(a.of), from = fin(a.from ?? 0, -1e6, 1e6), to = a.to === null || a.to === undefined ? null : fin(a.to, -1e6, 1e6);
   if (!Number.isInteger(loop) || loop < 0 || loop > 100 || !Number.isInteger(edge) || edge < -1 || edge > 2000 || from === null || (a.to !== null && a.to !== undefined && to === null) || (to !== null && to - from < 1)) return null;
   const dir = Array.isArray(a.dir) && a.dir.length === 2 ? a.dir.map((v) => fin(v, -1, 1)) : [null];
   return { kind: 'edge', part: a.part, loop, edge, ...(edge < 0 ? { from: 0, to: null } : { from, to }), v: Number(a.v) < 0 ? -1 : 1, ...(Number.isInteger(of) && of > 0 && of <= 2000 ? { of } : {}), ...(edge >= 0 && !dir.includes(null) ? { dir } : {}), ...(a.lost === true ? { lost: true } : {}) };
@@ -169,9 +179,9 @@ export function placeOf(part, at, member = null) {
   if (!loop || (at.of && at.of !== loop.length) || at.edge >= loop.length) return { lost: 'edge' };
   if (at.edge >= 0 && at.dir) { const d = dirOf(loop, at.edge); if (d[0] * at.dir[0] + d[1] * at.dir[1] < SAME_EDGE) return { lost: 'edge' }; }
   const whole = at.edge < 0 ? loopLine(loop) : edgeLine(loop, at.edge), L = lengthOf(whole), to = at.to ?? L;
-  if (at.from > L - 1 || to > L + 0.5) return { lost: 'range', length: L };
-  const line = cutLine(whole, at.from, Math.min(to, L)), h = part.profile.t / 2 * at.v;
-  return { near: line.map((q) => world(part, [q[0], q[1], h])), far: line.map((q) => world(part, [q[0], q[1], -h])), length: Math.min(to, L) - at.from };
+  if (at.from < -0.5 || at.from > L - 1 || to > L + 0.5) return { lost: 'range', length: L };
+  const line = cutLine(whole, Math.max(0, at.from), Math.min(to, L)), h = part.profile.t / 2 * at.v;
+  return { near: line.map((q) => world(part, [q[0], q[1], h])), far: line.map((q) => world(part, [q[0], q[1], -h])), length: Math.min(to, L) - Math.max(0, at.from) };
 }
 
 /** The stretches of a line (world) that lie on a part: [[from, to] …], mm along it. own: the part the line is of, when slots may have taken some of it away. */
@@ -213,6 +223,8 @@ function linesOf(p) {
   for (const line of slotEdges(p)) out.push({ line });
   return out;
 }
+/** The places of `seams` to choose from: an edge that touches on both faces is one of them. */
+export const placesToChoose = (found) => found.filter((s) => !(s.at.kind === 'edge' && s.at.v < 0 && found.some((q) => q.two && ['part', 'loop', 'edge', 'from', 'to'].every((k) => q.at[k] === s.at[k]))));
 /** The ends of those lines in the model: what a point picked for a line snaps to. */
 export const cornersOn = (p) => linesOf(p).filter((c) => !c.whole).flatMap((c) => [c.line[0], c.line.at(-1)].map((q) => world(p, q)));
 export function seams(a, b, { tol = 3, memberOf = () => null } = {}) {
@@ -280,10 +292,10 @@ export const plugsAt = (w, L) => (w.pitch > 0 ? Array.from({ length: Math.floor(
 export function buildHandWelds(state, built) {
   const problems = [], welds = [], places = new Map(), list = state.welds || [];
   if (!list.length) return { welds, problems, places };
-  const heads = new Map(state.members.map((m) => [m.id, m])), derived = new Set(built.welds.map((w) => [...w.between].sort().join('|')));
+  const heads = new Map(state.members.map((m) => [m.id, m])), derived = new Map(built.welds.map((w) => [[...w.between].sort().join('|'), w]));
   const root = (id) => { const seen = new Set(); let p = built.byId.get(id); while (p?.attachTo && built.byId.has(p.attachTo) && !seen.has(p.id)) { seen.add(p.id); p = built.byId.get(p.attachTo); } return p?.id; };
   for (const w of list) {
-    const told = [], say = (key, hard = true, fills = {}) => { const text = t('hweld.prob.' + key, { id: w.id, ...fills }); told.push(text); problems.push({ ref: w.id, text, hard }); };
+    const told = [], say = (key, hard = true, fills = {}) => { const text = t('hweld.prob.' + key, { id: weldName(w), ...fills }); told.push(text); problems.push({ ref: w.id, text, hard }); };
     const keep = (x) => places.set(w.id, { ...x, problem: told[0] || '' });
     const parts = w.on.map((id) => built.byId.get(id)), gone = w.on.find((id, i) => !parts[i]);
     if (gone) { say('part', true, { part: gone }); keep({}); continue; }
@@ -293,17 +305,21 @@ export function buildHandWelds(state, built) {
     if (off === spots.length) { say('apart', true, { gap: String(Math.round(Math.min(...spots))) }); keep({ near: P.near, far: P.far }); continue; }
     if (off) say('part-way', false);
     if (w.type !== 'plug' && w.len > L) { say('short', true, { l: String(Math.round(L)), len: String(w.len) }); keep({ near: P.near, far: P.far }); continue; }
-    const sides = w.sides || 'near', groove = w.type === 'cjp' || w.type === 'pjp', runs = { near: [], far: [] };
+    const groove = w.type === 'cjp' || w.type === 'pjp', runs = { near: [], far: [] };
+    // a line on the edge of a section has one side: the metal is not there twice
+    const single = !P.far && !groove && (w.sides === 'both' || w.sides === 'stagger'), sides = single ? 'near' : w.sides || 'near';
+    if (single) say('one-side', false);
     if (w.type === 'plug') { const h = w.len ? w.len / 2 : 0; runs.near = plugsAt(w, L).map((d) => [Math.max(0, d - h), Math.min(L, d + h)]); runs.plugs = plugsAt(w, L).length; }
     else { if (sides !== 'far') runs.near = stretches(w, L); if (sides !== 'near' && !groove) runs.far = stretches(w, L, true); if (groove && sides === 'far') { runs.far = runs.near.length ? runs.near : stretches(w, L); runs.near = []; } }
     const sum = (r) => r.reduce((s, [a, b]) => s + b - a, 0), nearL = sum(runs.near), farL = sum(runs.far);
     // the first of the two is the one that carries: what the other is welded to in the shop
     const [a, b] = parts, up = a.attachTo === b.id || (a.attachTo && !b.attachTo && root(a.id) === b.id), one = root(a.id) === root(b.id);
     if (!one && !w.field) say('shop');
-    if (derived.has([a.id, b.id].sort().join('|'))) say('twice', false);
+    const own = derived.get([a.id, b.id].sort().join('|'));
+    if (own) say(own.member ? 'twice-asm' : 'twice', false);   // the one "Weld into one assembly" gives, or a connection's
     const plate = isPlate(on) ? on : isPlate(other) ? other : null, both = sides === 'both' || sides === 'stagger';
     const rec = {
-      hand: w.id, conn: a.conn || b.conn || null, kind: w.type, ...(w.size ? { size: w.size } : {}), ...(w.sizeFar ? { sizeFar: w.sizeFar } : {}), between: up ? [b.id, a.id] : [a.id, b.id],
+      hand: w.id, conn: a.conn || b.conn || null, kind: w.type, ...(w.size ? { size: w.size } : {}), ...(w.sizeFar && !single ? { sizeFar: w.sizeFar } : {}), between: up ? [b.id, a.id] : [a.id, b.id],
       length: w.type === 'plug' ? runs.plugs * (w.len || 0) : nearL + farL, lineLength: L, where: w.tail || '', sides, both: both && !groove, thick: plate ? plate.profile.t : on.profile.tf || on.profile.t || 0,
       ...(w.allRound ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...(w.field ? { field: true } : {}), ...(w.len ? { len: w.len } : {}), ...(w.pitch ? { pitch: w.pitch } : {}), ...(w.tail ? { tail: w.tail } : {}),
       sideLengths: [nearL, farL], ...(w.type === 'plug' ? { count: runs.plugs } : {}), path: P.near, ...(P.far ? { pathFar: P.far } : {}),
@@ -338,18 +354,30 @@ export const handTip = (w) => { const p = w.sides === 'far' && w.pathFar ? w.pat
 
 // ---- edits around it ----
 const loopsOf = (m, profiles) => { const f = frame(m.start, m.end, m.rotation), o = m.outline || rectOutline(f.len, getProfile(m.profile, profiles)?.b || 0); return { f, loops: [o.pts, ...(o.inner || [])] }; };
+/**
+ * How far the start of a member has gone along it, over its steel, by an edit: 0 when all of it moved together. Both ends moved and another length: the steel that was there is still
+ * where it was. Turned as well: measured from the end that stayed.
+ */
+function startShift(f0, f1, s, e, was, now) {
+  if (!s || (e && Math.abs(f0.len - f1.len) < 0.5)) return 0;
+  return dot(f0.x, f1.x) > 0.9999 ? dot(sub(now.start, was.start), f1.x) : e ? 0 : f0.len - f1.len;
+}
 export function followWeld(at, was, now, profiles) {
   const moved = (a, b) => Math.hypot(...[0, 1, 2].map((i) => a[i] - b[i])) > 0.01, f0 = frame(was.start, was.end, was.rotation), f1 = frame(now.start, now.end, now.rotation);
   const s = moved(was.start, now.start), e = moved(was.end, now.end), outline = JSON.stringify(was.outline || 0) !== JSON.stringify(now.outline || 0);
-  const straight = dot(f0.x, f1.x) > 0.9999 && dot(f0.u, f1.u) > 0.9999;
+  const straight = dot(f0.x, f1.x) > 0.9999 && dot(f0.u, f1.u) > 0.9999, shift = startShift(f0, f1, s, e, was, now);
   const t0 = getProfile(was.profile, profiles), t1 = getProfile(now.profile, profiles);
-  if (at.kind === 'line' && t0?.kind === 'PL' && t1?.kind === 'PL' && t0.t !== t1.t && at.pts.every((q) => Math.abs(Math.abs(q[2]) - t0.t / 2) < 0.5)) return { ...at, pts: at.pts.map((q) => [q[0], q[1], r3(Math.sign(q[2]) * t1.t / 2)]) };   // it stays on the face
-  if (at.kind === 'line') return straight && s && (!e || outline) ? { ...at, pts: at.pts.map((q) => [r3(q[0] - dot(sub(now.start, was.start), f1.x)), r3(q[1] - (outline ? dot(sub(now.start, was.start), f1.u) : 0)), q[2]]) } : null;
-  if (at.lost || (!outline && (s === e || !straight))) return null;
+  if (at.kind === 'line') {
+    const onFace = t0?.kind === 'PL' && t1?.kind === 'PL' && t0.t !== t1.t && at.pts.every((q) => Math.abs(Math.abs(q[2]) - t0.t / 2) < 0.5);   // it stays on the face
+    const [dx, du] = outline && straight && s ? [f1.x, f1.u].map((d) => dot(sub(now.start, was.start), d)) : [shift, 0];
+    return onFace || dx || du ? { ...at, pts: at.pts.map((q) => [r3(q[0] - dx), r3(q[1] - du), onFace ? r3(Math.sign(q[2]) * t1.t / 2) : q[2]]) } : null;
+  }
+  const wide = !was.outline && !now.outline && t0?.b !== t1?.b;   // a plate without a shape of its own, wider or narrower: its ends start elsewhere
+  if (at.lost || (!outline && !shift && !wide && s === e)) return null;
   const A = loopsOf(was, profiles), B = loopsOf(now, profiles), old = A.loops[at.loop], next = B.loops[at.loop];
   if (!old || !next) return { ...at, lost: true };
   let edge = at.edge;
-  if (outline && edge < 0) return old.length === next.length ? null : { ...at, of: next.length, ...(at.loop ? { lost: true } : {}) };   // all round it: round the new outline
+  if (edge < 0) return !outline || old.length === next.length ? null : { ...at, of: next.length, ...(at.loop ? { lost: true } : {}) };   // all round it: round the new outline
   if (outline) {
     // the new loop in the axes of the old one
     const back = (p) => { const l = toLocal(f0, toWorld(f1, p[0], p[1], 0)); return [l.x, l.u, ...p.slice(2)]; };
@@ -358,11 +386,12 @@ export function followWeld(at, was, now, profiles) {
     edge = r.preps[0].edge;
   }
   const out = { ...at, edge, of: next.length, dir: dirOf(next, edge) };
-  if (at.from || at.to !== null) {   // a part of the edge stays where it is on the steel
-    const w = (F, p) => toWorld(F, p[0], p[1], 0), a = old[at.edge], b = next[edge], d = outline || straight ? dot(sub(w(f1, b), w(f0, a)), add(mul(f1.x, out.dir[0]), mul(f1.u, out.dir[1]))) : 0;
-    out.from = r3(Math.max(0, at.from - d));
+  if (at.from || at.to !== null) {   // a part of the edge stays where it is on the steel; one the edge no longer reaches is a problem at either end (placeOf), never made shorter
+    const w = (F, p) => toWorld(F, p[0], p[1], 0), a = old[at.edge], b = next[edge];
+    const d = outline ? dot(sub(w(f1, b), w(f0, a)), add(mul(f1.x, out.dir[0]), mul(f1.u, out.dir[1]))) : (b[0] - a[0] + shift) * out.dir[0] + (b[1] - a[1]) * out.dir[1];
+    out.from = r3(at.from - d);
+    if (Math.abs(out.from) < 0.01) out.from = 0;
     if (at.to !== null) out.to = r3(at.to - d);
-    if (out.to !== null && out.to - out.from < 1) return { ...at, lost: true };
   }
   return out;
 }

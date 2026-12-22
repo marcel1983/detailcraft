@@ -13,6 +13,7 @@ import { plateFromWorld, bulgeFromRadius, radiusOf, rectOutline, outlineArea, ar
 import { BUILTUP_DEFAULTS, addBuiltup, updateBuiltup, builtupOf } from './builtup.js';
 import { toWorld, frame, voffFor, dist } from './geom.js';
 import { readNum } from './numtext.js';
+import { handJoined } from './hand-welds.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 const show = (v) => String(Math.round(v * 100) / 100 + 0);
@@ -254,6 +255,8 @@ export function mountPlateUi(ctx) {
       const kg = parts.reduce((s, q) => s + (ST.built.byId.get(q.id)?.weight || 0), 0);
       out.push(el('div', { className: 'dc-block', dataset: { assembly: '' } },
         el('p', { className: 'dc-sub' }, tr('asm.title', { mark: ST.marks.asmMark.get(mainId) || '', n: parts.length, kg: kg.toFixed(2) })),
+        // the weld "Weld into one assembly" gave it; a built-up member's are among its own sizes
+        ...(m.attach && !m.role ? [el('div', { className: 'dc-props' }, ...field(tr('asm.f.weld'), numIn(m.weld || 0, (v) => { if (edit(tr('asm.undo.weld'), (tx) => tx.setAttach([m.id], m.attach, v))) print(v > 0 ? tr('asm.weld.set', { size: v }) : tr('asm.weld.none')); }, { id: 'dc-asm-own-weld', min: 0, max: 100 })))] : []),
         el('div', { className: 'dc-actions' },
           button(tr('asm.select'), () => setSelection(parts.map((q) => ({ kind: 'member', id: q.id }))), { data: { asmSelect: '' } }),
           button(tr(m.attach ? 'asm.leave' : 'asm.apart'), () => { if (edit(tr('asm.undo.apart'), (tx) => tx.setAttach(m.attach ? [m.id] : parts.map((q) => q.id).filter((id) => id !== mainId), null))) print(tr('asm.apart.done')); }))));
@@ -270,7 +273,9 @@ export function mountPlateUi(ctx) {
     const weld = el('div', { className: 'dc-props' }, ...field(tr('builtup.f.weld'), numIn(o.weld, (v) => { o.weld = v; }, { id: 'dc-asm-weld' })));
     const make = () => {
       const rows = mem.map((m) => ({ id: m.id, plate: m.type === 'plate', kg: ST.built.byId.get(m.id)?.weight || 0 })).sort((a, b) => a.plate - b.plate || b.kg - a.kg);
-      if (edit(tr('asm.undo.make'), (tx) => tx.setAttach(rows.slice(1).map((r) => r.id), rows[0].id, o.weld))) { renderProps(); print(tr('asm.made', { mark: ST.marks.asmMark.get(rows[0].id) || '', n: rows.length })); }
+      // those a weld put in by hand already joins to the main one get no second weld there
+      const main = rows[0].id, by = rows.slice(1).map((r) => r.id), hand = by.filter((id) => handJoined(ST.model.state.welds, id, main)), rest = by.filter((id) => !hand.includes(id));
+      if (edit(tr('asm.undo.make'), (tx) => { tx.setAttach(rest, main, o.weld); if (hand.length) tx.setAttach(hand, main, 0); return true; })) { renderProps(); print(tr('asm.made', { mark: ST.marks.asmMark.get(main) || '', n: rows.length }) + (hand.length && o.weld > 0 ? ' ' + tr('asm.made.hand', { n: hand.length }) : '')); }
     };
     const apart = () => { if (edit(tr('asm.undo.apart'), (tx) => tx.setAttach(mem.map((m) => m.id), null))) { renderProps(); print(tr('asm.apart.done')); } };
     const any = mem.some((m) => m.attach);

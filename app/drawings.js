@@ -59,6 +59,7 @@ import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
+import { itemsBox } from './annotations.js';
 import { issuedElsewhere, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { extraSheets, fullViews, printOf as printItems } from './user-views.js';
 import { drawTitle } from './title-layout.js';
@@ -2174,6 +2175,7 @@ export function drawingSet(state, built, marks, { dims = null, date = '', paper 
  * weld: the welds of each welded-on part within its assembly (assembly drawings); fieldWeld: the welds of a connection's part that a site detail shows (field-details.js) }.
  * The welds have prints of their own, stored as 'part:weld:<id>', so a sheet issued before they were kept does not cloud every weld.
  * A footing: its size, place, bars and mark.
+ * One put in by hand has a symbol of its own that is clouded when it changed (handClouds), so the parts' weld prints only count those.
  * asIn(id, main) → a part as it is in an assembly, wherever that stands and whatever the part's id: `detail` and `weld` seen from the main part (samePieces).
  */
 export function partPrints(built, marks, connections = []) {
@@ -2184,6 +2186,8 @@ export function partPrints(built, marks, connections = []) {
   const moments = new Set(connections.filter((c) => kindHas(c, 'drawnAs') === 'moment').map((c) => c.id)), at = (v, step) => Math.round((v + 0.137 * step) / step);   // no size in use falls on the border of a step, where two equal pieces could go either way
   const endsOn = (w, p) => [w.path[0], w.path[w.path.length - 1]].map((q) => { const l = toLocal(p.frame, q, p.voff || 0); return [l.x, l.u, l.v].map((n) => at(n, 1)); });   // one put in by hand, where it lies on the part: the same on every equal piece
   const weldPrint = (l, p) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0, ...(w.hand ? endsOn(w, p) : [])])).sort());
+  const inAsm = (l, p) => { const n = l.filter((w) => w.hand).length; return n ? crc([weldPrint(l.filter((w) => !w.hand), p), n]) : weldPrint(l, p); };
+  const handIn = (w, main) => crc([weldForm(w), ...endsOn(w, built.byId.get(main)).map(String).sort()]);   // on its assembly: which end comes first says nothing
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
     // said only where a part has them, so the prints a sheet was issued with stay good for every other part
@@ -2200,7 +2204,7 @@ export function partPrints(built, marks, connections = []) {
     made.set(p.id, [...body.slice(0, 2), ...body.slice(5), ...work, ...cutout]);
     approval.set('part:' + p.id, crc([...body, ...count]));
     const main = marks.asmOf.get(p.id), joins = weldsOf.get(p.id) || [];
-    if (main !== p.id) weld.set('part:' + p.id, weldPrint(joins.filter((w) => w.between.every((id) => marks.asmOf.get(id) === main)), p));
+    if (main !== p.id) weld.set('part:' + p.id, inAsm(joins.filter((w) => w.between.every((id) => marks.asmOf.get(id) === main)), p));
     if (p.conn || joins.some((w) => w.hand)) fieldWeld.set('part:' + p.id, weldPrint(joins.filter((w) => moments.has(w.conn) || w.between.some((id) => marks.asmOf.get(id) !== main)), p));
     ga.set('part:' + p.id, crc([...body, ...count, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
@@ -2209,7 +2213,25 @@ export function partPrints(built, marks, connections = []) {
     const p = built.byId.get(id), M = built.byId.get(main), o = toLocal(M.frame, p.frame.o);
     return crc([...made.get(id), [o.x, o.u, o.v].map((n) => at(n, 0.1)), [p.frame.x, p.frame.u].flatMap((d) => [M.frame.x, M.frame.u, M.frame.v].map((e) => at(dot(d, e), 0.001))), weld.get('part:' + id) || '']);
   };
-  return { detail, ga, approval, weld, fieldWeld, asIn };
+  return { detail, ga, approval, weld, fieldWeld, asIn, handIn };
+}
+
+/**
+ * The welds put in by hand of an assembly sheet as regions of their own, once everything stands where it goes: each one's symbol, wherever a person moved it, so a changed weld is
+ * clouded and not the part it is on. One that no symbol shows (it is alike another in the section) counts with its part.
+ */
+function handClouds(r, built, marks, printSets, weldPrints) {
+  const { S } = r, main = r.own, crc = (s) => crc32(new TextEncoder().encode(s)).toString(16).toUpperCase().padStart(8, '0');
+  for (const w of built.welds) {
+    if (!w.hand || !w.between.every((id) => marks.asmOf.get(id) === main)) continue;
+    const as = printSets.handIn(w, main), seen = S.marks.filter((m) => m.kind === 'weld' && m.id.endsWith('|' + w.hand)).map((m) => ({ m, b: itemsBox(S.items.filter((it) => it.mk === m.key && !(it.k === 'path' && Math.hypot(it.pts[0][0] - m.tip[0], it.pts[0][1] - m.tip[1]) < 0.01))) })).filter((q) => q.b);
+    for (const { m, b } of seen) S.regions.push({ key: 'weld:' + w.hand, as, ...b, ...(m.view ? { vw: m.view } : {}) });
+    if (seen.length) { S.prints.set('weld:' + w.hand, as); continue; }
+    for (const g of S.regions) if (g.key !== 'part:' + main && w.between.includes(g.key.slice(5))) {
+      if (g.as) g.as = crc(g.as + as);
+      if (weldPrints.has(g.key)) weldPrints.set(g.key, crc(weldPrints.get(g.key) + as));
+    }
+  }
 }
 
 /**
@@ -2357,6 +2379,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     finishSheet(r, ctx);
     const number = r.number || (r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : r.kind === 'approval' ? 'AP-' + String(k + 1 - nGa).padStart(2, '0') : 'GA-' + String(k + 1).padStart(2, '0'));
     const { S, hash } = r;
+    if (built.handWelds && r.kind === 'assembly') handClouds(r, built, marks, printSets, printSets.weld);
     const log = (state.issues || []).filter((x) => x.sheet === r.id);
     const rev = log.length ? log[log.length - 1].rev : '';
     const setPrints = r.kind === 'plan' || r.kind === 'elevation' ? printSets.ga : r.kind === 'approval' ? printSets.approval : printSets.detail, allPrints = S.prints.size ? new Map([...setPrints, ...S.prints]) : setPrints;   // S.prints: the notes'

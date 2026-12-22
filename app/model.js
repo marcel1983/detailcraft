@@ -66,7 +66,7 @@
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
  *   weldQc: { cls, conn: {id:{cls,treatment}}, asm: {main part id:{…}}, treatments }   (MW.659, weld-list.js) what a person says about the derived welds;
- *   welds: [{ id 'y<n>', on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
+ *   welds: [{ id 'y<n>', no, on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
  *   seq: next id number
  * }
@@ -109,7 +109,7 @@ import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
-import { cleanHandWeld, ownerOf, followWeld, MAX_HAND_WELDS } from './hand-welds.js';   // welds put in by hand
+import { cleanHandWeld, ownerOf, followWeld, nextNo, cleanNo, MAX_HAND_WELDS } from './hand-welds.js';   // welds put in by hand
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
@@ -591,7 +591,7 @@ class Tx {
     if (!c.on.every((id) => this._hasOwner(id))) throw new Error(t('hweld.err.part'));
     if (list.length >= MAX_HAND_WELDS) throw new Error(t('hweld.err.max', { n: MAX_HAND_WELDS }));
     const id = this.nextId('y');
-    this._setWelds([...list, { id, ...c }]);
+    this._setWelds([...list, { id, no: nextNo(list), ...c }]);
     return id;
   }
   /** patch: the fields to change; one at undefined or null is taken out. */
@@ -600,13 +600,13 @@ class Tx {
     if (!w) throw new Error(t('hweld.err.gone'));
     const c = cleanHandWeld({ ...w, ...patch });
     if (!c || !c.on.every((p) => this._hasOwner(p))) throw new Error(t('hweld.err.values'));
-    this._setWelds(list.map((x) => (x === w ? { id, ...c } : x)));
+    this._setWelds(list.map((x) => (x === w ? { id, ...(w.no ? { no: w.no } : {}), ...c } : x)));
   }
   removeWelds(ids) { const gone = new Set(ids), list = this._s.welds || []; if (list.some((w) => gone.has(w.id))) this._setWelds(list.filter((w) => !gone.has(w.id))); }
   /** The welds on what is taken out of the model go with it. */
   _dropWelds(ids) { const list = this._s.welds; if (!list?.length) return; const gone = new Set(ids), left = list.filter((w) => w.on.every((id) => !gone.has(ownerOf(id)))); if (left.length < list.length) this._setWelds(left); }
   /** Puts these in place of the ones with their ids: a split, a join, a mirror image (edit-members.js, transform.js). */
-  putWelds(list) { const by = new Map(list.map((w) => [w.id, w])), out = (this._s.welds || []).map((w) => { const x = by.get(w.id), c = x && cleanHandWeld(x); return c ? { id: w.id, ...c } : w; }); if (by.size) this._setWelds(out); }
+  putWelds(list) { const by = new Map(list.map((w) => [w.id, w])), out = (this._s.welds || []).map((w) => { const x = by.get(w.id), c = x && cleanHandWeld(x); return c ? { id: w.id, ...(w.no ? { no: w.no } : {}), ...c } : w; }); if (by.size) this._setWelds(out); }
   /** The welds on a member that changed its length or its outline stay where they are on the steel; one whose edge went is marked, and is a problem (build.js). */
   _followWelds(was, now) {
     const list = this._s.welds;
@@ -918,7 +918,8 @@ class Tx {
   addConnection(c) {
     const id = this.nextId('j'), kind = kindOfType(c.type);
     if (!kind) throw new Error(t('model.err.conn-unknown'));
-    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } };
+    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } }, fresh = newParams(c.type);
+    for (const k of Object.keys(fresh)) if (row.params[k] === fresh[k]) delete row.params[k];   // says nothing more than leaving it out does
     if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
     Object.assign(row, cleanFields(row, c));
     const { taken } = this._conTable();
@@ -1590,8 +1591,9 @@ export function readModel(text) {
   for (const w of first(j.spotWelds, MAX_SPOTS)) { const c = cleanSpot(w); if (c) spots.push({ id: uid(w.id, 'q'), ...c }); }
   if (spots.length) s.spotWelds = spots;
   const hand = [];   // hand-welds.js; one on a part that is not in the file stays, as a problem (build.js)
-  let badWelds = 0;
-  for (const w of first(j.welds, MAX_HAND_WELDS)) { const c = cleanHandWeld(w); if (c) hand.push({ id: uid(w.id, 'y'), ...c }); else badWelds++; }
+  let badWelds = 0; const nos = new Set();
+  for (const w of first(j.welds, MAX_HAND_WELDS)) { const c = cleanHandWeld(w); if (c) { const no = cleanNo(w.no); hand.push({ id: uid(w.id, 'y'), ...(no && !nos.has(no) ? { no } : {}), ...c }); if (no) nos.add(no); } else badWelds++; }
+  if (hand.length) { let n = Math.max(0, ...nos); hand.forEach((w, i) => { if (!w.no) { const { id, ...rest } = w; hand[i] = { id, no: ++n, ...rest }; } }); }
   if (hand.length) s.welds = hand;
   if (badWelds) warnings.push(t('model.warn.welds', { n: badWelds }));
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)

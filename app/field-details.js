@@ -17,6 +17,7 @@ import { looseJoints } from './loose-joints.js';
 import { membersOf, isBeamEnd, connKind, kindHas, kindTypes } from './conn-kinds.js';
 import { worldCorners } from './plate.js';
 import { handTip } from './hand-welds.js';
+import { slotsOf } from './part-cuts.js';
 import { weldForm } from './marks.js';
 
 const Z = [0, 0, 1];
@@ -160,7 +161,7 @@ function finish(g, built) {
   const col = isBeamEnd(conn) ? built.byId.get(conn.column) : as === 'bolted' && parts.length > 1 && parts[0].type === 'column' ? parts[0] : null;
   const faced = as === 'bolted' && parts.every((p) => p.type !== 'brace') && Math.abs(dot(mostly(bolts), N)) > 0.9;   // whatever stands in front of the bolts
   const atWeb = col && Math.abs(dot(col.frame.u, R)) > 0.7, behind = atWeb && isBeamEnd(conn) && bolts.length && bolts.every((b) => dot(sub(b.head, col.frame.o), R) > col.profile.bf / 2 + b.d / 2) ? col.id : null;
-  const inTube = as === 'gusset' && conn.params.tube === 1 ? [...plates, parts[1]].map((p) => p.id) : null;   // the plate in a tube: where it goes on behind the gusset and in the tube
+  const inTube = as === 'gusset' && conn.params.tube === 1 ? [...plates, parts[1]].map((p) => p.id) : as === 'gusset' && slotsOf(parts[1]).some((c) => c.conn) ? parts[1].id : null;   // the plate in a tube: where it goes on behind the gusset and in the tube; a gusset in the tube's slot: how far it goes in
   const front = !behind && (faced || atWeb) ? Math.max(...joint.map((p) => dot(sub(p, o), N))) + 10 : Infinity;
   return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind: inTube || behind, win: win(main) }, side: side && { ...side, win: win(side) } };
 }

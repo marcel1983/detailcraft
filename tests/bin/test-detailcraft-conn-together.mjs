@@ -72,7 +72,7 @@ for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
   near(F.weldMetal(w1, b0).kg, 12.5 * w1.length * 7.85e-6, 1e-6, profile + ': its metal once');
   // the slot and the welds do not get in each other's way in the weights and the list
   near(Net.netWeight(tube), Net.netWeight(knee(profile).build().byId.get(x.br)), 1e-9, profile + ': the weld does not change the net weight of the tube');
-  const rows = Wl.weldRows(m.state, b0, Mk.markParts(b0)); same([x.y1, x.y2].map((y) => rows.find((r) => r.id === y)?.field), ['field', 'shop'], profile + ': both in the list');
+  const rows = Wl.weldRows(m.state, b0, Mk.markParts(b0)); same([x.y1, x.y2].map((y) => rows.find((r) => r.hand === y)?.field), ['field', 'shop'], profile + ': both in the list');
 
   // the file
   const text = m.toJSON(), re = M.readModel(text); same(JSON.parse(text).version, M.VERSION_CONN, profile + ': file version 8');

@@ -1120,6 +1120,7 @@ export class View3D {
       const key = w.choice ? (w.on ? 'on' : 'choice') : w.on ? 'on' : w.bad ? 'bad' : 'made', g = by.get(key) || { pts: [], rods: [], dots: [] };
       by.set(key, g);
       for (const p of w.dots || []) g.dots.push(v3(p));
+      if (w.no) { const l = this.label(w.no, w.at, 'center', w.tall); l.renderOrder = 25; this.overlay.add(l); }   // its number in the list of places
       for (const line of w.lines) for (let i = 0; i + 1 < line.length; i++) { const a = v3(line[i]), b = v3(line[i + 1]); if (a.distanceTo(b) < 0.05) continue; g.pts.push(a, b); g.rods.push([a, b, w.on ? w.r + 2 : w.r]); }
     }
     for (const [key, g] of by) {
