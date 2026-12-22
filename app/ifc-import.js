@@ -59,6 +59,7 @@ import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline 
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { cleanBuiltup } from './builtup.js';
+import { cleanStuds } from './studs.js';
 
 const MAX_MEMBERS = 20000;
 const MAX_GRIDS = 60;       // grid lines each way, as many as a saved model holds (model.js readModel)
@@ -555,12 +556,14 @@ function convert(W, api, mid, fallbackName) {
     if (!kids.has(parent)) kids.set(parent, []);
     kids.get(parent).push(...(r.RelatedObjects || []).map(ref));
   }
-  const ownProps = new Map();   // our own export's weld and built-up sizes, and phases
+  const ownProps = new Map();   // our own export's weld and built-up sizes, phases, cambers and shear studs
+  const studsOf = (src) => { let o = null; try { o = JSON.parse(String(ownProps.get(src)?.ShearStuds || 'null')); } catch { /* not ours */ } const s = cleanStuds(o); return s ? { spec: s, tag: String(o.id || '') } : null; };
+  const studded = new Set();   // the tags of the studs that come with their beam: made again from its definition, not read one by one
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'Camber' || k === 'ShearStuds') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const REASON = {
@@ -628,7 +631,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined }); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }
@@ -692,6 +695,7 @@ function convert(W, api, mid, fallbackName) {
     // bolts
     for (const fid of fastenerIds) {
       const fe = line(fid), cls = clsName(fe);
+      if (/STUDSHEAR/i.test(String(val(fe.PredefinedType) || '')) && studded.has(String(val(fe.Tag) || ''))) { got(cls); continue; }
       const e = extrusionOf(fe);
       const Mel = fe.ObjectPlacement ? placement(ref(fe.ObjectPlacement)) : I4();
       const rods = e.all?.length > 1 ? rodsOf(fe, e.all) : [];
