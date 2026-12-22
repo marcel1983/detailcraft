@@ -398,13 +398,28 @@ export function bendNotes(list) {
   return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: tenth(Math.abs(q.angle)), r: fmt1(q.r) }));
 }
 
+/** The assemblies the pieces of a part go to (row: marks.parts'): the mark when they all go to one, else [[mark, how many of the pieces]]. */
+export function asmsOf(marks, row) {
+  const n = new Map();
+  for (const id of row.ids) { const m = marks.asmMark.get(marks.asmOf.get(id)) || ''; if (m) n.set(m, (n.get(m) || 0) + 1); }
+  return n.size > 1 ? [...n].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })) : [...n.keys()][0] || '';
+}
+/** Those in words, "B1 ×6, B2 ×2": as many as go in `room` mm at a text height, and how many more there are. */
+export function asmText(asm, room = Infinity, h = 1.8) {
+  if (!Array.isArray(asm)) return asm || '';
+  const say = (k) => asm.slice(0, k).map(([m, n]) => m + ' ×' + n).join(', ') + (k < asm.length ? ' ' + t('sheet.field.more', { n: asm.length - k }) : '');
+  let k = asm.length;
+  while (k > 1 && textWidth(say(k), h, true) > room) k--;
+  return say(k);
+}
+
 /** The title block, sheet heading and sheet number of a part's drawing. */
 function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id = '', items = S?.items }) {
   const L = part.length;
   const w = weightCols(), kg = (v) => weightText(v) + ' ' + weightUnit(), net = w.net ? netWeight(part) : 0;   // gross, as always, says nothing; net is named
   const weigh = (n) => (!w.net ? kg(part.weight * n) : t(w.gross ? 'wt.both' : 'wt.net', { gross: kg(part.weight * n), net: kg(net * n) }));
   const rows = [
-    [t('shopdwg.tb.part-mark'), info.rev ? t('dwg.rev.number', { number: info.mark || '', rev: info.rev }) : info.mark || '', t('shopdwg.tb.assembly'), info.asmMark || ''],
+    [t('shopdwg.tb.part-mark'), info.rev ? t('dwg.rev.number', { number: info.mark || '', rev: info.rev }) : info.mark || '', t('shopdwg.tb.assembly'), asmText(info.asmMark, info.office?.block ? 42 : SHEET.strip ? SHEET.strip / 2 - 3 : 86)],
     [t('shopdwg.tb.profile'), plateText(part.profileName), t('shopdwg.tb.material'), part.material],
     [t('shopdwg.tb.length'), fmtLen(L) + ' mm', t('shopdwg.tb.quantity'), String(info.count || 1)],
     [t('shopdwg.tb.weight-each'), weigh(1), t('shopdwg.tb.total'), weigh(info.count || 1)],
@@ -414,7 +429,7 @@ function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id
   T(t(info.count > 1 ? 'shopdwg.sub.off' : 'shopdwg.sub', { role: part.role, profile: plateText(part.profileName), length: fmtLen(L), count: info.count }), 30, SHEET.h - 29, 3);
   const no = (info.sheet ? t('shopdwg.sheet-of', { n: info.sheet, of: info.sheets }) + '   ' : '') + paperName(SHEET.key);
   const own = S && drawTitle(S, SHEET, { id, title: t('shopdwg.title', { mark: info.mark || '' }), sheet: no, number: info.mark || '', rev: info.rev || '', date: info.date || '', scale: info.scale || '', model: info.model || '', ref: '', project: info.office?.fields?.project || '', client: info.office?.fields?.client || '', drawn: info.office?.fields?.drawn || '', status: '', revisions: sheetLog(info.issues, id),
-    mark: info.mark || '', assembly: info.asmMark || '', profile: plateText(part.profileName), material: part.material, length: fmtLen(L), quantity: String(info.count || 1), weight: weigh(1), weightTotal: weigh(info.count || 1) }, ctx);
+    mark: info.mark || '', assembly: asmText(info.asmMark, 60, 2.5), profile: plateText(part.profileName), material: part.material, length: fmtLen(L), quantity: String(info.count || 1), weight: weigh(1), weightTotal: weigh(info.count || 1) }, ctx);
   if (own) return own;
   if (info.office?.block) return officePart(part, info, { SHEET, P, T, thin, items }, rows, no);
   if (SHEET.strip) {
@@ -427,7 +442,7 @@ function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id
     const y = tb[3] - 9 - i * 9;
     P([[tb[0], y - 2.2], [tb[2], y - 2.2]], thin);
     T(r[0], tb[0] + 2, y + 2.6, 1.9); T(r[1], tb[0] + 2, y - 0.6, 3, { bold: i === 0 });
-    T(r[2], tb[0] + 92, y + 2.6, 1.9); T(r[3], tb[0] + 92, y - 0.6, 3, { bold: i === 0 });
+    T(r[2], tb[0] + 92, y + 2.6, 1.9); T(r[3], tb[0] + 92, y - 0.6, !i && Array.isArray(info.asmMark) ? Math.min(3, Math.max(1.8, 3 * 86 / textWidth(r[3], 3, true))) : 3, { bold: i === 0 });
   });
   P([[tb[0] + 90, tb[1]], [tb[0] + 90, tb[3]]], thin);
   T(t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
@@ -707,7 +722,7 @@ export function shopSet(built, marks, info = {}) {
     const id = 'shop:' + r.mark, o = optionsFor(ctx, id, { kind: 'shop', part }), paper = o.paper ?? info.paper, dims = o.dims || info.dims || null, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
     const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3, o.welds));
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
-    const sheet = shopDrawing(part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: marks.asmMark.get(marks.asmOf.get(part.id)) || '', count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: lines, sheet: i + 1, sheets: pack?.total || good.length });
+    const sheet = shopDrawing(part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: lines, sheet: i + 1, sheets: pack?.total || good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })

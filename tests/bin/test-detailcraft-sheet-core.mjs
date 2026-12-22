@@ -42,11 +42,11 @@ const every = Object.keys(LAYOUTS).flatMap((l) => ['corner', 'side'].flatMap((b)
 const some = [['std', 'corner', 'mm'], ['full', 'side', 'ftin'], ['stacked', 'side', 'mm'], ['ansi', 'corner', 'ftin']];
 const MODELS = { sample: [sample, every], erection: [() => showcase('erection'), every], 'frame-live-load': [() => showcase('frame-live-load'), every], 'erection-tower': [() => showcase('erection-tower'), every], 'arena-roof': [() => showcase('arena-roof'), some] };
 const GOLDEN = {
-  'sample': '19:16245828f7 19:3c3e6ed2f8 19:a6489f9344 19:604d3ee311 26:9f5ddcc1ae 26:297bffd2d3 26:474b9400d5 26:ae1389512b 19:b563212230 19:be394232fe 19:75c2bd69bd 19:024e103a74 19:d398a3e6ae 19:617dfcb721 19:8f8fb6bb5c 19:6b0a73beb8',
-  'erection': '19:db36a2e55f 19:9b55380c75 19:36b2439818 19:92cdd00f47 26:5af6888048 26:ea6072e925 26:feaa1fb825 26:97f732c2d2 19:a6cc5253ec 19:37b3d30415 19:bcb297266d 19:30c46670c4 19:f42c52b26d 19:41c5950d5c 19:ef8a655069 19:435b65aa06',
-  'frame-live-load': '19:efdf062221 19:59ee958bfb 19:ce5ed478ca 19:bd9ca256e8 26:abc12449ec 26:e7b7fb0121 26:837a6e539f 26:defe8c18bc 19:c3238bfe99 19:3a9e1a0860 19:280baa0416 19:a7c0d8e156 19:0d13b324a2 19:199f1f9f13 19:b30c741963 19:f60f8e8717',
+  'sample': '19:5c46f06db5 19:f82179e620 19:fd9d015e33 19:a134d052a7 26:744ae21553 26:7b3997963d 26:6f60ddda1b 26:6141e7e8c4 19:8b4dcad2bd 19:4208c61414 19:6a35863872 19:ebb2bfb2e0 19:649c17c72f 19:a13430775a 19:7e3b06a195 19:0e46965a18',
+  'erection': '19:7a1a590dd6 19:c143e4b11b 19:63c6645f33 19:cc91181cee 26:6f34cba184 26:14c726cf7d 26:67e113f70f 26:c9f34ce792 19:14f80b47e4 19:7cf1491abd 19:0876bf6ee6 19:4b8d873c66 19:daeeeb8848 19:78b419412b 19:ec76b22b49 19:dc0b12cfaa',
+  'frame-live-load': '19:4efa2b48cf 19:43828d7c47 19:d9b248e502 19:23368d40d7 26:6e5015d1ee 26:899501cb8c 26:22879f086f 26:a181323ae0 19:cf9274fee7 19:4eb78e8917 19:ef96a56920 19:6b81efa4e2 19:1cb0a2f103 19:ec1a4116ea 19:fd7a3c03c6 19:67de9baa70',
   'erection-tower': '20:1a396021ef 20:820dd1a5ad 20:f9bb771d9c 20:8417b05419 34:5112acd111 34:f8ffeb8491 34:f8b6fdbfaa 34:f0b4f595d6 20:1f1ca00f00 20:fa55ae3937 20:0e87dcbc77 20:1d853fda8e 20:f9bfc05f80 20:cfd9c598fe 20:dcb177cd02 20:d7e4ee7566',
-  'arena-roof': '149:9067e5e48e 152:f521a5c0f3 149:b3a8e7afa7 149:1a655b4680',
+  'arena-roof': '149:b16012934e 152:6a0a35802b 149:b2e0b58a02 149:08efa216aa',
 };
 const golden = process.argv.includes('--golden');
 for (const [name, [open, combos]] of Object.entries(MODELS)) {

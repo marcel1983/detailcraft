@@ -245,5 +245,23 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   ok(at() !== '', 'thicker plates in all of them: clouded');
 }
 
+// a part that goes to several assemblies: its drawing and its cell name each with its share of the quantity
+{
+  const many = (n) => model((tx) => { for (let k = 0; k < n; k++) for (let i = 0; i < (k ? 1 : 3); i++) beam(tx, 2000 * (3 * k + i), [[1000 + 100 * k, 6], [4000, 6]]); });
+  const one = (m, info = {}) => { const { b, k } = look(m), row = k.parts.find((r) => r.type === 'plate'), s = Sh.shopSet(b, k, { state: m.state, paper: 'A3', ...info }).sheets.find((x) => x.mark === row.mark || x.covers?.includes(row.mark)); return { s, row, k, all: texts(s) }; };
+  const named = (q) => q.all.filter((s) => /B\d/.test(s) && !/Weld/.test(s)).join(' ');
+  const two = one(many(2)), share = (q, mark) => q.row.ids.filter((id) => q.k.asmMark.get(q.k.asmOf.get(id)) === mark).length;
+  ok(two.row.count === 8 && named(two) === `B1 ×${share(two, 'B1')}, B2 ×${share(two, 'B2')}` && share(two, 'B1') + share(two, 'B2') === 8, 'two assemblies: both, with how many', named(two));
+  ok(named(one(many(1))) === 'B1', 'one assembly: its mark alone, as before', named(one(many(1))));
+  const lots = many(16), q = one(lots), said = /^((?:B\d+ ×\d, )*B\d+ ×\d) and (\d+) more$/.exec(named(q)), at = q.s.items.find((i) => i.s === named(q));
+  ok(said && said[1].split(', ').length + +said[2] === 16, 'sixteen: as many as fit, and how many more there are', named(q));
+  const { textWidth } = await load('pdf.js');
+  ok(at && textWidth(at.s, at.h, at.bold) <= 86.1, 'inside its box');
+  for (const o of [{ paper: 'A2', block: 'side' }]) { const z = one(lots, o), w = z.s.items.find((i) => i.s === named(z)); ok(/ more$/.test(named(z)) && textWidth(w.s, w.h, w.bold) <= 37.1, 'and in the block down the side', named(z)); }
+  const pk = many(2); pk.change('pack', (tx) => { const r = one(pk).row; tx.setSheetRecord('partSheets', { number: 'P-01', parts: [r.ids[0], ''], paper: 'A3', cols: 2 }); });
+  const cell = one(pk);
+  ok(cell.s.id.startsWith('parts:') && cell.all.some((s) => /Assembly B1 ×\d, B2 ×\d/.test(s)), 'and in its cell', cell.all.filter((s) => /B\d/.test(s)).join(' | '));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
