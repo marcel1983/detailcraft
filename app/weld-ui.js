@@ -6,7 +6,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, metalNote, COLUMNS } from './weld-list.js';
+import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, metalNote, columnsOf } from './weld-list.js';
 import { dimStyle, withUnits, headText, lenText } from './dim-style.js';
 
 const SHOWN = 500;   // rows drawn in the tab; the files always hold them all
@@ -153,14 +153,15 @@ export function mountWelds(ctx) {
       })));
     }
 
+    out.push(...ctx.handUi.list());   // hand-weld-ui.js
     out.push(head(tr('weld.list.title')));
     { const n = unlisted(ST.built); if (n) out.push(el('p', { className: 'dc-note' }, tr('weld.unlisted', { n }))); }
     if (!list.length) out.push(el('p', { className: 'dc-note' }, tr('weld.none')));
     else {
-      const numeric = new Set(['size', 'length', 'x', 'y', 'z', 'kg']);
+      const numeric = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']), cols = columnsOf(list);
       out.push(el('table', { className: 'dc-table', dataset: { weldTable: '' } },
-        el('thead', {}, el('tr', {}, ...COLUMNS.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, inUnits(() => headText(tr('weld.col.' + c))))))),
-        el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...COLUMNS.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, inUnits(() => cellText(r, c)))))))));
+        el('thead', {}, el('tr', {}, ...cols.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, inUnits(() => headText(tr('weld.col.' + c))))))),
+        el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...cols.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, inUnits(() => cellText(r, c)))))))));
       if (list.length > SHOWN) out.push(el('p', { className: 'dc-note' }, tr('weld.list.more', { n: SHOWN, total: list.length })));
     }
     out.push(el('p', { className: 'dc-note' }, tr(inUnits(() => dimStyle().units) === 'ftin' ? 'weld.list.note-ftin' : 'weld.list.note')));

@@ -3,7 +3,7 @@
  * build.js — turns the stored model into the parts a fabricator gets. No DOM. Millimeters.
  *
  *   build(state) → { parts, bolts, welds, footings, problems, byId, studs (Map part id → its shear studs, studs.js), infos (connection id → what its generator reports: a shear
- *                  tab's face/skew/slope, a gusset's mode, a mitre's angle and joint frame) }
+ *                  tab's face/skew/slope, a gusset's mode, a mitre's angle and joint frame), handWelds (only with welds put in by hand: hand-welds.js places) }
  *
  * part = { id, member (stored member id or null), conn (connection id or null), type, role, ifc,
  *          name, profile (resolved), profileName, material, frame (o = the cut start; x, u, v; len = cut
@@ -40,6 +40,7 @@ import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tu
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
+import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
@@ -402,5 +403,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
   problems.push(...boltLimits(state, { parts, bolts }));
-  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos };
+  const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
+  if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
+  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}) };
 }

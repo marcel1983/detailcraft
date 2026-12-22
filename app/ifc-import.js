@@ -63,6 +63,7 @@ import { slotOfLoop } from './slot.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
+import { bare, seat } from './hand-welds.js';
 
 const MAX_MEMBERS = 20000;
 const MAX_GRIDS = 60;       // grid lines each way, as many as a saved model holds (model.js readModel)
@@ -411,7 +412,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -533,7 +534,13 @@ function convert(W, api, mid, fallbackName) {
     if (el && op) { if (!voidsOf.has(op)) voidsOf.set(op, el); }
   }
   const openingIds = [...ids(W.IFCOPENINGELEMENT), ...ids(W.IFCOPENINGSTANDARDCASE)];
-  const fastenerIds = [...ids(W.IFCMECHANICALFASTENER), ...ids(W.IFCFASTENER)];
+  const allFasteners = [...ids(W.IFCMECHANICALFASTENER), ...ids(W.IFCFASTENER)];
+  // a weld is no bolt: ours comes back on its two parts, one of another program is only counted
+  const weldIds = allFasteners.filter((id) => { const l = line(id); return (clsName(l) === 'IfcFastener' && /WELD/i.test(String(val(l.PredefinedType) || val(l.ObjectType) || ''))) || !!ownProps.get(id)?.WeldDefinition; }), welding = new Set(weldIds);
+  const fastenerIds = welding.size ? allFasteners.filter((id) => !welding.has(id)) : allFasteners;
+  const weldEnds = new Map();
+  if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
+  for (const x of weldIds) handled.add(x);
   for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...ids(W.IFCREINFORCINGBAR)]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
@@ -731,6 +738,18 @@ function convert(W, api, mid, fallbackName) {
       const depth = Math.round((fromTop ? h2 - lo('v') : hi('v') + h2) * 2) / 2;
       try { tx.addCut(mid2, { kind: 'cope', end: atStart ? 'start' : 'end', side: fromTop ? 'top' : 'bottom', length, depth }); got(cls); }
       catch (err) { skip(cls, err.message); }
+    }
+    // welds
+    for (const wid of weldIds) {
+      const fe = line(wid), cls = clsName(fe), own = ownProps.get(wid) || {}, on = (weldEnds.get(wid) || []).map((x) => memberOf.get(x));
+      let def = null, path = null;
+      try { def = JSON.parse(String(own.WeldDefinition || 'null')); path = JSON.parse(String(own.WeldPath || 'null')); } catch { /* not ours */ }
+      if (!def || !Array.isArray(path) || path.length < 2 || !path.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) { skip(cls, t('ifcimp.why.weld')); continue; }
+      if (on.length !== 2 || on.includes(undefined)) { skip(cls, t('ifcimp.why.weld-parts')); continue; }
+      const Mel = fe.ObjectPlacement ? placement(ref(fe.ObjectPlacement)) : I4(), line3 = path.map((p) => add(mul(Mel.O, toMm), applyDir(Mel, p)));
+      // on the part whose edge it is, else the second (the one that is welded on)
+      const seats = [on[1], on[0]].map((id) => { const m = tx.s.members.find((x) => x.id === id), part = bare(m, tx.s.profiles); return part && seat(part, line3, m); }).filter(Boolean), at = seats.find((x) => x.kind === 'edge') || seats[0];
+      try { tx.addWeld({ ...def, on, at }); got(cls); } catch (err) { skip(cls, err.message); }
     }
     // bolts
     for (const fid of fastenerIds) {

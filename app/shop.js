@@ -44,6 +44,7 @@ import { packPlan, packSheets } from './part-sheets.js';
 import { shopWelds, drawMemberWelds } from './member-welds.js';
 import { drawTitle } from './title-layout.js';
 import { weldForm } from './marks.js';
+import { handTip } from './hand-welds.js';
 import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
@@ -574,7 +575,8 @@ const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.roun
  * face (an end plate, a base plate: welded round the section, on the face), else the middle of its edge nearest that line (a tab, a
  * stiffener, a gusset: welded along that edge). { x, y, face }.
  */
-export function weldSpot(part, other) {
+export function weldSpot(part, other, w = null) {
+  if (w?.hand) { const q = toLocal(part.frame, handTip(w), part.voff || 0); return { x: q.x, y: q.u, face: false }; }   // put in by hand: where it was put
   const L = part.length, w2 = part.profile.b / 2, f = other.frame, vo = other.voff || 0, ext = 60;
   const at = (t) => { const q = toLocal(part.frame, [0, 1, 2].map((i) => f.o[i] + f.x[i] * t + f.v[i] * vo), part.voff || 0); return [q.x, q.u, q.v]; };
   const a = at(-ext), b = at(other.length + ext);
@@ -598,7 +600,7 @@ function weldMarks(sheet, part, info, ex, ey) {
   const S = { ...sheet, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
-    const at = other && weldSpot(part, other), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size].join();
+    const at = other && weldSpot(part, other, w), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size, ...(w.hand ? [w.hand] : [])].join();
     if (!at || seen.has(key)) continue;
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
