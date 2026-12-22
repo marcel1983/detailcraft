@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: 2b22daed
+from: 705ffebe
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -33,6 +33,15 @@ Elija el tamaño en la lista de la parte superior de la ventana {{ui:Planos}}: {
 - Una hoja mayor dibuja a una escala mayor. Las escalas son siempre estándar (1:10, 1:20, 1:25, 1:50, 1:100 y así sucesivamente).
 - El texto mantiene el mismo tamaño en todas las hojas, para que se lea bien al imprimir.
 - En una hoja pequeña, un conjunto largo y delgado puede tener una escala mayor en su canto que a lo largo de su longitud. El título de la vista indica entonces ambas escalas, y prevalecen las cotas.
+
+### Dar a una hoja su propio papel o escala
+
+Cada hoja, en la ventana {{ui:Planos}} y entre los [planos de taller](topic:shop-drawings), puede ser distinta del resto del juego. Muéstrela y use las listas de la barra que está debajo:
+
+- **Papel**: otro tamaño solo para esta hoja. {{ui:Papel: el del proyecto}} le devuelve el tamaño del juego. Un mismo PDF puede tener páginas de varios tamaños.
+- **Escala**: de 1:1 a 1:500, u {{ui:Otra…}} para escribirla, como 1:12 o como 1 1/2" = 1'. Algunas hojas tienen más de una escala; la lista anterior elige cuál: {{ui:Vistas}}, {{ui:Canto}}, {{ui:Ancho}}, {{ui:Secciones}}, {{ui:Vistas de extremo}} o {{ui:Detalles}}.
+
+Una escala a la que el dibujo no cabe no se usa: la barra lo dice, y dice cuál se usa en su lugar. El papel y la escala se guardan con el modelo, y cambiarlos en una hoja emitida obliga a emitirla de nuevo.
 
 ## Cómo se escriben las cotas
 

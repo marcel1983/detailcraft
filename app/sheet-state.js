@@ -14,7 +14,7 @@
  *                     scale: { views, depth, width, sections, ends, details }, 1:n each (sheet-context.js sheetScale). dims: only the keys that differ.
  *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
- *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], paper?, cols? }]
+ *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, paper?, cols? }]
  *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
@@ -132,7 +132,8 @@ function cleanUserView(x) {
 function cleanPartSheet(x) {
   if (!isObj(x)) return null;
   const seen = new Set(), parts = list(x.parts, 60, (v) => (v === '' ? '' : typeof v === 'string' && ID.test(v) && !seen.has(v) && seen.add(v) ? v : null)), number = words(x.number, 30);
-  return seen.size && number ? { number, parts, ...said({ paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
+  const forms = isObj(x.forms) ? Object.fromEntries(parts.filter((id) => id && Object.hasOwn(x.forms, id) && /^[0-9A-F]{16}$/.test(x.forms[id])).map((id) => [id, x.forms[id]])) : {};
+  return seen.size && number ? { number, parts, ...(Object.keys(forms).length ? { forms } : {}), ...said({ paper: isPaperKey(x.paper) ? x.paper : null, cols: Number.isInteger(x.cols) ? num(x.cols, 1, 12) : null }) } : null;
 }
 
 /** The project's title block: a table in mm whose cells may span rows and columns. A cell outside it, or over another one, is left out. */
@@ -165,7 +166,7 @@ function cleanRules(o) {
 function cleanPack(o) {
   if (!isObj(o)) return null;
   const out = said({ kinds: list(o.kinds, 10, (k) => (typeof k === 'string' && KEY.test(k) ? k : null)), maxSize: vec(o.maxSize, 2, 1e5), minScale: num(o.minScale, 0.5, 1000), perSheet: Number.isInteger(o.perSheet) ? num(o.perSheet, 1, 60) : null, order: oneOf(o.order, ['mark', 'thickness', 'profile', 'size']) });
-  for (const k of ['on', 'sameScale']) if (typeof o[k] === 'boolean') out[k] = o[k];
+  for (const k of ['on', 'sameScale', 'group']) if (typeof o[k] === 'boolean') out[k] = o[k];
   return Object.keys(out).length ? out : null;
 }
 export function cleanSetup(o) {

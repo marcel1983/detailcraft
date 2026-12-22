@@ -3,7 +3,7 @@ title: Make shop drawings
 summary: One sheet per part mark, made all at once: preview any of them and download one sheet or the whole set as a PDF on A4 to A0, ANSI B to E or a custom sheet, with holes, copes, dimensions and title block.
 section: tasks
 order: 110
-keywords: shop drawing, shop drawings, all parts, batch, whole set, single part drawing, fabrication drawing, pdf, detail drawing, piece drawing, print
+keywords: small parts, several parts on one sheet, pack, group plates, plate sheet, shop drawing, shop drawings, all parts, batch, whole set, single part drawing, fabrication drawing, pdf, detail drawing, piece drawing, print
 ---
 
 DetailCraft makes one sheet per part mark, for every beam, column, brace and plate in the model, all at once: you do not need to select them one by one. Identical pieces share a mark, so they share a sheet. The sheets are made on the spot from the model; they are not stored or edited.
@@ -48,10 +48,30 @@ For a plate: the plate face with its holes, and its edge as the section. An end 
 
 The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A long, shallow part would be too thin to read at one scale, so when the depth would come out under 30 mm on paper the depth is drawn at a larger scale than the length. The view title then says so, for example "length 1:20, depth 1:5 (not to one scale; dimensions govern)". Always read sizes from the dimensions, not by measuring the sheet.
 
+To choose the paper or the scale of one part drawing, see [Give one sheet its own paper or scale](topic:drawings#give-one-sheet-its-own-paper-or-scale).
+
+## Put small parts together on a sheet
+
+Plates, angles and other short pieces can share a sheet, each in a space of its own with its mark, quantity, profile, material, weight, holes, slots, dimensions, bevels and welds.
+
+1. In the shop drawing window choose {{ui:Small parts together…}}.
+2. Choose the kinds of part, the largest size, how many go on a sheet, the smallest scale and the order. {{ui:A sheet for each material and thickness}} keeps unlike parts on different sheets. {{ui:One scale on each sheet, when it fits}} draws all the parts of a sheet at the same scale.
+3. The window says how many parts go on how many sheets. Open the list under it to see which parts keep their own sheet, and why.
+4. Choose {{ui:Pack}}. The new sheets, S-01, S-02 and so on, come after the others in the list. It is one Undo.
+
+- Where each part goes is saved with the model. A new plate gets a sheet of its own until you choose {{ui:Add new parts}}, which uses the free spaces first. {{ui:Pack again}} fills the sheets afresh. It gives them back the paper and the scale of the project.
+- Issued sheets are never filled again: their parts stay where they are. Parts already issued on their own sheet stay there too, unless you tick {{ui:Also parts already issued on their own sheet}}.
+- A sheet is issued like any other, and its revision is the revision of every mark on it. When a mark moves to another sheet, the next revision there comes after the one it had, so a mark never has the same revision on two drawings.
+- When a part changes and no longer fits its space, it gets its own sheet again. Its space then says where it is, and the bar under its sheet says why. When a part is deleted, its space stays empty.
+- When one of several equal pieces is changed, the issued sheet keeps the mark it was issued with, with one piece fewer, and the changed piece gets a mark and a sheet of its own.
+- A bevel is written in words, with its place marked on the plate; the sketch of the edge is only on a plate's own sheet.
+- {{ui:Take apart}} gives the parts of a sheet their own sheets again.
+- Bent plates, members rolled or with camber, tube ends with a template and outlines with more than 12 corners always keep their own sheet, and so does a part whose own sheet you changed.
+
 ## Things to know
 
 - The quantity is the number of parts with that mark in the model. Marks can renumber after a change; see [Check marks and the bill of materials](topic:marks-and-bom).
-- Each sheet is one part on its own. A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
+- Each sheet is one part on its own, unless you [put small parts together](topic:shop-drawings#put-small-parts-together-on-a-sheet). A plate's sheet has the symbols of its welds; a member's sheet gives its weld as text. When plates with one mark are welded differently, the plate's sheet lists the welds of each assembly; a member's sheet says that they differ. Assembly drawings and general arrangement drawings are in [Drawings](topic:drawings). The sheet cannot be edited or annotated in DetailCraft. To mark it up, open the PDF in a PDF markup app such as MarkupCraft.
 - The title block says "DetailCraft lab build — millimeters".
 - Text uses the standard PDF Helvetica font. Characters outside the Western European set print as "?", and the status bar counts them.
 

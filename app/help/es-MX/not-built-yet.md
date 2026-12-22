@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 11140d98
+from: 2b509a24
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -76,6 +76,7 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Símbolos de soldadura en el plano de pieza de una viga o una columna; soldaduras de ranura que no sean de bisel | Los planos de ensamble llevan símbolos de filete, CJP y PJP (bisel sencillo o doble). El plano propio de una placa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un miembro indica la soldadura como texto |
 | Editar un dibujo dentro de la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el dibujo; marque el PDF en una aplicación de PDF como MarkupCraft |
 | Desde dónde se cuentan las posiciones, cadena u ordenadas, y el espacio entre cifras en las tres vistas apiladas; cajetín, tabla de ubicaciones o empalmes de taller de una sola hoja | Esas filas siguen la altura de las cifras y las unidades; lo demás vale para todo el juego ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)) |
+| Pasar a mano una pieza a otro espacio o a otra hoja de piezas pequeñas; dos tamaños de espacio en una hoja | {{ui:Agrupar piezas pequeñas…}} llena las hojas por marca, espesor, perfil o tamaño ([Agrupar piezas pequeñas en una hoja](topic:shop-drawings#put-small-parts-together-on-a-sheet)) |
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
 | Archivos NC de tubos redondos con agujeros, de ángulos y tubos redondos con un recorte, de C y Z formadas en frío, y de canales, ángulos, tes, tubos y placas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); vea [Enviar archivos NC al taller](topic:nc-export) |
