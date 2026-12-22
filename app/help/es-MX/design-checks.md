@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: a9ae8cef
+from: b8abbd94
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -22,9 +22,9 @@ Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la 
 
 ## Generar las combinaciones
 
-Asigne a cada caso de carga su **tipo** (muerta, viva, viva de techo, nieve, viento, sísmica) en la lista de casos y luego pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones del código como combinaciones de sus casos: todas las combinaciones de resistencia que el código lista para los tipos que usted tiene, y combinaciones de servicio para la deflexión. Las que usted escribió por su cuenta se conservan; no se revisan contra el código. Un caso de tipo {{ui:Otra}} no se combina. Los casos sísmicos entran con cada signo, porque el suelo se mueve en los dos sentidos. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
+Asigne a cada caso de carga su **tipo** (muerta, viva, viva de techo, nieve, viento, sísmica) en la lista de casos y luego pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones del código como combinaciones de sus casos: todas las combinaciones de resistencia que el código lista para los tipos que usted tiene, y combinaciones de servicio para la deflexión. Las que usted escribió por su cuenta se conservan; no se revisan contra el código. Un caso de tipo {{ui:Otra}} no se combina. Los casos sísmicos entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de sitio sísmico; si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
 
-Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 de EN 1990 (γG 1.35, γQ 1.5, los valores ψ de cargas impuestas, nieve y viento) y de EN 1993-1-1 (γM0 = γM1 = 1.0). El Anexo Nacional de su país cambia algunos de ellos: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo.
+Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 de EN 1990 (γG 1.35, γQ 1.5, los valores ψ de cargas impuestas, nieve y viento) y de EN 1993-1-1 (γM0 = γM1 = 1.0). El Anexo Nacional de su país cambia algunos de ellos: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Los casos de viento nunca actúan juntos: cada uno tiene sus propias combinaciones. Una carga viva, de nieve o de viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. Tres o más casos de carga viva junto a una carga principal entran todos juntos o ninguno.
 
 ## Revisar los miembros
 
@@ -35,7 +35,7 @@ Las revisiones, con la cláusula que sigue cada una (se listan en el informe):
 - tensión, compresión con pandeo por flexión y por torsión, flexión alrededor de ambos ejes con pandeo lateral-torsional, cortante, y flexión con fuerza axial;
 - deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código). Se mide en todo el miembro dibujado, claro por claro; un extremo libre, desde el punto del que cuelga.
 
-**Longitudes.** La longitud arriostrada es una proporción de cada tramo analizado (1 = sin arriostrar); los arriostramientos se toman equidistantes desde el inicio. Los factores K multiplican la longitud para el pandeo. Una unión donde llega otro miembro divide un miembro, y cada tramo se revisa con su propia longitud, como si estuviera arriostrado en ese punto. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
+**Longitudes.** La longitud arriostrada es una proporción de la longitud entre los puntos que sujetan al miembro (1 = sin más arriostramientos); los arriostramientos se toman equidistantes desde el inicio. Un miembro cuenta como sujeto donde otro miembro lo cruza y a su vez está apoyado o unido más allá, o donde lo sujeta un apoyo o un piso, y solo en la dirección en que lo sujetan. Una carga sola no sujeta nada, así que una columna con una carga a media altura conserva toda su longitud. Los factores K multiplican la longitud para el pandeo. La tabla y el reporte muestran las longitudes usadas; no se verifica si esos miembros la sujetan de verdad, así que confírmelas. Donde la pieza siguiente sigue en línea más allá del extremo de un miembro y nada sujeta esa unión, o las vigas de una columna van ahí en una sola dirección, la longitud termina en esa unión y el miembro queda como revisado en parte. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
 
 ## Lo que no se revisa
 

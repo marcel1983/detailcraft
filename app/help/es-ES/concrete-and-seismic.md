@@ -2,13 +2,13 @@
 title: Comprobar miembros de hormigón y generar cargas sísmicas
 summary: Defina las armaduras de vigas y pilares de hormigón, compruébelos según ACI 318-19, genere las fuerzas horizontales equivalentes de ASCE 7-22 sobre forjados rígidos y vea la deriva por planta. Una ayuda para que la revise un ingeniero.
 keywords: hormigón, hormigón armado, ACI 318, ACI 318-19, armadura, viga, pilar, cortante, cercos, sísmico, terremoto, fuerza lateral equivalente, ELF, ASCE 7-22, deriva, deriva de planta, forjados, diafragma rígido, peso de planta, aprovechamiento, utilización, estructural, ingeniero, pretensado, armadura pretesa, prefabricado, torón, transferencia, placa alveolar, doble te
-from: 17de60be
+from: 55c2a6d3
 ---
 
 Los bloques {{ui:Miembros de hormigón}} y {{ui:Cargas sísmicas}} de la pestaña {{ui:Análisis}} comprueban vigas y pilares de hormigón armado, y generan las fuerzas horizontales de un terremoto sobre los forjados de un pórtico. Ambos siguen la ejecución de la pestaña {{ui:Análisis}} y se guardan con el modelo.
 
 :::warning
-Los resultados son **para que los compruebe un ingeniero**: una ayuda hasta que alguien los haya revisado. Las comprobaciones de hormigón usan fuerzas de primer orden, salvo que un pilar de un pórtico que usted llame no desplazable se calcula para su momento amplificado; no hay amplificación por desplazamiento, ni cálculo de torsión, ni detallado sísmico (capítulo 18 de ACI), ni detallado de cercos. Las cargas sísmicas no tienen en cuenta el factor de redundancia, el efecto sísmico vertical, la amplificación torsional ni los efectos P-delta. Las cargas de viento tienen su propio bloque: véase [Viento, emplazamiento sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations).
+Los resultados son **para que los compruebe un ingeniero**: una ayuda hasta que alguien los haya revisado. Las comprobaciones de hormigón usan fuerzas de primer orden, salvo que un pilar de un pórtico que usted llame no desplazable se calcula para su momento amplificado; no hay amplificación por desplazamiento, ni cálculo de torsión, ni detallado sísmico (capítulo 18 de ACI), ni detallado de cercos. Las cargas sísmicas no tienen en cuenta la amplificación torsional ni los efectos P-delta; el coeficiente de redundancia y el efecto sísmico vertical entran con las combinaciones. Las cargas de viento tienen su propio bloque: véase [Viento, emplazamiento sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations).
 :::
 
 ## Dibujar los miembros

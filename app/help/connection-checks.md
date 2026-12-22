@@ -14,7 +14,7 @@ To be checked by an engineer. This is an aid until one has reviewed it. It follo
 
 1. Choose {{ui:Select}} and click a connection (a shear tab, end plate, base plate or gusset), or any of its plates or bolts.
 2. In the {{ui:Properties}} panel, find {{ui:Check to EN 1993-1-8}}.
-3. Type the shear {{ui:Shear VEd (kN)}}. A base plate and a gusset also take an axial force, with tension or compression, and a base plate a moment {{ui:Moment MEd (kNm)}}.
+3. Type the shear {{ui:Shear VEd (kN)}}. A base plate and a gusset also take an axial force, with tension or compression, and a base plate a moment {{ui:Moment MEd (kNm)}}. That moment is about the column's strong axis.
 4. Read the table: each component with its clause, the report page, the force on it (Ed), its resistance (Rd) and the ratio Ed / Rd. A row over 1 is marked, and the connection appears in {{ui:Problems}}.
 
 For a shear tab the table starts with the bolt group resistance VRd: the number of bolts times the smaller of the bolt's single shear and its bearing on the plate and on the beam web.
@@ -25,7 +25,7 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 |---|---|
 | Shear tab (fin plate) | bolts in shear, bearing on the plate and the beam web, block tearing of both, shear and bending of the plate (the moment is V times the distance from the column face to the bolt line), and the welds |
 | End plate, shear only | shear of the beam web, bolts in shear, bearing on the plate and on the column, the web welds |
-| Base plate | concrete in bearing, and with a moment the T-stub and the concrete together; anchor rods in tension; base shear by friction and the rods |
+| Base plate | concrete in bearing, and with a moment the T-stub and the concrete together; in uplift, the anchor rods in tension and the bending of the plate; base shear by friction and the rods |
 | Gusset with a bolted angle or flat bar | bolts, bearing on the brace and the gusset, gross and net section of the brace, the weld to the support as a force over its length |
 
 ### What is not checked
@@ -33,6 +33,9 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 - An end plate that carries moment (it needs the component method). It says "not checked".
 - Splices and miters. They say "not checked".
 - A base plate with tension and moment together, or with a moment the method does not cover. It says "not checked", unless a part that was checked fails.
+- A base plate with a moment about the column's weak axis. It says "not checked".
+- In uplift, the weld of the column to the base plate and how the rods hold in the concrete.
+- An axial force on a shear tab or an end plate. When it is more than a small part (5 %) of the connection's resistance, it says "not checked".
 - Preloaded bolts, long joints, packing, oversized holes, slotted holes (a shear tab with them is not checked), prying, and the column or beam the connection is made to.
 - A single angle bolted through one leg loses strength by its eccentricity; that reduction is not built.
 - A tube slotted over a gusset.
@@ -53,7 +56,7 @@ The partial factors are the editable National Annex values of Analysis › Desig
 2. Press {{ui:Check connections}} in the Analysis tab.
 3. Each connection gets one row: the worst strength combination, its ratio, and the check that governs. A connection over 1 is listed in {{ui:Problems}}.
 
-The forces come from the end of the member the connection is on. A shear tab is checked for the shear only; its own moment is V times e. A connection that is not in the analysis, or has no EN values, says so.
+The forces come from the end of the member the connection is on. A shear tab is checked for the shear only; its own moment is V times e. If the beam is also pulled or pushed, the row says so and reads "not checked". A connection that is not in the analysis, or has no EN values, says so.
 
 ## The autopilot
 

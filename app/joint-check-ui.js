@@ -32,6 +32,7 @@ function publish(connId, list) {
 
 const fmt = (v, unit) => (Number.isFinite(v) ? (unit === 'kNm' ? v.toFixed(2) : unit === 'MPa' ? v.toFixed(1) : v.toFixed(1)) : '—');
 const word = (key, fallback) => (has(key) ? t(key) : fallback);
+const TOLD = /^(notChecked|notBuilt|gusset|baseMomentInvalid|baseTensionMoment|baseUpliftOnly)/;      // the notes the table of all connections shows
 const noteText = (n) => word(('frame.joint.note.' + n).toLowerCase(), n);
 
 /** The table of components: Component | Clause | JRC page | Ed | Rd | Ed / Rd. */
@@ -103,11 +104,11 @@ export function jointAllBlock(app) {
       return el('tr', { className: row.status === 'fail' ? 'is-hard' : '', 'data-joint-all-row': row.conn, 'data-status': row.status, 'data-util': row.util == null ? '' : row.util.toFixed(4) },
         el('td', {}, row.conn), el('td', {}, word('frame.joint.type.' + row.type, row.type)),
         el('td', { className: 'dc-num-cell' }, row.util == null ? '—' : row.util.toFixed(3)),
-        el('td', {}, t('frame.joint.st.' + row.status) + (row.status === 'not-checked' && row.notes[0] ? ': ' + noteText(row.notes.find((n) => /^(notChecked|baseMomentInvalid|baseTensionMoment)/.test(n)) || row.notes[0]) : '')),
+        el('td', {}, t('frame.joint.st.' + row.status) + (row.status === 'not-checked' && row.notes[0] ? ': ' + noteText(row.notes.find((n) => /^(notChecked|baseMomentInvalid|baseTensionMoment)/.test(n)) || row.notes[0]) + (row.notes.includes('notChecked.axial') ? ' (' + t('frame.joint.all.ned', { n: row.forces.NEd.toFixed(1) }) + ')' : '') : '')),
         el('td', {}, row.comboName || ''), el('td', {}, g ? word(('frame.joint.row.' + g.id).toLowerCase(), g.id) : ''));
     });
     out.append(el('table', { className: 'dc-table fa-table', 'data-joint-all-table': '' }, el('thead', {}, head), el('tbody', {}, ...body)));
-    for (const n of new Set(rows.flatMap((x) => x.notes).filter((x) => /^(notChecked|notBuilt|gusset|baseMomentInvalid|baseTensionMoment)/.test(x)))) out.append(el('p', { className: 'dc-note' }, noteText(n)));
+    for (const n of new Set(rows.flatMap((x) => x.notes).filter((x) => TOLD.test(x)))) out.append(el('p', { className: 'dc-note' }, noteText(n)));
     cached = { version: app.version(), nodes: [...out.childNodes].map((n) => n.cloneNode(true)) };
     // the Problems last: they can make the panel redraw, and the redraw reads `cached`
     for (const row of rows) {

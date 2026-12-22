@@ -9,7 +9,8 @@
  *   'en'         EN 1990 combinations + EN 1993-1-1 (+ editable National Annex values)   frame-combos.js, frame-design-en.js
  *
  * What the model must carry: each section's `shape` { kind: 'I', d, bf, tw, tf, r, welded? } (mm; the section's A, Iy, Iz, J
- * stay the analysis's own); the unbraced lengths come from the design settings; the steel of each member is the one its own material
+ * stay the analysis's own); the unbraced lengths run along the drawn member from one node something holds to the next (heldRuns: a load
+ * holds nothing), times the design settings' share and K; the steel of each member is the one its own material
  * names (memberSteel), and the project's grade only where the material names none. A member whose section has no I shape, a welded shape,
  * a class-4 / slender part, or whose steel is not known is reported "not checked" with the reason — never a number.
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
@@ -130,15 +131,16 @@ const maxAbs = (a) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
 // ---------------------------------------------------------------------------------------------------------------- the drawn member
 
-/** What each node has besides the member asked about: { parts: node → Set(drawn members), held: node → [x, y, z held or sprung] }. */
+/** What each node has besides the member asked about: { parts: node → Set(drawn members), held: node → [x, y, z held or sprung], pieces: drawn member → its analysed ones in order }. */
 export function jointsOf(model) {
-  const parts = new Map(), held = new Map();
+  const parts = new Map(), held = new Map(), pieces = new Map();
+  model.members.forEach((m, k) => { const p = partOf(m); if (!pieces.has(p)) pieces.set(p, []); pieces.get(p).push(k); });
   for (const m of model.members) for (const nd of [m.i, m.j]) { if (!parts.has(nd)) parts.set(nd, new Set()); parts.get(nd).add(partOf(m)); }
   const hold = (nd, f) => { const h = held.get(nd) || [false, false, false]; held.set(nd, h.map((v, a) => v || !!f[a])); };
   for (const s of model.supports) hold(s.node, [0, 1, 2].map((a) => s.fix[a] || s.k?.[a] > 0));
   // a floor or a slab keeps a point in plan; it does not carry it
   for (const d of [...(model.diaphragms || []), ...(model.plates || [])]) for (const nd of d.nodes || []) hold(nd, [1, 1, 0]);
-  return { parts, held, members: model.members };
+  return { parts, held, pieces, members: model.members };
 }
 
 /** The local directions (y, z) in which nothing holds a node of one drawn member. */
@@ -170,6 +172,55 @@ function freeEnds(joints, prep, k) {
       out.L = Math.max(out.L, len);
     }
   }
+  return out;
+}
+
+/** Does another member at this node hold it in the local directions y, z? One that runs near enough that way (60° or less off it) and is itself held or joined on beyond. */
+function crossed(joints, prep, node, part, ax) {
+  const out = [false, false];
+  for (const q of joints.parts.get(node) || []) {
+    if (q === part) continue;
+    const list = joints.pieces.get(q), ends = new Set(list.flatMap((k) => [joints.members[k].i, joints.members[k].j]));
+    if (![...ends].some((nd) => nd !== node && (joints.held.has(nd) || [...joints.parts.get(nd)].some((p) => p !== q && p !== part)))) continue;
+    const u = prep.mem[list[0]].ax.ex;
+    [ax.ey, ax.ez].forEach((e, c) => { if (Math.abs(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]) >= 0.5) out[c] = true; });
+  }
+  return out;
+}
+
+/**
+ * The lengths a piece can buckle over, sideways (local y: weak axis, lateral-torsional) and in depth (local z: strong axis): from one node of the drawn
+ * member that is held that way to the next. A node made by a load alone, or by a member that runs another way, holds nothing.
+ *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced }
+ * spliced: it ends at a joint that nothing holds and the member goes on in line, so the true length runs on into that one and is not known here. A beam
+ * that ends on a column is taken as held by it; a column that goes on past a beam is not held the way the beam does not run.
+ */
+function heldRuns(joints, prep, k) {
+  const m = joints.members[k], part = partOf(m), mine = joints.pieces.get(part), at = mine.indexOf(k), ax = prep.mem[k].ax;
+  const stop = (nd, c) => {
+    const h = joints.held.get(nd) || [false, false, false], e = c ? ax.ez : ax.ey;
+    return e.reduce((s, v, a) => s + (h[a] ? 0 : v * v), 0) <= 0.01 || crossed(joints, prep, nd, part, ax)[c];
+  };
+  const inline = (nd, c) => {
+    const others = [...joints.parts.get(nd)].filter((p) => p !== part);
+    const on = (p) => { const u = prep.mem[joints.pieces.get(p)[0]].ax.ex; return Math.abs(u[0] * ax.ex[0] + u[1] * ax.ex[1] + u[2] * ax.ex[2]) > 0.98; };
+    return others.length > 0 && !stop(nd, c) && (Math.abs(ax.ex[2]) > 0.7 ? others.some(on) : others.every(on));
+  };
+  return [0, 1].map((c) => {
+    let a = at, b = at;
+    while (a > 0 && joints.members[mine[a - 1]].j === joints.members[mine[a]].i && !stop(joints.members[mine[a]].i, c)) a--;
+    while (b + 1 < mine.length && joints.members[mine[b + 1]].i === joints.members[mine[b]].j && !stop(joints.members[mine[b]].j, c)) b++;
+    const list = mine.slice(a, b + 1), sum = (l) => l.reduce((s, q) => s + prep.mem[q].ax.L, 0);
+    return { list, L: sum(list), x0: sum(mine.slice(a, at)), spliced: inline(joints.members[mine[a]].i, c) || inline(joints.members[mine[b]].j, c) };
+  });
+}
+
+/** One diagram over several pieces, x from the start of the first. */
+function joined(ds) {
+  if (ds.length === 1) return ds[0];
+  const out = { x: [], My: [], Mz: [], N: [] };
+  let x0 = 0;
+  for (const d of ds) { for (const key of ['My', 'Mz', 'N']) out[key].push(...d[key]); out.x.push(...Array.from(d.x, (v) => v + x0)); x0 += d.x[d.x.length - 1]; }
   return out;
 }
 
@@ -246,15 +297,25 @@ function memberSetup(model, prep, k, design, joints) {
   if (g.error) return { ...base, skip: g.error };
   // the capacity formulas use the code's own moduli: EN 1993-1-1 §3.2.6 E = 210 000, G = 81 000 MPa; AISC 360 uses the member's steel
   const E = design.code === 'en' ? 210000 : mat.E, G = design.code === 'en' ? 81000 : mat.G;
-  const L = prep.mem[k].ax.L;
-  const lb = Math.min(L, ov.lb ?? design.lbRatio * L);
-  const nseg = Math.max(1, Math.ceil(L / lb - 1e-9));
-  const bounds = Array.from({ length: nseg + 1 }, (_, i) => Math.min(L, i * lb));
+  const L = prep.mem[k].ax.L, [weak, strong] = heldRuns(joints, prep, k), long = weak.L;
+  const lb = Math.min(long, ov.lb ?? design.lbRatio * long);
+  const nseg = Math.max(1, Math.ceil(long / lb - 1e-9));
+  const bounds = Array.from({ length: nseg + 1 }, (_, i) => Math.min(long, i * lb));
   const ky = ov.ky ?? design.ky, kz = ov.kz ?? design.kz;
   const free = freeEnds(joints, prep, k);
   // the segments at an end free both ways: their moment diagram gives no credit (AISC 360-16 §F1: Cb = 1.0 where the free end is unbraced)
   const cant = bounds.slice(1).map((_, s) => (s === 0 && free.i.every(Boolean)) || (s === nseg - 1 && free.j.every(Boolean)));
-  return { ...base, shape, hollow: !!hollow, sec, L, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, fy: g.fy, fu: g.fu, E, G, Lcy: ky * L, Lcz: kz * lb, Lt: lb };
+  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
+}
+
+/** The braced lengths the piece d lies in: { s, sg = the piece's own part of it (what is checked), all = the diagram of the whole length (what Cb, C1 and Cm go by), Lb }. */
+function segmentsOf(S, d) {
+  const x0 = S.run.x0, keys = ['My', 'Mz', 'N'], out = [];
+  for (let s = 0; s + 1 < S.bounds.length; s++) {
+    const a = S.bounds[s], b = S.bounds[s + 1], lo = Math.max(0, a - x0), hi = Math.min(S.L, b - x0);
+    if (hi - lo > 1e-6) out.push({ s, sg: segment(d, lo, hi, keys), all: segment(S.dRun, a, b, keys), Lb: b - a });
+  }
+  return out;
 }
 
 function checkAISC(S, d, R, design) {
@@ -275,10 +336,9 @@ function checkAISC(S, d, R, design) {
   add('shear-y', 'AISC 360-16 §G4', maxAbs(d.Vy), Vmin.phiVn, 'N');
   add('bending-z', 'AISC 360-16 §F6', maxAbs(d.Mz), minor.phiMn, 'N·mm');
   const segs = [];
-  for (let s = 0; s + 1 < S.bounds.length; s++) {
-    const sg = segment(d, S.bounds[s], S.bounds[s + 1], ['My', 'Mz', 'N']);
-    const Cb = S.cant[s] ? 1 : AISC.cb(quart(sg.x, sg.My));
-    const fl = AISC.flexureMajor(p, S.fy, S.E, S.bounds[s + 1] - S.bounds[s], Cb);
+  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+    const Cb = S.cant[s] ? 1 : AISC.cb(quart(all.x, all.My));
+    const fl = AISC.flexureMajor(p, S.fy, S.E, Lb, Cb);
     const My = maxAbs(sg.My);
     add('bending-y', 'AISC 360-16 §F2' + (fl.flb ? ', F3' : ''), My, fl.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
@@ -289,7 +349,7 @@ function checkAISC(S, d, R, design) {
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
-    segs.push({ Cb, Lb: S.bounds[s + 1] - S.bounds[s], Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
+    segs.push({ Cb, Lb, Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
   }
   return { checks: out, partial: skipComp ? [sl.compression.why] : [], info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
@@ -326,16 +386,14 @@ function checkEN(S, d, R, design, hasPoint) {
   const Wy = cls <= 2 ? p.Wply : p.Wely, Wz = cls <= 2 ? p.Wplz : p.Welz;
   const R2 = { NRk: p.A * S.fy, MyRk: Wy * S.fy, MzRk: Wz * S.fy };
   const segs = [];
-  for (let s = 0; s + 1 < S.bounds.length; s++) {
-    const sg = segment(d, S.bounds[s], S.bounds[s + 1], ['My', 'Mz', 'N']);
-    const Lb = S.bounds[s + 1] - S.bounds[s];
-    const C1 = S.cant[s] ? 1 : AISCCb(sg);
+  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+    const C1 = S.cant[s] ? 1 : AISCCb(all);
     const rolled = na.ltbMethod === 'rolled';
-    const lt = rolled ? EN.ltbRolled(p, S.fy, E, G, Lb, C1, cl.bending, na, S.cant[s] ? 1 : EN.kc(sg.x, sg.My, hasPoint)) : EN.ltb(p, S.fy, E, G, Lb, C1, cl.bending, na);
+    const lt = rolled ? EN.ltbRolled(p, S.fy, E, G, Lb, C1, cl.bending, na, S.cant[s] ? 1 : EN.kc(all.x, all.My, hasPoint)) : EN.ltb(p, S.fy, E, G, Lb, C1, cl.bending, na);
     const My = maxAbs(sg.My);
     add('bending-section', 'EN 1993-1-1 §6.2.5' + (bv.rho ? ', 6.2.8' : ''), My, bv.McRd, 'N·mm', sg.x[0]);
     add('bending-y', 'EN 1993-1-1 §6.3.2.' + (rolled ? '3' : '2'), My, lt.MbRd, 'N·mm', sg.x[0]);
-    const cmY = EN.cm(sg.x, sg.My, hasPoint), cmZ = EN.cm(sg.x, sg.Mz, hasPoint);
+    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
       const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
@@ -343,7 +401,7 @@ function checkEN(S, d, R, design, hasPoint) {
       const ma = EN.momentAxial(p, S.fy, na, cls, N, My_, Mz_);
       if (ma.ratio > wCS.ratio) wCS = { ...ma, x };
       if (N < 0) {
-        const it = EN.interaction({ NEd: -N, My: My_, Mz: Mz_ }, R2, bk, lt, { y: cmY, z: cmZ, LT: cmY }, cls, na, !design.torsionFree);
+        const it = EN.interaction({ NEd: -N, My: My_, Mz: Mz_ }, R2, bk, lt, { y: cmY, z: cmZ, LT: cmLT }, cls, na, !design.torsionFree);
         const r = Math.max(it.r1, it.r2);
         if (r > wI.r) wI = { r, x, which: it.r1 >= it.r2 ? '6.61' : '6.62' };
       }
@@ -374,8 +432,7 @@ function checkAISCHollow(S, d) {
   if (fl.ltb && maxAbs(d.My) > 1000) partial.push(fl.ltb.why);
   add('bending-z', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(d.Mz), fl.minor.phiMn, 'N·mm');
   const segs = [];
-  for (let s = 0; s + 1 < S.bounds.length; s++) {
-    const sg = segment(d, S.bounds[s], S.bounds[s + 1], ['My', 'Mz', 'N']);
+  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     add('bending-y', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(sg.My), fl.major.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
@@ -385,7 +442,7 @@ function checkAISCHollow(S, d) {
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
-    segs.push({ Lb: S.bounds[s + 1] - S.bounds[s], phiMn: fl.major.phiMn });
+    segs.push({ Lb, phiMn: fl.major.phiMn });
   }
   return { checks: out, partial, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
@@ -414,10 +471,9 @@ function checkENHollow(S, d, R, design, hasPoint) {
   const lt = { chiLT: 1 }, R2 = { NRk: p.A * S.fy, MyRk: (cls <= 2 ? p.Zx : p.Sx) * S.fy, MzRk: (cls <= 2 ? p.Zy : p.Sy) * S.fy };
   const bkI = { chiY: bk.chiY, chiZ: bk.chiZ, lamY: bk.lamY, lamZ: bk.lamZ };
   const segs = [];
-  for (let s = 0; s + 1 < S.bounds.length; s++) {
-    const sg = segment(d, S.bounds[s], S.bounds[s + 1], ['My', 'Mz', 'N']);
+  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     add('bending-section', 'EN 1993-1-1 §6.2.5', maxAbs(sg.My), rs.MyRd, 'N·mm', sg.x[0]);
-    const cmY = EN.cm(sg.x, sg.My, hasPoint), cmZ = EN.cm(sg.x, sg.Mz, hasPoint);
+    const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
       const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
@@ -425,14 +481,14 @@ function checkENHollow(S, d, R, design, hasPoint) {
       const ma = HS.EN.momentAxial(p, S.fy, na, cls, N, My_, Mz_);
       if (ma.ratio > wCS.ratio) wCS = { ...ma, x };
       if (N < 0) {
-        const it = EN.interaction({ NEd: -N, My: My_, Mz: Mz_ }, R2, bkI, lt, { y: cmY, z: cmZ, LT: cmY }, cls, na, true);   // Table B.1: not susceptible to torsional deformation
+        const it = EN.interaction({ NEd: -N, My: My_, Mz: Mz_ }, R2, bkI, lt, { y: cmY, z: cmZ, LT: cmLT }, cls, na, true);   // Table B.1: not susceptible to torsional deformation
         const r = Math.max(it.r1, it.r2);
         if (r > wI.r) wI = { r, x, which: it.r1 >= it.r2 ? '6.61' : '6.62' };
       }
     });
     if (wCS.ratio >= 0) add('moment-axial', 'EN 1993-1-1 §6.2.9' + (cls === 3 ? '.2' : '.1'), wCS.ratio, 1, '', wCS.x);
     if (wI.r >= 0) add('interaction', 'EN 1993-1-1 §6.3.3 (' + wI.which + ')', wI.r, 1, '', wI.x);
-    segs.push({ Lb: S.bounds[s + 1] - S.bounds[s], cmY, cmZ });
+    segs.push({ Lb, cmY, cmZ });
   }
   return { checks: out, partial, info: { class: cls, classes: cl, Wpl: p.Zx, chi: Math.min(bk.chiY, bk.chiZ), curves: { y: bk.curve, z: bk.curve }, segs, fy: S.fy, NbRd: bk.NbRd } };
 }
@@ -450,9 +506,7 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
   const service = model.combos.filter((c) => c.limit === 'service' && sol.results['combo:' + c.id]);
   let modulus = null;                                          // the member whose analysis E is furthest from the one its capacity uses
   const joints = jointsOf(model), members = [];
-  const pieces = new Map();
-  model.members.forEach((m, k) => { const p = partOf(m); if (!pieces.has(p)) pieces.set(p, []); pieces.get(p).push(k); });
-  const deflOf = new Map([...pieces].map(([p, list]) => {      // serviceability: the drawn member's deflection against the project's L/n limit
+  const deflOf = new Map([...joints.pieces].map(([p, list]) => {      // serviceability: the drawn member's deflection against the project's L/n limit
     const defl = { set: '', ratio: 0, value: 0, L: list.reduce((a, k) => a + prep.mem[k].ax.L, 0), limit: D.deflLimit, part: p };
     for (const cb of service) {
       const d = partDeflection(sol, 'combo:' + cb.id, list, joints), ratio = d.value / (d.L / D.deflLimit);
@@ -460,7 +514,10 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
     }
     return [p, defl];
   }));
+  const diags = new Map(), diagOf = (id, k) => { const key = id + '|' + k; if (!diags.has(key)) diags.set(key, diagram(prep, sol.results['combo:' + id], k, n, 1)); return diags.get(key); };
+  let kept = null;                                             // the diagrams of one drawn member at a time: all of them fill the memory
   model.members.forEach((m, k) => {
+    if (partOf(m) !== kept) { diags.clear(); kept = partOf(m); }
     const S = memberSetup(model, prep, k, D, joints);
     const row = { id: S.id, ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null }); return; }
@@ -470,9 +527,12 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
     const partial = new Set();
     for (const cb of strength) {
       const R = sol.results['combo:' + cb.id];
-      const d = diagram(prep, R, k, n);
+      const d = diagOf(cb.id, k);
+      S.dRun = joined(S.run.list.map((q) => diagOf(cb.id, q)));
       maxT = Math.max(maxT, maxAbs(d.T));
-      const hasPoint = (R.loads[k] || []).some((l) => l.kind === 'point');
+      // Cm of the strong axis goes by its own length: 1 when that is the longer one, and no less than the shorter one's own diagram asks
+      S.cmY = S.runY.L > S.run.L + 1 ? 1 : S.runY.L < S.run.L - 1 && D.code === 'en' ? ((q) => EN.cm(q.x, q.My, false))(joined(S.runY.list.map((q) => diagOf(cb.id, q)))) : 0;
+      const hasPoint = S.run.list.length === 1 && (R.loads[k] || []).some((l) => l.kind === 'point');      // pieces joined: the line load's factors, the larger ones
       const r = S.hollow ? (D.code === 'en' ? checkENHollow(S, d, R, D, hasPoint) : checkAISCHollow(S, d)) : D.code === 'en' ? checkEN(S, d, R, D, hasPoint) : checkAISC(S, d, R, D);
       if (r.skip) { skipped = r; break; }
       for (const w of r.partial) partial.add(w);
@@ -480,6 +540,7 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
       // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot)
       if (Math.min(...d.N) < -1 && ((free[1] && S.Lcy < 1.999 * S.free.L) || (free[0] && S.Lcz < 1.999 * S.free.L))) partial.add('free-end-k');
       if (D.code === 'en' && !S.hollow && S.cant.includes(true) && maxAbs(d.My) > 1000) partial.add('free-end-ltb');      // EN 1993-1-1 gives no Mcr for a cantilever
+      if (S.spliced && (Math.min(...d.N) < -1 || maxAbs(d.My) > 1000)) partial.add('spliced-length');
       const worst = r.checks.reduce((a, b) => (b.ratio > a.ratio ? b : a), { ratio: -1 });
       row.sets.push({ set: cb.id, name: cb.name, clause: cb.clause, util: worst.ratio, checks: r.checks });
       if (!row.info) row.info = r.info;
@@ -488,7 +549,7 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
     if (skipped) { members.push({ ...row, status: 'not-checked', why: skipped.skip, clause: skipped.clause, util: null, sets: [], check: null }); return; }
     row.defl = service.length ? deflOf.get(partOf(m)) : null;
     row.torsion = maxT;
-    row.fy = S.fy; row.grade = S.grade; row.L = S.L; row.lb = S.lb;
+    row.fy = S.fy; row.grade = S.grade; row.L = S.L; row.lb = S.lb; row.Lcy = S.Lcy; row.Lcz = S.Lcz;
     row.partial = [...partial];
     row.status = row.util > 1 ? 'fail' : partial.size ? 'partial' : 'ok';
     members.push(row);
@@ -556,6 +617,9 @@ export function designTables(res, t) {
   T.push({ title: t('frame.des.summary'), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], numeric: [3],
     rows: res.members.map((m) => [m.id, m.ref, m.section, pc(m.util), t('frame.des.st.' + m.status), m.status === 'not-checked' ? t('frame.des.why.' + m.why) : t('frame.des.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + t('frame.des.partial', { why: t('frame.des.why.' + m.partial[0]) }) : ''), m.set ? (res.members.length ? (m.sets.find((s) => s.set === m.set)?.name || '') : '') : '']) });
   /* i18n-ignore-end */
+  const long = res.members.filter((m) => m.Lcy);
+  if (long.length) T.push({ title: t('frame.des.lengths-used'), head: [t('frame.rep.member'), t('frame.des.len-strong') + ' (mm)', t('frame.des.len-weak') + ' (mm)', t('frame.des.len-lb') + ' (mm)'], numeric: [1, 2, 3], // i18n-ignore: unit
+    rows: [[t('frame.des.lengths-unverified'), '', '', ''], ...long.map((m) => [m.id, ...[m.Lcy, m.Lcz, m.lb].map((v) => String(Math.round(v)))])] });
   T.push({ title: t('frame.des.clauses'), head: [t('frame.des.clause')], numeric: [], rows: res.clauses.map((c) => [c]) });
   const withDefl = deflRows(res);
   if (withDefl.length) T.push({ title: t('frame.des.service'), head: [t('frame.rep.member'), t('frame.des.defl'), t('frame.des.limit'), t('frame.des.util'), t('frame.des.set')], numeric: [1, 2, 3],
