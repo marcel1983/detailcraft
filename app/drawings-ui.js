@@ -22,12 +22,25 @@ import { mountIssued } from './issued-ui.js';
 import { paintSheet } from './sheet-canvas.js';
 import { mountTools } from './sheet-tools.js';
 import { askIssue } from './notes-ui.js';
+import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 
 export function mountDrawings(ctx) {
-  const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
+  const { ui, print, fillPaper, setSetting, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
+
+  // Ctrl+Z and Ctrl+Y in a drawings window go back over the edits made in it, never over what was done to the model before it opened
+  const steps = sheetSteps(() => ctx.model), edit = steps.counted(ctx.edit);
+  for (const dlg of [ui.dwg, ui.shop]) dlg.addEventListener('keydown', (e) => {
+    const how = undoKey(e);
+    if (!how) return;
+    e.preventDefault(); e.stopPropagation();
+    const label = steps[how]();
+    if (label === null) { print(tr('app.' + how + '.nothing')); return; }
+    refreshDrawings();
+    print(tr('app.' + how + '.done', { label }));
+  });
 
   /** The drawing settings: the browser's, under the project's own (state.sheetSetup). */
   const opts = () => drawOptions(ctx.model.state, ctx.settings);
@@ -59,6 +72,7 @@ export function mountDrawings(ctx) {
   function openDrawings() {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     if (!fillDrawings(0)) return;
+    steps.clear();
     ctx.lastFocus = document.activeElement;
     ui.dwg.showModal();
     dwgAdj.clear();
@@ -193,6 +207,7 @@ export function mountDrawings(ctx) {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     const part = selectedPart();
     if (!fillShop(part ? part.id : null, 0)) return;
+    steps.clear();
     ctx.lastFocus = document.activeElement;
     ui.shop.showModal();
     requestAnimationFrame(drawShop);

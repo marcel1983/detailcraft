@@ -84,7 +84,7 @@ In the {{ui:Drawings}} window and the shop drawing window, {{ui:Add to the sheet
 
 - **A note with an arrow, or a weld symbol**: click what the arrow points at, then the place of the text. The arrow goes to a hole, a corner or an edge of the steel when you click near one. {{ui:Add an arrow}} gives the same note a second one.
 - **A note, a cloud, a rectangle, a circle or a line**: click the place of a note; press and drag a shape. {{key:Esc}} cancels.
-- **Move it**: drag it, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Drag the point of an arrow to other steel, or the far corner of a shape to make it bigger. {{key:Enter}} or a double click edits it, {{key:Delete}} takes it away.
+- **Move it**: drag it, or use the arrow keys (1 mm; with {{key:Shift}}, 5 mm). Drag the point of an arrow to other steel, or the far corner of a shape to make it bigger. {{key:Enter}} or a double click edits it, {{key:Delete}} takes it away. {{key:Ctrl+Z}} and {{key:Ctrl+Y}} in the window undo and redo what you did in it since it opened, dimensions and issues too; the model's earlier edits are not touched.
 - **What holds it**: a note is held by the steel under its point, else by a crossing of grid lines, its place in the view, or the paper; {{ui:Held by…}} changes that and leaves it where it is. Held by a piece, it goes with the piece when it is moved, made longer or renumbered. A point nearer the far end of a member stays at that end. You can put notes on locked members.
 
 Notes are in the PDF, DWG and DXF. A new or changed one counts as a change of the sheet and has its revision cloud; one that was deleted has none, and the app says so when you issue.
@@ -100,7 +100,7 @@ The symbol is drawn as you fill it in. The arrow side is under the line and the 
 Double-click it, or choose {{ui:Change a weld symbol…}} and click it.
 
 - {{ui:Change the weld}} opens the connection it comes from, at its weld sizes: every sheet and the weld list follow. A weld that comes from no connection is changed in the properties of the piece.
-- {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
+- {{ui:Only on this sheet}} changes what this sheet says and leaves the model's weld. A taller symbol that would lie on the steel or a text is put farther from it. When the model's weld changes later, the sheet draws the model's again and says that yours is out of date. {{ui:Hide it here}} and {{ui:Add an arrow}} are for this sheet too, and {{ui:Back as in the model}} undoes them all.
 
 ### Notes with nothing to hold on to
 

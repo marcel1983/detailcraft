@@ -12,6 +12,7 @@
  *   drawArrow(S, tip, from, h, broken) one arrow, from the knee to the tip
  *   WELD_FIELDS[type]                  the entries of a SIDE (sheet-state.js) that its symbol has a place for
  *   sideOf(side)                       the side with those only
+ *   broken(weld)                       is its arrow broken: one part only is prepared
  *   weldFrom(w, tail)                  the WELD that says what the automatic symbol of a weld of the model says
  *   formOf(welds)                      what the model says of the welds one symbol stands for, as a text (sheetEdits `was`)
  *   weldHints(weld)                    what looks wrong in it: [text key]
@@ -32,6 +33,7 @@ export const WELD_FIELDS = Object.freeze({
 });
 /** The types whose symbol says that one of the two parts only is prepared. */
 const ONE_PART = new Set(['bevel', 'j', 'flare-bevel']);
+export const broken = (weld) => [weld.arrow, weld.other].some((s) => s && ONE_PART.has(s.type));
 
 export function sideOf(s) {
   if (!s || !WELD_FIELDS[s.type]) return null;
@@ -94,7 +96,8 @@ function leftText(s) {
   if (WELD_FIELDS[s.type].includes('E')) return (s.S ? mm(s.S) : '') + (s.E ? '(' + mm(s.E) + ')' : '');
   return s.size ? mm(s.size) : '';
 }
-const rightText = (s) => [s.length, s.pitch].filter((v) => v > 0).map(mm).join('-');
+/** 50-150; with a hyphen inside one of them (1'-0"), room round the one between. */
+const rightText = (s) => { const l = [s.length, s.pitch].filter((v) => v > 0).map(mm); return l.join(l.some((x) => /[- ]/.test(x)) ? ' - ' : '-'); };
 
 /** The contour, finish, angle and number of a side, each farther from the line than the one before. A fillet's contour goes along its sloped face. */
 function outward(S, s, f, x, y, sg, k, h) {
@@ -117,8 +120,8 @@ function outward(S, s, f, x, y, sg, k, h) {
 }
 
 export function drawWeld(S0, { tips = [], knee, dir = 1, h = 2 }, weld) {
-  const k = h / 2, [kx, ky] = knee, arrow = sideOf(weld.arrow), other = sideOf(weld.other), broken = [arrow, other].some((s) => s && ONE_PART.has(s.type));
-  for (const tip of tips) drawArrow(S0, tip, knee, h, broken);
+  const k = h / 2, [kx, ky] = knee, arrow = sideOf(weld.arrow), other = sideOf(weld.other), jog = broken(weld);
+  for (const tip of tips) drawArrow(S0, tip, knee, h, jog);
   const S = measured(S0), sides = [];
   for (const [s, sg, across] of [[arrow, -1, other], [other, 1, arrow]]) {
     if (!s) continue;

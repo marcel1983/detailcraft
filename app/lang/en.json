@@ -7084,6 +7084,8 @@
   "note.say.end": "Now click where it ends.",
   "note.say.weld": "Click the weld symbol to change. Esc cancels.",
   "note.say.picked": "{what} {on} Drag it, or the point of its arrow. Enter edits it.",
+  "note.say.picked.text": "{what} {on} Drag it to move it. Enter edits it.",
+  "note.say.picked.shape": "{what} {on} Drag it, or its far corner. Enter edits it.",
   "note.why.part": "The piece it pointed at is gone.",
   "note.why.outside": "The piece no longer reaches that point.",
   "note.why.view": "That view is not on the sheet now.",

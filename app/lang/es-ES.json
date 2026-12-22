@@ -6986,6 +6986,8 @@
   "note.say.end": "Ahora haga clic donde termina.",
   "note.say.weld": "Haga clic en el símbolo de soldadura que quiere cambiar. Esc cancela.",
   "note.say.picked": "{what} {on} Arrástrela, o arrastre la punta de su flecha. Intro la edita.",
+  "note.say.picked.text": "{what} {on} Arrástrela para moverla. Intro la edita.",
+  "note.say.picked.shape": "{what} {on} Arrástrela, o arrastre su esquina. Intro la edita.",
   "note.why.part": "La pieza que señalaba ya no está.",
   "note.why.outside": "La pieza ya no llega a ese punto.",
   "note.why.view": "Esa vista ya no está en la hoja.",

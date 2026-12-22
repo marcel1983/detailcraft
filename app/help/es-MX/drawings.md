@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: c674e8c1
+from: 44817695
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -91,7 +91,7 @@ En la ventana {{ui:Planos}} y en la de plano de taller, {{ui:Agregar a la hoja�
 
 - **Una nota con flecha o un símbolo de soldadura**: haga clic en lo que señala la flecha y luego en el lugar del texto. La flecha va a un agujero, una esquina o un borde del acero cuando hace clic cerca. {{ui:Agregar una flecha}} le da otra a la misma nota.
 - **Una nota, una nube, un rectángulo, un círculo o una línea**: haga clic en el lugar de la nota; las figuras se trazan arrastrando. {{key:Esc}} cancela.
-- **Moverla**: arrástrela, o use las flechas del teclado (1 mm; con {{key:Shift}}, 5 mm). Arrastre la punta de una flecha a otro acero, o la esquina de una figura para agrandarla. {{key:Enter}} o un doble clic la edita, {{key:Delete}} la quita.
+- **Moverla**: arrástrela, o use las flechas del teclado (1 mm; con {{key:Shift}}, 5 mm). Arrastre la punta de una flecha a otro acero, o la esquina de una figura para agrandarla. {{key:Enter}} o un doble clic la edita, {{key:Delete}} la quita. {{key:Ctrl+Z}} y {{key:Ctrl+Y}} en la ventana deshacen y rehacen lo hecho en ella desde que se abrió, también las cotas y las emisiones; lo anterior del modelo no se toca.
 - **Lo que la sujeta**: una nota se sujeta al acero que hay bajo su punta, si no a un cruce de ejes, a su lugar en la vista o al papel; {{ui:Sujeta a…}} lo cambia y la deja donde está. Sujeta a una pieza, va con ella cuando se mueve, se alarga o cambia de marca. Un punto más cercano al extremo final de un elemento se queda en ese extremo. Se pueden poner notas en elementos bloqueados.
 
 Las notas están en el PDF, el DWG y el DXF. Una nueva o cambiada cuenta como cambio de la hoja y lleva su nube de revisión; una eliminada no lleva ninguna, y la aplicación lo dice al emitir.
@@ -107,7 +107,7 @@ El símbolo se dibuja mientras lo llena. El lado de la flecha está debajo de la
 Haga doble clic en él, o elija {{ui:Cambiar un símbolo de soldadura…}} y haga clic en él.
 
 - {{ui:Cambiar la soldadura}} abre la conexión de la que viene, en sus tamaños de soldadura: todas las hojas y la lista de soldaduras la siguen. Una soldadura que no viene de una conexión se cambia en las propiedades de la pieza.
-- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Agregar una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
+- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Un símbolo más alto que quedaría sobre el acero o un texto se pone más lejos. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Agregar una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
 
 ### Notas sin nada que las sujete
 

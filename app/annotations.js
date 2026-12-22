@@ -17,7 +17,7 @@ import { textWidth } from './pdf.js';
 import { crc32 } from './zip.js';
 import { resolveAnchor } from './sheet-anchor.js';
 import { orphan } from './sheet-finish.js';
-import { drawWeld, drawArrow, drawTail, formOf } from './weld-symbol.js';
+import { drawWeld, drawArrow, drawTail, formOf, sideOf, broken } from './weld-symbol.js';
 
 export const NOTE_H = 2.5, WELD_H = 2;   // mm: the height of a text, and of a weld symbol's figures
 const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(16).toUpperCase().padStart(8, '0');
@@ -116,6 +116,40 @@ export function weldEdit(rec, sheet, ctx, weldId = ctx.kit?.weldId) {
   return { mark, welds, now, stale: !!(rec.over && mark && rec.was !== now) };
 }
 
+/** Does the segment a–b pass through the box? */
+function through(b, [x, y], [u, v]) {
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[x, u - x, b.x0, b.x1], [y, v - y, b.y0, b.y1]]) {
+    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
+    const q = [(lo - p) / d, (hi - p) / d]; t0 = Math.max(t0, Math.min(...q)); t1 = Math.min(t1, Math.max(...q));
+  }
+  return t0 <= t1;
+}
+/**
+ * Where a changed symbol's reference line starts. It keeps the place of the one it takes when nothing is under it there; being taller or longer it may lie on
+ * the steel or on another text: then the place near it, farther from the steel, that covers least. One a person moved is left where it was put.
+ */
+function roomFor(S, { tip, knee, dir }, weld, paper) {
+  const up = knee[1] >= tip[1] ? 1 : -1, reach = Math.abs(knee[0] - tip[0]) || 5, w = paper?.w || Infinity, h = paper?.h || Infinity, texts = [], lines = [];
+  // from the other side of the joint its arrow would say another thing, unless both sides and both parts have the same
+  const turn = !broken(weld) && JSON.stringify(sideOf(weld.arrow)) === JSON.stringify(sideOf(weld.other)) ? 0 : 30;
+  for (const it of S.items) {
+    if (it.k === 'text') { const c = Math.cos(it.rot || 0), n = Math.sin(it.rot || 0), l = boxPts(itemsBox([it])).map(([x, y]) => [it.x + (x - it.x) * c - (y - it.y) * n, it.y + (x - it.x) * n + (y - it.y) * c]); texts.push({ x0: Math.min(...l.map((p) => p[0])), x1: Math.max(...l.map((p) => p[0])), y0: Math.min(...l.map((p) => p[1])), y1: Math.max(...l.map((p) => p[1])) }); }
+    else if (it.k === 'path') it.pts.forEach((p, i) => { const q = it.pts[i + 1] || (it.closed ? it.pts[0] : null); if (q) lines.push([p, q]); });
+    else if (it.k === 'circle') lines.push([[it.c[0] - it.r, it.c[1]], [it.c[0] + it.r, it.c[1]]], [[it.c[0], it.c[1] - it.r], [it.c[0], it.c[1] + it.r]]);
+  }
+  const at = (d, y, more = 0, side = up) => {
+    const k = [tip[0] + d * (reach + more), y], b = drawWeld({ P() {}, C() {}, T() {} }, { knee: k, dir: d, h: WELD_H }, weld), over = { x0: b.x0 - 0.3, x1: b.x1 + 0.3, y0: b.y0 - 0.3, y1: b.y1 + 0.3 }, gap = side > 0 ? b.y0 - tip[1] : tip[1] - b.y1;
+    const on = texts.some((q) => q.x0 < over.x1 && q.x1 > over.x0 && q.y0 < over.y1 && q.y1 > over.y0), out = b.x0 < 11 || b.x1 > w - 11 || b.y0 < 11 || b.y1 > h - 11;
+    return { knee: k, dir: d, gap, cost: (out ? 40 : 0) + (gap < 0.5 ? 10 : 0) + (on ? 10 : 0) + Math.min(6, 2 * lines.filter(([p, q]) => through(over, p, q)).length) + (texts.some((q) => through(q, tip, k)) ? 3 : 0) + Math.abs(y - knee[1]) * 0.12 + more * 0.1 + (d === dir ? 0 : 0.5 + turn) + (side === up ? 0 : 1 + turn) };
+  };
+  const here = at(dir, knee[1]);
+  if (here.cost < 0.01) return here;
+  // the nearest it can be over its arrow, and under it, and on from there
+  const low = [up, -up].map((side) => [side, side === up && here.gap >= 0.8 ? knee[1] : tip[1] + side * (0.8 - at(dir, tip[1], 0, side).gap)]);
+  return [here, ...low.flatMap(([side, y0]) => [0, 1.5, 3, 5, 7, 10, 13, 17, 21, 25].flatMap((more) => [0, 6, 12].flatMap((far) => [dir, -dir].map((d) => at(d, y0 + side * more, far, side)))))].reduce((a, b) => (b.cost < a.cost - 1e-9 ? b : a));
+}
+
 /** The weld symbols of this sheet that a person changed on it: another weld, another tail, more arrows, or none at all. Moving them is sheet-moves.js. */
 function changeWelds(sheet, ctx, recs) {
   const S = sheet.S;
@@ -134,7 +168,7 @@ function changeWelds(sheet, ctx, recs) {
     if (over) drop(new Set(seen.at));
     const n0 = S.items.length;
     S.inView(mark.view || null, () => {
-      if (over) drawWeld(S, { tips: [seen.tip, ...found], knee: seen.knee, dir: seen.dir, h: WELD_H }, over);
+      if (over) drawWeld(S, { tips: [seen.tip, ...found], ...(rec.d ? { knee: seen.knee, dir: seen.dir } : (({ knee, dir }) => ({ knee, dir }))(roomFor(S, seen, over, ctx.kit?.SHEET))), h: WELD_H }, over);
       else {
         for (const tip of found) drawArrow(S, tip, seen.knee, WELD_H);
         if (rec.tail && seen.tailAt >= 0) S.items[seen.tailAt] = { ...S.items[seen.tailAt], s: rec.tail };

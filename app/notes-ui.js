@@ -46,10 +46,24 @@ export function noteTool(host) {
   const units = () => { const s = state(), own = recordsOf(s, ctx.marks).sheetOpts.get(sheet()?.id); return own?.dims?.units || drawOptions(s, ctx.settings).dims?.units || 'mm'; };
   const inPaper = (p) => { const s = sheet(); return [Math.max(11, Math.min(s.w - 11, p[0])), Math.max(11, Math.min(s.h - 11, p[1]))]; };
   const picture = (rec, at, ends = []) => { const S = canvasOf(); withUnits({ units: units() }, () => drawNote(S, rec, at, ends.filter(Boolean))); return S.items; };
+  /** Paper mm in a pixel of the screen. */
+  const px = () => { const m = canvas._map; return m?.k ? m.dpr / m.k : 0; };
   const take = (m) => { mode = m; host.take(m ? tool : null); };
 
+  /** The note with what it draws inside the frame, so that a long text is not cut by the edge of the paper. */
+  function onPaper(rec) {
+    let out = rec;
+    for (let turn = 0; turn < 2; turn++) {   // twice: its text may have changed sides
+      const s = sheet(), f = found(out), b = f.ok && itemsBox(picture(out, f.at)); if (!b) return out;
+      const into = (lo, hi, max) => (lo < 10.5 || hi - lo > max - 21 ? 10.5 - lo : hi > max - 10.5 ? max - 10.5 - hi : 0), d = [into(b.x0, b.x1, s.w), into(b.y0, b.y1, s.h)];
+      if (Math.abs(d[0]) < 0.01 && Math.abs(d[1]) < 0.01) return out;
+      out = moved(out, d);
+    }
+    return out;
+  }
   function keep(label, rec) {
     let id = null;
+    if (['note.undo.add', 'note.undo.edit', 'note.undo.move'].includes(label)) rec = onPaper(rec);
     const s = sheet(), f = findNote(rec, s.views, world()), last = f.at || rec.last;
     const ok = host.commit(tr(label), (tx) => { id = tx.setSheetRecord('annots', { ...rec, ...here(), ...(last ? { last: last.map(r2) } : {}) }); });
     if (ok) { sel = id; paint(); sync(); }
@@ -69,10 +83,12 @@ export function noteTool(host) {
   function moved(rec, d) {
     const f = found(rec); if (!f.at) return rec;
     if (!ARROWS.has(rec.kind) && ['view', 'paper'].includes(rec.anchor.t)) {
-      const q = pickPoint(sheet(), [f.at[0] + d[0], f.at[1] + d[1]], world(), { steel: false });
+      const o = rec.off || [0, 0], p = inPaper([f.at[0] + o[0] + d[0], f.at[1] + o[1] + d[1]]), q = pickPoint(sheet(), [p[0] - o[0], p[1] - o[1]], world(), { steel: false });
       return { ...without(rec, 'view'), anchor: q.anchor, ...(q.view ? { view: q.view } : {}) };
     }
-    return { ...rec, off: [r2((rec.off?.[0] || 0) + d[0]), r2((rec.off?.[1] || 0) + d[1])] };
+    // on the paper still: a text dragged off it would be on no print
+    const at = f.at, o = inPaper([at[0] + (rec.off?.[0] || 0) + d[0], at[1] + (rec.off?.[1] || 0) + d[1]]);
+    return { ...rec, off: less(o, at) };
   }
   /** The points of a note that can be dragged on their own: its arrows, or the far corner of a shape. */
   function handles(rec) {
@@ -88,7 +104,7 @@ export function noteTool(host) {
     const rec = drag.rec, f = found(rec), d = less(drag.now, drag.p);
     if (drag.h === null) return moved(rec, d);
     if (drag.h.i === 'end') return shapeTo(rec, f.at, inPaper([drag.h.p[0] + d[0], drag.h.p[1] + d[1]]));
-    const q = pickPoint(sheet(), drag.now, world()), out = withArrow(rec, drag.h.i, q);
+    const q = pickPoint(sheet(), drag.now, world(), { px: px() }), out = withArrow(rec, drag.h.i, q);
     if (drag.h.i < 0) { const g = findNote(out, sheet().views, world()).at || q.at; out.off = [r2((rec.off?.[0] || 0) + f.at[0] - g[0]), r2((rec.off?.[1] || 0) + f.at[1] - g[1])]; }   // the text stays where it is
     return out;
   }
@@ -112,7 +128,7 @@ export function noteTool(host) {
   function pressPlace(p) {
     const m = mode, k = m.kind;
     if (!m.q) {
-      m.q = pickPoint(sheet(), p, world(), k === 'note' || SHAPES.has(k) ? { snap: k === 'line', grid: false, steel: k !== 'note' } : {});
+      m.q = pickPoint(sheet(), p, world(), k === 'note' || SHAPES.has(k) ? { snap: k === 'line', grid: false, steel: k !== 'note', px: px() } : { px: px() });
       m.from = p; m.p = p;
       if (k === 'note') { finish({ kind: 'note', anchor: m.q.anchor, ...(m.q.view ? { view: m.q.view } : {}), text: '' }); return false; }
       return true;
@@ -122,7 +138,7 @@ export function noteTool(host) {
   }
   const draft = (m, p) => { const rec = { kind: m.kind, anchor: m.q.anchor, ...(m.q.view ? { view: m.q.view } : {}), ...sample(m.kind) }; return SHAPES.has(m.kind) ? shapeTo(rec, m.q.at, inPaper(p)) : { ...rec, off: less(inPaper(p), m.q.at) }; };
   function endPlace(p) {
-    if (far(p, mode.from) < (SHAPES.has(mode.kind) ? 2 : 3)) { sync(); return; }   // only its first point so far: the next press gives the other
+    if (far(p, mode.from) < Math.max(SHAPES.has(mode.kind) ? 2 : 3, 4 * px())) { sync(); return; }   // only its first point so far: the next press gives the other
     finish(draft(mode, p));
   }
 
@@ -205,7 +221,7 @@ export function noteTool(host) {
   /** Holds the picked note by something else; it stays where it is on the paper. */
   function hold(kind) {
     const rec = current(), f = rec && found(rec); if (!f?.at) return;
-    const q = anchorAs(kind, sheet(), f.at, world());
+    const q = anchorAs(kind, sheet(), f.at, world(), px());
     if (!q) { passing = tr('note.hold.none.' + kind); sync(); return; }
     const next = withArrow(rec, -1, q), at = findNote(next, sheet().views, world()).at || q.at;
     keep('note.undo.attach', { ...next, off: [r2((rec.off?.[0] || 0) + f.at[0] - at[0]), r2((rec.off?.[1] || 0) + f.at[1] - at[1])] });
@@ -216,13 +232,13 @@ export function noteTool(host) {
 
   const tool = {
     id: 'note',
-    hit(p) { const id = noteAt(sheet(), p); return id ? { area: 0 } : null; },
+    hit(p) { const id = noteAt(sheet(), p, px()); return id ? { area: 0 } : null; },
     down(p, e) {
       passing = ''; press = e?.clientX === undefined ? null : { clientX: e.clientX, clientY: e.clientY };
       if (mode) {
         if (mode.do === 'place') return pressPlace(p);
-        if (mode.do === 'weld') { const w = weldAt(sheet(), p); if (w) changeWeld(w); else passing = tr('note.weld.none-here'); return false; }
-        const q = pickPoint(sheet(), p, world());
+        if (mode.do === 'weld') { const w = weldAt(sheet(), p, px()); if (w) changeWeld(w); else passing = tr('note.weld.none-here'); return false; }
+        const q = pickPoint(sheet(), p, world(), { px: px() });
         if (mode.do === 'weld-arrow') { const m = mode.mark, ends = editOf(m.key)?.ends || []; take(null); setWeld(m, { ends: [...ends, q.view === m.view || q.anchor.t === 'paper' ? q.anchor : anchorAs('view', sheet(), q.at, world()).anchor] }); return false; }
         const rec = mine().find((a) => a.id === mode.id), i = mode.i, verb = mode.do;
         take(null);
@@ -231,10 +247,10 @@ export function noteTool(host) {
         if (more) take({ do: 'attach', id: rec.id, i: more.i });
         return false;
       }
-      const at = current() ? handles(current()).find((h) => far(h.p, p) < 2.2) : null;
-      if (!at) sel = noteAt(sheet(), p);
+      const at = current() ? handles(current()).find((h) => far(h.p, p) < Math.max(2.2, 5 * px())) : null;
+      if (!at) sel = noteAt(sheet(), p, px());
       const rec = current();
-      drag = rec ? { p, now: p, rec, h: at || handles(rec).find((h) => far(h.p, p) < 1.6) || null } : null;
+      drag = rec ? { p, now: p, rec, h: at || handles(rec).find((h) => far(h.p, p) < Math.max(1.6, 4 * px())) || null } : null;
       return !!drag;
     },
     move(p) { pressed(); if (mode) { mode.p = p; paint(); } else if (drag) { drag.now = p; paint(); } },
@@ -243,7 +259,7 @@ export function noteTool(host) {
       if (mode?.do === 'place') { endPlace(p || mode.p); return; }
       const d = drag; if (!d) return;
       if (p) d.now = p;
-      const next = far(d.now, d.p) >= 0.5 ? dragged() : null;
+      const next = far(d.now, d.p) >= Math.max(0.5, 2 * px()) ? dragged() : null;
       drag = null;
       if (next) keep('note.undo.move', next); else paint();
     },
@@ -263,7 +279,7 @@ export function noteTool(host) {
       const out = lostHere().flatMap(({ rec }) => (rec.last ? [{ items: picture(rec, found(rec).at || rec.last), color: RED }] : []));
       if (mode) {
         if (mode.do === 'place' && mode.q) out.push({ dots: [mode.q.at] }, ...(mode.p && far(mode.p, mode.from) >= 0.5 ? [{ items: picture(draft(mode, mode.p), mode.q.at) }] : []));
-        else if (mode.p && mode.do !== 'weld' && !SHAPES.has(mode.kind) && mode.kind !== 'note') { const q = pickPoint(s, mode.p, world()); out.push({ dots: q.on === 'view' || q.on === 'paper' ? [] : [q.at], marks: [q.at] }); }
+        else if (mode.p && mode.do !== 'weld' && !SHAPES.has(mode.kind) && mode.kind !== 'note') { const q = pickPoint(s, mode.p, world(), { px: px() }); out.push({ dots: q.on === 'view' || q.on === 'paper' ? [] : [q.at], marks: [q.at] }); }
         else if (mode.do === 'weld') for (const m of s.marks || []) if (m.kind === 'weld') { const b = itemsBox(s.items.filter((it) => it.mk === m.key)); if (b) out.push({ box: b }); }
         return out;
       }
@@ -304,7 +320,7 @@ export function noteTool(host) {
     ui.edit.hidden = ui.remove.hidden = ui.hold.hidden = !rec; ui.arrow.hidden = !rec || !ARROWS.has(rec.kind);
     ui.review.hidden = !(lost || welds); ui.review.textContent = lost ? tr('note.b.review', { n: lost }) : tr('note.b.changed', { n: welds });
     const on = f?.ok && rec.anchor ? (rec.anchor.t === 'part' ? tr('note.on.part', { part: ctx.marks.partMark.get(rec.anchor.part) || rec.anchor.mark }) : rec.anchor.t === 'grid' ? tr('note.on.grid', { grid: [rec.anchor.x, rec.anchor.y].filter(Boolean).join('-') }) : tr('note.on.' + rec.anchor.t)) : '';
-    host.say(passing || (mode ? tr(mode.do === 'place' ? (mode.q ? (SHAPES.has(mode.kind) ? 'note.say.end' : 'note.say.text') : mode.kind === 'note' ? 'note.say.note' : SHAPES.has(mode.kind) ? (mode.kind === 'circle' ? 'note.say.center' : 'note.say.start') : 'note.say.arrow') : mode.do === 'weld' ? 'note.say.weld' : 'note.say.arrow') : rec ? tr('note.say.picked', { what: saying(rec), on }) : ''));
+    host.say(passing || (mode ? tr(mode.do === 'place' ? (mode.q ? (SHAPES.has(mode.kind) ? 'note.say.end' : 'note.say.text') : mode.kind === 'note' ? 'note.say.note' : SHAPES.has(mode.kind) ? (mode.kind === 'circle' ? 'note.say.center' : 'note.say.start') : 'note.say.arrow') : mode.do === 'weld' ? 'note.say.weld' : 'note.say.arrow') : rec ? tr(rec.kind === 'note' ? 'note.say.picked.text' : SHAPES.has(rec.kind) ? 'note.say.picked.shape' : 'note.say.picked', { what: saying(rec) + (rec.text ? '' : '.'), on }) : ''));
   };
   // the bar grows and shrinks with its buttons, and the sheet with it: painted again at its size, or a press would land beside what it is on
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const r = canvas.getBoundingClientRect(), m = canvas._map; if (m && r.width && (Math.abs(canvas.width - r.width * m.dpr) > 1 || Math.abs(canvas.height - r.height * m.dpr) > 1)) paint(); }).observe(canvas);
@@ -313,7 +329,7 @@ export function noteTool(host) {
   canvas.addEventListener('pointerdown', (e) => {
     if (first && e.timeStamp - first.t < 600 && far([e.clientX, e.clientY], first.p) < 6) return;
     const p = mode || !sheet() ? null : toPaper(canvas, e);
-    first = { t: e.timeStamp, p: [e.clientX, e.clientY], note: p && noteAt(sheet(), p), weld: p && weldAt(sheet(), p) };
+    first = { t: e.timeStamp, p: [e.clientX, e.clientY], note: p && noteAt(sheet(), p, px()), weld: p && weldAt(sheet(), p, px()) };
   }, true);
   canvas.addEventListener('dblclick', () => {
     if (mode || !sheet() || !first) return;
@@ -327,7 +343,7 @@ export function issueWarnings({ sheets, ids, state, marks }) {
   const out = { lost: 0, stale: 0, over: 0, gone: 0, on: new Set() }, recs = recordsOf(state, marks);
   for (const s of sheets) {
     if (!ids.includes(s.id)) continue;
-    const lost = (s.orphans || []).filter((o) => o.list === 'annots').length, stale = (s.orphans || []).filter((o) => o.list === 'sheetEdits' && ['stale', 'end'].includes(o.why)).length;
+    const lost = (s.orphans || []).filter((o) => o.list === 'annots').length, stale = (s.orphans || []).filter((o) => o.list === 'sheetEdits' && ['stale', 'end', 'mark'].includes(o.why) && (recs.sheetEdits.get(s.id) || []).some((e) => e.id === o.id && e.kind === 'weld' && (e.over || e.ends || e.tail))).length;
     const over = (recs.sheetEdits.get(s.id) || []).filter((e) => e.kind === 'weld' && (e.over || e.hide) && !(s.orphans || []).some((o) => o.id === e.id)).length;
     const last = (state.issues || []).filter((x) => x.sheet === s.id).at(-1), notes = new Set((recs.annots.get(s.id) || []).map((a) => 'note:' + a.id)), gone = Object.keys(last?.parts || {}).filter((k) => /^note:n\d+$/.test(k) && !notes.has(k)).length;
     out.lost += lost; out.stale += stale; out.over += over; out.gone += gone;
