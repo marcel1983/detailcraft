@@ -114,7 +114,7 @@ export const VERSION_FORMED = 5;       // written only when a member is rolled t
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
-export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'S235', 'S275', 'S355'];
+export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B', 'S235', 'S275', 'S355'];
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */

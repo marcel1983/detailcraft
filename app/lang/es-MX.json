@@ -686,6 +686,7 @@
   "settings.steel.label": "Acero para miembros nuevos",
   "settings.steel.us": "Perfiles de EE. UU. (AISC), A992",
   "settings.steel.eu": "Perfiles europeos (EN), S355",
+  "set.hss.label": "Tubos HSS nuevos (acero de EE. UU.)",
   "settings.steel.hint": "Con qué empiezan Viga, Columna, Contraviento y Placa: vigas W16x26 o IPE300, columnas W12x50 o HEB200, contravientos HSS6x6x1/4 o HEA160 (el catálogo EN de aquí aún no tiene secciones huecas), placas A36 o S355. Los miembros ya colocados conservan lo suyo.",
   "settings.offset.legend": "Duplicar y pegar",
   "settings.offset.label": "Desfase (mm)",
