@@ -4316,7 +4316,6 @@
   "frame.weld.code": "规范",
   "frame.weld.steel": "钢材和焊缝金属",
   "frame.weld.method": "方法",
-  "frame.weld.method-text-asce-aisc": "焊缝组按线处理，采用弹性矢量法；角焊缝强度依据 AISC 360-16 J2.4（计入荷载与焊缝的夹角），母材依据 J4.2，对接焊缝依据表 J2.5。",
   "frame.weld.method-text-en": "焊缝组按线处理，采用弹性矢量法；角焊缝抗力依据 EN 1993-1-8 4.5.3.3 的简化方法，对接焊缝依据 4.7.1。",
   "frame.weld.not-built": "尚未实现",
   "frame.weld.not-built-text": "部分熔透焊缝、斜角焊缝、塞焊和槽焊、间断焊缝、瞬心法、EN 方向法、疲劳以及母材块状剪切。",

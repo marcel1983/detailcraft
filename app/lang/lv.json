@@ -4537,7 +4537,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Tērauds un metinājuma metāls",
   "frame.weld.method": "Metode",
-  "frame.weld.method-text-asce-aisc": "Metinājumu grupas kā līnijas, elastīgā vektoru metode; stūra metinājuma izturība pēc AISC 360-16 J2.4 (slodzes leņķis līdz metinājumam tiek ņemts vērā), pamatmetāls pēc J4.2, sadurmetinājumi pēc tabulas J2.5.",
   "frame.weld.method-text-en": "Metinājumu grupas kā līnijas, elastīgā vektoru metode; stūra metinājuma pretestība pēc EN 1993-1-8 4.5.3.3 vienkāršotās metodes, sadurmetinājumi pēc 4.7.1.",
   "frame.weld.not-built": "Nav izveidots",
   "frame.weld.not-built-text": "Daļējas iespiešanās metinājumi, slīpi stūra metinājumi, tapu un spraugu metinājumi, periodiskie metinājumi, momentānā centra metode, EN virziena metode, nogurums un pamatmetāla bloka bīde.",

@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Kanuni",
   "frame.weld.steel": "Chuma na metali ya weld",
   "frame.weld.method": "Mbinu",
-  "frame.weld.method-text-asce-aisc": "Vikundi vya weld kama mistari, mbinu ya vekta ya elastiki; nguvu ya weld ya kona kutoka AISC 360-16 J2.4 (pembe ya mzigo kwenye weld inahesabiwa), metali ya msingi kutoka J4.2, weld za tako kutoka Jedwali J2.5.",
   "frame.weld.method-text-en": "Vikundi vya weld kama mistari, mbinu ya vekta ya elastiki; upinzani wa weld ya kona kwa mbinu rahisi ya EN 1993-1-8 4.5.3.3, weld za tako kutoka 4.7.1.",
   "frame.weld.not-built": "Haijajengwa",
   "frame.weld.not-built-text": "Weld za kupenya sehemu, kona zilizopinda, weld za plagi na za nafasi, weld za vipindi, mbinu ya kituo cha papo hapo, mbinu ya mwelekeo ya EN, uchovu na kukatika kwa kukata kwa metali ya msingi.",

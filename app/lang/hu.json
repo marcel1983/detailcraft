@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Szabvány",
   "frame.weld.steel": "Acél és hegesztőfém",
   "frame.weld.method": "Módszer",
-  "frame.weld.method-text-asce-aisc": "Hegesztési csoportok vonalként, rugalmas vektormódszerrel; a sarokvarrat szilárdsága az AISC 360-16 J2.4 szerint (a terhelés szöge a varrathoz számít), az alapanyag a J4.2 szerint, a tompavarratok a J2.5 táblázat szerint.",
   "frame.weld.method-text-en": "Hegesztési csoportok vonalként, rugalmas vektormódszerrel; a sarokvarrat ellenállása az EN 1993-1-8 4.5.3.3 egyszerűsített módszerével, a tompavarratok a 4.7.1 szerint.",
   "frame.weld.not-built": "Még nincs elkészítve",
   "frame.weld.not-built-text": "Részleges átolvadású varratok, ferde sarokvarratok, dugós és hornyos hegesztések, szakaszos varratok, az azonnali középpont módszer, az EN irányított módszer, a fáradás és az alapanyag blokkos nyírása.",

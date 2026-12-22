@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Aço e metal de solda",
   "frame.weld.method": "Método",
-  "frame.weld.method-text-asce-aisc": "Grupos de solda como linhas, método vetorial elástico; resistência de filete pelo AISC 360-16 J2.4 (o ângulo da carga em relação à solda conta), metal-base pelo J4.2, soldas de topo pela Tabela J2.5.",
   "frame.weld.method-text-en": "Grupos de solda como linhas, método vetorial elástico; resistência de filete pelo método simplificado da EN 1993-1-8 4.5.3.3, soldas de topo pela 4.7.1.",
   "frame.weld.not-built": "Não implementado",
   "frame.weld.not-built-text": "Soldas de penetração parcial, filetes inclinados, soldas de tampão e de fenda, soldas intermitentes, método do centro instantâneo, método direcional da EN, fadiga e cisalhamento em bloco do metal-base.",

@@ -4537,7 +4537,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Oceľ a zvarový kov",
   "frame.weld.method": "Postup",
-  "frame.weld.method-text-asce-aisc": "Skupiny zvarov ako čiary, elastická vektorová metóda; pevnosť kútových zvarov podľa AISC 360-16 J2.4 (uhol zaťaženia voči zvaru sa počíta), základný materiál podľa J4.2, tupé zvary podľa tabuľky J2.5.",
   "frame.weld.method-text-en": "Skupiny zvarov ako čiary, elastická vektorová metóda; odolnosť kútových zvarov zjednodušenou metódou EN 1993-1-8 4.5.3.3, tupé zvary podľa 4.7.1.",
   "frame.weld.not-built": "Ešte nie je hotové",
   "frame.weld.not-built-text": "Čiastočne prievarové zvary, šikmé kútové zvary, zátkové a drážkové zvary, prerušované zvary, metóda okamžitého stredu, smerová metóda podľa EN, únava a šmyk bloku základného materiálu.",

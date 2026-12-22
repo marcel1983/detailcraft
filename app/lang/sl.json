@@ -4654,7 +4654,6 @@
   "frame.weld.code": "Predpis",
   "frame.weld.steel": "Jeklo in material vara",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Skupine varov kot črte, elastična vektorska metoda; nosilnost kotnih varov po AISC 360-16 J2.4 (upošteva se kot obremenitve glede na var), osnovni material po J4.2, stični vari po preglednici J2.5.",
   "frame.weld.method-text-en": "Skupine varov kot črte, elastična vektorska metoda; nosilnost kotnih varov po poenostavljeni metodi EN 1993-1-8 4.5.3.3, stični vari po 4.7.1.",
   "frame.weld.not-built": "Še ni izdelano",
   "frame.weld.not-built-text": "Delni prevari, poševni kotni vari, zatični in režni vari, prekinjeni vari, metoda trenutnega središča, smerna metoda EN, utrujanje in strig bloka osnovnega materiala.",

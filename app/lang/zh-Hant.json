@@ -4316,7 +4316,6 @@
   "frame.weld.code": "規範",
   "frame.weld.steel": "鋼材與銲材",
   "frame.weld.method": "方法",
-  "frame.weld.method-text-asce-aisc": "銲接群組以線段表示，採彈性向量法；角焊強度依 AISC 360-16 J2.4（計入荷載與銲道的夾角）、母材依 J4.2、對接銲依表 J2.5。",
   "frame.weld.method-text-en": "銲接群組以線段表示，採彈性向量法；角焊抗力依 EN 1993-1-8 4.5.3.3 的簡化法、對接銲依 4.7.1。",
   "frame.weld.not-built": "尚未實作",
   "frame.weld.not-built-text": "部分滲透銲、斜向角焊、塞孔銲與槽孔銲、間歇銲、瞬心法、EN 方向法、疲勞，以及母材的塊狀剪切。",

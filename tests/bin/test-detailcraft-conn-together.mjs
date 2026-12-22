@@ -128,6 +128,55 @@ for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
   const plain = knee('HSS6X6X1/4', { cut: false }), bare = JSON.parse(plain.m.toJSON()).version; ok(bare < M.VERSION_CONN || M.VERSION_CONN === bare && plain.m.state.connections[0].params.slotCut !== undefined, 'a model with neither is of an older version', bare);
 }
 
+// ---- an issued project in another language (sheet-lang.js) ----
+{
+  const I = await load('i18n.js'), read = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8')), lang = (l) => I.init({ locale: l, strings: { ...read('en'), ...read(l) } });
+  for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
+    const x = welded(profile), { m } = x;
+    m.change('more', (tx) => {   // every kind of symbol and of words
+      const s = x.seams(x.br, x.gu).filter((q) => q.at.part === x.br), g = x.seams(x.gu, x.col).find((q) => q.at.part === x.gu && q.at.edge >= 0).at;
+      tx.addWeld({ on: [x.br, x.gu], at: s[1].at, type: 'plug', size: 18, pitch: 60, tail: 'WPS 3' }); tx.addWeld({ on: [x.br, x.gu], at: s[2].at, type: 'fillet', size: 5, len: 30, pitch: 80, field: true });
+      tx.addWeld({ on: [x.gu, x.col], at: { ...g, from: 130, to: 200 }, type: 'pjp', groove: { angle: 45, depth: 5, throat: 5 }, sides: 'both' }); tx.addWeld({ on: [x.gu, x.col], at: { ...g, from: 0, to: 15 }, type: 'cjp', groove: { angle: 45, root: 3, bar: true } });
+      tx.addCut(x.br, { kind: 'wallslot', walls: 'u', x: 2500, y: 0, length: 200, width: 14, round: 1 });
+    });
+    const both = () => { const b = x.build(), k = Mk.markParts(b); k.footingMark = new Map(); return [Drw.drawingSet(m.state, b, k, { date: '2026-01-05', paper: 'A3', sections: true, places: true }), Shop.shopSet(b, k, { state: m.state, issues: m.state.issues, paper: 'A3' })]; };
+    for (const set of both()) { const list = Is.planIssue(set.sheets, m.state.issues, set.sheets.map((q) => q.id), { date: '2026-01-05', plain: set.plain() }); m.change('issue', (tx) => tx.addIssues(list)); }
+    const text = m.toJSON(), look = () => both().flatMap((set) => { const st = Is.sheetStatus(set.sheets, m.state.issues); return set.sheets.filter((q) => st.get(q.id).changed || q.clouds?.length).map((q) => q.id); }).sort();
+    const found = {}; for (const l of ['en', 'es-MX', 'is', 'ar']) { lang(l); m.load(text); same(look(), [], profile + ': opened in ' + l + ', as issued'); m.change('size', (tx) => tx.updateWeld(x.y1, { size: 8 })); found[l] = look().join(); }
+    ok(found.en && new Set(Object.values(found)).size === 1, profile + ': and a change is seen in the same sheets', JSON.stringify(found)); lang('en');
+  }
+}
+
+// ---- the sheet of an assembly with welds put in by hand, drawn from another one like it ----
+for (const [xs, each, flip] of [[[1500, 4000], 2], [[1500], 1], [[1500, 4000], 2, true]]) {   // flip: the others lie the other way round, half a turn about the vertical
+  const total = 3 * xs.length * each;
+  const m = new M.Model(), q = [];
+  m.change('three', (tx) => { for (const y of [0, 2000, 4000]) { const b = tx.addMember({ type: 'beam', profile: 'W12x26', start: [flip && y ? 6000 : 0, y, 3000], end: [flip && y ? 0 : 6000, y, 3000] }); q.push([b, ...xs.map((x0) => (flip && y ? 5800 - x0 : x0)).map((x) => tx.addMember({ type: 'plate', profile: 'PL12x150', start: [x, y, 3075], end: [x + 200, y, 3075], attach: b, rotation: 90 }))]); } });
+  const g = B.build(m.state), welds = [];
+  m.change('w', (tx) => { for (const [b, ...pl] of q) for (const p of pl) for (const s of H.seams(g.byId.get(p), g.byId.get(b)).filter((c) => c.at.part === p && c.at.edge >= 0 && c.length > 120).slice(0, each)) welds.push(tx.addWeld({ on: [p, b], at: flip ? s.at : { ...s.at, from: 20, to: 120 }, type: 'fillet', size: 8 })); });
+  same(welds.length, total, 'the welds on each plate'); same(B.build(m.state).problems.filter((p) => p.hard && welds.includes(p.ref)).map((p) => p.text), [], 'each in its place');
+  const set = () => { const b = B.build(m.state), k = Mk.markParts(b); k.footingMark = new Map(); return Drw.drawingSet(m.state, b, k, { date: '2026-01-05', paper: 'A3' }).sheets; }, sheet = () => set().find((s) => s.id === 'assembly:B1'), clouds = () => [...new Set(sheet().clouds.map((c) => c.key))].join();
+  same(set().filter((s) => s.kind === 'assembly').map((s) => s.id), ['assembly:B1'], 'the three are one assembly');
+  const first = set(); m.change('issue', (tx) => tx.addIssues(Is.planIssue(first, [], first.map((s) => s.id), { date: '2026-01-05' })));
+  m.change('gone', (tx) => tx.removeMembers(q[0])); same(clouds(), '', 'the first one deleted: no cloud on the sheet of the others'); m.undo();
+  const some = (fn) => m.change('some', (tx) => { for (const [i, y] of welds.entries()) if (i % (total / 3) === 0) fn(tx, y); });
+  some((tx, y) => tx.updateWeld(y, { size: 10 })); ok(clouds() !== '', 'another size in all of them: clouded', clouds()); m.undo();
+  some((tx, y) => tx.updateWeld(y, { at: { ...m.state.welds.find((w) => w.id === y).at, from: 60, to: 160 } })); ok(flip || clouds() !== '', 'or in another place'); m.undo();
+  {   // a record of another piece that is still there
+    const { keyNow } = await load('sheet-moves.js'), b = B.build(m.state), k = Mk.markParts(b), s = sheet(), swap = (key) => key.split('|').map((x, i) => (i === 2 ? x.replace(/m\d+/g, (id) => { const n = q[0].indexOf(id); return q[1][n]; }).split('+').sort().join('+') : i === 5 ? 'y' + (+x.slice(1) + total / 3) : x)).join('|');
+    const keys = flip ? [] : s.marks.filter((x) => x.kind === 'weld' && /\|y\d+$/.test(x.key)).map((x) => x.key); same(keys.map((x) => keyNow({ key: swap(x), own: q[1][0] }, s, { state: m.state, built: b, marks: k })), keys, 'each weld of the second is that of the first in its place');
+  }
+  // a symbol changed on that sheet stays with its weld, whichever of the pieces is drawn
+  const { formOf } = await load('weld-symbol.js'), { rehome } = await load('sheet-anchor.js'), marksOf = (s) => s.marks.filter((x) => x.kind === 'weld' && /\|y\d+/.test(x.key)), drawn = (s, h) => s.items.filter((i) => i.k === 'text' && i.s === h).map((i) => [i.x, i.y].map((v) => Math.round(v)).join()).join(' ');
+  const made = () => { const built = B.build(m.state), marks = Mk.markParts(built); marks.footingMark = new Map(); return { built, marks }; }, change = m.change.bind(m); let before; m.follow = (tx, st) => rehome(tx, st, { ...before, after: made }); m.change = (...a) => { before = made(); return change(...a); };   // as the app does (detailcraft.js follow)
+  const s0 = sheet(), all = marksOf(s0); ok(all.length > 0, 'its symbols can be picked', all.length);
+  for (const pick of [all[0], all.at(-1)]) {
+    m.change('own', (tx) => tx.setSheetRecord('sheetEdits', { sheet: s0.id, own: s0.own, kind: 'weld', key: pick.key, over: { arrow: { type: 'fillet', size: 11 }, other: null }, was: formOf(B.build(m.state).welds.filter((w) => Drw.weldId(w) === pick.id)) }));
+    const was = drawn(sheet(), '11'); ok(was, 'the changed symbol is drawn', pick.key);
+    m.change('gone', (tx) => tx.removeMembers(q[0])); { const s = sheet(); ok(s.own !== s0.own && drawn(s, '11') === was, 'and drawn from another piece, the first being gone', [s.id, s.own, drawn(s, '11'), was].join(' / ')); } m.undo(); m.undo();
+  }
+}
+
 // ---- a slot too short for its gusset ----
 {
   const { clashCheck } = await load('clash.js');

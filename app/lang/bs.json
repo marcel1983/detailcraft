@@ -4542,7 +4542,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Čelik i metal vara",
   "frame.weld.method": "Metoda",
-  "frame.weld.method-text-asce-aisc": "Grupe varova kao linije, elastična vektorska metoda; nosivost ugaonog vara prema AISC 360-16 J2.4 (ugao opterećenja prema varu se računa), osnovni metal prema J4.2, čeoni varovi prema tabeli J2.5.",
   "frame.weld.method-text-en": "Grupe varova kao linije, elastična vektorska metoda; nosivost ugaonog vara pojednostavljenom metodom iz EN 1993-1-8 4.5.3.3, čeoni varovi prema 4.7.1.",
   "frame.weld.not-built": "Nije urađeno",
   "frame.weld.not-built-text": "Djelomično provareni varovi, zakošeni ugaoni varovi, zavareni čepovi i utori, isprekidani varovi, metoda trenutnog centra, EN smjerna metoda, zamor i smicanje bloka osnovnog metala.",

@@ -36,7 +36,7 @@ const RESULT = {
   holes: [{ d: 'number', face: 'string', target: 'string', world: 'point' }],
   info: { face: 'string', skew: 'number', slope: 'number' }, plates: [PLATE], problems: [],
   setbacks: [{ by: 'number', end: 'string', member: 'string' }],
-  welds: [{ between: ['string'], both: 'boolean', conn: 'string', kind: 'string', length: 'number', size: 'number', where: 'string' }],
+  welds: [{ between: ['string'], both: 'boolean', conn: 'string', kind: 'string', length: 'number', size: 'number', where: 'string', whereKey: 'string' }],
 };
 {
   ok(C.buildShearTab.length === 2, 'buildShearTab(conn, ctx)');

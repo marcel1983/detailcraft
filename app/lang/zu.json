@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Ikhodi",
   "frame.weld.steel": "Insimbi nensimbi yokushisela",
   "frame.weld.method": "Indlela",
-  "frame.weld.method-text-asce-aisc": "Amaqembu okushisela njengemigqa, indlela yevekthala elastic; amandla amafilethi avela ku-AISC 360-16 J2.4 (i-engeli yomthwalo iyabalwa), insimbi esisekelo ivela ku-J4.2, amawelda e-butt avela kuThebula J2.5.",
   "frame.weld.method-text-en": "Amaqembu okushisela njengemigqa, indlela yevekthala elastic; ukumelana kwamafilethi ngendlela elula ye-EN 1993-1-8 4.5.3.3, amawelda e-butt avela ku-4.7.1.",
   "frame.weld.not-built": "Akwakhiwe",
   "frame.weld.not-built-text": "Amawelda angangeni ngokugcwele, amafilethi athambekile, amawelda ePlagi nesilothi, amawelda aphazamisayo, indlela yesikhungo sesikhashana, indlela yokuqondisa ye-EN, ukukhathala kanye ne-block shear yensimbi esisekelo.",

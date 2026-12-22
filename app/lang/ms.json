@@ -4318,7 +4318,6 @@
   "frame.weld.code": "Kod",
   "frame.weld.steel": "Keluli dan logam kimpalan",
   "frame.weld.method": "Kaedah",
-  "frame.weld.method-text-asce-aisc": "Kumpulan kimpalan sebagai garisan, kaedah vektor anjal; kekuatan fillet daripada AISC 360-16 J2.4 (sudut beban terhadap kimpalan dikira), logam asas daripada J4.2, kimpalan tumpul daripada Jadual J2.5.",
   "frame.weld.method-text-en": "Kumpulan kimpalan sebagai garisan, kaedah vektor anjal; rintangan fillet mengikut kaedah ringkas EN 1993-1-8 4.5.3.3, kimpalan tumpul daripada 4.7.1.",
   "frame.weld.not-built": "Belum dibina",
   "frame.weld.not-built-text": "Kimpalan penembusan separa, fillet condong, kimpalan palam dan slot, kimpalan berselang-seli, kaedah pusat serta-merta, kaedah arah EN, lesu dan ricih blok logam asas.",

@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norma",
   "frame.weld.steel": "Polad və qaynaq metalı",
   "frame.weld.method": "Üsul",
-  "frame.weld.method-text-asce-aisc": "Qaynaq qrupları xətt kimi, elastik vektor üsulu; künc tikişinin davamlılığı AISC 360-16 J2.4 üzrə (yükün qaynağa bucağı nəzərə alınır), əsas metal J4.2 üzrə, ucdan-uca qaynaqlar Cədvəl J2.5 üzrə.",
   "frame.weld.method-text-en": "Qaynaq qrupları xətt kimi, elastik vektor üsulu; künc tikişinin müqaviməti EN 1993-1-8 4.5.3.3 sadələşdirilmiş üsulla, ucdan-uca qaynaqlar 4.7.1 üzrə.",
   "frame.weld.not-built": "Hazırda qurulmayıb",
   "frame.weld.not-built-text": "Qismən nüfuzetmə qaynaqları, maili künc tikişləri, tıxac və yuva qaynaqları, fasiləli qaynaqlar, ani mərkəz üsulu, EN istiqamət üsulu, yorulma və əsas metalın blok kəsilməsi.",

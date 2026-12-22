@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Xeerka",
   "frame.weld.steel": "Biriga iyo birta laxaamadda",
   "frame.weld.method": "Habka",
-  "frame.weld.method-text-asce-aisc": "Kooxaha laxaamadda sida khadad, habka vector-ka ee elastikada; xoogga fillet-ka wuxuu ka yimaadaa AISC 360-16 J2.4 (xagga culaanta ee laxaamadda ayaa la tiriyaa), biriga saldhigga J4.2, laxaamadda dhamaystiran Table J2.5.",
   "frame.weld.method-text-en": "Kooxaha laxaamadda sida khadad, habka vector-ka ee elastikada; iska caabbinta fillet-ka habka fudud ee EN 1993-1-8 4.5.3.3, laxaamadda dhamaystiran 4.7.1.",
   "frame.weld.not-built": "Lama dhisin",
   "frame.weld.not-built-text": "Laxaamadda qayb-ku-galka ah, fillet-yada garaaca, laxaamadda god iyo fallaad, laxaamadda joogtada ah, habka xudunta-dhaqdhaqaaqa, habka jihada EN, daalka iyo jeexidda birta saldhigga.",

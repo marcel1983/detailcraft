@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Normi",
   "frame.weld.steel": "Teräs ja hitsiaine",
   "frame.weld.method": "Menetelmä",
-  "frame.weld.method-text-asce-aisc": "Hitsiryhmät viivoina, elastinen vektorimenetelmä; pienahitsin lujuus AISC 360-16 J2.4 mukaan (kuorman kulma hitsiin lasketaan), perusaine J4.2 mukaan, tuurihitsit taulukosta J2.5.",
   "frame.weld.method-text-en": "Hitsiryhmät viivoina, elastinen vektorimenetelmä; pienahitsin kestävyys EN 1993-1-8 kohdan 4.5.3.3 yksinkertaistetulla menetelmällä, tuurihitsit kohdasta 4.7.1.",
   "frame.weld.not-built": "Ei vielä toteutettu",
   "frame.weld.not-built-text": "Osittaisläpihitsit, vinot pienahitsit, tulppa- ja urahitsit, katkonaiset hitsit, hetkellisen keskipisteen menetelmä, EN:n suuntamenetelmä, väsyminen ja perusaineen lohkoleikkaus.",

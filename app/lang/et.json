@@ -4427,7 +4427,6 @@
   "frame.weld.code": "Norm",
   "frame.weld.steel": "Teras ja keevismetall",
   "frame.weld.method": "Meetod",
-  "frame.weld.method-text-asce-aisc": "Keevisgrupid joontena, elastne vektormeetod; nurkkeevise tugevus standardi AISC 360-16 punkti J2.4 järgi (koormuse nurk keevisõmbluse suhtes arvestatakse), põhimetall punkti J4.2 järgi, otsakeevised tabeli J2.5 järgi.",
   "frame.weld.method-text-en": "Keevisgrupid joontena, elastne vektormeetod; nurkkeevise kandevõime EN 1993-1-8 punkti 4.5.3.3 lihtsustatud meetodi järgi, otsakeevised punkti 4.7.1 järgi.",
   "frame.weld.not-built": "Pole arvutatud",
   "frame.weld.not-built-text": "Osalise läbivusega keevised, kaldus nurkkeevised, punkt- ja pilukeevised, katkendlikud keevised, momentkeskme meetod, EN suunameetod, väsimus ja põhimetalli plokknihe.",

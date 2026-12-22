@@ -4316,7 +4316,6 @@
   "frame.weld.code": "Standar",
   "frame.weld.steel": "Baja dan logam las",
   "frame.weld.method": "Metode",
-  "frame.weld.method-text-asce-aisc": "Grup las sebagai garis, metode vektor elastis; kekuatan fillet dari AISC 360-16 J2.4 (sudut beban terhadap las diperhitungkan), logam dasar dari J4.2, las tumpul dari Tabel J2.5.",
   "frame.weld.method-text-en": "Grup las sebagai garis, metode vektor elastis; ketahanan fillet dengan metode sederhana EN 1993-1-8 4.5.3.3, las tumpul dari 4.7.1.",
   "frame.weld.not-built": "Belum dibuat",
   "frame.weld.not-built-text": "Las penetrasi parsial, fillet miring, las plug dan slot, las terputus-putus, metode pusat sesaat, metode arah EN, kelelahan, dan geser blok logam dasar.",

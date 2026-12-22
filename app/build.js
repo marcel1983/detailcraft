@@ -31,6 +31,7 @@ import { stairGeometry } from './stair.js';
 import { overFile } from './model.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
+import { whereAt } from './sheet-lang.js';
 import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot, holeSize } from './slot.js';
@@ -261,7 +262,7 @@ export function build(state, opts = {}) {
   }
   for (const [id, d] of drafts) {   // FX.852: the fillets of parts welded on by hand or by a built-up member
     if (!(d.m.weld > 0) || !d.m.attach || !byId.has(id) || !byId.has(d.m.attach)) continue;
-    welds.push({ member: d.m.attach, kind: 'fillet', size: d.m.weld, between: [d.m.attach, id], length: byId.get(id).length, where: t('build.weld.both-sides'), both: true });
+    welds.push({ member: d.m.attach, kind: 'fillet', size: d.m.weld, between: [d.m.attach, id], length: byId.get(id).length, ...whereAt('build.weld.both-sides'), both: true });
   }
   const plSeen = cache ? new Map() : null;
   for (const p of plates) {
@@ -321,7 +322,7 @@ export function build(state, opts = {}) {
       });
     }
     for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {

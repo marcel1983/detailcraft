@@ -26,7 +26,7 @@
 import { textWidth } from './pdf.js';
 import { t } from './i18n.js';
 import { orphan, shiftView } from './sheet-finish.js';
-import { resolveAnchor } from './sheet-anchor.js';
+import { resolveAnchor, handTwin } from './sheet-anchor.js';
 
 export const LEADER = 6;   // mm: a label nearer than this to what it names needs no line
 const ALIGNED = [['front', 'top', 'bottom'], ['stack:T', 'stack:F', 'stack:B'], ['part', 'flange']];
@@ -167,6 +167,7 @@ export function landing(sheet, m) {
  * mark of the equal part in its place; else, when that piece is gone from the model, the only mark there made the same way (its connection part's name,
  * its kind of weld). The last is good enough to put a label somewhere, not to leave one out.
  */
+const HAND = /^y\d+/, handOf = (key) => HAND.exec(key.split('|')[5] || '')?.[0];
 export function keyNow(rec, sheet, ctx) {
   const all = sheet.marks || sheet.S?.marks || [], views = sheet.views || sheet.S?.views || [];
   if (all.some((m) => m.key === rec.key)) return rec.key;
@@ -175,13 +176,15 @@ export function keyNow(rec, sheet, ctx) {
   const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), parts = list.split('+');
   if (parts.every((id) => built.has(id))) {
     const to = parts.map((id) => { const r = resolveAnchor({ t: 'part', part: id, mark: '', p: [built.get(id).length / 2, 0, 0], from: 'start', asm: [0, 0, 0] }, view, views, ctx); return r.ok ? r.part : null; });
-    const key = to.every(Boolean) && [kind, view, to.sort().join('+') + n, ...rest].join('|');
-    return key && all.some((m) => m.key === key) ? key : null;
+    const as = to.every(Boolean) && [kind, view, [...to].sort().join('+') + n, ...rest].join('|');
+    if (!as || all.some((m) => m.key === as)) return as || null;
+    const hand = handOf(rec.key), top = (id) => ctx.marks?.asmOf.get(id) || id, twin = hand && handTwin(hand, top(parts[0]), top(to[0]), ctx), like = twin && as.split('|').map((s, i) => (i === 5 ? s.replace(HAND, twin) : s)).join('|');   // a weld put in by hand has its own id in the key
+    return like && all.some((m) => m.key === like) ? like : null;
   }
   // the piece the key speaks of: the sheet's main one, or on a sheet with several parts the one of its cell; and the one drawn in its place
   const cell = sheet.id?.startsWith('parts:') && /^(part|leg|sect):(.+)$/.exec(view)?.[2], gone = cell || rec.old || rec.own, now = cell ? [...(views.find((v) => v.id === view)?.ids || [])][0] : sheet.own;
   if (!gone || !now || built.has(gone) || (rec.hide && !cell && !rec.old)) return null;
-  const shape = (key, own) => key.split('|').map((s, i) => (i === 2 ? s.replace(/#\d+$/, '').split('+').map((id) => (id === own ? '*' : id.replace(/^([a-z])\d+/, '$1'))).sort().join('+') : s)).join('|');
+  const shape = (key, own) => key.split('|').map((s, i) => (i === 2 ? s.replace(/#\d+$/, '').split('+').map((id) => (id === own ? '*' : id.replace(/^([a-z])\d+/, '$1'))).sort().join('+') : i === 5 ? s.replace(HAND, 'y') : s)).join('|');
   const want = shape(rec.key, gone), like = all.filter((m) => shape(m.key, now) === want);
   return like.length === 1 ? like[0].key : null;
 }

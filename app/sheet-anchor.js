@@ -36,6 +36,7 @@ import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
 import { isPartCut, cutForm } from './part-cuts.js';
 import { turnsOnto, weldForm } from './marks.js';
+import { handTip } from './hand-welds.js';
 import { sigOf } from './dim-adjust.js';
 
 const TOL = 2;   // mm
@@ -98,12 +99,23 @@ function joinedTo(a, b, turns, built, marks) {
     return (there.find((q) => q.mark === x.mark) || there[0])?.id || null;
   };
 }
+/** The id of the weld put in by hand that is on one piece (`to`: an assembly's main part, or a part) what `hand` is on an equal one: made the same way, at the same place of it. Or null. */
+export function handTwin(hand, from, to, { built, marks }, turn = [false, false, false]) {
+  const is = built.welds.find((w) => w.hand === hand), F = built.byId.get(from), T = built.byId.get(to), at = (w, p) => { const q = toLocal(p.frame, handTip(w), p.voff || 0); return [q.x, q.u, q.v]; };
+  if (!is || !F || !T) return null;
+  const goal = turned(T, at(is, F), turn), form = JSON.stringify(weldForm(is)), on = (w) => w.between.some((id) => id === to || marks.asmOf.get(id) === to);
+  const best = built.welds.filter((w) => w.hand && on(w) && JSON.stringify(weldForm(w)) === form).map((w) => [apart(at(w, T), goal), w.hand]).sort((a, b) => a[0] - b[0])[0];
+  return best && best[0] <= TOL ? best[1] : null;
+}
 /** The key of a mark or weld symbol on that other piece (drawings.js S.mark: kind, view, the parts it is about, …), or null. */
-function twinKey(key, on, { marks }, from) {
+function twinKey(key, on, w, from, to) {
+  const { marks } = w;
   const [kind, view, ids, ...rest] = key.split('|');
   if (!ids || !['mark', 'weld'].includes(kind)) return key;
   const [, list, n = ''] = /^(.*?)(#\d+)?$/.exec(ids), now = list.split('+').map((id) => (on.twin ? on.twin(id) : id === from || marks.asmOf.get(id) === marks.asmOf.get(from) ? on.id(id) : id));
-  return now.every(Boolean) ? [kind, view, now.sort().join('+') + n, ...rest].join('|') : null;
+  const hand = kind === 'weld' && /^y\d+/.exec(rest[2] || '')?.[0], twin = hand && handTwin(hand, from, to, w, on.turn);
+  if (twin) rest[2] = rest[2].replace(hand, twin);
+  return now.every(Boolean) && twin !== null ? [kind, view, now.sort().join('+') + n, ...rest].join('|') : null;
 }
 
 /** What a turn (TURNS) does to the coordinates a view measures: how its two axes lie in the piece (0 along it, 1 across, 2 the other way across), by the view's name. */
@@ -153,7 +165,7 @@ export function mover(kind, from, to, w) {
   /** A moved mark or weld symbol, or a moved view; null when it has no place there. */
   const edit = (x) => {
     if (x.kind === 'view') return { ...x, key: view(x.key) };
-    const key = twinKey(x.key, m, w, from), [k, n, ...rest] = key ? key.split('|') : [];
+    const key = twinKey(x.key, m, w, from, to), [k, n, ...rest] = key ? key.split('|') : [];
     return key ? { ...x, key: [k, view(n, true), ...rest].join('|') } : null;
   };
   const frame = (f) => { const dir = (d) => d.map((q, i) => (turn[i] ? -q : q) + 0); return turn.some(Boolean) ? { ...f, o: turned(straight(main), f.o, turn), R: dir(f.R), U: dir(f.U), N: dir(f.N) } : f; };

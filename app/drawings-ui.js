@@ -24,6 +24,7 @@ import { mountTools } from './sheet-tools.js';
 import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
+import { whereOf } from './sheet-lang.js';
 import { mountRules } from './dim-rules-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
@@ -123,12 +124,12 @@ export function mountDrawings(ctx) {
   /**
    * Issues sheets of a set, each with a copy as it will be printed: the set is made with the issues already in the model, so its title blocks say the new
    * revision, and that set is what the window shows next. One undo step; in a live session several, when one edit cannot carry them all.
-   * o = { sheets: the set shown, ids, note, make(state) → the set anew, show(set) }
+   * o = { sheets: the set shown, plain() → its hashes in no language (sheet-lang.js), ids, note, make(state) → the set anew, show(set) }
    */
   let issuing = false;
   async function issueCopies(o) {
     if (issuing) return;
-    const m = ctx.model, v = m.version, list = planIssue(o.sheets, m.state.issues, o.ids, { date: localDay(), note: o.note });
+    const m = ctx.model, v = m.version, list = planIssue(o.sheets, m.state.issues, o.ids, { date: localDay(), note: o.note, plain: o.plain() });
     if (!list.length) return;
     issuing = true;
     try {
@@ -144,7 +145,7 @@ export function mountDrawings(ctx) {
       print((list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length })) + (full ? ' ' + tr('issue.copy.full', { n: full }) : ''));
     } finally { issuing = false; }
   }
-  const issueSheets = (ids) => issueCopies({ sheets: ctx.dwgSet.sheets, ids, note: ui.issueNote.value, make: (state) => makeDrawings(undefined, null, state),
+  const issueSheets = (ids) => issueCopies({ sheets: ctx.dwgSet.sheets, plain: ctx.dwgSet.plain, ids, note: ui.issueNote.value, make: (state) => makeDrawings(undefined, null, state),
     show(set) { if (ctx.dwgSet && fillDrawings(Number(ui.dwgSheet.value) || 0, set)) dwgAdj.shown(); } });
   ui.issueOne.addEventListener('click', () => { if (ctx.dwgSet) issueSheets([ctx.dwgSet.sheets[Number(ui.dwgSheet.value)].id]); });
   ui.issueAll.addEventListener('click', () => { if (ctx.dwgSet) { const st = sheetStatus(ctx.dwgSet.sheets, ctx.model.state.issues); issueSheets(ctx.dwgSet.sheets.filter((s2) => st.get(s2.id).changed).map((s2) => s2.id)); } });
@@ -204,7 +205,7 @@ export function mountDrawings(ctx) {
   });
 
   // ---- shop drawing dialog ----
-  let shopSheets = null, shopList = null, shopMark = '';
+  let shopSheets = null, shopPlain = null, shopList = null, shopMark = '';
   function openShop() {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     const part = selectedPart();
@@ -218,7 +219,7 @@ export function mountDrawings(ctx) {
   /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
   function shopInfo(state = ctx.model.state, set = ctx.settings) {
     const date = localDay();
-    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
+    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: whereOf(w).toLowerCase() }) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }
@@ -229,7 +230,7 @@ export function mountDrawings(ctx) {
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at, set = makeShop()) {
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
-    shopSheets = set.sheets;
+    shopSheets = set.sheets; shopPlain = set.plain;
     const own = partId ? shopSheets.findIndex((s) => s.ids?.includes(partId)) : -1;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
     ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title + (s.covers ? tag(s) : '') : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
@@ -260,7 +261,7 @@ export function mountDrawings(ctx) {
     all.textContent = tr('issue.all', { n }); all.disabled = !n;
     issued.sync(shopIssue('copies'), 'shop');
   }
-  const issueShop = (ids) => issueCopies({ sheets: shopSheets, ids, note: shopIssue('note').value, make: makeShop,
+  const issueShop = (ids) => issueCopies({ sheets: shopSheets, plain: shopPlain, ids, note: shopIssue('note').value, make: makeShop,
     show(set) { if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0, set)) { shopAdj.clear(); drawShop(); } } });
   shopIssue('one').addEventListener('click', () => { if (shopList) issueShop([shopList.id]); });
   shopIssue('all').addEventListener('click', () => { if (shopSheets) { const st = sheetStatus(shopSheets, ctx.model.state.issues); issueShop(shopSheets.filter((s) => st.get(s.id).changed).map((s) => s.id)); } });
@@ -294,7 +295,7 @@ export function mountDrawings(ctx) {
     print(tr('app.shop.saved.all', { n }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   });
   ui.shopClose.addEventListener('click', () => ui.shop.close());
-  ui.shop.addEventListener('close', () => { shopSheets = null; shopList = null; restoreFocus(); });
+  ui.shop.addEventListener('close', () => { shopSheets = null; shopPlain = null; shopList = null; restoreFocus(); });
 
   // the dimension rules and the project's own setup (dim-rules-ui.js): what a change of them does to the sheets is drawn before it is made
   const rules = mountRules({ ctx, root: ui.dwg.parentElement, draw: (kind, state, marks, set) => (kind === 'shop' ? makeShop(state, marks, set) : makeDrawings(opts(state, set).paper, null, state, marks, set)).sheets });

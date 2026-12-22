@@ -16,13 +16,15 @@
  *     unless `force`)
  *     A sheet may say { covers: [part marks on it], tbHash (what its title block says, when that is kept) }: both go in the record; copies = Map(sheet
  *     id → the hash its printed copy is kept by, issue-copies.js) gives the record's `copy`
+ *     plain = the set's plain(): the sheets' hashes in no language, kept with the language they are issued in (sheet-lang.js)
  *     and revAfter: the highest revision its parts had on another sheet (part-sheets.js): its next one comes after it, and until then it counts as changed
  *   laterRev(a, b) → the later of two revisions
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
  *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
  *
  * Revision clouds (0.4 D19): an issue also stores `parts`, a print (CRC-32) of every part and footing drawn on the sheet
- * (drawings.js partPrints), of the welds of a welded-on part ('part:weld:<id>') and of the notes on it ('note:<id>'). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
+ * (drawings.js partPrints), of the welds of a welded-on part ('part:weld:<id>') and of the notes on it ('note:<id>'). An assembly drawing and
+ * a site detail stand for several pieces: 'part:as:<print>' says what is drawn whichever of them it is drawn from (drawings.js samePieces). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
  * since its last issue, that issue (the clouds show the coming revision); once it is issued, the issue before it (the
  * clouds stay on the revision that made them, as on a printed sheet). No base → no clouds (the first issue, or issues
  * made before 0.4 D19, which have no prints).
@@ -30,6 +32,7 @@
 // 0.10 BK.48: the revision letters are the shared issue history's (issuelog/history.js: moved there from here, the same rule)
 import { nextRev } from './issuelog/history.js';
 import { crc32 } from './zip.js';
+import { locale } from './i18n.js';
 export { nextRev };
 
 /** A sheet's content hash: CRC-32 of what is drawn (pdf.js items), before the title block and revision table. */
@@ -54,13 +57,13 @@ export function sheetStatus(sheets, issues) {
   return out;
 }
 
-export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null } = {}) {
+export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null, plain = null } = {}) {
   const st = sheetStatus(sheets, issues);
   const out = [];
   for (const id of ids) {
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
-    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.hash, ...(sh.prints ? { parts: sh.prints } : {}),
+    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.drawnHash || sh.hash, ...(plain?.has(id) ? { lang: locale(), plain: plain.get(id) } : {}), ...(sh.prints ? { parts: sh.prints } : {}),
       ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;
