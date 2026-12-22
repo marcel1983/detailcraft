@@ -37,8 +37,11 @@ Tick {{ui:Splice pieces to buy fewer bars}} when your shop joins pieces before f
 - No piece of a spliced part is shorter than {{ui:Shortest piece of a splice (mm)}} (1000 to start).
 - A splice stays at least 150 mm from the holes, copes and welded parts of every part with that mark.
 - {{ui:Never splice (marks or profiles)}} keeps parts whole: marks or profile names separated by spaces. A name that ends in `*` takes all that start so: `L*`, `HSS6x6x1/4`, `br3`. Use it for braces with a protected zone, rods, or members in view.
+- {{ui:Root opening of a splice (mm)}} (0 to start) is taken off the pieces at each weld, half from each side, so the joined part comes out at its length.
 
 On a bar, `b12 (1/2) 4200` is the first of the two pieces of b12. The list of shop splices, under the bars, gives every spliced part and the place of its splices, from the part's start.
+
+With splices on, {{ui:NC files}} also writes a file for each piece to saw, numbered TR-01 on: pieces with the same profile, material and length share a number. These files only saw, square and without holes. Drill, cope and trim the part once it is joined and straight, from the file of its own mark; a table in the same ZIP says which parts each piece goes to.
 
 The list says where a splice goes, not how it is made. Design the weld, and have the engineer of record accept the splices and their places. The model, its weights and its drawings do not change. The result is a good one, not proved to be the best.
 
