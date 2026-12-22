@@ -29,6 +29,7 @@
  *   sectionAt(part, x) → [[outline, …holes]]   the steel the section has there
  *   removedVolume(part) mm³
  *   edgesOnFace(part, face) → [[a, b]] in the face's (x, y)      inSlot(part, x, u, v)
+ *   slotEdges(part) → [[[x, u, v] …]] the edges a slot leaves on a tube's outside      slotDepth(part, x, u, v) how deep in a slot a point is, 0 outside
  */
 import { dot, sub, endX } from './geom.js';
 import { copeDepthAt } from './cope.js';
@@ -314,6 +315,36 @@ function crossesEnd(part, s) { return part.profile.loops[0].some((p) => endX(par
 
 /** Is a point of the steel (x, u, v) in one of the cuts? The mouth of one open at the part's end is in it. */
 export function inSlot(part, x, u, v) { return prismsOf(part).some((P) => { if ((x <= P.x0 && P.x0 > 1e-6) || (x >= P.x1 && P.x1 < part.length - 1e-6)) return false; const [q0, q1] = P.at(x), r = u * P.r[0] + v * P.r[1], q = u * P.q[0] + v * P.q[1]; return r > P.r0 && r < P.r1 && q > q0 && q < q1; }); }
+
+/** How far a point in a slot is from the steel beside it: 0 for one that is in none. */
+export function slotDepth(part, x, u, v) {
+  let deep = 0;
+  for (const P of prismsOf(part)) {
+    const open0 = P.x0 <= 1e-6, open1 = P.x1 >= part.length - 1e-6, [q0, q1] = P.at(Math.max(P.x0, Math.min(P.x1, x))), r = u * P.r[0] + v * P.r[1], q = u * P.q[0] + v * P.q[1];
+    if (r > P.r0 && r < P.r1) deep = Math.max(deep, Math.min(q - q0, q1 - q, open0 ? Infinity : x - P.x0, open1 ? Infinity : P.x1 - x));
+  }
+  return deep;
+}
+/** The edges the slots leave on the outside of a tube, one by one, in the part's own [x, u, v]: each side of a slot and its inner end, in every wall it goes through. */
+export function slotEdges(part) {
+  const p = part.profile, out = [];
+  if (p.kind !== 'RHS' && p.kind !== 'CHS') return out;
+  for (const c of slotsOf(part)) {
+    const s = shapeOfCut(c, part), l = outlineOfCut(s), n = l.length, R = p.depth / 2;
+    for (const g of s.sides) {
+      const at = ([x, y]) => {
+        const k = g * (p.kind === 'CHS' ? Math.sqrt(Math.max(0, R * R - y * y)) : (Math.abs(s.r[0]) > 0.7 ? p.width : p.depth) / 2), u = s.r[0] * k + s.q[0] * y, v = s.r[1] * k + s.q[1] * y;
+        return [Math.max(endX(part, 'start', u, v), Math.min(endX(part, 'end', u, v), x)), u, v];
+      };
+      const runs = s.open ? [[l[0], l[1]], l.slice(1, -1), [l[n - 2], l[n - 1]]] : l.map((a, i) => [a, l[(i + 1) % n]]);
+      for (const run of runs) {   // across a round tube the end follows the wall
+        const pts = p.kind === 'CHS' && run.length === 2 && Math.abs(run[0][1] - run[1][1]) > 2 ? [0, 0.25, 0.5, 0.75, 1].map((k) => [run[0][0] + (run[1][0] - run[0][0]) * k, run[0][1] + (run[1][1] - run[0][1]) * k]) : run;
+        out.push(pts.map(at));
+      }
+    }
+  }
+  return out;
+}
 
 /** A cut's outline as it is seen along r: [[x, y]], y along q; open at the part's end. */
 export function outlineOfCut(s, n = 8) {

@@ -32,6 +32,7 @@ import { add, sub, mul, dot, len, frame, toWorld, toLocal, endX, voffFor } from 
 import { arcOf, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
 import { followPreps } from './prep-follow.js';
 import { getProfile } from './profiles.js';
+import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
 
 export const HAND_TYPES = ['fillet', 'cjp', 'pjp', 'plug', 'flare'];
@@ -149,7 +150,8 @@ export function gapTo(p, world) {
   if (formed(p)) return null;
   const l = toLocal(p.frame, world, p.voff || 0), polys = polysOf(p);
   if (isPlate(p)) return Math.hypot(offPolys(polys, l.x, l.u), Math.max(0, Math.abs(l.v) - p.profile.t / 2));
-  return Math.hypot(offPolys(polys, l.u, l.v), Math.max(0, endX(p, 'start', l.u, l.v) - l.x, l.x - endX(p, 'end', l.u, l.v)));
+  const gap = Math.hypot(offPolys(polys, l.u, l.v), Math.max(0, endX(p, 'start', l.u, l.v) - l.x, l.x - endX(p, 'end', l.u, l.v)));
+  return slotsOf(p).length ? Math.max(gap, slotDepth(p, l.x, l.u, l.v)) : gap;   // in a slot there is no steel
 }
 /** Where the x of a line is measured from: how far the start of the part is from the start of its member's line. */
 const startOff = (part, member) => (member ? dot(sub(part.frame.o, member.start), part.frame.x) : 0);
@@ -172,11 +174,11 @@ export function placeOf(part, at, member = null) {
   return { near: line.map((q) => world(part, [q[0], q[1], h])), far: line.map((q) => world(part, [q[0], q[1], -h])), length: Math.min(to, L) - at.from };
 }
 
-/** The stretches of a line (world) that lie on a part: [[from, to] …], mm along it. */
-function touching(line, part, tol) {
+/** The stretches of a line (world) that lie on a part: [[from, to] …], mm along it. own: the part the line is of, when slots may have taken some of it away. */
+function touching(line, part, tol, own = null) {
   const L = lengthOf(line);
   if (L < 1) return [];
-  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d)); return g !== null && g <= tol; }, out = [];
+  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d)); return g !== null && g <= tol && (!own || gapTo(own, pointAt(line, d)) < 0.5); }, out = [];
   const edge = (a, b) => { const was = on(a); for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (on(m) === was) a = m; else b = m; } return (a + b) / 2; };   // where it comes on or goes off
   let from = null, was = false;
   for (let i = 0; i <= n; i++) {
@@ -189,7 +191,7 @@ function touching(line, part, tol) {
   return out;
 }
 
-/** The lines of a part a weld can follow, in its own axes: { at, line }. A plate: its edges on both faces; else the corners along it and the outline of each end. */
+/** The lines of a part a weld can follow, in its own axes: { at, line }. A plate: its edges on both faces; else the corners along it, the outline of each end and the edges of a tube's slots. */
 function linesOf(p) {
   const out = [];
   if (formed(p)) return out;
@@ -208,6 +210,7 @@ function linesOf(p) {
     out.push({ whole: true, line: [...poly, poly[0]].map(q) });
   }
   for (let i = 0; i < n; i++) if (turn(i) > Math.PI / 5) { const [u, v] = poly[i]; out.push({ line: [[endX(p, 'start', u, v), u, v], [endX(p, 'end', u, v), u, v]] }); }
+  for (const line of slotEdges(p)) out.push({ line });
   return out;
 }
 /** The ends of those lines in the model: what a point picked for a line snaps to. */
@@ -217,7 +220,7 @@ export function seams(a, b, { tol = 3, memberOf = () => null } = {}) {
   for (const [p, q] of [[a, b], [b, a]]) {
     const off = startOff(p, memberOf(p.id)), mine = [];
     for (const c of linesOf(p)) {
-      const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol);
+      const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol, slotsOf(p).length ? p : null);
       if (c.whole) { if (runs.length === 1 && runs[0][1] - runs[0][0] > L - 0.5) mine.push({ at: c.at ? { ...c.at, from: 0, to: null } : { kind: 'line', part: p.id, pts: c.line.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path, length: L, whole: true }); continue; }
       for (const [s, e] of runs) {
         if (e - s < Math.max(10, 3 * tol)) continue;   // an edge that only ends there
