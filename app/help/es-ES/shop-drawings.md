@@ -2,7 +2,7 @@
 title: Crear planos de taller
 summary: Una hoja por marca de pieza, creadas todas a la vez: vista previa de cualquiera y descarga de una hoja o de todo el juego en PDF, en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, rebajes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de una pieza, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: e808eda8
+from: dc3bc483
 ---
 
 DetailCraft crea una hoja por marca de pieza, para cada viga, pilar, diagonal y placa del modelo, todas a la vez: no necesita seleccionarlas una a una. Las piezas idénticas comparten marca, y por tanto comparten hoja. Las hojas se generan en el momento a partir del modelo; no se guardan ni se editan.
@@ -66,12 +66,21 @@ Chapas, angulares y otras piezas cortas pueden compartir una hoja, cada una en s
 - Un bisel se describe con palabras, con su lugar marcado en la chapa; el croquis del borde solo está en el plano propio de la chapa.
 - {{ui:Separar}} da de nuevo su propio plano a las piezas de una hoja.
 - Las chapas plegadas, las barras curvadas o con contraflecha, los extremos de tubo con plantilla y los contornos de más de 12 esquinas conservan siempre su propio plano, y también una pieza cuyo plano usted cambió.
+## Símbolos de soldadura en el plano de un elemento
+Una viga, un pilar o un arriostramiento primero se corta y se perfora, y recibe sus chapas en el conjunto, así que su propio plano dice poco de las soldaduras. Si su taller traza las chapas con el plano de pieza, active {{ui:Símbolos de soldadura en elementos}} debajo de la hoja. Es un ajuste del proyecto, se guarda en el archivo del modelo y está desactivado en un proyecto nuevo.
+Cada elemento con soldaduras de taller muestra entonces:
+- dónde se suelda cada pieza, como un contorno a trazos con su marca: (N/S) en el lado cercano, (F/S) en el lado lejano, (B/S) en ambos. Una pieza sobre un ala está en la vista del ala cuando la hoja tiene una; si no, es una línea a trazos a lo largo del ala.
+- los símbolos de soldadura, con la marca de la pieza soldada en la cola. Las soldaduras iguales de piezas con una misma marca llevan un solo símbolo, con TÍP. y cuántas son.
+- una nota arriba que dice que estas soldaduras se hacen en el conjunto, no antes de cortar o perforar, y en qué plano de conjunto están.
+Un plano vale para todas las piezas con esa marca. Una soldadura que no está en el mismo lugar y con la misma forma en todas se deja fuera, y la nota dice cuántas son y qué planos de conjunto ver. Se dibujan 8 símbolos como máximo, y solo donde se pueden leer: el que no encuentra sitio libre junto a los demás también se deja fuera. La nota cuenta el resto. Las soldaduras de obra no están en este plano.
+Los planos de pieza que ya emitió cambian cuando activa o desactiva este ajuste: la ventana dice cuántos y pregunta antes.
 
 ## Conviene saber
 
 - Para cortar una sección de la pieza, ampliar un detalle o añadir una vista, vea [Cortar una sección, ampliar un detalle o añadir una vista](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view).
 - La cantidad es el número de piezas con esa marca en el modelo. Las marcas pueden renumerarse tras un cambio; véase [Comprobar marcas y la lista de materiales](topic:marks-and-bom).
 - Cada hoja es una sola pieza, salvo que [agrupe piezas pequeñas](topic:shop-drawings#put-small-parts-together-on-a-sheet). La hoja de una placa lleva los símbolos de sus soldaduras; la de un elemento da su soldadura como texto. Cuando las chapas de una misma marca llevan soldaduras distintas, la hoja de la chapa da las de cada conjunto; la de un elemento avisa de que no son iguales. Los planos de conjunto y los planos de disposición general están en [Planos](topic:drawings). La hoja no se puede editar ni anotar en DetailCraft. Para anotarla, abra el PDF en una aplicación de anotación de PDF, como MarkupCraft.
+- Cada hoja es una sola pieza. La hoja de una placa lleva los símbolos de sus soldaduras; la de un elemento da su soldadura como texto, y lleva también los símbolos si los activa ([Símbolos de soldadura en el plano de un elemento](topic:shop-drawings#weld-symbols-on-a-members-drawing)). Cuando las chapas de una misma marca llevan soldaduras distintas, la hoja de la chapa da las de cada conjunto; la de un elemento avisa de que no son iguales. Los planos de conjunto y los planos de disposición general están en [Planos](topic:drawings). Las cotas, las marcas, los símbolos de soldadura y las vistas se pueden mover u ocultar a mano ([Mover u ocultar marcas, símbolos de soldadura y vistas](topic:drawings#move-or-hide-marks-weld-symbols-and-views)); las cifras del modelo no se pueden cambiar en la hoja. Para anotarla, abra el PDF en una aplicación de anotación de PDF, como MarkupCraft.
 - El cajetín dice "Versión de laboratorio de DetailCraft — milímetros".
 - El texto usa la fuente estándar Helvetica de PDF. Los caracteres fuera del conjunto de Europa occidental se imprimen como "?", y la barra de estado los cuenta.
 

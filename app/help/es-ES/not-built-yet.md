@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 254072f7
+from: 146231f6
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -73,7 +73,8 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Aún no | Alternativa, hoy |
 |---|---|
 | Hojas verticales de menos de 297 mm de ancho (A4, ANSI B); vistas de disposición general sobre rejillas sesgadas | A4 y ANSI B apaisadas, verticales desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Planos de conjunto y de disposición general](topic:drawings)) |
-| Símbolos de soldadura en el plano de pieza de una viga o un pilar; soldaduras a tope que no sean de bisel | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto |
+| Soldaduras a tope que no sean de bisel en los símbolos de soldadura | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto, y lleva los símbolos cuando el proyecto los activa ([Símbolos de soldadura en el plano de un elemento](topic:shop-drawings#weld-symbols-on-a-members-drawing)) |
+| Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) y de mover u ocultar marcas, símbolos de soldadura y vistas ([Mover u ocultar marcas, símbolos de soldadura y vistas](topic:drawings#move-or-hide-marks-weld-symbols-and-views)); seleccionar y mover varias marcas a la vez | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) y añadir [secciones, detalles y vistas](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | Símbolos de soldadura y cotas automáticas en las secciones, detalles y vistas que usted añade; un corte que dobla en esquina | Añada en la vista las cotas que necesite ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)); las vistas principales y las secciones con letra de un plano de conjunto llevan los símbolos de soldadura; trace una sección por cada tramo del corte |
 | Desde dónde se cuentan las posiciones, cadena u ordenadas, y el espacio entre cifras en las tres vistas apiladas; cajetín, tabla de ubicaciones o empalmes de taller de una sola hoja | Esas filas siguen la altura de las cifras y las unidades; lo demás vale para todo el juego ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)) |

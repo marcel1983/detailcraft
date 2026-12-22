@@ -125,6 +125,14 @@ Click a view to drag it to its place, or use the arrow keys (1 mm; with {{key:Sh
 - They are saved in the model file, go in the PDF, DWG and DXF, can be undone, and count as part of the sheet when it is issued: a changed one gets a revision cloud.
 - A view marks only the pieces that have room for it, and the line under it says how many have none. One of more than 300 parts is drawn as the plans and elevations are.
 - Welds have no symbols in these views, and no dimension is put in them for you.
+## Move or hide marks, weld symbols and views
+In the same two windows you can move a mark, a label or a weld symbol where it is in the way, and whole views.
+- **A mark or a weld symbol**: click it and drag it, or press the arrow keys (1 mm; with {{key:Shift}}, 5 mm). While you drag, it is shown in blue. A label more than 6 mm from its part gets a line to it; a weld symbol keeps its arrow on the weld, and when you take it to the other side of the arrow its line runs the other way, with the weld drawn as the standard asks. {{key:Esc}} lets go.
+- **A view**: press {{ui:Move views}}, click a view and drag it, or use the arrow keys. Its title, dimensions, marks, cut marks and notes go with it. The front, top and bottom views move sideways together while {{ui:Keep views in line}} is on; turn it off to move one alone, and on again to put them back in line. {{key:Esc}} ends.
+- **Hide it**: {{ui:Hide it}}, or {{key:Delete}}. {{ui:Show the hidden one}} brings it back. The main view and the lettered sections (A-A) can be moved but not hidden, because the rest of the sheet names them.
+- **Put it back**: {{ui:Put it back}} for the one picked, {{ui:Everything back}} for the whole sheet.
+Nothing can leave the sheet's frame. When something you moved runs over words or lines, red rings show where and {{ui:Check 1 overlap}} goes from one to the next; it is a warning, and it never stops you. What you did not move is not checked.
+Moves can be undone and are saved in the model file, so they come back every time the set is made, in the PDF, DWG and DXF. A label keeps its distance from the part it names, so it follows the part when the model changes. An issued sheet where you moved something shows as changed. When the part or the view is no longer on the sheet, the bar offers to remove the moves that no longer apply. Labels of a locked part can be moved too: the part does not change.
 
 ## Choose the sheet size
 

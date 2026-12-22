@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte
-from: 3e3d7de3
+from: 64303259
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -141,6 +141,14 @@ Haga clic en una vista para arrastrarla a su lugar, o use las flechas (1 mm; con
 - Se guardan en el archivo del modelo, van en el PDF, DWG y DXF, se pueden deshacer y cuentan como parte de la hoja cuando se emite: la que cambia lleva una nube de revisión.
 - Una vista solo lleva las marcas que caben, y la línea bajo ella dice cuántas no caben. Una de más de 300 partes se dibuja como las plantas y elevaciones.
 - Las soldaduras no llevan símbolo en estas vistas, y no se les pone ninguna cota por usted.
+## Mover u ocultar marcas, símbolos de soldadura y vistas
+En las mismas dos ventanas puede mover una marca, una etiqueta o un símbolo de soldadura que estorbe, y también vistas completas.
+- **Una marca o un símbolo de soldadura**: haga clic y arrástrelo, o use las flechas (1 mm; con {{key:Shift}}, 5 mm). Mientras lo arrastra se ve en azul. Una etiqueta a más de 6 mm de su pieza lleva una línea hasta ella; un símbolo de soldadura conserva su flecha en la soldadura y, si lo lleva al otro lado de la flecha, su línea corre hacia ese lado, con la soldadura dibujada como pide la norma. {{key:Esc}} lo suelta.
+- **Una vista**: presione {{ui:Mover vistas}}, haga clic en una vista y arrástrela, o use las flechas. Su título, sus cotas, sus marcas, las marcas de corte y sus notas van con ella. Las vistas frontal, superior e inferior se mueven juntas hacia los lados mientras {{ui:Mantener vistas alineadas}} está activado; desactívelo para mover una sola, y vuelva a activarlo para alinearlas otra vez. {{key:Esc}} termina.
+- **Ocultar**: {{ui:Ocultarlo}}, o {{key:Delete}}. {{ui:Mostrar lo oculto (1)}} lo trae de vuelta. La vista principal y las secciones con letra (A-A) se pueden mover pero no ocultar, porque el resto de la hoja las nombra.
+- **Regresar a su sitio**: {{ui:Volver a su sitio}} para lo que está seleccionado, {{ui:Todo a su lugar}} para toda la hoja.
+Nada puede salir del marco de la hoja. Cuando algo que movió queda encima de textos o líneas, unos círculos rojos muestran dónde y {{ui:Revisar 1 traslape}} pasa de uno al siguiente; es un aviso y nunca le impide seguir. Lo que no movió no se revisa.
+Los movimientos se pueden deshacer y se guardan en el archivo del modelo, así que vuelven cada vez que se genera el conjunto, en el PDF, DWG y DXF. Una etiqueta conserva su distancia a la pieza que nombra, así que la sigue cuando el modelo cambia. Una hoja emitida en la que movió algo aparece como modificada. Cuando la pieza o la vista ya no está en la hoja, la barra ofrece quitar los cambios de lugar que ya no aplican. También se pueden mover las etiquetas de una pieza bloqueada: la pieza no cambia.
 
 ## La vista 3D
 

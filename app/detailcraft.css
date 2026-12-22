@@ -357,6 +357,7 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-uview-f { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .dc-uview-i { min-width: 0; max-width: 14rem; font: inherit; }
 .dc-uview-go { font-weight: 600; }
+.dc-dimbar[data-dimbar] .dc-dimbar-conns[data-dimbar-slot] > .btn-line { align-self: center; }   /* a label beside them does not put them at the foot of the line (app-shell.css) */
 .dc-param-hit { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
 label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563eb); }
 /* the Title blocks window (title-block-ui.js) */
