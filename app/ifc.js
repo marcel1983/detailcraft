@@ -272,9 +272,9 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   }
 
   // fasteners
-  const boltNo = new Map();   // numbered within its own connection, so a change to another one leaves its id as it was
+  const boltNo = new Map();   // numbered within its own connection or stair, so a change to another one leaves its id as it was
   built.bolts.forEach((b) => {
-    const by = b.conn || b.loose, i = boltNo.get(by) || 0;
+    const by = b.conn || b.loose || b.stair, i = boltNo.get(by) || 0;
     boltNo.set(by, i + 1);
     const st = storeyFor(Math.min(b.head[2], b.head[2] + b.axis[2] * b.length));
     const lp = place(st, b.head, b.axis, anyPerp(b.axis));

@@ -51,7 +51,8 @@
  * center of its first round end.
  * Markings (standard p. 13): SI, the part mark, 10 mm high on the main face (v), turning with the piece (flag r), where no hole or marked
  *   outline is (info.sign false leaves it out); KO, one block per contour, as an internal contour: where each plate welded to an I-shape
- *   sits on its web (v or h) or on the outside of a flange (o or u): stiffeners, fittings (info.outlines, from ncOutlines).
+ *   sits on its web (v or h) or on the outside of a flange (o or u): stiffeners, fittings (info.outlines, from
+ *   markOutlines; none when the pieces of the mark have them at different places).
  * Not written: saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
@@ -62,6 +63,7 @@ import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
 import { copedOutline, pastCope } from './cope.js';
+import { turnsOnto } from './marks.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -113,7 +115,7 @@ function flangeSpan(L, copes, side, t) {
 }
 
 /**
- * NC1 text for a part. info: { order, mark, count, phase }.
+ * NC1 text for a part. info: { order, mark, count, phase, outlines (KO), under (outlines not written: the part mark keeps clear of them too) }.
  */
 export function writeNc1(part0, info) {
   const part = straight(part0), p = part.profile, L = part.length;
@@ -183,7 +185,7 @@ export function writeNc1(part0, info) {
       for (const [face, side, v] of [['o', 'top', h / 2], ['u', 'bottom', -h / 2]]) {
         const c = (end) => copes.find((q) => q.end === end && q.side === side), at = (end, y) => pastCope(c(end), L, endX(part, end, w / 2 - y, v), tf);
         // where a skewed face runs into a cope's square cut partway across the flange, the corner between them
-        const bend = (end) => { const a = endX(part, end, w / 2, v), b = endX(part, end, -w / 2, v), q = c(end), k = q && (end === 'start' ? q.length : L - q.length); return q && at(end, 0) !== a !== (at(end, w) !== b) && Math.abs(b - a) > 1e-6 ? [[k, (k - a) / (b - a) * w]] : []; };
+        const bend = (end) => { const a = endX(part, end, w / 2, v), b = endX(part, end, -w / 2, v), q = c(end), k = q && pastCope(q, L, end === 'start' ? 0 : L, tf); return q && at(end, 0) !== a !== (at(end, w) !== b) && Math.abs(b - a) > 1e-6 ? [[k, (k - a) / (b - a) * w]] : []; };
         ak(face, [[at('start', 0), 0], [at('end', 0), 0], ...bend('end'), [at('end', w), w], [at('start', w), w], ...bend('start')]);
       }
     } else {
@@ -230,7 +232,7 @@ export function writeNc1(part0, info) {
   }
   if (info.sign !== false && String(info.mark || '').trim()) {
     const text = txt(info.mark).slice(0, 40), H = SIGN_H, w = text.length * 0.7 * H + 10, Y = k === 'PL' ? p.b : k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : p.b;
-    const busy = [...holes.filter((h) => h[0] === 'v').map(([, x, y, d]) => [x - d / 2, y - d / 2, x + d / 2, y + d / 2]), ...outlines.filter((o) => o.face === 'v').map((o) => box(o.pts))];
+    const busy = [...holes.filter((h) => h[0] === 'v').map(([, x, y, d]) => [x - d / 2, y - d / 2, x + d / 2, y + d / 2]), ...[...outlines, ...(info.under || [])].filter((o) => o.face === 'v').map((o) => box(o.pts))];
     const y = Y / 2, free = (x) => x + w <= L && !busy.some(([x0, y0, x1, y1]) => x < x1 + 5 && x + w > x0 - 5 && y - H < y1 + 5 && y + H > y0 - 5);
     let x = null;
     for (let t = 20; t + w <= L && x === null; t += 25) if (free(t)) x = t;
@@ -267,6 +269,36 @@ export function ncOutlines(part, built, corners = worldCorners) {
     }
   }
   return out.sort((a, b) => (a.face < b.face ? -1 : a.face > b.face ? 1 : a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1]));
+}
+
+/** The outlines of an I-shape's piece turned over by variant v (marks.js): the same places, in the coordinates of the piece it is laid on. */
+function turnOutlines(list, part, v) {
+  const L = straight(part).length, p = part.profile, rev = v === 'rv' || v === 'ru', fu = v === 'rv' || v === 'rx', fv = v === 'ru' || v === 'rx';
+  return list.map((o) => {
+    const web = o.face === 'v' || o.face === 'h', flip = web ? fu : fv, over = web ? fv : fu, Y = web ? p.d : p.bf;
+    return { face: flip ? { v: 'h', h: 'v', o: 'u', u: 'o' }[o.face] : o.face, pts: o.pts.map(([x, y]) => [rev ? L - x : x, over ? Y - y : y]) };
+  });
+}
+/** Do two lists of outlines mark the same places, within the marks' 1 mm? */
+function sameOutlines(a, b) {
+  const left = b.map((o) => [o.face, box(o.pts)]);
+  return a.length === b.length && a.every((o) => { const q = box(o.pts), i = left.findIndex(([f, w]) => f === o.face && w.every((n, k) => Math.abs(n - q[k]) <= 1)); if (i >= 0) left.splice(i, 1); return i >= 0; });
+}
+/**
+ * The outlines for the one file of a part mark (ids: its pieces, the first one's is the file). Pieces alike as parts can have their plates
+ * at different places: then `outlines` is empty, `differ` true, and `under` has where any of them has one.
+ */
+export function markOutlines(ids, built) {
+  const [first, ...rest] = ids.map((id) => built.byId.get(id)), outlines = ncOutlines(first, built), under = [...outlines];
+  let differ = false;
+  for (const q of rest) {
+    const o = ncOutlines(q, built);
+    if (!o.length && !outlines.length) continue;
+    const seen = turnsOnto(q, first).map((v) => turnOutlines(o, q, v));
+    if (seen.some((w) => sameOutlines(w, outlines))) continue;
+    differ = true; under.push(...(seen[0] || o));
+  }
+  return differ ? { outlines: [], under, differ } : { outlines, under: [], differ };
 }
 
 /** The most text, lines and rows readNc1 takes from one file (input may be hostile). */

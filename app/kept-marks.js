@@ -17,24 +17,26 @@
  *   keptFrom(marks, footings, sheets) → the records for what these sheets show (drawings.js sheets; null = the whole model)
  */
 import { crc32 } from './zip.js';
+import { MARK_RE } from './numbering.js';
 
 const hex = (s) => crc32(new TextEncoder().encode(s)).toString(16).toUpperCase().padStart(8, '0');
 /** 16 hex digits for a form: short in the file, and two forms by chance alike are as good as impossible. */
 export const printOf = (form) => hex(form) + hex('mark ' + [...form].reverse().join(''));
-const lettersOf = (mark) => mark.replace(/^\d+-/, '').replace(/\d+$/, '');
+/** Is this a mark with these letters? The letters may end in a digit themselves (a scheme's prefix), so they are not read off the mark. */
+const hasLetters = (mark, letters) => { const m = mark.replace(/^\d+-/, ''); return m.startsWith(letters) && /^\d+$/.test(m.slice(letters.length)); };
 
 export function claimKept(groups, kept, kind, { phased = false } = {}) {
   const marks = new Map(), list = (kept || []).filter((k) => k.id === kind + ':' + k.m), taken = new Set(list.map((k) => k.m));
   if (!list.length) return { marks, taken };
   const of = new Map();   // part id → its group
   for (const g of groups) for (const id of g.ids) of.set(id, g);
-  const shared = (k) => { const n = new Map(); for (const id of k.ids) { const g = of.get(id); if (g && g.letters === lettersOf(k.m)) n.set(g, (n.get(g) || 0) + 1); } return n; };
+  const shared = (k) => { const n = new Map(); for (const id of k.ids) { const g = of.get(id); if (g && hasLetters(k.m, g.letters)) n.set(g, (n.get(g) || 0) + 1); } return n; };
   const by = new Map();
   for (const g of groups) for (const s of g.old ? [g.print, g.old] : [g.print]) (by.get(s) || by.set(s, []).get(s)).push(g);
   let left = list.map((k) => [k, shared(k)]);
   const drawn = (k, g) => (of.get(k.ids[0]) === g ? 1 : 0);   // the piece its sheet was drawn from, where as many went each way
   for (const old of [false, true]) left = left.filter(([k, n]) => {   // the whole form first, then the one of a mark kept before welds counted
-    const g = (by.get(k.s) || []).filter((x) => (x.print === k.s) !== old && !marks.has(x) && x.letters === lettersOf(k.m) && (!phased || x.phase === k.p || n.has(x)))
+    const g = (by.get(k.s) || []).filter((x) => (x.print === k.s) !== old && !marks.has(x) && hasLetters(k.m, x.letters) && (!phased || x.phase === k.p || n.has(x)))
       .sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0) || drawn(k, b) - drawn(k, a) || a.phase - b.phase)[0];
     if (g) marks.set(g, k.m);
     return !g;
@@ -78,7 +80,7 @@ export const footingForm = (f) => JSON.stringify([f.L, f.B, f.H, f.concrete, f.m
 export function cleanKept(x) {
   if (!x || typeof x !== 'object') return null;
   const m = String(x.m || ''), id = String(x.id || '');
-  if (!/^(\d{1,3}-)?[A-Za-z]{1,3}\d{1,6}$/.test(m) || !['part:', 'asm:', 'foot:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
+  if (!MARK_RE.test(m) || !['part:', 'asm:', 'foot:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
   const p = Number(x.p);
   return { id, m, p: Number.isInteger(p) && p >= 1 && p <= 999 ? p : 1, s: x.s, ids: (Array.isArray(x.ids) ? x.ids : []).slice(0, 20000).map(String).filter((i) => /^[\w.:-]{1,80}$/.test(i)) };
 }

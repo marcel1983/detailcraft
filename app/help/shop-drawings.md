@@ -40,7 +40,7 @@ For an I-shape:
 
 For a channel, angle or hollow section the sheet is the same, looking at the web or the side: a tube's walls are hidden (dashed) lines, the section gives the wall thickness.
 
-For a plate: the plate face with its holes, and its edge as the section.
+For a plate: the plate face with its holes, and its edge as the section. An end cut at an angle is drawn across the face, with how far each corner is from the end; one beveled through the thickness shows the edge that is cut back. A note gives both angles.
 
 ## Scales
 

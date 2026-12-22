@@ -12,6 +12,8 @@
  *           (what is welded on is compared in those coordinates, marks.js)
  * Round the tube, an angle is counted from the section's +u toward its +v.
  */
+import { arcBetween } from './curve.js';
+
 const R2D = 180 / Math.PI, D2R = Math.PI / 180;
 const near = (v, step) => { const n = Math.round(v / step) * step; return Number((n === 0 ? 0 : n).toFixed(3)); };
 const round360 = (a) => { const n = Math.round(((a % 360) + 360) % 360 * 10) / 10; return n >= 360 ? 0 : n; };
@@ -19,7 +21,7 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** What is cut into the tube, each { deg, half, text(turned angle, end for end) }: deg where it points round the tube; half: the same half a turn on. */
 function features(p, tol) {
-  const L = p.length, out = [], len = (v) => near(v, tol), other = (end) => (end === 'start' ? 'end' : 'start');
+  const L = p.length, dev = p.curve ? p.curve.dev : L, out = [], len = (v) => near(v, tol), other = (end) => (end === 'start' ? 'end' : 'start');
   for (const end of ['start', 'end']) {
     const c = p.endCuts?.[end], from = (x) => len(end === 'start' ? x : L - x);
     if (!c) continue;
@@ -30,9 +32,10 @@ function features(p, tol) {
     } else out.push({ deg: Math.atan2(c.kv, c.ku) * R2D, half: false, text: (a, rev) => ['cut', rev ? other(end) : end, near(Math.hypot(c.ku, c.kv), 0.001), Math.hypot(c.ku, c.kv) < 5e-4 ? 0 : a, from(c.x0)], slope: true, end });
   }
   for (const h of p.holes) {
+    const x = p.curve ? arcBetween(p.curve, 0, h.x) : h.x;   // along the tube as it is drilled, before rolling
     const oneWall = h.face !== 'web' || !!h.wall, deg = h.face === 'top' ? 90 : h.face === 'bottom' ? 270 : h.wall < 0 ? 180 : 0, turned = h.face === 'top' || (h.face === 'web' && h.wall < 0);
     const y = turned ? -h.y : h.y, a0 = h.slot ? (turned ? 180 - h.slot.a : h.slot.a) % 180 : 0, outward = h.cone ? (h.cone.side === 'far') === (h.face !== 'bottom' && !(h.wall < 0)) : false;
-    out.push({ deg, half: !oneWall, text: (a, rev, over) => ['hole', oneWall ? 1 : 2, a, len(rev ? L - h.x : h.x), len(rev !== !!over ? -y : y), near(h.d, 0.1),
+    out.push({ deg, half: !oneWall, text: (a, rev, over) => ['hole', oneWall ? 1 : 2, a, len(rev ? dev - x : x), len(rev !== !!over ? -y : y), near(h.d, 0.1),
       ...(h.slot ? [len(h.slot.run), Math.round(over ? 180 - a0 : a0) % 180] : []), ...(h.cone ? [near(h.cone.D, 0.1), near(h.cone.angle, 0.1), outward !== !!over ? 'out' : 'in'] : [])] });
   }
   if (p.curve) out.push({ deg: (p.curve.axis === 'weak' ? 0 : 90) + (p.curve.rise < 0 ? 180 : 0), half: false, text: (a) => ['roll', a, len(p.curve.R), len(p.curve.dev)] });
@@ -40,7 +43,7 @@ function features(p, tol) {
 }
 
 export function tubeForm(p, tol = 1) {
-  const list = features(p, tol), L = p.length;
+  const list = features(p, tol), L = p.curve ? p.curve.dev : p.length;
   let sig = null, maps = [];
   for (const rev of [false, true]) {
     // end for end about the section's v: x runs back, +u is on the other side, so an angle is seen from the other side too; a slanted end's

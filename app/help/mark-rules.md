@@ -19,7 +19,7 @@ Two parts share a part mark when all of these match:
 5. Every hole: face, position along and across, within 1 mm, and diameter within 0.1 mm; a slot's length and direction; a countersink's diameter, angle and side; and whether it goes through one wall of a tube or both.
 6. Every cope: end, side, length, depth (at both ends of a cope cut at an angle) and corner radius, within 1 mm.
 7. Every angled end and saddle cut, and which way they are turned from each other round the part.
-8. For a rolled part: the radius, the axis and the side it is rolled to.
+8. For a rolled part: the radius, the axis and the side it is rolled to. Its length, holes and copes are compared along the bar as it is before rolling.
 9. For a plate: its outline and cutouts, its bends (place, angle, radius) and the weld preparation of its edges.
 10. The groove-weld bevels a connection makes at the ends of a member's flanges.
 

@@ -74,8 +74,15 @@ function zero(f, a, b) {
   for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; }
   return Math.round((a + b) / 2 * 1e6) / 1e6;
 }
-/** How far from the end `x` (its face there) a flange `t` thick starts: past the cope on its side when that one is deep enough to cut it off. */
-export const pastCope = (c, L, x, t) => (!c || Math.min(c.depth, copeIn(c)) < t ? x : c.end === 'start' ? Math.max(c.length, x) : Math.min(L - c.length, x));
+/**
+ * How far from the end `x` (its face there) a flange `t` thick starts: past the last place where the cope on its side cuts through it. A sloped
+ * cope that starts within the flange leaves a loose sliver at the end: it goes too. One that ends within it stops cutting before its corner.
+ */
+export function pastCope(c, L, x, t) {
+  if (!c || Math.max(c.depth, copeIn(c)) < t) return x;
+  const s = copeIn(c) >= t ? c.length : c.length * (c.depth - t) / (c.depth - copeIn(c));
+  return c.end === 'start' ? Math.max(s, x) : Math.min(L - s, x);
+}
 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 function unit(v) { const l = Math.hypot(v[0], v[1]); return l > 1e-12 ? [v[0] / l, v[1] / l] : null; }

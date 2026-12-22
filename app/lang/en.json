@@ -6403,5 +6403,10 @@
   "shopdwg.weld.in": "Welds in {asm}: {weld}",
   "shopdwg.weld.differ": "The welds are not the same in every assembly: see the assembly drawings",
   "sheet.stair.stations-ftin": "Hole stations along the stringer, from the lower end",
-  "sheet.stair.note-ftin": "Starting values, not design: sections are not checked for strength. Dimensions in feet and inches, to 1/16 in."
+  "sheet.stair.note-ftin": "Starting values, not design: sections are not checked for strength. Dimensions in feet and inches, to 1/16 in.",
+  "build.warn.bolts-grades": "This joint and {other}, on the other side, share bolts but ask for two grades: {a} here and {b} there. The lists have {a} until that is settled: ask the engineer which grade goes in, and give both joints that one.",
+  "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
+  "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
+  "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
+  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm."
 }
