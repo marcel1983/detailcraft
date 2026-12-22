@@ -84,7 +84,7 @@ export function constructability(state, built, optsIn = {}) {
   if (cache && cache.get('\0opts') !== optKey) { cache.clear(); cache.set('\0opts', optKey); }
   const solidSig = new Map();
   const rounded = (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v);   // 0.01 mm: below what a drawing shows
-  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth], rounded); solidSig.set(q, g); } return g; };
+  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth, ...(q.slot ? [q.slot.cuts] : [])], rounded); solidSig.set(q, g); } return g; };
   const connPrint = (list) => {
     const near2 = new Set();
     let sig = '';

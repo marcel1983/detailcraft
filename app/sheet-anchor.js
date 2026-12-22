@@ -34,6 +34,7 @@
 import { crc32 } from './zip.js';
 import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
+import { isPartCut, cutForm } from './part-cuts.js';
 import { turnsOnto, weldForm } from './marks.js';
 import { sigOf } from './dim-adjust.js';
 
@@ -313,7 +314,7 @@ export function layoutSig(part, turn = TURNS[0]) {
   const plain = turn === TURNS[0], swap = { top: 'bottom', bottom: 'top' };
   if (!plain && (part.cuts?.length || part.endCuts || part.outline || part.preps?.length || part.bends || part.holes.some((h) => h.wall || h.cone))) return '';   // told apart only as they lie
   const hole = (h) => { const web = h.face === 'web', p = turned(part, web ? [h.x, 0, h.y] : [h.x, h.y, 0], turn); return [turn[2] && swap[h.face] || h.face, Math.round(p[0]), Math.round(web ? p[2] : p[1]) + 0, r2(h.d)].join(); };
-  const say = [part.holes.map(hole).sort(), ...(plain ? [(part.cuts || []).map((c) => [c.kind, c.end, c.side, Math.round(c.length), Math.round(c.depth)]), part.outline ? part.outline.pts.map((q) => q.map(Math.round)) : 0] : [[], 0])];
+  const say = [part.holes.map(hole).sort(), ...(plain ? [(part.cuts || []).map((c) => (isPartCut(c) ? [c.kind, ...cutForm(c, Math.round)] : [c.kind, c.end, c.side, Math.round(c.length), Math.round(c.depth)])), part.outline ? part.outline.pts.map((q) => q.map(Math.round)) : 0] : [[], 0])];
   return crc32(new TextEncoder().encode(JSON.stringify(say))).toString(16).toUpperCase().padStart(8, '0');
 }
 

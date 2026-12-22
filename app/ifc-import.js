@@ -60,6 +60,7 @@ import { centerLength } from './rc/bars.js';
 import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
+import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
 
@@ -562,6 +563,22 @@ function convert(W, api, mid, fallbackName) {
     return { why: t('ifcimp.why.opening-shape', { cls: c }) };
   };
 
+  /** An opening as a slot of a tube: a rectangle along the tube through one wall or two, or a slot open at the tube's end; null when it is not one. */
+  const tubeSlot = (e, pr, f, voff) => {
+    const q = e.prof;
+    if ((pr.kind !== 'RHS' && pr.kind !== 'CHS') || Math.abs(dot(e.ext, f.x)) > 0.002 || q.kind === 'circle') return null;
+    const along = q.kind === 'slot' ? q.dir : Math.abs(dot(q.X, f.x)) > 0.9999 ? q.X : Math.abs(dot(q.Y, f.x)) > 0.9999 ? q.Y : null;
+    if (!along || Math.abs(dot(along, f.x)) < 0.9999) return null;
+    const long = q.kind === 'slot' ? q.run + 2 * q.r : along === q.X ? q.x : q.y, width = q.kind === 'slot' ? 2 * q.r : along === q.X ? q.y : q.x, n = cross(f.x, e.ext);
+    const at = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, at, voff), x0 = l.x - long / 2, x1 = l.x + long / 2, L = f.len, start = x0 <= 0.5, end = x1 >= L - 0.5;
+    if ((start && end) || (q.kind === 'slot' && !start && !end) || width >= (Math.abs(dot(n, f.u)) > 0.7 ? pr.width : pr.depth) - 1) return null;   // round at both ends, inside the tube: a slotted hole
+    const reach = dot(e.ext, f.u) * l.u + dot(e.ext, f.v) * l.v, half = (Math.abs(dot(e.ext, f.u)) > 0.7 ? pr.width : pr.depth) / 2 - pr.t / 2, hi = reach + e.depth / 2 >= half, lo = reach - e.depth / 2 <= -half;
+    if (!hi && !lo) return null;
+    const round = q.kind === 'slot' ? 1 : 0, w = r2(width), base = { n, width: w };
+    if (start || end) return hi && lo ? localCut({ ...base, kind: 'endslot', end: start ? 'start' : 'end', tip: add(at, mul(f.x, start ? r2(x1) - l.x : L - r2(L - x0) - l.x)), round }, { frame: f, voff, length: L, profile: pr }) : null;
+    return localCut({ ...base, kind: 'wallslot', at, length: r2(long), ...(hi && lo ? {} : { side: hi ? e.ext : mul(e.ext, -1) }) }, { frame: f, voff, length: L, profile: pr });
+  };
+
   /** The bolts in a fastener of several bodies: a round extrusion each, those on one line taken as one bolt (its shank, the longest). */
   const rodsOf = (el, all) => {
     const rods = [];
@@ -670,6 +687,8 @@ function convert(W, api, mid, fallbackName) {
       const pr = getProfile(m.profile, tx.s.profiles);
       const f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, pr.depth);
       const ax = dot(e.ext, f.x), au = dot(e.ext, f.u), av = dot(e.ext, f.v);
+      const slot = tubeSlot(e, pr, f, voff);   // a slot in a tube's walls (part-cuts.js)
+      if (slot) { try { tx.addCut(mid2, slot); got(cls); } catch (err) { skip(cls, err.message); } continue; }
       if (e.prof.kind === 'circle' || e.prof.kind === 'slot') {
         const mid = add(e.O, mul(e.ext, e.depth / 2)), l = toLocal(f, mid, voff);
         const k = pr.kind;

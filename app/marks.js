@@ -35,6 +35,7 @@ import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
+import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // slots in tubes
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shopStuds, studList, camberText } from './studs.js';
 
@@ -157,17 +158,18 @@ function shapeOf(p, tol) {
   if (!c || c.tol !== tol) { c = { tol, ...canonicalPlate(p.outline, p.holes, tol, prepsOf(p)) }; SHAPE.set(p, c); }
   return c;
 }
-/** A round tube that is rolled or cut to sit on another tube has no top of its own (tube-form.js). */
-const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle);
+/** A round tube that is rolled, slotted or cut to sit on another tube has no top of its own (tube-form.js). */
+const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle || slotsOf(p).length);
 /** The part's own signature in variant v. */
 function partSig(p, v, tol) {
   if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : [])]);
   if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig]);
   const q = straight(p), L = q.length;   // a rolled part as it is cut and drilled: two with one developed length can have their arcs' middles at different places
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
-  const cuts = q.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
+  const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
+  const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : [])]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : [])]);
 }
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {

@@ -52,7 +52,7 @@ import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
-import { listedMembers, kindOfType, offeredKinds, laterParams } from './conn-kinds.js';
+import { listedMembers, kindOfType, offeredKinds, laterParams, newOne } from './conn-kinds.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
 import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
@@ -314,7 +314,7 @@ export function detailTools(app) {
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
         const todo = kindOfType(a.type).free(s, a.members);
         if (!todo.length) throw new Error('Nowhere to add a ' + a.type + ' on those members (no free joint of that kind).');
-        const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(c)));
+        const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(newOne(tx.s, c))));
         const probs = app.built().problems.filter((p) => ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
         return { added: ids, problems: probs };
       },

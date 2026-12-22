@@ -24,7 +24,7 @@
  */
 import { getProfile } from './profiles.js';
 import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, findGirderJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, dg1Row } from './connections.js';
-import { takenBeamEnds } from './conn-kinds.js';
+import { takenBeamEnds, newOne } from './conn-kinds.js';
 import { boltClass as enBoltClass, boltStressArea, boltShear as enBoltShear, boltBearing as enBoltBearing, cleanJointNA } from './frame/frame-joint-en.js';   // 0.13 FX.745: the EN bolt count
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 import { dist3 as dist } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -182,7 +182,7 @@ export function frameTabs(state, ids, items = [], opts = {}) {
 }
 
 /** Adds the proposal in the open change; returns the new connection ids. */
-export function apply(tx, proposal) { return proposal.items.map((i) => tx.addConnection(i.conn)); }
+export function apply(tx, proposal) { return proposal.items.map((i) => tx.addConnection(newOne(tx.s, i.conn))); }
 
 /** The joints left for the person, as Problems (notes: nothing is wrong yet, a joint is waiting). */
 export function autopilotProblems(proposal, { labelOf = (id) => id, t = null } = {}) {

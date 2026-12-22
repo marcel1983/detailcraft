@@ -70,6 +70,7 @@ import { slotEnds } from './slot.js';
 import { copedOutline, pastCope } from './cope.js';
 import { turnsOnto } from './marks.js';
 import { sideLoop, formed } from './bend.js';
+import { slotsOf } from './part-cuts.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -105,6 +106,7 @@ export function ncRefusal(part) {
   if (k === 'LC' || k === 'Z') return t('nc.refusal.bent', { profile: part.profileName });
   const KIND = { L: 'nc.kind.l', CHS: 'nc.kind.chs' };
   if ((k === 'L' || k === 'CHS') && (part.cuts || []).some((c) => c.kind === 'cope')) return t('nc.refusal.cope', { profile: part.profileName, kind: t(KIND[k]) });
+  if (slotsOf(part).length) return t('nc.refusal.slot', { profile: part.profileName });   // the contour of a slot in a tube is not written until it is tried on a machine
   if (part.endCuts && k !== 'I') return t('nc.refusal.endcut', { profile: part.profileName });
   // a round tube's holes would need their places unrolled on the tube (not written yet): refused, never written as NaN (it was, up to 0.13)
   if (k === 'CHS' && (part.holes || []).length) return t('nc.refusal.tube-holes', { profile: part.profileName });

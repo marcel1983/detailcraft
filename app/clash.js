@@ -26,6 +26,7 @@
  * through the other, and the middle of each stretch inside it is the point.
  */
 import { copeDepthAt, copeIn } from './cope.js';
+import { slotsOf, inSlot, slotGap, slotPlanes } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf } from './conn-kinds.js';
@@ -50,6 +51,7 @@ export function solids(state, built, phases) {
     }
     out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
       frame: p.frame, L: p.length, loops: p.profile.loops, voff: p.voff, cuts: p.cuts.filter((k) => k.kind === 'cope'), depth: d, lug: !!p.conn && p.id === p.conn + '.lug', ends: p.endCuts ? { endCuts: p.endCuts, length: p.length } : null,   // ends cut on a plane
+      ...(slotsOf(p).length ? { slot: p } : {}),   // the part itself: its slots are read from it
       box: { c, ax: [p.frame.x, p.frame.u, p.frame.v], h: [p.length / 2, w / 2, d / 2] } });
   }
   for (const f of state.footings) {
@@ -161,6 +163,7 @@ export function depthIn(S, w) {
   for (let k = 1; k < loops.length; k++) if (inPoly(p, loops[k])) return 0;
   let best = Math.min(x - x0, x1 - x);
   for (let k = 0; k < loops.length; k++) { const e = edgeDist(p, loops[k]); if (e < best) best = e; }
+  if (S.slot) best = Math.min(best, slotGap(S.slot, x, p[0], p[1]));
   return best;
 }
 /** How far a ray from p along d runs before it meets an edge of the loops (Infinity if never). */
@@ -183,9 +186,9 @@ function samples(A, t0, t1, tol) {
   const n = Math.max(2, Math.min(40, Math.ceil((t1 - t0) / 10)));
   for (let k = 0; k <= n; k++) {
     const x = t0 + (t1 - t0) * k / n;
-    for (const [u, v] of sec) if (!coped(A, x, v) && (!A.ends || (x >= endX(A.ends, 'start', u, v) && x <= endX(A.ends, 'end', u, v)))) pts.push(toWorld(A.frame, x, u, v, A.voff));
+    for (const [u, v] of sec) if (!coped(A, x, v) && !(A.slot && inSlot(A.slot, x, u, v)) && (!A.ends || (x >= endX(A.ends, 'start', u, v) && x <= endX(A.ends, 'end', u, v)))) pts.push(toWorld(A.frame, x, u, v, A.voff));
   }
-  if (A.ends) for (const [u, v] of sec) for (const end of ['start', 'end']) { const x = endX(A.ends, end, u, v); if (A.ends.endCuts[end] && x >= t0 && x <= t1 && !coped(A, x, v)) pts.push(toWorld(A.frame, x, u, v, A.voff)); }   // the cut face itself
+  if (A.ends) for (const [u, v] of sec) for (const end of ['start', 'end']) { const x = endX(A.ends, end, u, v); if (A.ends.endCuts[end] && x >= t0 && x <= t1 && !coped(A, x, v) && !(A.slot && inSlot(A.slot, x, u, v))) pts.push(toWorld(A.frame, x, u, v, A.voff)); }   // the cut face itself
   return pts;
 }
 /** The points across A's section that samples() takes at each station; worked once per solid and tolerance (0.11 PERF.36: they were worked per pair). */
@@ -274,6 +277,10 @@ function deepestOn(P, Q, a, b, tol) {
     const slope = (copeIn(c) - c.depth) / c.length, g = (s) => (c.side === 'top' ? 1 : -1) * (q.v + s * qv) - S.depth / 2 + c.depth + slope * (c.end === 'start' ? q.x + s * qx : S.L - q.x - s * qx), g0 = g(0), g1 = g(1);
     if (g0 !== g1) put(g0 / (g0 - g1));
   }
+  for (const S of [Q, P]) if (S.slot) {   // where the line can pass a side of a slot
+    const q = S === Q ? p : toLocal(S.frame, a, S.voff), D = [dot(d, S.frame.x), dot(d, S.frame.u), dot(d, S.frame.v)];
+    for (const { n, at: c } of slotPlanes(S.slot)) { const k = D[0] * n[0] + D[1] * n[1] + D[2] * n[2]; if (Math.abs(k) > 1e-9) put((c - q.x * n[0] - q.u * n[1] - q.v * n[2]) / k); }
+  }
   at.sort((x, y) => x - y);
   let best = null;
   for (let i = 1; i < at.length; i++) {
@@ -281,6 +288,7 @@ function deepestOn(P, Q, a, b, tol) {
     const w = add(a, mul(d, (at[i] + at[i - 1]) / 2)), depth = depthIn(Q, w);
     if (!(depth > tol) || (best && depth <= best.depth)) continue;
     if (P.cuts.length) { const l = toLocal(P.frame, w, P.voff); if (coped(P, l.x, l.v)) continue; }   // steel a cope took away
+    if (P.slot) { const l = toLocal(P.frame, w, P.voff); if (inSlot(P.slot, l.x, l.u, l.v)) continue; }
     best = { depth, at: w };
   }
   return best;

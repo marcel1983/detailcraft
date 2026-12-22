@@ -38,7 +38,7 @@
  */
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
-import { defineKind, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas } from './conn-kinds.js';   // what depends on a connection's type
+import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas } from './conn-kinds.js';   // what depends on a connection's type
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
 import { t } from './i18n.js';
@@ -513,11 +513,20 @@ const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
 
 /**
  * The column's flange or web that `awayH` (level) points at: { n (its outward normal), off (from the column's line), onWeb, across (along the
- * face), mid (where the section's middle is along it, from the line) }. A column whose position is not 'middle' stands beside its line.
+ * face), mid (where the section's middle is along it, from the line), wall (the thickness of the steel there), flat (how wide it is flat: between
+ * a web's fillets, or a tube's rounded corners; 0 on a round one), kind (of the section) }. A column whose position is not 'middle' stands beside its line.
+ * A rectangular tube has four such faces and no web; a round one is faced anywhere round it. What a builder cannot do on a tube it refuses itself.
  */
-function columnFace(C, awayH) {
-  const fc = C.frame, cp = C.profile, dv = dot(awayH, fc.v), du = dot(awayH, fc.u), onWeb = Math.abs(du) > Math.abs(dv), sg = Math.sign(onWeb ? du : dv);
-  return { n: mul(onWeb ? fc.u : fc.v, sg), off: onWeb ? cp.tw / 2 : cp.d / 2 + sg * C.voff, onWeb, across: onWeb ? fc.v : fc.u, mid: onWeb ? C.voff : 0 };
+export function columnFace(C, awayH) {
+  const fc = C.frame, cp = C.profile;
+  if (cp.kind === 'CHS') {
+    const n = norm(sub(awayH, mul(fc.x, dot(awayH, fc.x)))), across = cross(fc.x, n);
+    return { n, off: cp.depth / 2 + C.voff * dot(fc.v, n), onWeb: false, across, mid: C.voff * dot(fc.v, across), wall: cp.t, flat: 0, kind: cp.kind };
+  }
+  const dv = dot(awayH, fc.v), du = dot(awayH, fc.u), onWeb = Math.abs(du) > Math.abs(dv), sg = Math.sign(onWeb ? du : dv);
+  const at = { n: mul(onWeb ? fc.u : fc.v, sg), across: onWeb ? fc.v : fc.u, mid: onWeb ? C.voff : 0, kind: cp.kind };
+  if (cp.kind === 'RHS') return { ...at, off: onWeb ? cp.width / 2 : cp.depth / 2 + sg * C.voff, onWeb: false, wall: cp.t, flat: Math.max(0, (onWeb ? cp.depth : cp.width) - 2 * (cp.ro || 2 * cp.t)) };
+  return { ...at, off: onWeb ? cp.tw / 2 : cp.d / 2 + sg * C.voff, onWeb, wall: onWeb ? cp.tw : cp.tf, flat: onWeb ? cp.d - 2 * cp.tf - 2 * (cp.r || 0) : cp.bf };
 }
 /** What does not stand at the middle of a column's web (`lat` off it) can run into a flange: the connection, `wide` across, or the beam. */
 function offWeb(cp, lat, wide, beam, problems) {
@@ -732,19 +741,20 @@ export function columnStiffeners(conn, p, B, C, beamTop, problems) {
 
 /**
  * The face a beam end bears on: { n (its outward normal), off (from the reference line), onWeb, girder } or { error }. A column's flange or
- * web (columnFace, which gives across and mid as well); a girder's web, with how far its flanges reach (`half`) and its clear height there, [lo, hi] from the beam's center line.
+ * web, or a tube's wall (columnFace, which gives across and mid as well); wall, flat and kind as there; a girder's web, or a rectangular tube's side wall, with how far its flanges reach (`half`) and its clear height there, [lo, hi] from the beam's center line.
  */
-function supportFace(conn, B, C, dir) {
+export function supportFace(conn, B, C, dir) {
   const N = B.m[conn.end], fc = C.frame, cp = C.profile, awayH = norm([dir[0], dir[1], 0]);
   if (len(awayH) < 0.5) return { error: 'conn.err.st-vertical-beam' };
   if (C.m.type === 'beam') {
     if (Math.abs(fc.x[2]) > 0.02 || Math.abs(fc.v[2]) < 0.9998) return { error: 'conn.err.gd-level' };
     const k = dot(sub(N, fc.o), fc.x), off = sub(N, add(fc.o, mul(fc.x, k)));
     if (Math.hypot(off[0], off[1]) > TOL || k < 0 || k > fc.len) return { error: 'conn.err.gd-off' };
-    const n = mul(fc.u, Math.sign(dot(awayH, fc.u)) || 1), mid = fc.o[2] + fc.x[2] * k + C.voff * fc.v[2] - (N[2] + B.voff * B.frame.v[2]), r = cp.r || 10;
-    const top = mid + cp.d / 2, bottom = mid - cp.d / 2, h = B.profile.depth / 2;
-    if (-h > top - cp.tf || h < bottom + cp.tf) return { error: 'conn.err.gd-height' };
-    return { n, off: cp.tw / 2, onWeb: true, girder: { half: cp.bf / 2, lo: bottom + cp.tf + r, hi: top - cp.tf - r, r, hitTop: h > top - cp.tf - 5, hitBottom: -h < bottom + cp.tf + 5 } };
+    if (cp.kind === 'CHS') return { error: 'conn.err.gd-round' };
+    const tube = cp.kind === 'RHS', tf = tube ? cp.t : cp.tf, wall = tube ? cp.t : cp.tw, n = mul(fc.u, Math.sign(dot(awayH, fc.u)) || 1), mid = fc.o[2] + fc.x[2] * k + C.voff * fc.v[2] - (N[2] + B.voff * B.frame.v[2]), r = tube ? Math.max(0, (cp.ro || 2 * cp.t) - cp.t) : cp.r || 10;
+    const top = mid + cp.depth / 2, bottom = mid - cp.depth / 2, h = B.profile.depth / 2;
+    if (-h > top - tf || h < bottom + tf) return { error: 'conn.err.gd-height' };
+    return { n, off: tube ? cp.width / 2 : cp.tw / 2, onWeb: !tube, wall, flat: cp.depth - 2 * tf - 2 * r, kind: cp.kind, girder: { half: cp.width / 2, lo: bottom + tf + r, hi: top - tf - r, r, hitTop: h > top - tf - 5, hitBottom: -h < bottom + tf + 5 } };
   }
   if (!isVertical(C.m)) return { error: 'conn.err.column-not-vertical' };
   const z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]);
@@ -1299,6 +1309,21 @@ function clipHalf(ring, side) {
   });
   return out;
 }
+/**
+ * The slots a brace's tube is cut with for the plate in its end (part-cuts.js), for the setting slotCut. tip: where the plate ends in the
+ * tube, d the way into the brace, n the plate's normal, t its thickness. → { cuts, problems }
+ */
+function tubeSlots(conn, B, { tip, d, n, t: thick }) {
+  const p = allParams(conn), b = B.profile, problems = [];
+  if (p.slotCut !== 1) return { cuts: [], problems };
+  if (!square(B, n)) return { cuts: [], problems: [t('conn.warn.gu-slot-turn')] };
+  const gap = Math.max(0, p.slotGap), width = thick + gap, round = p.slotEnd === 1 ? 1 : 0;
+  if (b.kind === 'RHS') {   // in the flat of the wall, clear of its corners
+    const S = sub(tip, B.frame.o), off = Math.abs(dot(S, n) - B.voff * dot(B.frame.v, n)), flat = (Math.abs(dot(B.frame.u, n)) > 0.7 ? b.b : b.h) / 2 - (b.ro || 2 * b.t);
+    if (off + width / 2 > flat + 0.01) problems.push(t('conn.warn.gu-slot-edge', { w: num(width), flat: num(2 * flat) }));
+  }
+  return { cuts: [{ kind: 'endslot', member: conn.brace, end: conn.end, tip: add(tip, mul(d, gap + (round ? width / 2 : 0))), n, width, round }], problems };   // a half circle ends past the plate's square corners
+}
 /** Is a tube's wall square to the gusset? A round one always is. */
 const square = (B, n) => B.profile.kind === 'CHS' || Math.abs(dot(B.frame.u, n)) > 0.999 || Math.abs(dot(B.frame.v, n)) > 0.999;
 /** The plate in a tube's end: its rows and columns, how far it stands out of the tube, its width, and the least that goes through both walls with a weld outside them. */
@@ -1349,7 +1374,9 @@ function buildOnPlate(conn, B, S) {
   const past = Math.max(0, ...clipHalf(clipHalf(ring.map(to), (c) => half - c[1]), (c) => half + c[1]).map((c) => c[0]));
   if (past > 0.9) made.problems.push(t('conn.warn.gu-plate-tube', { e: num(Math.round(past * 10) / 10) }));
   if (edge < enMin(1.2, p.hole)) made.problems.push(t('conn.warn.gu-plate-edge', { e: num(Math.max(0, edge)), min: num(min) }));
-  return { setbacks: [], plates: [made.plate], holes: made.holes, bolts: made.bolts, welds: made.welds, problems: [...new Set(made.problems)], info: { mode: 'plate', setback: 0, onPlate: true } };
+  const slots = tubeSlots(conn, B, { tip: add(axis, mul(d, p.lap)), d, n: nS, t: p.tubeT });
+  made.problems.push(...slots.problems);
+  return { setbacks: [], ...(slots.cuts.length ? { cuts: slots.cuts } : {}), plates: [made.plate], holes: made.holes, bolts: made.bolts, welds: made.welds, problems: [...new Set(made.problems)], info: { mode: 'plate', setback: 0, onPlate: true } };
 }
 
 /**
@@ -1508,8 +1535,17 @@ export function buildGusset(conn, ctx) {
   const wide = outline ? top - w0 : Math.round(w1 - w0), turn = Math.sign(dot(frame(c0, c1, rot).u, wv)) || 1;
   if (outline) { const l = outline.map(([a, w]) => [a - a0, turn * (w - wm), 0]); outline = { pts: turn > 0 ? l : reverseLoop(l) }; }
   plates.push({ ...(outline ? { outline } : {}), key: gkey, role: t('conn.role.gusset'), profileName: outline ? plateName(tg, Math.round(wide * 100) / 100) : plName(tg, wide), material: p.plateGrade || 'A36', start: c0, end: c1, rotation: rot, position: 'middle', attachTo: conn.support });
+  let slots = null;
+  if (tb) slots = tubeSlots(conn, B, { tip: add(N, add(mul(d, setback + p.lap), mul(V, bv))), d, n: nP, t: p.tubeT });
+  else if (mode === 'knife') {   // the gusset goes on in the tube past the lap, with its square corners: the slots take in all of it
+    const da = dot(d, sx), dw = dot(d, wv), qa = dot(across, sx), qw = dot(across, wv), half = (Math.abs(dot(U, across)) > 0.7 ? bp.width : bp.depth) / 2, mid = dot(V, across) * bv;
+    const ring = [[a0, w0], [a1, w0], [a1, w0 + wide], [a0, w0 + wide]].map(([a, w]) => [a * da + w * dw, a * qa + w * qw - mid]);
+    const deep = Math.max(setback + p.lap, ...clipHalf(clipHalf(ring, (q) => half - q[1]), (q) => half + q[1]).map((q) => q[0]));
+    slots = tubeSlots(conn, B, { tip: add(N, add(mul(d, deep), mul(nP, o))), d, n: nP, t: tg });
+  }
+  if (slots) problems.push(...slots.problems);
   welds.unshift({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, gkey], length: 2 * foot, where: t('conn.weld.gusset'), both: true });
-  return { setbacks, plates, holes, bolts, welds, problems: [...new Set(problems)], info: { mode, setback } };
+  return { setbacks, ...(slots?.cuts.length ? { cuts: slots.cuts } : {}), plates, holes, bolts, welds, problems: [...new Set(problems)], info: { mode, setback } };
 }
 
 // ---- mitre (0.7.1 71.20) ----
@@ -1773,4 +1809,17 @@ defineKind('gusset', {
   // a mirror puts a bolted tube's gusset on the mirrored side: the side is counted from the brace and the support's direction, so a support turned end for end has changed it already
   mirrored: (c, { moved, turned }) => (c.params.tube === 1 && moved.has(c.brace) && !turned.has(c.support) ? { tubeSide: c.params.tubeSide ? 0 : 1 } : null),
   rows: (c) => [['app.k.brace', { member: c.brace }], ['app.k.end', { end: c.end }], ['app.k.support', { member: c.support }]],
+  // a new gusset cuts its tube; one from a file or a copy says for itself (slotCut left out: the slot is only a note, as it was before there were slots)
+  starts: (state, c) => (tubeBrace(state, c) ? { slotCut: 1 } : {}),
 });
+defineParams({
+  slotCut: { label: 'conn.param.slot-cut', help: 'conn.help.slot-cut', choices: [0, 1] },
+  slotGap: { label: 'conn.param.slot-gap', help: 'conn.help.slot-gap' },
+  slotEnd: { label: 'conn.param.slot-end', help: 'conn.help.slot-end', choices: [0, 1] },
+});
+extendKind('gusset', { params: { slotCut: 0, slotGap: 3, slotEnd: 0 }, hides: (p, k, x) => k.startsWith('slot') && (!['RHS', 'CHS'].includes(x.profile(x.c.brace)?.kind) || (k !== 'slotCut' && p.slotCut !== 1)) });
+function tubeBrace(state, c) { const m = state.members.find((x) => x.id === c.brace), p = m && getProfile(m.profile, state.profiles); return p?.kind === 'RHS' || p?.kind === 'CHS'; }
+/** The connections whose tube is not cut for its plate yet (its slot is a note): among `refs` (ids of connections or members), or all. */
+export function uncutSlots(state, refs = null) {
+  return state.connections.filter((c) => c.type === 'gusset' && (!refs || refs.has(c.id) || membersOf(c).some((id) => refs.has(id))) && tubeBrace(state, c) && allParams(c).slotCut !== 1);
+}
