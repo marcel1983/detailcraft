@@ -99,7 +99,7 @@ const texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s);
   };
   const a = await run(cols(3000, 3600)), c1 = a.marks.parts.find((p) => p.mark === 'c1');
   ok(c1.count === 2, 'one part mark for both'); ok(!/^KO/m.test(a.txt) && /^SI/m.test(a.txt), 'no outline that is right for one of them only');
-  ok(/different places: c1\./.test(a.said), 'and it is said: ' + a.said);
+  ok(/same places: c1\./.test(a.said), 'and it is said: ' + a.said);
   const b = await run(cols(3000, 3000)); ok((b.txt.match(/^KO/gm) || []).length === 1 && !/different places/.test(b.said), 'at one height: marked, and nothing to say');
   // drawn from the top down, its tab 2000 from its start: the same piece end for end
   const f = await run(cols(3000, 3000, true)); ok(f.marks.parts.find((p) => p.mark === 'c1').count === 2 && (f.txt.match(/^KO/gm) || []).length === 1, 'one of them drawn the other way round: still one place');

@@ -6448,11 +6448,14 @@
   "sheet.stair.note-ftin": "Starting values, not design: sections are not checked for strength. Dimensions in feet and inches, to 1/16 in.",
   "build.warn.bolts-grades": "This joint and {other}, on the other side, share bolts but ask for two grades: {a} here and {b} there. The lists have {a} until that is settled: ask the engineer which grade goes in, and give both joints that one.",
   "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
-  "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
+  "app.export.nc.unmarked": "Without the outlines of the welded plates, because the pieces with the same part mark do not all have them at the same places: {marks}. Set those plates from the assembly drawings.",
   "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
   "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm.",
   "bend.err.values": "A plate takes up to {max} bends, each of 1 to 179 degrees with an inside radius of 0 or more.",
   "bend.err.outline": "A bent plate stays rectangular: take its bends off before you change its outline.",
   "model.warn.bends": {"one": "{n} plate has bends that do not fit it and was opened without them.", "other": "{n} plates have bends that do not fit them and were opened without them."},
-  "build.warn.bolts-meet": "The bolts of this joint and of the one on the other side run into each other: {l} mm of bolts in {s} mm between their heads. Use shorter bolts, or move the bolt lines of one joint clear."
+  "build.warn.bolts-meet": "The bolts of this joint and of the one on the other side run into each other: {l} mm of bolts in {s} mm between their heads. Use shorter bolts, or move the bolt lines of one joint clear.",
+  "app.sel.like.hidden": "Nothing like the selection in the phases shown.",
+  "app.sel.like.unmarked": "The selected members have no assembly mark: their steel could not be built. See Problems in the report.",
+  "app.export.nc.unsigned": "Without the part mark, because there is no clear place for it on the front face: {marks}."
 }
