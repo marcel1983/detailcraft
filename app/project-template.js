@@ -12,7 +12,7 @@
  *     "settings": { "paper": "A1", "dims": { "style": "both" }, "nest": { "stockBy": "W*: 12000" }, … },
  *     "numbering": { "scheme": { "part": { "plate": "PL-" }, "asm": { "column": "C-" }, "pad": 2 } } }
  * Only the keys below are read; each value is checked again where it is used (readSettings, cleanScheme). A template
- * carries no names, logos or project data: those belong to the model and the title block.
+ * carries no names, logos or project data: `block` only names a title block template (title-block.js), and what fills it stays in the browser.
  */
 import { cleanScheme } from './numbering.js';
 
@@ -26,7 +26,7 @@ const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall',
 /**
  * Built-in templates. `default` puts back what a new installation has. `latam-steel-building` is the setup for a steel
  * building drawn in Latin America with US shapes (HSS of A500 Gr B): A1 sheets, NCS layers, assemblies dimensioned to their plates (one hole of each) in chains
- * and running dimensions, approval sheets, a table of where each assembly goes, millimetres, ACI bar codes, 12 m bars for W shapes and 6 m for the rest with shop splices
+ * and running dimensions, approval sheets, a table of where each assembly goes, the generic title block with room for a logo, millimetres, ACI bar codes, 12 m bars for W shapes and 6 m for the rest with shop splices
  * (5 mm saw cut, 10 mm trimmed per bar, no piece under 1 m, 6 mm root openings), and marks with a family prefix and two digits:
  * welded plates PL-01, PL-02 … (identical plates share one), columns C-01, beams V-01, braces AR-01, loose plates PS-01.
  */
@@ -37,7 +37,7 @@ export const BUILTIN_TEMPLATES = Object.freeze({
     nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, stockBy: '', splice: false, spliceMin: 1000, spliceGap: 0, spliceNot: '' },
   }, numbering: { scheme: null } },
   'latam-steel-building': { id: 'latam-steel-building', settings: {
-    steel: 'us', hss: 'B', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, sections: true, below: true, layout: 'stacked', barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
+    steel: 'us', hss: 'B', paper: 'A1', block: 'tpl:generic', cadLayers: 'ncs', asmDims: 'locate', approval: true, places: true, sections: true, below: true, layout: 'stacked', barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
     dims: { style: 'both', group: true, h: 2.5, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000], kerf: 5, trim: 10, keep: 500, stockBy: 'W*: 12000', splice: true, spliceMin: 1000, spliceGap: 6, spliceNot: '' },
   }, numbering: { scheme: {

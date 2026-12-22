@@ -46,6 +46,7 @@ import { crc32 } from './zip.js';
 import { cloudBase, contentHash } from './issues.js';
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
+import { drawBlock, autoValues, fieldsOf, listsRevs, blockScales, clearScale } from './title-block.js';
 import { rowH, rowV, spacings } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
@@ -83,10 +84,14 @@ const wsz = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(v));   // 
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));   // a groove's S and E: to a tenth (6.35 → 6.4)
 const PLAN_BAND = 1000;   // an elevation's depth is a setting now (elevdepth.js, DC.132)
 let AREA = { x0: 15, x1: 405, y0: 58, y1: 270 };        // drawing area above the title block band
-function usePaper(key, block) {
-  const p = withStrip(paperOf(key), block);
+const TB = { w: 160, h: 42 };   // the room the block in the corner takes: an office's own may be larger
+let OFFICE = null;              // the office's title block: { block (title-block.js template), company, logo, fields }
+function usePaper(key, block, tpl = null) {
+  const p = withStrip(paperOf(key), block, tpl);
+  Object.assign(TB, { w: 160, h: 42 });
+  if (tpl) { const k = blockScales(tpl, p).want; Object.assign(TB, p.strip ? { w: 0, h: 0 } : { w: tpl.w * k, h: tpl.h * k }); }
   Object.assign(SHEET, { w: p.w, h: p.h, key: p.key, k: p.k, strip: p.strip });
-  AREA = { x0: 15, x1: p.w - 15, y0: p.strip ? 16 : 58, y1: p.h - 27 };
+  AREA = { x0: 15, x1: p.w - 15, y0: p.strip ? 16 : Math.max(58, TB.h + 16), y1: p.h - 27 };
 }
 
 /** The kinds whose flange lines the general drawings show where their depth is seen, and on which sides (a tee has its one flange on +v). */
@@ -479,9 +484,30 @@ function titleBlock(S, tb) {
   S.T(t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'), x0 + 2, y0 + 1, 1.7);
 }
 
+/** Where a sheet stands: the note of its last issue, or that it was never issued or has changed since. */
+function statusOf(log, hash) {
+  const last = log[log.length - 1];
+  return !last ? t('issue.st.new') : last.hash !== hash ? t('issue.st.changed', { rev: last.rev, date: last.date }) : last.note || t('issue.st.current', { rev: last.rev, date: last.date });
+}
+/** The office's own block (title-block.js), k times its size; what every sheet must say and the block leaves out goes under the frame. */
+function officeTitle(S, tb, log, hash, ptb, k) {
+  const tpl = OFFICE.block, own = OFFICE.fields || {}, has = new Set(fieldsOf(tpl)), side = SHEET.strip > 0, x1 = SHEET.w + SHEET.strip - 10;
+  const v = { project: tb.model, ...own, ...(ptb?.project ? { project: ptb.project } : {}), ...(ptb?.client ? { client: ptb.client } : {}), ...(ptb?.drawnBy ? { drawn: ptb.drawnBy } : {}),
+    ...autoValues({ number: tb.plain, title: tb.title, subtitle: tb.subtitle, scale: tb.scale, sheet: tb.no, paper: paperName(SHEET.key), date: tb.date, model: tb.model, ref: tb.ref, status: statusOf(log, hash), log, rev: ptb?.revision || '' }) };
+  if (!listsRevs(tpl)) revisionTable(S, log);
+  drawBlock(S, tpl, side ? SHEET.w - 10 : x1 - tpl.w * k, 10, k, v, OFFICE);
+  if (side) S.rect(SHEET.w - 10, 10, x1, SHEET.h - 10, STYLE.thick);
+  blockFoot(S, has, { number: tb.number, sheet: tb.sheet, scale: tb.scale, date: tb.date, ref: tb.ref }, x1, t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'));
+}
+/** Under the sheet's frame: what a title block must say and an office's own does not (drawing, sheet, scale, date, model ref), and the program's note. */
+export function blockFoot(S, has, v, x1, note) {
+  const rest = [['drawing', 'number'], ['sheet', 'sheet'], ['scale', 'scale'], ['date', 'date'], ['ref', 'ref']].filter(([f, k]) => !has.has(f) && v[k]).map(([f, k]) => t('tb.f.' + f) + ': ' + v[k]), s = [...rest, note].join('   ');
+  S.T(s, x1, 6, Math.min(1.7, 1.7 * (x1 - 10) / textWidth(s, 1.7)), { align: 'right' });
+}
+
 /** The same down the right side, with the revisions, where the sheet stands in its approval, and boxes to sign. */
 function sideTitle(S, tb, log, hash, ptb) {
-  const last = log[log.length - 1], status = !last ? t('issue.st.new') : last.hash !== hash ? t('issue.st.changed', { rev: last.rev, date: last.date }) : last.note || t('issue.st.current', { rev: last.rev, date: last.date });
+  const status = statusOf(log, hash);
   sideBlock(S, SHEET, { title: tb.title, sub: tb.subtitle, project: tb.project?.length ? tb.project : [tb.model], status, revs: log, sign: ptb?.drawnBy || '',
     rows: [[t('sheet.tb.scale'), tb.scale], [t('sheet.tb.date'), tb.date], [t('sheet.tb.model-ref'), tb.ref], [t('sheet.tb.sheet'), tb.sheet]], number: [t('sheet.tb.drawing'), tb.number] });
 }
@@ -820,14 +846,14 @@ function sideRow(S, all, at, line, from, view) {
 }
 
 /** What is drawn on the sheet so far, for freeRoom: the frame left out, the title block's corner taken. */
-function sheetBoxes(S) {
+function sheetBoxes(S, corner = true) {
   const boxes = S.items.map((it) => {
     if (it.k === 'text') return textBox(it.s, it.x, it.y, it.h, it);
     if (it.k === 'circle') return { x0: it.c[0] - it.r, x1: it.c[0] + it.r, y0: it.c[1] - it.r, y1: it.c[1] + it.r };
     const xs = it.pts.map((p) => p[0]), ys = it.pts.map((p) => p[1]);
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);   // not the sheet's own frame
-  if (!SHEET.strip) boxes.push({ x0: SHEET.w - 282, x1: SHEET.w, y0: 0, y1: 54 });   // the title block and the revision table
+  if (corner && !SHEET.strip) boxes.push({ x0: SHEET.w - TB.w - 122, x1: SHEET.w, y0: 0, y1: Math.max(54, TB.h + 12) });   // the title block and the revision table
   return boxes;
 }
 
@@ -1075,12 +1101,12 @@ function stackedSheet(built, marks, row) {
     const list = partList(S, G, marks, row, (w) => W - 16 - w, Hs - 20);
     if (list.left < right + 4) continue;
     let low = list.y - 6;
-    if (PLACES) { const was = S.items.length; placesTable(S, placeRows(PLACES, built, row.ids), asmMark, row.count, { x0: list.left - 6, y0: 60, x1: W - 13, y1: low }, true); if (S.items.length > was) low = Math.min(...S.items.slice(was).flatMap((q) => (q.k === 'text' ? [q.y] : q.pts ? q.pts.map((r) => r[1]) : []))) - 6; }
-    if (!nodeSections(S, cuts, { p, main, holes, noHoles: false, welds: G.welds, beside: { x0: right + 6, y0: 56, x1: W - 13, y1: low }, keep, axis: true })) continue;
+    if (PLACES) { const was = S.items.length; placesTable(S, placeRows(PLACES, built, row.ids), asmMark, row.count, { x0: list.left - 6, y0: Math.max(60, TB.h + 18), x1: W - 13, y1: low }, true); if (S.items.length > was) low = Math.min(...S.items.slice(was).flatMap((q) => (q.k === 'text' ? [q.y] : q.pts ? q.pts.map((r) => r[1]) : []))) - 6; }
+    if (!nodeSections(S, cuts, { p, main, holes, noHoles: false, welds: G.welds, beside: { x0: right + 6, y0: Math.max(56, TB.h + 14), x1: W - 13, y1: low }, keep, axis: true })) continue;
     // the notes at the foot of the sheet, to the left of the title block, before the 3D view takes the room
     const nb = { x0: 20, x1: 20 + notesW, y0: 14, y1: 14 + notesH };
     if (joints.length && jointSize(p, 5) && !spliceDetail(S, G, marks, joints, [...keep, nb])) continue;
-    if (nb.y1 > top - tall || nb.x1 > W - 170 || sheetBoxes(S).some((b) => overlap(b, nb))) continue;
+    if (nb.y1 > top - tall || nb.x1 > W - TB.w - 10 || sheetBoxes(S).some((b) => overlap(b, nb))) continue;
     S.T(t('sheet.notes'), nb.x0, nb.y1 - 4, 2.6, { bold: true });
     notes.forEach((q, i) => { if (q) S.T(q, nb.x0, nb.y1 - 4 - 4.4 * (i + 1), 2.1); });
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) continue;
@@ -1940,12 +1966,14 @@ export function modelRef(state) {
  * with the weld symbols on them. `below`: also the view from below, for what is on the other flange, where the sheet has room. `layout: 'stacked'`: the assembly
  * drawings of beams, columns and braces as three stacked views, each with its own rows of dimensions from the member's cut end, sections beside
  * them and the part list at the top right (stackedSheet). `splices` (splice-nc.js, memberSplices): the shop splices of the cut list, told on the
- * assembly drawings, with their places and the joint on the stacked ones.
+ * assembly drawings, with their places and the joint on the stacked ones. `office`: { block, company, logo, fields }, the office's own title block
+ * (title-block.js) in place of `block`.
  */
-export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
-  usePaper(paper, block);
+export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, office = null, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+  OFFICE = office?.block ? office : null;
+  usePaper(paper, block, OFFICE?.block);
   HIDDEN = hiddenLines; ASM_DIMS = asmDims; ASM_3D = asm3d; PLACES = places ? state : null; SECTIONS = sections; BELOW = below; STACKED = layout === 'stacked'; SPLICES = splices;
-  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; PLACES = null; SECTIONS = false; BELOW = false; STACKED = false; SPLICES = null; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
+  try { return withDims(dims ?? dimStyle(), () => makeSet(state, built, marks, date, ptb, approval)); } finally { APPROVAL = false; PLACES = null; SECTIONS = false; BELOW = false; STACKED = false; SPLICES = null; OFFICE = null; usePaper(DEFAULT_PAPER); HIDDEN = true; ASM_3D = true; ASM_DIMS = 'all'; }
 }
 
 /**
@@ -2029,7 +2057,7 @@ function cloudPath(b) {
 /** The revision table beside the title block (to its left, in the bottom band): latest issue first, at most 6 rows. */
 function revisionTable(S, log) {
   if (!log.length) return;
-  const x1 = SHEET.w - 172, x0 = x1 - 108, h = 5.2;
+  const x1 = SHEET.w - TB.w - 12, x0 = x1 - 108, h = 5.2;
   // as many rows (up to 6) as fit under whatever is already drawn in that corner (a small sheet's part list)
   let low = 52;
   for (const it of S.items) {
@@ -2072,6 +2100,9 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
   const printSets = partPrints(built, marks, state.connections);
   const edits = new Map();   // the dimensions moved or hidden on each sheet (dim-adjust.js)
   for (const e of state.dimEdits || []) { if (!edits.has(e.sheet)) edits.set(e.sheet, []); edits.get(e.sheet).push(e); }
+  // an office's own block: one size for the whole set, the largest (up to its own) that clears every drawing
+  const blockK = !OFFICE ? 0 : SHEET.strip ? SHEET.strip / OFFICE.block.w : raw.reduce((k, r) => { const z = blockScales(OFFICE.block, SHEET); return Math.min(k, clearScale(OFFICE.block, SHEET, sheetBoxes(r.S, false), { low: z.low, want: k })); }, blockScales(OFFICE.block, SHEET).want);
+  if (OFFICE && !SHEET.strip) TB.w = OFFICE.block.w * blockK;
   const sheets = raw.map((r, k) => {
     const ed = applyEdits(r.S, r.S.track.groups, edits.get(r.id) || [], r.S.track.frames);
     if (ed.items !== r.S.items) { r.S.items.splice(0, r.S.items.length, ...ed.items); r.S.dims.splice(0, r.S.dims.length, ...ed.dims); }
@@ -2084,8 +2115,9 @@ function makeSet(state, built, marks, date, ptb = null, approval = false) {
     for (const g of r.S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); }
     const base = cloudBase(log, hash);
     const clouds = base ? revisionClouds(r.S, allPrints, base, weldPrints) : [];
-    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
-    if (SHEET.strip) sideTitle(r.S, tb, log, hash, ptb); else { titleBlock(r.S, tb); revisionTable(r.S, log); }
+    const tb = { title: r.title, subtitle: r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
+    if (OFFICE) officeTitle(r.S, tb, log, hash, ptb, blockK);
+    else if (SHEET.strip) sideTitle(r.S, tb, log, hash, ptb); else { titleBlock(r.S, tb); revisionTable(r.S, log); }
     return { id: r.id, kind: r.kind, number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: r.S.items, dims: r.S.dims, adjust: ed.adjust, labels: r.S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: r.S.welds, hash, rev, prints, clouds };
   });
   return { sheets, ref, gaCount: nGa, paper: SHEET.key };

@@ -100,6 +100,7 @@ import { mountXf, askDetach } from './xf-ui.js';
 import { mountEdit } from './edit-ui.js';
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
+import { mountTitleBlocks } from './title-block-ui.js';
 import { memberSplices } from './splice-nc.js';
 // 0.15 PERF.51: ifc-import-ui.js (and ifc-import.js, 47 KB) is read on the first IFC file opened, not at start
 import { mountFootingStair } from './footing-stair-ui.js';
@@ -435,7 +436,7 @@ async function start(root) {
         out.dims = cleanDims(v.dims);   // how the drawings are dimensioned (dim-style.js)
         if (['dc', 'ncs'].includes(v.cadLayers)) out.cadLayers = v.cadLayers;
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
-        if (['corner', 'side'].includes(v.block)) out.block = v.block;
+        if (['corner', 'side'].includes(v.block) || /^tpl:[\w-]{1,32}$/.test(v.block)) out.block = v.block;   // tpl: a title block template (title-block-ui.js)
         if (['rect', 'lasso'].includes(v.dragSel)) out.dragSel = v.dragSel;
         if (v.nest && typeof v.nest === 'object') {
           const st = (Array.isArray(v.nest.stock) ? v.nest.stock : []).map(Number).filter((x) => x >= 100 && x <= 30000).slice(0, 8);
@@ -498,11 +499,17 @@ async function start(root) {
     if (q('dcWeights')) q('dcWeights').value = dm.weights;
     for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
-    if (q('dcBlock')) q('dcBlock').value = ST.settings.block;
+    if (q('dcBlock')) fillBlocks(q('dcBlock'));
     if (pp) { fillPaper(pp, true); pp.value = ST.settings.paper; }
     const sz = paperOf(ST.settings.paper);   // the custom size boxes start from the sheet chosen
     if (q('dcPaperW')) q('dcPaperW').value = String(Math.round(sz.w));
     if (q('dcPaperH')) q('dcPaperH').value = String(Math.round(sz.h));
+  }
+  /** The title blocks: the program's two and the templates (title-block-ui.js). One this browser does not have shows as the generic one. */
+  function fillBlocks(sel) {
+    const list = [['corner', tr('set.block.corner')], ['side', tr('set.block.side')], ...(ST.titles?.options() || [])];
+    sel.replaceChildren(...list.map(([v, s]) => el('option', { value: v }, s)));
+    sel.value = list.some(([v]) => v === ST.settings.block) ? ST.settings.block : 'tpl:generic';
   }
   /** A sheet-size list (Settings, the Drawings and Shop drawing dialogs): the standard sheets, a custom size when it is the one chosen,
    * and in Settings (pick) an entry that takes the size typed in its boxes. */
@@ -554,7 +561,7 @@ async function start(root) {
       else if (t.name === 'dcShapeCodes') { setSetting('shapeCodes', ['dc', 'aci', 'bs8666'].includes(t.value) ? t.value : 'dc'); renderReport(); }
       else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
       else if (t.name === 'dcKiss') setSetting('kiss', ['auto', 'imperial', 'metric'].includes(t.value) ? t.value : 'auto');
-      else if (t.name === 'dcBlock') setSetting('block', t.value === 'side' ? 'side' : 'corner');
+      else if (t.name === 'dcBlock') setSetting('block', t.value === 'side' || /^tpl:[\w-]{1,32}$/.test(t.value) ? t.value : 'corner');
       else if (t.name === 'dcPaper' || t.name === 'dcPaperW' || t.name === 'dcPaperH') {
         const key = t.name !== 'dcPaper' || t.value === 'custom' ? typedPaper() : isPaperKey(t.value) ? t.value : DEFAULT_PAPER;
         setSetting('paper', key, tr('dwg.paper.set', { paper: paperLabel(key) }));
@@ -1628,10 +1635,14 @@ async function start(root) {
     return ifcImp.openIfc(file);
   };
 
+  // ---- title block templates, the office's logo and the project's data: kept in this browser only ----
+  ST.titles = mountTitleBlocks({ get settings() { return ST.settings; }, setSetting, modelName: () => ST.model.state.name, print, download, fileHost: { openFile: (o) => fileHost.openFile(o) }, drawList: (c, l) => drawList(c, l), changed: () => { syncSettingsForm(); refreshDrawings(); } });
+  for (const b of document.querySelectorAll('[data-title-blocks-open]')) b.addEventListener('click', () => ST.titles.open());
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
-  const { makeDrawings, exportSet, openDrawings, openShop, drawList } = mountDrawings({
+  const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList } = mountDrawings({
     ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
+    office: () => ST.titles.office(),
     splices: () => (ST.settings.nest.splice ? memberSplices(nestResult(), ST.marks, ST.settings.nest.spliceGap || 0) : null),
     get settings() { return ST.settings; },
     get model() { return ST.model; },

@@ -7,6 +7,7 @@
  * list = { w, h (mm), items: [
  *   { k: 'path', pts: [[x,y]…], closed, w (pen mm), dash: [on, off] | null, fill: bool },
  *   { k: 'circle', c: [x,y], r, w, dash },
+ *   { k: 'image', x, y, w, h (mm), data: 'data:image/jpeg;base64,…', pw, ph (pixels), alt },   a JPEG goes in as it is
  *   { k: 'text', x, y, s, h (font size mm), align: left|center|right, rot (rad), bold } ] }  y up, mm.
  * Text is Helvetica (WinAnsiEncoding) while every text fits Windows-1252. When a text needs more (Cyrillic, Greek, Polish, Czech, Turkish ...)
  * the PDF embeds Liberation Sans (Regular and Bold, SIL OFL 1.1; report/pdf-font.js) as a subset Type 0 / CIDFontType2 font with a ToUnicode
@@ -16,6 +17,7 @@
  */
 import { CP1252, SUBST, advance } from './font.js';
 import { t } from './i18n.js';
+import { jpegBytes, jpegSize } from './title-block.js';
 import { readTtf, FontUse, fontObjects } from './report/pdf-font.js';
 
 const K = 72 / 25.4;
@@ -71,7 +73,7 @@ export function winAnsi(s) {
 /** Text width in mm at size h (Helvetica; bold is drawn ~5% wider). */
 export function textWidth(s, h, bold = false) { return advance(String(s)) / 1000 * h * (bold ? 1.05 : 1); }
 
-export function contentStream(list, fonts = null) {
+export function contentStream(list, fonts = null, pictures = null) {
   const out = [];
   let missing = 0;
   out.push(num(K) + ' 0 0 ' + num(K) + ' 0 0 cm', '1 J 1 j 0 0 0 RG 0 0 0 rg');
@@ -82,7 +84,10 @@ export function contentStream(list, fonts = null) {
     if (ds !== dash) { out.push(ds); dash = ds; }
   };
   for (const it of list.items) {
-    if (it.k === 'path') {
+    if (it.k === 'image') {
+      const key = pictures?.get(it.data)?.key;
+      if (key) out.push('q ' + [it.w, 0, 0, it.h, it.x, it.y].map(num).join(' ') + ' cm /' + key + ' Do Q');
+    } else if (it.k === 'path') {
       if (it.pts.length < 2) continue;
       pen(it.w ?? 0.25, it.dash);
       out.push(num(it.pts[0][0]) + ' ' + num(it.pts[0][1]) + ' m');
@@ -136,8 +141,10 @@ export async function toPdf(lists, { title = t('pdf.title'), compress = true } =
       fonts = { regular, bold };
     } catch { fonts = null; }   // no font: Helvetica, "?" counted, as before
   }
+  const pictures = new Map();   // each picture once in the file, however many sheets show it
+  for (const l of all) for (const it of l.items) if (it.k === 'image' && !pictures.has(it.data)) { const bytes = jpegBytes(it.data), z = bytes && jpegSize(bytes); if (z) pictures.set(it.data, { key: 'Im' + (pictures.size + 1), bytes, ...z }); }
   for (const list of all) {
-    const cs = contentStream(list, fonts);
+    const cs = contentStream(list, fonts, pictures);
     missing += cs.missing;
     const raw = new TextEncoder().encode(cs.text);
     const packed = compress ? await deflate(raw) : null;
@@ -151,7 +158,7 @@ export async function toPdf(lists, { title = t('pdf.title'), compress = true } =
     if (fonts.bold !== fonts.regular) await add('F4', fonts.bold);
     else if (embed.length) embed.push({ key: 'F4', n: embed[0].n, objects: [] });   // bold prints in the regular face
   }
-  return { bytes: assemble(pages, title, embed), missing, embedded: embed.length > 0 };
+  return { bytes: assemble(pages, title, embed, [...pictures.values()]), missing, embedded: embed.length > 0 };
 }
 
 /** A PDF text string: a plain literal when it fits Windows-1252, else UTF-16BE with a byte order mark. */
@@ -164,7 +171,7 @@ function pdfText(s) {
 }
 
 /** Objects: 1 catalog, 2 pages, 3 Helvetica, 4 Helvetica-Bold, 5 info, then a page + its content per page. */
-function assemble(pages, title, embed = []) {
+function assemble(pages, title, embed = [], pictures = []) {
   const enc = new TextEncoder();
   const parts = [], offsets = [];
   let size = 0;
@@ -173,7 +180,8 @@ function assemble(pages, title, embed = []) {
   const pt = (mm) => num(mm * K);
   const now = new Date(), pad = (x) => String(x).padStart(2, '0');
   const date = 'D:' + now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';
-  const pageObj = (i) => 6 + 2 * i;
+  const pageObj = (i) => 6 + 2 * i, firstPic = 6 + 2 * pages.length + embed.reduce((n, e) => n + e.objects.length, 0);
+  const xobj = pictures.length ? ' /XObject << ' + pictures.map((p, i) => '/' + p.key + ' ' + (firstPic + i) + ' 0 R').join(' ') + ' >>' : '';
   push('%PDF-1.4\n');
   push(Uint8Array.from([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
@@ -183,11 +191,12 @@ function assemble(pages, title, embed = []) {
   obj(5, '<< /Title ' + pdfText(title) + ' /Producer (DetailCraft) /Creator (DetailCraft) /CreationDate (' + date + ') >>');
   pages.forEach((pg, i) => {
     const n = pageObj(i);
-    obj(n, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pt(pg.w) + ' ' + pt(pg.h) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R' + embed.map((e) => ' /' + e.key + ' ' + e.n + ' 0 R').join('') + ' >> >> /Contents ' + (n + 1) + ' 0 R >>');
+    obj(n, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pt(pg.w) + ' ' + pt(pg.h) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R' + embed.map((e) => ' /' + e.key + ' ' + e.n + ' 0 R').join('') + ' >>' + xobj + ' >> /Contents ' + (n + 1) + ' 0 R >>');
     obj(n + 1, ['<< /Length ' + pg.content.length + (pg.flate ? ' /Filter /FlateDecode' : '') + ' >>\nstream\n', pg.content, '\nendstream']);
   });
   for (const e of embed) for (const o of e.objects) obj(o.n, o.parts);
-  const count = 6 + 2 * pages.length + embed.reduce((n, e) => n + e.objects.length, 0);
+  pictures.forEach((p, i) => obj(firstPic + i, ['<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /' + (p.n === 1 ? 'DeviceGray' : 'DeviceRGB') + ' /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.bytes.length + ' >>\nstream\n', p.bytes, '\nendstream']));   // i18n-ignore (PDF operators)
+  const count = firstPic + pictures.length;
   const xref = size;
   push('xref\n0 ' + count + '\n0000000000 65535 f \n' + offsets.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
   push('trailer\n<< /Size ' + count + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');

@@ -11,7 +11,7 @@ import { t as tr } from './i18n.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
-import { sheetDxf, sheetModel, LAYER_SETS } from './dwgout.js';
+import { sheetDxf, sheetModel, logoFile, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet } from './shop.js';
@@ -22,7 +22,7 @@ import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
 
-  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, places: ctx.settings.places, sections: ctx.settings.sections, below: ctx.settings.below, layout: ctx.settings.layout, splices: ctx.splices(), dims: ctx.settings.dims, titleBlock }); }
+  function makeDrawings(paper = ctx.settings.paper, titleBlock = null) { return drawingSet(ctx.model.state, ctx.built, ctx.marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: ctx.settings.block, asmDims: ctx.settings.asmDims, approval: ctx.settings.approval, places: ctx.settings.places, sections: ctx.settings.sections, below: ctx.settings.below, layout: ctx.settings.layout, splices: ctx.splices(), dims: ctx.settings.dims, office: ctx.office(), titleBlock }); }
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
     const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
@@ -126,7 +126,9 @@ export function mountDrawings(ctx) {
     }
     const version = f.slice(4), notes = [];
     const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
-    return { files, notes };
+    const logo = logoFile(sheets);   // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
+    if (logo) { files.push(logo); notes.push(tr('tb.dwg.logo', { file: logo.name })); }
+    return { files, notes, sheets: sheets.length };
   }
   const latin1 = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
   async function saveCad(sheets, all) {
@@ -136,7 +138,7 @@ export function mountDrawings(ctx) {
     if (!r) return;
     const ok = await (r.files.length === 1 ? download(r.files[0].name, new Blob([r.files[0].data], { type: 'application/octet-stream' }))
       : download(safeName() + ' ' + tr('app.dwg.file') + ' ' + ext + '.zip', new Blob([zip(r.files)], { type: 'application/zip' })));
-    if (ok) print(tr(all ? 'dwg.saved.all' : 'dwg.saved.one', { n: r.files.length, format, paper }) + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
+    if (ok) print(tr(all ? 'dwg.saved.all' : 'dwg.saved.one', { n: r.sheets ?? r.files.length, format, paper }) + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
   }
   ui.dwgAll.addEventListener('click', async () => {
     if (!ctx.dwgSet) return;
@@ -167,7 +169,7 @@ export function mountDrawings(ctx) {
   function fillShop(partId, at) {
     const date = localDay();
     const weld = (part) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: w.where.toLowerCase() }) : ''; };
-    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, issues: ctx.model.state.issues, weld });
+    const set = shopSet(ctx.built, ctx.marks, { model: ctx.model.state.name, date, paper: ctx.settings.paper, block: ctx.settings.block, office: ctx.office(), dims: ctx.settings.dims, edits: ctx.model.state.dimEdits, issues: ctx.model.state.issues, weld });
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
     shopSheets = set.sheets;
     const own = partId ? shopSheets.findIndex((s) => s.ids.includes(partId)) : -1;
@@ -213,9 +215,18 @@ export function mountDrawings(ctx) {
     if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop();
   });
   function drawShop() { if (shopList) shopAdj.shown(); }
+  /** The logo as a picture to paint, or null until it is read (then `ready` runs). */
+  const pictures = new Map();
+  function pictureOf(data, ready) {
+    let p = pictures.get(data);
+    if (!p) { if (pictures.size > 8) pictures.clear(); p = { img: new Image(), ok: false, wait: [] }; pictures.set(data, p); p.img.onload = () => { p.ok = true; for (const f of p.wait.splice(0)) f(); }; p.img.src = data; }
+    if (!p.ok) p.wait.push(ready);
+    return p.ok ? p.img : null;
+  }
   /** Paints a display list (pdf.js items, mm, y up) on a canvas, white paper, black ink. */
   function drawList(c, list, hl = null) {
     if (!list) return;
+    c._list = list;
     const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
     const ctx = c.getContext('2d');
@@ -233,6 +244,9 @@ export function mountDrawings(ctx) {
         if (it.k === 'circle') ctx.arc(it.c[0], it.c[1], it.r, 0, Math.PI * 2);
         else { ctx.moveTo(it.pts[0][0], it.pts[0][1]); for (const p of it.pts.slice(1)) ctx.lineTo(p[0], p[1]); if (it.closed) ctx.closePath(); }
         if (it.fill) ctx.fill(); else ctx.stroke();
+      } else if (it.k === 'image') {
+        const img = pictureOf(it.data, () => { if (c.isConnected && c._list === list) drawList(c, list, hl); });
+        if (img) { ctx.save(); ctx.translate(it.x, it.y + it.h); ctx.scale(1, -1); ctx.drawImage(img, 0, 0, it.w, it.h); ctx.restore(); }
       } else if (it.k === 'text') {
         ctx.save();
         ctx.translate(it.x, it.y); ctx.rotate(it.rot || 0); ctx.scale(1, -1);
@@ -384,5 +398,7 @@ export function mountDrawings(ctx) {
   const dwgAdj = adjuster(ui.dwgCanvas, ui.dwg.querySelector('[data-dimbar]'), () => ctx.dwgSet?.sheets[Number(ui.dwgSheet.value) || 0], () => { fillDrawings(Number(ui.dwgSheet.value) || 0); });
   const shopAdj = adjuster(ui.shopCanvas, ui.shop.querySelector('[data-dimbar]'), () => shopList, () => { fillShop(null, Number(ui.shopSheet.value) || 0); });
 
-  return { makeDrawings, exportSet, openDrawings, openShop, drawList };
+  /** The set again after the title block changed, when a drawings window is open. */
+  function refreshDrawings() { if (ui.dwg.open && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown(); if (ui.shop.open && shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop(); }
+  return { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList };
 }
