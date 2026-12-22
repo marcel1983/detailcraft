@@ -152,13 +152,24 @@ export function rowBoth(draw, { vals, at, line: y, dir: d, from, taken = [] }) {
   return reach;
 }
 
-/** A chain across the member: line at paper x, extension lines from `from`. No running figures. cross: paper y of the lines that run through it. */
-export function colChain(draw, { vals, at, line: x, from, taken = [], cross = [] }) {
-  const H = dimStyle().h, { P, T } = draw, p = vals.map(at), own = [], sg = Math.sign(from - x) || 1;
+/**
+ * The figures of a chain across the member, measured from its axis: its own edges (at −half and half) at half its rounded size, every other place
+ * rounded. So its width is one figure all over the sheet, what is left at each side is alike, to half a millimetre (97.5 | 205 | 97.5), and the chain adds up.
+ */
+export function acrossFigures(vals, half) {
+  const at = vals.map((v) => (Math.abs(Math.abs(v) - half) < 0.3 ? Math.sign(v) * Math.round(2 * half) / 2 : Math.round(v)));
+  return at.slice(1).map((v, i) => v - at[i]);
+}
+export const acrossText = (n) => (dimStyle().units !== 'ftin' && n % 1 ? String(n) : lenText(n));
+
+/** A chain across the member: line at paper x, extension lines from `from`. No running figures. cross: paper y of the lines that run through it.
+ * half: half the member's size this way (acrossFigures). */
+export function colChain(draw, { vals, at, line: x, from, taken = [], cross = [], half }) {
+  const H = dimStyle().h, { P, T } = draw, p = vals.map(at), figures = acrossFigures(vals, half), own = [], sg = Math.sign(from - x) || 1;
   draw.begin?.('v', from, 'r' + sigOf(vals));
   for (const y of p) { P([[from, y], [x - sg * 1.2, y]], THIN); P([[x - 0.8, y - 0.8], [x + 0.8, y + 0.8]], TICK); }
   for (let i = 1; i < vals.length; i++) {
-    const n = Math.round(vals[i]) - Math.round(vals[i - 1]), s = lenText(n), w = textWidth(s, H), m = (p[i] + p[i - 1]) / 2;
+    const n = figures[i - 1], s = acrossText(n), w = textWidth(s, H), m = (p[i] + p[i - 1]) / 2;
     if (!n) continue;
     const box = (yy, right) => ({ x0: right ? x + 0.6 : x - 0.9 - H * 0.75, x1: right ? x + 0.9 + H * 0.75 : x - 0.6, y0: yy - w / 2 - 0.3, y1: yy + w / 2 + 0.3 }), clear = (b) => ![...own, ...taken].some((o) => hit(o, b));
     const free = (yy) => !cross.some((c) => c > yy - w / 2 - 0.3 && c < yy + w / 2 + 0.3), slack = (p[i] - p[i - 1] - w) / 2 - 0.8, slide = [m]; for (let d = 0.5; d <= slack; d += 0.5) slide.push(m + d, m - d);
