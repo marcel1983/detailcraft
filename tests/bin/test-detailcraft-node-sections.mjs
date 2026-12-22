@@ -67,6 +67,29 @@ const overprint = (s) => {
   const Q = column([[3600, 260]], 'HSS6x6x1/4'), s = Q.sheet({ sections: true });
   ok(titles(s).length === 2, 'a tube is cut the same way', titles(s).join());
 }
+{
+  // the weld symbols go to the sections: every weld on one, its arrow on that section, no two leaders across each other
+  const Q = column([[3600, 260], [7700, 320]]), was = Q.sheet({}), now = Q.sheet({ sections: true, asm3d: false });
+  const per = new Set(Q.G.welds.map((w) => { const x = Q.G.boxes.find((b) => w.between.includes(b.part.id)); return Math.floor(x.center[0] / 1000) + x.mark; })).size;
+  ok(was.welds.length > 0 && now.welds.length === per, 'one symbol for each kind of plate in each section', now.welds.length + ' / ' + per);
+  const right = Math.min(...now.items.filter((i) => i.k === 'text' && /^[A-Z]–[A-Z] /.test(i.s)).map((i) => i.x)) - 90;
+  ok(now.welds.every((w) => w.x > right), 'none left on the front view');
+  const lead = now.items.filter((i) => i.k === 'path' && i.w === 0.18 && !i.dash && !i.closed && (i.pts.length === 2 || i.pts.length === 3) && i.pts[0][0] > right && i.pts[1][0] - i.pts[0][0] > 6 && Math.abs(i.pts[1][1] - i.pts[0][1]) > 0.3).map((i) => i.pts);
+  const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])), cross = (a, b) => side(a[0], a[1], b[0]) * side(a[0], a[1], b[1]) < 0 && side(b[0], b[1], a[0]) * side(b[0], b[1], a[1]) < 0;
+  ok(lead.length >= per && !lead.some((a, i) => lead.slice(i + 1).some((b) => cross(a, b))), 'and no two leaders cross', lead.length + ' ' + lead.flatMap((a, i) => lead.slice(i + 1).filter((b) => cross(a, b)).map((b) => JSON.stringify([a, b]).replace(/(\.\d)\d+/g, '$1'))).slice(0, 4).join(' '));
+}
+{
+  const m = new Md.Model(Md.starterState('Below')); let beam;
+  m.change('set', (tx) => { beam = tx.addMember({ type: 'beam', profile: 'W12x26', start: [0, 0, 4000], end: [6000, 0, 4000] }); for (const x of [1000, 1100]) tx.addHole(beam, { face: 'bottom', x, y: 45, d: 20.6 }); tx.addHole(beam, { face: 'top', x: 3000, y: -30, d: 17.5 }); });
+  const b = build(m.state), k = markParts(b), sheet = (o) => Dw.drawingSet(m.state, b, k, { date: '2026-12-21', paper: 'A1', ...o }).sheets.find((s) => s.kind === 'assembly'), was = sheet({}), s = sheet({ below: true }), dims = s.dims.filter((d) => d.view === 'bottom').map((d) => Math.round(d.value));
+  ok(texts(s).some((x) => /^Bottom view/.test(x)) && !texts(was).some((x) => /^Bottom view/.test(x)), 'the view from below, when asked for');
+  const half = b.byId.get(beam).profile.width / 2;
+  ok(dims.includes(Math.round(half - 45)) || dims.includes(Math.round(half + 45)), 'with the gauge of the holes in that flange', dims.join());
+  const holes = (q) => q.items.filter((i) => i.k === 'circle').length;
+  ok(holes(s) - holes(was) === 2, 'its two holes, not the one in the far flange', holes(s) + ' ' + holes(was));
+  ok(!texts(sheet({ below: true, paper: 'A3' })).some((x) => /^Bottom view/.test(x)), 'left out where there is no room');
+  ok(sheet({}).hash === was.hash, 'and it does not stay on for the next set');
+}
 ok(T.builtinTemplate('latam-steel-building').settings.sections === true && T.builtinTemplate('default').settings.sections === false, 'a template can ask for them');
 console.log(`node sections: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
