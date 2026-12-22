@@ -18,7 +18,7 @@ It is an **analysis aid, not a code check**. The analysis applies no design code
 2. Select one or more members in the view, pick a {{ui:Case}}, a {{ui:Load}} and a {{ui:Direction}}, type the value and press {{ui:Add load}}. A load spread along a member is in kN/m, a point load in kN. {{ui:Down (gravity)}} is the usual one.
 3. Press {{ui:Run analysis}}.
 
-The table lists each member's largest axial force N, shears Vz and Vy, bending moments My and Mz, torsion T and its deflection, largest moment first; click a member's name to select it. Below are the reactions at each support. {{ui:On the model}} draws the deflected shape, or one action as a diagram beside each member with its largest value written at its place. The results go out of date as soon as the model changes: run it again.
+The table lists each member's largest axial force N, shears Vz and Vy, bending moments My and Mz, torsion T and its deflection, largest moment first; click a member's name to select it. Below are the reactions at each support. {{ui:On the model}} draws the deflected shape, or one action as a diagram beside each member with its largest value written at its place. The results go out of date as soon as the model changes: run it again. Loads and supports follow the member end they were put on; those left with no place are listed with the results.
 
 Every load, case and setting is one undo step ({{key:Mod+Z}}) and is saved in the model file.
 
@@ -45,7 +45,7 @@ The analysis starts with three: **Dead** (the members' own weight, from their dr
 
 - Beams, columns and braces, each on its work line (the line you drew), with the section's real properties worked out from its outline. Plates, stairs, footings and bolts are not part of the frame.
 - A member is split where another member's end lands on it, so a beam framing into a column at mid-height joins the column there.
-- **Column bases**: fixed (the start) or pinned (held in place and against twisting, free to turn). A base plate always makes a support.
+- **Column bases**: fixed (the start) or pinned (held in place and against twisting, free to turn). A base plate always makes a support. A column that stands on a beam gets no support of its own, unless it has a base plate; the results say so.
 - **Beam ends**: an end plate is rigid, a shear tab is pinned. {{ui:Beam ends with no connection}} sets the rest. **Braces** are pinned at both ends.
 - Select one member, or several (a whole floor of beams), to give their ends, or the bases of columns, a rule of their own. A field reads **Mixed** when the picked members differ and changes nothing until you choose; a choice is written to every picked member in one undo step (in the lab build).
 - A point load's distance from the start of its member can be typed: select the member and change the field beside the load in the list under the Loads block (in the lab build).

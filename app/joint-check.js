@@ -194,16 +194,17 @@ export function checkAll(state, built, frame, sol, na = null) {
       out.push(row);
       continue;
     }
-    let worst = null;
+    let worst = null, open = null;       // open = the first combination that could not be checked whole: no pass, but a fail in another one is still told
     for (const cb of strength) {
       const F = endForces(sol, cb.id, at);
       if (!F) continue;
       const f = conn.type === 'sheartab' ? { VEd: F.VEd, NEd: 0, MEd: 0 } : conn.type === 'endplate' ? { VEd: F.VEd, NEd: 0, MEd: F.MEd * 1e6 > 1e5 ? F.MEd : 0 } : conn.type === 'baseplate' ? { VEd: F.VEd, NEd: F.NEd, MEd: F.MEd } : { VEd: 0, NEd: F.NEd, MEd: 0 };
       const r = checkOne(state, conn, built, f, na);
-      if (!r.checked) { worst = { r, F: f, cb }; break; }
+      if (!r.checked) { open ||= { r, F: f, cb }; continue; }
       const u = r.governing.ratio;
       if (!worst || u > worst.u) worst = { r, F: f, cb, u };
     }
+    if (open && !(worst?.u > 1 + 1e-9)) worst = open;
     if (!worst) { out.push(row); continue; }
     const r = worst.r;
     row.result = r; row.notes = r.notes; row.forces = worst.F; row.combo = worst.cb.id; row.comboName = worst.cb.name;

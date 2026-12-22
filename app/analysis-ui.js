@@ -10,7 +10,7 @@
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
-import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, analysedLength, sectionsOf, MEMBER_KINDS } from './analysis.js';
+import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, analysedLength, placePoints, bindPoints, sectionsOf, MEMBER_KINDS } from './analysis.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
 import { DYN } from './fem/frame-dyn.js';   // 0.9 SU.1056: response spectrum, time history, pushover (lib/fem)   // 0.9 SU.908: natural frequencies (lib/fem)
@@ -56,8 +56,8 @@ export function mountAnalysis(app) {
     el, t,
     cls: { block: 'dc-block', note: 'dc-note', head: 'dc-rep-head', table: 'dc-table fa-table', btn: 'btn-line btn-sm-dc', primary: 'btn-plot btn-sm-dc', link: 'dc-linkbtn', select: 'select-cc fa-select', input: 'form-control fa-input', error: 'fa-error' },
     version: () => model().version,
-    analysis: () => model().state.analysis || ANALYSIS_DEFAULTS(t),
-    setAnalysis: (label, next) => { const clean = cleanAnalysis(next); return app.edit(label, (tx) => { tx.s.analysis = clean; }); },
+    analysis: () => placePoints(model().state, model().state.analysis || ANALYSIS_DEFAULTS(t)),
+    setAnalysis: (label, next) => { const clean = bindPoints(model().state, cleanAnalysis(next)); return app.edit(label, (tx) => { tx.s.analysis = clean; }); },
     analyse: () => analyse(model().state, model().state.analysis || ANALYSIS_DEFAULTS(t)),
     selection: () => app.selected().filter((r) => r.kind === 'member' && MEMBER_KINDS.includes(model().member(r.id)?.type)).map((r) => r.id),
     member: (id) => {

@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 8d88d30b
+from: 5d7dda18
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -17,7 +17,7 @@ Es una **ayuda para el análisis, no una comprobación normativa**. El análisis
 2. Seleccione una o más barras en la vista, elija una {{ui:Hipótesis}}, una {{ui:Carga}} y una {{ui:Dirección}}, escriba el valor y pulse {{ui:Añadir carga}}. Una carga repartida a lo largo de una barra se da en kN/m, una carga puntual en kN. {{ui:Hacia abajo (gravedad)}} es la habitual.
 3. Pulse {{ui:Calcular el análisis}}.
 
-La tabla enumera para cada barra el mayor esfuerzo axil N, los cortantes Vz y Vy, los momentos flectores My y Mz, el momento torsor T y su flecha, con el mayor momento primero; haga clic en el nombre de una barra para seleccionarla. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la deformada, o un esfuerzo como diagrama junto a cada barra con su mayor valor escrito en su posición. Los resultados quedan obsoletos en cuanto cambia el modelo: vuelva a calcular.
+La tabla enumera para cada barra el mayor esfuerzo axil N, los cortantes Vz y Vy, los momentos flectores My y Mz, el momento torsor T y su flecha, con el mayor momento primero; haga clic en el nombre de una barra para seleccionarla. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la deformada, o un esfuerzo como diagrama junto a cada barra con su mayor valor escrito en su posición. Los resultados quedan obsoletos en cuanto cambia el modelo: vuelva a calcular. Las cargas y los apoyos siguen al extremo de la barra donde se pusieron; los que se quedan sin sitio aparecen con los resultados.
 
 Cada carga, hipótesis y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
@@ -44,7 +44,7 @@ El análisis empieza con tres: **Permanente** (el peso propio de las barras, seg
 
 - Vigas, pilares y riostras, cada una sobre su línea de trabajo (la que dibujó), con las propiedades reales de la sección calculadas a partir de su contorno. Chapas, escaleras, zapatas y tornillos no forman parte del pórtico.
 - Una barra se divide donde el extremo de otra barra cae sobre ella, de modo que una viga que llega a un pilar a media altura se une allí.
-- **Bases de pilares**: empotradas (en el inicio) o articuladas (sujetas en su posición y contra el giro, libres para girar). Una placa de base siempre forma un apoyo.
+- **Bases de pilares**: empotradas (en el inicio) o articuladas (sujetas en su posición y contra el giro, libres para girar). Una placa de base siempre forma un apoyo. Un pilar que se apoya en una viga no recibe un apoyo propio, salvo que tenga placa de base; los resultados lo dicen.
 - **Extremos de vigas**: una placa de testa es rígida, una cartela de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Las **riostras** están articuladas en ambos extremos.
 - Seleccione uno o varios elementos (toda una planta de vigas) para dar a sus extremos, o a las bases de los pilares, una regla propia. Un campo muestra **Mixto** cuando los elementos seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada elemento seleccionado en un paso de deshacer (en la compilación de laboratorio).
 - La distancia de una carga puntual desde el inicio de su elemento se puede escribir: seleccione el elemento y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).

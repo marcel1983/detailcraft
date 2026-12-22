@@ -2,7 +2,7 @@
 title: Comprobar las soldaduras donde se unen los miembros
 summary: Tras la comprobación de cálculo, compruebe las soldaduras en ángulo y a tope alrededor de cada miembro donde se une a otro miembro o a un apoyo, según AISC 360-16 capítulo J o EN 1993-1-8, y vea qué grupo de soldadura es el más utilizado y con qué combinación. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: soldadura, soldaduras, comprobación de soldadura, soldadura en ángulo, soldadura a tope, penetración completa, AISC 360, EN 1993-1-8, grupo de soldadura, aprovechamiento, utilización, capacidad, unión, conexión, estructural, ingeniero
-from: 7c1888b3
+from: 5b957f6a
 ---
 
 Para listar las soldaduras, darles una clase de ejecución o leer soldaduras puntuales, véase [Lista de soldaduras](topic:weld-list).
@@ -25,7 +25,7 @@ Si cambia el cateto o el metal de aportación, o edita el modelo, la tabla se bo
 
 ## Qué se comprueba
 
-- **ASCE 7 + AISC 360:** metal de aportación de soldaduras en ángulo (cuenta el ángulo de la carga con la soldadura, J2.4), rotura por cortante del metal base (J4.2) y soldaduras a tope de penetración completa (tabla J2.5).
+- **ASCE 7 + AISC 360:** metal de aportación de soldaduras en ángulo (cuenta el ángulo de la carga con la soldadura, J2.4), rotura por cortante del metal base (J4.2) y soldaduras a tope de penetración completa (tabla J2.5). Dos soldaduras en ángulo en las dos caras de un alma se reparten su espesor. Un ala cuyo metal base solo cumple con todo su espesor aparece como *no comprobada*.
 - **EN 1990 + EN 1993:** soldaduras en ángulo por el método simplificado de EN 1993-1-8 4.5.3.3 y soldaduras a tope de 4.7.1.
 - Avisos de detallado frente al cateto mínimo y máximo y la longitud mínima, con el valor con el que se compararon.
 
