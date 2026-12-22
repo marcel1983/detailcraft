@@ -59,7 +59,7 @@ import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
-import { extraSheets, fullViews } from './user-views.js';
+import { extraSheets, fullViews, printOf as printItems } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -2121,11 +2121,12 @@ export function drawingSet(state, built, marks, { dims = null, date = '', paper 
  * weld: the welds of each welded-on part within its assembly (assembly drawings); fieldWeld: the welds of a connection's part that a site detail shows (field-details.js) }.
  * The welds have prints of their own, stored as 'part:weld:<id>', so a sheet issued before they were kept does not cloud every weld.
  * A footing: its size, place, bars and mark.
+ * asIn(id, main) → a part as it is in an assembly, wherever that stands and whatever the part's id: `detail` and `weld` seen from the main part (samePieces).
  */
 export function partPrints(built, marks, connections = []) {
   const r = (v) => Math.round(v * 10) / 10;
   const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(16).toUpperCase().padStart(8, '0');
-  const detail = new Map(), ga = new Map(), approval = new Map(), weld = new Map(), fieldWeld = new Map(), weldsOf = new Map();
+  const detail = new Map(), ga = new Map(), approval = new Map(), weld = new Map(), fieldWeld = new Map(), weldsOf = new Map(), made = new Map();
   for (const w of built.welds) for (const id of w.between) (weldsOf.get(id) || weldsOf.set(id, []).get(id)).push(w);
   const moments = new Set(connections.filter((c) => c.type === 'moment').map((c) => c.id)), weldPrint = (l) => crc(l.map((w) => JSON.stringify([weldForm(w), w.zone || 0])).sort());
   for (const p of built.parts) {
@@ -2138,8 +2139,10 @@ export function partPrints(built, marks, connections = []) {
     if (p.bends) body.push({ bends: p.bends.bends.map((b) => [r(b.at), r(b.angle), r(b.r)]) });
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
     const st = built.studs?.get(p.id), shop = st?.spec.where === 'shop' ? [{ studs: [st.spec.d, r(st.spec.length), st.side, st.at.map((a) => [r(a.x), r(a.u)])] }] : [], count = st ? [{ studs: st.at.length }] : [];   // a sheet of the shop shows each; the plan says how many
-    const made = [...shop, ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.endBevels ? [{ bevels: p.endBevels }] : []), ...(p.holes.some((h) => h.cone) ? [{ cones: p.holes.map((h) => h.cone || 0) }] : [])];
-    detail.set('part:' + p.id, crc([...body, ...made, p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth), ...(c.r > 0 ? [r(c.r)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn)] : [])])]));
+    const work = [...shop, ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.endBevels ? [{ bevels: p.endBevels }] : []), ...(p.holes.some((h) => h.cone) ? [{ cones: p.holes.map((h) => h.cone || 0) }] : [])];
+    const cutout = [p.holes.map((h) => [h.face, r(h.x), r(h.y), r(h.d), ...slotForm(h, r)]), (p.cuts || []).map((c) => [c.kind, c.end, c.side, r(c.length), r(c.depth), ...(c.r > 0 ? [r(c.r)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn)] : [])])];
+    detail.set('part:' + p.id, crc([...body, ...work, ...cutout]));
+    made.set(p.id, [...body.slice(0, 2), ...body.slice(5), ...work, ...cutout]);
     approval.set('part:' + p.id, crc([...body, ...count]));
     const main = marks.asmOf.get(p.id), joins = weldsOf.get(p.id) || [];
     if (main !== p.id) weld.set('part:' + p.id, weldPrint(joins.filter((w) => w.between.every((id) => marks.asmOf.get(id) === main))));
@@ -2147,20 +2150,45 @@ export function partPrints(built, marks, connections = []) {
     ga.set('part:' + p.id, crc([...body, ...count, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
   for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); approval.set('footing:' + id, v); }
-  return { detail, ga, approval, weld, fieldWeld };
+  const at = (v, step) => Math.round((v + 0.137 * step) / step);   // no size in use falls on the border of a step, where two equal pieces could go either way
+  const asIn = (id, main) => {
+    const p = built.byId.get(id), M = built.byId.get(main), o = toLocal(M.frame, p.frame.o);
+    return crc([...made.get(id), [o.x, o.u, o.v].map((n) => at(n, 0.1)), [p.frame.x, p.frame.u].flatMap((d) => [M.frame.x, M.frame.u, M.frame.v].map((e) => at(dot(d, e), 0.001))), weld.get('part:' + id) || '']);
+  };
+  return { detail, ga, approval, weld, fieldWeld, asIn };
 }
+
+/**
+ * An assembly sheet stands for all the pieces with its mark and a site detail for all the joints like it, so another of them can be the one drawn at the
+ * next issue. What each region shows is therefore also said without ids or places in the model (g.as), and kept with the issue as 'part:as:<print>': an
+ * assembly's parts one by one (partPrints asIn) and the whole of it (marks.print), a site detail by its drawing. Before finishSheet, which adds the notes.
+ */
+function samePieces(r, built, marks, printSets) {
+  const { S } = r, main = r.own, whole = r.kind === 'assembly' ? marks.print?.('assembly', main) : '';
+  if (r.kind === 'assembly') for (const g of S.regions) { if (printSets.detail.has(g.key)) g.as = printSets.asIn(g.key.slice(5), main); }
+  if (r.kind === 'field') for (const vw of new Set(S.regions.map((g) => g.vw))) {   // with what its notes say of the parts and their welds
+    const here = S.regions.filter((g) => g.vw === vw), of = here.map((g) => [built.byId.get(g.key.slice(5)), printSets.fieldWeld.get(g.key)]).map(([p, w]) => [p?.profileName, p?.material, w || ''].join('|')).sort();
+    const as = printItems(S.items.filter((it) => it.vw === vw), here[0], of);
+    for (const g of here) g.as = as;
+  }
+  return { main: r.kind === 'assembly' ? 'part:' + main : '', whole: whole ? whole.slice(0, 8) : '' };
+}
+const asKey = (print) => 'part:as:' + print;
 
 /**
  * Revision clouds (0.4 D19) round every region whose part is new or changed since the sheet's cloud base (issues.js
  * cloudBase), each with a revision triangle carrying the revision letter. Scalloped: arcs bulging outward, about 4 mm.
  * Drawn after the content hash, so a cloud never counts as a change itself. Returns the clouds' boxes.
  */
-function revisionClouds(S, prints, base, welds) {
-  const byKey = new Map(), was = (key) => base.parts[weldKey(key)];
+function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) {
+  const byKey = new Map(), was = (key) => base.parts[weldKey(key)], had = (print) => !!print && base.parts[asKey(print)] !== undefined;
+  const still = had(S.regions.find((g) => g.key === main)?.as);   // the main part is as it was: a part welded to it has to be where it was on it
+  const other = main && base.parts[main] === undefined && had(whole);   // drawn from another piece, and that one is as the first was, turned over or not
   for (const g of S.regions) {
     if (!prints.has(g.key)) continue;   // nothing says how it is, so nothing says it changed
+    if (g.as && (other || had(g.as))) continue;
     const weldSame = was(g.key) === undefined || !welds?.has(g.key) || was(g.key) === welds.get(g.key);
-    if (weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
+    if (!(still && g.as) && weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
     (byKey.get(g.key) || byKey.set(g.key, []).get(g.key)).push(g);
   }
   const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
@@ -2271,6 +2299,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   });
   const finish = (r, k) => {
     if (OFFICE && !SHEET.strip) TB.w = OFFICE.block.w * blockK.get(SHEET.key);
+    const same = samePieces(r, built, marks, printSets);
     finishSheet(r, ctx);
     const number = r.number || (r.kind === 'assembly' ? 'A-' + r.id.slice('assembly:'.length) : r.kind === 'stair' ? 'ST-' + (marks.asmMark.get(r.id.slice('stair:'.length) + '.f1stringerL') || r.id.slice('stair:'.length)) : r.kind === 'approval' ? 'AP-' + String(k + 1 - nGa).padStart(2, '0') : 'GA-' + String(k + 1).padStart(2, '0'));
     const { S, hash } = r;
@@ -2278,9 +2307,10 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     const rev = log.length ? log[log.length - 1].rev : '';
     const setPrints = r.kind === 'plan' || r.kind === 'elevation' ? printSets.ga : r.kind === 'approval' ? printSets.approval : printSets.detail, allPrints = S.prints.size ? new Map([...setPrints, ...S.prints]) : setPrints;   // S.prints: the notes'
     const prints = {}, weldPrints = r.kind === 'assembly' ? printSets.weld : r.kind === 'field' ? printSets.fieldWeld : null;   // the sheets that show welds
-    for (const g of S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); }
+    for (const g of S.regions) { if (allPrints.has(g.key)) prints[g.key] = allPrints.get(g.key); if (weldPrints?.has(g.key)) prints[weldKey(g.key)] = weldPrints.get(g.key); if (g.as) prints[asKey(g.as)] = g.as; }
+    if (same.whole) prints[asKey(same.whole)] = same.whole;
     const base = cloudBase(log, hash);
-    const clouds = base ? revisionClouds(S, allPrints, base, weldPrints) : [];
+    const clouds = base ? revisionClouds(S, allPrints, base, weldPrints, same) : [];
     const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
     const fields = { id: r.id, title: r.title, sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own

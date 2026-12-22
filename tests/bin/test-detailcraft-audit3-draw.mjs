@@ -97,7 +97,7 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   const cl = sheets(m).find((s) => s.id === 'assembly:B1').clouds;
   ok(cl.length > 0 && cl.every((c) => c.key === 'part:' + A.plates[0]), 'the plate whose weld went from 6 to 12 is clouded', cl.map((c) => c.key).join());
   // a sheet issued before welds had prints does not cloud what nobody changed
-  for (const q of Object.keys(m.state.issues[0].parts)) if (q.startsWith('part:weld:')) delete m.state.issues[0].parts[q];
+  for (const q of Object.keys(m.state.issues[0].parts)) if (/^part:(weld|as):/.test(q)) delete m.state.issues[0].parts[q];
   m.change('h', (tx) => tx.addHole(A.plates[1], { face: 'plate', x: 50, y: 0, d: 22 }));
   const c2 = sheets(m).find((s) => s.id === 'assembly:B1').clouds;
   ok(c2.length > 0 && c2.every((c) => c.key === 'part:' + A.plates[1]), 'an older issue: only the new hole', c2.map((c) => c.key).join());
@@ -212,6 +212,37 @@ const beam = (tx, y, plates, profile = 'W12x26') => {
   const most = (paper) => { const s = Sh.shopSet(b, k, { paper }).sheets.find((q) => q.profileName === 'PL20x200'), l = s.items.filter((i) => i.k === 'text' && !i.rot).map((i) => { const w = textWidth(i.s, i.h, i.bold), x = i.align === 'right' ? i.x - w : i.align === 'center' ? i.x - w / 2 : i.x; return { s: i.s, x0: x, x1: x + w, y0: i.y, y1: i.y + i.h * 0.7 }; }); return { n: l.filter((i) => i.s.startsWith('Welds in')).length, told: l.some((i) => i.s.startsWith('The welds are not the same')), hit: l.flatMap((p, i) => l.slice(i + 1).filter((q) => p.x0 < q.x1 - 0.3 && p.x1 > q.x0 + 0.3 && p.y0 < q.y1 - 0.2 && p.y1 > q.y0 + 0.2).map((q) => p.s + ' / ' + q.s)) }; };
   const a4 = most('A4'), a3 = most('A3');
   ok(a4.n === 1 && a4.told && !a4.hit.length && a3.n === 6 && a3.told && !a3.hit.length, 'one line on A4 beside the bevels, six on A3, and where the rest are', JSON.stringify([a4, a3]));
+}
+
+// an issued sheet drawn from another equal piece: no cloud round what is as it was
+{
+  let q;
+  const start = () => model((tx) => { q = [0, 2000, 4000].map((y) => beam(tx, y, [[1000, 6], [4000, 6]])); });
+  const issue = (m) => { const { k } = look(m), s = sheets(m); m.change('issue', (tx) => { tx.addIssues(Is.planIssue(s, m.state.issues, s.map((x) => x.id), { date: '2026-12-21' })); tx.keepMarks(K.keptFrom(k, m.state.footings, s)); }); };
+  const clouds = (m) => { const s = sheets(m).find((x) => x.id === 'assembly:B1'); return s.rev + ':' + [...new Set(s.clouds.map((c) => c.key.slice(5)))].sort().join(); };
+  const after = (fn, again) => { const m = start(); issue(m); m.change('edit', fn); const open = clouds(m); issue(m); return [open, clouds(m)].join(' ') + (again ? ' ' + again(m) : ''); };
+  ok(after((tx) => tx.addHole(q[0].id, { face: 'web', x: 2500, y: 0, d: 22 })) === 'A: B:', 'the first one drilled: the sheet of the others has no cloud', after((tx) => tx.addHole(q[0].id, { face: 'web', x: 2500, y: 0, d: 22 })));
+  ok(after((tx) => tx.removeMembers([q[0].id, ...q[0].plates])) === 'A: B:', 'the first one deleted: none');
+  ok(after((tx) => { for (const b of q) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); }) === `A:${q[0].id} B:${q[0].id}`, 'all of them drilled: a cloud round the beam only');
+  ok(after((tx) => { tx.removeMembers([q[0].id, ...q[0].plates]); for (const b of q.slice(1)) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); }) === `A:${q[1].id} B:${q[1].id}`, 'the first one deleted and the others drilled: the beam only');
+  ok(after((tx) => { tx.removeMembers([q[0].id, ...q[0].plates]); for (const b of q.slice(1)) tx.addHole(b.plates[1], { face: 'plate', x: 60, y: 0, d: 18 }); }) === `A:${q[1].plates[1]} B:${q[1].plates[1]}`, 'or one of their plates');
+  ok(after((tx) => { for (const b of q) tx.setAttach([b.plates[0]], b.id, 8); }) === `A:${q[0].plates[0]} B:${q[0].plates[0]}`, 'another weld: the plate');
+  const shift = (tx, id, dx) => { const p = tx.s.members.find((x) => x.id === id); tx.updateMember(id, { start: [p.start[0] + dx, p.start[1], p.start[2]], end: [p.end[0] + dx, p.end[1], p.end[2]] }); };
+  ok(after((tx) => { for (const b of q) shift(tx, b.plates[0], 50); }) === `A:${q[0].plates[0]} B:${q[0].plates[0]}`, 'a plate moved along the beam: the plate');
+  ok(after((tx) => { for (const b of q) shift(tx, b.id, -50); }).split(' ')[0] === `A:${[...q[0].plates].sort().join()}`, 'the beam moved under its plates: they are elsewhere on it');
+  // an issue from before this was kept says what it said: only pieces by their ids
+  const m = start(); issue(m); m.change('old', (tx) => { for (const x of tx.s.issues) x.parts = Object.fromEntries(Object.entries(x.parts).filter(([k]) => !k.startsWith('part:as:'))); for (const b of q) tx.addHole(b.id, { face: 'web', x: 2500, y: 0, d: 22 }); });
+  ok(clouds(m) === 'A:' + q[0].id, 'an older issue: the beam');
+}
+// the same for the site details
+{
+  const Sm = (await load('sample.js')).sampleModel(), issue = (s) => Sm.change('issue', (tx) => { tx.addIssues(Is.planIssue(s, Sm.state.issues, s.map((x) => x.id), { date: '2026-12-21' })); tx.keepMarks(K.keptFrom(look(Sm).k, Sm.state.footings, s)); });
+  const field = () => sheets(Sm).find((s) => s.id === 'field:1'), at = () => field().clouds.map((c) => c.key).join();
+  issue(sheets(Sm)); const was = field();
+  Sm.change('gone', (tx) => tx.removeMembers([Sm.state.connections.find((c) => c.type !== 'baseplate').beam]));
+  ok(was.hash !== field().hash && at() === '', 'a joint gone: its detail, drawn from the next like it, has no cloud', at());
+  const c = Sm.state.connections.find((x) => x.type === 'sheartab' || x.type === 'endplate'); Sm.change('bigger', (tx) => { for (const x of Sm.state.connections.filter((y) => y.type === c.type)) tx.updateConnection(x.id, { ...x.params, tp: x.params.tp + 4 }); });
+  ok(at() !== '', 'thicker plates in all of them: clouded');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

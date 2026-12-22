@@ -22,7 +22,8 @@
  *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
  *
  * Revision clouds (0.4 D19): an issue also stores `parts`, a print (CRC-32) of every part and footing drawn on the sheet
- * (drawings.js partPrints), of the welds of a welded-on part ('part:weld:<id>') and of the notes on it ('note:<id>'). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
+ * (drawings.js partPrints), of the welds of a welded-on part ('part:weld:<id>') and of the notes on it ('note:<id>'). An assembly drawing and
+ * a site detail stand for several pieces: 'part:as:<print>' says what is drawn whichever of them it is drawn from (drawings.js samePieces). cloudBase(log, hash) picks what a sheet's clouds compare against: while the sheet has changed
  * since its last issue, that issue (the clouds show the coming revision); once it is issued, the issue before it (the
  * clouds stay on the revision that made them, as on a printed sheet). No base → no clouds (the first issue, or issues
  * made before 0.4 D19, which have no prints).
