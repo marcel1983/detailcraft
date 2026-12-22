@@ -27,6 +27,7 @@ import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from
 import { weldPending, zeroSizes, isBeamEnd, PARAM_LABELS, buildEndPlate, buildBasePlate, buildShearTab, buildMoment, buildClipAngles, buildSplice, buildGusset, buildMitre, mainOf, membersOf } from './connections.js';
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
+import { overFile } from './model.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
 import { outlineArea } from './plate.js';   // FX.852: plates with any outline
@@ -127,6 +128,7 @@ export function build(state, opts = {}) {
     cache.state = state;
   }
   const problems = [];
+  { const n = overFile(state); if (n) problems.push({ ref: null, text: t('build.warn.over-file', { n }), hard: true }); }
   const drafts = new Map();
   for (const m of state.members) {
     let ver;
@@ -283,7 +285,7 @@ export function build(state, opts = {}) {
   for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1 });
   for (const st of state.stairs || []) {
     const g = stairGeometry(st, (name) => getProfile(name, state.profiles));
-    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' });
+    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' || pr.code === 'run' });
     if (g.problems.some((pr) => pr.code === 'stringer')) continue;
     for (const q of g.parts) {
       const profile = getProfile(q.profileName, state.profiles);
@@ -319,7 +321,7 @@ export function build(state, opts = {}) {
       });
     }
     for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {
@@ -329,7 +331,7 @@ export function build(state, opts = {}) {
     const profileOf = (name) => getProfile(name, state.profiles);
     for (const pl of state.plant) {
       if (pl.kind === 'rack') continue;
-      const g = plantBuild(pl.rec, { profileOf, lookup });
+      const g = plantBuild(pl.rec, { profileOf, lookup, id: pl.id });
       for (const pr of g.problems) problems.push({ ref: pl.id, text: t('plant.prob.' + pr.code, pr.fills), hard: false });
       for (const q of g.parts) {
         const profile = getProfile(q.profileName, state.profiles);
@@ -341,6 +343,7 @@ export function build(state, opts = {}) {
           holes: [], cuts: [], setback: { start: 0, end: 0 }, endCuts: null, attachTo: q.attachTo ? pl.id + '.' + q.attachTo : null, phase: pl.phase || 1,
         });
       }
+      for (const w of g.welds) if (w.between.every((k) => byId.has(pl.id + '.' + k))) welds.push({ plant: pl.id, kind: 'fillet', size: w.size, between: w.between.map((k) => pl.id + '.' + k), length: w.length, where: w.where, ...(w.allRound ? { allRound: true } : {}) });
     }
   }
   for (let k = 0; k < worldHoles.length; k++) {

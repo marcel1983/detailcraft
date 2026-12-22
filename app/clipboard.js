@@ -43,7 +43,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
   const touches = (c) => membersOf(c).some((id) => mIds.has(id)) || cIds.has(c.id);
   const conns = connections ? state.connections.filter(inSet) : [];
   const leftOut = state.connections.filter((c) => touches(c) && !conns.includes(c)).length;
-  const used = new Set([...members.map((m) => m.profile.toUpperCase()), ...stairs.map((x) => x.stringer.toUpperCase())]);
+  const used = new Set([...members.map((m) => m.profile.toUpperCase()), ...stairs.flatMap((x) => ['stringer', 'railSection', 'postSection2', 'balusterBar', 'postSection', 'crossSection'].map((k) => String(x[k] || '').toUpperCase()))]);
   const profiles = state.profiles.filter((p) => used.has(p.name.toUpperCase()));
   const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z])];
   const base = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
@@ -53,7 +53,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
     from: state.name, base,
     members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles),
   };
-  return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, leftOut } };
+  return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, leftOut, plant: new Set(members.filter((m) => m.gen).map((m) => m.gen.split(':')[0])).size } };   // plant: racks and platforms its members are of: they are copied as members, without the deck and the rails
 }
 
 export function readClip(obj) {

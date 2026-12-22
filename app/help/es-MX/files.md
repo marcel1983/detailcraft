@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 464b21ad
+from: 586546c2
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -48,14 +48,14 @@ DetailCraft revisa cada campo de un archivo antes de usarlo. Lo que no puede usa
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 
 - Mientras el modelo tenga cambios que no ha guardado, DetailCraft conserva una copia en este navegador. Si la pestaña o el navegador se detienen antes de que guarde, la próxima vez que abra DetailCraft preguntará **¿Recuperar su trabajo?**: recupere la copia o descártela. Vea [Recuperar su trabajo](common:recover).
 - Los modelos que abrió recientemente aparecen en la pantalla de inicio cuando el navegador permite que DetailCraft los abra de nuevo; haga clic en uno para reabrirlo.
 - En la aplicación de escritorio, {{ui:Guardar}} escribe el modelo de vuelta en el archivo que abrió (en el navegador descarga una copia), y al hacer doble clic en un modelo de DetailCraft o en un archivo IFC se abre en DetailCraft.
-- Un archivo con más piezas o conexiones de las que DetailCraft abre (20 000 de cada una) se abre en parte. Dice cuántas quedaron fuera, y {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo.
+- Un archivo con más piezas o conexiones de las que DetailCraft abre (20 000 de cada una) se abre en parte. Dice cuántas quedaron fuera, y {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo. Un modelo que crece más que eso se avisa en {{ui:Problemas}} y al guardarlo: divídalo en dos.
 
 ## Exportaciones
 

@@ -1259,9 +1259,15 @@ export function assemblySheet(built, marks, row, i) {
   else S.marksAt([mainMark], { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }, 2.6, { bold: true });
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
+  const said = new Set();
   for (const w of cuts.length ? [] : G.welds) {   // with sections, the symbols are there
     const b = boxes.find((bx) => w.between.includes(bx.part.id));
     if (!b) continue;
+    if (w.stair || w.plant) {   // a rail's posts, a ladder's rungs: one symbol for those that are alike; the notes count them
+      const like = [w.where, w.size, ...w.between.map((id) => marks.partMark.get(id))].join('|');
+      if (said.has(like)) continue;
+      said.add(like);
+    }
     const xs = b.pts.map((q) => q[0]), vs = b.pts.map((q) => q[2]);
     const bx0 = Math.min(...xs), bx1 = Math.max(...xs), bv1 = Math.max(...vs), bv0 = Math.min(...vs);
     let tip;

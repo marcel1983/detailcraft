@@ -33,7 +33,7 @@
  * window.detailcraft exposes the model and actions for the browser check.
  */
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -72,7 +72,7 @@ let langStringsOnce = null;   // one proxy, so the problem templates are built o
 import { dcProblems, anchorOf } from './problems-detailcraft.js';   // 0.7.1 → 0.8: the shell's Problems (docs/0.8-PROBLEMS-SPEC.md)
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
 import { readNum } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
-import { moveXf, transformRefs, ghostLines, manyPatchable, applyToMany } from './transform.js';
+import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
 import { selectionItems, windowSelect } from './winsel.js';
 import { threeCubeOptions } from './viewcube-three.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
@@ -91,11 +91,11 @@ import { mountAutopilot } from './autopilot-ui.js';   // 0.8 EG.73: the Autopilo
 import { mountErection } from './erection-ui.js';   // 0.8 EG.72: the Erection tab (crane chart, picks, the movie file)
 import { mountAnalysis } from './analysis-ui.js';   // 0.6 LC.4: the Analysis tab (frame analysis, an aid, not a code check)
 import { numBox } from './num-box.js';
-import { writeModel, saved } from './save-file.js';
+import { writeModel, saved, leaveSession } from './save-file.js';
 import { mountUndoHook } from './undo-hook.js';   // 0.9 EG.77: tells Studio each finished step
 import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
-import { mountXf } from './xf-ui.js';
+import { mountXf, askDetach } from './xf-ui.js';
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
 // 0.15 PERF.51: ifc-import-ui.js (and ifc-import.js, 47 KB) is read on the first IFC file opened, not at start
@@ -308,6 +308,7 @@ async function start(root) {
         const refs = dragRefs; dragRefs = null;
         const pics = refs.filter((r) => r.kind === 'picture').map((r) => r.id), parts = refs.filter((r) => r.kind !== 'picture');
         if (!pics.length) { runXf(refs, moveXf(...off), false, { kind: 'move', d: off }); return; }
+        if (!askDetach(plantMoves(ST.model.state, parts, moveXf(...off)).loose.length)) return;
         // pictures (and any parts with them) move in one undo step
         const r = edit(tr('xf.undo.move'), (tx) => { const x = parts.length ? transformRefs(tx, tx.s, parts, moveXf(...off)) : { members: 0, footings: 0, notes: [] }; tx.movePictures(pics, off); return x; });
         if (!r) return;
@@ -331,7 +332,9 @@ async function start(root) {
           end: (off) => {
             const p = g.p.map((v, i) => Math.round((v + off[i]) * 1000) / 1000);
             if (len(off) < 1) { print(tr('drag.end.short')); return; }
-            const r = edit(tr('app.undo.stretch'), (tx) => { tx.updateMember(g.id, { [g.which]: p }); return true; });
+            const made = ST.model.member(g.id)?.gen;
+            if (!askDetach(made ? 1 : 0)) return;
+            const r = edit(tr('app.undo.stretch'), (tx) => { if (made) tx.detachMember(g.id); tx.updateMember(g.id, { [g.which]: p }); return true; });
             if (r) print(tr('drag.end.done', { len: mm(len(off)) }) + ' ' + tr('xf.undo.hint'));
           },
           cancel: (click) => { if (!click) print(tr('drag.cancel')); },
@@ -637,6 +640,7 @@ async function start(root) {
   window.ccAddonModel = { current: () => ({ name: ST.model.state.name || '' }), read: (fn) => fn(ST.model) };
   const addonModelChanged = () => window.dispatchEvent(new CustomEvent('cc-addon-model-changed'));
   ST.model.on(addonModelChanged);
+  ST.model.on(sessionLoaded);
   const exists = (r) => (r.kind === 'member' ? !!ST.model.member(r.id) : r.kind === 'conn' ? !!ST.model.connection(r.id) : r.kind === 'stair' ? !!ST.model.stair(r.id) : r.kind === 'picture' ? !!ST.model.picture(r.id)
     : r.kind === 'rc' ? !!ST.model.state.rc?.elements.some((x) => x.id === r.id) : r.kind === 'rcbar' ? !!ST.model.state.rc?.loose.some((x) => x.id === r.id) : !!ST.model.footing(r.id));
 
@@ -653,11 +657,13 @@ async function start(root) {
     return m;
   }
   function setModel(m) {
+    leaveSession(liveNow());   // confirmDiscard asked; one that began since ends too, while the model it is on is still here
     ST.model = m;
     undoHook.attach();
     ST.model.on(refresh);
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
+    ST.model.on(sessionLoaded);
     ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1;
@@ -1211,7 +1217,7 @@ async function start(root) {
   });
 
   const { ROW_START, manyEditor } = mountManyProps({
-    ST, print, edit, field, numIn, selectIn, profileOptions, materialOptions, positionOptions,
+    ST, print, edit, field, numIn, selectIn, profileOptions, materialOptions, positionOptions, renderProps: () => renderProps(),
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
@@ -1383,7 +1389,8 @@ async function start(root) {
     const r = await writeModel(fileHost, m, { target: was, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
     const lost = (m.state.pictures || []).filter((p) => !m.pictureSrcs.has(p.hash)).length;   // too large for a live session: this window never got them
-    const told = () => { print((r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })) + (lost ? ' ' + tr('pic.warn.not-saved', { n: lost }) : '')); return true; };
+    const over = overFile(m.state);   // it is in the file, but would not come back from it
+    const told = () => { print((r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })) + (lost ? ' ' + tr('pic.warn.not-saved', { n: lost }) : '') + (over ? ' ' + tr('file.save.over', { n: over }) : '')); return true; };
     if (ST.model !== m) return told();   // another model was opened while this one was written: the file is not that one's
     if (r.target?.writable) ST.saveTarget = r.target;
     // 2026-12-09: a NEW file the person named in the Save dialog (Studio, or a browser that saves in place) names the model: the title bar and the tab follow it.
@@ -1422,7 +1429,20 @@ async function start(root) {
     if (files?.[0]) await openFile(files[0]);
   }
   fileHost.onOpenFiles(async (files) => { if (files?.[0]) await openFile(files[0]); });
+  /** The session this window is in, or null. */
+  function liveNow() { const c = fileHost.live?.client; return c && !c.final ? c : null; }
+  /** Someone else's file came in with the session in place of the one open here: Save must not go over that one. */
+  function sessionLoaded(why) { const c = why === 'load' && !globalThis.ccClassLookIn ? liveNow() : null; if (c && c.role !== 'host') { ST.saveTarget = null; ST.docFile = null; } }
+  /** Asked before another model takes this one's place (every way to open one comes through here). */
   async function confirmDiscard() {
+    if (globalThis.ccClassLookIn) { print(tr('live.cr.noopen')); return false; }   // the teacher's own file waits behind the student's: it would come back over the new one
+    const session = liveNow();
+    if (session) {
+      const host = session.role === 'host';
+      if (await ask({ title: tr('live.open.title'), text: tr(host ? 'live.open.host' : 'live.open.guest'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['leave', tr(host ? 'live.open.end' : 'live.open.leave'), 'btn-plot']] }) !== 'leave') return false;
+      leaveSession(session);
+      if (globalThis.ccClassLookIn) return false;
+    }
     if (!ST.model.dirty) return true;
     const c = await ask({ title: tr('app.ask.unsaved.title'), text: tr('app.ask.unsaved.text', { name: ST.model.state.name }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['discard', tr('app.ask.unsaved.discard'), 'btn-line btn-danger'], ['save', tr('app.ask.unsaved.save'), 'btn-plot']] });
     if (c === 'save') return (await saveModel()) && confirmDiscard();   // an edit made while it was written is asked about again

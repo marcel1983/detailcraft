@@ -38,3 +38,5 @@ A teammate without Studio can scan the picture under the host's code with a phon
 ## When the session ends
 
 Only the host saves the model. Everyone else keeps an unsaved copy: save it if you want to keep it.
+
+Opening or starting another model ends your part in the session first: DetailCraft asks, then the host ends it for everyone and anyone else leaves it. While you look at a student's file in a class, go back to class before you open another model.

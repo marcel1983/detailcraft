@@ -5,6 +5,7 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { manyPatchable, applyToMany } from './transform.js';
+import { askDetach } from './xf-ui.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 
@@ -19,6 +20,7 @@ export function mountManyProps(ctx) {
     const st = manyPatchable(ST.model.state, ids);
     const box = el('div', { className: 'dc-props dc-block', dataset: { manyEdit: '' } }, el('p', { className: 'dc-sub' }, tr('many.sub')));
     const set = (key, value) => {
+      if (!askDetach(ST.model.state.members.filter((m) => m.gen && ids.includes(m.id)).length)) { ctx.renderProps?.(); return; }
       const r = edit(tr('many.undo', { field: tr(manyKey(key)) }), (tx) => applyToMany(tx, ST.model.state, ids, key, value));
       if (r) print(tr('many.done', { field: tr(manyKey(key)), n: r.changed }) + (r.skipped ? ' ' + tr('many.skipped', { n: r.skipped }) : ''));
     };

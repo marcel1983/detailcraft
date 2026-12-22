@@ -35,6 +35,8 @@ A field reads {{ui:Several}} when the picked items differ; it is left as it is u
 
 {{ui:Export CSV}} and {{ui:Export JSON}} download one line per weld: the assembly mark, the part marks, the kind, size, length, class, treatment, x, y, z and, for a spot weld, its name. In the tab and the CSV file, sizes, lengths and places follow {{ui:Units on the drawings and lists}} in the settings (millimeters, or feet and inches to 1/16 in.); the JSON file is always in millimeters. For a fillet weld, x, y, z is the middle of the welded part (the second part named); for a spot weld it is the point itself. The tab shows the first 500 lines; the files hold them all. In the JSON file the keys are always in English.
 
+The welds of stairs, guard rails and ladders are starting values: the thinner part's thickness, 6 mm at most, rounded down to a whole millimeter, not a design. A part of them that goes to the shop with an assembly and has no weld in the list, such as a stringer whose treads are bolted, is counted in a line over the list.
+
 ## Spot welds from a CSV file
 
 Spot welds cannot be worked out from the model, so you read them in.
