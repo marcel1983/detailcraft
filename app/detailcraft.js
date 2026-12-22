@@ -74,6 +74,7 @@ import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an eleva
 import { readNum } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
 import { selectionItems, windowSelect } from './winsel.js';
+import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
@@ -917,28 +918,25 @@ async function start(root) {
     const n = edit(tr(on ? 'app.undo.lock' : 'app.undo.unlock'), (tx) => tx.setLocked(ids, on));
     if (n !== null) print(tr(on ? 'app.lock.done' : 'app.unlock.done', { n }));
   }
-  /** Every member like a selected one (its type and profile) and every connection of a selected connection's kind, in the phases shown. */
+  /** What a Select similar or Select same command found: selects it and says what it was. Nothing in the phases shown: the selection stays. */
+  function takeLike(got, none, done) {
+    if (!got) { print(tr(none)); return; }
+    const refs = [...got.members.map((m) => ({ kind: 'member', id: m.id })), ...(got.connections || []).map((c) => ({ kind: 'conn', id: c.id }))];
+    if (!refs.length) { print(tr('app.sel.like.hidden')); return; }
+    setSelection(refs);
+    print(done(countText({ members: got.members.length, connections: got.connections?.length || 0 })));
+  }
+  const hiddenNote = () => (hiddenPhases.size ? ' ' + tr('phase.all.note') : '');
   function selectSimilar() {
     if (ST.tool !== 'select') setTool('select');
-    const s = ST.model.state, cur = selected(), vis = (x) => !hiddenPhases.has(x.phase || 1);
-    const key = (m) => m.type + '|' + String(m.profile).toUpperCase();
-    const mk = new Set(cur.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean).map(key));
-    const ck = new Set(cur.filter((r) => r.kind === 'conn').map((r) => ST.model.connection(r.id)).filter(Boolean).map(connKind));
-    if (!mk.size && !ck.size) { print(tr('app.sel.similar.none')); return; }
-    const mem = s.members.filter((m) => vis(m) && mk.has(key(m))), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c)) && ck.has(connKind(c)));
-    setSelection([...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id }))]);
-    print(tr('app.sel.similar.done', { what: countText({ members: mem.length, connections: conns.length, footings: 0, stairs: 0 }) }));
+    takeLike(similarRefs(ST.model.state, selected(), hiddenPhases), 'app.sel.similar.none', (what) => tr('app.sel.similar.done', { what }) + hiddenNote());
   }
-  /** Every member, in the phases shown, with the same material, phase or assembly mark as a selected member. */
+  /** what = 'material', 'phase' (the whole phase, shown or not) or 'mark' (the assembly mark). */
   function selectSame(what) {
     if (ST.tool !== 'select') setTool('select');
-    const s = ST.model.state, vis = (x) => !hiddenPhases.has(x.phase || 1);
-    const key = { material: (m) => String(m.material || '').toUpperCase(), phase: (m) => String(m.phase || 1), mark: (m) => ST.marks?.asmMark.get(m.id) || '' }[what];
-    const want = new Set(selected().filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean).map(key).filter(Boolean));
-    if (!want.size) { print(tr('app.sel.same.none')); return; }
-    const mem = s.members.filter((m) => (what === 'phase' || vis(m)) && want.has(key(m)));
-    setSelection(mem.map((m) => ({ kind: 'member', id: m.id })));
-    print(tr('app.sel.same.done', { what: countText({ members: mem.length, connections: 0, footings: 0, stairs: 0 }), by: [...want].join(', ') }));
+    const got = sameRefs(ST.model.state, selected(), what, ST.marks, hiddenPhases);
+    const none = selected().some((r) => r.kind === 'member') ? 'app.sel.like.unmarked' : 'app.sel.same.none';   // a member that could not be built has no mark
+    takeLike(got, none, (n) => tr('app.sel.same.done', { what: n, by: got.by.map((v) => (what === 'phase' ? phaseName(v) : v)).join(', ') }) + (what === 'phase' ? '' : hiddenNote()));
   }
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }

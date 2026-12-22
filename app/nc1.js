@@ -49,21 +49,23 @@
  * a depth only (no large diameter, no angle), so the cone is written as text in the header lines instead.
  * A slotted hole (slot.js) is a BO row with the flag l after the depth, then the run along x and y and an angle, counter-clockwise; its x, y is the
  * center of its first round end.
- * Markings (standard p. 13): SI, the part mark, 10 mm high on the main face (v), turning with the piece (flag r), where no hole or marked
- *   outline is (info.sign false leaves it out); KO, one block per contour, as an internal contour: where each plate welded to an I-shape
- *   sits on its web (v or h) or on the outside of a flange (o or u): stiffeners, fittings (info.outlines, from
- *   markOutlines; none when the pieces of the mark have them at different places).
+ * Markings (standard p. 13):
+ *   SI  the part mark, 10 mm high, on the main face (v), turning with the piece (flag r), where it is on the steel and clear of the holes and of the
+ *       marked outlines. A piece with no such place gets none (the export lists it); info.sign false leaves it out.
+ *   KO  one block per closed contour, written like an outer contour: where a plate welded to an I-shape sits on its web (v or h) or on the
+ *       outside of a flange (o or u). From markOutlines, which gives none when the pieces of the mark have their plates at different places.
  * Not written: saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
 import { STEEL_DENSITY as STEEL_KG_PER_M3 } from './profiles.js';
 import { t } from './i18n.js';
-import { endX, toLocal } from './geom.js';
-import { radiusOf, reverseLoop, rectOutline, worldCorners } from './plate.js';
+import { endX, toLocal, toWorld } from './geom.js';
+import { loopArea, radiusOf, reverseLoop, rectOutline, tessellate, worldCorners } from './plate.js';
 import { ncPrepValues, ncNoteLines } from './prep.js';   // FX.1153/FX.1154
 import { slotEnds } from './slot.js';
 import { copedOutline, pastCope } from './cope.js';
 import { turnsOnto } from './marks.js';
+import { sideLoop, formed } from './bend.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -150,7 +152,9 @@ export function writeNc1(part0, info) {
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)
 
   // outer contours
+  const front = [];                     // the front face's contours, tessellated: the steel the part mark goes on
   const ak = (face, pts) => {
+    if (face === 'v') front.push(tessellate(pts));
     lines.push('AK');
     const closed = [...pts, pts[0]];
     closed.forEach(([x, y, k], i) => lines.push('  ' + face + pad(f2(x)) + pad(f2(y)) + pad(f2(i < pts.length && k ? radiusOf([x, y], closed[i + 1], k) : 0))));   // a row's radius: the arc to the next point, + counter-clockwise
@@ -169,6 +173,7 @@ export function writeNc1(part0, info) {
         lines.push('  v' + pad(f2(a[0])) + pad(f2(a[1] + p.b / 2)) + pad(f2(rad)) + (prep ? prep.map((v) => pad(f2(v))).join('') : ''));
       }
     };
+    front.push(...[(part.outline || rectOutline(L, p.b)).pts, ...(part.outline?.inner || [])].map((l) => tessellate(l).map(([x, y]) => [x, y + p.b / 2])));
     contour('AK', (part.outline || rectOutline(L, p.b)).pts);
     for (const l of part.outline?.inner || []) contour('IK', reverseLoop(l));
   } else if (isPlate) rect('v', 0, L, p.b);
@@ -232,41 +237,119 @@ export function writeNc1(part0, info) {
     for (const [x, y] of [...o.pts, o.pts[0]]) lines.push('  ' + o.face + pad(f2(x)) + pad(f2(y)) + pad('0.00'));
   }
   if (info.sign !== false && String(info.mark || '').trim()) {
-    const text = txt(info.mark).slice(0, 40), H = SIGN_H, w = text.length * 0.7 * H + 10, Y = k === 'PL' ? p.b : k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : p.b;
-    const busy = [...holes.filter((h) => h[0] === 'v').map(([, x, y, d]) => [x - d / 2, y - d / 2, x + d / 2, y + d / 2]), ...[...outlines, ...(info.under || [])].filter((o) => o.face === 'v').map((o) => box(o.pts))];
-    const y = Y / 2, free = (x) => x + w <= L && !busy.some(([x0, y0, x1, y1]) => x < x1 + 5 && x + w > x0 - 5 && y - H < y1 + 5 && y + H > y0 - 5);
-    let x = null;
-    for (let t = 20; t + w <= L && x === null; t += 25) if (free(t)) x = t;
-    lines.push('SI', '  v' + pad(f2(x ?? Math.max(0, (L - w) / 2))) + pad(f2(y - H / 2)) + pad('0.00') + ' ' + H + 'r ' + text);
+    const text = txt(info.mark), w = text.length * 0.7 * SIGN_H;
+    // what is on the front face: each hole from end to end of its slot, as wide as its countersink, and the outlines
+    const cut = part.holes.map((hh) => [hh, (hh.slot ? slotEnds(hh) : [[hh.x, hh.y]]).flatMap(([x, y]) => at({ ...hh, x, y })).filter((q) => q[0] === 'v')]).filter(([, q]) => q.length)
+      .map(([hh, q]) => { const r = Math.max(hh.d, hh.cone?.D || 0) / 2, b = boxOf(q.map((c) => [c[1], c[2]])); return [b[0] - r, b[1] - r, b[2] + r, b[3] + r]; });
+    const place = signPlace(part, w, front, [...cut, ...[...outlines, ...(info.under || [])].filter((o) => o.face === 'v').map((o) => boxOf(o.pts))]);
+    if (place) lines.push('SI', '  v' + pad(f2(place[0])) + pad(f2(place[1])) + pad('0.00') + ' ' + SIGN_H + 'r ' + text);
   }
   lines.push('EN');
   return lines.join('\r\n') + '\r\n';
 }
 
-const SIGN_H = 10;   // mm, the part mark's letters
-const box = (pts) => [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))];
+const SIGN_H = 10;   // mm, the part mark's letters; a letter and its gap are taken as 0.7 of that wide
+const boxOf = (pts) => [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))];
+const meet = (a, b, gap) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
 
+/** Is point (x, y) inside the loops (an outer one and its cutouts)? */
+function inside(loops, x, y) {
+  let odd = false;
+  for (const l of loops) for (let i = 0, j = l.length - 1; i < l.length; j = i++) if ((l[i][1] > y) !== (l[j][1] > y) && x < (l[j][0] - l[i][0]) * (y - l[i][1]) / (l[j][1] - l[i][1]) + l[i][0]) odd = !odd;
+  return odd;
+}
+/** The part of a loop inside the box [x0, y0, x1, y1]. */
+function clipTo(pts, [x0, y0, x1, y1]) {
+  let out = pts;
+  for (const [i, lim, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
+    const from = out; out = [];
+    for (let k = 0; k < from.length; k++) {
+      const a = from[k], b = from[(k + 1) % from.length], da = s * (a[i] - lim), db = s * (b[i] - lim);
+      if (da >= 0) out.push(a);
+      if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const q = da / (da - db), c = [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; c[i] = lim; out.push(c); }
+    }
+  }
+  return out;
+}
+
+/** Where the part mark's lower left corner goes on the front face: [x, y], w = the text's width; null when there is no room. */
+function signPlace(part, w, loops, busy) {
+  const p = part.profile, k = p.kind, H = k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : p.b;
+  // the flat of the face: off the flanges and fillets, the corners of a tube, an angle's other leg; a round tube only along its middle
+  const flat = k === 'I' || k === 'C' ? p.tf + (p.r || 0) : k === 'RHS' ? p.ro || p.t : k === 'L' ? p.t : 1;
+  const free = (x, y) => {
+    const b = [x, y, x + w, y + SIGN_H], c = [x - 1, y - 1, x + w + 1, y + SIGN_H + 1];   // 1 mm to the steel's edge, 5 to anything on it
+    return y >= flat && b[3] <= H - (k === 'L' ? 1 : flat) && inside(loops, x, y) && !loops.some((l) => crosses(l, c)) && !busy.some((q) => meet(b, q, 5));
+  };
+  for (const f of k === 'CHS' ? [0.5] : [0.5, 0.3, 0.7]) {
+    const y = H * f - SIGN_H / 2;
+    for (let x = 20; x + w <= part.length; x += 5) if (free(x, y)) return [x, y];
+    for (const x of [15, 10, 5, 2]) if (free(x, y)) return [x, y];
+  }
+  return null;
+}
+/** Does an edge of the loop pass through the box? */
+const crosses = (l, box) => l.some((a, i) => {
+  const b = l[(i + 1) % l.length]; let t0 = 0, t1 = 1;
+  for (const [j, lo, hi] of [[0, box[0], box[2]], [1, box[1], box[3]]]) {
+    const d = b[j] - a[j];
+    if (Math.abs(d) < 1e-9) { if (a[j] <= lo || a[j] >= hi) return false; } else { const u = (lo - a[j]) / d, v = (hi - a[j]) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+  }
+  return t1 - t0 > 1e-9;
+});
+
+/** The smallest convex loop round some points, counter-clockwise. */
+function hull(pts) {
+  const s = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => { const h = []; for (const q of list) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 1e-3) h.pop(); h.push(q); } h.pop(); return h; };
+  return [...half(s), ...half(s.reverse())];
+}
+/** The plates each part is welded to, from build()'s welds. Kept with the list. */
+const MATES = new WeakMap();
+function matesOf(built) {
+  let m = built.welds && MATES.get(built.welds);
+  if (!m) {
+    m = new Map();
+    for (const w of built.welds || []) for (const a of w.between) for (const b of w.between) if (a !== b) { if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b); }
+    if (built.welds) MATES.set(built.welds, m);
+  }
+  return m;
+}
+/** A plate's corners in the world, one list for each flat of it: a bent plate (bend.js) is its side seen along the bends, and its legs. The first half of a list is one face, the second the other. */
+function solidsOf(q) {
+  if (!q.bends) return [worldCorners(q)];
+  const w = q.profile.b / 2, t = q.profile.t / 2, on = (x, u, v) => toWorld(q.frame, x, u, v, q.voff || 0), s = [0, ...q.bends.bends.flatMap((b) => [b.s0, b.s1]), q.length];
+  const leg = (a, b) => [-t, t].flatMap((v) => [[a, -w], [b, -w], [b, w], [a, w]].map(([x, u]) => { const [fv, fx] = formed(q.bends, v, x); return on(fx, u, fv); }));
+  return [[-w, w].flatMap((u) => sideLoop(q.bends, 2 * t, q.length).map(([x, v]) => on(x, u, v))), ...s.flatMap((a, i) => (i % 2 ? [] : [leg(a, s[i + 1])]))];
+}
 /**
- * Where the plates welded to an I-shape sit on its faces, for the NC file's KO block: [{ face, pts }] in the file's x, y (the same as its holes'),
- * each a rectangle. built = build()'s result; only a plate welded to the part, touching its web (front v at −u, behind h) or a flange's outside.
+ * Where the plates welded to an I-shape sit on its faces, for the NC file's KO blocks: [{ face, pts }], each a closed loop, counter-clockwise, in
+ * the file's x, y (the same as its holes'). A plate that stands on the face gives its footprint, one that lies on it its outline, cut off at the
+ * face's edges. Only a plate with a weld to the part that touches its web (front v at −u, behind h) or a flange's outside.
  */
-export function ncOutlines(part, built, corners = worldCorners) {
+export function ncOutlines(part, built) {
   if (part.profile?.kind !== 'I' || !built) return [];
-  const p = part.profile, d2 = p.d / 2, w2 = p.tw / 2, f = part.frame, TOL = 1;
-  const welded = new Set((built.welds || []).filter((w) => w.between.includes(part.id)).flatMap((w) => w.between).filter((id) => id !== part.id));
-  const out = [];
-  for (const id of welded) {
+  const p = part.profile, d2 = p.d / 2, w2 = p.tw / 2, TOL = 1, out = [], ax = (x) => (part.curve ? arcBetween(part.curve, 0, x) : x);   // a rolled part: along its center line, as its holes
+  const FACES = [['v', 1, -w2], ['h', 1, w2], ['o', 2, d2], ['u', 2, -d2]];
+  for (const id of matesOf(built).get(part.id) || []) {
     const q = built.byId.get(id);
-    if (!q || q.profile?.kind !== 'PL') continue;
-    const loc = corners(q).map((c) => { const l = toLocal(f, c, part.voff || 0); return [l.x, l.u, l.v]; });
-    for (const [face, on, toY] of [['v', (c) => Math.abs(c[1] + w2) < TOL && Math.abs(c[2]) < d2, (c) => c[2] + d2], ['h', (c) => Math.abs(c[1] - w2) < TOL && Math.abs(c[2]) < d2, (c) => c[2] + d2],
-      ['o', (c) => Math.abs(c[2] - d2) < TOL, (c) => p.bf / 2 - c[1]], ['u', (c) => Math.abs(c[2] + d2) < TOL, (c) => p.bf / 2 - c[1]]]) {
-      const touch = loc.filter(on);
-      if (touch.length < 3) continue;
-      const [x0, y0, x1, y1] = box(touch.map((c) => [Math.min(Math.max(c[0], 0), part.length), toY(c)]));
-      if (x1 - x0 < 0.5 || y1 - y0 < 0.5) continue;
-      const ax = (x) => (part.curve ? arcBetween(part.curve, 0, x) : x);   // a rolled part: along its center line, as its holes
-      out.push({ face, pts: [[ax(x0), y0], [ax(x1), y0], [ax(x1), y1], [ax(x0), y1]] });
+    if (q?.profile?.kind !== 'PL') continue;
+    const solids = solidsOf(q).map((s) => s.map((c) => { const l = toLocal(part.frame, c, part.voff || 0); return [l.x, l.u, l.v]; }));
+    for (const [face, i, at] of FACES) {
+      const on = (c) => Math.abs(c[i] - at) < TOL;   // one past the face's edges, as beyond a coped flange, too: cut off below
+      const lies = (l) => [l.slice(0, l.length / 2), l.slice(l.length / 2)].some((h) => h.every(on)) && l.filter(on).length === l.length / 2;   // on the face with one of its own faces
+      for (const loc of solids.length > 1 && !lies(solids[0]) ? solids.slice(1) : [solids[0]]) {
+        const touch = loc.filter(on);
+        if (touch.length < 3) continue;
+        let pts = touch.map((c) => (i === 1 ? [c[0], c[2] + d2] : [c[0], p.bf / 2 - c[1]]));
+        if (!lies(loc)) pts = hull(pts); else if (loopArea(pts) < 0) pts.reverse();   // one that lies on the face: its own outline
+        pts = clipTo(pts, [0, 0, part.length, i === 1 ? p.d : p.bf]).filter((c, n, l) => Math.hypot(c[0] - l[(n + 1) % l.length][0], c[1] - l[(n + 1) % l.length][1]) > 0.005);
+        if (pts.length < 3) continue;
+        const [x0, y0, x1, y1] = boxOf(pts);
+        if (x1 - x0 < 0.5 || y1 - y0 < 0.5) continue;
+        const first = pts.reduce((b, c, n) => (c[0] < pts[b][0] - 0.005 || (c[0] < pts[b][0] + 0.005 && c[1] < pts[b][1]) ? n : b), 0);
+        out.push({ face, pts: [...pts.slice(first), ...pts.slice(0, first)].map(([x, y]) => [ax(x), y]) });
+      }
     }
   }
   return out.sort((a, b) => (a.face < b.face ? -1 : a.face > b.face ? 1 : a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1]));
@@ -282,8 +365,8 @@ function turnOutlines(list, part, v) {
 }
 /** Do two lists of outlines mark the same places, within the marks' 1 mm? */
 function sameOutlines(a, b) {
-  const left = b.map((o) => [o.face, box(o.pts)]);
-  return a.length === b.length && a.every((o) => { const q = box(o.pts), i = left.findIndex(([f, w]) => f === o.face && w.every((n, k) => Math.abs(n - q[k]) <= 1)); if (i >= 0) left.splice(i, 1); return i >= 0; });
+  const near = (l, m) => l.every((q) => m.some((c) => Math.abs(c[0] - q[0]) <= 1.01 && Math.abs(c[1] - q[1]) <= 1.01)), left = [...b];
+  return a.length === b.length && a.every((o) => { const i = left.findIndex((q) => q.face === o.face && near(q.pts, o.pts) && near(o.pts, q.pts)); if (i >= 0) left.splice(i, 1); return i >= 0; });
 }
 /**
  * The outlines for the one file of a part mark (ids: its pieces, the first one's is the file). Pieces alike as parts can have their plates

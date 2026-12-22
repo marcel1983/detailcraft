@@ -6350,11 +6350,14 @@
   "sheet.stair.note-ftin": "Valores de partida, no de diseño: las secciones no se comprueban a resistencia. Cotas en pies y pulgadas, a 1/16 pulg.",
   "build.warn.bolts-grades": "Esta unión y {other}, del otro lado, comparten tornillos pero piden dos calidades: {a} aquí y {b} allí. Las listas llevan {a} mientras no se resuelva: pregunte al ingeniero qué calidad va, y ponga esa en las dos uniones.",
   "build.warn.holes-sizes": "Esta unión y {other}, del otro lado, usan los mismos taladros pero piden dos medidas: {a} mm aquí y {b} mm allí. Se hace un solo taladro de {made} mm en cada punto: ponga la misma medida de taladro en las dos uniones.",
-  "app.export.nc.unmarked": "Sin los contornos de las chapas soldadas, porque hay piezas con la misma marca que las llevan en puntos distintos: {marks}. Coloque esas chapas según los planos de conjunto.",
+  "app.export.nc.unmarked": "Sin los contornos de las chapas soldadas, porque no todas las piezas con la misma marca las llevan en los mismos sitios: {marks}. Coloque esas chapas según los planos de conjunto.",
   "shopdwg.endcut.plate": "{end}: corte a {across}° de la escuadra a lo ancho, {thick}° en el espesor.",
   "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
   "bend.err.values": "Una placa admite hasta {max} plegados, cada uno de 1 a 179 grados con radio interior de 0 o más.",
   "bend.err.outline": "Una placa plegada sigue siendo rectangular: quite sus plegados antes de cambiar su contorno.",
   "model.warn.bends": {"one": "{n} placa tiene plegados que no le caben y se abrió sin ellos.", "other": "{n} placas tienen plegados que no les caben y se abrieron sin ellos."},
-  "build.warn.bolts-meet": "Los tornillos de esta unión y los de la del otro lado chocan entre sí: {l} mm de tornillos en {s} mm entre sus cabezas. Use tornillos más cortos, o aleje las líneas de tornillos de una de las uniones."
+  "build.warn.bolts-meet": "Los tornillos de esta unión y los de la del otro lado chocan entre sí: {l} mm de tornillos en {s} mm entre sus cabezas. Use tornillos más cortos, o aleje las líneas de tornillos de una de las uniones.",
+  "app.sel.like.hidden": "No hay nada parecido a lo seleccionado en las fases visibles.",
+  "app.sel.like.unmarked": "Los elementos seleccionados no tienen marca de conjunto: su acero no se ha podido construir. Consulte Problemas en el informe.",
+  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un sitio libre para ella en la cara frontal: {marks}."
 }

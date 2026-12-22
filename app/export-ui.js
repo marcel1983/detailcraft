@@ -71,10 +71,11 @@ export function mountExports(ctx) {
       print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.length ? ' ' + tr('usd.steel.not_in') : ''));
     } catch (err) { print(tr('usd.export.failed', { why: String(err.message || err) })); }
   }
+  const hasSign = (data) => /^SI\r$/m.test(data);   // the part mark is in this NC1 file
   /**
    * The NC1 files of every part that can have one: { files: [{ name, data }], skipped: [marks], unmarked: [marks whose pieces
-   * have their plates at different places, so no outline of a plate is in their file] }. With shop splices in the cut list, also one
-   * for each piece to saw (splice-nc.js), and `pieces`, what they are.
+   * do not all have their plates at the same places, so no outline of a plate is in their file], unsigned: [marks with no room for the
+   * part mark] }. With shop splices in the cut list, also one for each piece to saw (splice-nc.js), and `pieces`, what they are.
    */
   function ncFiles() {
     const files = [], skipped = [], unmarked = [];
@@ -86,15 +87,16 @@ export function mountExports(ctx) {
       if (ko.differ) unmarked.push(row.mark);
       files.push({ name: row.mark + '.nc1', data: writeNc1(part, { order: ctx.model.state.name, mark: row.mark, count: row.count, phase: String(part.phase || 1), outlines: ko.outlines, under: ko.under }) });
     }
-    if (!ctx.settings.nest.splice) return { files, skipped, unmarked, pieces: [] };
+    const unsigned = (list) => list.filter((f) => !hasSign(f.data)).map((f) => f.name.replace(/\.nc1$/, ''));
+    if (!ctx.settings.nest.splice) return { files, skipped, unmarked, unsigned: unsigned(files), pieces: [] };
     const s = spliceNc(nestResult(), ctx.built, ctx.marks, { order: ctx.model.state.name });
-    return { files: [...files, ...s.files], skipped: [...skipped, ...s.skipped], unmarked, pieces: s.pieces };
+    return { files: [...files, ...s.files], skipped: [...skipped, ...s.skipped], unmarked, unsigned: unsigned([...files, ...s.files]), pieces: s.pieces };
   }
   // 0.8 round 3 (EG.40): "Send NC to a machine…". Studio's desktop shell offers `window.ccSendToMachine({ app, kind, files: [{ name, bytes }], note }) → Promise<{ ok, sent, error? }>`
   // (the dialog that picks the machine, studio_PART_3) and the bridge `cadcraftDesktop.machines`; without both the button stays hidden. Files are uploaded, never started from here.
   const machinesReady = () => !!(window.ccSendToMachine && window.cadcraftDesktop && window.cadcraftDesktop.machines);
-  /** What the person is told about the marks with no file, and those with no plate outlines in it. */
-  const ncNotes = ({ skipped, unmarked }) => (skipped.length ? ' ' + tr('app.export.nc.skipped2', { marks: skipped.join(', ') }) : '') + (unmarked.length ? ' ' + tr('app.export.nc.unmarked', { marks: unmarked.join(', ') }) : '');
+  /** What the person is told about the marks with no file, with no plate outlines and with no part mark in it. */
+  const ncNotes = (made) => [['skipped2', made.skipped], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('');
   async function sendNc() {
     if (!machinesReady()) { print(tr('ncsend.none')); return; }
     const made = ncFiles(), { files } = made;
@@ -113,23 +115,23 @@ export function mountExports(ctx) {
    *   ncRefusal(part), writeNc(part, { order, mark, count, phase }) (nc1.js), zip(files) }. Its write() returns the file's data, or
    * { data, name?, message? } (data null = nothing to save; the message is said either way).
    */
-  function exportInput() {
+  function exportInput(unsigned = new Set()) {
     const ids = [];
     for (const r of ctx.selection || []) {
       if (r.kind === 'member') ids.push(r.id);
       else if (r.kind === 'conn') for (const p of ctx.built.parts) if (p.conn === r.id) ids.push(p.id);
     }
-    return { name: safeName(), order: ctx.model.state.name, built: ctx.built, marks: ctx.marks, selection: ids.filter((id) => ctx.built.byId.has(id)), ncRefusal, writeNc: writeNc1, zip };
+    return { name: safeName(), order: ctx.model.state.name, built: ctx.built, marks: ctx.marks, selection: ids.filter((id) => ctx.built.byId.has(id)), ncRefusal, writeNc: (part, info) => { const data = writeNc1(part, info); if (info.sign !== false && !hasSign(data)) unsigned.add(info.mark); return data; }, zip };
   }
   async function exportWith(ex) {
     try {
-      const out = await ex.write(exportInput());
+      const unsigned = new Set(), out = await ex.write(exportInput(unsigned));
       const plain = out && typeof out === 'object' && !(out instanceof Uint8Array) && !(out instanceof ArrayBuffer) && !(out instanceof Blob);
       const o = plain ? out : { data: out };
       if (o.data === null || o.data === undefined) { print(o.message ? String(o.message) : tr('app.export.addon.nothing', { label: ex.label })); return; }
       const name = String(o.name || safeName() + ex.extension);
       if (!(await download(name, o.data instanceof Blob ? o.data : new Blob([o.data], { type: ex.mime })))) return;
-      print(o.message ? String(o.message) : tr('app.export.addon.done', { file: name }));
+      print((o.message ? String(o.message) : tr('app.export.addon.done', { file: name })) + ncNotes({ unsigned: [...unsigned] }));
     } catch (err) { print(tr('app.export.addon.failed', { label: ex.label, error: String(err && err.message || err) })); }
   }
   async function exportNc1() {
