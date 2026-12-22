@@ -90,6 +90,7 @@
     <select id="dc-set-asm-dims" class="select-cc" name="dcAsmDims">
       <option value="all"><?= Lang::e('set.asm-dims.all') ?></option>
       <option value="plates"><?= Lang::e('set.asm-dims.plates') ?></option>
+      <option value="locate"><?= Lang::e('set.asm-dims.locate') ?></option>
     </select>
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.asm-dims.hint') ?></p>

@@ -45,6 +45,8 @@ Las cifras de una fila suman la longitud total indicada debajo.
 
 Si su taller perfora cada parte con su propio plano, elija {{ui:Dónde van las placas}} en {{ui:Cotas en los planos de ensamble}} en la [configuración de DetailCraft](topic:settings#drawings). Los planos de ensamble acotan entonces la posición de cada parte soldada y las medidas totales; los agujeros siguen dibujados y una nota remite al lector a los planos de parte. La elección cambia todas las hojas de ensamble, así que las hojas ya emitidas aparecen como cambiadas.
 
+Elija {{ui:Dónde van las placas, un agujero de cada una}} si el armador también revisa cada placa por un agujero. Cada placa soldada lleva entonces un agujero acotado en las vistas a lo largo del miembro, o el primero y el último si los agujeros no están centrados en la placa. Una placa inclinada lleva dos posiciones: donde toca el miembro y su punto más alejado. La parte principal conserva todos sus agujeros y las vistas de extremo, el patrón completo.
+
 Para mandar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Agregar láminas de aprobación}} en la misma configuración. El juego trae entonces cada planta y elevación otra vez, numerada desde AP-01, con la sección de cada miembro en lugar de su marca. Las demás hojas conservan su número.
 
 ## Elegir cómo se acotan

@@ -25,7 +25,7 @@ const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall',
 
 /**
  * Built-in templates. `default` puts back what a new installation has. `latam-steel-building` is the setup for a steel
- * building drawn in Latin America with US shapes: A1 sheets, NCS layers, assemblies dimensioned to their plates in chains
+ * building drawn in Latin America with US shapes: A1 sheets, NCS layers, assemblies dimensioned to their plates (one hole of each) in chains
  * and running dimensions, approval sheets, millimetres, ACI bar codes, 12 m bars for W shapes and 6 m for the rest with shop splices
  * (5 mm saw cut, 10 mm trimmed per bar, no piece under 1 m), and marks with a family prefix and two digits:
  * welded plates PL-01, PL-02 … (identical plates share one), columns C-01, beams V-01, braces AR-01, loose plates PS-01.
@@ -37,7 +37,7 @@ export const BUILTIN_TEMPLATES = Object.freeze({
     nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, stockBy: '', splice: false, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: null } },
   'latam-steel-building': { id: 'latam-steel-building', settings: {
-    steel: 'us', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'plates', approval: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
+    steel: 'us', paper: 'A1', block: 'corner', cadLayers: 'ncs', asmDims: 'locate', approval: true, barNames: 'imperial', shapeCodes: 'aci', kiss: 'metric',
     dims: { style: 'both', group: true, h: 2.5, holes: true, edges: true, heights: true, overall: true, units: 'mm' },
     nest: { stock: [6000], kerf: 5, trim: 10, keep: 500, stockBy: 'W*: 12000', splice: true, spliceMin: 1000, spliceNot: '' },
   }, numbering: { scheme: {
