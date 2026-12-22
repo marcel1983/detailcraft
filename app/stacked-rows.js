@@ -140,8 +140,8 @@ export function rowBoth(draw, { vals, at, line: y, dir: d, from, taken = [] }) {
   return reach;
 }
 
-/** A chain across the member: line at paper x, extension lines from `from`. No running figures. */
-export function colChain(draw, { vals, at, line: x, from, taken = [] }) {
+/** A chain across the member: line at paper x, extension lines from `from`. No running figures. cross: paper y of the lines that run through it. */
+export function colChain(draw, { vals, at, line: x, from, taken = [], cross = [] }) {
   const H = dimStyle().h, { P, T } = draw, p = vals.map(at), own = [], sg = Math.sign(from - x) || 1;
   draw.begin?.('v', from, 'r' + sigOf(vals));
   for (const y of p) { P([[from, y], [x - sg * 1.2, y]], THIN); P([[x - 0.8, y - 0.8], [x + 0.8, y + 0.8]], TICK); }
@@ -149,7 +149,8 @@ export function colChain(draw, { vals, at, line: x, from, taken = [] }) {
     const n = Math.round(vals[i]) - Math.round(vals[i - 1]), s = lenText(n), w = textWidth(s, H), m = (p[i] + p[i - 1]) / 2;
     if (!n) continue;
     const box = (yy, right) => ({ x0: right ? x + 0.6 : x - 0.9 - H * 0.75, x1: right ? x + 0.9 + H * 0.75 : x - 0.6, y0: yy - w / 2 - 0.3, y1: yy + w / 2 + 0.3 }), clear = (b) => ![...own, ...taken].some((o) => hit(o, b));
-    const tries = p[i] - p[i - 1] > w + 0.6 ? [[m, false]] : [...(i === 1 ? [[p[0] - w / 2 - 1.2, false]] : i === vals.length - 1 ? [[p[i] + w / 2 + 1.2, false]] : []), [m, true], ...[2, -2, 4, -4, 6, -6].flatMap((dy) => [[m + dy, true], [m + dy, false]])];
+    const free = (yy) => !cross.some((c) => c > yy - w / 2 - 0.3 && c < yy + w / 2 + 0.3), slack = (p[i] - p[i - 1] - w) / 2 - 0.8, slide = [m]; for (let d = 0.5; d <= slack; d += 0.5) slide.push(m + d, m - d);
+    const tries = p[i] - p[i - 1] > w + 0.6 ? [...slide.filter(free), ...slide].map((yy) => [yy, false]) : [...(i === 1 ? [[p[0] - w / 2 - 1.2, false]] : i === vals.length - 1 ? [[p[i] + w / 2 + 1.2, false]] : []), [m, true], ...[2, -2, 4, -4, 6, -6].flatMap((dy) => [[m + dy, true], [m + dy, false]])];
     const [ty, right] = tries.find(([a, b]) => clear(box(a, b))) || tries[0], id = draw.dimId?.();
     own.push(box(ty, right));
     P([[x, p[i - 1]], [x, p[i]]], { ...THIN, ...(id ? { dim: [id], dimRec: dimRec(id, 'v', from, n, p[i] - p[i - 1]) } : {}) });

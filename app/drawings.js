@@ -961,6 +961,38 @@ function view3d(S, G, keep = []) {
   return true;
 }
 
+/** The bolts and rods that ship with an assembly, a line for each size. */
+function looseLines(G) {
+  const by = new Map();
+  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : ''); });
+}
+
+/** What the shop has to know that the views do not say: welds, slots, cuts, bends, holes and copes, each once per part mark. */
+function shopNotes(G, marks) {
+  const { main, holes } = G;
+  const notes = [];
+  const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
+  for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
+    notes.push(t('sheet.weld.note', { weld, n }));
+  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
+  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
+  // a flange plate of a sloped beam is not square to the column
+  for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
+  // holes per part, said once per part mark
+  const perPart = new Map();
+  for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
+  for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
+  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
+  return notes;
+}
+/** The notes on material and finish, once per mark. */
+function finishNotes(built, marks, G) {
+  const { main } = G;
+  return assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })));
+}
+
 /**
  * The assembly drawing in stacked views: the flange, the web and the other flange, one under the other at one scale, each with its own rows of
  * dimensions (stacked-rows.js) from the member's cut end; lettered sections beside them, the part list and the places at the top right, and
@@ -970,6 +1002,9 @@ function view3d(S, G, keep = []) {
 function stackedSheet(built, marks, row) {
   const G = assemblyGeometry(built, marks, row.ids[0]), { main, boxes, holes, face } = G, p = G.section, L = main.length;
   if (face || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate' || !boxes.length) return null;
+  const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
+  const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
   const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark), asmMark = row.mark;
   const NEAR = 15, GAP = DS.h + 1.5, W = SHEET.w, Hs = SHEET.h, X0 = 38, top = Hs - 14, floor = 14;
   const rows = VIEWS.map((v) => viewRows(G, v)), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
@@ -988,7 +1023,12 @@ function stackedSheet(built, marks, row) {
     let low = list.y - 6;
     if (PLACES) { const was = S.items.length; placesTable(S, placeRows(PLACES, built, row.ids), asmMark, row.count, { x0: list.left - 6, y0: 60, x1: W - 13, y1: low }, true); if (S.items.length > was) low = Math.min(...S.items.slice(was).flatMap((q) => (q.k === 'text' ? [q.y] : q.pts ? q.pts.map((r) => r[1]) : []))) - 6; }
     if (!nodeSections(S, cuts, { p, main, holes, noHoles: false, welds: G.welds, beside: { x0: right + 6, y0: 56, x1: W - 13, y1: low }, keep, axis: true })) continue;
-    if (ASM_3D && !view3d(S, G, keep) && n < 40) continue;
+    // the notes at the foot of the sheet, to the left of the title block, before the 3D view takes the room
+    const nb = { x0: 20, x1: 20 + notesW, y0: 14, y1: 14 + notesH };
+    if (nb.y1 > top - tall || nb.x1 > W - 170 || sheetBoxes(S).some((b) => overlap(b, nb))) continue;
+    S.T(t('sheet.notes'), nb.x0, nb.y1 - 4, 2.6, { bold: true });
+    notes.forEach((q, i) => { if (q) S.T(q, nb.x0, nb.y1 - 4 - 4.4 * (i + 1), 2.1); });
+    if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) continue;
     let y = top;
     VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes, cuts, lo: wide[i][0], hi: wide[i][1], NEAR, GAP }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), S, sortKey: 0, asm: G };
@@ -1020,13 +1060,14 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
   for (const [i, vals] of [...rows.above, rows.total].entries()) { y += (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y + (i ? GAP : 0), dir: 1, from: from(1), taken }); }
   y = Y(lo) - NEAR;
   for (const [i, vals] of rows.below.entries()) { y -= (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y - (i ? GAP : 0), dir: -1, from: from(-1), taken }); }
+  for (const [d, l] of [[1, [...rows.above, rows.total]], [-1, rows.below]]) for (const x of new Set(l.flat())) segs.push([[X(x), from(d)(x)], [X(x), d > 0 ? Y(hi) + NEAR : Y(lo) - NEAR]]);   // the labels keep off the extension lines too
   const name = t('sheet.stack.' + v.id), tx = (X(xa) + X(xb)) / 2, tw = textWidth(name, 3.5);
   S.T(name, tx, y - 6, 3.5, { align: 'center' }); S.P([[tx - tw / 2, y - 7], [tx + tw / 2, y - 7]], STYLE.thin); S.T(ratio(n), tx, y - 10.5, 2.6, { align: 'center' });
   // across the member: its own width at the left end, then beside each group of plates
   colChain(S.row('v', vw), { vals: [-h2, h2], at: Y, line: X(xa) - 7, from: X(xa) - 1, taken });
   nodes.forEach((nd, i) => {
     const first = i === 0 && nd.x0 < L / 2, last = i === nodes.length - 1 && nd.x1 > L - 700, own = holes.filter((h) => h.part === main && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70).map((h) => h.c[0]), a = Math.min(nd.x0, ...own), z = Math.max(nd.x1, ...own);
-    viewColumns(G, v, nd).forEach((vals, k) => { const line = last ? X(xb) + 7 + k * 7.5 : first ? X(z) + 7 + k * 7.5 : X(a) - 6 - k * 7.5; colChain(S.row('v', vw), { vals, at: Y, line, from: last ? X(xb) + 1 : first ? X(z) + 1 : X(a) - 1, taken }); });
+    viewColumns(G, v, nd).forEach((vals, k) => { const line = last ? X(xb) + 7 + k * 7.5 : first ? X(z) + 7 + k * 7.5 : X(a) - 6 - k * 7.5; colChain(S.row('v', vw), { vals, at: Y, line, from: last ? X(xb) + 1 : first ? X(z) + 1 : X(a) - 1, taken, cross: last ? [] : [Y(-h2), Y(0), Y(h2)] }); });
   });
   if (v.id === 'F') for (const c of cuts) for (const nd of c.nodes) {   // cut just past the group's parts, the arrows to the start
     const x = nd.x1 > L - 700 ? X(xb) + 12 : X(nd.x1) + 6;
@@ -1056,7 +1097,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, lo, h
       const arms = [...l.tips.map((q) => [[kx, ky], q]), [[kx, ky], [kx + sd * 2.6, ky]]];
       for (const g of guides) { if (crossesBox(g[0], g[1], tb)) cost += 400; for (const a of arms) if (clash(a, g)) cost += 300; }
       for (const [a, b] of arms.slice(0, -1)) { const e = [b[0] + (a[0] - b[0]) * 0.12, b[1] + (a[1] - b[1]) * 0.12]; if (crossesBox([kx + (e[0] - kx) * 0.05, ky + (e[1] - ky) * 0.05], e, tb)) cost += 400; for (const q of near) if (crossesBox(a, e, q)) cost += 60; }
-      for (const g of lines) if (crossesBox(g[0], g[1], tb)) cost += 12;
+      for (const g of lines) if (crossesBox(g[0], g[1], tb)) cost += 90;
       if (!best || cost < best.cost) best = { cost, kx, ky, x0, yy, sd, tb };
       if (cost < 0.8) break;
     }
@@ -1349,32 +1390,18 @@ export function assemblySheet(built, marks, row, i) {
   // ---- part list, loose bolts, welds ----
   const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band);
   let y = listLow;
-  const bl = new Map();
-  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0].join('|'); bl.set(k, (bl.get(k) || 0) + 1); }
-  if (bl.size) {
+  const bl = looseLines(G);
+  if (bl.length) {
     y -= 7;
     S.T(t('sheet.loose.title'), 22, y, 2.4, { bold: true });
-    for (const [k, n] of bl) { y -= 4.4; const [kind, d, len, grade, shop] = k.split('|'); S.T(t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : ''), 22, y, 2.2); }
+    for (const line of bl) { y -= 4.4; S.T(line, 22, y, 2.2); }
   }
-  const notes = [];
-  const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
-  for (const [weld, n] of count(G.welds.map((w) => weldWords(w, marks))))
-    notes.push(t('sheet.weld.note', { weld, n }));
-  for (const note of new Set(G.welds.filter((w) => w.slot).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
-  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
-  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
-  // a flange plate of a sloped beam is not square to the column
-  for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
-  // holes per part, said once per part mark
-  const perPart = new Map();
-  for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
-  for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
-  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
+  const notes = shopNotes(G, marks);
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
   else if (tight && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
-  notes.push(...assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark }))));   // said once per mark, as on the part's own drawing; FX.1153 / FX.1154
+  notes.push(...finishNotes(built, marks, G));
   notes.push(t('sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list

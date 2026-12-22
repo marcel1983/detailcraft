@@ -992,6 +992,7 @@
   "sheet.view.top": "Vista en planta",
   "sheet.view.bottom": "Vista inferior",
   "sheet.stack.hole": "TALADRO DE Ø{d}",
+  "sheet.stack.from": "Las cotas a lo largo de la barra parten de su corte inicial, 0; lo que queda antes es negativo.",
   "sheet.stack.T": "VISTA FRONTAL",
   "sheet.stack.F": "VISTA EN PLANTA",
   "sheet.stack.B": "VISTA POSTERIOR",

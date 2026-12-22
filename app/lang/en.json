@@ -1122,6 +1122,7 @@
   "sheet.view.top": "Top view",
   "sheet.view.bottom": "Bottom view",
   "sheet.stack.hole": "HOLES Ø{d}",
+  "sheet.stack.from": "Dimensions along the member are from its cut start, 0; what is before it is negative.",
   "sheet.stack.T": "FRONT VIEW",
   "sheet.stack.F": "WEB VIEW",
   "sheet.stack.B": "BACK VIEW",

@@ -51,6 +51,8 @@ Active {{ui:Cortar una sección en cada grupo de placas}} para tener secciones c
 
 Active {{ui:Agregar la vista inferior}} para tener una tercera vista debajo de la superior. Muestra el otro patín desde afuera, con su lado lejano arriba. Una hoja sin lugar para ella, como la A3, la omite: elija una más grande.
 
+En {{ui:Plano de ensamble}}, elija {{ui:Tres vistas apiladas, cada una con sus cotas}} para dar al armador el patín, el alma y el otro patín, una vista debajo de otra. Cada vista tiene sus propias filas: las dos caras de cada placa, de modo que se leen el espesor y la distancia libre, un agujero de cada placa perforada y la longitud total arriba. La cadena va sobre la línea y las posiciones acumuladas, al final de las líneas de extensión, desde el corte inicial del miembro; una placa base es negativa. Junto a cada grupo de placas están los anchos y los gramiles. (N/S), (F/S) y (B/S) significan lado cercano, lado lejano y ambos lados del alma. Es para vigas, columnas y contravientos de extremos rectos; los demás, y los miembros demasiado largos para la hoja, conservan el plano normal.
+
 Para mandar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Agregar láminas de aprobación}} en la misma configuración. El juego trae entonces cada planta y elevación otra vez, numerada desde AP-01, con la sección de cada miembro en lugar de su marca. Las demás hojas conservan su número.
 
 Active {{ui:Listar dónde va cada ensamble}} para que cada plano de ensamble lleve una tabla con los ejes, la cantidad y los niveles de los ensambles de esa marca. A/1–2 es sobre el eje A, del eje 1 al 2; B+1500 es 1500 mm después del eje B. Si no caben todos en la hoja, la última línea dice cuántos faltan.
