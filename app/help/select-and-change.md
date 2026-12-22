@@ -117,17 +117,17 @@ One end of each selected member moves along the member's own line to where it me
 3. Type a gap to leave, if any. Tick **Cut the end along it** to cut a member that comes in at an angle parallel to what it meets, instead of square.
 4. Choose {{ui:Trim or extend}}. If you chose a member to click, click it in the view; {{key:Esc}} cancels.
 
-Holes and loads on steel that is cut off go with it, and the status bar counts them. An end with a connection on it does not move: delete the connection first and add it again after. A base plate follows the foot of its column.
+Holes and loads on steel that is cut off go with it, and the status bar counts them. An end with a connection on it does not move: delete the connection first and add it again after. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
 
 ### Split
 
 Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
 
-A split is refused where it would run through a hole, a cope, a connection or a welded part. In the frame analysis the cut ends are held rigid, so the member carries as it did until you change their end rule.
+A split is refused where it would run through a hole, a cope, an end cut, a connection or a welded part. In the [frame analysis](topic:frame-analysis), a split without a gap holds the cut ends rigid where the settings make free ends of that kind pins, so the member carries as it did. A model with no analysis settings yet has nowhere to keep that: set those ends to rigid when you make them, or the pieces are pinned at the cut (braces are, unless you change it).
 
 ### Join into one
 
-Select members that lie end to end in one line, at most 50 mm apart, with the same type, profile, material, phase and section orientation. {{ui:Join into one}} makes them one member and removes the splice between them. Any other connection, a cope or an end cut at the joint must be removed first.
+Select members that lie end to end in one line, at most 50 mm apart, with the same type, profile, material, phase and section orientation. {{ui:Join into one}} makes them one member and removes the splice between them. Any other connection, a cope or an end cut at the joint must be removed first. If only one of them has weld settings of its own, the joined member keeps them; if theirs differ, make them the same first.
 
 ### When something cannot be done
 

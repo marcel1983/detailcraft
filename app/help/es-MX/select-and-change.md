@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 8f994f60
+from: 642760dd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -109,17 +109,17 @@ Un extremo de cada miembro seleccionado se mueve a lo largo de la línea del pro
 3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un miembro que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
 4. Elija {{ui:Recortar o extender}}. Si eligió un miembro con clic, haga clic en él en la vista; {{key:Esc}} cancela.
 
-Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una conexión no se mueve: elimine primero la conexión y agréguela de nuevo después. Una placa base sigue el pie de su columna.
+Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una conexión no se mueve: elimine primero la conexión y agréguela de nuevo después. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
 
 ### Dividir
 
 Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro miembro, en un punto de la retícula con un clic, en un punto que escriba, o en un nivel o eje. El corte es a escuadra del miembro. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: agregue un [empalme](topic:splices) para conectarlas.
 
-Una división se rechaza donde pasaría por un agujero, un despatín, una conexión o una pieza soldada. En el análisis de marcos los extremos cortados quedan rígidos, así que el miembro trabaja como antes hasta que cambie su regla de extremo.
+Una división se rechaza donde pasaría por un agujero, un despatín, un corte de extremo, una conexión o una pieza soldada. En el [análisis de marcos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el miembro trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los contravientos, salvo que lo cambie).
 
 ### Unir en uno
 
-Seleccione miembros que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo miembro y quita el empalme entre ellos. Cualquier otra conexión, un despatín o un corte de extremo en la junta se debe quitar primero.
+Seleccione miembros que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo miembro y quita el empalme entre ellos. Cualquier otra conexión, un despatín o un corte de extremo en la junta se debe quitar primero. Si solo uno tiene ajustes de soldadura propios, el miembro unido los conserva; si son distintos, iguálelos primero.
 
 ### Cuando algo no se puede hacer
 

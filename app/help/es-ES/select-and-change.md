@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 8f994f60
+from: 642760dd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -109,17 +109,17 @@ Un extremo de cada elemento seleccionado se mueve a lo largo de la línea del pr
 3. Escriba la separación que quiera dejar, si la hay. Marque **Cortar el extremo a su inclinación** para cortar un elemento que llega en ángulo paralelo a lo que encuentra, en lugar de a escuadra.
 4. Elija {{ui:Recortar o extender}}. Si eligió un elemento con clic, haga clic en él en la vista; {{key:Esc}} cancela.
 
-Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una unión no se mueve: elimine primero la unión y añádala de nuevo después. Una placa de base sigue el pie de su pilar.
+Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una unión no se mueve: elimine primero la unión y añádala de nuevo después. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
 
 ### Dividir
 
 Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro elemento, en un punto de la rejilla con un clic, en un punto que escriba, o en un nivel o línea de rejilla. El corte es a escuadra del elemento. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: añada un [empalme](topic:splices) para unirlas.
 
-Una división se rechaza donde pasaría por un taladro, un corte, una unión o una pieza soldada. En el análisis de pórticos los extremos cortados quedan rígidos, así que el elemento trabaja como antes hasta que cambie su regla de extremo.
+Una división se rechaza donde pasaría por un taladro, un recorte, un corte de extremo, una unión o una pieza soldada. En el [análisis de pórticos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el elemento trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los arriostramientos, salvo que lo cambie).
 
 ### Unir en uno
 
-Seleccione elementos que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo elemento y quita el empalme entre ellos. Cualquier otra unión, un corte de ala o un corte de extremo en la junta se debe quitar primero.
+Seleccione elementos que estén uno a continuación del otro en una misma línea, a no más de 50 mm, con el mismo tipo, perfil, material, fase y orientación de la sección. {{ui:Unir en uno}} los convierte en un solo elemento y quita el empalme entre ellos. Cualquier otra unión, un corte de ala o un corte de extremo en la junta se debe quitar primero. Si solo uno tiene ajustes de soldadura propios, el elemento unido los conserva; si son distintos, iguálelos primero.
 
 ### Cuando algo no se puede hacer
 

@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: f6b0df55
+from: 3d849774
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -49,7 +49,7 @@ Pone un mismo patrón rectangular de agujeros en todos los miembros y placas sel
 4. Escriba cuántos agujeros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Para ranuras, escriba su largo total.
 5. Elija {{ui:Agregar los agujeros}}.
 
-Son agujeros comunes: cada uno está en la lista de su miembro y ahí se puede quitar. Un miembro en el que no cabe el patrón, o que no tiene esa cara, queda como está y la barra de estado dice por qué. Los agujeros que ya están en esos lugares no se agregan dos veces.
+Son agujeros comunes: cada uno está en la lista de su miembro y ahí se puede quitar. Un miembro que no tiene esa cara, o donde un agujero caería fuera del acero, en un despatín o un corte de extremo, o sobre otro agujero, queda como está y la barra de estado dice por qué. Los agujeros que ya están en esos lugares no se agregan dos veces.
 
 ## Agregar un despatín
 
