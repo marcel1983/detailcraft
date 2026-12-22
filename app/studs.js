@@ -125,7 +125,7 @@ export function studsAt(s, xs, L) {
       const room = (j) => (j > last ? L : xs[j] - 0.5) - xs[j - 1];   // on the right of the place before j
       while (k > 1 && p / 2 > room(i + k) + 1e-6) k--;
       const free = xs[i] - p / 2 - from;
-      if (k > 1 && (Math.abs(free) < 0.01 || free >= (Z.length ? 1 : 0))) put(Math.abs(free) < 0.01 && Z.length ? from : xs[i] - p / 2, xs[i + k - 1] + p / 2, k);
+      if (k > 1 && (Math.abs(free) < 0.08 || free >= (Z.length ? 1 : 0))) put(Math.abs(free) < 0.08 && Z.length ? from : xs[i] - p / 2, xs[i + k - 1] + p / 2, k);
       else {
         k = 1;
         let h = Math.min(xs[i] - from, i < last ? p / 2 : L - xs[i]);
