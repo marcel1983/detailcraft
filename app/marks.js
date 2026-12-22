@@ -172,8 +172,15 @@ function waysToLie(p, tol, own) {
   if (isTubeForm(p)) return tubeForm(p, tol).maps;
   return variantsFor(p.profile).filter((v) => partSig(p, v, tol) === own).map((v) => (c) => turnPoint(c, v, straight(p).length));   // only turns that give the part's own canonical form
 }
-/** The ways (the names turnHole, turnCut and turnPoint take) of turning part p that lay it on part q, a piece with the same mark. */
-export const turnsOnto = (p, q, tol = 1) => { const own = partSig(q, 'id', tol); return variantsFor(p.profile).filter((v) => partSig(p, v, tol) === own); };
+/**
+ * The turns (named as turnHole, turnCut and turnPoint take them) that lay part p on part q, a piece with the same mark. Both go by way of the
+ * form they share: seen as they lie, two such pieces can round to different numbers.
+ */
+export function turnsOnto(p, q, tol = 1) {
+  const all = VARIANTS.all, onto = (s) => { const sigs = variantsFor(s.profile).map((v) => [partSig(s, v, tol), v]), best = sigs.map((a) => a[0]).sort()[0]; return sigs.filter((a) => a[0] === best).map((a) => all.indexOf(a[1])); };
+  const back = onto(q);
+  return [...new Set(onto(p).flatMap((a) => back.map((b) => all[a ^ b])))];   // two turns one after the other: the numbers in VARIANTS.all, exclusive or
+}
 /**
  * How a welded-on part lies, as text: which way the piece its mark names runs and faces, in the main part's coordinates. `dir` turns a direction
  * of the part's own (x, u, v) into them. A piece that looks the same turned some way is the same lying either way.

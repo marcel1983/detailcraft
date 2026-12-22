@@ -6343,7 +6343,7 @@
   "sheet.stair.note-ftin": "Valores de partida, no de diseño: los perfiles no se revisan por resistencia. Medidas en pies y pulgadas, a 1/16 pulg.",
   "build.warn.bolts-grades": "Esta unión y {other}, del otro lado, comparten pernos pero piden dos grados: {a} aquí y {b} allá. Las listas llevan {a} mientras no se resuelva: pregunte al ingeniero qué grado va, y ponga ese en las dos uniones.",
   "build.warn.holes-sizes": "Esta unión y {other}, del otro lado, usan los mismos agujeros pero piden dos medidas: {a} mm aquí y {b} mm allá. Se hace un solo agujero de {made} mm en cada lugar: ponga la misma medida de agujero en las dos uniones.",
-  "app.export.nc.unmarked": "Sin los contornos de las placas soldadas, porque hay piezas con la misma marca que las llevan en lugares distintos: {marks}. Coloque esas placas según los planos de ensamble.",
+  "app.export.nc.unmarked": "Sin los contornos de las placas soldadas, porque no todas las piezas con la misma marca las llevan en los mismos lugares: {marks}. Coloque esas placas según los planos de ensamble.",
   "shopdwg.endcut.plate": "{end}: corte a {across}° de la escuadra a lo ancho, {thick}° en el espesor.",
   "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
   "bend.err.values": "Una placa admite hasta {max} dobleces, cada uno de 1 a 179 grados con radio interior de 0 o más.",
@@ -6354,5 +6354,8 @@
   "conn.err.gu-tube-size": "La placa del tubo necesita un espesor, un ancho y un traslape de 1 mm o más (ancho 0 = calculado).",
   "frame.joint.type.moment": "Placas de patín",
   "frame.joint.type.clipangle": "Ángulos de alma",
-  "frame.joint.type.purlin": "Placa de larguero"
+  "frame.joint.type.purlin": "Placa de larguero",
+  "app.sel.like.hidden": "No hay nada parecido a lo seleccionado en las fases visibles.",
+  "app.sel.like.unmarked": "Los miembros seleccionados no tienen marca de ensamble: su acero no se pudo construir. Vea Problemas en el reporte.",
+  "app.export.nc.unsigned": "Sin la marca de pieza, porque no hay un lugar libre para ella en la cara del frente: {marks}."
 }
