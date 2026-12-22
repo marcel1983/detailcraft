@@ -1,20 +1,23 @@
 ---
 title: Catálogo de perfiles
 summary: Cada tamaño de acero integrado, cómo se escriben los nombres de perfil, de dónde vienen las dimensiones, y cómo se nombran las placas y las secciones personalizadas.
-keywords: perfiles, secciones, catálogo, tamaños, perfiles w, ala ancha, perfiles s, canal, ángulo, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, ángulo de lados desiguales, shs, rhs, chs, formado en frío, acabado en caliente, blue book, placa, aisc, en 10365, nomenclatura
-from: 0a142f05
+keywords: perfiles, secciones, catálogo, tamaños, perfiles w, ala ancha, perfiles s, canal, ángulo, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, ángulo de lados desiguales, shs, rhs, chs, formado en frío, te, wt, mt, st, mc, hp, perfil z, poste, acabado en caliente, blue book, placa, aisc, en 10365, nomenclatura
+from: e6345627
 ---
 
-DetailCraft tiene 2,311 tamaños integrados, cada uno copiado de una tabla publicada y verificado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles personalizados se construyen a partir de sus dimensiones.
+DetailCraft tiene 3,137 tamaños integrados, cada uno copiado de una tabla publicada y verificado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles personalizados se construyen a partir de sus dimensiones.
 
 ## Nomenclatura
 
-- **Perfiles de EE. UU.** se escriben como los imprime el Manual AISC, con x minúscula: W12x50, C10x15.3, L4x4x1/2, HSS6x6x1/4, HSS6.625x0.280. Al escribir no distingue entre mayúsculas y minúsculas.
+- **Perfiles de EE. UU.** se escriben como los imprime el Manual AISC, con x minúscula: W12x50, C10x15.3, L4x4x1/2, HSS6x6x1/4, HSS6.625x0.280, MC12x31, M8x6.5, HP12x53, WT8x25. Al escribir no distingue entre mayúsculas y minúsculas.
 - **Tubería** se escribe como en la base de datos AISC: Pipe4STD, Pipe4XS, Pipe4XXS (estándar, extrafuerte, doble extrafuerte).
+- **Perfiles de EE. UU. formados en frío** se escriben como en el manual AISI: 8CS2.5x105 (C con labios), 800S162-54 (poste), 800T200-54 (canal sin labios), 8ZS2.25x105 (Z con labios), 8ZU1.25x060 (Z sin labios).
 - **Perfiles europeos** se escriben como en EN 10365: IPE200, HEA240, HEB300, UPN200 (sin espacio).
 - **Perfiles británicos** se escriben con la familia primero y luego el tamaño del Blue Book: UB305x165x40, UC203x203x46, PFC200x90x30, EA100x100x10.0, UEA150x90x10.0, SHS100x100x5.0, RHS200x100x8.0, CHS88.9x5.0. Las secciones huecas formadas en frío empiezan con CF: CFSHS100x100x5.0. También funciona escribirlo como suelen decirlo los planos: 305x165x40 UB, L100x100x10, SHS100x5.
 - **Placas** son `PL<espesor>x<ancho>` en milímetros: PL20x200 tiene 20 mm de espesor y 200 mm de ancho. Funciona cualquier tamaño de la herramienta {{ui:Placa}}.
 - **Perfiles personalizados** tienen el nombre que usted les dé, siempre que no sea un nombre del catálogo y no parezca un nombre de placa.
+
+MC, M, HP, las tes y los perfiles formados en frío, y los perfiles personalizados de estas dos últimas clases, son más nuevos que el resto: una versión de DetailCraft anterior a ellos no abre un modelo que use alguno, y dice que se guardó con una más reciente.
 
 En las listas de {{ui:Perfil}}, el encabezado de cada grupo indica su fuente, por ejemplo "Perfiles W — AISC Shapes Database v16.0".
 
@@ -23,6 +26,8 @@ En las listas de {{ui:Perfil}}, el encabezado de cada grupo indica su fuente, po
 | Grupo | Fuente | Notas |
 |---|---|---|
 | Perfiles W, perfiles S, Canales (C), Ángulos (L), HSS, Tubería | AISC Shapes Database v16.0 | Dimensiones convertidas de pulgadas a milímetros exactamente; masa por metro a partir de las lb/ft publicadas |
+| MC, M, HP, WT, MT, ST | AISC Steel Construction Manual, 16.ª edición, Parte 1 | Igual que arriba |
+| C, poste, canal sin labios y Z formados en frío | AISI Cold-Formed Steel Design Manual, edición 2002, Parte I | Dimensiones convertidas de pulgadas; masa por metro a partir de las lb/ft publicadas |
 | IPE, HEA, HEB, UPN | EN 10365:2017 | Milímetros y kg/m tal como se publican |
 | UB, UC, PFC, EA, UEA, SHS, RHS, CHS, CFSHS, CFRHS, CFCHS | Steel for Life Blue Book (Reino Unido), tabla v18 (BS EN 10365, BS EN 10056-1, BS EN 10210-2, BS EN 10219-2) | Milímetros y kg/m tal como se publican |
 | Placas | Paramétrico | Masa a partir de área × 7850 kg/m³ |
@@ -32,6 +37,8 @@ Cómo se dibujan las secciones:
 
 - **Perfiles W:** la base de datos AISC no da radio de empalme, así que DetailCraft dibuja el empalme como r = kdes − tf.
 - **Perfiles S y canales (C, UPN):** patines paralelos del espesor promedio publicado, esquinas a escuadra (el patín real es inclinado).
+- **Perfiles M y HP, tes WT y MT:** una te es la mitad del perfil del que se corta, con el patín arriba. El Manual no da radio de empalme para M y HP, así que se calcula a partir del h/tw publicado; M5x18.9 y la MT cortada de él llevan esquinas a escuadra. Los canales MC y las tes ST se dibujan como C y S.
+- **C, poste, canal sin labios y Z formados en frío:** un solo espesor en todo el perfil, con el radio interior de doblez de la tabla y los labios girados como se publican (50° en la Z).
 - **Ángulos:** esquinas a escuadra.
 - **HSS rectangular:** el espesor de pared de diseño (0.93 × nominal, como permite AISC 360-22 B4.2) con un radio de esquina exterior de dos veces ese espesor.
 - **HSS redondo y Tubería:** espesor de pared de diseño (0.93 × nominal).
@@ -52,6 +59,17 @@ Todos los tamaños que las tablas enumeran en estos grupos, del más pequeño al
 | HSS rectangular y cuadrado (525) | HSS1-1/2x1-1/2x1/8 a HSS34x10x1 |
 | HSS redondo (189) | HSS1.660x0.140 a HSS28.000x1.000 |
 | Tubería (51) | Pipe1/2STD a Pipe26XS |
+| Canales (MC) (40) | MC3x7.1 a MC18x58 |
+| Perfiles M (16) | M3x2.9 a M12.5x12.4 |
+| Perfiles HP (22) | HP8x36 a HP18x204 |
+| Tes cortadas de W (WT) (289) | WT2x6.5 a WT22x204 |
+| Tes cortadas de M (MT) (14) | MT2x3 a MT6.25x6.2 |
+| Tes cortadas de S (ST) (28) | ST1.5x2.85 a ST12x60.5 |
+| C formado en frío con labios (85) | 4CS2x059 a 12CS4x105 |
+| Postes formados en frío (99) | 250S137-33 a 1200S250-97 |
+| Canaletas formadas en frío (sin labios) (143) | 162T125-18 a 1200T200-97 |
+| Z formado en frío con labios (60) | 3.5ZS1.5x059 a 12ZS3.25x105 |
+| Z formado en frío sin labios (30) | 1.5ZU1.25x036 a 8ZU1.25x105 |
 | IPE (18) | IPE80 a IPE600 |
 | HEA (24) | HEA100 a HEA1000 |
 | HEB (24) | HEB100 a HEB1000 |
@@ -77,11 +95,13 @@ Elija una herramienta de colocación y un tamaño para ver su peralte, ancho de 
 
 | Forma | Perforaciones | Recortes | Placas de extremo y placas base | Archivo NC | Plano de taller |
 |---|---|---|---|---|---|
-| Secciones I (W, S, IPE, HEA, HEB, UB, UC, I personalizada) | Alma, patín superior, patín inferior | Sí | Placas de extremo: viga y columna. Placas base: sí | Sí | Sí |
-| Canales (C, UPN, PFC) | Alma, patín superior, patín inferior | Sí | Solo placas base | Sí (1) | Sí |
+| Secciones I (W, S, M, HP, IPE, HEA, HEB, UB, UC, I personalizada) | Alma, patín superior, patín inferior | Sí | Placas de extremo: viga y columna. Placas base: sí | Sí | Sí |
+| Canales (C, MC, UPN, PFC) | Alma, patín superior, patín inferior | Sí | Solo placas base | Sí (1) | Sí |
 | HSS rectangular, SHS, RHS | Pared lateral (alma), superior, inferior | Sí | Solo placas base | Sí (1) | Sí |
 | HSS redondo, Tubería, CHS | De lado a lado (alma), superior, inferior | No | Solo placas base | Sí (1), pero no con perforaciones | Sí |
 | Ángulos (L, EA, UEA) | Cualquiera de los dos lados | No | Solo placas base | Sí (1) | Sí |
+| Tes (WT, MT, ST, te personalizada) | Alma, patín | Sí | Solo placas base | Sí (1) | Sí |
+| C, poste, canal sin labios y Z formados en frío | Alma, patín superior, patín inferior | No | Solo placas base | No | Sí |
 | Placas y solera personalizada | Cara de la placa | No | No | Sí (1) | Sí |
 
 (1) Una pieza con un extremo cortado en ángulo se queda sin archivo NC; solo un perfil I lo recibe.

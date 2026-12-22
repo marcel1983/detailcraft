@@ -49,7 +49,7 @@
  *   totalsOf(cases, lengthOf, labelOf) → what a report or panel says about each total load; totalNotes(totals) → its notes
  *   polySection(loops) → { A, cy, cz, Iyy, Izz, Iyz, I1, I2, angle } of polygons in (u, v) — first loop outer, the
  *                         rest holes; I1/I2 principal, angle (deg) from u to the axis of I1 (Green's theorem, exact)
- *   torsionJ(p) → J (mm⁴) of a catalogue-style section record (kind I C L RHS CHS PL; see the formulas below)
+ *   torsionJ(p) → J (mm⁴) of a catalogue-style section record (kind I C L T LC Z RHS CHS PL; see the formulas below)
  *   sectionOf(p, name) → { name, A, Iy, Iz, J, roll } for a section drawn in (u, v) with v = depth (DetailCraft's
  *                         profiles): Iy about u, Iz about v; an angle uses its principal axes (roll = their turn)
  */
@@ -345,7 +345,7 @@ export function polySection(loops) {
 /**
  * Saint-Venant torsion constant J of a catalogue-style section (mm⁴):
  *   rolled I-shapes with root fillets: El Darwish & Johnston's formula (below), as steel tables give J (within about 1 %);
- *   other open sections (I without fillets, C, L): J = Σ b t³ / 3 over the plates, flanges b × tf, web (d − tf) × tw or
+ *   other open sections (I without fillets, C, L, T, cold-formed channels and Zs): J = Σ b t³ / 3 over the plates, flanges b × tf, web (d − tf) × tw or
  *     legs (b − t/2) × t (S. P. Timoshenko & J. N. Goodier, Theory of Elasticity, 3rd ed., §109, thin-walled open sections)
  *   closed rectangular tube: J = 4 Am² t / p, Am and p of the wall's mid-line (Bredt; Timoshenko & Goodier §115)
  *   round tube: J = π (D⁴ − (D − 2t)⁴) / 32 (exact)
@@ -371,6 +371,7 @@ export function torsionJ(p) {
     case 'CHS': return Math.PI * (p.D ** 4 - (p.D - 2 * p.t) ** 4) / 32;
     case 'PL': { const b = Math.max(p.b, p.t), t = Math.min(p.b, p.t); return b * t ** 3 * (1 / 3 - 0.21 * (t / b) * (1 - t ** 4 / (12 * b ** 4))); }
     case 'T': return (p.bf * p.tf ** 3 + (p.d - p.tf / 2) * p.tw ** 3) / 3;
+    case 'LC': case 'Z': return polySection(p.loops).A * p.t ** 2 / 3;   // bent from one strip t thick: J = t³ × its developed width / 3, and the area is t × that width
     case 'POLY': {
       // a section known only by its outline (an IFC arbitrary profile): an estimate, said in the report. Compact shapes:
       // J ≈ A⁴ / (40 Ip) (Saint-Venant's approximation for solid sections; a circle comes out 1.3 % low); thin-walled ones

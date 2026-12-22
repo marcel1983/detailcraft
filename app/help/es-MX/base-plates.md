@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: 0b7dab97
+from: 8ced06f7
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -56,7 +56,7 @@ De forma predeterminada la columna se suelda a la placa con filetes todo alreded
 Las cuatro opciones están desactivadas en una placa base nueva y en las placas base de modelos creados antes de DetailCraft 0.4.
 
 - **Separación de mortero.** La placa queda a esta distancia sobre la parte superior del concreto, y las varillas se alargan en la misma medida. AISC Design Guide 1 (2.10) sugiere 1 in. sobre piso terminado y de 1½ a 2 in. sobre una zapata o pedestal; más para placas grandes y placas con dentellón de cortante.
-- **Atiesadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa, como rectángulos (todavía sin chaflán ni conicidad). **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo no se hacen.
+- **Atiesadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa, como rectángulos (todavía sin chaflán ni conicidad). **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo, de te o formada en frío no se hacen.
 - **Dentellón de cortante.** Placa soldada en todo su perímetro bajo la placa base, alineada con el peralte de la columna y centrada. DetailCraft advierte si no es más profundo que la separación de mortero. No corta el hueco en la zapata; por esa razón, la [verificación de interferencias](topic:clash-check) deja fuera el dentellón y la zapata.
 - **Arandelas de placa.** Una arandela cuadrada de placa en cada varilla, apoyada sobre la placa base, que aparece en el ensamble de la columna como suelta (se envía con la columna, no soldada: Design Guide 1, 2.6). Con medida y espesor 0, DetailCraft toma la arandela mínima de AISC Design Guide 1, 2.ª ed., Tabla 2.3, para la varilla; una varilla métrica toma la siguiente medida en pulgadas (una varilla M20 usa la fila de 7/8 in.: 2½ in. × 5/16 in.). El panel de propiedades muestra la medida usada. El agujero de la arandela es el diámetro de la varilla + 1/16 in.: esa es una decisión de DetailCraft, la tabla no la indica. DetailCraft advierte cuando las varillas podrían no sobresalir lo suficiente para la arandela y una tuerca (saliente menor que el espesor de la arandela + el diámetro de la varilla).
 

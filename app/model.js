@@ -20,6 +20,8 @@
  *               locked: true, optional: may not be changed until it is unlocked (lock.js)
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
  *               version 5, so an older build refuses it rather than drawing it straight)
+ *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
+ *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -70,7 +72,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
-import { getProfile, cleanCustom, plateName, holeFaces } from './profiles.js';
+import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
 import { copeRMax } from './cope.js';
@@ -106,11 +108,14 @@ import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, 
 import { cleanSlot } from './slot.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
+import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
 export const VERSION_SHAPED = 3;       // FX.852: written only when the model holds a plate with an outline
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
+export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
+export const VERSION_LAST = VERSION_BEAMS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
@@ -341,6 +346,7 @@ export class Model {
     if (this.state.members.some((m) => m.outline)) out.version = VERSION_SHAPED;   // FX.852
     if (usesRules(this.state.rc)) out.version = VERSION_RULES;   // MW.586
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
+    if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     return JSON.stringify(out, null, 1);
@@ -405,7 +411,7 @@ function sameRun(m, g) {
 /** Is column m generated column g turned half round, in a section that is the same steel then (a mirrored frame's)? */
 function halfTurned(m, g, profiles) {
   const kind = m.type === 'column' && getProfile(m.profile, profiles)?.kind, by = ((m.rotation || 0) - (g.rotation || 0) + 720) % 360;
-  return !!kind && !['C', 'L'].includes(kind) && Math.abs(by - 180) < 0.01;
+  return !!kind && !['C', 'L', 'T', 'LC'].includes(kind) && Math.abs(by - 180) < 0.01;
 }
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
@@ -638,6 +644,14 @@ class Tx {
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
+    if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
+      next.camber = cleanCamber(patch.camber) || undefined;
+      if (!next.camber && patch.camber !== null && Number(patch.camber) !== 0) throw new Error(t('camber.err.value', { max: CAMBER_MAX }));
+    }
+    if (patch.studs !== undefined) {
+      next.studs = cleanStuds(patch.studs) || undefined;
+      if (!next.studs && patch.studs) throw new Error(t('studs.err.values'));
+    }
     if (patch.bends !== undefined) {   // bend.js
       const b = cleanBends(patch.bends);
       if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
@@ -649,7 +663,7 @@ class Tx {
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
@@ -1037,6 +1051,32 @@ class Tx {
     if (this._s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
     this._s.profiles.push(r.profile);
   }
+  /** Changes a custom profile that nothing uses: its shape, sizes or name. One in use would change steel that is already drawn: it is refused. */
+  updateProfile(name, p) {
+    const i = this._freeProfile(name), old = this._s.profiles[i];
+    const same = String(p?.name || '').trim().toUpperCase() === old.name.toUpperCase();
+    const r = cleanCustom({ ...(old.density ? { density: old.density } : {}), ...p }, { saved: same });
+    if (!r.ok) throw new Error(r.error);
+    if (this._s.profiles.some((x, j) => j !== i && x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
+    this._s.profiles[i] = r.profile;
+  }
+  /** Takes a custom profile that nothing uses out of the model. */
+  removeProfile(name) { this._s.profiles.splice(this._freeProfile(name), 1); }
+  /** Index of the custom profile of that name; throws when it is not there or something uses it. */
+  _freeProfile(name) {
+    const key = String(name || '').trim().toUpperCase(), i = this._s.profiles.findIndex((x) => x.name.toUpperCase() === key);
+    if (i < 0) throw new Error(t('model.err.profile-unknown', { name }));
+    if (usedProfiles(this._s).has(key)) throw new Error(t('model.err.profile-used', { name: this._s.profiles[i].name }));
+    return i;
+  }
+}
+
+/** The profile names (in capitals) the model uses: its members', and any the stairs, platforms, connections and their templates name. */
+export function usedProfiles(state) {
+  const out = new Set((state.members || []).map((m) => String(m.profile).trim().toUpperCase()));
+  const walk = (x) => { if (typeof x === 'string') out.add(x.trim().toUpperCase()); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  for (const k of ['stairs', 'plant', 'connections', 'connTemplates']) walk(state[k]);
+  return out;
 }
 
 function vec(p) {
@@ -1057,6 +1097,9 @@ function checkMember(m, custom) {
   if (m.outline) shapeMember(m, custom);
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve && !riseFits(Math.hypot(dx, dy, dz), m.curve.rise)) throw new Error(t('model.err.curve-rise'));
+  if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }
+  if (m.curve && m.camber) throw new Error(t('camber.err.rolled'));   // a rolled beam has its shape already
+  if (m.curve && m.studs) throw new Error(t('studs.err.rolled'));
   if (m.bends) {   // bend.js: across a rectangular plate only
     const pl = getProfile(m.profile, custom);
     if (m.type !== 'plate' || pl.kind !== 'PL') delete m.bends;
@@ -1076,6 +1119,11 @@ function shapeFields(mem, src, custom) {
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
   if (cv && riseFits(Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), cv.rise)) mem.curve = cv;
+  if (mem.type === 'beam' && !mem.curve) {   // studs.js; one that does not read is let go
+    const cb = src.camber && cleanCamber(src.camber), st = cleanStuds(src.studs);
+    if (cb) mem.camber = cb;
+    if (st) mem.studs = st;
+  }
   const bends = mem.type === 'plate' && !mem.outline ? cleanBends(src.bends) : [], pl = bends.length && getProfile(mem.profile, custom);   // bend.js; bends that do not fit the plate are let go
   if (pl && pl.kind === 'PL' && !checkBends(bends, Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), pl.t)) mem.bends = bends;
 }
@@ -1243,7 +1291,7 @@ export function readModel(text) {
   try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error(t('model.err.not-json')); }
   if (!j || j.format !== FORMAT) throw new Error(t('model.err.not-model'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('model.err.no-version'));
-  if (j.version > VERSION_FORMED) throw new Error(t('model.err.newer', { version: j.version }));
+  if (j.version > VERSION_LAST) throw new Error(t('model.err.newer', { version: j.version }));
   const warnings = [];
   let over = 0;   // what the file holds past the limits below: said in a warning, and Save does not go over that file (detailcraft.js openFile)
   const first = (list, max) => { const a = Array.isArray(list) ? list : []; over += Math.max(0, a.length - max); return a.slice(0, max); };

@@ -33,7 +33,7 @@
  * window.detailcraft exposes the model and actions for the browser check.
  */
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -97,6 +97,7 @@ import { mountUndoHook } from './undo-hook.js';   // 0.9 EG.77: tells Studio eac
 import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach } from './xf-ui.js';
+import { mountEdit } from './edit-ui.js';
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
 import { memberSplices } from './splice-nc.js';
@@ -132,7 +133,7 @@ async function start(root) {
     tools: $('.dc-tools'), file: $('[data-file]'), name: $('[data-model-name]'),
     gridForm: $('[data-grid-form]'), gx: $('[data-gx]'), gxs: $('[data-gxs]'), gy: $('[data-gy]'), gys: $('[data-gys]'),
     levelForm: $('[data-level-form]'), levels: $('[data-levels]'), levelAdd: $('[data-level-add]'),
-    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), customList: $('[data-custom-list]'),
+    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), pcancel: $('[data-pcancel]'), customList: $('[data-custom-list]'),
     marks: $('[data-marks]'), phases: $('[data-phases]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
     edepthForm: $('[data-edepth-form]'), edepth: $('[data-edepth]'), edepthList: $('[data-edepth-list]'),
@@ -253,7 +254,7 @@ async function start(root) {
   });
   const { placeAt, placeLine } = mountPlace({
     ST, opts, print, edit, setTool, plateUi, freeUi,
-    get runXf() { return runXf; },
+    get runXf() { return runXf; }, get splitAt() { return editUi.splitAt; },
     get pasteClipAt() { return pasteClipAt; },
     get mm() { return mm; },
     get r1() { return r1; },
@@ -494,6 +495,7 @@ async function start(root) {
     if (q('dcDimStyle')) q('dcDimStyle').value = dm.style;
     if (q('dcDimH')) q('dcDimH').value = String(dm.h);
     if (q('dcDimUnits')) q('dcDimUnits').value = dm.units;
+    if (q('dcWeights')) q('dcWeights').value = dm.weights;
     for (const [n, k] of DIM_BOXES) if (q(n)) q(n).checked = dm[k];
     const pp = q('dcPaper');
     if (q('dcBlock')) q('dcBlock').value = ST.settings.block;
@@ -519,8 +521,11 @@ async function start(root) {
     if (k === 'bolts') applyBolts();
     if (k === 'corner') syncCorner();
     syncSettingsForm();
+    if (k === 'dims') renderReport();   // the open list is in the drawings' units and weights
     if (say) print(say);
   }
+  /** The open list again when what it is written with (units, weights, bar names and shape codes) is not as it was. */
+  function listsFollow(prev) { if (['dims', 'barNames', 'shapeCodes'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(ST.settings[k]))) renderReport(); }
   /** Settings changed elsewhere (another tab, or before the dialog opened): take them, re-applying only what moved. */
   function reloadSettings() {
     const prev = ST.settings;
@@ -529,6 +534,7 @@ async function start(root) {
     if (ST.settings.bolts !== prev.bolts || ST.settings.bars3d !== prev.bars3d) applyBolts();
     if (ST.settings.corner !== prev.corner) syncCorner();
     syncSettingsForm();
+    listsFollow(prev);
   }
   if (settingsDlg) {
     settingsDlg.addEventListener('change', (e) => {
@@ -563,6 +569,7 @@ async function start(root) {
       else if (t.name === 'dcLayout') setSetting('layout', t.value === 'stacked' ? 'stacked' : 'standard');
       else if (t.name === 'dcDimStyle') setSetting('dims', cleanDims({ ...ST.settings.dims, style: t.value }));
       else if (t.name === 'dcDimH') setSetting('dims', cleanDims({ ...ST.settings.dims, h: Number(t.value) }));
+      else if (t.name === 'dcWeights') setSetting('dims', cleanDims({ ...ST.settings.dims, weights: t.value }));
       else if (t.name === 'dcDimUnits') setSetting('dims', cleanDims({ ...ST.settings.dims, units: t.value }));
       else if (DIM_BOXES.has(t.name)) setSetting('dims', cleanDims({ ...ST.settings.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
@@ -570,9 +577,11 @@ async function start(root) {
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
     const applyTemplate = (tpl, name) => {
+      const prev = ST.settings;
       ST.settings = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }); persistSettings(); applySteel(); applyBolts(); syncCorner();
       if (ST.tool !== 'select') renderProps();
       syncSettingsForm();
+      listsFollow(prev);
       edit(tr('ptpl.undo', { name }), (tx) => tx.setNumbering({ scheme: tpl.numbering?.scheme || null }));
       print(tr('ptpl.applied', { name }));
     };
@@ -589,7 +598,7 @@ async function start(root) {
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
-    settingsDlg.addEventListener('cc-settings-reset', () => { ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); });
+    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
   }
@@ -728,6 +737,10 @@ async function start(root) {
       case 'select-mark': return selectSame('mark');
       case 'lock': return lockSelection(true);   // lock.js
       case 'unlock': return lockSelection(false);
+      case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
+      case 'trim': case 'split': return editUi.focusForm(a);
+      case 'holes-array': return editUi.focusForm('holes');
+      case 'join': return editUi.join();
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -736,6 +749,7 @@ async function start(root) {
       case 'cutdxf': return exportCutDxf();   // FX.852
       case 'nc-send': return sendNc();
       case 'bom': return exportBom();
+      case 'xlsx': return exportXlsx();
       case 'bending': return exportBending();
       case 'rc-mesh': return ST.rcUi.meshCsv();   // MW.407: the mesh list as CSV
       case 'rc-sheets': return ST.rcUi.openSheets(null);   // 0.9 RC.1: reinforcement shop drawings and bending sheets
@@ -773,10 +787,13 @@ async function start(root) {
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
       if (a === 'new' || a === 'close') b.disabled = !content && !ST.model.dirty;
-      else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
+      else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'xlsx', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
+    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0, tr('app.bar.' + a), tr('app.bar.members.why'));
+    setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
+    setEdit('select-filter', ST.model.state.members.length > 0, tr('app.bar.select-filter'), tr('app.bar.select-filter.why'));
     setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
     setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
     setEdit('select-none', picked.length > 0, tr('app.bar.select-none'), tr('app.bar.select-none.why'));
@@ -799,8 +816,9 @@ async function start(root) {
   }
 
   function setTool(t) {
-    if (t === 'move') {
-      ST.moveRefs = selected().filter((r) => r.kind !== 'conn');
+    ST.pickMember = null;   // edit-ui.js: no longer waiting for a click on a member
+    if (t === 'move' || t === 'split') {
+      ST.moveRefs = selected().filter((r) => (t === 'split' ? r.kind === 'member' : r.kind !== 'conn'));
       if (!ST.moveRefs.length) { print(tr('xf.none')); return; }
     } else ST.moveRefs = null;
     ST.tool = t;
@@ -814,6 +832,7 @@ async function start(root) {
     renderBar();
     renderProps();
     if (t === 'move') { print(tr('xf.move.from')); return; }
+    if (t === 'split') { print(tr('edit.pick.point')); return; }
     if (t === 'select') { print(tr('tool.select.how')); return; }
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld'].includes(t) ? tr('app.tool.how.' + t) : '';
     print(how || '');
@@ -868,6 +887,7 @@ async function start(root) {
   }
   /** Any number of refs (missing ones and repeats dropped): one → sel, several → multi. */
   function setSelection(refs) {
+    ST.pickMember = null;
     const seen = new Set(), list = [];
     for (const r of refs) { if (!r || !exists(r) || seen.has(refKey(r))) continue; seen.add(refKey(r)); list.push(r); }
     if (list.length <= 1) { ST.sel = list[0] || null; ST.multi = []; } else { ST.sel = null; ST.multi = list; }
@@ -880,7 +900,7 @@ async function start(root) {
   }
   /** A click in the view: plain = select that; Shift/Ctrl/Cmd = add it or take it away. */
   function pick(ref, e) {
-    if (ST.tool !== 'select') return;
+    if (ST.tool !== 'select' || editUi.picked(ref)) return;
     if (!(e && (e.shiftKey || e.ctrlKey || e.metaKey))) return select(ref);
     if (!ref) return;
     const cur = selected();
@@ -1017,6 +1037,7 @@ async function start(root) {
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
   function syncSpots() { if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases); ST.view.drawOverlay(); } }
+  let editingProfile = null;   // the custom profile its form is changing
   function renderLeft() {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
@@ -1031,7 +1052,12 @@ async function start(root) {
     if (!ui.phases.contains(focused)) renderPhases();
     syncViewSelects();
     const kept = (p) => ST.mine.some((x) => x.name.toUpperCase() === p.name.toUpperCase());
+    if (editingProfile && !s.profiles.some((p) => p.name === editingProfile)) editProfile(null);   // undone, or removed by someone else
+    const used = s.profiles.length ? usedProfiles(s) : null;
+    const change = (p, key, run) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', disabled: used.has(p.name.toUpperCase()), title: used.has(p.name.toUpperCase()) ? tr('model.err.profile-used', { name: p.name }) : '', 'aria-label': tr(key) + ' ' + p.name, onclick: run }, tr(key));
     ui.customList.replaceChildren(...s.profiles.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
+      change(p, 'app.profile.edit', () => editProfile(p)),
+      change(p, 'app.profile.remove', () => { if (edit(tr('app.undo.remove-profile', { name: p.name }), (tx) => tx.removeProfile(p.name))) { print(tr('app.profile.removed', { name: p.name })); refresh(); } }),
       kept(p) ? el('span', { className: 'dc-muted' }, tr('app.mine.kept'))
         : el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (keepProfile(p)) { print(tr('app.mine.added', { name: p.name })); refresh(); } } }, tr('app.mine.keep')))));
     ui.myList.replaceChildren(...ST.mine.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
@@ -1045,7 +1071,7 @@ async function start(root) {
       el('span', { className: 'dc-muted' }, '× ' + p.count))));
     if (!ST.marks.parts.length) ui.marks.append(el('li', { className: 'dc-muted' }, tr('app.marks.none')));
   }
-  const kindName = (k) => { const key = ({ I: 'app.kind.i', C: 'app.kind.c', L: 'app.kind.l', RHS: 'app.kind.rhs', CHS: 'app.kind.chs', FLAT: 'app.kind.flat', PL: 'app.kind.pl' })[k]; return key ? tr(key) : k; };
+  const kindName = (k) => { const key = ({ I: 'app.kind.i', C: 'app.kind.c', L: 'app.kind.l', RHS: 'app.kind.rhs', CHS: 'app.kind.chs', FLAT: 'app.kind.flat', PL: 'app.kind.pl', T: 'app.kind.t', LC: 'app.kind.lc', Z: 'app.kind.z' })[k]; return key ? tr(key) : k; };
   const refForPart = (pid) => { const p = ST.built.byId.get(pid); return p?.member ? { kind: 'member', id: p.member } : p?.conn ? { kind: 'conn', id: p.conn } : null; };
 
   // ---- phases (D13) ----
@@ -1142,20 +1168,36 @@ async function start(root) {
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
 
   // custom profiles
-  const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter' };   // app.dim.<name>
+  const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter', c: 'lip', ri: 'bend', lipA: 'lip-angle' };   // app.dim.<name>
+  /** The custom profile the form is changing (its name), or null: it then adds a new one. */
+  function editProfile(p) {
+    editingProfile = p ? p.name : null;
+    ui.padd.textContent = tr(p ? 'app.profile.save' : 'page.left.profile.add');
+    ui.pcancel.hidden = !p; ui.pkeep.closest('.dc-row').hidden = !!p;   // My profiles keeps what it has
+    ui.pname.value = p ? p.name : '';
+    if (p) ui.pkind.value = p.kind;
+    renderProfileDims();
+    if (p) { for (const i of ui.pdims.querySelectorAll('[data-pdim]')) i.value = String(p[i.dataset.pdim]); ui.pname.focus(); }
+  }
   function renderProfileDims() {
     const kind = ui.pkind.value;
     ui.pdims.replaceChildren(...CUSTOM_KINDS[kind].flatMap((k) => {
       const id = 'dc-pd-' + k;
-      return [el('label', { for: id }, tr('app.dim.' + DIM_LABEL[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k } })];
+      return [el('label', { for: id }, tr('app.dim.' + DIM_LABEL[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k }, ...(k === 'lipA' ? { value: '90' } : {}) })];
     }));
   }
   ui.pkind.addEventListener('change', renderProfileDims);
+  ui.pcancel.addEventListener('click', () => editProfile(null));
   renderProfileDims();
   ui.profileForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const p = { name: ui.pname.value, kind: ui.pkind.value };
     for (const i of ui.pdims.querySelectorAll('[data-pdim]')) p[i.dataset.pdim] = i.value === '' ? NaN : Number(i.value);
+    if (editingProfile) {
+      const was = editingProfile;
+      if (edit(tr('app.undo.edit-profile', { name: was }), (tx) => tx.updateProfile(was, p))) { editProfile(null); print(tr('app.profile.changed', { name: p.name.trim() })); refresh(); }
+      return;
+    }
     if (edit(tr('app.undo.add-profile', { name: p.name }), (tx) => tx.addProfile(p))) {
       const name = p.name.trim();
       print(tr('app.profile.added', { name }) + (ui.pkeep.checked && keepProfile(p) ? ' ' + tr('app.mine.added', { name }) : ''));
@@ -1170,6 +1212,7 @@ async function start(root) {
     const body = [];
     if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions()); }
     else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help'))); }
+    else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point'))); }
     else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); body.push(...toolOptions()); }
     else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...multiProps()); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
@@ -1220,10 +1263,12 @@ async function start(root) {
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm,
+    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs),
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });
+
+  const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName });
 
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
   const { memberProps } = mountMemberProps({
@@ -1286,13 +1331,14 @@ async function start(root) {
     get exportBom() { return exportBom; },
     get clashPanel() { return clashPanel; },
     get exportReport() { return exportReport; },
+    get exportXlsx() { return exportXlsx; },
     get exportReportPdf() { return exportReportPdf; },
     get exportBending() { return exportBending; },
     get kg() { return kg; },
     /** Keeps every mark as it is now (true), or lets all go and numbers afresh (false): one undo step. */
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
-  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
+  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
     print, safeName, download, nestResult, ask,
     get built() { return ST.built; },
     get model() { return ST.model; },
@@ -1303,7 +1349,7 @@ async function start(root) {
     get settings() { return ST.settings; },
   });
   // ---- reports ----
-  ST.welds = mountWelds({ ST, print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
+  ST.welds = mountWelds({ ST, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
   ST.prep = mountPrepUi({ ST, print, edit, field, numIn, selectIn, download, safeName, renderProps: () => renderProps() });   // FX.1153 / FX.1154
   ST.erection = mountErection({ getModel: () => ST.model, view: () => ST.view, built: () => ST.built, marks: () => ST.marks, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => { ST.extraProblems = list; ST.extraSet?.(list); } });
   window.detailcraftIssues = mountDetailIssues({ root, t: tr, model: () => ST.model, download: (data, name, type) => download(name, data, type) });   // 0.10 BK.48; tests
@@ -1343,9 +1389,9 @@ async function start(root) {
   async function download(name, data, type) { const ok = saved(await fileHost.download(data, name, type), print); if (ok) downloads++; return ok; }
   // ---- AI assistants and scripts (0.4 X.12; agents.js on host.js's control channel): off until Settings › Assistants ----
   window.detailcraftControl = installAgents({
-    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis,
+    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis, hidden: () => hiddenPhases,
     select: (refs) => { setTool('select'); setSelection(refs); return selected().length; },
-    busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
+    busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.pickMember ? 'choosing a member to trim or split at' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
     save: saveModel,
     hasFile: () => !!ST.saveTarget,   // headless (AGENTS-SPEC § 9f): model_save without a path needs a file the model already has
     usd: async (format) => {   // 0.7 AS.6: as Output › USD (exportUsd) makes it
@@ -1354,7 +1400,7 @@ async function start(root) {
       return { data: r.data, report: r.report, name: safeName(), type: format === 'usda' ? 'model/vnd.usda' : format === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' };
     },
     download, downloads: () => downloads,
-    exports: { ifc: exportIfc, nc: exportNc, bom: exportBom, bending: exportBending, kiss: exportKiss, cutlist: exportNest },
+    exports: { ifc: exportIfc, nc: exportNc, bom: exportBom, bending: exportBending, kiss: exportKiss, cutlist: exportNest, lists: exportXlsx },
   });
   // ---- the shell's modules (0.8 round 3; docs/apps/shell-modules.md § Mounting): calc sheets, design reasons, running totals, lessons, Suggest, activity, Ask ----
   ST.shellMount = mountDetailShell({
@@ -1564,7 +1610,7 @@ async function start(root) {
     }
     const res = nestResult(), T = cutListTables(res, ST.settings.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
-      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv'))), form];
+      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: exportXlsx }, tr('xlsx.link'))), form];
     const plates = plateCutTable(ST.built, ST.marks, ST.settings.dims);   // FX.852
     const plateBlock = plates.length ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.plates'))), table(plates, [1, 3, 4, 6, 7, 8, 9]), el('p', { className: 'dc-note' }, tr('nest.plates.note'))] : [];
     if (!res.groups.length) { out.push(el('p', { className: 'dc-note' }, tr('nest.none')), ...plateBlock); return out; }
@@ -1686,7 +1732,8 @@ async function start(root) {
     if (e.key === 'Escape') {
       if (ST.view?.cancelWindow()) { print(tr('sel.window.cancel')); return; }
       if (ST.view?.cancelDrag()) return;
-      if (ST.tool === 'move') { const refs = ST.moveRefs; setTool('select'); setSelection(refs || []); print(tr('xf.move.cancel')); return; }
+      if (editUi.cancelPick()) return;
+      if (ST.tool === 'move' || ST.tool === 'split') { const refs = ST.moveRefs, was = ST.tool; setTool('select'); setSelection(refs || []); print(tr(was === 'move' ? 'xf.move.cancel' : 'edit.pick.cancel')); return; }
       if (ST.pending) { ST.pending = null; if (ST.view) { ST.view.rubberFrom = null; ST.view.drawOverlay(); } print(tr('app.place.cancelled')); }
       else if (ST.tool === 'paste') { setTool('select'); print(tr('app.paste.cancelled')); }
       else if (ST.tool !== 'select') setTool('select');
@@ -1719,7 +1766,7 @@ async function start(root) {
   };
   // the menu styles (0.5 IP.3, input-detailcraft.js + the shell's app-input-ui.js): their messages go to the status line, and
   // letters stay DetailCraft's while a placement or a paste is under way
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || !!ST.pickMember };
 
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });

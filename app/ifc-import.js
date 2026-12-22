@@ -12,9 +12,11 @@ import { t } from './i18n.js';
  * IfcMappedItem, or as the first operand of an IfcBooleanClippingResult: a plane that cuts an end off
  * comes in as that end's cut; any other clipping is left out and said in the report) of a profile DetailCraft can draw:
  *   IfcIShapeProfileDef → an I-shape; IfcUShapeProfileDef → a channel; IfcLShapeProfileDef (equal legs, or unequal when the catalog has the size)
- *   → an angle; IfcRectangleHollowProfileDef → rectangular HSS; IfcCircleHollowProfileDef → round HSS;
+ *   → an angle; IfcTShapeProfileDef → a tee; IfcCShapeProfileDef → a cold-formed channel; IfcRectangleHollowProfileDef → rectangular HSS; IfcCircleHollowProfileDef → round HSS;
  *   IfcRectangleProfileDef → a plate PL<t>x<w> (IfcPlate, or anything thin) or a flat bar;
  *   IfcArbitraryClosedProfileDef that is a rectangle → as IfcRectangleProfileDef.
+ *   IfcArbitraryClosedProfileDef that is our own cold-formed section (a Z, a track: a catalog name, or the sizes our export writes beside
+ *   the part) with that section's outline → that section.
  * Plates of any outline (FX.852): an IfcArbitraryClosedProfileDef (or …WithVoids; polyline, indexed curve with arcs,
  * composite curve, circle) or an IfcCircleProfileDef, extruded square to its own plane by no more than the plate's narrow
  * side (and, for a class other than IfcPlate, thin), becomes a plate with that outline, wherever it is placed; round voids
@@ -47,7 +49,7 @@ import { t } from './i18n.js';
  *   NominalDiameter / NominalLength (else the body); one with several rods in it becomes as many bolts; grade from ObjectType (else the material), ANCHORBOLT kept.
  * Length units: IfcSIUnit (any prefix) or an IfcConversionBasedUnit (foot, inch) — all converted to mm.
  */
-import { CATALOG, getProfile, cleanCustom, plateName, holeSpot } from './profiles.js';
+import { CATALOG, getProfile, cleanCustom, plateName, holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { emptyState, Model, cleanText } from './model.js';
 import { faceCut, frame, cross, dot, norm, sub, add, mul, len, toLocal, voffFor } from './geom.js';
 import { cleanSettingsRc } from './rc-detail.js';
@@ -59,6 +61,7 @@ import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline 
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { cleanBuiltup } from './builtup.js';
+import { cleanStuds } from './studs.js';
 
 const MAX_MEMBERS = 20000;
 const MAX_GRIDS = 60;       // grid lines each way, as many as a saved model holds (model.js readModel)
@@ -217,7 +220,7 @@ function convert(W, api, mid, fallbackName) {
 
   // ---- profiles ----
   const n = (x) => Number(val(x)) * toMm;
-  function readProfile(pd) {
+  function readProfile(pd, id) {
     const c = clsName(pd);
     const pname = cleanText(val(pd.ProfileName) || '', 40);
     const pos = pd.Position ? axis3(ref(pd.Position)) : I4();      // 2D position in the profile plane
@@ -233,12 +236,17 @@ function convert(W, api, mid, fallbackName) {
         }
         return { kind: 'L', pname, pos, dims: { b: d, t: n(pd.Thickness) } };
       }
+      case 'IfcTShapeProfileDef': return { kind: 'T', pname, pos, dims: { d: n(pd.Depth), bf: n(pd.FlangeWidth), tw: n(pd.WebThickness), tf: n(pd.FlangeThickness), r: pd.FilletRadius ? n(pd.FilletRadius) : 0 } };
+      case 'IfcCShapeProfileDef': {
+        const t = n(pd.WallThickness), c = n(pd.Girth);
+        return { kind: 'LC', pname, pos, dims: { d: n(pd.Depth), bf: n(pd.Width), c: c > t ? c : 0, t, ri: pd.InternalFilletRadius ? n(pd.InternalFilletRadius) : 0 } };
+      }
       case 'IfcRectangleHollowProfileDef': return { kind: 'RHS', pname, pos, dims: { h: n(pd.YDim), b: n(pd.XDim), t: n(pd.WallThickness) } };
       case 'IfcCircleHollowProfileDef': return { kind: 'CHS', pname, pos, dims: { D: 2 * n(pd.Radius), t: n(pd.WallThickness) } };
       case 'IfcRectangleProfileDef': return { kind: 'RECT', pname, pos, dims: { x: n(pd.XDim), y: n(pd.YDim) } };
       case 'IfcArbitraryClosedProfileDef': {
         const rect = rectangleOf(ref(pd.OuterCurve));
-        if (!rect) return shapeProfile(pd, pname);
+        if (!rect) return bentProfile(pd, pname, id) || shapeProfile(pd, pname);
         const M = { X: rect.X, Y: rect.Y, Z: [0, 0, 1], O: rect.c };
         return { kind: 'RECT', pname, pos: M, dims: { x: rect.w, y: rect.h } };
       }
@@ -249,6 +257,18 @@ function convert(W, api, mid, fallbackName) {
       }
       default: return { why: t('ifcimp.why.profile-kind', { cls: c }) };
     }
+  }
+  /** A cold-formed section that our own export drew as an outline: the one its name or its written sizes say, if the outline is that size and area. Else null. */
+  function bentProfile(pd, pname, id) {
+    let sizes = null;
+    try { sizes = JSON.parse(String(ownProps.get(id)?.SectionSizes || '')); } catch { sizes = null; }
+    const own = sizes && cleanCustom({ ...sizes, name: 'x' });
+    const p = own?.ok && isBent(own.profile) ? getProfile('x', [own.profile]) : getProfile(pname), loop = isBent(p) ? readCurve(ref(pd.OuterCurve))?.loop : null;
+    if (!loop) return null;
+    const us = loop.map((q) => q[0]), vs = loop.map((q) => q[1]), x0 = Math.min(...us), x1 = Math.max(...us), y0 = Math.min(...vs), y1 = Math.max(...vs);
+    if (!close((x1 - x0) * toMm, p.width) || !close((y1 - y0) * toMm, p.depth)) return null;
+    if (Math.abs(Math.abs(outlineArea({ pts: loop })) * toMm * toMm / p.area - 1) > 0.01) return null;
+    return { kind: p.kind, pname, pos: { ...I4(), O: [(x0 + x1) / 2, (y0 + y1) / 2, 0] }, dims: Object.fromEntries(CUSTOM_KINDS[p.kind].map((k) => [k, p[k]])) };
   }
   /** An arbitrary profile as loops in the profile plane (file units): { kind: 'SHAPE', loops: [outer, …cutouts], circles } or { why }. */
   function shapeProfile(pd, pname) {
@@ -290,6 +310,8 @@ function convert(W, api, mid, fallbackName) {
         case 'C': return p.kind === 'C' && close(p.d, d.d) && close(p.bf, d.bf) && close(p.tw, d.tw) && close(p.tf, d.tf);
         case 'L': return p.kind === 'L' && close(p.b, d.b) && close(p.h ?? p.b, d.h ?? d.b) && close(p.t, d.t);
         case 'RHS': return p.kind === 'RHS' && close(p.t, d.t) && ((close(p.h, d.h) && close(p.b, d.b)) || (close(p.h, d.b) && close(p.b, d.h)));
+        case 'T': return p.kind === 'T' && close(p.d, d.d) && close(p.bf, d.bf) && close(p.tw, d.tw) && close(p.tf, d.tf);
+        case 'LC': case 'Z': return p.kind === kind && close(p.d, d.d) && close(p.bf, d.bf) && close(p.c, d.c) && close(p.ri, d.ri) && Math.abs(p.t - d.t) < 0.02 && (kind === 'LC' || !d.c || Math.abs((p.lipA ?? 90) - d.lipA) < 0.5);   // sheet gauges are a tenth of a millimeter apart
         case 'CHS': return p.kind === 'CHS' && close(p.D, d.D) && close(p.t, d.t);
         default: return false;
       }
@@ -383,6 +405,14 @@ function convert(W, api, mid, fallbackName) {
   const CONCRETE = /concrete|hormig|b[ée]ton|bet[ãa]o|calcestruzzo|^C\d{2}\/\d{2}|^HA-?\d/i;
   const isConcrete = (id) => hostIds.has(id) || CONCRETE.test(materialOf.get(id) || '');
   const handledRc = new Set(rcDefs.keys());
+  const ownProps = new Map();   // our own export's weld and built-up sizes, phases, cold-formed sizes, cambers and shear studs
+  for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
+    const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
+    if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
+    const props = {};
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds') props[k] = val(p.NominalValue); }
+    for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
+  }
   const members = [], customs = new Map();
   /** A shaped extrusion as a plate member (millimeters), or { why }. */
   function shapedPlate(Msolid, prof, solid, type) {
@@ -418,7 +448,7 @@ function convert(W, api, mid, fallbackName) {
       const b = bodySolid(el);
       if (b.why) { skip(cls, b.why); continue; }
       const pd = line(ref(b.solid.SweptArea));
-      const prof = pd ? readProfile(pd) : { why: t('ifcimp.why.no-profile') };
+      const prof = pd ? readProfile(pd, id) : { why: t('ifcimp.why.no-profile') };
       if (prof.round && type !== 'plate') { skip(cls, t('ifcimp.why.profile-kind', { cls: 'IfcCircleProfileDef' })); continue; }   // a round bar is not a disc plate
       if (prof.why) { skip(cls, prof.why); continue; }
       // the solid in world: element placement ∘ item transform ∘ solid position ∘ profile position
@@ -555,14 +585,8 @@ function convert(W, api, mid, fallbackName) {
     if (!kids.has(parent)) kids.set(parent, []);
     kids.get(parent).push(...(r.RelatedObjects || []).map(ref));
   }
-  const ownProps = new Map();   // our own export's weld and built-up sizes, and phases
-  for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
-    const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
-    if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
-    const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase') props[k] = val(p.NominalValue); }
-    for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
-  }
+  const studsOf = (src) => { let o = null; try { o = JSON.parse(String(ownProps.get(src)?.ShearStuds || 'null')); } catch { /* not ours */ } const s = cleanStuds(o); return s ? { spec: s, tag: String(o.id || '') } : null; };
+  const studded = new Set();   // the tags of the studs that come with their beam: made again from its definition, not read one by one
   const REASON = {
     IfcFooting: 'ifcimp.why.footings',
     IfcReinforcingBar: 'ifcimp.why.rebar',
@@ -628,7 +652,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined }); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }
@@ -679,7 +703,7 @@ function convert(W, api, mid, fallbackName) {
       for (const s0 of [0, e.depth]) for (const a of [-1, 1]) for (const b of [-1, 1]) pts.push(toLocal(f, add(add(add(e.O, mul(e.ext, s0)), mul(e.prof.X, a * e.prof.x / 2)), mul(e.prof.Y, b * e.prof.y / 2)), voff));
       const lo = (k) => Math.min(...pts.map((q) => q[k])), hi = (k) => Math.max(...pts.map((q) => q[k]));
       const L = f.len, h2 = pr.depth / 2, w2 = pr.width / 2;
-      const okKind = pr.kind === 'I' || pr.kind === 'C';
+      const okKind = pr.kind === 'I' || pr.kind === 'C' || pr.kind === 'T';
       const atStart = lo('x') <= 0.5 && hi('x') > 0.5, atEnd = hi('x') >= L - 0.5 && lo('x') < L - 0.5;
       const fromTop = hi('v') >= h2 - 0.5 && lo('v') > -h2 + 0.5, fromBottom = lo('v') <= -h2 + 0.5 && hi('v') < h2 - 0.5;
       if (!okKind || lo('u') > -w2 + 0.5 || hi('u') < w2 - 0.5 || atStart === atEnd || fromTop === fromBottom) { skip(cls, t('ifcimp.why.opening-rect')); continue; }
@@ -692,6 +716,7 @@ function convert(W, api, mid, fallbackName) {
     // bolts
     for (const fid of fastenerIds) {
       const fe = line(fid), cls = clsName(fe);
+      if (/STUDSHEAR/i.test(String(val(fe.PredefinedType) || '')) && studded.has(String(val(fe.Tag) || ''))) { got(cls); continue; }
       const e = extrusionOf(fe);
       const Mel = fe.ObjectPlacement ? placement(ref(fe.ObjectPlacement)) : I4();
       const rods = e.all?.length > 1 ? rodsOf(fe, e.all) : [];

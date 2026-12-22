@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * nc1.js — DSTV NC files (.nc1) for I-shapes, channels, angles, rectangular and round HSS, and plates. No DOM. Millimeters.
+ * nc1.js — DSTV NC files (.nc1) for I-shapes, channels, angles, tees, rectangular and round HSS, and plates. No DOM. Millimeters.
  *
  * Written to DSTV "Standard Description for Steel Structure Pieces for the Numerical Controls",
  * 7th edition, July 1998 (English translation; the German text governs), as hosted by Tekla at
  * support.tekla.com/dist/sxf/document/dstv_nc_eng.pdf. Page numbers below are that document's.
  * One file per part mark:
  *   ST  header, 24 lines, each "2 spaces + value" (p. 9): order, drawing, phase, piece, steel quality,
- *       quantity, profile, profile code (I, U, L, M, RO or B; p. 7), length, profile height, flange width, flange thickness,
+ *       quantity, profile, profile code (I, U, L, T, M, RO or B; p. 7), length, profile height, flange width, flange thickness,
  *       web thickness, radius, weight per m, paint surface per m, web start / end cut, flange start / end
  *       cut (degrees), four text lines. For plates ("For the sheets", p. 9): height = plate width, flange
  *       width 0.0, flange thickness 0.0, web thickness = plate thickness, weight in kg/m² and paint
@@ -29,13 +29,17 @@
  *   L  angle: heel at the zero point, the leg along u lying flat (face v, y = u + b/2), the leg along v standing at
  *      the u face (y = v + b/2 up from the heel). Holes only come from brace gussets (0.4 D22): DetailCraft's face
  *      'bottom' is the leg along u (→ v), 'web' the leg along v (→ u).
+ *   T  tee: the flange lying flat with the stem standing up from its middle (Z = d/2 − v): the flange is face v, y = bf/2 − u; the
+ *      stem is face u, y = d/2 − v, measured from the flange's outside (as an angle's standing leg is from its heel's).
  *   M  rectangular HSS: like an I (Z = b/2 − u, Y = v + h/2): o = top wall, u = bottom wall, v and h the side walls.
  *      A DetailCraft web hole goes through both side walls: one BO row on v and one on h. Header: height h, flange
  *      width b, both thicknesses t, radius = the outside corner radius.
  *   RO round HSS: the p. 9 header has no column for tubes; written as height D, flange width D, both thicknesses t,
  *      radius 0, and one contour, the tube seen from the front (v): L × D. A tube with holes is refused.
  * A plate with an outline (FX.852) has its true contour in AK (arcs by their radius) and its cutouts in IK.
- * Copes on channels and RHS are notched like an I's; an angle or a round tube with a cope is refused, and so is a round tube with holes.
+ * The standard's code C is a cold-formed channel, but its header has no place for the lip nor for the bend radius, and there is no
+ * code for a Z: both are refused, never written as something they are not.
+ * Copes on channels, tees and RHS are notched like an I's; an angle or a round tube with a cope is refused, and so is a round tube with holes.
  * Mitre ends (0.7.1 71.20, I-shapes only: DetailCraft makes them only on I-shapes): the header's skew cut angles (p. 9: "must be
  * given in any case"; web cuts as seen on the front face, flange cuts on the bottom face; positive anti-clockwise, p. 6 — from the
  * p. 9 figure, a start whose top reaches further out than its bottom is +), and the contours follow the cut: the web's at its
@@ -57,7 +61,7 @@
  * Not written: saw cuts, unrolled hole positions on round tubes, bevels on anything but plates.
  */
 
-import { STEEL_DENSITY as STEEL_KG_PER_M3 } from './profiles.js';
+import { STEEL_DENSITY as STEEL_KG_PER_M3, missesSteel } from './profiles.js';
 import { t } from './i18n.js';
 import { endX, toLocal, toWorld } from './geom.js';
 import { loopArea, radiusOf, reverseLoop, rectOutline, tessellate, worldCorners } from './plate.js';
@@ -74,6 +78,7 @@ const txt = (s) => String(s ?? '').replace(/[^\x20-\x7e]/g, '?').slice(0, 50) ||
 
 /** Which side of the bar is the outside of the bend, by the letter the file gives that face. A round tube has none. */
 function rollSide(kind, r) {
+  if (kind === 'T') return [t(r.side > 0 ? 'nc1.roll.out' : 'nc1.roll.in', { face: r.axis === 'weak' ? 'u' : 'v' })];
   const [face, out] = r.axis === 'weak' ? [kind === 'L' ? 'u' : 'v', r.side < 0] : kind === 'L' ? ['v', r.side < 0] : [kind === 'C' ? 'u' : 'o', r.side > 0];
   return kind === 'CHS' ? [] : [t(out ? 'nc1.roll.out' : 'nc1.roll.in', { face })];
 }
@@ -93,15 +98,17 @@ function bendLines(bends, room) {
 }
 
 /** Can this part go to an NC file? null if yes, else the reason. */
-const CODE = { I: 'I', C: 'U', L: 'L', RHS: 'M', CHS: 'RO', PL: 'B' };
+const CODE = { I: 'I', C: 'U', L: 'L', RHS: 'M', CHS: 'RO', PL: 'B', T: 'T' };
 export function ncRefusal(part) {
   if (part.bought) return t('nc.refusal.bought', { profile: part.profileName });   // grating is bought to size: the plate it is drawn as is not a piece to cut
   const k = part.profile.kind;
+  if (k === 'LC' || k === 'Z') return t('nc.refusal.bent', { profile: part.profileName });
   const KIND = { L: 'nc.kind.l', CHS: 'nc.kind.chs' };
   if ((k === 'L' || k === 'CHS') && (part.cuts || []).some((c) => c.kind === 'cope')) return t('nc.refusal.cope', { profile: part.profileName, kind: t(KIND[k]) });
   if (part.endCuts && k !== 'I') return t('nc.refusal.endcut', { profile: part.profileName });
   // a round tube's holes would need their places unrolled on the tube (not written yet): refused, never written as NaN (it was, up to 0.13)
   if (k === 'CHS' && (part.holes || []).length) return t('nc.refusal.tube-holes', { profile: part.profileName });
+  if (CODE[k] && (part.holes || []).some((h) => missesSteel(part.profile, h, !!part.outline))) return t('nc.refusal.hole-face', { profile: part.profileName });   // it would be drilled in another face
   if (CODE[k]) return null;
   return t('nc.refusal.profile', { profile: part.profileName });
 }
@@ -179,6 +186,10 @@ export function writeNc1(part0, info) {
   } else if (isPlate) rect('v', 0, L, p.b);
   else if (k === 'L') { rect('v', 0, L, p.b); rect('u', 0, L, p.h ?? p.b); }
   else if (k === 'CHS') rect('v', 0, L, p.D);
+  else if (k === 'T') {
+    const [x0, x1] = flangeSpan(L, copes, 'top', p.tf);
+    rect('v', x0, x1, p.bf); ak('u', flipped(copedOutline(L, 0, p.d, copes), p.d));
+  }
   else if (k === 'C') {
     // Y = d/2 − v: the web outline mirrored top for bottom (reversed to stay counter-clockwise)
     ak('v', flipped(copedOutline(L, 0, p.d, copes), p.d));
@@ -213,6 +224,7 @@ export function writeNc1(part0, info) {
       return [[hh.face === 'top' ? 'o' : 'u', hh.x, p.b / 2 - hh.y, hh.d]];
     }
     if (k === 'L') return [hh.face === 'web' ? ['u', hh.x, hh.y + (p.h ?? p.b) / 2, hh.d] : ['v', hh.x, hh.y + p.b / 2, hh.d]];
+    if (k === 'T') return [hh.face === 'web' ? ['u', hh.x, p.d / 2 - hh.y, hh.d] : ['v', hh.x, p.bf / 2 - hh.y, hh.d]];
     if (hh.face === 'web') return [['v', hh.x, hh.y + p.d / 2, hh.d]];
     return [[hh.face === 'top' ? 'o' : 'u', hh.x, p.bf / 2 - hh.y, hh.d]];          // from the behind (+u) edge
   };
@@ -274,14 +286,15 @@ function clipTo(pts, [x0, y0, x1, y1]) {
 
 /** Where the part mark's lower left corner goes on the front face: [x, y], w = the text's width; null when there is no room. */
 function signPlace(part, w, loops, busy) {
-  const p = part.profile, k = p.kind, H = k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : p.b;
+  const p = part.profile, k = p.kind, H = k === 'I' || k === 'C' ? p.d : k === 'RHS' ? p.h : k === 'CHS' ? p.D : k === 'T' ? p.bf : p.b;
   // the flat of the face: off the flanges and fillets, the corners of a tube, an angle's other leg; a round tube only along its middle
   const flat = k === 'I' || k === 'C' ? p.tf + (p.r || 0) : k === 'RHS' ? p.ro || p.t : k === 'L' ? p.t : 1;
+  if (k === 'T') busy = [...busy, [0, p.bf / 2 - p.tw / 2 - p.r, part.length, p.bf / 2 + p.tw / 2 + p.r]];   // a tee's stem stands in the middle of the flange: beside it
   const free = (x, y) => {
     const b = [x, y, x + w, y + SIGN_H], c = [x - 1, y - 1, x + w + 1, y + SIGN_H + 1];   // 1 mm to the steel's edge, 5 to anything on it
     return y >= flat && b[3] <= H - (k === 'L' ? 1 : flat) && inside(loops, x, y) && !loops.some((l) => crosses(l, c)) && !busy.some((q) => meet(b, q, 5));
   };
-  for (const f of k === 'CHS' ? [0.5] : [0.5, 0.3, 0.7]) {
+  for (const f of k === 'CHS' ? [0.5] : k === 'T' ? [0.25, 0.75, 0.2, 0.8] : [0.5, 0.3, 0.7]) {
     const y = H * f - SIGN_H / 2;
     for (let x = 20; x + w <= part.length; x += 5) if (free(x, y)) return [x, y];
     for (const x of [15, 10, 5, 2]) if (free(x, y)) return [x, y];

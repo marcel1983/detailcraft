@@ -16,7 +16,7 @@
  *   moment    — beam to column flange or web, square in plan, level or sloped: a plate on each beam flange, shop-welded to the column and bolted to
  *               the flange on site, and a shear tab for the web. At a column's web the flange plates fill the column between its flanges
  *               and narrow out to the beam
- *   purlin    — a tube or channel running over a beam, bolted to a plate that stands on the beam's top (purlin.js)
+ *   purlin    — a tube, channel or Z running over a beam, bolted to a plate that stands on the beam's top (purlin.js)
  *   baseplate — column base plate with anchor rods
  *   gusset    — a brace end at a column or beam (0.4 D22): a gusset plate shop-welded to that support, in the plane of
  *               the brace and the support's axis; an angle (through the leg lying in that plane) or a flat bar is bolted to
@@ -42,6 +42,7 @@ import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
 import { t } from './i18n.js';
 import { slotCheck } from './slot.js';
+import { enMin, edgeMin, spaceMin } from './bolt-code.js';   // the EN distances, for the bolts held to EN; AISC's are looked at on the finished parts (bolt-limits.js)
 
 export const ENDPLATE_DEFAULTS = Object.freeze({
   tp: 20, width: 180, extTop: 0, extBottom: 0,
@@ -580,12 +581,12 @@ export function buildEndPlate(conn, ctx) {
   // checks (warnings)
   const d0 = p.hole;
   const e1 = (hp - span) / 2, e2 = (p.width - p.gauge) / 2;
-  if (e1 < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
-  if (e2 < 1.2 * d0) problems.push(t('conn.warn.e2', { e: num(e2), min: num(1.2 * d0) }));
+  if (e1 < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
+  if (e2 < enMin(1.2, d0)) problems.push(t('conn.warn.e2', { e: num(e2), min: num(1.2 * d0) }));
   if (p.mid > 0 && !split) problems.push(t('conn.warn.ep-odd'));
-  if (split && p.mid < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.mid), min: num(2.2 * d0) }));
-  if (rows > (split ? 2 : 1) && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
-  if (p.gauge < 2.4 * d0) problems.push(t('conn.warn.gauge', { gauge: num(p.gauge), min: num(2.4 * d0) }));
+  if (split && p.mid < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.mid), min: num(2.2 * d0) }));
+  if (rows > (split ? 2 : 1) && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (p.gauge < enMin(2.4, d0)) problems.push(t('conn.warn.gauge', { gauge: num(p.gauge), min: num(2.4 * d0) }));
   if (onWeb) {
     // between the column flanges: the plate, and the beam flanges, must clear the flanges and their fillets
     const clear = cp.d - 2 * cp.tf - 2 * cp.r;
@@ -855,21 +856,21 @@ export function buildShearTab(conn, ctx) {
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
   const d0 = p.hole;
   const eMin = p.edge - Math.abs(p.lift || 0);
-  if (eMin < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(eMin), min: num(1.2 * d0) }));
-  if (p.width - p.eh < 1.2 * d0) problems.push(t('conn.warn.st-e2', { e: num(p.width - p.eh), min: num(1.2 * d0) }));
+  if (eMin < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(eMin), min: num(1.2 * d0) }));
+  if (p.width - p.eh < enMin(1.2, d0)) problems.push(t('conn.warn.st-e2', { e: num(p.width - p.eh), min: num(1.2 * d0) }));
   if (run) {   // slotted: 1.5 d0 from the slot's axis and from the middle of its round ends (e3, e4)
     const e4 = p.width - p.eh - run / 2;
-    if (Math.min(e4, eMin) < 1.5 * d0) problems.push(t('conn.warn.slot-edge', { e: num(Math.min(e4, eMin)), min: num(1.5 * d0) }));
+    if (Math.min(e4, eMin) < enMin(1.5, d0)) problems.push(t('conn.warn.slot-edge', { e: num(Math.min(e4, eMin)), min: num(1.5 * d0) }));
     if (p.slot > 2.5 * p.boltD + 1e-6) problems.push(t('conn.warn.slot-long', { l: num(p.slot), max: num(2.5 * p.boltD) }));
   } else if (p.slot) problems.push(t('conn.warn.slot-short', { l: num(p.slot), d: num(p.hole) }));
-  if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
   const wLo = cp_ ? cp_.lo : -bp.depth / 2 + bp.tf + (bp.r || 0), wHi = cp_ ? cp_.hi : -wLo, clearDepth = wHi - wLo;
   if (gd && !full && (vt + len_ / 2 > gd.hi + 1e-6 || vt - len_ / 2 < gd.lo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(len_), clear: num(gd.hi - gd.lo) }));
   if (full && (vt + len_ / 2 > gHi + 1e-6 || vt - len_ / 2 < gLo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(len_), clear: num(gHi - gLo) }));
   if (vt + len_ / 2 > wHi + 1e-6 || vt - len_ / 2 < wLo - 1e-6) problems.push(t('conn.warn.st-tab-deep', { l: num(len_), clear: num(clearDepth) }));
   // the near corner of a sloped beam's end is in among the column's flanges, where the plate is tall: it must miss the beam's fillets
   if (colOut && p.out === 2 && tall && plumb && !plumbEnd && p.baseH / 2 * cosA > clearDepth / 2) problems.push(t('conn.warn.st-base-fillet', { h: num(p.baseH), max: num(Math.floor(clearDepth / cosA)) }));
-  if (nearest - setback < 1.5 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(nearest - setback) }));
+  if (nearest - setback < enMin(1.5, d0)) problems.push(t('conn.warn.st-beam-edge', { e: num(nearest - setback) }));
   if (onWeb && !gd && !colOut && bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
   if (!onWeb && p.tp > cp.bf) problems.push(t('conn.warn.plate-wide'));
   const skew = Math.acos(Math.min(1, dot(awayH, n))) * 180 / Math.PI, slope = Math.asin(Math.min(1, Math.abs(dir[2]))) * 180 / Math.PI;
@@ -932,9 +933,9 @@ export function buildMoment(conn, ctx) {
     else if (cjp) welds.push({ conn: conn.id, kind: 'cjp', size: 0, between: [conn.column, key], length: S.onWeb ? W - 2 * clip + 2 * (tips - root - clip) : W, where: t(S.onWeb ? 'conn.weld.mo-web-cjp' : 'conn.weld.mo-cjp'), open: mul(V, sg), ...(G.groove ? { groove: { ...G.groove } } : {}) });
     else welds.push({ conn: conn.id, kind: 'fillet', size: p.fpWeld, between: [conn.column, key], length: S.onWeb ? 2 * (W - 2 * clip) + 4 * (tips - clip) : 2 * W, where: t(S.onWeb ? 'conn.weld.mo-web' : 'conn.weld.mo'), both: true });
   }
-  const d0 = p.fpHole, low = (e, code) => { if (e < 1.2 * d0) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
+  const d0 = p.fpHole, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
   low(p.fpEdge, 'conn.warn.mo-end'); low(p.fpFirst, 'conn.warn.mo-beam-end'); low((p.fpW - p.fpGauge) / 2, 'conn.warn.mo-side'); low((bp.bf - p.fpGauge) / 2, 'conn.warn.mo-flange');
-  if (rows > 1 && p.fpPitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.fpPitch), min: num(2.2 * d0) }));
+  if (rows > 1 && p.fpPitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.fpPitch), min: num(2.2 * d0) }));
   if (p.fpGauge / 2 - 0.85 * p.fpD < bp.tw / 2 + (bp.r || 0)) problems.push(t('conn.warn.mo-gauge', { g: num(p.fpGauge) }));
   if (!S.onWeb && p.fpW > cp.bf + 1e-6) problems.push(t('conn.warn.plate-wide'));
   if (S.onWeb && p.fpW > W) problems.push(t('conn.warn.web-plate-wide', { w: num(p.fpW), clear: num(W) }));
@@ -998,11 +999,11 @@ export function buildClipAngles(conn, ctx) {
     bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + p.gWeb, w2 + a.t, z), axis: mul(B.frame.u, -1), kind: 'BOLT', shop: true });   // shop: put in before the beam leaves
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for the other connections)
-  const d0 = p.hole, low = (e, code) => { if (e < 1.2 * d0) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
+  const d0 = p.hole, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
   low(p.edge, 'conn.warn.e1');
   low(onCol - p.gCol, 'conn.warn.ca-col-edge');
   if (!p.webWeld) { low(onBeam - p.gWeb, 'conn.warn.ca-web-edge'); low(p.gWeb - p.gap, 'conn.warn.st-beam-edge'); }
-  if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
   // on a slope the web's flat part is taller measured plumb, and the angle's far corners ride up and down it
   const cosS = V[2], ride = Math.abs(rise) * Math.max(onBeam - p.gWeb, p.gWeb);
   const clear = (wHi - wLo) / cosS, half = w2 + p.gCol;
@@ -1017,7 +1018,7 @@ export function buildClipAngles(conn, ctx) {
     offWeb(cp, S.mid, need, bp.bf, problems);
   } else {
     if (half - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.holes-web'));
-    if (cp.bf / 2 - half < 1.2 * d0) problems.push(t('conn.warn.ca-flange-edge', { e: num(cp.bf / 2 - half), min: num(1.2 * d0) }));
+    if (cp.bf / 2 - half < enMin(1.2, d0)) problems.push(t('conn.warn.ca-flange-edge', { e: num(cp.bf / 2 - half), min: num(1.2 * d0) }));
   }
   // cut-back: every corner of the beam's end clear of the face by the gap (a plumb cut end: all of it as far out as the farthest corner)
   let setback = face + p.gap;
@@ -1029,7 +1030,7 @@ export function buildClipAngles(conn, ctx) {
     }
     if (B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end)) setback = far;
     // cut square to its slope, the end leans away from the plumb bolt row: the nearest hole says how much is left
-    else if (!p.webWeld && Math.min(...vs.map((z) => dot(sub(at(face + p.gWeb, 0, z), N), dir))) - setback < 1.2 * d0) problems.push(t('conn.warn.ca-slope-edge'));
+    else if (!p.webWeld && Math.min(...vs.map((z) => dot(sub(at(face + p.gWeb, 0, z), N), dir))) - setback < edgeMin(p.boltD, d0)) problems.push(t('conn.warn.ca-slope-edge'));
   }
   return { setbacks: [{ member: conn.beam, end: conn.end, by: setback }], ...(cope ? { cuts: cope.cuts.map((c) => ({ ...c, member: conn.beam })) } : {}), plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, ...(level ? {} : { slope: Math.atan2(dir[2], Math.hypot(dir[0], dir[1])) * 180 / Math.PI }), ...(gd ? { girder: cope ? 'coped' : 'clear' } : {}) } };
 }
@@ -1069,7 +1070,7 @@ function buildSeat(conn, p, B, C) {
       holes.push({ target: key, world: at(s0, w, sg * (d2 + a.t / 2)), face: 'bottom', d: d0, ...(sl.run ? { slot: { run: sl.run, dir } } : {}) }, { target: conn.beam, world: at(s0, w, sg * (d2 - bp.tf / 2)), face: sg < 0 ? 'bottom' : 'top', d: d0 });
       bolt(at(s0, w, sg * (d2 + a.t)), mul(V, -sg), a.t + bp.tf, { shop: false });
     }
-    const low = (e, what) => { if (e < 1.2 * d0) problems.push(t('conn.warn.seat-edge', { what, e: num(e), min: num(1.2 * d0) })); };
+    const low = (e, what) => { if (e < enMin(1.2, d0)) problems.push(t('conn.warn.seat-edge', { what, e: num(e), min: num(1.2 * d0) })); };
     const word = t(sg < 0 ? 'conn.role.seat' : 'conn.role.top-angle').toLowerCase();
     low(long - g - (n - 1) * p.pitch, word); low(short - g, word); low((len - Math.max(across, gB)) / 2, word);
     if (g - sl.run / 2 - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g - sl.run / 2), min: num(2 * a.t + 0.85 * p.boltD) }));
@@ -1091,10 +1092,10 @@ function buildSeat(conn, p, B, C) {
       }
     }
   }
-  if (p.seatG - p.gap < 1.2 * d0) problems.push(t('conn.warn.st-beam-edge', { e: num(p.seatG - p.gap) }));
-  if (gB < 2.4 * d0 || (bp.bf - gB) / 2 < 1.2 * d0) problems.push(t('conn.warn.seat-flange', { g: num(gB), bf: num(bp.bf) }));
+  if (p.seatG - p.gap < enMin(1.2, d0)) problems.push(t('conn.warn.st-beam-edge', { e: num(p.seatG - p.gap) }));
+  if (gB < spaceMin(2.4, p.boltD, d0) || (bp.bf - gB) / 2 < edgeMin(p.boltD, d0)) problems.push(t('conn.warn.seat-flange', { g: num(gB), bf: num(bp.bf) }));
   if (onWeb) { const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0); if (Math.max(p.seatLen, p.topLen) > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(Math.max(p.seatLen, p.topLen)), clear: num(room) })); offWeb(cp, S.mid, Math.max(p.seatLen, p.topLen), bp.bf, problems); }
-  else if ((cp.bf - p.seatGauge) / 2 < 1.2 * d0 || p.seatGauge / 2 - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.seat-col', { g: num(p.seatGauge), bf: num(cp.bf) }));
+  else if ((cp.bf - p.seatGauge) / 2 < edgeMin(p.boltD, d0) || p.seatGauge / 2 - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.seat-col', { g: num(p.seatGauge), bf: num(cp.bf) }));
   return { setbacks: [{ member: conn.beam, end: conn.end, by: face + p.gap }], plates, holes, bolts, welds, problems: [...new Set(problems)], info: { face: onWeb ? 'web' : 'flange', skew: 0, seat: true, stiffened: p.seatStiff === 1 } };
 }
 
@@ -1133,6 +1134,7 @@ export function buildBasePlate(conn, ctx) {
   const top = Bn[2] + p.tp;
   // stiffeners: vertical plates on the base plate, from the column face out to the plate edge
   if (p.stiffeners && cp.kind === 'L') problems.push(t('conn.warn.stiff-angle'));   // no web to stand in line with
+  else if (p.stiffeners && ['T', 'LC', 'Z'].includes(cp.kind)) problems.push(t('conn.warn.stiff-kind', { profile: cp.name }));
   else if (p.stiffeners === 2 || p.stiffeners === 4) {
     const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2);
     const web = cp.kind === 'C' ? mul(cu, (cp.tw - cp.bf) / 2) : [0, 0, 0];   // the web's middle, from the section's
@@ -1165,6 +1167,7 @@ export function buildBasePlate(conn, ctx) {
     else {
       bolts.forEach((bt, i) => {
         const c0 = [bt.head[0], bt.head[1]], z = top + wt / 2;
+        bt.plateWasher = true;   // in place of a round one (fasteners.js)
         const w = { key: conn.id + '.w' + (i + 1), role: t('conn.role.washer'), profileName: plName(wt, ws), material: p.plateGrade || 'A36',
           start: [c0[0] - cv[0] * ws / 2, c0[1] - cv[1] * ws / 2, z], end: [c0[0] + cv[0] * ws / 2, c0[1] + cv[1] * ws / 2, z], rotation: 0, position: 'middle', attachTo: conn.column, loose: true };
         plates.push(w);
@@ -1174,7 +1177,7 @@ export function buildBasePlate(conn, ctx) {
       if (p.projection < wt + p.rodD) problems.push(t('conn.warn.washer-projection', { min: num(wt + p.rodD) }));
     }
   }
-  if ((p.length - p.sx) / 2 < 1.2 * d0 || (p.width - p.sy) / 2 < 1.2 * d0) problems.push(t('conn.warn.rod-edge', { min: num(1.2 * d0) }));
+  if ((p.length - p.sx) / 2 < enMin(1.2, d0) || (p.width - p.sy) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.rod-edge', { min: num(1.2 * d0) }));
   if (p.sx / 2 - d0 / 2 < cp.depth / 2 && p.sy / 2 - d0 / 2 < cp.width / 2) problems.push(t('conn.warn.rods-inside'));
   if (p.length < cp.depth || p.width < cp.width) problems.push(t('conn.warn.plate-small'));
   return { ...(welds.bevel ? { bevels: [{ member: conn.column, end: bottomEnd, groove: welds.bevel }] } : {}), setbacks: [{ member: conn.column, end: bottomEnd, by: p.tp }], plates, holes, bolts, welds, problems: [...new Set(problems)] };
@@ -1260,18 +1263,18 @@ export function buildSplice(conn, ctx) {
   }
   // checks (warnings): EN 1993-1-8 Table 3.3 minimums, plates within the member
   const d0 = p.hole;
-  for (const [e, name] of [[p.flangeEdge, 'flangeEdge'], [p.webEdge, 'webEdge']]) if (e < 1.2 * d0) problems.push(t('conn.warn.sp-edge', { name: t(PARAM_LABEL_KEYS[name]), e: num(e), min: num(1.2 * d0) }));
-  if (nF > 1 && p.flangePitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.flangePitch), min: num(2.2 * d0) }));
-  if (nW > 1 && p.webPitch < 2.4 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitch), min: num(2.4 * d0) }));
-  if (cW > 1 && p.webPitchX < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitchX), min: num(2.2 * d0) }));
-  if (gF < 2.4 * d0) problems.push(t('conn.warn.sp-gauge', { g: num(gF), min: num(2.4 * d0) }));
-  if ((bfMin - gF) / 2 < 1.2 * d0) problems.push(t('conn.warn.sp-gauge-edge', { e: num((bfMin - gF) / 2), min: num(1.2 * d0) }));
+  for (const [e, name] of [[p.flangeEdge, 'flangeEdge'], [p.webEdge, 'webEdge']]) if (e < enMin(1.2, d0)) problems.push(t('conn.warn.sp-edge', { name: t(PARAM_LABEL_KEYS[name]), e: num(e), min: num(1.2 * d0) }));
+  if (nF > 1 && p.flangePitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.flangePitch), min: num(2.2 * d0) }));
+  if (nW > 1 && p.webPitch < enMin(2.4, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitch), min: num(2.4 * d0) }));
+  if (cW > 1 && p.webPitchX < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitchX), min: num(2.2 * d0) }));
+  if (gF < enMin(2.4, d0)) problems.push(t('conn.warn.sp-gauge', { g: num(gF), min: num(2.4 * d0) }));
+  if ((bfMin - gF) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.sp-gauge-edge', { e: num((bfMin - gF) / 2), min: num(1.2 * d0) }));
   if (gF / 2 - d0 / 2 < Math.max(ap.tw / 2 + (ap.r || 0), bpf.tw / 2 + (bpf.r || 0))) problems.push(t('conn.warn.sp-gauge-web'));
   // AISC 360 J5.2: a filler over 6 mm (1/4 in.) under bolts lowers their shear strength unless it is developed; the engineer decides
   const thick = Math.max(fillF(ap), fillF(bpf), fillW(ap), fillW(bpf));
   if (thick > FILLER_THICK) problems.push(t('conn.warn.sp-filler', { t: num(thick) }));
   if (HW > clear + 1e-6) problems.push(t('conn.warn.sp-web-deep', { h: num(HW), clear: num(clear) }));
-  if ((nW - 1) * p.webPitch + 2 * 1.2 * d0 > HW + 1e-6) problems.push(t('conn.warn.sp-web-rows'));
+  if ((nW - 1) * p.webPitch + 2 * edgeMin(p.boltD, d0) > HW + 1e-6) problems.push(t('conn.warn.sp-web-rows'));
   return { setbacks, plates, holes, bolts, welds: [], problems: [...new Set(problems)] };
 }
 
@@ -1306,9 +1309,9 @@ function boltTubePlate(conn, p, { at, d, across, n, tg, target, tb }) {
     bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: add(q, mul(n, p.tubeT / 2 + tg)), axis: mul(n, -1), kind: 'BOLT' });
   }
   const side = (tb.w - (tb.cols - 1) * p.tubeGauge) / 2, e = Math.max(0, Math.min(p.braceEdge, side));
-  if (e < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e), min: num(1.2 * d0) }));
-  if (tb.rows > 1 && p.bracePitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.bracePitch), min: num(2.2 * d0) }));
-  if (tb.cols > 1 && p.tubeGauge < 2.4 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.tubeGauge), min: num(2.4 * d0) }));
+  if (e < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(e), min: num(1.2 * d0) }));
+  if (tb.rows > 1 && p.bracePitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.bracePitch), min: num(2.2 * d0) }));
+  if (tb.cols > 1 && p.tubeGauge < enMin(2.4, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.tubeGauge), min: num(2.4 * d0) }));
   if (tb.w < tb.least - 1e-6) problems.push(t('conn.warn.gu-tube-narrow', { w: num(tb.w), min: num(tb.least) }));
   return { plate, holes, bolts, problems, welds: [{ conn: conn.id, kind: 'fillet', size: p.tubeWeld, between: [conn.brace, key], length: 4 * p.lap, where: t('conn.weld.tube-plate'), both: true, slot: { t: p.tubeT, lap: p.lap } }] };
 }
@@ -1334,7 +1337,7 @@ function buildOnPlate(conn, B, S) {
   const half = (Math.abs(dot(B.frame.u, nS)) > 0.7 ? B.profile.depth : B.profile.width) / 2, q = cross(nS, d), to = (c) => { const g = sub(add(S.frame.o, add(mul(S.frame.x, c[0]), mul(S.frame.u, c[1]))), axis); return [dot(g, d), dot(g, q)]; };
   const past = Math.max(0, ...clipHalf(clipHalf(ring.map(to), (c) => half - c[1]), (c) => half + c[1]).map((c) => c[0]));
   if (past > 0.9) made.problems.push(t('conn.warn.gu-plate-tube', { e: num(Math.round(past * 10) / 10) }));
-  if (edge < min) made.problems.push(t('conn.warn.gu-plate-edge', { e: num(Math.max(0, edge)), min: num(min) }));
+  if (edge < enMin(1.2, p.hole)) made.problems.push(t('conn.warn.gu-plate-edge', { e: num(Math.max(0, edge)), min: num(min) }));
   return { setbacks: [], plates: [made.plate], holes: made.holes, bolts: made.bolts, welds: made.welds, problems: [...new Set(made.problems)], info: { mode: 'plate', setback: 0, onPlate: true } };
 }
 
@@ -1383,7 +1386,7 @@ export function buildGusset(conn, ctx) {
     // the gusset against the back of the leg lying in its plane: the leg along u (back face v = −hv) or along v (u = −hu)
     if (leg1) { o = dot(V, nP) * (-hv + bv - tg / 2); hole = { face: 'bottom', u: -hu + g, v: -hv + bp.t / 2 }; }
     else { o = dot(U, nP) * (-hu - tg / 2) + dot(V, nP) * bv; hole = { face: 'web', u: -hu + bp.t / 2, v: -hv + g }; }
-    if (leg - g < 1.2 * p.hole) problems.push(t('conn.warn.gu-toe', { e: num(leg - g), min: num(1.2 * p.hole) }));
+    if (leg - g < enMin(1.2, p.hole)) problems.push(t('conn.warn.gu-toe', { e: num(leg - g), min: num(1.2 * p.hole) }));
     if (g - p.hole / 2 < bp.t) problems.push(t('conn.warn.gu-heel'));
   }
   // cut back: the brace's end corners clear of every member at the joint (beside it, or past its end) and of a base plate
@@ -1422,7 +1425,7 @@ export function buildGusset(conn, ctx) {
     const made = boltTubePlate(conn, p, { at: (x) => add(N, add(mul(d, setback + x), mul(V, bv))), d, across, n: mul(nP, (p.tubeSide ? -1 : 1)), tg, target: gkey, tb });
     plates.push(made.plate); holes.push(...made.holes); bolts.push(...made.bolts); welds.push(...made.welds); problems.push(...made.problems);
     for (const h of made.holes) if (h.target === gkey) pts.push(G(h.world));
-    if (p.tubeEnd < 1.2 * p.hole) problems.push(t('conn.warn.gu-plate-edge', { e: num(p.tubeEnd), min: num(1.2 * p.hole) }));   // the gusset ends between the last bolts and the tube
+    if (p.tubeEnd < enMin(1.2, p.hole)) problems.push(t('conn.warn.gu-plate-edge', { e: num(p.tubeEnd), min: num(1.2 * p.hole) }));   // the gusset ends between the last bolts and the tube
   } else if (mode === 'bolt') {
     const n = Math.max(1, Math.round(p.bolts));
     const away = Math.sign(o - dot(at(0, hole.u, hole.v), nP)) || 1;     // from the brace toward the gusset
@@ -1435,8 +1438,8 @@ export function buildGusset(conn, ctx) {
       bolts.push({ conn: conn.id, d: p.boltD, length: bl, grip, grade: p.grade, head: add(Q, mul(nP, -away * (tg / 2 + legT))), axis: mul(nP, away), kind: 'BOLT' });
       pts.push(G(Q));
     }
-    if (p.braceEdge < 1.2 * p.hole) problems.push(t('conn.warn.e1', { e: num(p.braceEdge), min: num(1.2 * p.hole) }));
-    if (n > 1 && p.bracePitch < 2.2 * p.hole) problems.push(t('conn.warn.pitch', { pitch: num(p.bracePitch), min: num(2.2 * p.hole) }));
+    if (p.braceEdge < enMin(1.2, p.hole)) problems.push(t('conn.warn.e1', { e: num(p.braceEdge), min: num(1.2 * p.hole) }));
+    if (n > 1 && p.bracePitch < enMin(2.2, p.hole)) problems.push(t('conn.warn.pitch', { pitch: num(p.bracePitch), min: num(2.2 * p.hole) }));
   } else {
     for (const s_ of [setback, setback + p.lap]) for (const c of corners) pts.push(G(onPlane(add(add(N, mul(d, s_)), c))));
     welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.brace, gkey], length: 4 * p.lap, where: t('conn.weld.knife') });
@@ -1445,6 +1448,11 @@ export function buildGusset(conn, ctx) {
   const sc = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(mul(S.frame.u, a * S.profile.width / 2), mul(S.frame.v, b * S.profile.depth / 2 + S.voff)));
   let w0 = Math.max(...sc.map((c) => dot(c, wv)));
   const sq = S.profile, side = dot(S.frame.u, wv);
+  if (sq.kind === 'T') {   // on the outside of its flange, or on the side of its stem clear of the flange
+    const at = o * dot(nP, S.frame.v) - S.voff, clear = at - tg / 2 >= -sq.d / 2 - 1e-6 && at + tg / 2 <= sq.d / 2 - sq.tf + 1e-6;
+    if (Math.abs(side) > 0.99 && clear) w0 = sq.tw / 2;
+    else if (dot(S.frame.v, wv) < 0.99) return { problems: [...problems, t('conn.err.gu-support', { profile: sq.name })] };
+  } else if (sq.kind === 'Z' || (sq.kind === 'LC' && side > -0.99)) return { problems: [...problems, t('conn.err.gu-support', { profile: sq.name })] };
   if (Math.abs(side) > 0.99 && (sq.kind === 'I' || (sq.kind === 'C' && side > 0))) {   // at a web: in between the flanges to its face (a channel's back is flat)
     const off = Math.abs(o * dot(nP, S.frame.v) - S.voff);                  // the gusset's middle from the section's
     if (off - tg / 2 >= sq.d / 2) return { problems: [...problems, t('conn.err.off-face', { e: num(off - tg / 2 - sq.d / 2) })] };
@@ -1630,16 +1638,16 @@ export function buildMitre(conn, ctx) {
     }
     // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
     const e2 = (width - g) / 2;
-    if (e2 < 1.2 * d0) problems.push(t('conn.warn.e2', { e: num(e2), min: num(1.2 * d0) }));
-    if (g < 2.4 * d0) problems.push(t('conn.warn.gauge', { gauge: num(g), min: num(2.4 * d0) }));
+    if (e2 < enMin(1.2, d0)) problems.push(t('conn.warn.e2', { e: num(e2), min: num(1.2 * d0) }));
+    if (g < enMin(2.4, d0)) problems.push(t('conn.warn.gauge', { gauge: num(g), min: num(2.4 * d0) }));
     const sorted = [...ts].sort((x, y) => x - y);
-    for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] < 2.2 * d0 - 1e-6) { problems.push(t('conn.warn.pitch', { pitch: num(sorted[i] - sorted[i - 1]), min: num(2.2 * d0) })); break; }
+    for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] < enMin(2.2, d0) - 1e-6) { problems.push(t('conn.warn.pitch', { pitch: num(sorted[i] - sorted[i - 1]), min: num(2.2 * d0) })); break; }
     const e1 = Math.min(sorted[0] - s0, s1 - sorted[sorted.length - 1]);
-    if (e1 < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
+    if (e1 < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
     const between = ts.slice(0, rows);
     if (between.some((tt) => tt - d0 / 2 < c0 + p.weld - 1e-6 || tt + d0 / 2 > c1 - p.weld + 1e-6)) problems.push(t('conn.warn.mi-row-flange'));
     if (g / 2 - d0 / 2 < Math.max(ap.tw, bp.tw) / 2 + p.weld) problems.push(t('conn.warn.gauge-tight'));
-    if (p.outRow && p.extOuter < 2 * 1.2 * d0) problems.push(t('conn.warn.mi-out-row', { min: num(2 * 1.2 * d0) }));
+    if (p.outRow && p.extOuter < 2 * enMin(1.2, d0)) problems.push(t('conn.warn.mi-out-row', { min: num(2 * 1.2 * d0) }));
     if (width < Math.max(ap.bf, bp.bf) - 1e-6) problems.push(t('conn.warn.mi-plate-narrow'));
   }
   // web stiffeners: a pair in each member, square to it, stiffDist past the far end of its cut

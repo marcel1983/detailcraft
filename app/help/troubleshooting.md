@@ -88,7 +88,7 @@ Select the existing connection to change it, or delete it first.
 
 ## Warnings in the Problems tab
 
-Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the EN 1993-1-8 Table 3.3 minimums (edge 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole). If your project uses other rules, the warning may not apply. These warnings are not a strength check; for that see [Check a connection to EN 1993-1-8](topic:connection-checks).
+Warnings do not stop a connection or footing from building; they ask you to check it. The edge and spacing ones use the minimums of AISC 360-22 or EN 1993-1-8: the project's design code, or, with none chosen, the one the bolt's grade belongs to. See [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances). These warnings are not a strength check; for that see [Check a connection to EN 1993-1-8](topic:connection-checks).
 
 "a hole is off the end of the part" means a hole's x is less than 0 or more than the cut length. Remember x is from the cut start, after connections cut the part back.
 
@@ -131,7 +131,7 @@ When a file opens with warnings such as "2 members were not valid and left out."
 |---|---|
 | Nothing to export yet. | {{ui:IFC}} with an empty model |
 | None of the parts can go to an NC file. | Every part is of a kind that gets no file; see [What is not written](topic:nc-export#what-is-not-written) |
-| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a channel, angle, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
+| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a cold-formed C or Z, a channel, angle, tee, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
 | No footings, so no bars to schedule. | {{ui:Bending}} with no footings |
 | … character(s) outside the PDF font printed as "?". | The model name or a grade has characters the PDF font lacks |
 

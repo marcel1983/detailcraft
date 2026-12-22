@@ -200,7 +200,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     if (got) soon();
     return !!got;
   }
-  const toolLabel = (t) => (t === 'select' ? '' : byId.has('place.' + t) ? label('place.' + t) : t === 'move' ? label('edit.move') : t === 'paste' ? label('edit.paste') : t);
+  const toolLabel = (t) => (t === 'select' ? '' : byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'paste' ? label('edit.paste') : t);
   const vp3 = createViewports({ stage, getView: () => dc.view, getCanvas: () => stage.querySelector('.dc-canvas'), t: tr });
   window.detailcraftViewports = vp3;   // tests: layout, views (1 or 4), active
   // 0.14 FX.993 (as CivilCraft's FX.971): with Properties in the left panel's palette the right panel holds nothing and steps aside, but an add-on's panel

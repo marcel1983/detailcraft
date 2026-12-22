@@ -16,7 +16,7 @@ A bolted splice joins two pieces of one I-shape end to end: a cover plate outsid
 
 ## Add splices
 
-1. Draw the two pieces so they meet end to end. To split a member that is already drawn, draw it again as two pieces.
+1. Draw the two pieces so they meet end to end. To cut a member that is already drawn, use [Split](topic:select-and-change#split).
 2. Select one (or both) and choose {{ui:Splice}} in the {{ui:Connect}} group's {{ui:More}} menu.
 3. Every free joint of the selected pieces with another piece of the same profile gets a splice. The status bar says how many.
 

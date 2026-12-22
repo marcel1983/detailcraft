@@ -4,14 +4,14 @@ summary: Sujete una correa de tubo o perfil en U sobre la viga que cruza con una
 section: tasks
 order: 32
 keywords: correa, placa de correa, placa de correa, correa de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, perfil en U, canal, placa, conectar
-from: 6b3f9c66
+from: 651b1ff4
 ---
 
 Una placa de correa es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra la correa se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa una correa sobre una viga, coloca la placa, taladra ambas y añade los tornillos y la soldadura.
 
 ## Dónde funciona
 
-- La **correa** es una viga de sección de tubo rectangular o perfil en U. Pasa sobre el apoyo, o termina en él.
+- La **correa** es una viga de sección de tubo rectangular, perfil en U o en Z, laminada o conformada en frío. Pasa sobre el apoyo, o termina en él.
 - El **apoyo** es una viga de sección en I, en U o de tubo rectangular, a nivel o con pendiente.
 - La correa descansa en la parte superior del apoyo y está a escuadra con su pendiente. Si no lo está, la conexión se rechaza y el mensaje da el {{ui:Giro (°)}} que hay que escribir para la correa.
 
@@ -35,7 +35,7 @@ Los números con los que empieza son un punto de partida, no un cálculo.
 | Distancia al borde (tornillos superior e inferior) | 38 | Desde la parte superior de la viga hasta los primeros tornillos |
 | Taladros rasgados en la chapa, longitud | 0 | Longitud total de los taladros de la chapa, rasgados a lo largo de la correa; el ancho es el diámetro del taladro. 0 = redondos. Los taladros de la correa quedan redondos |
 | Los tornillos en un tubo atraviesan | Ambas paredes | O solo la pared cercana: véase abajo |
-| Placa en el lado de la correa | Cuesta abajo | La correa se apoya en la placa. Un perfil en U siempre la lleva en su parte posterior |
+| Placa en el lado de la correa | Cuesta abajo | La correa se apoya en la placa. Un perfil en U siempre la lleva en su parte posterior. En una Z la placa va contra el alma, bajo el ala superior; si es demasiado alta para ese hueco, aparece un aviso |
 
 ## Tornillos en un tubo
 
@@ -46,6 +46,6 @@ Atravesando las dos paredes, los tornillos son largos y las tuercas quedan fuera
 - La placa pertenece al conjunto de la viga; la correa solo tiene agujeros.
 - La placa acompaña a los dos elementos cuando se mueven. Si la correa ya no descansa sobre la viga, la lista de problemas lo dice.
 - Una correa a más de 3 mm por encima de la viga recibe un aviso: necesita un calzo.
-- DetailCraft no comprueba la resistencia, incluido el levantamiento. Los avisos usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso.
+- DetailCraft no comprueba la resistencia, incluido el levantamiento. Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 - El [análisis de pórticos](topic:frame-analysis) trabaja sobre las líneas de los elementos y no lleva carga de una correa a la viga bajo ella.
 - Dos correas que terminan en la misma viga reciben cada una su placa: déles sitio, o use una correa más larga.

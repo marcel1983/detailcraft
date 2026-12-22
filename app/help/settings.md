@@ -32,7 +32,7 @@ See [Copy, paste and duplicate](topic:copy-paste).
 
 **Show bolts and anchor rods** (on at the start). Clear it to hide them in the view and see the holes and plates of a busy joint. Hidden bolts cannot be clicked; click the plate to select the connection. The bill of materials, drawings and every export still include every bolt and rod.
 
-Seen from near, a bolt has its hexagon head, its washer and its nut, sized from its diameter, and an anchor rod has its washer and nut on the base plate. They show how much room a joint leaves; they are not in the lists, which count bolts as before. From far off, and in a model with more than 25,000 bolts, bolts are plain cylinders so that the view moves as fast as ever.
+Seen from near, a bolt has its hexagon head, its washer and its nut, sized from its diameter, and an anchor rod has its washer and nut on the base plate. They show how much room a joint leaves; the [bill of materials](topic:marks-and-bom) counts the same nuts and washers. From far off, and in a model with more than 25,000 bolts, bolts are plain cylinders so that the view moves as fast as ever.
 
 ## Corner indicator
 
@@ -49,6 +49,8 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 **Custom size (mm)**: type a width and a height, or pick {{ui:Custom size (the boxes below)}} in the list, and the drawings go on that sheet. It can be 297 to 2000 mm wide and 210 to 2000 mm high: on a narrower sheet the notes and tables of the drawings do not fit, so A4 and ANSI B are not offered upright either. On an upright or tall sheet the views are laid out as on a landscape one, at the scale its width allows; the rest of the height stays free. On a long, low one it is the width that stays free. See [General-arrangement and assembly drawings](topic:drawings).
 
 **How shop and assembly drawings are dimensioned**: chained, from one end or both, the figure height, equal spaces as one figure, and which groups are dimensioned (holes, edges of the welded parts, heights, overall). See [Choose how dimensions are made](topic:drawings#choose-how-dimensions-are-made).
+
+**Weights on the lists and drawings**: {{ui:Gross}} (the start), {{ui:Gross and net}} or {{ui:Net}}, for the bill of materials, the weight report and the drawings' part lists. See [Weight report](topic:weight-report).
 
 **Add approval sheets** (off at the start): the plans and elevations once more, with the section of each member instead of its mark. **List where each assembly goes** (off at the start): a table on each assembly drawing with the place of every assembly of that mark. **Cut a section at each group of plates** (off at the start): lettered sections on assembly drawings instead of the views of the two ends. See [How the dimensions are written](topic:drawings#how-the-dimensions-are-written).
 

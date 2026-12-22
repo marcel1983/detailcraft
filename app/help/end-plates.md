@@ -9,7 +9,7 @@ keywords: end plate, endplate, moment connection, bolted connection, joint, bolt
 An end plate connection welds a plate to the beam end and bolts it to the column flange or web. DetailCraft places the plate, cuts the beam back, drills matching holes in the plate and the column flange, adds the bolts and the weld, and checks edge distances and spacing.
 
 :::warning
-DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength. The edge and spacing warnings use the minimums of EN 1993-1-8 Table 3.3, which may differ from the rules you work to.
+DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## What it can connect

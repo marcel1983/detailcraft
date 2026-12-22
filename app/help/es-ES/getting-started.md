@@ -2,7 +2,7 @@
 title: Primeros pasos con DetailCraft
 summary: Qué hace DetailCraft hoy, cómo abrirlo y un primer modelo desde las rejillas hasta un plano de taller en diez minutos.
 keywords: inicio, primer modelo, introducción, detallado de acero, armadura, inicio rápido, tutorial, visión general
-from: df80e5bc
+from: 67925688
 ---
 
 DetailCraft es la aplicación de detallado de acero y armadura de la familia CadCraft. Usted construye un modelo 3D de un marco de acero sobre rejillas y niveles, lo conecta y obtiene lo que necesita el taller: marcas de pieza y de conjunto, una lista de materiales, planos de taller de una sola pieza, archivos NC DSTV, un modelo IFC y una tabla de doblado para las zapatas.
@@ -12,7 +12,7 @@ Esta es una versión temprana. Hace bien una lista corta de cosas en lugar de to
 ## Lo que hace hoy
 
 - Rejillas y niveles que introduce usted, en milímetros.
-- Pilares, vigas, diagonales y placas a partir de catálogos publicados de perfiles (AISC W, S, C, L, HSS y Pipe; europeos IPE, HEA, HEB y UPN; británicos UB, UC, PFC, EA, UEA, SHS, RHS y CHS), además de sus propios perfiles paramétricos.
+- Pilares, vigas, diagonales y placas a partir de catálogos publicados de perfiles (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS y Pipe; C y Z conformadas en frío de AISI; europeos IPE, HEA, HEB y UPN; británicos UB, UC, PFC, EA, UEA, SHS, RHS y CHS), además de sus propios perfiles paramétricos.
 - Nueve uniones: chapas de testa, cartelas de cortante, ángulos de alma, chapas de ala, placas de correa, empalmes, cartelas de diagonal, ingletes y placas de base de pilar con cuatro barras de anclaje. La mayoría se puede copiar a todas las uniones similares.
 - Agujeros, agujeros alargados y recortes introducidos por posición.
 - Zapatas aisladas rectangulares con emparrillado inferior y barras de arranque, y las barras de vigas, pilares, losas y muros de hormigón.

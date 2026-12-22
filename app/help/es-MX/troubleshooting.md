@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: e3f4b3b7
+from: 3050f1fd
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -87,7 +87,7 @@ Seleccione la conexión existente para cambiarla, o bórrela primero.
 
 ## Advertencias en la pestaña Problemas
 
-Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de la tabla 3.3 de EN 1993-1-8 (borde 1.2 × agujero, paso 2.2 × agujero, gramil 2.4 × agujero). Si su proyecto usa otras reglas, la advertencia puede no aplicar. Estas advertencias no son una revisión de resistencia; para eso vea [Revisar una conexión según EN 1993-1-8](topic:connection-checks).
+Las advertencias no impiden construir una conexión o una zapata; piden que la revise. Las de borde y espaciamiento usan los mínimos de AISC 360-22 o EN 1993-1-8: la norma de diseño del proyecto o, si no hay ninguna elegida, la que corresponde al grado del perno. Vea [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances). Estas advertencias no son una revisión de resistencia; para eso vea [Revisar una conexión según EN 1993-1-8](topic:connection-checks).
 
 "un agujero está fuera del extremo de la pieza" significa que la x de un agujero es menor que 0 o mayor que la longitud de corte. Recuerde que x se mide desde el inicio del corte, después de que las conexiones recortan la pieza.
 
@@ -130,7 +130,7 @@ Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y s
 |---|---|
 | No hay nada que exportar todavía. | {{ui:IFC}} con un modelo vacío |
 | Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
-| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son un ángulo o un tubo redondo con despatín, un tubo redondo con agujeros, un canal, ángulo, tubo o placa con un extremo cortado en ángulo, o rejilla, que se compra a medida; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son un ángulo o un tubo redondo con despatín, un tubo redondo con agujeros, una C o Z formada en frío, un canal, ángulo, te, tubo o placa con un extremo cortado en ángulo, o rejilla, que se compra a medida; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
 | No hay zapatas, así que no hay varillas que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimieron como "?". | El nombre del modelo o un grado tiene caracteres que la fuente del PDF no tiene |
 

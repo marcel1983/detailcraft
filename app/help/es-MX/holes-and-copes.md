@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 46956f9b
+from: 862e5449
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -20,7 +20,7 @@ Los agujeros hechos por conexiones (placas de extremo, placas base) se agregan p
 ## Agregar un agujero
 
 1. Seleccione el miembro.
-2. En el cuadro {{ui:Agujeros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Patín superior}} o {{ui:Patín inferior}} (para una sección I, canal o tubo), {{ui:Ala de la elevación (a lo largo de v)}} u {{ui:Otra ala (a lo largo de u)}} (para un ángulo), o {{ui:Cara de placa}} (para una placa). En un tubo redondo, {{ui:Alma}} atraviesa las dos paredes de lado a lado y un patín pasa por la pared superior o inferior, como en un tubo rectangular.
+2. En el cuadro {{ui:Agujeros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Patín superior}} o {{ui:Patín inferior}} (para una sección I, canal, Z o tubo), {{ui:Alma}} o {{ui:Patín}} (para una te), {{ui:Ala de la elevación (a lo largo de v)}} u {{ui:Otra ala (a lo largo de u)}} (para un ángulo), o {{ui:Cara de placa}} (para una placa). En un tubo redondo, {{ui:Alma}} atraviesa las dos paredes de lado a lado y un patín pasa por la pared superior o inferior, como en un tubo rectangular.
 3. Escriba {{ui:x a lo largo (mm)}}, {{ui:y transversal (mm)}} y {{ui:Diámetro (mm)}}. El formulario empieza con x 100, y 0, diámetro 22.
 4. Para un agujero alargado, escriba su largo total en {{ui:Largo de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Un largo que no supera el diámetro deja el agujero redondo.
 5. Elija {{ui:Agregar agujero}}.
@@ -39,9 +39,21 @@ En la vista 3D los agujeros se dibujan como tapones oscuros, no cortados a trav�
 
 Un agujero cuya x está más allá de cualquiera de los extremos de la pieza aparece en la pestaña {{ui:Problemas}} como "un agujero está fuera del extremo de la pieza".
 
+## Agregar una matriz de agujeros
+
+Pone un mismo patrón rectangular de agujeros en todos los miembros y placas seleccionados a la vez.
+
+1. Seleccione los miembros y placas (también sirve uno solo).
+2. Bajo **Matriz de agujeros** en el panel {{ui:Propiedades}}, elija la cara. {{ui:Alma, o la cara principal}} toma el alma de un perfil I o canal y la cara de una placa, así que vigas y placas pueden compartir un patrón.
+3. Elija desde dónde va {{ui:Medido desde}}: el inicio, el final o el centro de cada pieza, y escriba la distancia al primer agujero.
+4. Escriba cuántos agujeros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Los patines de una Z van hacia un solo lado de su alma, donde está el 0: el formulario empieza en el centro del patín elegido. Para ranuras, escriba su largo total.
+5. Elija {{ui:Agregar los agujeros}}.
+
+Son agujeros comunes: cada uno está en la lista de su miembro y ahí se puede quitar. Un miembro que no tiene esa cara, o donde un agujero caería fuera del acero, en un despatín o un corte de extremo, o sobre otro agujero, queda como está y la barra de estado dice por qué. Los agujeros que ya están en esos lugares no se agregan dos veces.
+
 ## Agregar un despatín
 
-Los despatines son para secciones I, canales y tubos rectangulares: cortan el patín superior o inferior (y esa altura del alma) en un extremo, para que el miembro libre a otro. En un tubo el corte se lleva su pared superior o inferior y esa altura de las dos paredes laterales. Los ángulos y los tubos redondos no llevan despatín.
+Los despatines son para secciones I, canales, tes y tubos rectangulares: cortan el patín superior o inferior (y esa altura del alma) en un extremo, para que el miembro libre a otro. En un tubo el corte se lleva su pared superior o inferior y esa altura de las dos paredes laterales. Los ángulos, los tubos redondos y las C y Z formadas en frío no llevan despatín.
 
 1. Seleccione una sección I, un canal o un tubo rectangular.
 2. En el cuadro {{ui:Despatines}}, elija el extremo ({{ui:Inicio}} o {{ui:Final}}) y el {{ui:Lado}} ({{ui:Superior}} o {{ui:Inferior}}).

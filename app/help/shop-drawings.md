@@ -36,6 +36,7 @@ For an I-shape:
 - **Dimensions:** chained hole positions along the part plus the overall length, web hole heights, the gauge, and cope sizes.
 - **Hole list:** each group of holes, for example "8 x Ø22 in the top flange".
 - **Weld**, when the part has plates welded to it.
+- **Camber**, on a [beam that has it](topic:place-members#camber-a-beam): the note in capitals, and a small sketch when the sheet has room. The views show the beam straight.
 - **Title block:** part mark, assembly mark, profile, material, length, quantity, weight each and total, model name and date.
 
 For a channel, angle or hollow section the sheet is the same, looking at the web or the side: a tube's walls are hidden (dashed) lines, the section gives the wall thickness.

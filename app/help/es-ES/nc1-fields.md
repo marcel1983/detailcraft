@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Lo que DetailCraft escribe en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, cabecera, caras, coordenadas, cnc, formato
-from: d31611b6
+from: db41e2ee
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
@@ -35,6 +35,7 @@ Las placas siguen la columna de la norma «para chapas». La norma no tiene colu
 
 - **Perfiles en I y en U:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada ala (o y u), acortada en un extremo donde un recorte es al menos tan profundo como el ala (en un recorte inclinado, hasta el último punto donde lo es). Los contornos de un perfil en I siguen el extremo cortado en ángulo.
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
+- **Perfiles en T:** el alma (u) con la muesca de cada recorte, y el ala (v), acortada donde un recorte es al menos tan profundo como el ala.
 - **Cantoneras:** un rectángulo por ala (v y u). Los recortes en cantoneras no se escriben: una pieza así figura como no escrita. Una diagonal de cantonera atornillada a una [cartela de diagonal](topic:brace-gussets) tiene sus agujeros en el ala atornillada: v para el ala a lo largo de u de la pieza, y u para el ala a lo largo de v.
 - **HSS redondo:** un rectángulo sobre v, el tubo visto de frente (longitud × diámetro).
 - **Placas:** un rectángulo sobre la cara v, o el contorno real de una placa con contorno propio, con sus huecos como contornos interiores (IK).
@@ -60,6 +61,7 @@ Cada perfil se coloca como lo dibuja la figura de posiciones de perfiles de la n
 - **Perfiles en I y HSS rectangulares:** y en el alma o en las paredes laterales se mide desde la cara inferior del perfil; y en un ala, o en las paredes superior e inferior, desde su borde en el lado posterior (lado +u de la pieza).
 - **Perfiles en U:** van tumbados sobre su espalda con las alas hacia arriba, como en la figura de la norma. Así, y en el alma va desde el exterior del ala superior hacia abajo, el ala superior es la cara u y el ala inferior la cara o, y y en un ala va desde el dorso del alma hacia la punta del ala.
 - **Cantoneras:** y en cada ala, desde el talón.
+- **Perfiles en T:** código de perfil T; altura d, ancho de ala bf, espesor de ala tf, espesor de alma tw. El alma es la cara u, con y desde el exterior del ala hacia abajo; el ala es la cara v, con y desde su borde en el lado posterior. Compruebe una pieza en su máquina antes de una serie.
 - **Placas:** y desde el borde −u de la placa.
 
 **Tubos HSS rectangulares:** un agujero en el lateral se escribe en las dos caras, v y h, salvo que atraviese una sola pared (una [placa de correa](topic:purlin-cleats) en la pared cercana): entonces va en la cara de esa pared.

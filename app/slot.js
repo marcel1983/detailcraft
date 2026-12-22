@@ -10,6 +10,7 @@
  * (the front) or at +u.
  */
 import { t } from './i18n.js';
+import { enMin } from './bolt-code.js';
 
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
@@ -68,7 +69,13 @@ export function slotCheck(slot, d, bolt, along, across, num) {
   if (!(slot > 0)) return { run: 0, warn: [] };
   if (slot <= d) return { run: 0, warn: [['conn.warn.slot-short', { l: num(slot), d: num(d) }]] };
   const run = slot - d, e = Math.min(along - run / 2, across), warn = [];
-  if (e < 1.5 * d - 1e-9) warn.push(['conn.warn.slot-edge', { e: num(e), min: num(1.5 * d) }]);
+  if (e < enMin(1.5, d) - 1e-9) warn.push(['conn.warn.slot-edge', { e: num(e), min: num(1.5 * d) }]);
   if (slot > 2.5 * bolt + 1e-6) warn.push(['conn.warn.slot-long', { l: num(slot), max: num(2.5 * bolt) }]);
   return { run, warn };
+}
+/** A dash pattern that goes round a circle of radius r a whole number of times, four at least: a small hidden hole is still a ring, not half of one. */
+export function ringDash(dash, r) {
+  if (!dash) return null;
+  const round = 2 * Math.PI * r, one = dash.reduce((a, v) => a + v, 0), k = round / (Math.max(4, Math.round(round / one)) * one);
+  return dash.map((v) => Math.round(v * k * 1000) / 1000);
 }

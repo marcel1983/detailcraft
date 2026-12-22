@@ -53,13 +53,18 @@ All lengths are millimeters, points `[x, y, z]` with z up, as in the model.
 | `clash_check` | Read | The [clash check](topic:clash-check), with its tolerance and phases |
 | `selection_get` | Read | What you have selected |
 | `selection_set` | Edit | Selects members, connections, footings or stairs (by id or part mark) to show them to you; changes nothing |
-| `member_add` | Edit | A beam, column, brace or plate between two points |
+| `selection_filter` | Edit | Selects members by several properties at once; changes nothing |
+| `member_add` | Edit | A beam, column, brace or plate between two points, with the camber and shear studs of a beam |
 | `connection_add` | Edit | End plates, shear tabs, base plates, splices or gussets where the given members meet, as the {{ui:Connect}} buttons do |
 | `connection_get` | Read | One connection by id: its type, the members it joins and every parameter as the panel on the right shows it (millimeters, grades); use these names with `connection_set` |
 | `connection_set` | Edit | Changes parameters of one or more connections by id, as the panel on the right does. Names it does not know for that connection are listed as ignored, and the problems found on the changed connections come back |
 | `connection_delete` | Edit | Deletes connections by id; the members stay |
-| `member_set` | Edit | Changes one member: start and end points, profile, material, rotation, position (top, middle, bottom), name or phase. Fields left out are kept |
+| `member_set` | Edit | Changes one member: start and end points, profile, material, rotation, position (top, middle, bottom), name, phase, camber and shear studs of a beam. Fields left out are kept |
 | `member_delete` | Edit | Deletes members by id; their connections go with them |
+| `member_trim` | Edit | Trims or extends an end of members to another member, a level, a grid line or a plane |
+| `member_split` | Edit | Splits members at a distance, a point, a crossing member, a level or grid line, or into equal pieces |
+| `member_join` | Edit | Joins members that lie end to end into one |
+| `hole_array_add` | Edit | Adds a pattern of holes to members and plates |
 | `footing_add` | Edit | A reinforced-concrete pad footing, as the {{ui:Footing}} tool makes it: middle point, top, length, width, depth, rotation, concrete, mat bars and starters |
 | `footing_set` | Edit | Changes one footing (the fields of `footing_add`; mat and starters are merged into what it has) |
 | `bolt_add` | Edit | Loose bolts or anchor rods: for each, its diameter, length, grade, kind (bolt or anchor bolt), head point and axis (the direction from the head to the tip) |

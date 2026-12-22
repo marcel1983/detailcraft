@@ -13,6 +13,7 @@
  *              (and a plate's corners), heights across it, the overall length and height
  *     units    'mm' millimeters, as always; 'ftin' feet and inches to the nearest 1/16 in. (under a foot in inches: 5 5/8", else 1'-3 1/2"),
  *              plate sizes as PL3/8"x5 5/8"; the model stays in millimeters
+ *     weights  'gross' (as always), 'both' or 'net': which weights the lists and the drawings' part list show (net-weight.js)
  *   lenText(mm) → a length as the sheets write it in the units in use; plateText(name) → a part's profile as written there;
  *   weightText(kg, dec) → a weight: kilograms, or pounds in feet and inches; headText(s) → a column heading with its unit put in step
  *     ("(mm)" → "(ft-in)", "(m)" → "(ft)", "kg" → "lb"); withUnits(dims, fn) → fn run under a style's units alone (the lists)
@@ -24,8 +25,9 @@
  *
  * The figures always come from the model: nothing here changes a value, only which ones are shown and how.
  */
-export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm' });
+export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, units: 'mm', weights: 'gross' });
 export const DIM_UNITS = ['mm', 'ftin'];
+export const DIM_WEIGHTS = ['gross', 'both', 'net'];
 export const DIM_STYLES = ['auto', 'chain', 'running', 'both'];
 export const DIM_HEIGHTS = [2.2, 2.5, 3, 3.5];
 export const DIM_GROUPS = ['holes', 'edges', 'heights', 'overall'];
@@ -37,6 +39,7 @@ export function cleanDims(o) {
   if (DIM_HEIGHTS.includes(h)) out.h = h;
   for (const k of ['group', ...DIM_GROUPS]) if (typeof q[k] === 'boolean') out[k] = q[k];
   if (DIM_UNITS.includes(q.units)) out.units = q.units;
+  if (DIM_WEIGHTS.includes(q.weights)) out.weights = q.weights;
   return out;
 }
 
@@ -99,7 +102,9 @@ export const metersText = (m, dec = 2) => (cur.units === 'ftin' ? m / 0.3048 : m
 export const areaText = (m2, dec = 2) => (cur.units === 'ftin' ? m2 / 0.09290304 : m2).toFixed(dec);
 /** A column heading with its unit in step with the units in use; some languages write the units in their own letters. */
 export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/[(（](?:mm|мм|مم|մմ|მმ|ມມ)[)）]/g, '(ft-in)').replace(/\(m\)/g, '(ft)').replace(/(?:m|м|م)²/g, 'ft²').replace(/\bk[gq]\b|кг|كجم/g, 'lb'));
-/** Runs fn under the units of a stored style (the lists follow the drawings' units; the rest of the style is the drawings' own). */
-export const withUnits = (dims, fn) => withDims({ units: dims?.units }, fn);
+/** Runs fn under the units and the weights of a stored style (the lists follow the drawings' there; the rest of the style is the drawings' own). */
+export const withUnits = (dims, fn) => withDims({ units: dims?.units, weights: dims?.weights }, fn);
+/** Which weights are shown: { gross, net }. */
+export const weightCols = () => ({ gross: cur.weights !== 'net', net: cur.weights !== 'gross' });
 /** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */
 export const sizeText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(mm));

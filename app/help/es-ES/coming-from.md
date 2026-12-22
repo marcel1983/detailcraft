@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: f1c751e6
+from: 198b10db
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -21,7 +21,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Los comandos de pilar, viga y placa | {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Diagonal}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha está siempre activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, giro y ajustes de profundidad | {{ui:Posición}} (cara superior del acero, centrado o inferior en la línea) y {{ui:Giro (°)}}. No hay desplazamientos horizontales aparte |
-| El catálogo de perfiles | Una lista fija de 2,311 perfiles publicados (AISC W, S, C, L, HSS, Pipe; europeos IPE, HEA, HEB, UPN; británicos UB, UC, PFC, EA, UEA, SHS, RHS, CHS y secciones huecas conformadas en frío), además de placas paramétricas y sus propias secciones {{ui:Perfil a medida}} |
+| El catálogo de perfiles | Una lista fija de 3,137 perfiles publicados (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS, Pipe; AISI C, Z; europeos IPE, HEA, HEB, UPN; británicos UB, UC, PFC, EA, UEA, SHS, RHS, CHS y secciones huecas conformadas en frío), además de placas paramétricas y sus propias secciones {{ui:Perfil a medida}} |
 | El catálogo de materiales | Ocho calidades en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro | Seleccione la viga y elija {{ui:Chapas de testa}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: chapas de testa, cartelas de cortante, ángulos de alma, chapas de ala, placas de correa, empalmes, cartelas, ingletes y placas de base |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una unión y elija {{ui:Aplicar a similares (n)}} |
@@ -56,7 +56,7 @@ La vista {{ui:Alzado}} mira solo a lo largo de las líneas de rejilla con letras
 
 ### Selección, copia y movimiento
 
-Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, y después cópielas, córtelas, péguelas (en un nudo de rejilla, con un desplazamiento escrito o en el mismo sitio) o duplíquelas, uniones incluidas ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos elementos a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). No hay un filtro de selección por cualquier propiedad.
+Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o con {{key:Mod+A}}, y después cópielas, córtelas, péguelas (en un nudo de rejilla, con un desplazamiento escrito o en el mismo sitio) o duplíquelas, uniones incluidas ([Copiar, pegar y duplicar](topic:copy-paste)). Mueva, gire, refleje o repita la selección, y cambie el perfil, el material, la posición o el giro de muchos elementos a la vez ([Seleccionar por ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)). Recorte, extienda, divida y una elementos, y selecciónelos por varias propiedades a la vez.
 
 ### Las rejillas no arrastran los miembros
 
@@ -64,15 +64,15 @@ Los miembros conservan sus coordenadas al cambiar la separación de la rejilla; 
 
 ### Las uniones no se diseñan
 
-Las uniones colocan placas, agujeros, tornillos y soldaduras a partir de los números que usted da, con avisos de distancia al borde y de separación (de EN 1993-1-8, tabla 3.3). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los tornillos. Algunas comprobaciones ayudan, para que las revise un ingeniero: algunas uniones según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) y los perfiles de acero en I según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)).
+Las uniones colocan placas, agujeros, tornillos y soldaduras a partir de los números que usted da, con avisos de distancia al borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los tornillos. Algunas comprobaciones ayudan, para que las revise un ingeniero: algunas uniones según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) y los perfiles de acero en I según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)).
 
 ### Los agujeros no se cortan en la vista 3D
 
 Los agujeros aparecen como tapones oscuros. Son agujeros reales en los archivos NC, en los planos de taller y en el archivo IFC. Las entallas sí se cortan en la vista.
 
-### Los pesos son brutos
+### Los pesos son brutos salvo que pida otra cosa
 
-El peso del acero no descuenta agujeros ni entallas, y no incluye el peso de los tornillos.
+Al principio, el peso del acero no descuenta agujeros ni entallas. Los pesos netos se eligen en los [ajustes de DetailCraft](topic:settings#drawings). Los tornillos se pesan aparte, en la lista de tornillos.
 
 ### El modelo está en milímetros
 

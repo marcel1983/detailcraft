@@ -53,6 +53,7 @@ export function steelUsd(built, marks, { format = 'usda', name = 'model' } = {})
     }
   }
   if (built.bolts && built.bolts.length) report.notes.push('bolts');
+  if (built.studs?.size) report.notes.push('studs');
   if (built.footings && built.footings.length) report.notes.push('footings');
   const data = format === 'usdz' ? b.usdz() : b.write(format);
   return { data, report };

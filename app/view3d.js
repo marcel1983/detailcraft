@@ -55,6 +55,7 @@ import { snapOffset } from './transform.js';
 import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu style's wheel and buttons (input-detailcraft.js)
 import { slotDir } from './slot.js';
 import { holeSpot } from './profiles.js';
+import { studPoint, STUD_HEADS } from './studs.js';
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
 function slotPlugs(h) {
@@ -376,7 +377,7 @@ export class View3D {
       addPick(im, null, 'bolt');
       boltMesh = im;
     }
-    const boltHw = this.boltHardware(bolts);
+    const boltHw = this.boltHardware(bolts), studIm = this.studMeshes(built);
     // footings and bars
     for (const ft of built.footings) {
       const f = ft.f;
@@ -479,7 +480,7 @@ export class View3D {
       const parts = new Map();
       let h = 0;
       for (const r of recs) if (r.p) { r.holeOff = h; h += r.holes.length; parts.set(r.p, r); }
-      this.inc = { key: this.staticKey(state), mats: this.mats, parts, edgeLines, holeMesh, holeUsed: holes.length, boltMesh, boltHw, boltNums: boltMesh ? boltNumbers(bolts) : null,
+      this.inc = { key: this.staticKey(state), mats: this.mats, parts, edgeLines, holeMesh, holeUsed: holes.length, boltMesh, boltHw, studIm, boltNums: boltMesh ? boltNumbers(bolts) : null,
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
     this.applySelection();
@@ -519,6 +520,28 @@ export class View3D {
       return im;
     };
     return [make(seated(HEX_R, 6), hexes), make(seated(1, 12), discs)].filter(Boolean);
+  }
+
+  /**
+   * The shear studs (studs.js), in one instanced mesh for each size: a shank with its head, whole, so a stud costs one matrix. `old`: what this
+   * replaces, { text, meshes }: kept as it is when no stud changed. Picking a stud picks its beam. They are shown and hidden with the bolts.
+   */
+  studMeshes(built, old = null) {
+    const list = [...(built.studs || [])].filter(([, q]) => !this.hiddenPhases.has(q.phase));
+    const text = list.map(([id, q]) => { const p = built.byId.get(id), f = p.frame; return [id, q.member, q.spec.d, q.spec.length, q.side, f.o, f.x, f.v, p.voff, q.at.map((a) => a.x + ',' + a.u).join(' ')].join('|'); }).join(';');
+    if (old && old.text === text) return old;
+    for (const m of old?.meshes || []) { this.root.remove(m); const i = this.pickables.indexOf(m); if (i >= 0) this.pickables.splice(i, 1); m.geometry.dispose(); m.dispose(); }
+    const by = new Map();
+    for (const [id, q] of list) { const k = q.spec.d + '|' + q.spec.length; (by.get(k) || by.set(k, { s: q.spec, at: [] }).get(k)).at.push(...q.at.map((a) => ({ ...studPoint(built.byId.get(id), q, a), member: q.member }))); }
+    const Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), meshes = [];
+    for (const { s, at } of by.values()) {
+      const h = STUD_HEADS[s.d], r = s.d / 2, neck = s.length - h.T, im = new THREE.InstancedMesh(new THREE.LatheGeometry([[r, 0], [r, neck], [h.D / 2, neck], [h.D / 2, s.length], [0, s.length]].map(([a, b]) => new THREE.Vector2(a, b)), 10), this.mats.bolt, at.length);
+      at.forEach((a, i) => im.setMatrixAt(i, new THREE.Matrix4().compose(v3(a.foot), new THREE.Quaternion().setFromUnitVectors(Y, v3(a.up)), one)));
+      im.userData.bolts = at; im.userData.ref = null; im.userData.mat = 'bolt';
+      im.visible = this.showBolts;
+      this.pickables.push(im); this.root.add(im); meshes.push(im);
+    }
+    return { text, meshes };
   }
 
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
@@ -669,6 +692,7 @@ export class View3D {
       }
       inc.boltNums = nums;
     }
+    inc.studIm = this.studMeshes(built, inc.studIm);
     for (const bm of needBy.keys()) { bm.boundingBox = null; bm.boundingSphere = null; }
     for (const r of gone) { r.bm.boundingBox = null; r.bm.boundingSphere = null; }
     // the box: everything but the parts (kept from the rebuild) and every part shown now
@@ -1146,7 +1170,7 @@ export class View3D {
     const h = hits[0];
     if (!h) return { ref: null, point: null };
     let ref;
-    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.conn } : null; }
+    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
     else if (h.object.userData.refs) ref = h.object.userData.refs[h.batchId] || null;   // a batch of parts: the instance hit
     else ref = h.object.userData.ref;
     return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM] };

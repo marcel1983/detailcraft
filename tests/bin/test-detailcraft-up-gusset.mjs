@@ -80,10 +80,10 @@ near(joint('HSS8x4x1/4', T1).b.parts.find((p) => p.role === 'Plate in the brace\
 {
   const say = (params, o) => { const { b, id } = joint('HSS6x6x1/4', { ...T1, ...params }, o); return text(b, id.j); };
   ok(/160 mm wide: it needs 164.4 mm/.test(say({ tubeW: 160 })), 'a plate too narrow for both walls: ' + say({ tubeW: 160 }));
-  ok(/25 mm from a bolt to its edge, less than 1.2 d0 = 26.4/.test(say({ tubeEnd: 25 })), 'the gusset\'s edge by the tube: ' + say({ tubeEnd: 25 }));
-  ok(/25 mm from the plate edge/.test(say({ braceEdge: 25 })) && /45/.test(say({ bracePitch: 45 })) && /50/.test(say({ tubeGauge: 50 })), 'edges and pitches both ways');
+  ok(/Gusset plate: a bolt hole's center is 25 mm from an edge, under 26 mm/.test(say({ tubeEnd: 25 })), 'the gusset\'s edge by the tube: ' + say({ tubeEnd: 25 }));
+  ok(/center is 25 mm from an edge/.test(say({ braceEdge: 25 })) && /bolts 45 mm apart/.test(say({ bracePitch: 45 })) && /bolts 50 mm apart/.test(say({ tubeGauge: 50 })), 'edges and pitches both ways');
   for (const p of [{ tubeT: 0 }, { tubeW: 0.001 }, { lap: 0 }]) ok(/needs a thickness, a width and a lap/.test(say(p)), 'nothing is made of a plate of no size: ' + JSON.stringify(p));
-  ok(/ 0 mm from the plate edge/.test(say({ tubeW: 70 })) && !/-\d/.test(say({ tubeW: 70 })), 'bolts beside their plate: 0 to the edge, not less: ' + say({ tubeW: 70 }));
+  ok(/ 0 mm from an edge/.test(say({ tubeW: 70 })) && !/ -\d/.test(say({ tubeW: 70 })), 'bolts beside their plate: 0 to the edge, not less: ' + say({ tubeW: 70 }));
   ok(!!say({ tp: 0 }), 'a gusset of no thickness is refused, and the rest of the model is built');
   // undecided: said, and the plate still goes through both walls (152.4, to the next 5)
   { const { b, id } = joint('HSS6x6x1/4', { tube: 1, tubeGauge: 60 }); ok(/not set/.test(text(b, id.j)) && b.byId.get(id.j + '.plate').profile.b === 155, 'the tube\'s weld not decided: ' + text(b, id.j)); }
@@ -122,7 +122,7 @@ const onPlate = (o = {}, params = {}) => {
   ok(f.places[0].a === k.asmMark.get(id.g) && f.places[0].b === k.asmMark.get(id.b) && f.plates.length === 2, 'the site detail joins the beam and the brace');
   const told = (o, p) => { const q = onPlate(o, p); return text(q.b, q.id.j); };
   ok(/5 mm past the tube's end/.test(told({ top: 2015 })), 'the tube 5 mm into the plate: ' + told({ top: 2015 }));
-  ok(/20 mm from a bolt to its edge/.test(told({}, { tubeGauge: 260, tubeW: 340 })), 'bolts 130 off, 20 from its edge: ' + told({}, { tubeGauge: 260, tubeW: 340 }));
+  ok(/20 mm from an edge/.test(told({}, { tubeGauge: 260, tubeW: 340 })), 'bolts 130 off, 20 from its edge: ' + told({}, { tubeGauge: 260, tubeW: 340 }));
   ok(/no longer lies against/.test(told({ y: 0 })) && /no longer lies against/.test(told({}, { tubeT: 20 })), 'not beside the plate: refused: ' + told({ y: 0 }));
   ok(!told({ y: 15 }, { tubeT: 20 }) && !told({ y: -11 }), 'at that distance, or on the plate\'s other face, it is made');
   // a plate drawn by one face: its middle is 5 to one side of its line, so the tube's is 16 to that side or 6 to the other

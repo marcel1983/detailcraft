@@ -1,9 +1,9 @@
 ---
 title: Select by window, move, rotate, mirror, change many
-summary: Drag a window to select, drag selected parts to move them, move, rotate or mirror the selection (or a copy of it), or change the profile, material, position or rotation of many members at once.
+summary: Drag a window to select, drag selected parts to move them, move, rotate or mirror the selection (or a copy of it), trim, split or join members, or change the profile, material, position or rotation of many members at once.
 section: tasks
 order: 44
-keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line
+keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line, trim, extend, split, cut in two, break, join, merge, select filter, select by properties
 ---
 
 Each of these is one undo step: one {{key:Mod+Z}} takes it all back.
@@ -30,6 +30,16 @@ On a touch screen, one finger pans the plan and elevation as before; select part
 :::
 
 In {{ui:Plan}} and {{ui:Elevation}}, pan with the right or middle button while the {{ui:Select}} tool is on.
+
+### Select by properties
+
+Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to select members by type, profile, material, phase, part or assembly mark, length, whether they are locked, and whether they have a connection, camber or shear studs.
+
+- Fill in only what counts. {{ui:Members that match}} says whether a member must have {{ui:everything filled in}} or {{ui:any one of them}}. The number that match shows as you type.
+- In a text box, separate several values with commas; `*` stands for anything. `W12*, HSS4x4*` finds every W12 and every HSS4x4.
+- Length is the length as cut; for a rolled member, along its curve. Both limits count.
+- {{ui:The members found}} can become the selection, be added to it, be taken out of it, or be the only ones kept of it.
+- Members in hidden phases are left out, unless you ask for their phase.
 
 ## Drag parts to move them
 
@@ -93,6 +103,43 @@ Rotating in plan turns about a vertical line and mirroring is in a vertical plan
 3. Choose {{ui:Make copies}}.
 
 The copies are selected afterwards, and {{key:Ctrl}}+{{key:Z}} takes them all back in one step. Their connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings), and copies of the same parts get the same part marks.
+
+## Trim, split and join members
+
+These are in **Trim, split, join, holes** in the {{ui:Properties}} panel of one or several selected members, and in the {{ui:Edit}} › {{ui:More}} menu. What is on a member stays where it is in the model, on the piece it sits on: holes, copes, end cuts, connections, parts welded to it, shear studs, and the loads and end rules of the [frame analysis](topic:frame-analysis).
+
+### Trim or extend
+
+One end of each selected member moves along the member's own line to where it meets something.
+
+1. In {{ui:To}}, choose the face or the centerline of a member, a level or a grid line. At the face, a beam stops at the first steel it runs into: a column's flange, or its web between the flanges.
+2. In {{ui:Which end}}, leave {{ui:The nearest}} or choose the start or the end.
+3. Type a gap to leave, if any. Tick **Cut the end along it** to cut a member that comes in at an angle parallel to what it meets, instead of square.
+4. Choose {{ui:Trim or extend}}. If you chose a member to click, click it in the view; {{key:Esc}} cancels.
+
+To add an end plate, a shear tab or another connection at that end, trim to the centerline, not to the face. The connection looks for the other member's line, and cuts the beam to the face itself.
+
+Holes and loads on steel that is cut off go with it, and the status bar counts them. An end with a connection on it does not move: delete the connection first and add it again after. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
+
+### Split
+
+Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
+
+A split is refused where it would run through a hole, a cope, an end cut, a connection or a welded part. In the [frame analysis](topic:frame-analysis), a split without a gap holds the cut ends rigid where the settings make free ends of that kind pins, so the member carries as it did. A model with no analysis settings yet has nowhere to keep that: set those ends to rigid when you make them, or the pieces are pinned at the cut (braces are, unless you change it).
+
+### Join into one
+
+Select members that lie end to end in one line, at most 50 mm apart, with the same type, profile, material, phase and section orientation. {{ui:Join into one}} makes them one member and removes the splice between them. Any other connection, a cope or an end cut at the joint must be removed first. If only one of them has weld settings of its own, the joined member keeps them; if theirs differ, make them the same first.
+
+### Camber and shear studs
+
+- **Shear studs** stay at their places on the steel. After a split, each piece has the studs that stood on it; its layout under {{ui:Shear studs}} is written again to say so. A stud at the cut, or on steel cut off, is removed, and the status bar says how many. A length added by extending or by joining has none.
+- **Camber** is for the whole beam, so the status bar always asks you to check it. A trim leaves it as you gave it. After a split, each piece keeps the curve the steel had: half the beam has a quarter of the camber, and a piece that would have less than 0.5 mm has none. Joining the pieces brings the beam's camber back.
+- Two beams whose cambers are not one curve, or whose studs differ in size, rows, slab or where they are welded, are not joined: the status bar says what to make the same.
+
+### When something cannot be done
+
+With several members selected, those that cannot be changed are left as they are, and the status bar gives the reason. Locked, rolled, bent and built-up members and plates with their own outline are not trimmed, split or joined. Each command is one undo step. For a pattern of holes on many members, see [Add holes and copes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Lock parts and assemblies
 

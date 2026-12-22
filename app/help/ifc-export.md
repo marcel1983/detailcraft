@@ -29,10 +29,11 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | Holes and copes | Openings (IfcOpeningElement) cut from the part |
 | A member and its welded plates | An assembly (IfcElementAssembly) tagged with the assembly mark |
 | Bolts and anchor rods | IfcMechanicalFastener with diameter and length |
+| [Shear studs](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener of type STUDSHEARCONNECTOR, one for each stud; the ones welded in the shop are in their beam's assembly |
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
 
-Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written straight, on the line between its ends, with its developed length as its length.
+Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written straight, on the line between its ends, with its developed length as its length. A beam's camber is a property, Camber: the beam itself is written straight.
 
 ## Stable ids for re-exports
 
@@ -57,7 +58,7 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 {{ui:Import IFC}} in the {{ui:File}} group (or dropping an `.ifc` file on the view) makes a new model from an IFC2X3, IFC4 or IFC4X3 file:
 
 - **Beams, columns, members (braces) and plates** whose body is one extruded profile DetailCraft knows, matched to the catalog or kept as a custom profile; **grids** and **levels** from the file's grid and storeys.
-- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both side walls of a tube comes in as one hole; one through its top and bottom, or through both flanges, as a hole in each. An opening with no depth cuts nothing and is listed instead.
+- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: the web or flanges of an I-shape, channel, tee or Z, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both side walls of a tube comes in as one hole; one through its top and bottom, or through both flanges, as a hole in each. An opening with no depth cuts nothing and is listed instead.
 - **Plates of any outline:** straight edges, arcs, circles and voids, in any placement; see [Plates of any shape](topic:shaped-plates).
 - **Assemblies:** the parts of an IfcElementAssembly stay together, led by the heaviest.
 - **Copes:** a rectangular opening that takes the full width of an I-shape or channel from one end, down from the top or up from the bottom.

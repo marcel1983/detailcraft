@@ -12,7 +12,7 @@ Members are placed on grid intersections: a column on one, a beam or a brace bet
 
 1. Choose {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}) or {{ui:Brace}} ({{key:R}}) in the {{ui:Place}} group.
 2. The {{ui:Properties}} panel on the right becomes "Place a column" (or beam, or brace) and shows the options for the next member:
-   - {{ui:Profile}}: pick from the list. Sizes are grouped by catalog (W shapes, Channels, Angles, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, and your Custom profiles). See [Profile catalog](topic:profile-catalog).
+   - {{ui:Profile}}: pick from the list. Sizes are grouped by catalog (W shapes, Channels, Angles, tees, HSS, cold-formed C and Z, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, and your Custom profiles). See [Profile catalog](topic:profile-catalog).
    - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 or S355.
    - {{ui:Position}}: where the section sits on the line between the two points: {{ui:Top of steel on the line}}, {{ui:Centered on the line}} or {{ui:Bottom on the line}}.
    - {{ui:Rotation (°)}}: turns the section about the member's own axis.
@@ -87,6 +87,35 @@ To move a selected member you can also drag it, or press {{key:M}} and pick two 
 The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawing shows it straight, at its developed length (measured along its center line), with its holes and copes measured the same way, and a note gives the radius and the axis to roll it to, which side of the drawing is the outside of the bend, and the chord and rise to check it by. The cut list, the weight, the paint area and the NC file use the developed length; the NC file is the straight bar the saw cuts, with the roll in its notes. The radius and the developed length show under the field. The rise must be less than half the member's length.
 
 Clash and constructability checks, the analysis and the IFC and USD files still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
+
+## Camber a beam
+
+1. Select the beam, or several.
+2. In the {{ui:Properties}} panel, type {{ui:Camber at mid-length (mm, 0 = none)}}: how far the shop bends the beam up at mid-length, before it is loaded. Feet and inches work too, for example 3/4".
+
+Camber is a note for the shop. The beam stays straight in 3D, in the drawings' views, in the cut length and in the NC file. Its part and assembly drawings say it in words, with a small sketch when the sheet has room, and ask for the natural mill camber up (not on cold-formed sections, which have none); the plan writes c = 20 beside the mark. Two beams that differ only in camber get different marks. A beam rolled to a curve cannot have camber as well.
+
+## Put shear studs on a beam
+
+For a composite beam, on an I-shape, a channel or a rectangular tube:
+
+1. Select the beam. In the {{ui:Properties}} panel, under {{ui:Shear studs}}, choose {{ui:Add studs}}.
+2. Set the diameter (10, 13, 16, 19, 22 or 25 mm), the height after welding, the rows across the flange and the distance between them.
+3. Under {{ui:Set out by}} choose {{ui:A spacing}}, {{ui:A total number}} or {{ui:Zones}}. Zones are written as number x length, one after the other: 12 x 2500; 6 x 3000; 12. The number counts the studs of all rows, and the last zone can go without a length.
+4. Set how far the first and the last stud stand from the ends of the steel, and whether they are {{ui:Welded}} {{ui:in the shop}} or {{ui:in the field}}.
+
+To give other beams the same studs, select them all together and choose {{ui:Put the studs of B1 on all the beams}}.
+
+Shop studs belong to the assembly: they are in its views, part list, weight and mark. Field studs are only counted, on the plan and in the bill of materials.
+
+The {{ui:Problems}} tab warns when:
+
+- a stud meets a plate, a bolt, a hole, a cope or another member on the flange. Turn on {{ui:Leave out studs that meet something}} to skip those places, then check that enough studs are left;
+- the diameter, the height or a spacing is outside AISC 360-22 sections I8.1 and I8.2, or a stud is closer to the edge of the flange than AWS D1.1:2020 clause 9.4.5 allows, or the flange is thinner than clause 9.2.7 asks for, over the web too. Choose {{ui:Slab over the beam}} so the right limits are used.
+
+DetailCraft does not work out how many studs the beam needs: that number comes from the engineer.
+
+A version of DetailCraft from before camber and shear studs does not open a model that has them, and says it was saved by a newer one. A model without them opens there as before.
 
 ## Delete a member
 

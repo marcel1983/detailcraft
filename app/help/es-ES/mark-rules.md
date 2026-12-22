@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos conjuntos comparten marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de barras.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, prefijo, tolerancia, piezas idénticas, marcas de barras, marcas de zapatas
-from: 77281405
+from: be9188d2
 ---
 
 DetailCraft recalcula cada marca tras cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Consulte [Comprobar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -21,6 +21,7 @@ Dos piezas comparten marca de pieza cuando coinciden todos estos puntos:
 8. En una pieza curvada: el radio, el eje y el lado hacia el que se curva. Su longitud, sus taladros y sus recortes se comparan a lo largo de la barra antes de curvarla.
 9. En una placa: su contorno y sus huecos, sus plegados (lugar, ángulo, radio) y la preparación para soldar de sus bordes.
 10. Los biseles para soldadura a tope que una unión hace en los extremos de las alas de un elemento.
+11. En una viga con contraflecha: cuánta, y qué lado de la sección queda arriba. Una diferencia de hasta 0,1 mm cuenta como igual.
 
 El {{ui:Nombre}} del elemento no cuenta. Tampoco su posición en el modelo, su giro ni el sentido en que se dibujó, siempre que la pieza en sí sea la misma.
 
@@ -32,6 +33,9 @@ Una pieza se compara en todas las formas en que podría voltearse y que hacen co
 |---|---|
 | Perfiles en I, HSS rectangular, placas | De extremo a extremo (alrededor del eje vertical), de extremo a extremo (alrededor del eje horizontal), y boca abajo alrededor de su propia longitud |
 | Perfiles en U | De extremo a extremo alrededor del eje horizontal solamente, para que el alma quede del mismo lado |
+| C conformadas en frío | Como un perfil en U |
+| Perfiles en T | De extremo a extremo alrededor del eje vertical solamente, para que el ala quede arriba |
+| Perfiles en Z | Boca abajo alrededor de su propia longitud solamente |
 | HSS redondo curvado o con boca de pescado | Cualquier giro alrededor de su propia longitud, y de extremo a extremo |
 | Angulares, otro HSS redondo | Ninguno: se comparan tal como están colocados |
 
@@ -58,7 +62,7 @@ Como la numeración sigue ese orden, añadir o cambiar una pieza puede desplazar
 
 - Cada pieza que no está soldada a otra pieza es la pieza principal de su propio conjunto.
 - Las placas de testa van soldadas a su viga, y las placas de base a su pilar, así que pertenecen al conjunto de ese elemento.
-- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal, y las soldaduras entre ellas son iguales: tipo, tamaño, uno o ambos lados, todo alrededor y el bisel. La longitud y la clase de inspección de una soldadura no cuentan.
+- Dos conjuntos comparten marca cuando sus piezas principales comparten marca de pieza y sus piezas unidas tienen las mismas marcas en los mismos puntos (con 1 mm de tolerancia) y están puestas en el mismo sentido, permitiendo los mismos giros que la pieza principal, y las soldaduras entre ellas son iguales: tipo, tamaño, uno o ambos lados, todo alrededor y el bisel. La longitud y la clase de inspección de una soldadura no cuentan. Los conectores de perno soldados en taller también deben coincidir en tamaño y posición; los que se sueldan en obra no cuentan.
 - El prefijo del conjunto sigue a la pieza principal: una viga con dos placas de testa es un conjunto B.
 
 Las placas que coloque con la herramienta {{ui:Placa}} no van soldadas a nada, así que cada una es su propio conjunto P.

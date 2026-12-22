@@ -40,6 +40,7 @@ $__groupMore = [
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
         ['weldlist', Lang::t('weld.menu'), Lang::t('weld.menu.title')],   // MW.659: the Welds tab (weld-ui.js)
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
+        ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
         ['cutdxf', Lang::t('page.tool.cutdxf'), Lang::t('page.tool.cutdxf.title')],   // FX.852
         ['ids', Lang::t('ids.menu'), Lang::t('ids.menu.title')],   // 0.7.1 71.25: Check against IDS… (ids-ui.js); in More so the toolbar stays one row
@@ -112,6 +113,10 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="duplicate"><?= Lang::e('page.edit.duplicate') ?> <kbd>Ctrl+D</kbd></button>
                 <button type="button" role="menuitem" data-act="move"><?= Lang::e('page.edit.move') ?> <kbd>M</kbd></button>
                 <button type="button" role="menuitem" data-act="delete"><?= Lang::e('page.edit.delete') ?> <kbd>Delete</kbd></button>
+                <button type="button" role="menuitem" data-act="trim" title="<?= Lang::e('app.bar.trim') ?>"><?= Lang::e('page.edit.trim') ?></button>
+                <button type="button" role="menuitem" data-act="split" title="<?= Lang::e('app.bar.split') ?>"><?= Lang::e('page.edit.split') ?></button>
+                <button type="button" role="menuitem" data-act="join" title="<?= Lang::e('app.bar.join') ?>"><?= Lang::e('page.edit.join') ?></button>
+                <button type="button" role="menuitem" data-act="holes-array" title="<?= Lang::e('app.bar.holes-array') ?>"><?= Lang::e('page.edit.holes-array') ?></button>
                 <button type="button" role="menuitem" data-act="my-objects" title="<?= Lang::e('myobj.tool.title') ?>"><?= Lang::e('myobj.title') ?></button>   <!-- 0.12 PO.3: the person's own private Library objects -->
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all"><?= Lang::e('page.edit.select-all') ?> <kbd>Ctrl+A</kbd></button>
@@ -119,6 +124,7 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="select-material" title="<?= Lang::e('app.bar.select-material') ?>"><?= Lang::e('page.edit.select-material') ?></button>
                 <button type="button" role="menuitem" data-act="select-phase" title="<?= Lang::e('app.bar.select-phase') ?>"><?= Lang::e('page.edit.select-phase') ?></button>
                 <button type="button" role="menuitem" data-act="select-mark" title="<?= Lang::e('app.bar.select-mark') ?>"><?= Lang::e('page.edit.select-mark') ?></button>
+                <button type="button" role="menuitem" data-act="select-filter" title="<?= Lang::e('app.bar.select-filter') ?>"><?= Lang::e('page.edit.select-filter') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
@@ -193,12 +199,13 @@ $__tools = [
         <label for="dc-pname"><?= Lang::e('page.left.profile.name') ?></label><input type="text" id="dc-pname" class="dc-input" maxlength="40" data-pname autocomplete="off">
         <label for="dc-pkind"><?= Lang::e('page.left.profile.shape') ?></label>
         <select id="dc-pkind" class="dc-select" data-pkind>
-          <option value="I"><?= Lang::e('page.left.profile.shape.i') ?></option><option value="C"><?= Lang::e('page.left.profile.shape.c') ?></option><option value="L"><?= Lang::e('page.left.profile.shape.l') ?></option>
+          <option value="I"><?= Lang::e('page.left.profile.shape.i') ?></option><option value="C"><?= Lang::e('page.left.profile.shape.c') ?></option><option value="L"><?= Lang::e('page.left.profile.shape.l') ?></option><option value="T"><?= Lang::e('page.left.profile.shape.t') ?></option>
           <option value="RHS"><?= Lang::e('page.left.profile.shape.rhs') ?></option><option value="CHS"><?= Lang::e('page.left.profile.shape.chs') ?></option><option value="FLAT"><?= Lang::e('page.left.profile.shape.flat') ?></option>
+          <option value="LC"><?= Lang::e('page.left.profile.shape.lc') ?></option><option value="Z"><?= Lang::e('page.left.profile.shape.z') ?></option>
         </select>
         <div class="span dc-props" data-pdims></div>
         <div class="span dc-row"><label class="dc-row"><input type="checkbox" data-pkeep checked> <?= Lang::e('page.left.profile.keep') ?></label></div>
-        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc"><?= Lang::e('page.left.profile.add') ?></button></div>
+        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd><?= Lang::e('page.left.profile.add') ?></button><button type="button" class="btn-line btn-sm-dc" data-pcancel hidden><?= Lang::e('page.left.profile.cancel') ?></button></div>
       </form>
       <ul class="dc-list" data-custom-list></ul>
       <h3 class="dc-h"><?= Lang::e('page.left.mine.title') ?></h3>

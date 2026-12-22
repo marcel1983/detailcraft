@@ -105,7 +105,7 @@ for (const [rot, face] of [[0, 177.8], [90, 5.588]]) for (const rise of [800, -8
   const steep = make(0, DONE, { rise: 3600 }), skew = make(0, DONE, { skew: 0.4 }), tube = make(0, DONE, { column: 'HSS8x8x1/2' });
   ok([steep, skew].every((q) => !q.top && q.hard && /square to the column in plan/.test(q.said)) && !tube.top && /I-shape column/.test(tube.said), 'steeper than 30°, skewed in plan, or at a tube: refused with the reason', [steep, skew, tube].map((q) => q.said).join(' / '));
   ok(/gap under/.test(make(0, { ...DONE, fpT: 30, eh: 160, width: 205 }, { rise: 1200 }).said), 'a slope that opens a gap of 30 × 0.2 = 6 mm is said');
-  ok(/nut does not clear/.test(make(0, { ...DONE, fpGauge: 45 }).said) && /beam's end/.test(make(0, { ...DONE, fpFirst: 20 }).said) && /runs into the flange plates/.test(make(0, { ...DONE, rows: 5 }).said) === false && /runs into the flange plates/.test(make(90, { ...DONE, baseH: 403 }).said), 'warnings: gauge, first bolts, a web plate too tall');
+  ok(/nut does not clear/.test(make(0, { ...DONE, fpGauge: 45 }).said) && /center is 20 mm from an edge/.test(make(0, { ...DONE, fpFirst: 20 }).said) && /runs into the flange plates/.test(make(0, { ...DONE, rows: 5 }).said) === false && /runs into the flange plates/.test(make(90, { ...DONE, baseH: 403 }).said), 'warnings: gauge, first bolts, a web plate too tall');
 }
 
 // ---- 4. welds nobody has decided yet

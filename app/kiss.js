@@ -29,6 +29,7 @@
  */
 import { outlineArea } from './plate.js';
 import { assemblyGeometry } from './drawings.js';
+import { studList } from './studs.js';
 import { boltList } from './marks.js';
 import { cutLength } from './report.js';
 import { straight } from './curve.js';
@@ -54,8 +55,9 @@ export function inchFraction(inches, denom = 16) {
 }
 const decWall = (s) => { const m = String(s).match(/^(\d+)\/(\d+)$/); const v = m ? Number(m[1]) / Number(m[2]) : Number(s); return Number.isFinite(v) ? v.toFixed(3).replace(/^0/, '') : s; };
 
+const US = new Set(['aisc', 'aiscm', 'aisi']);   // the tables in inches
 export function kissMetric(built) {
-  return built.parts.some((p) => !(p.profile.source === 'aisc' || p.profile.kind === 'PL'));
+  return built.parts.some((p) => !(US.has(p.profile.source) || p.profile.kind === 'PL'));
 }
 
 /** [type code, size string] for a part's profile. */
@@ -65,8 +67,8 @@ export function kissShape(profile, metric) {
     const t = p.t, w = p.b;
     return ['PL', metric ? f2c(t) + 'X' + f2c(w) : inchFraction(t / IN) + 'X' + inchFraction(w / IN)];
   }
-  if (p.source === 'aisc') {
-    const m = name.match(/^(W|S|C|L|HSS)(.*)$/);
+  if (p.source === 'aisc' || p.source === 'aiscm') {
+    const m = name.match(/^(HSS|WT|MT|ST|MC|HP|W|S|C|L|M)(.*)$/);   // the longer names first: a WT is not a W
     if (m) {
       if (m[1] === 'HSS') { const parts = m[2].split('X'); parts[parts.length - 1] = decWall(parts[parts.length - 1]); return ['HSS', parts.join('X')]; }
       return [m[1], m[2]];
@@ -110,10 +112,11 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   const weldsOf = (main) => built.welds.filter((w) => w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {
     const [type, size] = part.bought ? ['MI', part.profileName.toUpperCase()] : kissShape(part.profile, metric);   // grating: bought, not plate
-    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean(part.role || nameOf(part), 40),
+    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean((part.role || nameOf(part)) + (part.camber ? ', camber ' + (metric ? f2c(part.camber.c) + ' mm' : inchFraction(part.camber.c / IN) + ' in') + ' up' : ''), 40),
       clean(part.name || part.role || nameOf(part), 30), '', W(part.weight), '', part.profile.kind === 'PL' ? area((part.outline ? outlineArea(part.outline) : part.profile.b * cutLength(part)) / 1e6) : '');
   };
 
+  const studSize = (s) => 'STUD ' + (metric ? s.d + 'X' + s.length : inchFraction(s.d / IN) + 'X' + inchFraction(s.length / IN)), studMark = (s) => 'SS' + s.d + '-' + Math.round(s.length);
   for (const a of marks.assemblies) {
     const main = built.byId.get(a.ids[0]);
     const G = assemblyGeometry(built, marks, a.ids[0]);
@@ -133,6 +136,8 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     // attached parts by mark: total quantity
     const subs = new Map();
     for (const s of G.subs) { const m = marks.partMark.get(s.id); if (!subs.has(m)) subs.set(m, { part: s, n: 0 }); subs.get(m).n++; }
+    // shear studs welded in the shop: no shape of the standard's list is one, so they are miscellaneous, as grating is
+    if (G.studs) put('D', clean(dwg, 30), clean(rev, 5), clean(a.mark, 16), studMark(G.studs.spec), G.studs.at.length * a.count, 'MI', studSize(G.studs.spec), '', f2(G.studs.spec.length), '', 'Shear stud - Shop', 'Shear stud', '', W(G.studs.weight), '', '');
     for (const [m, { part, n }] of subs) { dline(dwg, rev, a.mark, m, n * a.count, part); labor(part); }
   }
   // loose bolts and anchor rods
@@ -142,6 +147,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     const size = metric ? b.d + 'X' + b.length : inchFraction(b.d / IN) + 'X' + inchFraction(b.length / IN);
     put('D', 'BOLTS', '', 'FIELD', (anchor ? 'AB' : 'HS') + (i + 1), b.count, anchor ? 'AB' : 'HS', clean(size, 24), grade(b.grade), f2(b.length), '', anchor ? 'Anchor rod - Field' : 'Bolt - Field', anchor ? 'Anchor rod' : 'Bolt', '', '', '', '');
   });
+  for (const s of studList(built, (q) => q.spec.where === 'field')) put('D', 'BOLTS', '', 'FIELD', studMark(s), s.count, 'MI', studSize(s), '', f2(s.length), '', 'Shear stud - Field', 'Shear stud', '', W(s.weight / s.count), '', '');
   return { text: lines.join('\r\n') + '\r\n', lines, counts, metric, job: jobNo };
 }
 

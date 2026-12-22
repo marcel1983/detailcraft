@@ -4,9 +4,10 @@
  *
  *   phaseReport(state, built, marks, schedule) → { phases: [phaseRow], totals }
  *     phaseRow = { n, name, rows: [{ mark, type, profile, material, length, count, unitWeight, weight, paint }],
- *                  bolts: [{ kind, d, length, grade, count }], rebar (kg), totals: { parts, weight, paint, bolts, rebar } }
+ *                  bolts: [{ kind, d, length, grade, count }], studs (studs.js studList), rebar (kg), totals: { parts, weight, paint, bolts, rebar } }
  *     Rows are the parts of that phase grouped by part mark (with marks per phase off, one mark can be in several
- *     phases: it gets a row in each). Weights are gross (holes and copes not taken off), as in the bill of materials.
+ *     phases: it gets a row in each). Weights are gross (holes and copes not taken off), as in the bill of materials; each row and
+ *     total also has the net one (unitNet, net; net-weight.js), shown when the drawings' style asks for it (dim-style.js weightCols).
  *     Paint area = the section's outside perimeter × the cut length (m²): both faces and the edges of a plate, the
  *     outside of a tube; ends and holes not counted. Rebar = the bars of the phase's footings.
  *   reportCsv(report, dims) → CSV text: a summary table, then one table per phase (parts, then bolts, then rebar)
@@ -17,11 +18,13 @@
 import { t } from './i18n.js';
 import { outlineArea, outlinePerimeter } from './plate.js';
 import { BARS } from './rebar.js';
-import { boltList } from './marks.js';
+import { boltList, fastenerTable, fastenerNotes, weightCells } from './marks.js';
+import { netWeight } from './net-weight.js';
+import { studList, camberText } from './studs.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { paperOf } from './paper.js';
-import { dimStyle, withUnits, lenText, sizeText, plateText, weightText, areaText, headText } from './dim-style.js';
+import { dimStyle, withUnits, lenText, sizeText, plateText, weightText, weightCols, areaText, headText } from './dim-style.js';
 
 const inFeet = () => dimStyle().units === 'ftin';   // the report is in the drawings' units (dim-style.js)
 const kg1 = (v) => (inFeet() ? weightText(v) : (Math.round(v * 10) / 10).toFixed(1));
@@ -32,7 +35,7 @@ export const cutLength = (part) => (part.curve ? part.curve.dev : part.length);
 export const paintArea = (part) => (part.outline ? (2 * outlineArea(part.outline) + outlinePerimeter(part.outline) * part.profile.t) / 1e6 : part.profile.perimeter * cutLength(part) / 1e6);
 
 export function phaseReport(state, built, marks, schedule) {
-  const phases = (state.phases?.length ? state.phases : [{ n: 1, name: '' }]).map((p) => ({ n: p.n, name: p.name, rows: [], bolts: [], rebar: 0, totals: { parts: 0, weight: 0, paint: 0, bolts: 0, rebar: 0 } }));
+  const phases = (state.phases?.length ? state.phases : [{ n: 1, name: '' }]).map((p) => ({ n: p.n, name: p.name, rows: [], bolts: [], fasteners: [], studs: [], rebar: 0, totals: { parts: 0, weight: 0, net: 0, paint: 0, bolts: 0, rebar: 0 } }));
   const byN = new Map(phases.map((p) => [p.n, p]));
   const of = (n) => byN.get(n || 1) || byN.values().next().value;
   const rows = new Map();
@@ -40,19 +43,21 @@ export function phaseReport(state, built, marks, schedule) {
     const ph = of(part.phase);
     const mark = marks.partMark.get(part.id) || part.id;
     const key = ph.n + '|' + mark;
-    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, weight: 0, paint: 0 }; rows.set(key, r); ph.rows.push(r); }
+    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, unitNet: netWeight(part), weight: 0, net: 0, paint: 0, ...(part.camber ? { camber: part.camber.c } : {}) }; rows.set(key, r); ph.rows.push(r); }
     const r = rows.get(key);
-    r.count++; r.weight += part.weight; r.paint += paintArea(part);
+    r.count++; r.weight += part.weight; r.net += r.unitNet; r.paint += paintArea(part);
   }
   const order = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4 };
   for (const ph of phases) {
     ph.rows.sort((a, b) => order[a.type] - order[b.type] || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
-    ph.bolts = boltList(built.bolts.filter((b) => of(b.phase) === ph));
+    ph.fasteners = built.bolts.filter((b) => of(b.phase) === ph);
+    ph.bolts = boltList(ph.fasteners);
+    ph.studs = studList(built, (q) => of(q.phase) === ph);
     ph.rebar = state.footings.filter((f) => of(f.phase) === ph).reduce((s, f) => s + (schedule.byFooting.get(f.id) || []).reduce((t2, { group: g }) => t2 + g.count * g.length * BARS.get(g.bar).mass / 1000, 0), 0);
-    ph.totals = { parts: ph.rows.reduce((s, r) => s + r.count, 0), weight: ph.rows.reduce((s, r) => s + r.weight, 0), paint: ph.rows.reduce((s, r) => s + r.paint, 0), bolts: ph.bolts.reduce((s, b) => s + b.count, 0), rebar: ph.rebar };
+    ph.totals = { parts: ph.rows.reduce((s, r) => s + r.count, 0), weight: ph.rows.reduce((s, r) => s + r.weight, 0), net: ph.rows.reduce((s, r) => s + r.net, 0), paint: ph.rows.reduce((s, r) => s + r.paint, 0), bolts: ph.bolts.reduce((s, b) => s + b.count, 0), rebar: ph.rebar };
   }
   const sum = (k) => phases.reduce((s, p) => s + p.totals[k], 0);
-  return { phases, totals: { parts: sum('parts'), weight: sum('weight'), paint: sum('paint'), bolts: sum('bolts'), rebar: sum('rebar') } };
+  return { phases, totals: { parts: sum('parts'), weight: sum('weight'), net: sum('net'), paint: sum('paint'), bolts: sum('bolts'), rebar: sum('rebar') } };
 }
 
 export const phaseTitle = (ph) => (ph.name ? t('rep.phase.named', { n: ph.n, name: ph.name }) : t('phase.default', { n: ph.n }));
@@ -60,19 +65,25 @@ export const phaseTitle = (ph) => (ph.name ? t('rep.phase.named', { n: ph.n, nam
 /** The tables of the report as rows (header first), for the CSV, the PDF and the page; `dims` = the drawings' style, whose units they follow. */
 export function reportTables(rep, dims = null) {
   if (dims) return withUnits(dims, () => reportTables(rep));
-  const summary = [head(['phase', 'parts', 'steel', 'paint', 'bolts', 'rebar']),
-    ...rep.phases.map((p) => [phaseTitle(p), String(p.totals.parts), kg1(p.totals.weight), m2(p.totals.paint), String(p.totals.bolts), kg1(p.totals.rebar)]),
-    [t('rep.total'), String(rep.totals.parts), kg1(rep.totals.weight), m2(rep.totals.paint), String(rep.totals.bolts), kg1(rep.totals.rebar)]];
+  const w = weightCols(), rows = rep.phases.reduce((n, p) => n + p.rows.length, 0);
+  const one = (v) => (inFeet() ? v : Math.round(v * 10) / 10);   // to a tenth of a kilogram, as this report always rounds
+  const cells = (gross, net) => weightCells(gross.map((v) => (v === null ? v : one(v))), net.map((v) => (v === null ? v : one(v))));
+  const steel = (x) => cells([x.weight], [x.net]);
+  const summary = [head(['phase', 'parts', ...(w.gross ? ['steel'] : []), ...(w.net ? ['steel-net'] : []), 'paint', 'bolts', 'rebar']),
+    ...rep.phases.map((p) => [phaseTitle(p), String(p.totals.parts), ...steel(p.totals), m2(p.totals.paint), String(p.totals.bolts), kg1(p.totals.rebar)]),
+    [t('rep.total'), String(rep.totals.parts), ...steel(rep.totals), m2(rep.totals.paint), String(rep.totals.bolts), kg1(rep.totals.rebar)]];
+  const cb = rep.phases.some((p) => p.rows.some((r) => r.camber)) ? (v) => [v ? camberText(v) : ''] : () => [];   // a column of its own, when any beam has a camber
   const phases = rep.phases.map((p) => ({
     title: phaseTitle(p),
-    parts: [head(['mark', 'type', 'profile', 'material', 'length', 'count', 'each', 'kg', 'paint']),
-      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), kg1(r.unitWeight), kg1(r.weight), m2(r.paint)]),
-      [t('rep.total'), '', '', '', '', String(p.totals.parts), '', kg1(p.totals.weight), m2(p.totals.paint)]],
-    bolts: [head(['fastener', 'dia', 'blen', 'grade', 'count']),
-      ...p.bolts.map((b) => [t(b.kind === 'ANCHORBOLT' ? 'rep.rod' : 'rep.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])],
+    parts: [[...head(['mark', 'type', 'profile', 'material', 'length', 'count', ...(w.gross ? ['each', 'kg'] : []), ...(w.net ? ['each-net', 'kg-net'] : []), 'paint']), ...cb(0).map(() => headText(t('marks.col.camber')))],
+      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), ...cells([r.unitWeight, r.weight], [r.unitNet, r.net]), m2(r.paint), ...cb(r.camber)]),
+      [t('rep.total'), '', '', '', '', String(p.totals.parts), ...cells([null, p.totals.weight], [null, p.totals.net]), m2(p.totals.paint), ...cb(0)]],
+    bolts: fastenerTable(p.fasteners, { cols: ['rep.col.fastener', 'rep.col.dia', 'rep.col.blen', 'rep.col.grade', 'rep.col.count', 'fast.col.kg'], bolt: 'rep.bolt', rod: 'rep.rod' }, p.studs),
     rebar: p.rebar,
   }));
-  return { summary, phases };
+  const upTo = (a, n) => Array.from({ length: n - a }, (_, i) => a + i), all = rep.phases.flatMap((p) => p.fasteners), studs = rep.phases.flatMap((p) => p.studs);
+  return { summary, phases, notes: [t(!w.net ? 'rep.note' : w.gross ? 'rep.note.both' : 'rep.note.net'), ...(rows || all.length || studs.length ? fastenerNotes(all, studs) : [])],
+    numeric: { summary: upTo(1, summary[0].length), parts: upTo(4, 7 + (w.gross ? 2 : 0) + (w.net ? 2 : 0) + cb(0).length), bolts: [1, 2, 4, 5] } };
 }
 
 export function reportCsv(rep, dims = null) {
@@ -84,10 +95,18 @@ export function reportCsv(rep, dims = null) {
     if (p.bolts.length > 1) out.push(toCsv([[t('rep.csv.bolts', { phase: p.title })], ...p.bolts]));
     out.push(toCsv([[headText(t('rep.csv.rebar', { phase: p.title })), kg1(p.rebar)]]));
   }
+  out.push(toCsv(T.notes.map((n) => [n])));
   return out.join('\r\n');
 }
 
 // ---- PDF pages ----
+
+/** A sentence in lines no wider than w mm at height h. */
+function wrap(s, w, h) {
+  const out = [];
+  for (const word of String(s).split(' ')) { const at = out.length - 1; if (at >= 0 && textWidth(out[at] + ' ' + word, h) <= w) out[at] += ' ' + word; else out.push(word); }
+  return out;
+}
 
 export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = null } = {}) {
   if (dims) return withUnits(dims, () => reportSheets(rep, { paper, model, date }));
@@ -131,13 +150,13 @@ export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = 
     y -= line;
   };
   newPage();
-  table(t('rep.summary'), T.summary, new Set([1, 2, 3, 4, 5]));
-  text(t('rep.note'), 20, y, { h: 2.1 });
-  y -= line * 2;
+  table(t('rep.summary'), T.summary, new Set(T.numeric.summary));
+  for (const n of T.notes) for (const row of wrap(n, P.w - 40, 2.1)) { if (y < bottom) newPage(); text(row, 20, y, { h: 2.1 }); y -= 3.4; }
+  y -= line;
   for (const p of T.phases) {
     if (y - 6 * line < bottom) newPage();
-    table(p.title, p.parts, new Set([4, 5, 6, 7, 8]));
-    if (p.bolts.length > 1) table(t('rep.boltsof'), p.bolts, new Set([1, 2, 4]));
+    table(p.title, p.parts, new Set(T.numeric.parts));
+    if (p.bolts.length > 1) table(t('rep.boltsof'), p.bolts, new Set(T.numeric.bolts));
     if (y < bottom) newPage();
     text(headText(t('rep.rebarof', { kg: kg1(p.rebar) })), 20, y, { h: 2.4 });
     y -= line * 2;

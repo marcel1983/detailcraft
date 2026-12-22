@@ -3,18 +3,20 @@
  * purlin.js — purlin cleats: a purlin that runs over a beam, held by a plate shop-welded to the beam's top and bolted to the
  * purlin's side. No DOM. Millimeters.
  *
- *   purlinCrossings(state, ids) → [{ purlin, support, gap }]   where a tube or channel rests on a beam (ids: only those members)
+ *   purlinCrossings(state, ids) → [{ purlin, support, gap }]   where a tube, a channel (rolled or cold formed) or a Z rests on a beam (ids: only those members)
  *   freeCrossings(state, ids), similarCrossings(state, conn) → those with no cleat yet
  *   buildPurlinCleat(conn, { parts }) → as the other generators of connections.js
  *
  * A connection is { type: 'purlin', purlin, support, params }: the place follows from the two members, so it moves with them.
  * The plate belongs to the beam; the purlin only has holes. It stands on the beam's top flange, square to it on a slope too, flat
- * against the purlin's side: the downhill side, where the purlin leans on it, unless told otherwise (a channel: its back).
+ * against the purlin's side: the downhill side, where the purlin leans on it, unless told otherwise (a channel: its back; a Z: the side of its
+ * web its bottom flange does not turn to, under its top flange).
  */
 import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { t } from './i18n.js';
 import { slotCheck } from './slot.js';
+import { enMin, edgeMin } from './bolt-code.js';
 
 const num = (v) => String(Number(Number(v).toFixed(1)));
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
@@ -35,7 +37,7 @@ function crossing(P, S) {
   return { s, k, Q, up, gap, turn: off };
 }
 
-const PURLIN = ['RHS', 'C'], UNDER = ['I', 'RHS', 'C'];
+const PURLIN = ['RHS', 'C', 'LC', 'Z'], UNDER = ['I', 'RHS', 'C'];
 
 export function purlinCrossings(state, ids = null) {
   const want = ids && new Set(ids), on = [], under = [];
@@ -75,12 +77,12 @@ export function buildPurlinCleat(conn, ctx) {
   const c = crossing(P, S);
   if (!c) return { problems: [t('conn.err.pu-off')] };
   if (Math.abs(c.turn) > 2) return { problems: [t('conn.err.pu-turn', { deg: num(Math.abs(c.turn)), rot: num(((((P.m.rotation || 0) + c.turn + 180) % 360) + 360) % 360 - 180) })] };
-  const problems = [], tube = pp.kind === 'RHS', x = P.frame.x, up = c.up;
+  const problems = [], tube = pp.kind === 'RHS', zed = pp.kind === 'Z', x = P.frame.x, up = c.up;
   const down = mul(S.frame.x, S.frame.x[2] > 1e-6 ? -1 : 1);                 // along the beam, downhill
-  const w = !tube ? mul(P.frame.u, -1) : mul(P.frame.u, (dot(P.frame.u, down) >= 0 ? 1 : -1) * (p.side ? -1 : 1));
+  const w = zed ? mul(P.frame.u, dot(P.frame.v, up) < 0 ? 1 : -1) : !tube ? mul(P.frame.u, -1) : mul(P.frame.u, (dot(P.frame.u, down) >= 0 ? 1 : -1) * (p.side ? -1 : 1));
   const base = add(c.Q, mul(up, -(c.gap + pp.depth / 2)));                    // on the beam's top, under the purlin's middle
   const at = (along, out, high) => add(base, add(mul(x, along), add(mul(w, out), mul(up, high))));
-  const face = pp.width / 2, rows = Math.max(1, Math.round(p.rows)), cols = Math.max(1, Math.round(p.cols));
+  const face = zed ? pp.tw / 2 : pp.width / 2, rows = Math.max(1, Math.round(p.rows)), cols = Math.max(1, Math.round(p.cols));
   const c0 = at(0, face + p.tp / 2, 0), c1 = at(0, face + p.tp / 2, p.height), f0 = frame(c0, c1, 0);
   const plate = { key: conn.id + '.plate', role: t('conn.role.purlin'), profileName: plateName(p.tp, p.width), material: p.plateGrade || 'A36',
     start: c0, end: c1, rotation: Math.atan2(-dot(w, f0.u), dot(w, f0.v)) * 180 / Math.PI, position: 'middle', attachTo: conn.support };
@@ -96,15 +98,19 @@ export function buildPurlinCleat(conn, ctx) {
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for the other connections)
   const d0 = p.hole, last = p.edge + (rows - 1) * p.pitch, reach = (cols - 1) / 2 * p.gauge, e2 = p.width / 2 - reach, e1 = Math.min(p.height - last, p.edge - c.gap);
-  if (e1 < 1.2 * d0) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
-  if (e2 < 1.2 * d0) problems.push(t('conn.warn.pu-side', { e: num(e2), min: num(1.2 * d0) }));
-  if (rows > 1 && p.pitch < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
-  if (cols > 1 && p.gauge - sl.run < 2.2 * d0) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge - sl.run), min: num(2.2 * d0) }));
-  const flat = tube ? pp.ro || 0 : pp.tf + (pp.r || 0);                       // the flat of the purlin's side
+  if (e1 < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(e1), min: num(1.2 * d0) }));
+  if (e2 < enMin(1.2, d0)) problems.push(t('conn.warn.pu-side', { e: num(e2), min: num(1.2 * d0) }));
+  if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (cols > 1 && p.gauge - sl.run < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.gauge - sl.run), min: num(2.2 * d0) }));
+  const flat = tube ? pp.ro || 0 : pp.tf + (pp.ri ?? pp.r ?? 0);                       // the flat of the purlin's side
   if (p.edge - c.gap - d0 / 2 < flat || last - c.gap + d0 / 2 > pp.depth - flat) problems.push(t('conn.warn.pu-flat', { lo: num(flat), hi: num(pp.depth - flat) }));
+  if (zed) {   // under the top flange, and clear of the lip that hangs from it when the plate reaches out that far
+    const lip = pp.c > 0 && p.tp > pp.bf - pp.tw - pp.ri ? pp.c * Math.sin((pp.lipA ?? 90) * Math.PI / 180) : 0, room = pp.depth - Math.max(flat, lip) + c.gap;
+    if (p.height > room + 1e-6) problems.push(t('conn.warn.pu-z', { h: num(p.height), room: num(room) }));
+  }
   if (c.gap > 3) problems.push(t('conn.warn.pu-gap', { gap: num(c.gap) }));
   if (p.width * Math.abs(dot(x, S.frame.u)) > sp.width + 1e-6) problems.push(t('conn.warn.pu-wide', { w: num(p.width), b: num(sp.width) }));
-  if (Math.min(c.s, P.frame.len - c.s) < reach + 1.2 * d0) problems.push(t('conn.warn.pu-end', { e: num(Math.max(0, Math.min(c.s, P.frame.len - c.s) - reach)) }));
+  if (Math.min(c.s, P.frame.len - c.s) < reach + edgeMin(p.boltD, d0)) problems.push(t('conn.warn.pu-end', { e: num(Math.max(0, Math.min(c.s, P.frame.len - c.s) - reach)) }));
   return { setbacks: [], plates: [plate], holes, bolts, welds: [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, plate.key], length: 2 * p.width, where: t('conn.weld.purlin') }],
     problems: [...new Set(problems)], info: { face: 'top', gap: c.gap, slope: Math.asin(Math.min(1, Math.abs(S.frame.x[2]))) * 180 / Math.PI } };
 }

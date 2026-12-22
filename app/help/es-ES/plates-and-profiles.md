@@ -1,8 +1,8 @@
 ---
 title: Colocar placas y añadir perfiles a medida
-summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, tubo o pletina.
+summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, T, C o Z conformada en frío, tubo o pletina.
 keywords: placa, plana, perfil a medida, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: e08515ac
+from: faf39d1c
 ---
 
 ## Colocar una placa
@@ -36,7 +36,7 @@ Cuando la sección que necesita no está en el catálogo, créela a partir de su
 
 1. En el panel {{ui:Modelo}} de la izquierda, abra {{ui:Perfil a medida}}.
 2. Escriba un {{ui:Nombre}}, por ejemplo `W8x18-custom` o `RHS 120x80x5`. No puede ser un nombre del catálogo ni parecer un nombre de placa.
-3. Elija una {{ui:Forma}}: {{ui:Perfil en I}}, {{ui:Perfil en U}}, {{ui:Cantonera de lados iguales}}, {{ui:Tubo rectangular}}, {{ui:Tubo redondo}} o {{ui:Pletina}}.
+3. Elija una {{ui:Forma}}: {{ui:Perfil en I}}, {{ui:Perfil en U}}, {{ui:Cantonera de lados iguales}}, {{ui:Tubo rectangular}}, {{ui:Tubo redondo}}, {{ui:Pletina}}, {{ui:Perfil en T}}, {{ui:C conformado en frío}} o {{ui:Z conformado en frío}}.
 4. Rellene las dimensiones que aparecen, todas en milímetros:
 
 | Forma | Dimensiones |
@@ -47,6 +47,9 @@ Cuando la sección que necesita no está en el catálogo, créela a partir de su
 | Tubo rectangular | Altura h, ancho b, espesor t (radio exterior de esquina 2t) |
 | Tubo redondo | Diámetro D, espesor t |
 | Pletina | Ancho b, espesor t |
+| Perfil en T | Canto d, ancho de ala bf, alma tw, ala tf, radio de acuerdo r (puede ser 0) |
+| C conformado en frío | Canto d, ancho de ala bf, labio c (longitud exterior; 0 = sin labio), espesor t, radio interior de pliegue R (puede ser 0) |
+| Z conformado en frío | Las mismas, y el ángulo del labio respecto al ala, de 30° a 90° |
 
 5. Deje marcado {{ui:Guardar en Mis perfiles}} para tenerlo en todos los modelos nuevos (véase abajo), o desmárquelo para conservarlo solo en este modelo.
 6. Elija {{ui:Añadir perfil}}.
@@ -60,9 +63,12 @@ DetailCraft comprueba que la forma pueda existir. Verá mensajes como «El alma 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Los perfiles en I a medida reciben agujeros, recortes, placas de extremo, archivos NC y planos de taller, como los perfiles en I del catálogo.
 - Las pletinas a medida se comportan como placas.
+- Los perfiles en T a medida reciben agujeros en el alma y el ala, recortes, archivos NC y planos de taller. Las C y Z conformadas en frío reciben agujeros y planos de taller, pero no recortes ni archivo NC.
 - Los perfiles en U, las cantoneras y los tubos a medida reciben agujeros, y los perfiles en U y los tubos rectangulares también recortes. Un tubo redondo con agujeros se queda sin archivo NC.
 
-No puede editar ni quitar un perfil a medida de un modelo una vez añadido (use {{key:Mod+Z}} enseguida si se equivocó). Dé un nombre nuevo a un perfil corregido.
+### Editar o quitar un perfil a medida
+
+En la lista bajo el formulario, {{ui:Editar}} devuelve las dimensiones de un perfil al formulario: cámbielas, o cambie su nombre, y elija {{ui:Guardar perfil}}. {{ui:Quitar}} lo saca del modelo. Ambos funcionan solo mientras nada del modelo use el perfil (ni barra, ni escalera, ni unión); si no, un mensaje indica que está en uso. Dé antes otro perfil a esas barras. {{key:Mod+Z}} deshace cualquiera de los dos. Su copia en Mis perfiles no cambia.
 
 ## Guardar un perfil para modelos nuevos
 

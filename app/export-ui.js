@@ -11,11 +11,14 @@ import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } fr
 import { ncRefusal, writeNc1, markOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
-import { bomTables } from './marks.js';
+import { bomTables, fastenerNotes } from './marks.js';
+import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
+import { writeXlsx } from './xlsx.js';
+import { listSheets } from './lists-xlsx.js';
 import { cutListTables, plateCutTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
-import { withUnits } from './dim-style.js';
+import { withUnits, weightCols } from './dim-style.js';
 import { phaseReport, reportCsv, reportSheets } from './report.js';
 import { toPdf } from './pdf.js';
 import { paperLabel } from './paper.js';
@@ -56,8 +59,9 @@ export function mountExports(ctx) {
       return;
     }
     if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
-    print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
-    if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }) + note);
+    const studs = [...(ctx.built.studs?.values() || [])].reduce((n, q) => n + q.at.length, 0);   // fasteners in the file as the bolts are (ifc.js)
+    print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
+    if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }) + note);
   }
   // 0.7 XF.8 (session usd): the steel model as USD — usd-detailcraft.js on cc-usd (./usd/, lib/usd synced)
   async function exportUsd() {
@@ -160,9 +164,17 @@ export function mountExports(ctx) {
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
   async function exportBom() {
-    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims);
-    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv'))) return;
+    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims, ctx.built), w = withUnits(ctx.settings.dims, weightCols);
+    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(ctx.built.bolts, studList(ctx.built))].map((n) => [n])]]), 'text/csv'))) return;
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
+  }
+
+  /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
+  async function exportXlsx() {
+    if (!ctx.built.parts.length) { print(tr('app.export.nothing')); return; }
+    const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims });
+    if (!(await download(safeName() + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
+    print(tr('xlsx.saved', { n: sheets.length - 1 }));   // the last one holds the notes
   }
 
   async function exportNest() {
@@ -177,7 +189,7 @@ export function mountExports(ctx) {
   }
   async function exportReportPdf() {
     const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: localDay() });
+    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: localDay(), dims: ctx.settings.dims });   // the units and the weights of the list on screen
     const { bytes, missing } = await toPdf(pages, { title: tr('rep.title') });
     if (!(await download(safeName() + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
     print(tr('rep.saved.pdf', { n: pages.length, paper: paperLabel(ctx.settings.paper) }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
@@ -195,5 +207,5 @@ export function mountExports(ctx) {
     print(tr('app.export.bending', { n: ctx.schedule.rows.length }));
   }
 
-  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportNest, exportReport, exportReportPdf, exportKiss, exportBending };
+  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending };
 }

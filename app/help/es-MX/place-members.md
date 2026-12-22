@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: a5543387
+from: f617cbfa
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -11,7 +11,7 @@ Los miembros se colocan en las intersecciones de los ejes: una columna en una, u
 
 1. Elija {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}) o {{ui:Contraviento}} ({{key:R}}) en el grupo {{ui:Colocar}}.
 2. El panel {{ui:Propiedades}} de la derecha cambia a "Colocar una columna" (o viga, o contraviento) y muestra las opciones del siguiente miembro:
-   - {{ui:Perfil}}: elija de la lista. Los tamaños se agrupan por catálogo (perfiles W, Canales, Ángulos, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, y sus perfiles personalizados). Vea [Catálogo de perfiles](topic:profile-catalog).
+   - {{ui:Perfil}}: elija de la lista. Los tamaños se agrupan por catálogo (perfiles W, Canales, Ángulos, tes, HSS, C y Z formadas en frío, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, y sus perfiles personalizados). Vea [Catálogo de perfiles](topic:profile-catalog).
    - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 o S355.
    - {{ui:Posición}}: dónde se ubica la sección sobre la línea entre los dos puntos: {{ui:Parte superior del acero sobre la línea}}, {{ui:Centrado en la línea}} o {{ui:Parte inferior sobre la línea}}.
    - {{ui:Rotación (°)}}: gira la sección sobre el eje propio del miembro.
@@ -86,6 +86,35 @@ Para mover un miembro seleccionado también puede arrastrarlo, o presionar {{key
 El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y una nota da el radio y el eje al que se rola, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
 
 La revisión de choques, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo el miembro recto, sobre la línea entre sus extremos, y las conexiones en sus extremos quedan a escuadra con esa línea: revíselas a mano.
+
+## Dar contraflecha a una viga
+
+1. Seleccione la viga, o varias.
+2. En el panel {{ui:Propiedades}}, escriba {{ui:Contraflecha al centro (mm, 0 = ninguna)}}: cuánto dobla el taller la viga hacia arriba a media longitud, antes de cargarla. También sirven pies y pulgadas, por ejemplo 3/4".
+
+La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de ensamble la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba (no en los perfiles formados en frío, que no la tienen); la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga rolada no puede llevar además contraflecha.
+
+## Poner pernos de cortante en una viga
+
+Para una viga compuesta, en un perfil I, un canal o un tubo rectangular:
+
+1. Seleccione la viga. En el panel {{ui:Propiedades}}, en {{ui:Pernos de cortante}}, elija {{ui:Agregar pernos}}.
+2. Indique el diámetro (10, 13, 16, 19, 22 o 25 mm), la altura ya soldado, las hileras a lo ancho del patín y la distancia entre ellas.
+3. En {{ui:Repartir por}} elija {{ui:Separación}}, {{ui:Cantidad total}} o {{ui:Tramos}}. Los tramos se escriben como cantidad x longitud, uno tras otro: 12 x 2500; 6 x 3000; 12. La cantidad cuenta los pernos de todas las hileras, y el último tramo puede ir sin longitud.
+4. Indique a qué distancia de los extremos del acero quedan el primer perno y el último, y si {{ui:Se sueldan}} {{ui:en taller}} o {{ui:en obra}}.
+
+Para dar los mismos pernos a otras vigas, selecciónelas todas juntas y elija {{ui:Poner los pernos de B1 en todas las vigas}}.
+
+Los pernos de taller son parte del ensamble: están en sus vistas, su lista de partes, su peso y su marca. Los de obra solo se cuentan, en la planta y en la lista de materiales.
+
+La pestaña {{ui:Problemas}} avisa cuando:
+
+- un perno topa con una placa, un tornillo, un agujero, un recorte u otro miembro sobre el patín. Active {{ui:Omitir los pernos que topan con algo}} para saltar esos lugares y revise que queden suficientes;
+- el diámetro, la altura o una separación no cumple AISC 360-22, secciones I8.1 e I8.2, o un perno queda más cerca del borde del patín de lo que permite AWS D1.1:2020, cláusula 9.4.5, o el patín es más delgado de lo que pide la cláusula 9.2.7, también sobre el alma. Elija {{ui:Losa sobre la viga}} para que se usen los límites correctos.
+
+DetailCraft no calcula cuántos pernos necesita la viga: esa cantidad la da el ingeniero.
+
+Una versión de DetailCraft anterior a la contraflecha y los pernos de cortante no abre un modelo que los tenga, y dice que se guardó con una más reciente. Un modelo sin ellos se abre ahí como antes.
 
 ## Eliminar un miembro
 

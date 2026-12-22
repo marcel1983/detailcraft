@@ -29,6 +29,10 @@
  *   connection_delete edit   deletes connections; the members stay
  *   member_set       edit    moves a member or changes its profile, material, rotation, position, name or phase (Model.updateMember)
  *   member_delete    edit    deletes members and the connections on them (Model.removeMembers)
+ *   member_trim      edit    trims or extends one end of members to another member, a level, a grid line or a plane (edit-members.js trimMembers)
+ *   member_split     edit    cuts members in pieces (splitMembers) · member_join: makes members end to end in one line one member (joinMembers)
+ *   hole_array_add   edit    a rectangular pattern of holes on members and plates (addHoleArray)
+ *   selection_filter edit    selects members by several properties at once (select-filter.js); changes no model
  *   footing_add      edit    a pad footing with its mat and starters, as Place footing does (Model.addFooting)
  *   footing_set      edit    changes a footing (Model.updateFooting)
  *   bolt_add         edit    loose bolts or anchor rods (Model.addBolt)
@@ -51,6 +55,10 @@ import { markParts } from './marks.js';
 import { findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, EN_EXTRA } from './connections.js';
 import { freeCrossings } from './purlin.js';
 import { clashCheck } from './clash.js';
+import { netWeight } from './net-weight.js';
+import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
+import { trimMembers, splitMembers, joinMembers, addHoleArray, MAX_PIECES, MAX_GAP } from './edit-members.js';
+import { filterMembers, combine, MODES } from './select-filter.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 
 const LIMIT = 1000;
@@ -58,6 +66,19 @@ const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const PT = { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 };
 const REF = obj({ kind: { type: 'string', enum: ['member', 'conn', 'footing', 'stair'] }, id: { type: 'string', maxLength: 255 } }, ['kind', 'id']);
+/** A beam's camber and shear studs (studs.js), as the edit tools take them. */
+const CAMBER = { description: 'Beams only: camber at mid-length in mm, up; 0 for none. A shop note, the model stays straight. Not on a beam rolled to a curve.', type: 'number', minimum: 0, maximum: CAMBER_MAX };
+const STUDS = obj({
+  d: { description: 'Diameter, mm.', type: 'integer', enum: STUD_SIZES }, length: { description: 'Height after welding, mm.', type: 'number' },
+  rows: { description: 'Rows across the flange.', type: 'integer', minimum: 1, maximum: 6 }, gage: { description: 'Distance between rows, mm.', type: 'number' },
+  mode: { description: 'uniform (spacing), count (n studs in all) or zones (one after the other, each with n studs over len mm; the last may have len 0: the rest).', type: 'string', enum: STUD_MODES },
+  spacing: { type: 'number' }, n: { type: 'integer' }, zones: { type: 'array', maxItems: MAX_ZONES, items: obj({ n: { type: 'integer' }, len: { type: 'number' } }, ['n']) },
+  e1: { description: 'From the start of the steel to the first place, mm.', type: 'number' }, e2: { description: 'From the last place to the end of the steel, mm.', type: 'number' },
+  where: { description: 'Welded in the shop (part of the assembly) or in the field.', type: 'string', enum: STUD_WHERE }, slab: { description: 'solid, or deck ribs parallel or perp to the beam: it decides some of the limits checked.', type: 'string', enum: STUD_SLABS },
+  clear: { description: 'Leave out studs that meet something on the flange.', type: 'boolean' }, remove: { description: 'true: take the studs off.', type: 'boolean' },
+});
+/** Shear studs put on a member that may have some already: fields left out are kept. */
+const studsOn = (had, s) => (s.remove ? null : { ...STUD_DEFAULTS, ...had, ...s });
 const COUNT = (list, key) => { const m = new Map(); for (const x of list) m.set(key(x), (m.get(key(x)) || 0) + 1); return [...m].map(([k, n]) => ({ [typeof k === 'string' ? 'name' : 'key']: k, count: n })); };
 
 /** What the window has open, in short (app_info's body). */
@@ -67,6 +88,7 @@ export function modelSummary(model, built, marks) {
     name: s.name, unsaved: model.dirty, members: s.members.length, connections: s.connections.length, footings: s.footings.length,
     stairs: (s.stairs || []).length, looseBolts: (s.bolts || []).length, parts: built.parts.length, partMarks: marks.parts.length, assemblies: marks.assemblies.length,
     bolts: built.bolts.length, steelKg: r1(built.parts.reduce((t, p) => t + p.weight, 0)), problems: built.problems.length,
+    ...(built.studs?.size ? { shearStuds: [...built.studs.values()].reduce((t, q) => t + q.at.length, 0) } : {}),
   };
 }
 
@@ -95,7 +117,7 @@ export function partsRows(built, marks, a = {}) {
     total: rows.length, offset,
     parts: rows.slice(offset, offset + limit).map((p) => {
       const part = built.byId.get(p.ids[0]);
-      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count),
+      return { mark: p.mark, type: p.type, profile: p.profile, material: p.material, length: r1(p.length), ...(p.camber ? { camber: r1(p.camber) } : {}), count: p.count, weightEachKg: r1(part?.weight), weightKg: r1((part?.weight || 0) * p.count), netEachKg: part ? r1(netWeight(part)) : null, netKg: part ? r1(netWeight(part) * p.count) : null,
         phase: part?.phase || 1, assemblies: [...new Set(p.ids.map((id) => marks.asmMark.get(marks.asmOf.get(id))).filter(Boolean))], ids: p.ids.slice(0, 50) };
     }),
   };
@@ -106,7 +128,7 @@ export function detailTools(app) {
   const refOk = (r) => { const s = M().state; return r.kind === 'member' ? s.members.some((x) => x.id === r.id) : r.kind === 'conn' ? s.connections.some((x) => x.id === r.id) : r.kind === 'footing' ? s.footings.some((x) => x.id === r.id) : (s.stairs || []).some((x) => x.id === r.id); };
   const describeRef = (r) => {
     const s = M().state, mk = app.marks();
-    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end }; }
+    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
     if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: [c.beam, c.column, c.a, c.b, c.brace, c.purlin, c.support].filter(Boolean) }; }
     if (r.kind === 'footing') { const f = s.footings.find((x) => x.id === r.id); return { ...r, mark: mk.footingMark?.get(r.id) || null, center: [f.x, f.y, f.top], size: [f.L, f.B, f.H] }; }
     const x = (s.stairs || []).find((q) => q.id === r.id); return { ...r, foot: [x.x, x.y, x.z], rise: x.rise, width: x.width };
@@ -116,6 +138,20 @@ export function detailTools(app) {
     const why = app.busy?.();
     if (why) throw new Error('The person is ' + why + ': try again when they finish.');
     return M().change('Assistant: ' + label, fn);
+  };
+  const IDS = { description: 'Member ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 };
+  const TARGET = obj({ member: { description: 'Member id.', type: 'string', maxLength: 80 }, at: { description: 'With member: face (default) or line.', type: 'string', enum: ['face', 'line'] }, level: { description: 'Level name.', type: 'string', maxLength: 80 },
+    grid: { description: 'Grid line label; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
+  /** Camber and shear studs after a trim, split or join: only what there is to say. */
+  const beamNotes = (r) => ({ ...(r.camber?.length ? { camberToCheck: r.camber } : {}), ...(r.studs ? { studsRemoved: r.studs } : {}), ...(r.bare ? { lengthWithoutStuds: r.bare } : {}) });
+  const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
+  /** A TARGET as edit-members.js takes it. */
+  const target = (o) => {
+    if (['member', 'level', 'grid', 'plane'].filter((k) => o[k] !== undefined).length !== 1) throw new Error('Name one target: member, level, grid or plane.');
+    if (o.member !== undefined) return { kind: 'member', id: o.member, at: o.at || 'face' };
+    if (o.level !== undefined) return { kind: 'level', name: o.level };
+    if (o.plane) return { kind: 'plane', p: o.plane.point, n: o.plane.normal };
+    return { kind: 'grid', axis: o.axis || (M().state.grids.x.some((g) => g.label === o.grid) ? 'x' : 'y'), label: o.grid };
   };
   const byMark = (mark) => {
     const p = app.marks().parts.find((x) => x.mark.toLowerCase() === String(mark).toLowerCase());
@@ -135,7 +171,7 @@ export function detailTools(app) {
     },
     {
       name: 'parts_list', group: 'read', untrusted: true, title: 'List part marks',
-      description: 'The bill of materials by part mark: type, profile, material, cut length (mm), count, weight each and in all (kg, gross), phase, assembly marks and the part ids. Filters: type, profile, mark, phase.',
+      description: 'The bill of materials by part mark: type, profile, material, cut length (mm), count, weight each and in all (kg, gross; netEachKg and netKg with holes, copes and end cuts taken off), phase, assembly marks and the part ids. Filters: type, profile, mark, phase.',
       inputSchema: obj({ type: { description: 'Only parts of this type.', type: 'string', enum: ['beam', 'column', 'brace', 'plate', 'stringer', 'angle'] }, profile: { description: 'Only parts with this profile.', type: 'string', maxLength: 255 }, mark: { description: 'Only the part with this mark.', type: 'string', maxLength: 255 }, phase: { description: 'Only parts of this phase number.', type: 'integer', minimum: 1 },
         offset: { description: 'How many results to skip, for paging (default 0).', type: 'integer', minimum: 0 }, limit: { description: 'Most results to return in one call (use offset for the next page).', type: 'integer', minimum: 1, maximum: LIMIT } }),
       run: (a) => partsRows(app.built(), app.marks(), a),
@@ -262,9 +298,10 @@ export function detailTools(app) {
       name: 'member_add', group: 'edit', rollbackPreview: true, title: 'Add a member',
       description: 'Add a beam, column, brace or plate between two points (mm). Profile by name (catalog, e.g. W16x26, IPE300, HSS4x4x1/4, or PL20x200 for a plate); position top|middle|bottom puts the reference line on the top of steel, the middle or the bottom; rotation in degrees about its axis. One undo step.',
       inputSchema: obj({ type: { description: 'beam, column, brace or plate.', type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, start: { ...PT, description: 'Start point [x, y, z] in millimetres.' }, end: { ...PT, description: 'End point [x, y, z] in millimetres.' }, profile: { description: 'Profile by name from the catalog (W16x26, IPE300, HSS4x4x1/4, PL20x200 for a plate).', type: 'string', maxLength: 255 }, material: { description: 'Material name (default: the model\'s).', type: 'string', maxLength: 255 },
-        position: { description: 'Where the line sits on the profile: top, middle or bottom.', type: 'string', enum: ['top', 'middle', 'bottom'] }, rotation: { description: 'Rotation about its own axis in degrees.', type: 'number' }, name: { description: 'Name for the member.', type: 'string', maxLength: 40 }, phase: { description: 'Phase number for erection (from 1).', type: 'integer', minimum: 1 } }, ['type', 'start', 'end']),
-      run: (a) => {
-        const id = step('add ' + a.type, (tx) => tx.addMember({ ...a }));
+        position: { description: 'Where the line sits on the profile: top, middle or bottom.', type: 'string', enum: ['top', 'middle', 'bottom'] }, rotation: { description: 'Rotation about its own axis in degrees.', type: 'number' }, name: { description: 'Name for the member.', type: 'string', maxLength: 40 }, phase: { description: 'Phase number for erection (from 1).', type: 'integer', minimum: 1 }, camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' } }, ['type', 'start', 'end']),
+      run: ({ camber, studs, ...a }) => {
+        if ((camber || studs) && a.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
+        const id = step('add ' + a.type, (tx) => { const m = tx.addMember({ ...a }); if (camber || studs) tx.updateMember(m, { ...(camber ? { camber } : {}), ...(studs ? { studs: studsOn(null, studs) } : {}) }); return m; });
         return { id, mark: app.marks().partMark.get(id) || null };
       },
     },
@@ -375,17 +412,17 @@ export function detailTools(app) {
     },
     {
       name: 'model_export', group: 'export', title: 'Export',
-      description: 'One of DetailCraft\'s own exports: ifc (IFC4, a .ifc file), nc (DSTV NC files, a .zip), bom (CSV), bending (bending schedule CSV), kiss (KISS file), cutlist (cut list CSV). With a path (Studio) the file is written there with no window, inside the folders the person allowed (Settings › Assistants › Folders). WITHOUT a path it downloads the way the Output buttons do, and in Studio that opens a Save As window and waits for a person: give a path in Studio.',
+      description: 'One of DetailCraft\'s own exports: ifc (IFC4, a .ifc file), nc (DSTV NC files, a .zip), bom (CSV), bending (bending schedule CSV), kiss (KISS file), cutlist (cut list CSV), lists (every list in one .xlsx workbook, a sheet each). With a path (Studio) the file is written there with no window, inside the folders the person allowed (Settings › Assistants › Folders). WITHOUT a path it downloads the way the Output buttons do, and in Studio that opens a Save As window and waits for a person: give a path in Studio.',
       inputSchema: obj({
-        format: { description: 'ifc, nc, bom, bending, kiss or cutlist.', type: 'string', enum: ['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist'] },
-        path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: the file to write (.ifc for ifc, .zip for nc, .csv for bom, bending and cutlist) inside the folders the person allowed; without it the export downloads (a Save As window in Studio).' },
+        format: { description: 'ifc, nc, bom, bending, kiss, cutlist or lists.', type: 'string', enum: ['ifc', 'nc', 'bom', 'bending', 'kiss', 'cutlist', 'lists'] },
+        path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: the file to write (.ifc for ifc, .zip for nc, .csv for bom, bending and cutlist, .xlsx for lists) inside the folders the person allowed; without it the export downloads (a Save As window in Studio).' },
         overwrite: { description: 'true replaces an existing file at the path (default false: an existing file is never overwritten).', type: 'boolean', default: false },
       }, ['format']),
       run: async (a) => {
         if (!a.path) { const was = app.downloads(); await app.exports[a.format](); return { exported: a.format, downloaded: app.downloads() > was }; }   // false: nothing to export, or the person closed the window
         const F = getHost({ app: 'detailcraft' }).control.files;
         if (!F.available) throw new Error('File paths work only in CadCraft Studio (the desktop app).');
-        const EXT = { ifc: 'ifc', nc: 'zip', bom: 'csv', bending: 'csv', cutlist: 'csv' }[a.format];
+        const EXT = { ifc: 'ifc', nc: 'zip', bom: 'csv', bending: 'csv', cutlist: 'csv', lists: 'xlsx' }[a.format];
         if (EXT && !new RegExp('\\.' + EXT + '$', 'i').test(a.path)) throw new ToolError('invalid_argument', 'A ' + a.format + ' export is a .' + EXT + ' file.', { next: ['Give a path ending in .' + EXT + '.'] });
         const r = await F.into(a.path, () => app.exports[a.format](), { overwrite: a.overwrite });
         if (!r.written.length) throw new ToolError('failed', r.errors[0] || 'Nothing was written to ' + a.path + '.', { next: ['If the file exists, call model_export again with overwrite true.', 'Check the path is inside the allowed folders.'] });
@@ -450,7 +487,7 @@ export function detailTools(app) {
     },
     {
       name: 'member_set', group: 'edit', rollbackPreview: true, title: 'Change a member',
-      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name or phase. Fields left out are kept. One undo step.',
+      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name or phase; on a beam also its camber and its shear studs. Fields left out are kept, those of the studs too. One undo step.',
       inputSchema: obj({
         id: { description: 'Member id (m…).', type: 'string', maxLength: 80 },
         start: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
@@ -458,10 +495,13 @@ export function detailTools(app) {
         profile: { type: 'string', maxLength: 255 }, material: { type: 'string', maxLength: 255 },
         rotation: { type: 'number' }, position: { type: 'string', enum: ['top', 'middle', 'bottom'] },
         name: { type: 'string', maxLength: 40 }, phase: { type: 'integer', minimum: 1 },
+        camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' },
       }, ['id']),
       run: (a) => {
-        const { id, ...patch } = a;
-        if (!M().state.members.some((m) => m.id === id)) throw new Error('No member "' + id + '".');
+        const { id, ...patch } = a, m = M().state.members.find((x) => x.id === id);
+        if (!m) throw new Error('No member "' + id + '".');
+        if ((patch.camber || patch.studs) && m.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
+        if (patch.studs) patch.studs = studsOn(m.studs, patch.studs);
         step('change member ' + id, (tx) => tx.updateMember(id, patch));
         return describeRef({ kind: 'member', id });
       },
@@ -476,6 +516,70 @@ export function detailTools(app) {
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
         step('delete members', (tx) => tx.removeMembers(a.ids));
         return { deleted: a.ids };
+      },
+    },
+    {
+      name: 'member_trim', group: 'edit', rollbackPreview: true, title: 'Trim or extend members',
+      description: 'Moves one end of each member along its own line to a target: another member (at face: where it runs into the steel; line: its drawn line), a level, a grid line or a plane. Holes, connections, welded parts and loads stay where they are; those on steel cut off go and are counted. Camber stays as it was given (camberToCheck), shear studs stay in place and an added length has none. Refused where a connection other than a base plate is on that end. A member that cannot be done is left and listed under skipped. One undo step.',
+      inputSchema: obj({
+        ids: IDS, to: { ...TARGET, description: 'The target: exactly one of member, level, grid or plane.' },
+        end: { description: 'Which end moves: near (default, the end nearest the target), start or end.', type: 'string', enum: ['near', 'start', 'end'] },
+        gap: { description: 'Left short of the target, along the member (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
+        fit: { description: 'Cut the end along the face, level, grid line or plane instead of square. No effect with at: line.', type: 'boolean' },
+      }, ['ids', 'to']),
+      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, ...beamNotes(r), skipped: r.skipped }; },
+    },
+    {
+      name: 'member_split', group: 'edit', rollbackPreview: true, title: 'Split members',
+      description: 'Cuts each member square across: at a distance, into equal pieces, at a point, or where it meets a member, level, grid line or plane. Give one of distance, pieces, point or at. The first piece keeps the id; what is on the member stays where it is, on the piece it sits on, shear studs too. Camber is for the whole beam: each piece keeps its part of the curve, listed under camberToCheck. Refused where the cut would run through a hole, cope, connection or welded part. One undo step.',
+      inputSchema: obj({
+        ids: IDS, distance: { description: 'Distance from the end named by from, along the member (mm).', type: 'number' }, from: { description: 'start (default) or end.', type: 'string', enum: ['start', 'end'] },
+        pieces: { description: 'Number of equal pieces.', type: 'integer', minimum: 2, maximum: MAX_PIECES }, point: { ...PT, description: 'A point [x, y, z] in mm; the cut is square to the member there.' },
+        at: { ...TARGET, description: 'Where the member meets this: exactly one of member, level, grid or plane.' },
+        gap: { description: 'Opened evenly about each cut (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
+      }, ['ids']),
+      run: (a) => {
+        known(a.ids);
+        if ([a.distance, a.pieces, a.point, a.at].filter((x) => x !== undefined).length !== 1) throw new Error('Give one of distance, pieces, point or at.');
+        const how = a.distance !== undefined ? { kind: 'distance', x: a.distance, from: a.from } : a.pieces !== undefined ? { kind: 'equal', n: a.pieces } : a.point ? { kind: 'point', p: a.point } : target(a.at);
+        const r = step('split members', (tx) => splitMembers(tx, a.ids, how, a));
+        return { pieces: r.pieces.map((id) => describeRef({ kind: 'member', id })), ...beamNotes(r), skipped: r.skipped };
+      },
+    },
+    {
+      name: 'member_join', group: 'edit', rollbackPreview: true, title: 'Join members',
+      description: 'Makes one member of two or more that lie end to end in one line with the same type, profile, material, phase and rotation. A splice between them is removed; any other connection, cope or end cut at the joint must be removed first. Shear studs stay in place when both have the same kind. Two cambers are joined when they are one curve (camberToCheck), else refused. One undo step.',
+      inputSchema: obj({ ids: { ...IDS, minItems: 2 } }, ['ids']),
+      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices, ...beamNotes(r) }; },
+    },
+    {
+      name: 'hole_array_add', group: 'edit', rollbackPreview: true, title: 'Add an array of holes',
+      description: 'Adds one rectangular pattern of holes to each member and plate: cols along the part at pitch, rows across it at gauge, centered on y. x is measured from the steel’s own start or end, or from its middle. Members it does not fit on are left and listed under skipped; holes already there are not repeated. One undo step.',
+      inputSchema: obj({
+        ids: IDS, face: { description: 'auto (default: the web, or the main face), web, top, bottom or plate.', type: 'string', enum: ['auto', 'web', 'top', 'bottom', 'plate'] },
+        from: { description: 'start (default), end or middle.', type: 'string', enum: ['start', 'end', 'middle'] }, x: { description: 'To the first hole; from the middle: the pattern’s shift from it (mm).', type: 'number' },
+        y: { description: 'Middle of the rows, across the face (mm). Left out: the middle of the face. 0 is the section’s middle line; a Z’s flanges run to one side of it, the top one to −y, the bottom one to +y.', type: 'number' }, cols: { type: 'integer', minimum: 1, maximum: 2000 }, rows: { type: 'integer', minimum: 1, maximum: 2000 },
+        pitch: { description: 'Spacing along (mm).', type: 'number', minimum: 0 }, gauge: { description: 'Spacing across (mm).', type: 'number', minimum: 0 }, d: { description: 'Hole diameter (mm).', type: 'number', minimum: 1, maximum: 200 },
+        slot: obj({ run: { description: 'Between the centers of the round ends (mm).', type: 'number', minimum: 0 }, a: { description: '0 along the part, 90 across.', type: 'number' } }, ['run']),
+      }, ['ids', 'x', 'd']),
+      run: (a) => { known(a.ids); const r = step('add an array of holes', (tx) => addHoleArray(tx, a.ids, a)); return { added: r.holes, alreadyThere: r.there, members: r.done, skipped: r.skipped }; },
+    },
+    {
+      name: 'selection_filter', group: 'edit', dryRun: true, title: 'Select by properties',
+      description: 'Selects members by several properties at once; members must match all given (default) or any. Texts take commas for several and * for anything (W12*). Members in phases the person has hidden are left out and counted, unless their phase is asked for. Changes nothing in the model.',
+      inputSchema: obj({
+        match: { type: 'string', enum: ['all', 'any'] }, types: { type: 'array', items: { type: 'string', enum: ['beam', 'column', 'brace', 'plate'] }, maxItems: 4 },
+        profile: { type: 'string', maxLength: 400 }, material: { type: 'string', maxLength: 400 }, mark: { description: 'Part or assembly marks.', type: 'string', maxLength: 400 },
+        phases: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 999 }, min: { description: 'Shortest length (mm).', type: 'number' }, max: { description: 'Longest length (mm).', type: 'number' },
+        locked: { type: 'boolean' }, connected: { description: 'Has a connection, or has none.', type: 'boolean' }, camber: { description: 'Has camber, or has none.', type: 'boolean' }, studs: { description: 'Has shear studs, or has none.', type: 'boolean' },
+        mode: { description: 'replace (default), add, remove, or keep (of the selection, only what matches).', type: 'string', enum: MODES },
+      }),
+      run: (a, ctx) => {
+        const o = { built: app.built(), marks: app.marks() }, hidden = app.hidden?.() || new Set(), got = filterMembers(M().state, a, { ...o, hidden });
+        if (!got) throw new Error('Give at least one property.');
+        const next = combine(app.selected(), got, a.mode);
+        const left = hidden.size ? filterMembers(M().state, a, o).length - got.length : 0;
+        return { matching: got.length, ...(left ? { leftOutHiddenPhases: left } : {}), selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
       },
     },
     {

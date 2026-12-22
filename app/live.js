@@ -18,7 +18,7 @@
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
-import { readModel, FORMAT, VERSION_FORMED } from './model.js';
+import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
@@ -60,7 +60,7 @@ function kept(a, b) {
 }
 /** The state as the file reader gives it back, and what it would not keep as it is (names like `members/m3`, `grids`). Throws when it cannot be read at all. */
 function readBack(s) {
-  const out = readModel({ ...s, format: FORMAT, version: VERSION_FORMED }).state, bad = new Set();
+  const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
     if (['format', 'version', 'seq', 'pictures', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
@@ -168,7 +168,7 @@ export function createLive(getModel) {
     },
     sheetLabel() { return t('live.where.model'); },
     /** The host's checks: the model with the edit in it reads as a file does, nothing refused or changed that was not before; and every member a
-     *  connection, bolt group or stair names is in it. */
+     *  connection, bolt group or stair names is in it, and no custom profile in use changed. */
     validate(ops) {
       if (!Array.isArray(ops) || !ops.every((op) => op && typeof op === 'object' && pathOk(op))) return 'invalid';
       const now = M().state;
@@ -181,6 +181,9 @@ export function createLive(getModel) {
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? Object.values(v).some(bad) : false);
       for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined })) return 'invalid';
+      // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
+      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== undefined && old !== canonical(p); });
+      if (changed.length) { const used = usedProfiles(now); if (changed.some((p) => used.has(p.name.toUpperCase()))) return 'invalid'; }
       return null;
     },
     /** `lean`: without the pictures' PNGs and the IDS text (a class room's copy has a small limit). An older window reads only `state`. */

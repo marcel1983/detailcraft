@@ -2,14 +2,14 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo
-from: b7f8852d
+from: 1e0d69f2
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada: cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
 
 ## Lo que contiene el conjunto
 
-- **Plantas**, una por cada nivel que tenga algo, vistas desde arriba. Las marcas aquí y en las elevaciones quedan libres entre sí y del acero que las rodea; donde no hay lugar junto a un miembro, su marca se coloca un poco aparte con una línea de referencia hacia él. En una hoja muy llena, elija un tamaño mayor.
+- **Plantas**, una por cada nivel que tenga algo, vistas desde arriba. Las marcas aquí y en las elevaciones quedan libres entre sí y del acero que las rodea; donde no hay lugar junto a un miembro, su marca se coloca un poco aparte con una línea de referencia hacia él. En una hoja muy llena, elija un tamaño mayor. Una viga con pernos de cortante o contraflecha lo dice después de su marca: [24] c = 20 son 24 pernos y 20 mm de contraflecha.
 - **Elevaciones**, una por cada eje con los miembros dentro de su profundidad: 1 m a cada lado, salvo que [fije otra profundidad](topic:elevation-depth). La hoja indica la profundidad bajo su título.
 - **La planta de barras de anclaje**, cuando el modelo tiene placas base: cada placa base vista desde arriba con su columna y sus barras de anclaje, los ejes con sus cotas, un detalle típico de cada patrón de barras (BP1, BP2 …) con la separación de barras y las distancias a borde, y dos cuadros: las barras de anclaje por marca (R1, R2 …: cantidad, diámetro, longitud, saliente sobre la placa, empotramiento, grado) y las placas base por eje (columna, patrón, placa, barras, parte superior de la placa). Una columna fuera de eje se ubica por sus coordenadas. Con dos o más ejes en cada sentido, cada crujía muestra sus dos diagonales y su longitud donde la hoja tenga espacio para ellas, y una nota da la diagonal de esquina a esquina: mida en obra en ambos sentidos; cifras iguales indican que el trazado está a escuadra.
 - **Planos de ensamble**, uno por cada marca de ensamble: vistas frontal, superior y de extremo, cotas encadenadas a agujeros y bordes de placa, la lista de partes, pernos y barras sueltos, y notas de soldadura y de agujeros. Cada placa soldada tiene un símbolo de soldadura de filete en la vista frontal (AWS A2.4): la flecha apunta a la unión, el triángulo debajo de la línea de referencia indica el lado de la flecha, la cifra a su izquierda es el tamaño de la soldadura en mm, y un círculo donde la flecha toca la línea significa soldadura en todo el perímetro.
@@ -17,6 +17,8 @@ Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto co
 **Conexiones de campo.** Cuando el modelo tiene conexiones de viga, empalme, inglete o cartela, el conjunto tiene una o varias hojas con un detalle de cada tipo (D1, D2 …): la unión vista de lado y una sección o una vista desde arriba donde una vista no lo dice todo. Junto a su número cada detalle indica cuántas uniones representa y las marcas que unen; debajo, los pernos de obra con diámetro, longitud y grado, la soldadura de obra si la hay, y las placas. Una bandera en un símbolo de soldadura indica que se hace en obra; las soldaduras de taller están en los planos de ensamble. Las uniones parecidas comparten un detalle cuando sus partes, pernos y placas son iguales. Las placas base están en la planta de barras de anclaje.
 
 Los pernos colocados uno a uno, o leídos de un archivo IFC, también reciben un detalle ({{ui:Unión atornillada}}) cuando unen dos ensambles entre sí; los pernos que quedan dentro de un ensamble se colocan en el taller y no tienen ninguno. Esos pernos rara vez están en el mismo lugar al milímetro, así que las uniones que difieren hasta 6 mm y 2°, y una unión y su imagen espejo, comparten un detalle: lea el plano propio de cada parte para conocer sus agujeros exactos.
+
+**Pernos de cortante.** El plano de ensamble muestra en sus vistas los [pernos que se sueldan en taller](topic:place-members#put-shear-studs-on-a-beam), con una fila de cotas llamada Pernos, su altura y la distancia entre hileras, y los pone en la lista con su peso. Los que se sueldan en obra son solo una nota. En pies y pulgadas, los espacios iguales de esta fila son siempre una sola cifra; ± después del espacio indica que está redondeado, y el total es el que manda. Un ensamble con pernos de taller conserva las vistas normales aunque se elijan las apiladas.
 
 **Una etiqueta para un par.** En un plano de ensamble, las placas que están en el mismo lugar, como un rigidizador a cada lado del alma, comparten una etiqueta y un símbolo de soldadura; las notas cuentan los lugares.
 
@@ -89,7 +91,7 @@ Un ensamble con partes soldadas recibe también una vista 3D de él acostado com
 
 ## Peso y área de pintura
 
-La lista de partes de un plano de ensamble da el peso y la superficie a pintar de cada parte, y sus totales para un ensamble. Ambos son brutos, como en el informe de fase: no se descuentan agujeros, recortes ni las caras que se tocan en una unión, y un tubo solo cuenta su cara exterior.
+La lista de partes de un plano de ensamble da el peso y la superficie a pintar de cada parte, y sus totales para un ensamble. Ambos son brutos, como en el informe de fase, salvo que {{ui:Pesos en las listas y los planos}}, en la [configuración](topic:settings#drawings), pida pesos netos; los encabezados dicen entonces «neto». Bruto quiere decir que no se descuentan agujeros, recortes ni las caras que se tocan en una unión, y un tubo solo cuenta su cara exterior.
 
 ## Poner el cuadro de datos a un lado
 

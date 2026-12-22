@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 46956f9b
+from: 862e5449
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -20,7 +20,7 @@ Los taladros hechos por las uniones (placas de testa, placas de base) se añaden
 ## Añadir un taladro
 
 1. Seleccione la barra.
-2. En el cuadro {{ui:Taladros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Ala superior}} o {{ui:Ala inferior}} (para perfil en I, en U o tubo), {{ui:Ala del alzado (a lo largo de v)}} u {{ui:Otra ala (a lo largo de u)}} (para un angular), o {{ui:Cara de la placa}} (para una chapa). En un tubo redondo, {{ui:Alma}} atraviesa las dos paredes de lado a lado y un ala pasa por la pared superior o inferior, como en un tubo rectangular.
+2. En el cuadro {{ui:Taladros}} del panel {{ui:Propiedades}}, elija la {{ui:Cara}}: {{ui:Alma}}, {{ui:Ala superior}} o {{ui:Ala inferior}} (para perfil en I, en U, en Z o tubo), {{ui:Alma}} o {{ui:Ala}} (para perfil en T), {{ui:Ala del alzado (a lo largo de v)}} u {{ui:Otra ala (a lo largo de u)}} (para un angular), o {{ui:Cara de la placa}} (para una chapa). En un tubo redondo, {{ui:Alma}} atraviesa las dos paredes de lado a lado y un ala pasa por la pared superior o inferior, como en un tubo rectangular.
 3. Escriba {{ui:x a lo largo (mm)}}, {{ui:y transversal (mm)}} y {{ui:Diámetro (mm)}}. El formulario empieza con x 100, y 0, diámetro 22.
 4. Para un taladro alargado, escriba su longitud total en {{ui:Longitud de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Una longitud que no supera el diámetro deja el taladro redondo.
 5. Elija {{ui:Añadir taladro}}.
@@ -39,9 +39,21 @@ En la vista 3D los taladros se dibujan como tapones oscuros, no como cortes en e
 
 Un taladro cuya x esté más allá de cualquier extremo de la pieza aparece en la pestaña {{ui:Problemas}} como "un taladro está fuera del extremo de la pieza".
 
+## Añadir una matriz de taladros
+
+Pone un mismo patrón rectangular de taladros en todos los elementos y chapas seleccionados a la vez.
+
+1. Seleccione los elementos y chapas (también sirve uno solo).
+2. Bajo **Matriz de taladros** en el panel {{ui:Propiedades}}, elija la cara. {{ui:Alma, o la cara principal}} toma el alma de un perfil en I o en U y la cara de una chapa, así que vigas y chapas pueden compartir un patrón.
+3. Elija desde dónde va {{ui:Medido desde}}: el inicio, el final o el centro de cada pieza, y escriba la distancia al primer taladro.
+4. Escriba cuántos taladros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Las alas de una Z van hacia un solo lado de su alma, donde está el 0: el formulario empieza en el centro del ala elegida. Para ranuras, escriba su longitud total.
+5. Elija {{ui:Añadir los taladros}}.
+
+Son taladros normales: cada uno está en la lista de su elemento y allí se puede quitar. Un elemento que no tiene esa cara, o donde un taladro caería fuera del acero, en un recorte o un corte de extremo, o sobre otro taladro, queda como está y la barra de estado dice por qué. Los taladros que ya están en esos lugares no se añaden dos veces.
+
 ## Añadir un corte
 
-Los cortes son para perfiles en I, perfiles en U y tubos rectangulares: recortan el ala superior o inferior (y esa profundidad de alma) en un extremo, para que la barra libre a otra. En un tubo el corte se lleva su pared superior o inferior y esa profundidad de las dos paredes laterales. Los angulares y los tubos redondos no llevan corte.
+Los cortes son para perfiles en I, en U, en T y tubos rectangulares: recortan el ala superior o inferior (y esa profundidad de alma) en un extremo, para que la barra libre a otra. En un tubo el corte se lleva su pared superior o inferior y esa profundidad de las dos paredes laterales. Los angulares, los tubos redondos y las C y Z conformadas en frío no llevan corte.
 
 1. Seleccione un perfil en I, un perfil en U o un tubo rectangular.
 2. En el cuadro {{ui:Cortes}}, elija {{ui:Final}} ({{ui:Inicio}} o {{ui:Final}}) y {{ui:Lado}} ({{ui:Superior}} o {{ui:Inferior}}).

@@ -22,10 +22,14 @@ const MEASURES = {
   'conn.warn.sp-edge': ['e', '>=', 'min'], 'conn.warn.sp-gauge': ['g', '>=', 'min'], 'conn.warn.sp-gauge-edge': ['e', '>=', 'min'],
   'conn.warn.sp-web-deep': ['h', '<=', 'clear'], 'conn.warn.gu-toe': ['e', '>=', 'min'], 'conn.warn.lug-grout': ['d', '>=', 'g'],
   'conn.warn.washer-projection': [null, '>=', 'min'], 'conn.warn.mi-out-row': [null, '>=', 'min'],
+  'conn.warn.aisc-space': ['s', '>=', 'min'], 'conn.warn.aisc-space3': ['s', '>=', 'min'], 'conn.warn.aisc-clear': ['s', '>=', 'min'],
+  'conn.warn.aisc-edge': ['e', '>=', 'min'], 'conn.warn.aisc-edge-c2': ['e', '>=', 'min'], 'conn.warn.aisc-edge-d': ['e', '>=', 'min'],
+  'conn.warn.aisc-edge-max': ['e', '<=', 'max'], 'conn.warn.aisc-space-max': ['s', '<=', 'max'],
+  'conn.warn.en-edge': ['e', '>=', 'min'], 'conn.warn.en-space': ['s', '>=', 'min'],
   'rebar.warn.clear': [null, '>=', 'min'], 'rebar.warn.hooks': ['need', '<=', 'room'],
   'stair.prob.riser': ['r', 'between', [102, 178]], 'stair.prob.going': ['g', '>=', 279], 'stair.prob.blondel': ['v', 'between', [600, 650]],
 };
-const NOTES = new Set(['stair.prob.blondel', 'conn.warn.sp-turned', 'conn.warn.mi-twisted']);   // worth a look, not wrong
+const NOTES = new Set(['stair.prob.blondel', 'conn.warn.sp-turned', 'conn.warn.mi-twisted', 'conn.warn.aisc-space3']);   // worth a look, not wrong
 const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.'];
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

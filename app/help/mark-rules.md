@@ -22,6 +22,7 @@ Two parts share a part mark when all of these match:
 8. For a rolled part: the radius, the axis and the side it is rolled to. Its length, holes and copes are compared along the bar as it is before rolling.
 9. For a plate: its outline and cutouts, its bends (place, angle, radius) and the weld preparation of its edges.
 10. The groove-weld bevels a connection makes at the ends of a member's flanges.
+11. For a beam with camber: how much, and which side of the section is up. Camber within 0.1 mm is the same.
 
 The member's {{ui:Name}} does not count. Neither do its position in the model, its rotation, nor which way it was drawn, as long as the part itself is the same.
 
@@ -33,6 +34,9 @@ A part is compared in every way it could be turned over that maps its section on
 |---|---|
 | I-shapes, rectangular HSS, plates | End for end (about the vertical axis), end for end (about the horizontal axis), and upside down about its own length |
 | Channels | End for end about the horizontal axis only, so the web stays on the same side |
+| Cold-formed Cs | As a channel |
+| Tees | End for end about the vertical axis only, so the flange stays on top |
+| Zs | Upside down about its own length only |
 | Round HSS that are rolled or have a saddle cut | Any turn about their own length, and end for end |
 | Angles, other round HSS | None: compared as placed |
 
@@ -59,7 +63,7 @@ Because numbering follows that order, adding or changing one part can shift the 
 
 - Every part that is not welded to another part is the main part of its own assembly.
 - End plates are welded to their beam, and base plates to their column, so they belong to that member's assembly.
-- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm) and lie the same way, allowing the same turns as the main part, and the welds between them are the same: kind, size, one or both sides, all round, and the groove. A weld's length and inspection class do not count.
+- Two assemblies share a mark when their main parts share a part mark and their attached parts have the same marks at the same places (within 1 mm) and lie the same way, allowing the same turns as the main part, and the welds between them are the same: kind, size, one or both sides, all round, and the groove. A weld's length and inspection class do not count. Shear studs welded in the shop must match in size and place too; studs welded in the field do not count.
 - The assembly prefix follows the main part: a beam with two end plates is a B assembly.
 
 Plates you place with the {{ui:Plate}} tool are not welded to anything, so each is its own P assembly.

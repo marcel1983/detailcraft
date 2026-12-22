@@ -2,13 +2,13 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 958b31d4
+from: 7ac9824d
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
 
 :::warning
-DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; nada comprueba la resistencia. Los avisos de borde y separación usan los mínimos de EN 1993-1-8 Tabla 3.3, que pueden diferir de las reglas con las que usted trabaja.
+DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; nada comprueba la resistencia. Los avisos de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## Qué puede unir

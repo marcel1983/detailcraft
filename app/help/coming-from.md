@@ -22,13 +22,13 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
-| The profile catalog | A fixed list of 2,311 published sizes (AISC W, S, C, L, HSS, Pipe; European IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS and cold-formed hollow sections), plus parametric plates and your own {{ui:Custom profile}} sections |
+| The profile catalog | A fixed list of 3,137 published sizes (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS, Pipe; AISI C, Z; European IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS and cold-formed hollow sections), plus parametric plates and your own {{ui:Custom profile}} sections |
 | Material catalog | Eight grades in a list: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. There are nine: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, gussets, miters and base plates |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
 | Numbering with series and start numbers | No command: marks update by themselves after every change, with the prefixes c, b, br, p and C, B, BR, P ([Mark rules](topic:mark-rules)) |
 | Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
-| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
+| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
 | NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. A few shapes get no file ([What is not written](topic:nc-export#what-is-not-written)) |
@@ -57,7 +57,7 @@ The {{ui:Elevation}} view looks along lettered grid lines only. The [drawing set
 
 ### Selection, copy and move
 
-Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). Move, rotate, mirror or array the selection, and change the profile, material, position or rotation of many members at once ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). There is no select filter by any property.
+Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). Move, rotate, mirror or array the selection, and change the profile, material, position or rotation of many members at once ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). Trim, extend, split and join members, and select them by several properties at once.
 
 ### Grids do not drag members along
 
@@ -65,15 +65,15 @@ Members keep their coordinates when you change the grid spacing; nothing moves w
 
 ### Connections are not designed
 
-The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (from EN 1993-1-8 Table 3.3). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
+The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
 
 ### Holes are not cut in the 3D view
 
 Holes show as dark plugs. They are true holes in the NC files, the shop drawings and the IFC file. Copes are cut in the view.
 
-### Weights are gross
+### Weights are gross unless you ask
 
-The steel weight does not deduct holes or copes, and the bolt weight is not included.
+The steel weight does not deduct holes or copes at the start. Net weights are a choice in [DetailCraft settings](topic:settings#drawings). Bolts are weighed apart, in the bolt list.
 
 ### The model is in millimeters
 

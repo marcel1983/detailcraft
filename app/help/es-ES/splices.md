@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo, con placas cubrejuntas atornilladas en las alas y en el alma.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: 65485afe
+from: 568cb9ca
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -15,7 +15,7 @@ Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extrem
 
 ## Añadir empalmes
 
-1. Dibuje las dos piezas de modo que se encuentren extremo con extremo. Para dividir una pieza ya dibujada, vuelva a dibujarla como dos piezas.
+1. Dibuje las dos piezas de modo que se encuentren extremo con extremo. Para cortar una pieza ya dibujada, use [Dividir](topic:select-and-change#split).
 2. Seleccione una (o ambas) y elija {{ui:Empalme}} en el menú {{ui:Conectar}} del grupo {{ui:Más}}.
 3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme. La barra de estado indica cuántos.
 

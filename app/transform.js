@@ -98,8 +98,8 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
   let wantV = V, position = m.position, holes = m.holes.map((h) => ({ ...h })), cuts = m.cuts.map((c) => ({ ...c }));
   let note = null, turned = false;
   if (xf.det < 0) {
-    if (kind === 'C') {
-      // channel: the image is the channel turned over about u — v' = −V, top and bottom swap
+    if (kind === 'C' || kind === 'LC') {
+      // channel (rolled or cold formed): the image is the channel turned over about u — v' = −V, top and bottom swap
       wantV = neg(V);
       position = m.position === 'top' ? 'bottom' : m.position === 'bottom' ? 'top' : m.position;
       for (const h of holes) {
@@ -107,8 +107,8 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
         else { if (h.face === 'top') h.face = 'bottom'; else if (h.face === 'bottom') h.face = 'top'; coneOver(h); }
       }
       for (const c of cuts) { if (c.side) c.side = c.side === 'top' ? 'bottom' : 'top'; if (c.web) c.web = -c.web; }
-    } else if (kind === 'L' && unequal) {
-      // unequal angle: its legs must stay on U and V, and U, V and the mirrored axis are left-handed, so the piece runs the other way
+    } else if ((kind === 'L' && unequal) || kind === 'Z') {
+      // unequal angle or Z: its legs (a Z's web and flanges) must stay on U and V, and U, V and the mirrored axis are left-handed, so the piece runs the other way
       // (the same piece of steel turned end for end, which is how a shop makes the opposite hand): holes and copes follow it
       [start, end] = [end, start];
       for (const h of holes) { h.x = clean(cutLength - h.x); slopeOver(h); }   // holes are measured from the steel's cut start, which a connection may set back from the line's
@@ -121,7 +121,7 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
       for (const c of cuts) if (c.kind === 'skew') [c.web, c.flange] = [c.flange, c.web];
       if (m.position !== 'middle') note = 'angle-offset';
     } else {
-      // I-shapes, tubes, round tubes, plates, flats: symmetric about v — v' = V, u' = −U: flange and plate holes change side
+      // I-shapes, tees, tubes, round tubes, plates, flats: symmetric about v — v' = V, u' = −U: flange and plate holes change side
       for (const h of holes) {
         if (h.face === 'web') { if (h.wall) h.wall = -h.wall; coneOver(h); }   // the near wall is now the far one
         else { h.y = -h.y; slopeOver(h); }
@@ -238,10 +238,10 @@ export function transformRefs(tx, state, refs, xf) {
   }
   const turn = xf.kind === 'rotate' || xf.kind === 'rotate3' ? xf.deg * (xf.kind === 'rotate3' ? Math.sign(xf.axis[2]) : 1) : null;   // in plan, for what stays upright
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
-  const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b;
+  const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose } = plantMoves(state, refs, xf);
   let made = null;
-  if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && isUnequal(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
+  if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
@@ -358,7 +358,7 @@ export function snapOffset(raw, points, nodes, project, { mask = [1, 1, 1], px =
 
 // ---- one property on many members ----
 
-export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation'];
+export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation', 'camber', 'studs'];   // studs: a whole layout (studs.js), or null to take them off
 
 /**
  * For each field: { value (shared) | varies: true, applies (members it can change), skipped (members it can't) }.
@@ -380,6 +380,8 @@ export function manyPatchable(state, ids) {
   gather('material', () => true, (m) => m.material);
   gather('position', (m) => m.type !== 'plate', (m) => m.position);
   gather('rotation', () => true, (m) => m.rotation);
+  gather('camber', (m) => m.type === 'beam' && !m.curve, (m) => m.camber || 0);   // a rolled beam has none (studs.js)
+  gather('studs', (m) => m.type === 'beam' && !m.curve, (m) => (m.studs ? JSON.stringify(m.studs) : ''));
   return out;
 }
 
@@ -400,8 +402,9 @@ export function applyToMany(tx, state, ids, field, value) {
     } else if (field === 'material') patch = { material: value };
     else if (field === 'position' && m.type !== 'plate') patch = { position: value };
     else if (field === 'rotation') patch = { rotation: Number(value) };
+    else if ((field === 'camber' || field === 'studs') && m.type === 'beam' && !m.curve) patch = { [field]: value || null };
     if (!patch) { skipped++; continue; }
-    if (m.gen) tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
+    if (m.gen && field !== 'camber' && field !== 'studs') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
     tx.updateMember(m.id, patch);
     changed++;
   }

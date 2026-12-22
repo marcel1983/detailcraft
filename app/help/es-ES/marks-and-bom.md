@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: f111e2bd
+from: 030d87aa
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -57,17 +57,21 @@ Abra la pestaña {{ui:Lista de materiales}} en la parte inferior. Tiene tres tab
 
 La última fila da la cantidad total y el peso total.
 
+Cuando una viga lleva [contraflecha](topic:place-members#camber-a-beam), la tabla de piezas tiene una columna más con ella.
+
 **Conjuntos:** cada marca de conjunto, su pieza principal, todas sus piezas (por ejemplo "b1 + p1 + p1"), la cantidad, el peso unitario y el peso total.
 
-**Tornillos y barras de anclaje:** agrupados por tipo, diámetro, longitud y grado, con una cantidad.
+**Tornillos y barras de anclaje:** agrupados por tipo, diámetro, longitud y calidad, con su cantidad, y después sus tuercas y arandelas por diámetro y calidad. Se cuentan como están en el modelo: una tuerca y una arandela en todo tornillo de una unión o de una escalera y en toda barra de anclaje, sin arandela redonda bajo una arandela de chapa. Un tornillo que usted coloque suelto aparece sin ellas, porque el modelo no dice qué sujeta. La última columna es un peso estimado, para tornillos A325 y A490 en pulgadas, según la tabla 7-18 del Manual de construcción en acero de AISC, 15.ª edición (el del tornillo incluye su tuerca). Los demás tornillos y las barras de anclaje no tienen peso, y una línea bajo la tabla dice cuántos son. Los conectores de perno también están aquí, los de taller aparte de los de obra, con el peso de su vástago y su cabeza.
 
 :::note
-Los pesos son brutos: no se descuentan agujeros ni rebajes. Tornillos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero.
+Al inicio los pesos son brutos: no se descuentan los agujeros ni los rebajes. Una línea sobre la tabla dice qué peso se muestra. Para pesos netos, junto a los brutos o en su lugar, use {{ui:Pesos en las listas y los planos}} en los [ajustes de DetailCraft](topic:settings#drawings). Los tornillos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero. Los conectores de perno soldados en taller cuentan en el peso de su conjunto, no en el de la pieza.
 :::
 
 ## Descargarla
 
-Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Lista}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas. Se abre en cualquier programa de hojas de cálculo.
+Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Lista}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas, y notas que dicen qué pesos son. Se abre en cualquier programa de hojas de cálculo.
+
+{{ui:Excel, todas las listas}}, al lado, guarda un libro, `<nombre> listas.xlsx`, con cada lista en su hoja: piezas, conjuntos, tornillos, el informe de pesos por fase, soldaduras, la lista de corte y las chapas por cortar, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
 
 ## Compruebe antes de enviar
 

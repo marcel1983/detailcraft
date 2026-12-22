@@ -87,5 +87,5 @@ export function pastCope(c, L, x, t) {
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 function unit(v) { const l = Math.hypot(v[0], v[1]); return l > 1e-12 ? [v[0] / l, v[1] / l] : null; }
 
-/** The sections a cope can be asked for by hand: the part drawing, the NC file, the 3D view and the clash check cut them. An angle or a round tube is not coped. */
-export const COPE_KINDS = Object.freeze(['I', 'C', 'RHS']);
+/** The sections a cope can be asked for by hand: the part drawing, the NC file, the 3D view and the clash check cut them. An angle, a round tube or a cold-formed section is not coped. */
+export const COPE_KINDS = Object.freeze(['I', 'C', 'RHS', 'T']);

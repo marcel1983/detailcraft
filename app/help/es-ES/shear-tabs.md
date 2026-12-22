@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: 4037af57
+from: de48e535
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -63,6 +63,6 @@ Donde hay una placa soldada al alma o al ala del pilar, dé su espesor en {{ui:C
 
 - La cartela forma parte del conjunto del pilar (soldada en taller); el conjunto de la viga solo tiene los agujeros.
 - Una viga oblicua o con pendiente se recorta más hacia atrás que una cuadrada, para que su esquina más cercana conserve la separación. DetailCraft corta las vigas a escuadra: el fabricante corta el extremo según convenga. El borde de la cartela junto al pilar también se dibuja a escuadra.
-- DetailCraft no comprueba la resistencia, y la comprobación EN de la conexión no se ejecuta en una jácena. Las advertencias usan los mínimos de EN 1993-1-8 Tabla 3.3 para distancias al borde y paso, y avisan cuando la cartela es más profunda que el alma de la viga entre sus acuerdos, o cuando los tornillos quedan demasiado cerca del extremo cortado de la viga.
-- Con agujeros ranurados, las distancias al borde se comprueban frente a 1.5 diámetros de agujero (Tabla 3.3, e3 y e4), se señala una ranura mayor que 2.5 diámetros de tornillo, y la comprobación EN de la conexión no se ejecuta. No se añaden arandelas de placa sobre las ranuras: pídalas en sus notas cuando la conexión las necesite.
+- DetailCraft no comprueba la resistencia, y la comprobación EN de la conexión no se ejecuta en una jácena. Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y avisan cuando la cartela es más profunda que el alma de la viga entre sus acuerdos, o cuando los tornillos quedan demasiado cerca del extremo cortado de la viga.
+- Con agujeros ranurados, las distancias al borde se comprueban frente al mínimo mayor de una ranura: 1.5 diámetros de agujero según EN 1993-1-8 (Tabla 3.3, e3 y e4), la tabla J3.5 según AISC 360-22, se señala una ranura mayor que 2.5 diámetros de tornillo, y la comprobación EN de la conexión no se ejecuta. No se añaden arandelas de placa sobre las ranuras: pídalas en sus notas cuando la conexión las necesite.
 - La [comprobación de interferencias](topic:clash-check) deja fuera una cartela y las piezas que une: se supone que deben encontrarse.

@@ -7,8 +7,12 @@
  *   rowH(draw, o) / rowV(draw, o) → number        draws the row; returns how far out it reaches (paper mm), for what comes after it
  *     draw = { P(points, style), T(text, x, y, h, opts), rec(value, extra) }
  *     o = { vals (model mm, sorted), at (model → paper), line (the dimension line), from (the extension lines' start), ord, lo, hi }
- *     ord: 'always' | 'need' = running positions from the first station under the row, always or only when a figure has no room
+ *     ord: 'always' | 'need' = running positions from the first station under the row, always or only when a figure has no room;
+ *          'never': a row of too many stations to write each one's place; its equal spaces are always one figure, in feet and inches with ± when the
+ *          space is rounded ("9 @ 9 13/16\"± = 7'-4 5/8\""): the total is the one to go by
  *
+ * A run's figure stands over some of the run's own stations ("3 @ 75 = 225" over the two holes in between): those are only marked on the far side of
+ * the line (or up to it, where the figure is on the far side), so nothing is drawn through a figure.
  * A figure with no room between its ticks is left out of the chain, never printed over its neighbour; the running positions then
  * give it. The figures of a chain add up to its overall length: each is the difference of two rounded positions. A repeated space
  * that is not a whole number keeps one decimal ("3 @ 63.5 = 190.5"). In feet and inches positions are rounded to 1/16 in., and equal spaces
@@ -24,7 +28,7 @@ const fig = () => dimStyle().h, gapOf = () => fig() + 0.5;
 const SAME = 0.3;   // mm: spaces this close are the same space
 const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 
-export function spacings(vals, group = dimStyle().group) {
+export function spacings(vals, group = dimStyle().group, about = false) {
   const out = [], zero = vals[0], pos = (v) => Math.round(v - zero), ftin = dimStyle().units === 'ftin', in16 = (v) => Math.round(v / 25.4 * 16);
   const text = (a, b) => (ftin ? lenText((in16(pos(b)) - in16(pos(a))) / 16 * 25.4) : lenText(pos(b) - pos(a)));
   for (let i = 1; i < vals.length;) {
@@ -36,6 +40,7 @@ export function spacings(vals, group = dimStyle().group) {
     if (run && (!ftin || in16(each) * n === in16(pos(b)) - in16(pos(a)))) {
       out.push({ a, b, n, each, label: n + ' @ ' + (whole && !ftin ? lenText(Math.round(each)) : one(each)) + ' = ' + (ftin ? text(a, b) : whole ? lenText(Math.round(each) * n) : one(b - a)) });
       i = j + 1;
+    } else if (run && about) { out.push({ a, b, n, each, label: n + ' @ ' + lenText(each) + '± = ' + text(a, b) }); i = j + 1;
     } else for (const last = run ? j : i; i <= last; i++) out.push({ a: vals[i - 1], b: vals[i], n: 1, each: vals[i] - vals[i - 1], v: pos(vals[i]) - pos(vals[i - 1]), label: text(vals[i - 1], vals[i]) });
   }
   return out;
@@ -63,8 +68,8 @@ export function spread(at, gap, lo = -Infinity, hi = Infinity) {
 
 /** What both directions share: which figures fit, and whether the running positions are drawn. */
 function plan({ vals, at, ord: asked }) {
-  const H = fig(), ord = rowOrd(asked), chain = dimStyle().style !== 'running';
-  const segs = spacings(vals).map((s) => ({ ...s, p: at(s.a), q: at(s.b), tw: textWidth(s.label, H) }));
+  const H = fig(), ord = asked === 'never' ? asked : rowOrd(asked), chain = dimStyle().style !== 'running';
+  const segs = (ord === 'never' ? spacings(vals, true, true) : spacings(vals)).map((s) => ({ ...s, p: at(s.a), q: at(s.b), tw: textWidth(s.label, H) }));
   for (const s of segs) s.fits = Math.abs(s.q - s.p) >= s.tw + 1.4;
   const last = segs.length - 1;
   segs.forEach((s, i) => { s.out = !s.fits && segs.length > 1 && (i === 0 ? -1 : i === last ? 1 : 0); });   // the first and the last may stand outside the row
@@ -98,9 +103,15 @@ function named(draw, segs) {
   const at = (v) => { const d = segs.flatMap((s, k) => (ids[k] && (s.a === v || s.b === v) ? [ids[k]] : [])); return d.length ? { dim: d } : {}; };
   return { ids, at, own: (k) => (ids[k] ? { dim: [ids[k]] } : {}) };
 }
+/** Is station v under the figure of its own run? → fn(v). `at`: model → paper. */
+function underFigure(segs, at) {
+  const runs = segs.filter((s) => s.n > 1 && s.fits).map((s) => [place(s) - s.tw / 2 - 0.9, place(s) + s.tw / 2 + 0.9, Math.min(s.p, s.q) + 0.01, Math.max(s.p, s.q) - 0.01]);
+  return (v) => runs.some(([a, b, p, q]) => at(v) > a && at(v) < b && at(v) > p && at(v) < q);
+}
 function rowH0(draw, o) {
   const { vals, at, line: y, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), nm = named(draw, segs);
-  for (const v of vals) { P([[at(v), from], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], { ...TICK, ...nm.at(v) }); }
+  const under = underFigure(segs, at);
+  for (const v of vals) if (under(v)) P([[at(v), y], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); else { P([[at(v), from], [at(v), y - 1.5]], { ...THIN, ...nm.at(v) }); P([[at(v) - 0.9, y - 0.9], [at(v) + 0.9, y + 0.9]], { ...TICK, ...nm.at(v) }); }
   if (nm.ids.length) segs.forEach((s, k) => P([[at(s.a), y], [at(s.b), y]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'h', from, s.b - s.a, at(s.b) - at(s.a)) }));
   else P([[at(vals[0]), y], [at(vals[vals.length - 1]), y]], THIN);
   segs.forEach((s, k) => {
@@ -117,8 +128,8 @@ function rowH0(draw, o) {
 }
 
 function rowV0(draw, o) {
-  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1, nm = named(draw, segs);
-  for (const v of vals) { P([[from, at(v)], [x + sg * 1.5, at(v)]], { ...THIN, ...nm.at(v) }); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], { ...TICK, ...nm.at(v) }); }
+  const { vals, at, line: x, from, lo, hi } = o, { P, T } = draw, { segs, running, H } = plan(o), sg = x < from ? -1 : 1, nm = named(draw, segs), under = underFigure(segs, at);   // the figures are on the left of the line, whichever side the row is on
+  for (const v of vals) if (under(v)) P([[sg < 0 ? from : x, at(v)], [sg < 0 ? x : x + 1.5, at(v)]], { ...THIN, ...nm.at(v) }); else { P([[from, at(v)], [x + sg * 1.5, at(v)]], { ...THIN, ...nm.at(v) }); P([[x - 0.9, at(v) - 0.9], [x + 0.9, at(v) + 0.9]], { ...TICK, ...nm.at(v) }); }
   if (nm.ids.length) segs.forEach((s, k) => P([[x, at(s.a)], [x, at(s.b)]], { ...THIN, ...nm.own(k), dimRec: dimRec(nm.ids[k], 'v', from, s.b - s.a, at(s.b) - at(s.a)) }));
   else P([[x, at(vals[0])], [x, at(vals[vals.length - 1])]], THIN);
   segs.forEach((s, k) => {
