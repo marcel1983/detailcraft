@@ -2,7 +2,7 @@
 title: Lista de soldaduras, clase de ejecución y soldaduras de punto
 summary: Asigne al proyecto, a un ensamblaje o a una conexión una clase de ejecución y un tratamiento de soldadura, descargue la lista de soldaduras en CSV o JSON y lea soldaduras de punto desde un archivo CSV de puntos.
 keywords: soldadura, soldaduras, lista de soldaduras, clase de ejecución, EXC1, EXC2, EXC3, EXC4, tratamiento, esmerilada a ras, borde de soldadura repasado, martillada, calidad, inspección, exportar, CSV, JSON, soldadura de punto, soldaduras de punto, importar puntos, soldadura por resistencia
-from: b3a7c428
+from: 86cdd672
 ---
 
 La pestaña {{ui:Soldaduras}} bajo la vista reúne lo que pide la revisión de calidad de un fabricante sobre las soldaduras. {{ui:Lista de soldaduras y soldaduras por puntos}} en el menú {{ui:Más}} del grupo {{ui:Salida}} también la abre.
@@ -33,6 +33,8 @@ Un campo muestra {{ui:Varios}} cuando los elementos seleccionados difieren; se d
 ## La lista de soldaduras
 
 {{ui:Exportar CSV}} y {{ui:Exportar JSON}} descargan una línea por soldadura: la marca del ensamblaje, las marcas de las piezas, el tipo, el tamaño, la longitud, la clase, el tratamiento, x, y, z y, para una soldadura de punto, su nombre. En la pestaña y en el archivo CSV, los tamaños, las longitudes y las posiciones siguen las unidades de los planos y listas elegidas en la configuración (milímetros, o pies y pulgadas a 1/16 pulg.); el archivo JSON va siempre en milímetros. Para una soldadura de filete, x, y, z es el punto medio de la parte soldada (la segunda pieza nombrada); para una soldadura de punto es el punto mismo. La pestaña muestra las primeras 500 líneas; los archivos las incluyen todas. En el archivo JSON las claves están siempre en inglés.
+
+Las soldaduras de escaleras y barandales son valores de partida: el espesor de la pieza más delgada, 6 mm como máximo, no un cálculo. Una pieza de ellos que va al taller con un ensamblaje y no tiene soldadura en la lista, como una zanca con los escalones atornillados, se cuenta en una línea sobre la lista.
 
 ## Soldaduras de punto desde un archivo CSV
 

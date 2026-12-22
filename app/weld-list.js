@@ -138,6 +138,12 @@ export function weldRows(state, built, marks) {
   return [...welds.sort(byMark), ...spots.sort(byMark)];
 }
 
+/** Parts of stairs, guard rails and ladders that go to the shop in an assembly and that no weld says how to fix. */
+export function unlisted(built) {
+  const on = new Set(built.welds.flatMap((w) => w.between));
+  return built.parts.filter((p) => (p.stair || p.plant) && p.attachTo && !on.has(p.id)).length;
+}
+
 /** Numbers to a thousandth of a millimeter, as written in the files and the table. */
 const MM = new Set(['size', 'length', 'x', 'y', 'z']);
 /** A cell of the list as people read it: the kind in words, a size or place in the drawings' units (dim-style.js). */

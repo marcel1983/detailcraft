@@ -6,7 +6,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, COLUMNS } from './weld-list.js';
+import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, COLUMNS } from './weld-list.js';
 import { dimStyle, withUnits, headText, lenText } from './dim-style.js';
 
 const SHOWN = 500;   // rows drawn in the tab; the files always hold them all
@@ -154,6 +154,7 @@ export function mountWelds(ctx) {
     }
 
     out.push(head(tr('weld.list.title')));
+    { const n = unlisted(ST.built); if (n) out.push(el('p', { className: 'dc-note' }, tr('weld.unlisted', { n }))); }
     if (!list.length) out.push(el('p', { className: 'dc-note' }, tr('weld.none')));
     else {
       const numeric = new Set(['size', 'length', 'x', 'y', 'z']);

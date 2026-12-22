@@ -680,6 +680,7 @@ export function attachClassroom(client, view, opts = {}) {
   }));
   // the server hands a newcomer no earlier presence: the host says again, once, when someone arrives
   offs.push(client.on('peer', (p) => { if (mode === 'host' && p && p.state === 'in') publish(true); emit('change'); }));
+  offs.push(client.on('status', () => { if (client.final && mode === 'host') backToClassSilently(); }));   // left, lost or removed: the own file comes back as when it ends
   offs.push(client.on('ended', () => { if (mode === 'host') backToClassSilently(); mode = mode === 'off' ? 'off' : mode; emit('change'); }));
   function backToClassSilently() { if (looking) { looking = null; helping = false; if (own) { try { inner.load(own, 0); } catch { /* ended */ } own = null; } globalThis.ccClassLookIn = null; } }
 

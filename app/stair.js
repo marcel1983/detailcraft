@@ -55,7 +55,7 @@ export function stairGeometry(s, profileOf) {
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer
     const g = genBuild(s, { profileOf });
     return { n: g.n, riser: g.riser, treads: g.stats.treadCount, going: g.going, run: g.run, pitch: g.pitch, blondel: g.blondel, parts: g.parts, welds: g.welds, gen: g,
-      problems: g.problems.map((p) => ({ code: p.code, text: 'stair.gen.prob.' + p.code, fills: p.fills })) };
+      problems: g.problems.map((p) => ({ code: p.code, text: 'stair.gen.prob.' + p.code + ('min' in p.fills && p.fills.max === null ? '.from' : p.fills.min === null ? '.to' : ''), fills: p.fills })) };   // a rule with one limit only
   }
   const problems = [];
   const n = Math.max(2, Math.ceil(s.rise / s.maxRiser - 1e-9));

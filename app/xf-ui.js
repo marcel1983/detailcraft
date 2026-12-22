@@ -7,10 +7,13 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
-import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, transformRefs } from './transform.js';
+import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, transformRefs, plantMoves } from './transform.js';
 import { pointAt } from './model.js';
 import { copyClip, readClip, pasteInto } from './clipboard.js';
 import { arrayXfs, arrayInto, ARRAY_MAX_PARTS } from './array.js';
+
+/** Before n members leave the rack or platform that made them (moved, turned, stretched or changed without the rest of it): asked. */
+export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many', { n }));
 
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm } = ctx;
@@ -143,7 +146,7 @@ export function mountXf(ctx) {
       if (!r) return;
       setSelection(r.refs);
       const what = whatText(r.members / xfs.length, r.footings / xfs.length);
-      print(tr('xf.done.array.' + kind, { n: xfs.length, what, x: mm(d[0]), y: mm(d[1]), z: mm(d[2]), deg: String(deg), about: about || tr('xf.rotate.middle.short') }) + ' ' + tr('xf.undo.hint'));
+      print(tr('xf.done.array.' + kind, { n: xfs.length, what, x: mm(d[0]), y: mm(d[1]), z: mm(d[2]), deg: String(deg), about: about || tr('xf.rotate.middle.short') }) + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'));
     });
     return f;
   }
@@ -151,11 +154,13 @@ export function mountXf(ctx) {
   /** One undo step: the refs (or a copy of them, with keep) through xf; the result selected and said. */
   function runXf(refs, xf, keep, how) {
     const s = ctx.model.state;
-    let r = null;
+    let r = null, alone = '';
+    if (!keep && !askDetach(plantMoves(s, refs, xf).loose.length)) return;
     if (keep) {
       const c = copyClip(s, refs, { connections: ctx.settings.conns });
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
+      if (c.counts.plant) alone = ' ' + tr('app.copy.plant');
       r = edit(tr('xf.undo.' + how.kind + '.copy'), (tx) => { const p = pasteInto(tx, clip, [0, 0, 0]); const x = transformRefs(tx, tx.s, p.refs, xf); return { ...x, refs: p.refs }; });
     } else {
       r = edit(tr('xf.undo.' + how.kind), (tx) => ({ ...transformRefs(tx, tx.s, refs, xf), refs }));
@@ -164,7 +169,7 @@ export function mountXf(ctx) {
     setSelection(r.refs);
     const what = whatText(r.members, r.footings);
     const fills = { what, x: mm(how.d?.[0] ?? 0), y: mm(how.d?.[1] ?? 0), z: mm(how.d?.[2] ?? 0), deg: String(how.deg ?? ''), about: how.about || '', line: how.line || '' };
-    print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + ' ' + tr('xf.undo.hint'));
+    print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + alone + ' ' + tr('xf.undo.hint'));
   }
   const whatText = (members, footings) => [members ? tr('what.members', { n: members }) : '', footings ? tr('what.footings', { n: footings }) : ''].filter(Boolean).join(tr('what.and'));
 

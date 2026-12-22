@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: 2bda44e1
+from: e3f4b3b7
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -120,7 +120,7 @@ Los avisos no impiden construir una conexión ni una zapata; le piden que la com
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo lo guardó un DetailCraft más reciente (formato 2). | Ábralo con el DetailCraft más reciente que lo guardó |
-| Ese archivo es demasiado grande para ser un modelo de DetailCraft. | Más de 50 MB |
+| Ese archivo es demasiado grande para ser un modelo de DetailCraft. | Más de 400 MB |
 
 Cuando un archivo se abre con avisos como "2 piezas no eran válidas y se han dejado fuera.", el resto del modelo está bien. No sobrescriba el original hasta haber comprobado qué se dejó fuera.
 

@@ -43,8 +43,9 @@ export function mountClipboard(ctx) {
     return r;
   }
   function leftOutText(c) {
-    if (!c.leftOut) return '';
-    return ' ' + (ctx.settings.conns ? tr('app.copy.left-out', { n: c.leftOut }) : tr('app.copy.left-out.off'));
+    const alone = c.plant ? ' ' + tr('app.copy.plant') : '';
+    if (!c.leftOut) return alone;
+    return alone + ' ' + (ctx.settings.conns ? tr('app.copy.left-out', { n: c.leftOut }) : tr('app.copy.left-out.off'));
   }
   function copySelection() {
     const r = takeCopy();
@@ -142,11 +143,11 @@ export function mountClipboard(ctx) {
     const r = takeCopy();
     if (!r) return;
     const o = ctx.settings.offset;
-    pasteClipAt(readClip(r.clip), o, 'duplicate', { x: String(o[0]), y: String(o[1]), z: String(o[2]) });
+    pasteClipAt(readClip(r.clip), o, 'duplicate', { x: String(o[0]), y: String(o[1]), z: String(o[2]) }, r.counts.plant ? ' ' + tr('app.copy.plant') : '');
   }
   /** One undo step: the clip's contents at base + offset, selected afterwards. how: at | offset | in-place | duplicate
    * (the undo label and the message); fills: node (at) or x, y, z (offset, duplicate). */
-  function pasteClipAt(c, offset, how, fills = {}) {
+  function pasteClipAt(c, offset, how, fills = {}, more = '') {
     const over = overlaps(ctx.model.state, c, offset);
     const label = tr(how === 'duplicate' ? 'app.undo.duplicate' : how === 'in-place' ? 'app.undo.paste-in-place' : 'app.undo.paste');
     const r = edit(label, (tx) => pasteInto(tx, c, offset));
@@ -157,7 +158,7 @@ export function mountClipboard(ctx) {
     print(tr('app.paste.done.' + how, { ...fills, what: countText(n) })
       + (over ? ' ' + tr('app.paste.over', { n: over }) : '')
       + (r.profilesKept ? ' ' + tr('app.paste.profiles-kept') : '')
-      + (c.warnings?.length ? ' ' + c.warnings.join(' ') : '') + ' ' + tr('app.paste.undo-hint'));
+      + (c.warnings?.length ? ' ' + c.warnings.join(' ') : '') + more + ' ' + tr('app.paste.undo-hint'));
   }
 
   return { clipStored, currentClip, countText, copySelection, cutSelection, startPaste, storedArea, pasteNewest, pictureGhost, keyPasteArea, duplicate, pasteClipAt };

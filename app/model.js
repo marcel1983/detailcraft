@@ -80,7 +80,7 @@ import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
-import { clean as plantClean } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
+import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
 import { cleanFraming } from './framing.js';   // 0.8 EG.6: timber and light-gauge framing panels
@@ -114,6 +114,10 @@ export const VERSION_RULES = 4;        // MW.586: written only when a concrete e
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
+/** The most of each thing a file is read with. */
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000 });
+/** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
+export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
 export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B', 'S235', 'S275', 'S355'];
 const UNDO_DEPTH = 200;
@@ -387,9 +391,21 @@ export class Model {
     return gens.filter((g) => {
       if (det.has(g.key)) return false;
       const m = have.get(g.key);
-      return !m || m.profile !== g.profile || m.material !== g.material || (m.position || 'middle') !== (g.position || 'middle') || turn(m.rotation || 0, g.rotation || 0) || far(m.start, g.start) || far(m.end, g.end);
+      return !m || m.profile !== g.profile || m.material !== g.material || (m.position || 'middle') !== (g.position || 'middle') || (turn(m.rotation || 0, g.rotation || 0) && !halfTurned(m, g, this.state.profiles)) || ((far(m.start, g.start) || far(m.end, g.end)) && !(sameRun(m, g) < 0));
     }).length + [...have.keys()].filter((k) => !gens.some((g) => g.key === k)).length;
   }
+}
+
+/** Does member m lie where generated member g does: 1, -1 from the other end (a mirrored frame's), 0 no. */
+function sameRun(m, g) {
+  const at = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 0.5);
+  return at(m.start, g.start) && at(m.end, g.end) ? 1 : at(m.start, g.end) && at(m.end, g.start) ? -1 : 0;
+}
+
+/** Is column m generated column g turned half round, in a section that is the same steel then (a mirrored frame's)? */
+function halfTurned(m, g, profiles) {
+  const kind = m.type === 'column' && getProfile(m.profile, profiles)?.kind, by = ((m.rotation || 0) - (g.rotation || 0) + 720) % 360;
+  return !!kind && !['C', 'L'].includes(kind) && Math.abs(by - 180) < 0.01;
 }
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
@@ -579,6 +595,13 @@ class Tx {
     for (const f of this._s.footings) if (ids.has('footing:' + f.id)) f.phase = ph;
     for (const x of this._s.rc?.elements || []) if (ids.has('rc:' + x.id)) x.phase = ph;
     for (const x of this._s.stairs || []) if (ids.has('stair:' + x.id)) x.phase = ph;
+    // a rack or platform goes with the last of its members, so its deck and what it makes later do too; the guard rails and ladders that were in its phase follow
+    for (const p of this._s.plant || []) {
+      const mine = this._s.members.filter((m) => m.gen && m.gen.startsWith(p.id + ':'));
+      if (p.phase === ph || !mine.some((m) => ids.has('member:' + m.id)) || mine.some((m) => m.phase !== ph)) continue;
+      for (const h of this._s.plant) if (h.rec.host?.plant === p.id && (h.phase || 1) === (p.phase || 1)) h.phase = ph;
+      p.phase = ph;
+    }
   }
 
   addMember(m) {
@@ -897,9 +920,11 @@ class Tx {
   /**
    * Makes the members of plant record `id` from the generator's `gens` ([{ key, type, profile, material, start, end, rotation, position, role }]): a member that
    * carries the tag '<id>:<key>' is changed in place (same id, so its connections stay), a new key adds a member, a key that is gone takes its member and that
-   * member's connections away. A key the person detached (plant entry `detached`) is left alone. -> { added, updated, removed, lostConnections }.
+   * member's connections away. A key the person detached (plant entry `detached`) is left alone. A member that ran the other way or stood half round on what the
+   * record made before (`was`) goes on doing so: its connections are on its ends. -> { added, updated, removed, lostConnections }.
    */
-  syncPlant(id, gens) {
+  syncPlant(id, gens, was = []) {
+    const before = new Map(was.map((g) => [g.key, g]));
     const entry = (this._s.plant || []).find((x) => x.id === id);
     if (!entry) throw new Error(t('plant.err.gone'));
     const pre = id + ':', det = new Set(entry.detached || []), have = new Map();
@@ -911,7 +936,9 @@ class Tx {
       if (det.has(g.key)) continue;
       keep.add(tag);
       const body = { profile: g.profile, material: g.material, start: g.start, end: g.end, rotation: g.rotation, position: g.position };
-      const m = have.get(tag);
+      const m = have.get(tag), old = before.get(g.key);
+      if (m && old && sameRun(m, old) < 0) [body.start, body.end] = [g.end, g.start];
+      if (m && old && halfTurned(m, old, this._s.profiles)) body.rotation = (g.rotation + 180) % 360;   // its flanges keep their connections
       if (m) { this.updateMember(m.id, body); updated++; } else { this.addMember({ ...body, type: g.type, name: cleanText(g.role || '', 40), gen: tag, phase: entry.phase }); added++; }   // a name the person typed stays
     }
     const gone = [...have.values()].filter((m) => !keep.has(m.gen)).map((m) => m.id), goneSet = new Set(gone);
@@ -935,8 +962,9 @@ class Tx {
     if (i < 0) throw new Error(t('plant.err.gone'));
     const rec = plantClean(recIn);
     if (!rec || rec.kind !== this._s.plant[i].kind) throw new Error(t('plant.err.record'));
+    const was = plantBuild(this._s.plant[i].rec).members;
     this._s.plant[i] = { ...this._s.plant[i], rec };
-    return this.syncPlant(id, gens);
+    return this.syncPlant(id, gens, was);
   }
   /** Takes a plant record, its members (and their connections) away. */
   removePlant(id) {
@@ -1225,9 +1253,22 @@ export function readModel(text) {
   }
   const plantIds = new Set((Array.isArray(j.plant) ? j.plant : []).map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
   const ids = new Set();
-  const uid = (id, prefix) => { let v = cleanText(id, 20); if (!/^[a-z]\d+$/.test(v) || ids.has(v)) v = prefix + (100000 + ids.size); ids.add(v); return v; };
+  let inFile = null, twice = 0;   // every number the file has, once one is needed: a new one must not be another thing's further on
+  const uid = (id, prefix) => {
+    let v = cleanText(id, 20);
+    const named = /^[a-z]\d+$/.test(v);
+    if (!named || ids.has(v)) {
+      if (named) twice++;
+      if (!inFile) { inFile = new Set(); const walk = (x) => { if (!x || typeof x !== 'object') return; if (typeof x.id === 'string') inFile.add(x.id.trim()); for (const k in x) if (typeof x[k] === 'object') walk(x[k]); }; walk(j); }
+      let n = 100000 + ids.size;
+      while (ids.has(prefix + n) || inFile.has(prefix + n)) n++;
+      v = prefix + n;
+    }
+    ids.add(v);
+    return v;
+  };
   let dropped = 0;
-  for (const m of first(j.members, 20000)) {
+  for (const m of first(j.members, FILE_MAX.members)) {
     try {
       const mem = {
         id: uid(m.id, 'm'), type: MEMBER_TYPES.includes(m.type) ? m.type : 'beam', profile: cleanText(m.profile, 40), material: cleanText(m.material, 30) || 'A992',
@@ -1253,7 +1294,7 @@ export function readModel(text) {
   const heads = new Map(s.members.map((m) => [m.id, m]));
   for (const m of s.members) if (m.attach && (!heads.has(m.attach) || heads.get(m.attach).attach)) { delete m.attach; delete m.weld; delete m.role; }
   let droppedC = 0;
-  for (const c of first(j.connections, 20000)) {
+  for (const c of first(j.connections, FILE_MAX.connections)) {
     const base = DEFAULTS_OF[c?.type] || null;
     if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support) || (c.type === 'purlin' && c.purlin === c.support)) { droppedC++; continue; }
     const params = { ...base };
@@ -1277,18 +1318,18 @@ export function readModel(text) {
     s.connections.push(conn);
   }
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
-  for (const f of first(j.footings, 5000)) {
+  for (const f of first(j.footings, FILE_MAX.footings)) {
     const r = cleanFooting(f);
     if (r.ok) s.footings.push({ id: uid(f.id, 'f'), ...r.footing, phase: cleanPhase(f.phase) || 1 }); else warnings.push(t('model.warn.footing', { error: r.error }));
   }
   s.bolts = [];
-  for (const b of first(j.bolts, 200000)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
+  for (const b of first(j.bolts, FILE_MAX.bolts)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
   s.stairs = [];
-  for (const x of first(j.stairs, 2000)) {
+  for (const x of first(j.stairs, FILE_MAX.stairs)) {
     const r = cleanStair(x);
     if (r.ok) s.stairs.push({ id: uid(x.id, 's'), ...r.stair, phase: cleanPhase(x.phase) || 1 }); else warnings.push(t('model.warn.stair', { name: r.error }));
   }
-  for (const x of first(j.plant, 2000)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one
+  for (const x of first(j.plant, FILE_MAX.plant)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one
     const rec = plantClean(x?.rec);
     if (!rec) { warnings.push(t('model.warn.plant')); continue; }
     const det = first(x.detached, 5000).map((k) => cleanText(k, 40)).filter(Boolean);
@@ -1347,6 +1388,7 @@ export function readModel(text) {
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
+  if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
   return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
 }

@@ -92,7 +92,7 @@ export function mountPlant(ctx) {
       const tick = (labelKey, get, set) => { const c = el('input', { type: 'checkbox', checked: !!get() }); c.addEventListener('change', () => { set(c.checked); update(true); }); return el('label', { className: 'dc-tick' }, c, ' ' + tr(labelKey)); };
       const p0 = el('div', { className: 'dc-props' });
       const ruleSel = () => sel('plant.f.rule', Object.values(RULES).map((r) => [r.id, r.name]), () => draft.rule, (v) => { draft.rule = v; });
-      const origin = () => [0, 1, 2].flatMap((k) => n('plant.f.origin.' + 'xyz'[k], () => draft.origin[k], (v) => { draft.origin[k] = v; }));
+      const origin = () => [0, 1].flatMap((k) => n('plant.f.origin.' + 'xyz'[k], () => draft.origin[k], (v) => { draft.origin[k] = v; }));
       const hostSel = (withNone) => sel('plant.f.platform', [...(withNone ? [['', tr('plant.f.standalone')]] : []), ...platformsOf().map((x) => [x.id, label(x)])], () => draft.host.plant, (v) => { draft.host.plant = v; });
 
       function draw() {

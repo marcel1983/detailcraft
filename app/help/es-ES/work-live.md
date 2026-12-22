@@ -2,7 +2,7 @@
 title: Detallar una estructura en equipo con TeamWork
 summary: Qué cambia en DetailCraft mientras está en una sesión TeamWork desde CadCraft Studio: los elementos, uniones y zapatas de todos en un único modelo, su propio deshacer y la unión desde un navegador de la misma red.
 keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, elementos, uniones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión
-from: c1a4b638
+from: a82e9fb0
 ---
 
 ## Qué aprenderá
@@ -37,3 +37,5 @@ Un compañero de equipo sin Studio puede escanear la imagen que aparece bajo el 
 ## Cuando termina la sesión
 
 Solo el anfitrión guarda el modelo. Los demás conservan una copia sin guardar: guárdela si quiere conservarla.
+
+Abrir o empezar otro modelo termina antes su parte en la sesión: DetailCraft pregunta y, si acepta, el anfitrión la termina para todos y cualquier otra persona sale de ella. Mientras mira el archivo de un estudiante en un aula, vuelva al aula antes de abrir otro modelo.
