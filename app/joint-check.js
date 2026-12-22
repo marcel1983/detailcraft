@@ -15,7 +15,8 @@
  */
 import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
-import { kindHas, endsOf, endAt } from './conn-kinds.js';
+import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
+import { plateSize, fourRods } from './conn-base.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 
@@ -103,6 +104,8 @@ export function jointDesc(state, conn, built = null) {
     const conc = p.concrete || (D.code === 'en' ? 'C25/30' : '');
     if (!conc) return need('concrete');
     if (!p.concrete) note.push('concreteFromProject');
+    if (plateSize(allParams(conn)).round) return geom('round');
+    if (!fourRods(conn)) return geom('rods');   // the check knows two lines of two, one on each side of the column
     const ec = p.sx / 2 - cp.d / 2, ea = (p.length - p.sx) / 2, eb = (p.width - p.sy) / 2;
     if (!(ec > 0) || !(ea > 0) || !(eb > 0)) return geom('edges');
     return { note, desc: { type: 'baseplate', ...common, d: p.rodD,

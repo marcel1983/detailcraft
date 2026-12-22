@@ -49,7 +49,7 @@
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
  *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its
  *                         params, in c.extra. clean reads it as strictly as a file (null: nothing to keep) and gives the same for what it gave. mapIds is
- *                         required when there are ids in it, as values or as keys: member(id) and conn(id) give the new id, or undefined for one that is gone (leave
+ *                         required when there are ids in it, as values or as keys: member(id), conn(id) and footing(id) give the new id, or undefined for one that is gone (leave
  *                         it out). template: what a template keeps, with no ids (default: all of it when there is no mapIds, else nothing). like: what a
  *                         connection made like c gets, `to` being the new one (default: template). Without this entry a kind has no c.extra
  *   design                { clean, template }: the check data in c.design (default: conn-design.js, for every kind)
@@ -171,10 +171,10 @@ export function cleanFields(c, raw = c) {
   return out;
 }
 /** c.extra with other ids in it: member(id) and conn(id) → the new id, or undefined. Undefined when nothing is left. */
-export function mapExtra(c, { member = (id) => id, conn = (id) => id }) {
+export function mapExtra(c, { member = (id) => id, conn = (id) => id, footing = (id) => id }) {
   const how = kindHas(c, 'extra');
   if (!c.extra || !how?.mapIds) return c.extra;
-  const v = how.mapIds(structuredClone(c.extra), { member, conn });
+  const v = how.mapIds(structuredClone(c.extra), { member, conn, footing });
   return v && Object.keys(v).length ? v : undefined;
 }
 /** What a template keeps of them: { extra?, design? }. */

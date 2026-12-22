@@ -350,6 +350,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     st.contents.push(fid);
     if (!materials.has('Concrete ' + f.concrete)) materials.set('Concrete ' + f.concrete, []);
     materials.get('Concrete ' + f.concrete).push(fid);
+    (ft.pockets || []).forEach((P) => {   // the pocket a shear lug goes in
+      const pit = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(P.long) + ',' + R(P.wide) + ')');
+      const op = w.add('IFCOPENINGELEMENT(' + S(seed('pocket' + f.id + ':' + P.conn)) + ",$,'Shear lug pocket',$,$," + place(st, [P.at[0], P.at[1], P.bottom], [0, 0, 1], [P.way[0], P.way[1], 0]) + ',' + shape([extrude(pit, P.top - P.bottom + 1)]) + ',$,.OPENING.)');
+      w.add('IFCRELVOIDSELEMENT(' + S(seed('voidpocket' + f.id + ':' + P.conn)) + ',$,$,$,' + fid + ',' + op + ')');
+    });
     const markList = schedule?.byFooting.get(f.id) || [];          // same order as footingBars
     ft.bars.forEach((g, gi) => {
       const b = BARS.get(g.bar);

@@ -130,10 +130,10 @@ export const VERSION_CONN = 8;         // written only when a connection or a te
 export const VERSION_LAST = VERSION_CONN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
-function dropIds(connections, members, conns, seen = () => {}) {
+function dropIds(connections, members, conns, footings, seen = () => {}) {
   for (const c of connections) {
     if (!c.extra) continue;
-    const was = JSON.stringify(c.extra), now = mapExtra(c, { member: (id) => (members.has(id) ? id : undefined), conn: (id) => (conns.has(id) ? id : undefined) });
+    const was = JSON.stringify(c.extra), now = mapExtra(c, { member: (id) => (members.has(id) ? id : undefined), conn: (id) => (conns.has(id) ? id : undefined), footing: (id) => (footings.has(id) ? id : undefined) });
     if (JSON.stringify(now) === was) continue;
     const next = cleanFields(c, { extra: now }).extra;
     if (next) c.extra = next; else delete c.extra;
@@ -955,7 +955,7 @@ class Tx {
   _dropConnIds() {
     if (!this._s.connections.some((c) => c.extra)) return;
     const members = new Set(this._s.members.map((m) => m.id)), conns = new Set(this._s.connections.map((c) => c.id));
-    dropIds(this._s.connections, members, conns, (c) => this.keys.add('e:connections:' + c.id));
+    dropIds(this._s.connections, members, conns, new Set(this._s.footings.map((f) => f.id)), (c) => this.keys.add('e:connections:' + c.id));
   }
   /** 0.14 MW.502: keeps a connection's settings under a name in the project (same type and name: replaced). Returns the template's id. */
   addTemplate(tpl) {
@@ -996,7 +996,7 @@ class Tx {
     this.ensurePhase(phase);
     this._s.footings[i] = { id, ...r.footing, phase };
   }
-  removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); }
+  removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
   rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc({}), elements: [], loose: [] }; return this._s.rc; }
@@ -1515,12 +1515,12 @@ export function readModel(text) {
     Object.assign(conn, cleanFields(conn, c));
     s.connections.push(conn);
   }
-  dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)));
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
   for (const f of first(j.footings, FILE_MAX.footings)) {
     const r = cleanFooting(f);
     if (r.ok) s.footings.push({ id: uid(f.id, 'f'), ...r.footing, phase: cleanPhase(f.phase) || 1 }); else warnings.push(t('model.warn.footing', { error: r.error }));
   }
+  dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)), new Set(s.footings.map((f) => f.id)));
   s.bolts = [];
   for (const b of first(j.bolts, FILE_MAX.bolts)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
   s.stairs = [];

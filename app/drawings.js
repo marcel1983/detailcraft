@@ -65,7 +65,8 @@ import { extraSheets, fullViews, printOf as printItems } from './user-views.js';
 import { drawTitle } from './title-layout.js';
 import { t } from './i18n.js';
 import { weldPending } from './connections.js';
-import { kindHas } from './conn-kinds.js';
+import { kindHas, allParams } from './conn-kinds.js';
+import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
 import { fieldTypes } from './field-details.js';
 import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
@@ -2020,19 +2021,21 @@ export function anchorDiagonals(grids) {
  * layout. Null when there are no base plates.
  */
 export function anchorSheet(state, built, marks, i) {
+  const plateRing = (g) => { if (!g.S.round) return hull(boxCorners(g.plate).map((w) => [w[0], w[1]])); const F = footOf(state, g.c, g.col.voff); return Array.from({ length: 48 }, (_, k) => [F.p[0] + Math.cos(k * Math.PI / 24) * g.S.length / 2, F.p[1] + Math.sin(k * Math.PI / 24) * g.S.length / 2]); };
   const conns = state.connections.filter((c) => c.type === 'baseplate');
   const groups = [];
   for (const c of conns) {
     const plate = built.byId.get(c.id + '.plate'), col = built.byId.get(c.column);
     const rods = built.bolts.filter((b) => b.conn === c.id && b.kind === 'ANCHORBOLT');
     if (!plate || !col || !rods.length) continue;
-    const p = c.params;
-    groups.push({ c, plate, col, rods, p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
+    const p = c.params, all = allParams(c), S0 = plateSize(all), pocket = all.lugD > 0 && all.lugPocket > 0 ? all.lugPocket : 0;
+    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
   }
   if (!groups.length) return null;
   // marks: rods by (diameter, length, projection, embedment, grade); patterns by (sx, sy, plate size, rods)
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
-  const patKey = (g) => [g.p.sx, g.p.sy, g.plate.profileName, g.plate.length, g.rods.length, g.p.hole].join('|');
+  // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, g.plate.length, g.rods.length, g.p.hole]).join('|');
   const rodMark = new Map(), patMark = new Map();
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
   const gx = state.grids.x, gy = state.grids.y;
@@ -2071,7 +2074,7 @@ export function anchorSheet(state, built, marks, i) {
     const g = groups.find((x) => patKey(x) === k);
     if (detH < 30) break;
     const cx = tx0 + detW / 2, cy = ty - 6 - detH / 2;
-    const pl = hull(boxCorners(g.plate).map((w) => [w[0], w[1]]));
+    const pl = plateRing(g), F = footOf(state, g.c, g.col.voff), W = (x, y) => [F.p[0] + F.v[0] * x + F.u[0] * y, F.p[1] + F.v[1] * x + F.u[1] * y];
     const cc = [g.col.start[0], g.col.start[1]];
     const ext = Math.max(...pl.map((q) => Math.max(Math.abs(q[0] - cc[0]), Math.abs(q[1] - cc[1])))) * 2 + 60;
     const n = sheetScale('details', pickScale(ext, Math.min(detW, detH) - 14));
@@ -2084,11 +2087,17 @@ export function anchorSheet(state, built, marks, i) {
     S.P([[cx - half, cy], [cx + half, cy]], STYLE.center); S.P([[cx, cy - half], [cx, cy + half]], STYLE.center);
     const xs = uniq(g.rods.map((r) => r.head[0])), ys = uniq(g.rods.map((r) => r.head[1]));
     for (const r of g.rods) { const q = D([r.head[0], r.head[1]]); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3 }); }
+    for (const h of g.c.extra?.holes || []) S.C(D(W(h.x, h.y)), Math.max(0.5, h.d / 2 / n), STYLE.thin);
+    if (g.more && g.lug.length) { const [w, th, turned] = g.lug, [a, b] = turned ? [th / 2, w / 2] : [w / 2, th / 2]; S.P([[a, b], [-a, b], [-a, -b], [a, -b]].map(([x, y]) => D(W(x, y))), { ...STYLE.hidden, closed: true }); }
+    const ring = g.all.rodPattern === 3;
+    if (ring) S.C([cx, cy], g.all.rodCircle / 2 / n, STYLE.center);
     const px = pl.map((q) => q[0]), py = pl.map((q) => q[1]);
-    S.chainH(uniq([Math.min(...px), ...xs, Math.max(...px)]), (v) => D([v, 0])[0], cy - half - 3, D([0, Math.min(...py)])[1] - 1, -5, 'anchor');
-    S.chainV(uniq([Math.min(...py), ...ys, Math.max(...py)]), (v) => D([0, v])[1], cx - half - 3, D([Math.min(...px), 0])[0] - 1, -5, 'anchor');
+    S.chainH(uniq([Math.min(...px), ...(ring ? [] : xs), Math.max(...px)]), (v) => D([v, 0])[0], cy - half - 3, D([0, Math.min(...py)])[1] - 1, -5, 'anchor');
+    S.chainV(uniq([Math.min(...py), ...(ring ? [] : ys), Math.max(...py)]), (v) => D([0, v])[1], cx - half - 3, D([Math.min(...px), 0])[0] - 1, -5, 'anchor');
     S.T(pm + '  ' + ratio(n), tx0, ty, 2.6, { bold: true });
     S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
+    const says = [...(ring ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(g.all.rodCircle), a: fmt(g.all.rodTurn) })] : []), ...(g.c.extra?.holes ? [t('base.sheet.holes', { n: g.c.extra.holes.length, d: [...new Set(g.c.extra.holes.map((h) => lenText(h.d)))].join(', ') })] : []), ...(g.more && g.lug[3] ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]) })] : [])];
+    if (says.length) { const s = says.join('; '); S.T(s, tx0, ty - 3.4, Math.min(2.1, 2.1 * detW / textWidth(s, 2.1))); }
     ty -= detH + 10;
   }
   S.toView(null);
@@ -2116,7 +2125,7 @@ export function anchorSheet(state, built, marks, i) {
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   for (const g of groups) {
-    const pl = hull(boxCorners(g.plate).map((w) => [w[0], w[1]]));
+    const pl = plateRing(g);
     S.P(pl.map(M), { ...STYLE.outline, closed: true });
     S.region('part:' + g.plate.id, pl.map(M));
     for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return M([w[0], w[1]]); }), { ...STYLE.thin, closed: true });

@@ -33,6 +33,7 @@ $__groupMore = [
         ['splice', Lang::t('page.tool.splice'), Lang::t('page.tool.splice.title')],
         ['gusset', Lang::t('page.tool.gusset'), Lang::t('page.tool.gusset.title')],
         ['slots', Lang::t('page.tool.slots'), Lang::t('page.tool.slots.title')],
+        ['tiefootings', Lang::t('page.tool.tiefootings'), Lang::t('page.tool.tiefootings.title')],
         ['mitre', Lang::t('page.tool.mitre'), Lang::t('page.tool.mitre.title')],
         ['similar', Lang::t('page.tool.similar'), Lang::t('page.tool.similar.title')],
     ]],

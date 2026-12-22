@@ -36,6 +36,7 @@ import { outlineArea } from './plate.js';   // FX.852: plates with any outline
 import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot, holeSize } from './slot.js';
 import { underCode, connCode } from './bolt-code.js';
+import { tieFootings } from './base-footing.js';
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
@@ -402,6 +403,7 @@ export function build(state, opts = {}) {
     return { f, bars: r.bars, problems: r.problems };   // the bars of a footing are a function of the footing (kept under its text)
   });
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
+  for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
   problems.push(...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts

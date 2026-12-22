@@ -4,6 +4,7 @@
  * mountConnAdd(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { tieBasePlates } from './conn-base-ui.js';
 import { getProfile } from './profiles.js';
 import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
@@ -134,5 +135,7 @@ export function mountConnAdd(ctx) {
     if (edit(tr('app.undo.slots'), (tx) => { for (const c of rows) tx.updateConnection(c.id, { slotCut: 1 }); }) !== null) { refresh(); print(tr('app.slots.done', { n: rows.length })); }
   }
 
-  return { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  const tieFootings = () => tieBasePlates({ ST, print, edit, selected, refresh });
+
+  return { tieFootings, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

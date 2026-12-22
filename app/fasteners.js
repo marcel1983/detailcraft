@@ -47,7 +47,8 @@ export const washerKg = (d, grade) => { const r = rowOf(d, grade); return r ? r.
 
 export function hardwareOf(b) {
   const held = b.kind === 'ANCHORBOLT' ? b.proj > 0 : b.grip > 0;
-  return { nuts: held ? 1 : 0, washers: held && !b.plateWasher ? 1 : 0 };
+  const below = held && b.level > 0 ? 1 : 0;   // a leveling nut and its washer under the base plate (conn-base.js)
+  return { nuts: (held ? 1 : 0) + below, washers: (held && !b.plateWasher ? 1 : 0) + below };
 }
 
 export function fastenerRows(bolts) {

@@ -11,6 +11,7 @@ import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-
 import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP } from './connections.js';
 import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
 import { el, fillDl } from './ui-util.js';
+import { basePlateBlock } from './conn-base-ui.js';
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
 import { mountConnTemplates } from './conn-templates-ui.js';   // 0.14 MW.502
@@ -47,7 +48,7 @@ export function mountConnProps(ctx) {
     }
     const note = kindAsk(c, 'note', c);
     if (note) p.append(el('p', { className: 'dc-note' }, note));
-    out.push(p);
+    out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
     const bolts = ST.built.bolts.filter((b) => (b.conn === c.id || b.also === c.id)), welds = ST.built.welds.filter((w) => w.conn === c.id);
     const info = el('dl', { className: 'dc-props dc-block' });
     const rows = [];
