@@ -218,10 +218,10 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const p = part.profile;
     part.holes.forEach((h, i) => {
       const spot = holeSpot(p, h), depth = spot.t + 2;
-      let c = [spot.u, spot.v + part.voff, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0];
-      if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; }   // a bent plate: where the bends put the hole
+      let turned = 0, c = [spot.u, spot.v + part.voff, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0];
+      if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; turned = a; }   // a bent plate: where the bends put the hole
       const start = sub(c, mul(axis, depth / 2));
-      const along = h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, 0, c1]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x
+      const along = h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, c1 * Math.sin(turned), c1 * Math.cos(turned)]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x
       const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt(start) + ',' + w.dir(axis) + ',' + w.dir(along) + ')') + ')');
       const circ = h.slot ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(slotLoop({ x: 0, y: 0, d: h.d, slot: { run: h.slot.run, a: 0 } })) + ')') : w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(h.d / 2) + ')');
       const op = w.add('IFCOPENINGELEMENT(' + S(seed('hole' + part.id + ':' + i)) + ",$,'Hole',$,$," + olp + ',' + shape([extrude(circ, depth)]) + ',$,.OPENING.)');

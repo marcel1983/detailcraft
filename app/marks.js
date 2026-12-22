@@ -10,7 +10,7 @@
  *   (their web stays on the same side); angles compare as placed, and so do round HSS unless they are rolled or cut to sit on
  *   another tube (tube-form.js). A rolled part says which side its arc goes to.
  * An assembly is a main part (a member) plus the plates welded to it, and what is welded to those; assemblies share a mark when the
- * main parts share a mark and the attached parts (by mark) sit in the same places, lying the same way.
+ * main parts share a mark and the attached parts (by mark) sit in the same places, lying the same way, with the same welds (weldForm).
  * Plates with an outline (FX.852) are compared by their shape (plate.js canonicalPlate): the same piece gets the same mark
  * however it was drawn, turned or flipped, and different outlines of the same box get different marks. A built-up main part
  * says its assembly's family (asmAs: a tapered welded beam is B, not P).
@@ -183,6 +183,12 @@ function poseOf(p, tol, own, dir) {
   return best;
 }
 
+/** What a sheet says of a weld: kind, size, both sides, all round, its groove and a tube's slot. Not its length or class, which no sheet shows. */
+export function weldForm(w) {
+  const g = w.groove;
+  return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : [])];
+}
+
 const PART_SIG = new WeakMap();   // a part object kept by build()'s cache keeps its form
 const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> its own canonical form
 /**
@@ -229,7 +235,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre]))); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
   const claim = (list, kind, form, letters) => {
     if (!kept.length) return { marks: new Map(), taken: new Set() };
-    const as = new Map(list.map((g) => [{ print: printOf(form(g)), ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
+    const as = new Map(list.map((g) => [{ print: printOf(form(g)), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
     return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
   };
   const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype]);
@@ -260,26 +266,40 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     asmOf.set(p.id, main);
     if (main !== p.id) { if (!attached.has(main)) attached.set(main, []); attached.get(main).push(p); }
   }
-  const asmSig = new Map();
+  const weldsOf = new Map();   // main part → the welds within its assembly
+  for (const w of built.welds || []) {
+    const on = asmOf.get(w.between[0]);
+    if (on && w.between.every((id) => asmOf.get(id) === on)) (weldsOf.get(on) || weldsOf.set(on, []).get(on)).push(w);
+  }
+  const asmSig = new Map(), oldSig = new Map();   // oldSig: the form without its welds, which marks were kept by before they counted
   for (const p of parts) {
     if (asmOf.get(p.id) !== p.id) continue;
     const subs = attached.get(p.id) || [];
-    let best = null;
-    const turns = waysToLie(p, tol, ownSig.get(p.id));
+    let best = null, plain = null;
+    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [];
     for (const turn of turns) {
+      const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
       const at = subs.map((s) => {
-        const c = toLocal(p.frame, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c), o = turn({ x: 0, u: 0, v: 0 });
+        const c = toLocal(p.frame, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
         const dir = (d) => { const w = [0, 1, 2].map((i) => s.frame.x[i] * d[0] + s.frame.u[i] * d[1] + s.frame.v[i] * d[2]), q = turn({ x: dot(w, p.frame.x), u: dot(w, p.frame.u), v: dot(w, p.frame.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
-        return [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
+        const spot = [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
+        spots.set(s.id, spot.join());
+        return spot;
       }).sort(cmpArr);
-      const s = JSON.stringify([partMark.get(p.id), at]);
+      // each weld by the two parts it joins, the flange it is on and the side its groove opens to, turned over with the assembly
+      const welds = own.map((w) => {
+        const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, p.frame.x), u: dot(w.open, p.frame.u), v: dot(w.open, p.frame.v) }).x - o.x : 0;
+        return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0]);
+      }).sort();
+      const bare = JSON.stringify([partMark.get(p.id), at]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds]) : bare;
       if (best === null || s < best) best = s;
+      if (plain === null || bare < plain) plain = bare;
     }
-    asmSig.set(p.id, best);
+    asmSig.set(p.id, best); oldSig.set(p.id, plain);
   }
   const agroups = new Map();
   for (const [id, s] of asmSig) {
-    if (!agroups.has(s)) agroups.set(s, { sig: s, ids: [], main: built.byId.get(id) });
+    if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
     agroups.get(s).ids.push(id);
   }
   const fam = (p) => (p.asmAs && attached.has(p.id) && Object.hasOwn(ASM_PREFIX, p.asmAs) ? p.asmAs : mt(p));
