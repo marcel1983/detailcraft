@@ -124,5 +124,13 @@ for (const [deck, up] of [[{ kind: 'grating', barDepth: 30 }, 30], [{ kind: 'gra
   near(rail.start[2] + rail.profile.depth / 2, 3000 + up + 1100, 1e-6, who + ': the guard is measured from it');
   near(Math.max(...rungs.map((p) => p.start[2])), 3000 + up, 1e-6, who + ': the last rung is level with it');
 }
+// a flat bar stringer's holes go through its face, at the height the channel's have: on its drawing and in the IFC file too
+{
+  const f = stair({ stringer: 'PL12x250' }), c = stair({ stringer: 'C10x15.3' }), at = (p, h, a) => p.frame.o[2] + p.frame.x[2] * h.x + a[2] * h.y;
+  const pf = f.P('f1stringerL'), pc = c.P('f1stringerL');
+  ok(pf.holes.length === pc.holes.length && pf.holes.every((h) => h.face === 'plate'), 'they are plate holes');
+  for (let i = 0; i < 4; i++) near(at(pf, pf.holes[i], pf.frame.u), at(pc, pc.holes[i], pc.frame.v), 0.2, 'hole ' + i + ' as high as in a channel');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

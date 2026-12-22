@@ -2,7 +2,7 @@
 title: Fases
 summary: Divida el modelo en fases (secuencias de montaje o entregas), muestre u oculte cada fase, asigne piezas a una fase y numere las marcas por fase.
 keywords: fase, fases, gestor de fases, secuencia de montaje, entrega, lote, secuencia, ocultar fase, mostrar fase, filtro, numeración, prefijo de marca, por fase
-from: bae506f5
+from: b0697325
 ---
 
 Una fase es un grupo de piezas que se fabrican, entregan o montan juntas: una secuencia de montaje, una entrega, un lote. Cada pieza y cada cimentación está en una fase. Una conexión está en la fase de su pieza principal: la viga de una placa de extremo, el pilar de una placa base. Un modelo nuevo tiene una fase.
@@ -34,7 +34,7 @@ Una fase oculta no se dibuja en la vista, no se puede seleccionar ni capturar co
 
 Con **Numerar marcas por fase** activado (está activado de inicio) y piezas en más de una fase, cada fase se numera por separado y sus marcas empiezan por el número de fase: marcas de pieza 1-b1, 2-b1, marcas de conjunto 2-B1, cimentaciones 2-F1. Dos vigas idénticas en fases distintas tienen marcas diferentes, porque se fabrican y envían en momentos distintos. Con una sola fase en uso, las marcas no llevan prefijo. Desactívelo para numerar todo el modelo como uno solo, de modo que las piezas idénticas compartan marca sea cual sea su fase.
 
-La fase se escribe en la exportación IFC (conjunto de propiedades DetailCraft, Phase).
+La fase se escribe en la exportación IFC (conjunto de propiedades DetailCraft, Phase), y {{ui:Importar IFC}} la lee de vuelta en las piezas de acero.
 
 :::note
 Los modelos con fases se guardan en el formato de archivo 2 de DetailCraft. La versión 0.3 de DetailCraft no puede abrirlos; esta versión sí abre archivos antiguos, con todas las piezas en la fase 1.

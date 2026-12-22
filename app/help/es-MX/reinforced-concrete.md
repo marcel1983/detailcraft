@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 82dff409
+from: 6799788d
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -141,7 +141,7 @@ Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada c
 
 {{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué.
 
-Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella.
+Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella. Los ajustes de diseño (norma, resistencias, largo comercial) vuelven con él; un archivo de una versión anterior no los trae, y el informe dice cuáles se usaron.
 
 :::note
 Leer los archivos propios de un programa de diseño estructural (que no sean IFC) no está disponible: exporte IFC desde ese programa.

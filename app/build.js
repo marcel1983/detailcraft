@@ -305,7 +305,7 @@ export function build(state, opts = {}) {
         endCuts,
         id: st.id + '.' + q.key, member: null, conn: null, stair: st.id, type: q.type, role: q.role, ifc: q.type === 'stringer' ? 'IfcMember' : q.type === 'column' ? 'IfcColumn' : 'IfcPlate', name: q.role,
         profile, profileName: profile.name, material: q.material, frame: f, voff: 0, length: f.len, start, end,
-        position: 'middle', rotation: q.rotation, holes: (q.holes || []).map((h) => ({ face: h.face, x: h.x - a0, y: h.y, d: h.d, conn: null })), cuts: [], setback: { start: 0, end: 0 }, attachTo: q.attachTo ? st.id + '.' + q.attachTo : null,
+        position: 'middle', rotation: q.rotation, holes: (q.holes || []).map((h) => ({ face: profile.kind === 'PL' ? 'plate' : h.face, x: h.x - a0, y: h.y, d: h.d, conn: null })), cuts: [], setback: { start: 0, end: 0 }, attachTo: q.attachTo ? st.id + '.' + q.attachTo : null,
         phase: st.phase || 1,
       });
     }

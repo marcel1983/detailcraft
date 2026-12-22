@@ -258,7 +258,7 @@ export function mountPlant(ctx) {
     if (!loads.length && had < 0) return;
     if (!loads.length) { a.cases.splice(had, 1); for (const cb of a.combos) cb.factors = cb.factors.filter((f) => f.case !== 'Piping'); }
     else {
-      if (had < 0) { a.cases.push({ id: 'Piping', name: tr('plant.case.piping'), kind: 'dead', selfWeight: 0, loads }); for (const cb of a.combos) if (cb.factors.some((f) => f.case === 'D') && !cb.factors.some((f) => f.case === 'Piping')) cb.factors.push({ case: 'Piping', f: 1 }); }
+      if (had < 0) { a.cases.push({ id: 'Piping', name: tr('plant.case.piping'), kind: 'dead', selfWeight: 0, loads }); for (const cb of a.combos) if (cb.factors.some((f) => f.case === 'D') && !cb.factors.some((f) => f.case === 'Piping')) cb.factors.push({ case: 'Piping', f: cb.factors.find((f) => f.case === 'D').f }); }   // a dead load: each combination's own factor for dead
       else a.cases[had].loads = loads;
     }
     tx.s.analysis = cleanAnalysis(a);

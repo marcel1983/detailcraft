@@ -80,5 +80,11 @@ for (const type of ['sheartab', 'clipangle']) {
   ok(small.cut === false && !small.warnings.length, 'an ordinary file: nothing to tell');
 }
 
+// the day on a sheet is this computer's, not Greenwich's
+{
+  const { localDay } = await load('numtext.js'), d = new Date(2026, 11, 21, 23, 30), e = new Date(2026, 0, 5, 0, 30);
+  ok(localDay(d) === '2026-12-21' && localDay(e) === '2026-01-05', 'late and early in the day: ' + localDay(d) + ' ' + localDay(e));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

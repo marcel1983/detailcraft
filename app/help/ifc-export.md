@@ -57,7 +57,7 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 {{ui:Import IFC}} in the {{ui:File}} group (or dropping an `.ifc` file on the view) makes a new model from an IFC2X3 or IFC4 file:
 
 - **Beams, columns, members (braces) and plates** whose body is one extruded profile DetailCraft knows, matched to the catalog or kept as a custom profile; **grids** and **levels** from the file's grid and storeys.
-- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both walls of a tube comes in once.
+- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both side walls of a tube comes in as one hole; one through its top and bottom, or through both flanges, as a hole in each.
 - **Plates of any outline:** straight edges, arcs, circles and voids, in any placement; see [Plates of any shape](topic:shaped-plates).
 - **Assemblies:** the parts of an IfcElementAssembly stay together, led by the heaviest.
 - **Copes:** a rectangular opening that takes the full width of an I-shape or channel from one end, down from the top or up from the bottom.
@@ -70,6 +70,8 @@ The report lists everything else by class with the reason it was left out: walls
 A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on that file. Each line below is checked by the test suite on a real export and import.
 
 **Kept**
+
+- The phase of each steel part (not the phase's name), and a part's material; a part with none takes its type's, and when the file has none the usual one for its kind is used and the report says how many.
 
 - Every part: members and plates (plates of any outline), their profiles, levels and grids.
 - Round and slotted holes, and rectangular copes at the end of an I-shape.
