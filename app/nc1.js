@@ -75,9 +75,10 @@ function rollSide(kind, r) {
   const [face, out] = r.axis === 'weak' ? [kind === 'L' ? 'u' : 'v', r.side < 0] : kind === 'L' ? ['v', r.side < 0] : [kind === 'C' ? 'u' : 'o', r.side > 0];
   return kind === 'CHS' ? [] : [t(out ? 'nc1.roll.out' : 'nc1.roll.in', { face })];
 }
+const tenth = (v) => String(Math.round(v * 10) / 10);
 /** A bent plate's bends in as many of the ST block's text lines as `room` leaves (50 characters each); what has no room is counted at the end. */
 function bendLines(bends, room) {
-  const each = bends.map((q) => Math.round(q.at) + ' ' + (q.angle > 0 ? '+' : '-') + Math.round(Math.abs(q.angle)) + ' R' + Math.round(q.r)), out = [];
+  const each = bends.map((q) => Math.round(q.at) + ' ' + (q.angle > 0 ? '+' : '-') + tenth(Math.abs(q.angle)) + ' R' + tenth(q.r)), out = [];
   const line = (list, more) => t('nc1.bends', { list: list.join('; ') }) + (more ? ' ' + t('nc1.bends.more', { n: more }) : '');
   let i = 0;
   while (i < each.length && out.length < room) {

@@ -16,8 +16,10 @@
  * drawn (3D, plans and elevations) and taken off where it is made: straight(part) is the part as cut, before rolling
  * (its length the developed length, its holes and copes measured along the center line) for the shop drawing, the NC
  * file and the cut list.
- * Known limits, said in the help: clash checks and the IFC file see the chord; end connections stay square to the chord.
+ * Known limits, said in the help: clash checks, the frame analysis and the IFC and USD files see the chord; end connections stay square to the chord.
  */
+
+import { toWorld, endX } from './geom.js';
 
 export const CURVE_AXES = ['strong', 'weak'];
 
@@ -77,6 +79,14 @@ export function bendPoint(c, u, v, x) {
   return c.axis === 'weak' ? [up * k, v, along] : [u, up * k, along];
 }
 
+/** A point of a rolled part (part x along the chord, u, v across) on its arc, in the world; past an end cut at an angle it is brought back onto the cut. */
+export function rolledPoint(part, x, u, v) {
+  const [U, V, X] = bendPoint(part.curve, u, v, onCut(part, x, u, v));
+  return toWorld(part.frame, X, U, V, part.voff || 0);
+}
+/** Part x kept between the part's two ends, where a cut at an angle leaves them at u, v. */
+export const onCut = (part, x, u, v) => Math.min(Math.max(x, endX(part, 'start', u, v)), endX(part, 'end', u, v));
+
 /** The angle (rad) the section is turned at part x: about u (strong axis) or about v (weak axis), as three.js turns. */
 export function turnAt(c, x) {
   const k = c.rise >= 0 ? 1 : -1, th = angleAt(c, x) * k;
@@ -94,11 +104,11 @@ export function stations(c, a, b) {
 
 /**
  * The part as cut before rolling: length = the developed length; holes, copes and end cuts measured along the center line.
- * A straight part is returned as it is.
+ * A straight part, or one already taken as cut, is returned as it is.
  */
 export function straight(part) {
   const c = part && part.curve;
-  if (!c) return part;
+  if (!c || part.rolled) return part;
   const sx = (x) => arcBetween(c, 0, x);
   return {
     ...part, length: c.dev, frame: { ...part.frame, len: c.dev },

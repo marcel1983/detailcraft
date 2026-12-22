@@ -105,7 +105,7 @@ import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from '.
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanSlot } from './slot.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
-import { cleanBends, check as checkBends } from './bend.js';   // a plate bent on a press brake
+import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
@@ -638,7 +638,11 @@ class Tx {
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
-    if (patch.bends !== undefined) { const b = cleanBends(patch.bends); next.bends = b.length ? b : undefined; }   // bend.js
+    if (patch.bends !== undefined) {   // bend.js
+      const b = cleanBends(patch.bends);
+      if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
+      next.bends = b.length ? b : undefined;
+    }
     if (patch.phase !== undefined) { next.phase = cleanPhase(patch.phase); if (!next.phase) throw new Error(t('phase.err.number', { max: MAX_PHASE })); this.ensurePhase(next.phase); }
     checkMember(next, this._s.profiles);
     const lostPreps = patch.outline !== undefined && patch.preps === undefined && m.preps?.length ? this._followOutline(m, next, patch.outline) : 0;
@@ -1053,8 +1057,11 @@ function checkMember(m, custom) {
   if (m.outline) shapeMember(m, custom);
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve && !riseFits(Math.hypot(dx, dy, dz), m.curve.rise)) throw new Error(t('model.err.curve-rise'));
-  if (m.bends && (m.type !== 'plate' || m.outline)) delete m.bends;
-  if (m.bends) { const why = checkBends(m.bends, Math.hypot(dx, dy, dz), getProfile(m.profile, custom).t); if (why) throw new Error(t('bend.err.' + why)); }
+  if (m.bends) {   // bend.js: across a rectangular plate only
+    const pl = getProfile(m.profile, custom);
+    if (m.type !== 'plate' || pl.kind !== 'PL') delete m.bends;
+    else { const why = m.outline ? 'outline' : checkBends(m.bends, Math.hypot(dx, dy, dz), pl.t); if (why) throw new Error(t('bend.err.' + why)); }
+  }
 }
 /** FX.852: the optional shaped-plate and assembly fields of an untrusted member. */
 function shapeFields(mem, src, custom) {
@@ -1267,7 +1274,7 @@ export function readModel(text) {
     ids.add(v);
     return v;
   };
-  let dropped = 0;
+  let dropped = 0, unbent = 0;
   for (const m of first(j.members, FILE_MAX.members)) {
     try {
       const mem = {
@@ -1286,9 +1293,11 @@ export function readModel(text) {
       if (m.locked === true) mem.locked = true;   // lock.js; a copy pasted from it (addMember) is not locked
       checkMember(mem, s.profiles);
       s.members.push(mem);
+      if (Array.isArray(m.bends) && m.bends.length !== (mem.bends || []).length) unbent++;
     } catch { dropped++; }
   }
   if (dropped) warnings.push(t('model.warn.members', { n: dropped }));
+  if (unbent) warnings.push(t('model.warn.bends', { n: unbent }));
   const memberIds = new Set(s.members.map((m) => m.id));
   // FX.852: an assembly link must name a member of this file that is not itself welded to another
   const heads = new Map(s.members.map((m) => [m.id, m]));

@@ -2,7 +2,7 @@
 title: Colocar placas y agregar perfiles personalizados
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: ca3e4386
+from: e08515ac
 ---
 
 ## Colocar una placa
@@ -26,9 +26,9 @@ Una placa rectangular se puede doblar en prensa, a todo su ancho. Seleccione la 
 
 - La línea de la placa es la placa plana tal como se corta: su largo es el largo plano, medido a medio espesor. El primer tramo queda sobre la línea; cada doblez gira lo que viene después.
 - {{ui:Hacia arriba}} es hacia la cara superior de la placa, la que muestra su plano de taller.
-- Cada doblez ocupa (radio interior + medio espesor) × su ángulo de placa plana. Un doblez que no cabe entre los extremos y el doblez siguiente se rechaza.
-- La vista 3D, las plantas, las elevaciones y el archivo IFC muestran la placa doblada; su plano de taller la muestra plana, con cada línea de doblez nombrada (B1, B2 …), su posición, una nota por doblez y una vista lateral con sus medidas exteriores. El archivo NC es la placa plana, con sus dobleces en una nota. El plano de ensamble la dibuja plana, como se corta, y lo dice; su vista 3D la muestra doblada.
-- La revisión de choques ve la placa plana. Las placas con contorno propio todavía no se pueden doblar.
+- Cada doblez ocupa (radio interior + medio espesor) × su ángulo de placa plana. Un doblez que no cabe entre los extremos y el doblez siguiente se rechaza. Una placa admite hasta 8 dobleces.
+- La vista 3D, las plantas, las elevaciones y los archivos IFC y USD muestran la placa doblada; su plano de taller la muestra plana, con cada línea de doblez nombrada (B1, B2 …), su posición, una nota por doblez y una vista lateral con sus medidas exteriores. El archivo NC es la placa plana, con sus dobleces en una nota. El plano de ensamble la dibuja plana, como se corta, y lo dice; su vista 3D la muestra doblada.
+- Las revisiones de choques y de constructibilidad, el plan de {{ui:Montaje}} y las soldaduras de punto leídas de un archivo ven la placa plana. Las placas con contorno propio todavía no se pueden doblar.
 
 ## Agregar un perfil personalizado
 

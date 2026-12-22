@@ -6166,7 +6166,7 @@
   "app.f.curve-axis": "Rolled about",
   "app.curve.strong": "Strong axis (in the plane of the web)",
   "app.curve.weak": "Weak axis (in the plane of the flanges)",
-  "app.curve.data": "Radius {r} mm, developed length {dev} mm. Clash checks and the IFC file see it straight.",
+  "app.curve.data": "Radius {r} mm, developed length {dev} mm. Clash checks, the analysis and the IFC and USD files see it straight.",
   "app.undo.curve": "curve",
   "bend.err.radius": "A bend's inside radius can be at most 50 times the plate's thickness.",
   "bend.err.room": "The bends do not fit the plate: each one needs its own stretch of flat plate, (inside radius + half the thickness) × its angle, clear of the ends and of the next bend.",
@@ -6450,5 +6450,8 @@
   "build.warn.holes-sizes": "This joint and {other}, on the other side, use the same holes but ask for two sizes: {a} mm here and {b} mm there. One hole of {made} mm is made at each place: give both joints the same hole size.",
   "app.export.nc.unmarked": "Without the outlines of the welded plates, because pieces with the same part mark have them at different places: {marks}. Set those plates from the assembly drawings.",
   "shopdwg.endcut.plate": "{end}: cut {across}° from square across the width, {thick}° through the thickness.",
-  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm."
+  "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm.",
+  "bend.err.values": "A plate takes up to {max} bends, each of 1 to 179 degrees with an inside radius of 0 or more.",
+  "bend.err.outline": "A bent plate stays rectangular: take its bends off before you change its outline.",
+  "model.warn.bends": {"one": "{n} plate has bends that do not fit it and was opened without them.", "other": "{n} plates have bends that do not fit them and were opened without them."}
 }

@@ -23,7 +23,7 @@ export function mountMemberProps(ctx) {
     const part = ST.built.byId.get(m.id);
     // 0.13 FX.745: a member a rack or platform made follows that record; changing its size or place by hand asks to detach it first (a name or phase change does not)
     const upd = (label, patch) => {
-      if (m.gen && ['start', 'end', 'rotation', 'position', 'profile', 'material'].some((k) => k in patch)) {
+      if (m.gen && ['start', 'end', 'rotation', 'position', 'profile', 'material', 'bends'].some((k) => k in patch)) {
         if (!window.confirm(tr('plant.detach.ask'))) { ctx.renderProps(); return null; }
         return edit(label, (tx) => { tx.detachMember(m.id); tx.updateMember(m.id, patch); });
       }
@@ -77,7 +77,7 @@ export function mountMemberProps(ctx) {
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...bendEditor(m), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -203,12 +203,12 @@ export function mountMemberProps(ctx) {
   }
 
   /** A rectangular plate's bends on a press brake (bend.js): each one across the width, at a place along the flat plate. */
-  function bendEditor(m) {
+  function bendEditor(m, upd) {
     const prof = getProfile(m.profile, ST.model.state.profiles);
     if (m.type !== 'plate' || m.outline || !prof || prof.kind !== 'PL') return [];
     const box = el('div', { className: 'dc-block', dataset: { bends: '' } }, el('p', { className: 'dc-sub' }, tr('app.bends.title')));
     const list = el('ul', { className: 'dc-list' }), bends = m.bends || [];
-    const set = (next, label) => edit(label, (tx) => tx.updateMember(m.id, { bends: next }));
+    const set = (next, label) => upd(label, { bends: next });
     bends.forEach((b, i) => list.append(el('li', {}, el('span', {}, tr('app.bends.item', { n: i + 1, at: ctx.r1(b.at), way: tr(b.angle > 0 ? 'app.bends.up' : 'app.bends.down'), angle: ctx.r1(Math.abs(b.angle)), r: ctx.r1(b.r ?? prof.t) })),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.bends.remove'), 'aria-label': tr('app.bends.remove'), onclick: () => set(bends.filter((x) => x !== b), tr('app.undo.remove-bend')) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })))));
     if (!bends.length) list.append(el('li', { className: 'dc-muted' }, tr('app.bends.none')));
