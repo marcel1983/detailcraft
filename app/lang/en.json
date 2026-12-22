@@ -814,6 +814,7 @@
   "settings.steel.label": "Steel for new members",
   "settings.steel.us": "US shapes (AISC), A992",
   "settings.steel.eu": "European shapes (EN), S355",
+  "set.hss.label": "New HSS members (US steel)",
   "settings.steel.hint": "What Beam, Column, Brace and Plate start with: W16x26 or IPE300 beams, W12x50 or HEB200 columns, HSS6x6x1/4 or HEA160 braces (the EN catalog here has no hollow sections yet), A36 or S355 plates. Members already placed keep their own.",
   "settings.offset.legend": "Duplicate and paste",
   "settings.offset.label": "Offset (mm)",

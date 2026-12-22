@@ -684,6 +684,7 @@
   "settings.steel.label": "Acero para los elementos nuevos",
   "settings.steel.us": "Perfiles americanos (AISC), A992",
   "settings.steel.eu": "Perfiles europeos (EN), S355",
+  "set.hss.label": "Tubos HSS nuevos (acero de EE. UU.)",
   "settings.steel.hint": "Con lo que empiezan Viga, Pilar, Diagonal y Placa: vigas W16x26 o IPE300, pilares W12x50 o HEB200, diagonales HSS6x6x1/4 o HEA160 (el catálogo EN de aquí todavía no tiene perfiles huecos), placas A36 o S355. Los elementos ya colocados conservan los suyos.",
   "settings.offset.legend": "Duplicar y pegar",
   "settings.offset.label": "Desplazamiento (mm)",
