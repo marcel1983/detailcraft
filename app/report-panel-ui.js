@@ -11,6 +11,7 @@ let langStringsOnce = null;
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { bomTables } from './marks.js';
+import { studList } from './studs.js';
 import { reportTables, phaseReport } from './report.js';
 import { scheduleTable } from './rebar.js';
 
@@ -33,13 +34,13 @@ export function mountReportPanel(ctx) {
         return el('li', { className: (x.hard ? 'is-hard' : '') + (acc ? ' is-accepted' : '') }, x.text, acc ? el('span', { className: 'dc-note' }, ' ' + tr('problems.tab.accepted', { reason: acc.reason })) : null, ref ? el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, tr('app.rep.select')) : null);
       })));
     } else if (ST.reportTab === 'bom') {
-      const t = bomTables(ST.marks, ST.built.bolts, ST.settings.dims);
+      const t = bomTables(ST.marks, ST.built.bolts, ST.settings.dims, studList(ST.built));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.settings.dims, () => headText(tr('app.rep.parts', { kg: weightText(t.totalWeight) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv'))));
       const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
       const link = (key, n, label, title, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, title, onclick }, label);
       if (all) out.push(el('p', { className: 'dc-note' }, tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
-      out.push(table(t.parts, [4, 5, 6, 7], (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
+      out.push(table(t.parts, [4, 5, 6, 7, 8], (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, [3, 4, 5]));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, [1, 2, 4]));
     } else if (ST.reportTab === 'welds') {
@@ -73,7 +74,7 @@ export function mountReportPanel(ctx) {
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf'))));
       out.push(table(T.summary, [1, 2, 3, 4, 5]));
       for (const p of T.phases) {
-        out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, [4, 5, 6, 7, 8]));
+        out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, [4, 5, 6, 7, 8, 9]));
         if (p.bolts.length > 1) out.push(table(p.bolts, [1, 2, 4]));
       }
       out.push(el('p', { className: 'dc-note' }, tr('rep.note')));

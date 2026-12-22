@@ -34,6 +34,7 @@ import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
+import { shopStuds } from './studs.js';
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
 /** The mark family of a part: its `markAs` when that is one of the families above (guard rails, ladders), else its type. */
@@ -82,6 +83,12 @@ function turnPoint(p, v, L) {
 function turnRoll(p, v, tol) {
   const [, fu, fv] = FLIPS[v], c = p.curve;
   return [c.axis, r(c.R, tol), r(c.dev, tol), (c.rise < 0) !== (c.axis === 'weak' ? fu : fv) ? -1 : 1];
+}
+
+/** A beam's camber seen after turning it over: how much, and which way is up (studs.js). */
+function turnCamber(p, v, tol) {
+  const [, fu, fv] = FLIPS[v], c = p.camber;
+  return [r(c.c, tol), c.axis, (c.s < 0) !== (c.axis === 'u' ? fu : fv) ? -1 : 1];
 }
 
 /** A place x along a rolled part's chord, along its center line; past its ends as far past them (the arc has nothing there to measure on). */
@@ -149,7 +156,7 @@ function partSig(p, v, tol) {
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const cuts = q.cuts.map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : [])]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v, tol) }] : [])]);
 }
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
@@ -215,7 +222,7 @@ const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> it
  * Marks for a built model. Returns {
  *   partMark: Map(part id → mark), asmMark: Map(main part id → mark), asmOf: Map(part id → main part id),
  *   parts: [{ mark, type, profile, material, length, count, unitWeight, ids }],
- *   assemblies: [{ mark, main, count, weight, ids, members: [part marks] }]
+ *   assemblies: [{ mark, main, count, weight, ids, members: [part marks], studs? (shear studs welded on in the shop) }]
  *   forms: Map('part:<mark>' | 'asm:<mark>' → what the pieces with that mark have in common)
  * }
  */
@@ -231,7 +238,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) { ownSig.set(p.id, had.best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + had.best : had.best); continue; }
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;
@@ -247,7 +254,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   const groups = new Map();
   for (const p of parts) {
     const s = sigOf.get(p.id);
-    if (!groups.has(s)) groups.set(s, { sig: s, type: p.type, mtype: mt(p), profile: p.profileName, material: p.material, length: p.curve ? p.curve.dev : p.length, ids: [], weight: p.weight, first: p, phase: p.phase || 1 });
+    if (!groups.has(s)) groups.set(s, { sig: s, type: p.type, mtype: mt(p), profile: p.profileName, material: p.material, length: p.curve ? p.curve.dev : p.length, ids: [], weight: p.weight, first: p, camber: p.camber?.c || 0, phase: p.phase || 1 });
     groups.get(s).ids.push(p.id);
   }
   const ordered = [...groups.values()].sort((a, b) => ph(a.first) - ph(b.first) || TYPE_ORDER[a.mtype] - TYPE_ORDER[b.mtype] || a.profile.localeCompare(b.profile, 'en', { numeric: true }) || b.length - a.length || (a.sig < b.sig ? -1 : 1));
@@ -266,7 +273,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     g.mark = partKept.marks.get(g) || next(counters, pre, partKept.taken);
     forms.set('part:' + g.mark, ownSig.get(g.ids[0]));
     for (const id of g.ids) partMark.set(id, g.mark);
-    partRows.push({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase });
+    partRows.push({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}) });
   }
 
   // assemblies: every part that is not attached to another is a main part; what is welded to a welded-on part goes with it, down to the main part
@@ -296,7 +303,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     if (asmOf.get(p.id) !== p.id) continue;
     const subs = attached.get(p.id) || [];
     let best = null, plain = null;
-    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame);
+    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame), st = shopStuds(built, p.id);
     for (const turn of turns) {
       const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
       const at = subs.map((s, i) => {
@@ -311,7 +318,9 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
         const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, M.x), u: dot(w.open, M.u), v: dot(w.open, M.v) }).x - o.x : 0;
         return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0]);
       }).sort();
-      const bare = JSON.stringify([partMark.get(p.id), at]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds]) : bare;
+      // shop studs: their size and every place, turned over with the beam; those welded on site are not on the piece
+      const studs = st ? [{ studs: [st.spec.d, r(st.spec.length, tol), st.at.map((a) => { const q = turn({ x: a.x, u: a.u, v: st.side }); return [r(q.x, tol), r(q.u, tol), Math.sign(q.v - o.v)]; }).sort(cmpArr)] }] : [];
+      const bare = JSON.stringify([partMark.get(p.id), at, ...studs]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds, ...studs]) : bare;
       if (best === null || s < best) best = s;
       if (plain === null || bare < plain) plain = bare;
     }
@@ -332,8 +341,8 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     g.mark = asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
     forms.set('asm:' + g.mark, g.sig);
     for (const id of g.ids) asmMark.set(id, g.mark);
-    const subs = attached.get(g.main.id) || [];
-    asmRows.push({ mark: g.mark, main: partMark.get(g.main.id), count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0), ids: g.ids, members: [partMark.get(g.main.id), ...subs.map((s) => partMark.get(s.id))], phase: g.main.phase || 1 });
+    const subs = attached.get(g.main.id) || [], st = shopStuds(built, g.main.id), n = st ? st.at.length : 0;
+    asmRows.push({ mark: g.mark, main: partMark.get(g.main.id), count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [partMark.get(g.main.id), ...subs.map((s) => partMark.get(s.id))], phase: g.main.phase || 1 });
   }
   if (kept.length) {   // kept marks break the order of the numbers: list by mark within each phase and family
     const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || a.mark.localeCompare(b.mark, 'en', { numeric: true });
@@ -353,19 +362,23 @@ export function boltList(bolts) {
   return [...m.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.d - b.d || a.length - b.length);
 }
 
-/** The bill of materials as table rows (header first), parts then assemblies then bolts. */
-export function bomTables(marks, bolts, dims = null) {
-  if (dims) return withUnits(dims, () => bomTables(marks, bolts));   // the lists in the drawings' units (dim-style.js)
+/** A list's rows of shear studs (studs.js studList), as its rows of bolts are: which way they are welded on, and no grade. */
+export const studRowsOf = (studs) => studs.map((s) => [t('studs.list.' + s.where), sizeText(s.d), sizeText(s.length), '', String(s.count)]);
+
+/** The bill of materials as table rows (header first), parts then assemblies then bolts (and `studs`, studs.js studList). A column says the camber when any part has one. */
+export function bomTables(marks, bolts, dims = null, studs = []) {
+  if (dims) return withUnits(dims, () => bomTables(marks, bolts, null, studs));   // the lists in the drawings' units (dim-style.js)
   const kg = (v) => weightText(v);
   const col = (k) => headText(t('marks.col.' + k));
-  const parts = [['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
+  const cb = marks.parts.some((p) => p.camber) ? (v) => [v ? lenText(v) : ''] : () => [];
+  const parts = [[...['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col), ...cb(0).map(() => headText(t('marks.col.camber')))],
+    ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count), ...cb(p.camber)])];
   const tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0);
-  parts.push([t('marks.total'), '', '', '', '', String(marks.parts.reduce((s, p) => s + p.count, 0)), '', kg(tw)]);
+  parts.push([t('marks.total'), '', '', '', '', String(marks.parts.reduce((s, p) => s + p.count, 0)), '', kg(tw), ...cb(0)]);
   const asm = [['assembly-mark', 'main-part', 'parts', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.assemblies.map((a) => [a.mark, a.main, a.members.join(' + '), String(a.count), kg(a.weight), kg(a.weight * a.count)])];
+    ...marks.assemblies.map((a) => [a.mark, a.main, a.members.join(' + ') + (a.studs ? ' + ' + t('studs.count', { n: a.studs }) : ''), String(a.count), kg(a.weight), kg(a.weight * a.count)])];
   const bl = [['fastener', 'diameter', 'length', 'grade', 'count'].map(col),
-    ...boltList(bolts).map((b) => [b.kind === 'ANCHORBOLT' ? t('marks.anchor-rod') : t('marks.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])];
+    ...boltList(bolts).map((b) => [b.kind === 'ANCHORBOLT' ? t('marks.anchor-rod') : t('marks.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)]), ...studRowsOf(studs)];
   return { parts, assemblies: asm, bolts: bl, totalWeight: tw };
 }
 

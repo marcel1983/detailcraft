@@ -4,7 +4,7 @@
  *
  *   phaseReport(state, built, marks, schedule) → { phases: [phaseRow], totals }
  *     phaseRow = { n, name, rows: [{ mark, type, profile, material, length, count, unitWeight, weight, paint }],
- *                  bolts: [{ kind, d, length, grade, count }], rebar (kg), totals: { parts, weight, paint, bolts, rebar } }
+ *                  bolts: [{ kind, d, length, grade, count }], studs (studs.js studList), rebar (kg), totals: { parts, weight, paint, bolts, rebar } }
  *     Rows are the parts of that phase grouped by part mark (with marks per phase off, one mark can be in several
  *     phases: it gets a row in each). Weights are gross (holes and copes not taken off), as in the bill of materials.
  *     Paint area = the section's outside perimeter × the cut length (m²): both faces and the edges of a plate, the
@@ -17,7 +17,8 @@
 import { t } from './i18n.js';
 import { outlineArea, outlinePerimeter } from './plate.js';
 import { BARS } from './rebar.js';
-import { boltList } from './marks.js';
+import { boltList, studRowsOf } from './marks.js';
+import { studList } from './studs.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { paperOf } from './paper.js';
@@ -32,7 +33,7 @@ export const cutLength = (part) => (part.curve ? part.curve.dev : part.length);
 export const paintArea = (part) => (part.outline ? (2 * outlineArea(part.outline) + outlinePerimeter(part.outline) * part.profile.t) / 1e6 : part.profile.perimeter * cutLength(part) / 1e6);
 
 export function phaseReport(state, built, marks, schedule) {
-  const phases = (state.phases?.length ? state.phases : [{ n: 1, name: '' }]).map((p) => ({ n: p.n, name: p.name, rows: [], bolts: [], rebar: 0, totals: { parts: 0, weight: 0, paint: 0, bolts: 0, rebar: 0 } }));
+  const phases = (state.phases?.length ? state.phases : [{ n: 1, name: '' }]).map((p) => ({ n: p.n, name: p.name, rows: [], bolts: [], studs: [], rebar: 0, totals: { parts: 0, weight: 0, paint: 0, bolts: 0, rebar: 0 } }));
   const byN = new Map(phases.map((p) => [p.n, p]));
   const of = (n) => byN.get(n || 1) || byN.values().next().value;
   const rows = new Map();
@@ -40,7 +41,7 @@ export function phaseReport(state, built, marks, schedule) {
     const ph = of(part.phase);
     const mark = marks.partMark.get(part.id) || part.id;
     const key = ph.n + '|' + mark;
-    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, weight: 0, paint: 0 }; rows.set(key, r); ph.rows.push(r); }
+    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, weight: 0, paint: 0, ...(part.camber ? { camber: part.camber.c } : {}) }; rows.set(key, r); ph.rows.push(r); }
     const r = rows.get(key);
     r.count++; r.weight += part.weight; r.paint += paintArea(part);
   }
@@ -48,6 +49,7 @@ export function phaseReport(state, built, marks, schedule) {
   for (const ph of phases) {
     ph.rows.sort((a, b) => order[a.type] - order[b.type] || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
     ph.bolts = boltList(built.bolts.filter((b) => of(b.phase) === ph));
+    ph.studs = studList(built, (q) => of(q.phase) === ph);
     ph.rebar = state.footings.filter((f) => of(f.phase) === ph).reduce((s, f) => s + (schedule.byFooting.get(f.id) || []).reduce((t2, { group: g }) => t2 + g.count * g.length * BARS.get(g.bar).mass / 1000, 0), 0);
     ph.totals = { parts: ph.rows.reduce((s, r) => s + r.count, 0), weight: ph.rows.reduce((s, r) => s + r.weight, 0), paint: ph.rows.reduce((s, r) => s + r.paint, 0), bolts: ph.bolts.reduce((s, b) => s + b.count, 0), rebar: ph.rebar };
   }
@@ -63,13 +65,14 @@ export function reportTables(rep, dims = null) {
   const summary = [head(['phase', 'parts', 'steel', 'paint', 'bolts', 'rebar']),
     ...rep.phases.map((p) => [phaseTitle(p), String(p.totals.parts), kg1(p.totals.weight), m2(p.totals.paint), String(p.totals.bolts), kg1(p.totals.rebar)]),
     [t('rep.total'), String(rep.totals.parts), kg1(rep.totals.weight), m2(rep.totals.paint), String(rep.totals.bolts), kg1(rep.totals.rebar)]];
+  const cb = rep.phases.some((p) => p.rows.some((r) => r.camber)) ? (v) => [v ? lenText(v) : ''] : () => [];   // a column of its own, when any beam has a camber
   const phases = rep.phases.map((p) => ({
     title: phaseTitle(p),
-    parts: [head(['mark', 'type', 'profile', 'material', 'length', 'count', 'each', 'kg', 'paint']),
-      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), kg1(r.unitWeight), kg1(r.weight), m2(r.paint)]),
-      [t('rep.total'), '', '', '', '', String(p.totals.parts), '', kg1(p.totals.weight), m2(p.totals.paint)]],
+    parts: [[...head(['mark', 'type', 'profile', 'material', 'length', 'count', 'each', 'kg', 'paint']), ...cb(0).map(() => headText(t('marks.col.camber')))],
+      ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), kg1(r.unitWeight), kg1(r.weight), m2(r.paint), ...cb(r.camber)]),
+      [t('rep.total'), '', '', '', '', String(p.totals.parts), '', kg1(p.totals.weight), m2(p.totals.paint), ...cb(0)]],
     bolts: [head(['fastener', 'dia', 'blen', 'grade', 'count']),
-      ...p.bolts.map((b) => [t(b.kind === 'ANCHORBOLT' ? 'rep.rod' : 'rep.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)])],
+      ...p.bolts.map((b) => [t(b.kind === 'ANCHORBOLT' ? 'rep.rod' : 'rep.bolt'), sizeText(b.d), sizeText(b.length), b.grade, String(b.count)]), ...studRowsOf(p.studs)],
     rebar: p.rebar,
   }));
   return { summary, phases };
@@ -136,7 +139,7 @@ export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = 
   y -= line * 2;
   for (const p of T.phases) {
     if (y - 6 * line < bottom) newPage();
-    table(p.title, p.parts, new Set([4, 5, 6, 7, 8]));
+    table(p.title, p.parts, new Set([4, 5, 6, 7, 8, 9]));
     if (p.bolts.length > 1) table(t('rep.boltsof'), p.bolts, new Set([1, 2, 4]));
     if (y < bottom) newPage();
     text(headText(t('rep.rebarof', { kg: kg1(p.rebar) })), 20, y, { h: 2.4 });

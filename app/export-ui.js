@@ -12,6 +12,7 @@ import { ncRefusal, writeNc1, markOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
 import { bomTables } from './marks.js';
+import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { cutListTables, plateCutTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
@@ -160,7 +161,7 @@ export function mountExports(ctx) {
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
   async function exportBom() {
-    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims);
+    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims, studList(ctx.built));
     if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts]]), 'text/csv'))) return;
     print(tr('app.export.bom', { n: ctx.marks.parts.length }));
   }
