@@ -6348,5 +6348,6 @@
   "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
   "bend.err.values": "Una placa admite hasta {max} dobleces, cada uno de 1 a 179 grados con radio interior de 0 o más.",
   "bend.err.outline": "Una placa doblada se queda rectangular: quite sus dobleces antes de cambiar su contorno.",
-  "model.warn.bends": {"one": "{n} placa tiene dobleces que no le caben y se abrió sin ellos.", "other": "{n} placas tienen dobleces que no les caben y se abrieron sin ellos."}
+  "model.warn.bends": {"one": "{n} placa tiene dobleces que no le caben y se abrió sin ellos.", "other": "{n} placas tienen dobleces que no les caben y se abrieron sin ellos."},
+  "build.warn.bolts-meet": "Los pernos de esta unión y los de la del otro lado chocan entre sí: {l} mm de pernos en {s} mm entre sus cabezas. Use pernos más cortos, o aleje las líneas de pernos de una de las uniones."
 }

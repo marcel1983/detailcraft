@@ -6355,5 +6355,6 @@
   "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
   "bend.err.values": "Una placa admite hasta {max} plegados, cada uno de 1 a 179 grados con radio interior de 0 o más.",
   "bend.err.outline": "Una placa plegada sigue siendo rectangular: quite sus plegados antes de cambiar su contorno.",
-  "model.warn.bends": {"one": "{n} placa tiene plegados que no le caben y se abrió sin ellos.", "other": "{n} placas tienen plegados que no les caben y se abrieron sin ellos."}
+  "model.warn.bends": {"one": "{n} placa tiene plegados que no le caben y se abrió sin ellos.", "other": "{n} placas tienen plegados que no les caben y se abrieron sin ellos."},
+  "build.warn.bolts-meet": "Los tornillos de esta unión y los de la del otro lado chocan entre sí: {l} mm de tornillos en {s} mm entre sus cabezas. Use tornillos más cortos, o aleje las líneas de tornillos de una de las uniones."
 }

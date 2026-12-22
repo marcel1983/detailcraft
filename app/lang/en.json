@@ -6453,5 +6453,6 @@
   "shopdwg.endcut.plate-four": "Short of the end: face shown, top {ft}, bottom {fb}; face behind, top {bt}, bottom {bb} mm.",
   "bend.err.values": "A plate takes up to {max} bends, each of 1 to 179 degrees with an inside radius of 0 or more.",
   "bend.err.outline": "A bent plate stays rectangular: take its bends off before you change its outline.",
-  "model.warn.bends": {"one": "{n} plate has bends that do not fit it and was opened without them.", "other": "{n} plates have bends that do not fit them and were opened without them."}
+  "model.warn.bends": {"one": "{n} plate has bends that do not fit it and was opened without them.", "other": "{n} plates have bends that do not fit them and were opened without them."},
+  "build.warn.bolts-meet": "The bolts of this joint and of the one on the other side run into each other: {l} mm of bolts in {s} mm between their heads. Use shorter bolts, or move the bolt lines of one joint clear."
 }

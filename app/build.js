@@ -76,7 +76,7 @@ const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in t
  * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
-  const CELL = 100, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();
+  const CELL = 300, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
   bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
   for (const [i, b] of bolts.entries()) {
     if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
@@ -86,14 +86,15 @@ function shareBolts(bolts, problems) {
       if (j <= i || gone.has(j) || gone.has(i) || q.conn === b.conn || dot(b.axis, q.axis) > -0.999) continue;
       const d = sub(q.head, b.head), s = dot(d, b.axis), off = Math.hypot(...sub(d, mul(b.axis, s)));
       if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
-      if (off <= SAME && Math.abs(b.d - q.d) < 0.05) {
+      const met = s < b.grip + q.grip + SAME;   // steel all the way: not the two flanges of a small column, where long bolts meet in the air between
+      if (met && off <= SAME && Math.abs(b.d - q.d) < 0.05) {
         bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
         gone.add(j);
         const pair = 'grade' + b.conn + '|' + q.conn;
         if (b.grade !== q.grade && !told.has(pair)) { told.add(pair); problems.push({ ref: b.conn, text: t('build.warn.bolts-grades', { a: b.grade, b: q.grade, other: q.conn }) }); }
         break;
       }
-      if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) }); }
+      if (off < 2.4 * b.d && !told.has(b.conn + q.conn)) { told.add(b.conn + q.conn); problems.push({ ref: b.conn, text: met ? t('build.warn.bolts-across', { e: Math.round(off * 10) / 10 }) : t('build.warn.bolts-meet', { l: mm1(b.length + q.length), s: mm1(s) }) }); }
     }
   }
   if (gone.size) { const left = bolts.filter((b, i) => !gone.has(i)); bolts.length = 0; bolts.push(...left); }
