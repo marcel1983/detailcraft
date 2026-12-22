@@ -7,6 +7,7 @@
 import { getProfile } from './profiles.js';
 import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
+import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
@@ -23,7 +24,7 @@ export function mountConnAdd(ctx) {
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!flange.length) { print(tr(free.length ? 'app.endplate.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection({ type: 'endplate', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection(newOne(tx.s, { type: 'endplate', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.endplate.added', { n: flange.length })); }
   }
   /** Shear tabs (D5, D7) at every end of the selected beam that meets a column or a girder, square or not. */
@@ -35,7 +36,7 @@ export function mountConnAdd(ctx) {
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!free.length) { print(tr('app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.sheartabs'), (tx) => free.map((j) => tx.addConnection({ type: 'sheartab', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.sheartabs'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'sheartab', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.sheartab.added', { n: free.length })); }
   }
   /** Clip angles at every end of the selected beam that meets a column or a girder square and level. */
@@ -46,7 +47,7 @@ export function mountConnAdd(ctx) {
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.clipangle.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection({ type: 'clipangle', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection(newOne(tx.s, { type: 'clipangle', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.clipangle.added', { n: fit.length })); }
   }
   /** Bolted splices (D21) wherever a selected beam or column meets another piece of its profile end to end. */
@@ -134,5 +135,13 @@ export function mountConnAdd(ctx) {
     if (edit(tr('app.undo.slots'), (tx) => { for (const c of rows) tx.updateConnection(c.id, { slotCut: 1 }); }) !== null) { refresh(); print(tr('app.slots.done', { n: rows.length })); }
   }
 
-  return { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  /** Plates through tube columns: one for two beams in line, at the selected beams, columns or shear tabs. */
+  function addThroughPlates() {
+    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length;
+    if (!n) { print(tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
+    const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));
+    if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })); }
+  }
+
+  return { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

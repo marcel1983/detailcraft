@@ -98,7 +98,8 @@ export function fieldTypes(state, built, marks) {
   const loose = looseJoints(built, marks), hand = built.handWelds ? weldedJoints(state, built, marks, loose) : [];
   for (const c of [...state.connections, ...loose, ...hand]) {
     const as = looks(c); if (!as) continue;
-    let parts = c.parts || membersOf(c).map((id) => built.byId.get(id)), plates = c.plates || built.parts.filter((p) => p.conn === c.id);
+    let parts = c.parts || membersOf(c).map((id) => built.byId.get(id)), plates = c.plates || built.parts.filter((p) => p.conn === c.id || p.id === built.infos?.get(c.id)?.on);   // on: the plate of another connection it is bolted to
+   
     const host = as === 'gusset' && parts[0]?.type === 'plate' && built.byId.get(parts[0].attachTo);   // on a gusset that is a part of its own: shown with what carries it
     if (host) { plates = [parts[0], ...plates]; parts = [host, parts[1]]; }
     // the doubler the connection's plates stand on
