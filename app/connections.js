@@ -1325,6 +1325,21 @@ function tubeSlots(conn, B, { tip, d, n, t: thick }) {
   }
   return { cuts: [{ kind: 'endslot', member: conn.brace, end: conn.end, tip: add(tip, mul(d, gap + (round ? width / 2 : 0))), n, width, round }], problems };   // a half circle ends past the plate's square corners
 }
+/**
+ * How much of a tube works when only the walls beside a plate through its middle are welded, `lap` long: the shear lag factor U of AISC 360-22
+ * Table D3.1, case 5. h: the tube across the plate's plane, w: the tube along it (both D for a round one), tp: the plate.
+ */
+export function tubeLag({ kind, t: wall }, { h, w, tp, lap }) {
+  if (kind === 'CHS') { const R = h / 2, a = Math.acos(Math.min(1, tp / h)), x = R * Math.sin(a) / a - tp / 2; return (1 + Math.max(0, x / lap) ** 3.2) ** -10; }
+  const b = (h - tp) / 2, x = b - (2 * b * b + wall * w - 2 * wall * wall) / (2 * w + 4 * b - 4 * wall);
+  return Math.max(0, 1 - x / lap);
+}
+/** What is wrong with a tube's lap over its plate: it is shorter than the tube is deep in the plate's plane, or it passes the middle of the tube. `n` the plate's normal. */
+export function lapProblems(B, n, tp, lap) {
+  const b = B.profile, flat = Math.abs(dot(B.frame.u, n)) > 0.7, w = flat ? b.depth : b.width, h = flat ? b.width : b.depth, L = len(sub(B.m.end, B.m.start));
+  if (lap > L / 2) return [t('conn.warn.gu-lap-long', { lap: num(lap), half: num(L / 2) })];
+  return lap < w - 0.05 ? [t('conn.warn.gu-lap', { lap: num(lap), h: num(w), u: String(Math.round(100 * tubeLag(b, { h, w, tp, lap })) / 100) })] : [];
+}
 /** Is a tube's wall square to the gusset? A round one always is. */
 const square = (B, n) => B.profile.kind === 'CHS' || Math.abs(dot(B.frame.u, n)) > 0.999 || Math.abs(dot(B.frame.v, n)) > 0.999;
 /** The plate in a tube's end: its rows and columns, how far it stands out of the tube, its width, and the least that goes through both walls with a weld outside them. */
@@ -1376,6 +1391,7 @@ function buildOnPlate(conn, B, S) {
   if (past > 0.9) made.problems.push(t('conn.warn.gu-plate-tube', { e: num(Math.round(past * 10) / 10) }));
   if (edge < enMin(1.2, p.hole)) made.problems.push(t('conn.warn.gu-plate-edge', { e: num(Math.max(0, edge)), min: num(min) }));
   const slots = tubeSlots(conn, B, { tip: add(axis, mul(d, p.lap)), d, n: nS, t: p.tubeT });
+  made.problems.push(...lapProblems(B, nS, p.tubeT, p.lap));
   made.problems.push(...slots.problems);
   return { setbacks: [], ...(slots.cuts.length ? { cuts: slots.cuts } : {}), plates: [made.plate], holes: made.holes, bolts: made.bolts, welds: made.welds, problems: [...new Set(made.problems)], info: { mode: 'plate', setback: 0, onPlate: true } };
 }
@@ -1543,8 +1559,12 @@ export function buildGusset(conn, ctx) {
     const ring = [[a0, w0], [a1, w0], [a1, w0 + wide], [a0, w0 + wide]].map(([a, w]) => [a * da + w * dw, a * qa + w * qw - mid]);
     const deep = Math.max(setback + p.lap, ...clipHalf(clipHalf(ring, (q) => half - q[1]), (q) => half + q[1]).map((q) => q[0]));
     slots = tubeSlots(conn, B, { tip: add(N, add(mul(d, deep), mul(nP, o))), d, n: nP, t: tg });
+    if (allParams(conn).slotCut === 1) {   // the gusset's corners go farther into the tube than the lap: the weld is as long as the steel that touches, on both sides of the plate at both walls (an old gusset keeps the length it had)
+      const wall = bp.kind === 'CHS' ? Math.sqrt(Math.max(0, half * half - tg * tg / 4)) : half, reach = (q) => { let m = -Infinity; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[1] - q) * (b[1] - q) <= 0 && Math.abs(a[1] - b[1]) > 1e-9) m = Math.max(m, a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1])); }); return m; };
+      welds[0].length = 2 * [-wall, wall].reduce((s, q) => s + Math.max(0, reach(q) - setback), 0);
+    }
   }
-  if (slots) problems.push(...slots.problems);
+  if (slots) problems.push(...slots.problems, ...lapProblems(B, nP, tb ? p.tubeT : tg, p.lap));
   welds.unshift({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.support, gkey], length: 2 * foot, ...whereAt('conn.weld.gusset'), both: true });
   return { setbacks, ...(slots?.cuts.length ? { cuts: slots.cuts } : {}), plates, holes, bolts, welds, problems: [...new Set(problems)], info: { mode, setback } };
 }
@@ -1811,7 +1831,7 @@ defineKind('gusset', {
   mirrored: (c, { moved, turned }) => (c.params.tube === 1 && moved.has(c.brace) && !turned.has(c.support) ? { tubeSide: c.params.tubeSide ? 0 : 1 } : null),
   rows: (c) => [['app.k.brace', { member: c.brace }], ['app.k.end', { end: c.end }], ['app.k.support', { member: c.support }]],
   // a new gusset cuts its tube; one from a file or a copy says for itself (slotCut left out: the slot is only a note, as it was before there were slots)
-  starts: (state, c) => (tubeBrace(state, c) ? { slotCut: 1 } : {}),
+  starts: (state, c) => { const b = tubeBrace(state, c), deep = b ? ceil5(Math.max(b.width, b.depth)) : 0; return b ? { slotCut: 1, ...(deep > GUSSET_DEFAULTS.lap ? { lap: deep } : {}) } : {}; },   // the lap: no less than the tube is deep
 });
 defineParams({
   slotCut: { label: 'conn.param.slot-cut', help: 'conn.help.slot-cut', choices: [0, 1] },
@@ -1819,7 +1839,7 @@ defineParams({
   slotEnd: { label: 'conn.param.slot-end', help: 'conn.help.slot-end', choices: [0, 1] },
 });
 extendKind('gusset', { params: { slotCut: 0, slotGap: 3, slotEnd: 0 }, hides: (p, k, x) => k.startsWith('slot') && (!['RHS', 'CHS'].includes(x.profile(x.c.brace)?.kind) || (k !== 'slotCut' && p.slotCut !== 1)) });
-function tubeBrace(state, c) { const m = state.members.find((x) => x.id === c.brace), p = m && getProfile(m.profile, state.profiles); return p?.kind === 'RHS' || p?.kind === 'CHS'; }
+function tubeBrace(state, c) { const m = state.members.find((x) => x.id === c.brace), p = m && getProfile(m.profile, state.profiles); return p?.kind === 'RHS' || p?.kind === 'CHS' ? p : null; }
 /** The connections whose tube is not cut for its plate yet (its slot is a note): among `refs` (ids of connections or members), or all. */
 export function uncutSlots(state, refs = null) {
   return state.connections.filter((c) => c.type === 'gusset' && (!refs || refs.has(c.id) || membersOf(c).some((id) => refs.has(id))) && tubeBrace(state, c) && allParams(c).slotCut !== 1);

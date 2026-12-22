@@ -48,8 +48,20 @@ export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slott
 export const slotForm = (h, round = (v) => v) => [...(h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []), ...(h.wall ? ['wall' + h.wall] : [])];
 /** Half of what a slot adds to the hole's reach along x on its face. */
 export const slotReach = (h) => (h.slot ? h.slot.run / 2 * Math.abs(slotDir(h)[0]) : 0);
+/** Two quarter circles one after the other as the half circle they are: a file's curve gives a half circle that way when its rounded numbers make it a hair more than half. */
+function halves(loop) {
+  const n = loop.length, sq = Math.SQRT2 - 1, quarter = (p) => Math.abs(Math.abs(p[2] || 0) - sq) < 1e-3, out = [];
+  const from = loop.findIndex((p, i) => quarter(p) && !quarter(loop[(i + n - 1) % n]));
+  if (from < 0) return loop;
+  for (let k = 0; k < n; k++) {
+    const p = loop[(from + k) % n], q = loop[(from + k + 1) % n];
+    if (k + 1 < n && quarter(p) && quarter(q) && p[2] * q[2] > 0) { out.push([p[0], p[1], Math.sign(p[2])]); k++; } else out.push(p);
+  }
+  return out;
+}
 /** A loop [[x, y, bulge]] that is a slot: { c, r, run, dir } in the loop's units, or null. */
 export function slotOfLoop(loop) {
+  if (loop?.length > 4 && loop.length < 7) loop = halves(loop);
   if (!loop || loop.length !== 4) return null;
   const i = loop.findIndex((p, k) => Math.abs(p[2] || 0) < 1e-6 && Math.abs(Math.abs(loop[(k + 1) % 4][2] || 0) - 1) < 1e-3);
   if (i < 0) return null;

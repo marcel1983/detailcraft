@@ -2216,6 +2216,8 @@
   "conn.err.gu-plate-face": "El arriostramiento ya no está contra esta placa.",
   "conn.err.gu-room": "No hay sitio para la cartela en el soporte.",
   "conn.err.gu-support": "No se construye: una cartela se une a un perfil en T por fuera de su ala o al costado de su alma, y a un perfil en C conformado en frío por su dorso; a una Z no ({profile}).",
+  "conn.warn.gu-lap": "El tubo solapa {lap} mm con la chapa, menos que su propio canto de {h} mm: con un solape tan corto solo trabaja una parte del tubo (factor de arrastre por cortante U = {u}, AISC 360-22, tabla D3.1, caso 5).",
+  "conn.warn.gu-lap-long": "El tubo solapa {lap} mm con la chapa, más de la mitad de la diagonal ({half} mm).",
   "conn.warn.gu-toe": "Los tornillos están a {e} mm del talón de la cantonera, menos del mínimo {min} mm.",
   "conn.warn.gu-heel": "Los tornillos están demasiado cerca del talón de la cantonera para la otra ala.",
   "conn.warn.gu-fit": "La cartela queda corta por el extremo del soporte o de una pieza de la unión: los tornillos o el solape no tienen su distancia al extremo.",
