@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 856134c1
+from: 543ab03e
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -28,10 +28,11 @@ Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Tod
 | Agujeros y recortes | Aberturas (IfcOpeningElement) cortadas de la pieza |
 | Un miembro y sus placas soldadas | Un ensamble (IfcElementAssembly) etiquetado con su marca de ensamble |
 | Pernos y varillas de anclaje | IfcMechanicalFastener con diámetro y longitud |
+| [Pernos de cortante](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener de tipo STUDSHEARCONNECTOR, uno por perno; los que se sueldan en taller van en el ensamble de su viga |
 | Zapatas | IfcFooting (zapata aislada), con la descripción del concreto como material |
 | Cada varilla | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida sobre su eje real, con curvas verdaderas en los dobleces |
 
-La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud.
+La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
 ## Identificadores estables para reexportar
 

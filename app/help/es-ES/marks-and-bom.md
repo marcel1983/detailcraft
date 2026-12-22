@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: f111e2bd
+from: 781fcb14
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -57,12 +57,14 @@ Abra la pestaña {{ui:Lista de materiales}} en la parte inferior. Tiene tres tab
 
 La última fila da la cantidad total y el peso total.
 
+Cuando una viga lleva [contraflecha](topic:place-members#camber-a-beam), la tabla de piezas tiene una columna más con ella.
+
 **Conjuntos:** cada marca de conjunto, su pieza principal, todas sus piezas (por ejemplo "b1 + p1 + p1"), la cantidad, el peso unitario y el peso total.
 
-**Tornillos y barras de anclaje:** agrupados por tipo, diámetro, longitud y grado, con una cantidad.
+**Tornillos y barras de anclaje:** agrupados por tipo, diámetro, longitud y grado, con una cantidad. Los conectores de perno también están aquí, los de taller aparte de los de obra.
 
 :::note
-Los pesos son brutos: no se descuentan agujeros ni rebajes. Tornillos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero.
+Los pesos son brutos: no se descuentan agujeros ni rebajes. Tornillos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero. Los conectores de perno soldados en taller cuentan en el peso de su conjunto, no en el de la pieza.
 :::
 
 ## Descargarla

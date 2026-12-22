@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 856134c1
+from: 543ab03e
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -28,10 +28,11 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | Agujeros y rebajes | Huecos (IfcOpeningElement) recortados en la pieza |
 | Un elemento y sus placas soldadas | Un conjunto (IfcElementAssembly) etiquetado con su marca de conjunto |
 | Tornillos y barras de anclaje | IfcMechanicalFastener con diámetro y longitud |
+| [Conectores de perno](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener de tipo STUDSHEARCONNECTOR, uno por conector; los que se sueldan en taller van en el conjunto de su viga |
 | Zapatas | IfcFooting (zapata aislada), con el texto del hormigón como material |
 | Cada barra | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida a lo largo de su eje real con arcos reales en los dobleces |
 
-La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud.
+La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
 ## Identificadores estables para las re-exportaciones
 

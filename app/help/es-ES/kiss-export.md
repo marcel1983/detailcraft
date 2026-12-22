@@ -2,7 +2,7 @@
 title: Exportar un archivo KISS para software de fabricación
 summary: Envíe la lista de materiales a un programa de gestión de fabricación (MIS) como archivo KISS 1.1: conjuntos, piezas, fases como secuencias, agujeros, recortes y soldaduras.
 keywords: kiss, kss, mis, gestión de fabricación, control de producción, presupuesto, lista de materiales, lista, exportar, fabtrol, secuencia
-from: cfaacdf7
+from: 20450701
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Archivo KISS para software de fabricación}}. DetailCraft descarga `<name>.kss`, un archivo KISS ("Keep It Simple, Steel", versión 1.1), el formato de texto plano desde el que la mayoría de programas de gestión de fabricación importan una lista de materiales.
@@ -13,6 +13,7 @@ En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Archivo KISS para softw
 - Para cada marca de conjunto: su pieza principal (cantidad = cuántos hay del conjunto), una línea de plano (A-B1 y así sucesivamente, el número del plano de conjunto), una línea de conjunto (nombre, tipo, peso, longitud total, canto y ancho), una línea de secuencia por cada [fase](topic:phases) en la que está el conjunto, y líneas de mano de obra: agujeros (cuántos, diámetro, espesor pasante), recortes y soldaduras.
 - A continuación, cada pieza unida a él, con la cantidad **total** (por conjunto × conjuntos), como exige la norma.
 - Tornillos sueltos y barras de anclaje en el plano BOLTS, conjunto FIELD.
+- [Conectores de perno](topic:place-members#put-shear-studs-on-a-beam), con el tipo MI: los que se sueldan en taller con el conjunto de su viga, los que se sueldan en obra en FIELD. La contraflecha de una viga va en el nombre de su línea.
 - Cada línea indica el tipo (W, C, L, HSS, PL, o MI para un perfil a medida y para los tamaños Pipe), el tamaño, la calidad, la longitud de corte en milímetros, el nombre de la pieza y el peso.
 
 ## Imperial o métrico

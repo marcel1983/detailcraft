@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: f111e2bd
+from: 781fcb14
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -57,12 +57,14 @@ Abra la pestaña {{ui:Lista de materiales}} en la parte inferior. Tiene tres tab
 
 La última fila muestra la cantidad y el peso totales.
 
+Cuando una viga lleva [contraflecha](topic:place-members#camber-a-beam), la tabla de piezas tiene una columna más con ella.
+
 **Ensambles:** cada marca de ensamble, su pieza principal, todas sus piezas (por ejemplo «b1 + p1 + p1»), cantidad, peso unitario y peso total.
 
-**Pernos y varillas de anclaje:** agrupados por tipo, diámetro, longitud y grado, con su cantidad.
+**Pernos y varillas de anclaje:** agrupados por tipo, diámetro, longitud y grado, con su cantidad. Los pernos de cortante también están aquí, los de taller aparte de los de obra.
 
 :::note
-Los pesos son brutos: no se descuentan los agujeros ni los recortes. Los pernos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero.
+Los pesos son brutos: no se descuentan los agujeros ni los recortes. Los pernos, tuercas, arandelas y soldaduras no están incluidos en el peso del acero. Los pernos de cortante soldados en taller cuentan en el peso de su ensamble, no en el de la pieza.
 :::
 
 ## Descárguela

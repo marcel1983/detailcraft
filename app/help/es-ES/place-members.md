@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: a5543387
+from: 4c119b85
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -86,6 +86,33 @@ Para mover una pieza seleccionada también puede arrastrarla, o pulsar {{key:M}}
 El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y una nota da el radio y el eje al que se curva, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
 
 La comprobación de colisiones, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo el elemento recto, sobre la línea entre sus extremos, y las uniones en sus extremos quedan a escuadra con esa línea: revíselas a mano.
+
+## Dar contraflecha a una viga
+
+1. Seleccione la viga, o varias.
+2. En el panel {{ui:Propiedades}}, escriba {{ui:Contraflecha en el centro (mm, 0 = ninguna)}}: cuánto curva el taller la viga hacia arriba en el centro, antes de cargarla. También sirven pies y pulgadas, por ejemplo 3/4".
+
+La contraflecha es una nota para el taller. La viga sigue recta en 3D, en las vistas de los planos, en la longitud de corte y en el archivo NC. Sus planos de pieza y de conjunto la dan por escrito, con un croquis pequeño si cabe en la hoja, y piden la curvatura natural de laminación hacia arriba; la planta escribe c = 20 junto a la marca. Dos vigas que solo difieren en la contraflecha llevan marcas distintas. Una viga curvada no puede llevar además contraflecha.
+
+## Poner conectores de perno en una viga
+
+Para una viga mixta, en un perfil en I, un perfil en U o un tubo rectangular:
+
+1. Seleccione la viga. En el panel {{ui:Propiedades}}, en {{ui:Conectores de perno}}, elija {{ui:Añadir conectores}}.
+2. Indique el diámetro (10, 13, 16, 19, 22 o 25 mm), la altura una vez soldado, las filas a lo ancho del ala y la distancia entre ellas.
+3. En {{ui:Repartir por}} elija {{ui:Separación}}, {{ui:Cantidad total}} o {{ui:Tramos}}. Los tramos se escriben como número x longitud, uno tras otro: 12 x 2500; 6 x 3000; 12. El número cuenta los conectores de todas las filas, y el último tramo puede ir sin longitud.
+4. Indique a qué distancia de los extremos del acero quedan el primer conector y el último, y si {{ui:Se sueldan}} {{ui:en taller}} o {{ui:en obra}}.
+
+Para dar los mismos conectores a otras vigas, selecciónelas todas juntas y elija {{ui:Poner los conectores de B1 en todas las vigas}}.
+
+Los conectores de taller son parte del conjunto: están en sus vistas, su lista de piezas, su peso y su marca. Los de obra solo se cuentan, en la planta y en la lista de materiales.
+
+La pestaña {{ui:Problemas}} avisa cuando:
+
+- un conector tropieza con una placa, un tornillo, un agujero, un rebaje u otro elemento sobre el ala. Active {{ui:Omitir los conectores que tropiezan con algo}} para saltar esos puntos y compruebe que queden suficientes;
+- el diámetro, la altura o una separación no cumple AISC 360-22, secciones I8.1 e I8.2, o un conector queda más cerca del borde del ala de lo que permite AWS D1.1:2020, cláusula 9.4.5. Elija {{ui:Losa sobre la viga}} para que se usen los límites correctos.
+
+DetailCraft no calcula cuántos conectores necesita la viga: ese número lo da el ingeniero.
 
 ## Borrar una pieza
 

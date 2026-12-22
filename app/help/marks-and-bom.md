@@ -58,12 +58,14 @@ Open the {{ui:Bill of materials}} tab at the bottom. It has three tables.
 
 The last row gives the total count and weight.
 
+When a beam has [camber](topic:place-members#camber-a-beam), the parts table has one more column with it.
+
 **Assemblies:** each assembly mark, its main part, all its parts (for example "b1 + p1 + p1"), count, unit weight and total weight.
 
-**Bolts and anchor rods:** grouped by kind, diameter, length and grade, with a count.
+**Bolts and anchor rods:** grouped by kind, diameter, length and grade, with a count. Shear studs are here too, the ones welded in the shop apart from the ones welded in the field.
 
 :::note
-Weights are gross: holes and copes are not taken off. Bolts, nuts, washers and welds are not in the steel weight.
+Weights are gross: holes and copes are not taken off. Bolts, nuts, washers and welds are not in the steel weight. Shear studs welded in the shop count in the weight of their assembly, not in that of the part.
 :::
 
 ## Download it

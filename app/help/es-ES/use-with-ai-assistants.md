@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Permita que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, añada piezas y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
-from: 0c8e7527
+from: 49aa9846
 ---
 
 ## Qué aprenderá
@@ -52,12 +52,12 @@ Todas las longitudes están en milímetros, y los puntos `[x, y, z]` tienen z ha
 | `clash_check` | Leer | La [comprobación de interferencias](topic:clash-check), con su tolerancia y fases |
 | `selection_get` | Leer | Lo que tiene seleccionado |
 | `selection_set` | Editar | Selecciona piezas, conexiones, zapatas o escaleras (por id o marca de pieza) para mostrárselas; no cambia nada |
-| `member_add` | Editar | Una viga, pilar, riostra o chapa entre dos puntos |
+| `member_add` | Editar | Una viga, pilar, riostra o chapa entre dos puntos, con la contraflecha y conectores de perno de una viga |
 | `connection_add` | Editar | Placas de testa, placas de cortante, placas de base, empalmes o cartelas donde se encuentran las piezas indicadas, igual que hacen los botones de {{ui:Conectar}} |
 | `connection_get` | Leer | Una conexión por id: su tipo, los elementos que une y todos sus parámetros tal como los muestra el panel de la derecha (milímetros, calidades); use estos nombres con `connection_set` |
 | `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como hace el panel de la derecha. Los nombres que no conoce para esa conexión se listan como ignorados, y vuelven los problemas encontrados en las conexiones cambiadas |
 | `connection_delete` | Editar | Elimina conexiones por id; los elementos permanecen |
-| `member_set` | Editar | Cambia un elemento: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre o fase. Los campos omitidos se conservan |
+| `member_set` | Editar | Cambia un elemento: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre, fase, contraflecha y conectores de perno de una viga. Los campos omitidos se conservan |
 | `member_delete` | Editar | Elimina elementos por id; sus conexiones se van con ellos |
 | `footing_add` | Editar | Una zapata aislada de hormigón armado, como la genera la herramienta {{ui:Zapata}}: punto medio, parte superior, longitud, ancho, profundidad, rotación, hormigón, barras de parrilla y arranques |
 | `footing_set` | Editar | Cambia una zapata (los campos de `footing_add`; la parrilla y los arranques se combinan con lo que ya tiene) |
