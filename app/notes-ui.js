@@ -37,7 +37,7 @@ const canvasOf = () => { const items = []; return { items, P: (pts, o = {}) => i
 
 export function noteTool(host) {
   const { ctx, canvas, bar, sheet, state, paint, sync } = host, root = () => bar.closest('dialog').parentElement;
-  let sel = null, drag = null, mode = null, passing = '';   // mode: what the next press does, { do, … }
+  let sel = null, drag = null, mode = null, press = null, passing = '';   // mode: what the next press does, { do, … }; press: where the pointer went down, on the screen
   const world = () => ({ state: state(), built: ctx.built, marks: ctx.marks });
   const here = () => ({ sheet: sheet().id, ...(sheet().own ? { own: sheet().own } : {}) });
   const mine = () => { const id = sheet()?.id; return id ? (state().annots || []).filter((a) => sheetOf(a, ctx.marks) === id) : []; };
@@ -165,7 +165,7 @@ export function noteTool(host) {
   }
   const weldRecs = () => (state().sheetEdits || []).filter((e) => e.kind === 'weld' && (e.over || e.tail || e.ends || e.hide) && sheetOf(e, ctx.marks) === sheet()?.id);
   const weldWhy = (e) => sheet().orphans?.find((o) => o.list === 'sheetEdits' && o.id === e.id)?.why || null;
-  const saying = (rec) => (rec.text ? '“' + rec.text.replace(/\s+/g, ' ').slice(0, 80) + '”' : tr('note.k.' + rec.kind));
+  const saying = (rec) => (rec.text ? '“' + rec.text.replace(/\s+/g, ' ').slice(0, 40) + '”' : tr('note.k.' + rec.kind));
   function review() {
     const list = el('div', { className: 'dc-note-list' });
     let d = null;
@@ -211,11 +211,14 @@ export function noteTool(host) {
     keep('note.undo.attach', { ...next, off: [r2((rec.off?.[0] || 0) + f.at[0] - at[0]), r2((rec.off?.[1] || 0) + f.at[1] - at[1])] });
   }
 
+  /** The bar can grow by a line when something is picked, and the sheet is drawn smaller under the pointer: how far it went is measured from the same place of the screen. */
+  function pressed() { const p = press && toPaper(canvas, press); if (!p) return; if (drag) drag.p = p; else if (mode?.do === 'place' && mode.q) mode.from = p; }
+
   const tool = {
     id: 'note',
     hit(p) { const id = noteAt(sheet(), p); return id ? { area: 0 } : null; },
-    down(p) {
-      passing = '';
+    down(p, e) {
+      passing = ''; press = e?.clientX === undefined ? null : { clientX: e.clientX, clientY: e.clientY };
       if (mode) {
         if (mode.do === 'place') return pressPlace(p);
         if (mode.do === 'weld') { const w = weldAt(sheet(), p); if (w) changeWeld(w); else passing = tr('note.weld.none-here'); return false; }
@@ -224,6 +227,8 @@ export function noteTool(host) {
         const rec = mine().find((a) => a.id === mode.id), i = mode.i, verb = mode.do;
         take(null);
         if (rec) keep(verb === 'arrow' ? 'note.undo.arrow' : 'note.undo.attach', withArrow(rec, i ?? (rec.ends?.length || 0), q));
+        const more = verb === 'attach' && current() ? found(current()).lost?.[0] : null;   // another of its arrows is lost too: that one next
+        if (more) take({ do: 'attach', id: rec.id, i: more.i });
         return false;
       }
       const at = current() ? handles(current()).find((h) => far(h.p, p) < 2.2) : null;
@@ -232,8 +237,9 @@ export function noteTool(host) {
       drag = rec ? { p, now: p, rec, h: at || handles(rec).find((h) => far(h.p, p) < 1.6) || null } : null;
       return !!drag;
     },
-    move(p) { if (mode) { mode.p = p; paint(); } else if (drag) { drag.now = p; paint(); } },
+    move(p) { pressed(); if (mode) { mode.p = p; paint(); } else if (drag) { drag.now = p; paint(); } },
     up(p) {
+      pressed();
       if (mode?.do === 'place') { endPlace(p || mode.p); return; }
       const d = drag; if (!d) return;
       if (p) d.now = p;
@@ -286,11 +292,13 @@ export function noteTool(host) {
     remove: btn('remove', () => { if (sel) drop([sel]); }),
     review: btn('review', review),
   };
-  let shownIn = null;
+  let shownIn = null, redOn = null;
   tool.panel = (slot) => {
     if (!slot) return;
     if (shownIn !== slot) { shownIn = slot; slot.replaceChildren(...Object.values(ui)); }
     const s = sheet(); slot.hidden = !s; if (!s) return;
+    // a sheet with notes that lost their place: this tool is the one that paints, so they are seen in red without a press
+    if (redOn !== s.id) { redOn = s.id; if (!mode && lostHere().length) { host.take(tool); host.take(null); paint(); } }
     const rec = mode ? null : current(), f = rec ? found(rec) : null, lost = lostHere().length + noSheet().length + weldRecs().filter(weldWhy).length, welds = weldRecs().length;
     ui.add.hidden = !!mode; ui.cancel.hidden = !mode;
     ui.edit.hidden = ui.remove.hidden = ui.hold.hidden = !rec; ui.arrow.hidden = !rec || !ARROWS.has(rec.kind);
@@ -298,10 +306,18 @@ export function noteTool(host) {
     const on = f?.ok && rec.anchor ? (rec.anchor.t === 'part' ? tr('note.on.part', { part: ctx.marks.partMark.get(rec.anchor.part) || rec.anchor.mark }) : rec.anchor.t === 'grid' ? tr('note.on.grid', { grid: [rec.anchor.x, rec.anchor.y].filter(Boolean).join('-') }) : tr('note.on.' + rec.anchor.t)) : '';
     host.say(passing || (mode ? tr(mode.do === 'place' ? (mode.q ? (SHAPES.has(mode.kind) ? 'note.say.end' : 'note.say.text') : mode.kind === 'note' ? 'note.say.note' : SHAPES.has(mode.kind) ? (mode.kind === 'circle' ? 'note.say.center' : 'note.say.start') : 'note.say.arrow') : mode.do === 'weld' ? 'note.say.weld' : 'note.say.arrow') : rec ? tr('note.say.picked', { what: saying(rec), on }) : ''));
   };
-  canvas.addEventListener('dblclick', (e) => {
-    const p = mode || !sheet() ? null : toPaper(canvas, e); if (!p) return;
-    const id = noteAt(sheet(), p);
-    if (id) { sel = id; edit(); } else { const w = weldAt(sheet(), p); if (w) changeWeld(w); }
+  // the bar grows and shrinks with its buttons, and the sheet with it: painted again at its size, or a press would land beside what it is on
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const r = canvas.getBoundingClientRect(), m = canvas._map; if (m && r.width && (Math.abs(canvas.width - r.width * m.dpr) > 1 || Math.abs(canvas.height - r.height * m.dpr) > 1)) paint(); }).observe(canvas);
+  // a double click is about what was under its first press: picking can make the bar grow, and the sheet move under the second
+  let first = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (first && e.timeStamp - first.t < 600 && far([e.clientX, e.clientY], first.p) < 6) return;
+    const p = mode || !sheet() ? null : toPaper(canvas, e);
+    first = { t: e.timeStamp, p: [e.clientX, e.clientY], note: p && noteAt(sheet(), p), weld: p && weldAt(sheet(), p) };
+  }, true);
+  canvas.addEventListener('dblclick', () => {
+    if (mode || !sheet() || !first) return;
+    if (first.note) { sel = first.note; edit(); } else if (first.weld) changeWeld(first.weld);
   });
   return tool;
 }

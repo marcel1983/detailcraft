@@ -1,8 +1,8 @@
 ---
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
-keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
-from: ee1e6d7c
+keywords: nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo
+from: c674e8c1
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -82,6 +82,34 @@ En la ventana {{ui:Planos}} y en la de plano de taller, haga clic en una cota de
 - **Ir a su conexión**: una cota de los taladros o las chapas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de taladros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
 Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un taladro más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y la barra ofrece quitar los ajustes que ya no aplican; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+
+## Poner notas, símbolos de soldadura y figuras en una hoja
+
+En la ventana {{ui:Planos}} y en la de plano de taller, {{ui:Añadir a la hoja…}}, bajo la hoja, pone en ella lo que el modelo no dice.
+
+- **Una nota con flecha o un símbolo de soldadura**: haga clic en lo que señala la flecha y luego en el lugar del texto. La flecha va a un taladro, una esquina o un borde del acero cuando hace clic cerca. {{ui:Añadir una flecha}} le da otra a la misma nota.
+- **Una nota, una nube, un rectángulo, un círculo o una línea**: haga clic en el lugar de la nota; las figuras se trazan arrastrando. {{key:Esc}} cancela.
+- **Moverla**: arrástrela, o use las flechas del teclado (1 mm; con {{key:Shift}}, 5 mm). Arrastre la punta de una flecha a otro acero, o la esquina de una figura para agrandarla. {{key:Enter}} o un doble clic la edita, {{key:Delete}} la quita.
+- **Lo que la sujeta**: una nota se sujeta al acero que hay bajo su punta, si no a un cruce de ejes, a su lugar en la vista o al papel; {{ui:Sujeta a…}} lo cambia y la deja donde está. Sujeta a una pieza, va con ella cuando se mueve, se alarga o cambia de marca. Un punto más cercano al extremo final de un elemento se queda en ese extremo. Se pueden poner notas en elementos bloqueados.
+
+Las notas están en el PDF, el DWG y el DXF. Una nueva o cambiada cuenta como cambio de la hoja y lleva su nube de revisión; una eliminada no lleva ninguna, y la aplicación lo dice al emitir.
+
+{{ui:Mis notas estándar}} guarda en este navegador los textos que usa a menudo: {{ui:Guardar este texto}} mientras escribe una nota, o guárdelos en un archivo y léalo en otro ordenador.
+
+### Símbolos de soldadura a mano
+
+El símbolo se dibuja mientras lo rellena. El lado de la flecha está debajo de la línea y el otro lado encima. Hay soldaduras en ángulo, a tope con bordes rectos, en V, en bisel, en U y en J, abocinadas, de tapón, por puntos, de costura, de respaldo, con pletina de respaldo y de recubrimiento, con tamaño, longitud y paso, profundidad y garganta, abertura de raíz, ángulo, contorno y acabado, todo alrededor, de campo, alternada y la cola. Escriba las longitudes en milímetros o en pies y pulgadas (1/4"). Lo que parece incompleto se señala, no se rechaza. Un símbolo puesto a mano solo se dibuja: no está en el modelo ni en la lista de soldaduras, y no se verifica.
+
+### Cambiar un símbolo de soldadura del modelo
+
+Haga doble clic en él, o elija {{ui:Cambiar un símbolo de soldadura…}} y haga clic en él.
+
+- {{ui:Cambiar la soldadura}} abre la conexión de la que viene, en sus tamaños de soldadura: todas las hojas y la lista de soldaduras la siguen. Una soldadura que no viene de una conexión se cambia en las propiedades de la pieza.
+- {{ui:Solo en esta hoja}} cambia lo que dice esta hoja y deja la soldadura del modelo. Si después cambia la del modelo, la hoja vuelve a dibujar la del modelo y dice que la suya está desactualizada. {{ui:Ocultarlo aquí}} y {{ui:Añadir una flecha}} también son para esta hoja, y {{ui:Como en el modelo}} lo deshace todo.
+
+### Notas sin nada que las sujete
+
+Cuando la pieza, la vista o el eje que señala una nota ya no está, o la pieza ya no llega a ese punto, la nota no pasa a otra cosa: queda fuera del PDF, el DWG, el DXF y las emisiones, se ve en rojo donde estaba, y {{ui:Sin sujetar}}, bajo la hoja, la muestra en una lista. Sujétela de nuevo, fíjela al papel o elimínela. La lista también tiene las notas cuya hoja ya no está en el conjunto y los símbolos de soldadura cambiados en esta hoja. {{ui:Emitir esta hoja}} pregunta antes cuando hay alguna.
 
 ## La vista 3D
 

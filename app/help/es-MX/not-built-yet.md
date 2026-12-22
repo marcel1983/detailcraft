@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 96749ac0
+from: ea2da506
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -73,8 +73,8 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Hojas verticales de menos de 297 mm de ancho (A4, ANSI B); vistas de disposición general en rejillas sesgadas | A4 y ANSI B en horizontal, en vertical desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Dibujos de disposición general y de ensamble](topic:drawings)) |
-| Símbolos de soldadura en el plano de pieza de una viga o una columna; soldaduras de ranura que no sean de bisel | Los planos de ensamble llevan símbolos de filete, CJP y PJP (bisel sencillo o doble). El plano propio de una placa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un miembro indica la soldadura como texto |
-| Editar un dibujo dentro de la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el dibujo; marque el PDF en una aplicación de PDF como MarkupCraft |
+| Símbolos de soldadura hechos por la aplicación en el plano de pieza de una viga o una columna; soldaduras de ranura del modelo que no sean de bisel | Los planos de ensamble llevan símbolos de filete, CJP y PJP (bisel sencillo o doble). El plano propio de una placa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un miembro indica la soldadura como texto. Cualquier otro símbolo se puede [poner a mano en una hoja](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet) |
+| Dibujo libre en una hoja, más allá de [notas, símbolos de soldadura y figuras](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet) y de [mover, ocultar y agregar cotas](topic:drawings#move-or-hide-a-dimension): figuras con más puntos, penetración excesiva (melt-through) y soldaduras combinadas en un mismo lado del símbolo | Cambie el modelo y vuelva a generar el dibujo; marque el PDF en una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
 | Archivos NC de tubos redondos con agujeros, de ángulos y tubos redondos con un recorte, de C y Z formadas en frío, y de canales, ángulos, tes, tubos y placas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); vea [Enviar archivos NC al taller](topic:nc-export) |

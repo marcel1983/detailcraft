@@ -47,10 +47,10 @@ function partUnder(sheet, v, p, ctx) {
   }
   return best;
 }
-function gridUnder(v, p, ctx) {
+function gridUnder(v, p, ctx, reach = 2.5) {
   if (v.space !== 'world') return null;
   const seen = (i) => Math.abs(v.R[i]) > 0.99 || Math.abs(v.U[i]) > 0.99, { x, y } = ctx.state.grids, sx = seen(0), sy = seen(1), plan = sx && sy;
-  let best = null, d = 2.5;
+  let best = null, d = reach;
   const look = (a) => { const r = resolveAnchor(a, v.id, [v], ctx); if (r.ok) { const e = plan ? gap(r.at, p) : Math.abs(r.at[0] - p[0]); if (e < d) { d = e; best = { a, at: plan ? r.at : [r.at[0], p[1]] }; } } };
   if (plan) { for (const g of x) for (const h of y) look({ t: 'grid', x: g.label, y: h.label, z: 0 }); return best && { at: best.at, anchor: best.a }; }
   // an elevation: the grid lines it sees as lines, at the height of the point
@@ -81,11 +81,7 @@ export function anchorAs(kind, sheet, p, ctx) {
   const v = viewAt(sheet.views, p);
   if (!v) return null;
   if (kind === 'view') return { at: p, anchor: viewAnchor(v, p), view: v.id, on: 'view' };
-  if (kind === 'grid') {   // the nearest one, however far: a note can stand beside it
-    let best = null;
-    for (let r = 0; r < 60 && !best; r += 2) for (let i = 0; i < Math.max(1, r * 3) && !best; i++) { const a = i * 2 * Math.PI / Math.max(1, r * 3); best = gridUnder(v, [p[0] + r * Math.cos(a), v.R[2] || v.U[2] ? p[1] : p[1] + r * Math.sin(a)], ctx); }
-    return best && { ...best, view: v.id, on: 'grid' };
-  }
+  if (kind === 'grid') { const g = gridUnder(v, p, ctx, Infinity); return g && { ...g, view: v.id, on: 'grid' }; }   // the nearest one, however far: a note can stand beside it
   const q = pickPoint(sheet, p, ctx, { grid: false });
   return q.on === 'part' ? q : null;
 }

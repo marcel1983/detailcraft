@@ -386,3 +386,5 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-note-dlg [aria-invalid="true"] { outline: 2px solid var(--layer-red); }
 .dc-note-item { display: grid; gap: .35rem; padding: .5rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .dc-note-item > textarea { width: 100%; }
+.dc-note-list { margin-top: .75rem; }
+.dc-note-item > button { justify-self: start; }

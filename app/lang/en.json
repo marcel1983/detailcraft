@@ -7083,7 +7083,7 @@
   "note.say.center": "Press at the center and drag to the rim. Esc cancels.",
   "note.say.end": "Now click where it ends.",
   "note.say.weld": "Click the weld symbol to change. Esc cancels.",
-  "note.say.picked": "Picked: {what}. {on} Drag it or use the arrow keys; drag the point of its arrow to other steel; Enter edits it, Delete takes it away.",
+  "note.say.picked": "{what} {on} Drag it, or the point of its arrow. Enter edits it.",
   "note.why.part": "The piece it pointed at is gone.",
   "note.why.outside": "The piece no longer reaches that point.",
   "note.why.view": "That view is not on the sheet now.",
