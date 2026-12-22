@@ -30,6 +30,12 @@ export function mountPlace(ctx) {
       ctx.runXf(refs, moveXf(...d), false, { kind: 'move', d });
       return;
     }
+    if (ST.tool === 'split') {   // edit-ui.js: the members are cut square to the point clicked
+      const ids = ST.moveRefs.map((r) => r.id);
+      setTool('select');
+      ctx.splitAt(ids, n.p);
+      return;
+    }
     if (ST.tool === 'paste') {
       if (!ST.pasteClip) return setTool('select');
       const b = ST.pasteClip.base;

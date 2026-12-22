@@ -101,7 +101,7 @@ export function mountXf(ctx) {
     }
     parts.push(arrayForm(own, nodesO));
     box.append(mv, ...parts, el('p', { className: 'dc-note' }, tr('xf.note')));
-    return [box];
+    return [...(ctx.editBlock?.(own) || []), box];   // trim, split, join, holes (edit-ui.js) go before moving
   }
 
   /** Array: n copies at equal steps, in a line (x, y, z) or turning in plan about the middle or a grid intersection. */

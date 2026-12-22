@@ -112,6 +112,10 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="duplicate"><?= Lang::e('page.edit.duplicate') ?> <kbd>Ctrl+D</kbd></button>
                 <button type="button" role="menuitem" data-act="move"><?= Lang::e('page.edit.move') ?> <kbd>M</kbd></button>
                 <button type="button" role="menuitem" data-act="delete"><?= Lang::e('page.edit.delete') ?> <kbd>Delete</kbd></button>
+                <button type="button" role="menuitem" data-act="trim" title="<?= Lang::e('app.bar.trim') ?>"><?= Lang::e('page.edit.trim') ?></button>
+                <button type="button" role="menuitem" data-act="split" title="<?= Lang::e('app.bar.split') ?>"><?= Lang::e('page.edit.split') ?></button>
+                <button type="button" role="menuitem" data-act="join" title="<?= Lang::e('app.bar.join') ?>"><?= Lang::e('page.edit.join') ?></button>
+                <button type="button" role="menuitem" data-act="holes-array" title="<?= Lang::e('app.bar.holes-array') ?>"><?= Lang::e('page.edit.holes-array') ?></button>
                 <button type="button" role="menuitem" data-act="my-objects" title="<?= Lang::e('myobj.tool.title') ?>"><?= Lang::e('myobj.title') ?></button>   <!-- 0.12 PO.3: the person's own private Library objects -->
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all"><?= Lang::e('page.edit.select-all') ?> <kbd>Ctrl+A</kbd></button>
@@ -119,6 +123,7 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="select-material" title="<?= Lang::e('app.bar.select-material') ?>"><?= Lang::e('page.edit.select-material') ?></button>
                 <button type="button" role="menuitem" data-act="select-phase" title="<?= Lang::e('app.bar.select-phase') ?>"><?= Lang::e('page.edit.select-phase') ?></button>
                 <button type="button" role="menuitem" data-act="select-mark" title="<?= Lang::e('app.bar.select-mark') ?>"><?= Lang::e('page.edit.select-mark') ?></button>
+                <button type="button" role="menuitem" data-act="select-filter" title="<?= Lang::e('app.bar.select-filter') ?>"><?= Lang::e('page.edit.select-filter') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
