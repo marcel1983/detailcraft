@@ -34,7 +34,7 @@ The numbers it starts with are a place to begin, not a design.
 | Long leg of an unequal angle | On the beam | Which way round an angle such as L6x4x1/2 goes |
 | Bolt diameter, Hole diameter, Bolt grade | 20, 22, A325 | The same for the shop and the site bolts |
 | Bolt rows, Row pitch | 3, 75 | On both legs, at the same heights |
-| Edge distance (top and bottom bolts) | 32 | The angle is rows × pitch + 2 × this long |
+| Edge distance (top and bottom bolts) | 32 | The angle is (rows − 1) × pitch + 2 × this long |
 | Bolt group raised by | 0 | 0 centers the angles on the beam depth |
 | Gap to the column | 13 | How far the beam stops short of the column |
 | Bolt line on the beam, from the column | 60 | From the angle's heel |

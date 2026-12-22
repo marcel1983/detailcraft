@@ -642,7 +642,7 @@ export class View3D {
         const runs = [];   // runs of moved bolts, each sent on its own
         for (let i = 0, n = bolts.length; i < n; i++) {
           let same = true;
-          for (let k = i * 8; k < i * 8 + 8; k++) if (nums[k] !== old[k]) { same = false; break; }
+          for (let k = i * BOLT_NUMS; k < (i + 1) * BOLT_NUMS; k++) if (nums[k] !== old[k]) { same = false; break; }
           if (same) continue;
           const b = bolts[i], q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(b.axis));
           im.setMatrixAt(i, new THREE.Matrix4().compose(v3(b.head), q, new THREE.Vector3(b.d, b.length, b.d)));
@@ -875,10 +875,10 @@ export class View3D {
     this.render();
   }
 
-  /** FX.1182: in a plan the model above the level's cut (1.5 m over it) is cut away; the labels of the levels up there go with it (a Level 2 label showed on the Level 1 plan). */
+  /** FX.1182: in a plan only its own level's label shows: the others stand on the same spot, one over the other. */
   syncLevelLabels() {
-    const cut = this.mode === 'plan' && this.modeOpts.level ? this.modeOpts.level.z + 1500 : Infinity;
-    this.root.traverse((o) => { if (o.isSprite && typeof o.userData.levelZ === 'number') o.visible = o.userData.levelZ <= cut + 1e-6; });
+    const at = this.mode === 'plan' && this.modeOpts.level ? this.modeOpts.level.z : null;
+    this.root.traverse((o) => { if (o.isSprite && typeof o.userData.levelZ === 'number') o.visible = at === null || Math.abs(o.userData.levelZ - at) < 0.5; });
   }
 
   /** Nodes that can be picked in this view. */
@@ -1382,10 +1382,11 @@ function seated(r, n) {
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
 const BOLT_DETAIL_PX = 1.5;
-/** A bolt's numbers that place it (head, axis, diameter, length), 8 a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
+const BOLT_NUMS = 10;
+/** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
 function boltNumbers(bolts) {
-  const out = new Float64Array(bolts.length * 8);
-  bolts.forEach((b, i) => { const k = i * 8; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; });
+  const out = new Float64Array(bolts.length * BOLT_NUMS);
+  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; });
   return out;
 }
 

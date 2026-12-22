@@ -31,16 +31,16 @@ A rule set that is not here is not guessed: the stair then follows the plain 600
 ## What it works out
 
 - **Risers and going.** The fewest risers whose 2 × riser + going sits in the middle of the rule's range, without the going falling under the rule's minimum. With a run given, the going is the run over the treads and anything outside the rule is said.
-- **Flights and landings.** A flight higher than the rule allows is split with a landing as wide as the stair and not less than the rule's minimum; you can also ask for landings. A landing is a frame of two side beams and two cross angles under a cover, on two posts.
-- **Treads.** Chequer plate is a welded plate (6 mm by default, the pattern is not added to the weight). A folded plate pan has a return at the nosing and is bolted through the stringer web: two holes 2 mm larger than the bolt at 0.3 and 0.7 of the depth. Grating is drawn as the plate of equal weight (bearing bar depth × thickness ÷ pitch); the cross bars and banding are not counted and the cut list says so.
-- **Rails.** A pipe top rail on posts along each flight and each landing, a baluster gap that no sphere larger than the rule's opening passes (100 mm at most by default).
+- **Flights and landings.** A flight higher than the rule allows is split with a landing as wide as the stair and not less than the rule's minimum; you can also ask for landings. A landing is a frame of two side beams and two cross angles under a cover, on two posts with base plates.
+- **Treads.** Chequer plate is a welded plate (6 mm by default, the pattern is not added to the weight). A folded plate pan is one bent sheet with a return at the nosing. A bolted tread has an end plate welded under each end, bolted through the stringer web: two holes 2 mm larger than the bolt at 0.3 and 0.7 of the depth. The bolts are in the bolt list. Channel stringers turn their flanges out when the treads are bolted, and in when they are welded. Grating is bought with its end plates: the lists call it grating, and it has no NC file or shop drawing. It is drawn as the plate of equal weight (bearing bar depth × thickness ÷ pitch); the cross bars and banding are not counted and the cut list says so.
+- **Rails.** A pipe top rail on posts along each flight and each landing, a baluster gap that no sphere larger than the rule's opening passes (100 mm at most by default). A flight's posts and balusters are cut to the slope, and a corner of a landing has one post.
 
 ## Drawings, cut list, export
 
 - The flight is one assembly; the rails are another (both sides are the same assembly, made twice). Each has its assembly drawing, and the stringer's drawing shows its holes.
-- The **stair sheet** (ST-…) shows each flight's stringer straight with the hole stations written from the lower end, and the tread detail: section, nosing, return and the end flange with its holes.
+- The **stair sheet** (ST-…) shows each flight's stringer straight as it is cut, with the hole stations written from the lower end, and the tread detail: section, nosing, return, the sheet's flat length and the end plate with its holes.
 - {{ui:Cut list and weights}} in the properties lists every section and length with quantities and kilograms; {{ui:Download the cut list (CSV)}} saves it.
-- Everything goes to the bill of materials, NC files and IFC as ordinary parts (IfcMember, IfcColumn, IfcPlate).
+- Everything goes to the bill of materials and IFC as ordinary parts (IfcMember, IfcColumn, IfcPlate). NC files are written for the parts DSTV export can describe; a channel stringer with sloping ends and the grating are refused with the reason, so send the drawing for those.
 
 ## Good to know
 

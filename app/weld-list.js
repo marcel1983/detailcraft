@@ -18,6 +18,7 @@ import { toWorld, toLocal, sub, len } from './geom.js';
 import { centroid, tessellate, inPolygon } from './plate.js';
 import { cell } from './csv.js';
 import { t } from './i18n.js';
+import { dimStyle, withUnits, lenText, headText } from './dim-style.js';
 
 export const CLASSES = ['EXC1', 'EXC2', 'EXC3', 'EXC4'];
 export const MAX_SPOTS = 20000;
@@ -138,12 +139,16 @@ export function weldRows(state, built, marks) {
 }
 
 /** Numbers to a thousandth of a millimeter, as written in the files and the table. */
+const MM = new Set(['size', 'length', 'x', 'y', 'z']);
+/** A cell of the list as people read it: the kind in words, a size or place in the drawings' units (dim-style.js). */
+export const cellText = (r, c) => (c === 'kind' ? kindText(r.kind) : MM.has(c) && typeof r[c] === 'number' && dimStyle().units === 'ftin' ? lenText(r[c]) : fmt(r[c]));
 export const fmt = (v) => (typeof v === 'number' ? String(Number(v.toFixed(3))) : String(v ?? ''));
 export const kindText = (k) => (k === 'spot' ? t('weld.kind.spot') : k === 'fillet' ? t('weld.kind.fillet') : k === 'cjp' ? t('weld.kind.cjp') : k === 'pjp' ? t('weld.kind.pjp') : k);
 /** The weld list as CSV: a header line, then one line per weld. */
-export function weldCsv(rows) {
-  const head = COLUMNS.map((c) => t('weld.col.' + c));
-  const body = rows.map((r) => COLUMNS.map((c) => (c === 'kind' ? kindText(r.kind) : fmt(r[c]))));
+export function weldCsv(rows, dims = null) {
+  if (dims) return withUnits(dims, () => weldCsv(rows));
+  const head = COLUMNS.map((c) => headText(t('weld.col.' + c)));
+  const body = rows.map((r) => COLUMNS.map((c) => cellText(r, c)));
   return [head, ...body].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 /** The weld list as JSON: fixed English keys, numbers as numbers, kind as its code. */

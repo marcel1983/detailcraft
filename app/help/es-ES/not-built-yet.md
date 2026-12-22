@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: e68c0af7
+from: 6bd50586
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -20,15 +20,15 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | El agujero de una boca de pez en el tubo en el que asienta, su bisel a través de la pared y su forma en los archivos NC e IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
 | Elementos curvos en la comprobación de colisiones y en el archivo IFC; uniones a escuadra con los extremos de un elemento curvo | Curvar un elemento en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un elemento](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | Chapas plegadas en la comprobación de colisiones; plegar una chapa con contorno propio; plegados a lo largo | Plegar una chapa rectangular a lo ancho en {{ui:Propiedades}} ([Plegar una chapa](topic:plates-and-profiles#bend-a-plate)) |
-| El informe por fase, la lista de soldaduras, las áreas de pintura y los archivos NC, IFC y KISS en pies y pulgadas | Los planos, la lista de materiales, la lista de corte y la lista de chapas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de conjunto](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)) |
+| La pestaña de montaje y los archivos NC, IFC y KISS en pies y pulgadas | Los planos, la lista de materiales, el informe de peso por fase, la lista de soldaduras, la lista de corte y la lista de chapas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de conjunto](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil a medida | Añada un perfil corregido con un nombre nuevo |
 
 ## Escaleras
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Pasamanos, descansillos, rodapiés, peldaños de rejilla, escaleras de caracol y de dos tramos en U | Solo tramos rectos; consulte [Escaleras](topic:stairs) |
-| Cortes de extremo de zancas contra los forjados | Zancas con corte a escuadra; córtelas en el software de su taller |
+| Escaleras de caracol y de dos tramos en U | Tramos rectos ([Escaleras](topic:stairs)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada |
+| Cortes de extremo de zancas contra los forjados en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones
 
@@ -41,17 +41,17 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Empalmes de tamaños cuyo canto difiere más de 50 mm; cartelas de esquina soldadas a viga y pilar; cartelas achaflanadas | Los empalmes de una misma serie de canto llevan forros ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, consulte [Cartelas de diagonal](topic:brace-gussets) |
 | Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
 | Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
-| Comprobaciones de diseño de la conexión (resistencia) | Compruebe las conexiones con los cálculos de su ingeniero; DetailCraft solo avisa de la distancia al borde y del espaciamiento |
+| Comprobaciones de resistencia según AISC; comprobaciones de resistencia de empalmes, ingletes y chapas de testa que resisten momento | Una primera comprobación de cartelas de cortante, chapas de testa a cortante, placas de base y cartelas según EN 1993-1-8, para que la revise un ingeniero ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) |
 | Taladros rasgados en chapas de testa, empalmes, cartelas de arriostramiento, chapas de momento y placas de base | Las cartelas de cortante, los ángulos de alma, las uniones apoyadas y las chapas de correa los tienen como ajuste. En las demás añádalos a mano a elementos y placas sueltas: consulte [Taladros y cortes](topic:holes-and-copes) |
 
 ## Análisis
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Comprobaciones de diseño más allá de los perfiles de acero en I: tubos, cantoneras, perfiles en U, formas soldadas, piezas esbeltas o de clase 4, torsión, conexiones; hormigón: esbeltez frente a desplazamiento lateral, torsión, detallado sísmico, losas y muros | La pestaña {{ui:Análisis}} comprueba perfiles de acero en I según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)); el resto lo deja marcado como «no comprobado»; un ingeniero revisa todo |
+| Comprobaciones de diseño de elementos de acero más allá de los perfiles en I y los tubos: cantoneras, perfiles en U, formas soldadas, piezas esbeltas o de clase 4, torsión; hormigón: esbeltez frente a desplazamiento lateral, torsión, detallado sísmico, muros, y la flecha y el punzonamiento de losas | La pestaña {{ui:Análisis}} comprueba perfiles en I y tubos de acero según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)); el resto lo deja marcado como «no comprobado»; un ingeniero revisa todo |
 | Análisis de pandeo y de vibración | El análisis de segundo orden es solo P-Delta (elástico); no hay análisis de pandeo (modal, espectro de respuesta, historia en el tiempo y pushover están en la pestaña Análisis) |
 | Comprobaciones de diseño revisadas por un ingeniero | Hasta entonces son solo una ayuda: compruebe dos o tres piezas a mano o en el software de su ingeniero antes de fiarse de ellas |
-| Cargas de forjado, de viento y de nieve generadas automáticamente a partir de áreas | Aplique las cargas a las piezas a mano, en kN/m o kN |
+| Cargas de forjado y de nieve generadas a partir de áreas; viento en edificios abiertos o flexibles | Aplique las cargas a las piezas a mano, en kN/m o kN. El viento en un edificio cerrado y rígido sí se genera ([Viento, emplazamiento sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations)) |
 | Desplazamientos de piezas, uniones excéntricas, diagonales solo a tracción, placas y cimentaciones en el pórtico | Las piezas se analizan sobre sus líneas de trabajo; las diagonales resisten tracción y compresión |
 
 ## Armadura
@@ -74,11 +74,11 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Símbolos de soldadura en el plano de pieza de una viga o un pilar; soldaduras a tope que no sean de bisel | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto |
 | Editar un plano en la aplicación, más allá de mover, ocultar y agregar cotas ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)) | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
-| Agujeros NC en tubos redondos, recortes en cantoneras y tubos redondos en archivos NC | No se escriben; consulte [Campos del archivo NC](topic:nc1-fields) |
+| Archivos NC de tubos redondos con agujeros, de cantoneras y tubos redondos con recorte, y de perfiles en U, cantoneras, tubos y chapas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; consulte [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); véase [Enviar archivos NC al taller](topic:nc-export) |
 | Agujeros de tornillos, tornillos, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
-| Traer conexiones, cimentaciones, agujeros rectangulares y agujeros en tubos redondos desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
-| Diseños de informe personalizados | Los tres archivos CSV |
+| Traer conexiones, cimentaciones, agujeros rectangulares, chapas plegadas y agujeros en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
+| Diseños de informe personalizados | Los archivos CSV, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |
 
 ## Paneles
 
@@ -92,7 +92,6 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 |---|---|
 | Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft.json` y compártalos como cualquier otro archivo. El guardado en la nube todavía no está disponible |
 | Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; rejillas, niveles y fases combinados elemento a elemento | Las ediciones siguen combinándose (rejillas, niveles y fases se combinan por completo; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
-| Enlaces de invitación a una sesión de TeamWork por internet | Únase con un código corto en la misma red |
 
 ## Plataformas
 

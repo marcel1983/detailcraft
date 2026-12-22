@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: 58dea737
+from: f111e2bd
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración ni nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca.
@@ -15,10 +15,10 @@ DetailCraft marca el modelo por sí mismo. No hay ningún comando de numeración
 
 ## Cómo se marcan las piezas
 
-- **Marcas de pieza:** c para columnas, b para vigas, br para contraventeos, st para zancas de escalera, p para placas (incluidas las placas de extremo y las placas base), a para ángulos de alma. Después, un número: c1, c2, b1, p1 … Cuando las piezas están en más de una fase, primero va el número de fase, por ejemplo 2-b1.
-- **Marcas de ensamble:** C, B, BR o P. Un ensamble es un miembro principal y las placas soldadas a él, como una viga con sus dos placas de extremo, o una columna con su placa base.
-- Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros y recortes, todo dentro de 1 mm, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
-- La numeración sigue este orden: primero columnas, después vigas, contraventeos y placas; dentro de cada grupo, por nombre de perfil y luego de mayor a menor longitud.
+- **Marcas de pieza:** c para columnas, b para vigas, br para contraventeos, st para zancas de escalera, p para placas (incluidas las placas de extremo y las placas base), a para ángulos de alma, hr para barandales, ld para escaleras marinas. Después, un número: c1, c2, b1, p1 … Cuando las piezas están en más de una fase, primero va el número de fase, por ejemplo 2-b1.
+- **Marcas de ensamble:** C, B, BR, ST, HR, LD o P. Un ensamble es un miembro principal, las placas soldadas a él y lo que va soldado a esas placas, como una viga con sus dos placas de extremo, o una columna con su placa base.
+- Dos piezas comparten marca cuando tienen el mismo perfil, material y longitud de corte, y los mismos agujeros, ranuras, recortes, cortes de extremo, dobleces y preparación para soldar, aunque una esté girada de extremo a extremo o boca abajo respecto a la otra.
+- La numeración sigue este orden: primero columnas, después vigas, contraventeos, zancas de escalera y placas; dentro de cada grupo, por nombre de perfil y luego de mayor a menor longitud.
 
 Las reglas completas, incluido qué giros cuentan para canales y ángulos, están en [Reglas de marcado](topic:mark-rules).
 

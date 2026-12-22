@@ -2,7 +2,7 @@
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
 keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste
-from: a3b73c96
+from: 8e4b20c3
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -18,7 +18,7 @@ Qué perfiles y calidades usan al principio las herramientas de colocación:
 | {{ui:Diagonal}} | HSS6x6x1/4, A500 Gr C | HEA160, S355 |
 | {{ui:Placa}} | A36 | S355 |
 
-Los perfiles US (AISC) son el punto de partida. La opción europea usa un HEA160 para las diagonales porque el catálogo EN de DetailCraft aún no tiene perfiles huecos ([Catálogo de perfiles](topic:profile-catalog)). Aún puede elegir cualquier perfil y calidad para la siguiente pieza en el panel {{ui:Propiedades}} mientras una herramienta de colocación está activa. Las piezas que ya están en el modelo conservan su propio perfil y calidad.
+Los perfiles US (AISC) son el punto de partida. {{ui:Tubos HSS nuevos (acero de EE. UU.)}} los empieza en A500 Gr C o, si es lo que tiene su proveedor, en A500 Gr B. La opción europea empieza las diagonales con un HEA160; para una hueca elija un tamaño SHS, RHS o CHS ([Catálogo de perfiles](topic:profile-catalog)). Aún puede elegir cualquier perfil y calidad para la siguiente pieza en el panel {{ui:Propiedades}} mientras una herramienta de colocación está activa. Las piezas que ya están en el modelo conservan su propio perfil y calidad.
 
 ## Duplicar y pegar
 
@@ -39,7 +39,7 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 
 ## Restablecer
 
-{{ui:Restablecer ajustes de DetailCraft}} al pie del cuadro devuelve estos ajustes a su valor inicial (perfiles US, desplazamiento 6000, 0, 0, uniones copiadas, tornillos visibles), junto con los de {{ui:General}}.
+{{ui:Restablecer los ajustes de DetailCraft}} al pie del cuadro devuelve estos ajustes a su valor inicial (perfiles US, desplazamiento 6000, 0, 0, uniones copiadas, tornillos visibles), junto con los de {{ui:General}}.
 
 ## Planos
 
@@ -48,6 +48,8 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 **Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (las casillas de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más estrecha no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se colocan como en una apaisada, a la escala que permite su anchura; el resto de la altura queda libre. Véase [Planos de conjunto y de disposición general](topic:drawings).
 
 **Cómo se acotan los planos de pieza y de conjunto**: en cadena, desde un extremo o ambas, la altura de las cifras, los espacios iguales en una sola cifra y qué grupos se acotan (taladros, bordes de las piezas soldadas, alturas, totales). Véase [Elija cómo se acota](topic:drawings#choose-how-dimensions-are-made).
+
+**Añadir láminas de aprobación** (desactivado al inicio): las plantas y alzados otra vez, con la sección de cada elemento en lugar de su marca. **Listar dónde va cada conjunto** (desactivado al inicio): una tabla en cada plano de conjunto con el lugar de todos los conjuntos de esa marca. **Cortar una sección en cada grupo de placas** (desactivado al inicio): secciones con letra en los planos de conjunto en lugar de las vistas de los dos extremos. Véase [Cómo se escriben las cotas](topic:drawings#how-the-dimensions-are-written).
 
 ## Armadura
 

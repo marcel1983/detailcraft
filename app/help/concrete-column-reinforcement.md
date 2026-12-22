@@ -71,5 +71,5 @@ Choose {{ui:Shop drawing}} beside the column for a sheet with the column in elev
 
 - Round columns and spirals, and columns that are not rectangular: not built.
 - Corner and cross-ties inside the section, and seismic detailing (ACI 318-19 chapter 18): not built.
-- Splices at positions you choose, or staggered: all bars lap at one section.
+- A staggered lap at the floor: there every bar laps at one section. Bars longer than the stock length can lap at equal steps, staggered or at positions you choose: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 - Whether the bars are enough for the load: that is the engineer's design.

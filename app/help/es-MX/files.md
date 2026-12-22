@@ -2,10 +2,10 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: a75f29ae
+from: 464b21ad
 ---
 
-DetailCraft tiene un archivo propio, el modelo, y cinco exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
+DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
 
 ## El archivo de modelo
 
@@ -48,7 +48,7 @@ DetailCraft revisa cada campo de un archivo antes de usarlo. Lo que no puede usa
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3 o IFC4, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 50 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 
@@ -59,22 +59,26 @@ Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 
 
 ## Exportaciones
 
-Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Salida}}.
+Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Salida}}; algunas están en su menú {{ui:Más}}.
 
 | Botón | Archivo | Qué contiene |
 |---|---|---|
-| {{ui:IFC}} | `<name>.ifc` | IFC4: niveles, ejes, cada pieza de acero como extrusión de perfil con sus agujeros y recortes, ensamblajes, pernos y varillas de anclaje, zapatas y cada varilla. Vea [Exportar IFC](topic:ifc-export). |
+| {{ui:IFC}} | `<name>.ifc` | IFC 4.3 o IFC4, a su elección: niveles, ejes, cada pieza de acero como extrusión de perfil con sus agujeros y recortes, ensamblajes, pernos y varillas de anclaje, zapatas y cada varilla. Vea [Exportar IFC](topic:ifc-export). |
 | {{ui:Archivos NC}} | `<name> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza. Vea [Enviar archivos NC al taller](topic:nc-export). |
 | {{ui:Materiales}} | `<name> BOM.csv` | Tres tablas en un solo archivo: piezas, ensamblajes, y pernos y varillas de anclaje. Vea [Marcas y lista de materiales](topic:marks-and-bom). |
 | {{ui:Doblado}} | `<name> bending schedule.csv` | Cada marca de varilla de las zapatas. Vea [Zapatas y varillas](topic:footings-and-rebar). |
 | {{ui:Plano de taller}} | `<name> <mark>.pdf` | `<name> Shop drawings.pdf` contiene una hoja por cada marca de pieza; {{ui:Descargar PDF}} descarga la hoja que se muestra (A3, salvo que elija otro tamaño). Vea [Hacer planos de taller](topic:shop-drawings). |
 | {{ui:Planos}} | `<name> drawings.pdf`, `<name> <sheet>.pdf`; `<name> <sheet>.dwg` o `.dxf`, varios en `<name> drawings DWG.zip` (o `DXF.zip`) | Las plantas, elevaciones y planos de ensamblaje en el tamaño de hoja que eligió; DWG y DXF a tamaño completo, 1 unidad = 1 mm en el papel. Vea [Planos de disposición general y de ensamblaje](topic:drawings). |
+| {{ui:USD}} | `<name>.usda`, `.usdc` o `.usdz` | Las piezas de acero como objetos 3D. Vea [Exportar el modelo de acero como USD](topic:usd). |
+| {{ui:Reporte de peso por fase}} | `<name> reporte de peso.csv` o `.pdf` | Pesos por fase; el botón abre la pestaña desde la que se descarga. Vea [Reporte de materiales y peso por fase](topic:weight-report). |
+| {{ui:Archivo KISS para software de fabricación}} | `<name>.kss` | La lista de materiales para un programa de fabricación. Vea [Exportar un archivo KISS](topic:kiss-export). |
+| {{ui:Archivos de corte (DXF)}} | `<name> DXF.zip` | Un DXF por marca de placa a tamaño real, con su contorno y sus agujeros. |
 
 ### Notas sobre los archivos CSV
 
 - Comienzan con una marca de orden de bytes para que los programas de hojas de cálculo lean bien los caracteres acentuados.
 - Una celda que empieza con `=`, `+`, `-` o `@` (y no es un número simple) recibe un apóstrofo al inicio, para que la hoja de cálculo nunca la ejecute como fórmula.
-- Las longitudes están en milímetros y los pesos en kilogramos.
+- Las longitudes están en milímetros y los pesos en kilogramos. Si elige pies y pulgadas para los planos, la lista de materiales, la lista de corte y la lista de placas los siguen, con los pesos en libras ([Planos de disposición general y de ensamble](topic:drawings)).
 
 ### Notas sobre el PDF
 
@@ -82,7 +86,7 @@ El texto del PDF usa la fuente estándar Helvetica. Los caracteres que no tiene 
 
 ## Unidades
 
-DetailCraft trabaja en milímetros en todo: ejes, niveles, coordenadas, perfiles, agujeros y cada exportación. Los nombres de perfil conservan su forma publicada (W12x50 es una designación de EE. UU. aunque sus dimensiones se muestren en mm). Todavía no hay entrada en unidades imperiales.
+DetailCraft trabaja en milímetros en todo: ejes, niveles, coordenadas, perfiles, agujeros y cada exportación. Los nombres de perfil conservan su forma publicada (W12x50 es una designación de EE. UU. aunque sus dimensiones se muestren en mm). También puede escribir una longitud en pies y pulgadas, y se convierte a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)).
 
 ## En línea y sin conexión
 
@@ -94,8 +98,8 @@ Para usar DetailCraft sin conexión más adelante, elija {{ui:Guardar para usar 
 Está sin conexión. Si la barra de la aplicación muestra {{ui:Lista sin conexión}}, abrir, guardar y exportar funcionan como siempre. Si no lo muestra, mantenga esta pestaña abierta, no la recargue hasta que vuelva a estar en línea, y guarde su modelo ahora.
 :::
 
-El guardado en la nube todavía no está disponible, y aún no hay versiones de escritorio. Respalde sus archivos `.detailcraft` como respalda cualquier otro archivo de trabajo. Más en [Dónde están sus archivos](common:your-files).
+El guardado en la nube todavía no está disponible. Respalde sus archivos `.detailcraft` como respalda cualquier otro archivo de trabajo. Más en [Dónde están sus archivos](common:your-files).
 
 ## Trabajo sin guardar
 
-DetailCraft mantiene el modelo solo en la pestaña abierta. Si cierra o recarga la pestaña con cambios sin guardar, el navegador pregunta si desea salir de la página; su texto es el del propio navegador. Guarde con {{key:Mod+S}} con frecuencia.
+Hasta que guarde, sus cambios están solo en la pestaña abierta y en la copia que este navegador conserva para recuperarlos ([Trabajo perdido, archivos recientes y la aplicación de escritorio](topic:files#lost-work-recent-files-the-desktop-app)). Si cierra o recarga la pestaña con cambios sin guardar, el navegador pregunta si desea salir de la página; su texto es el del propio navegador. Guarde con {{key:Mod+S}} con frecuencia.

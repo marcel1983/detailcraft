@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 128f16e5
+from: 4f98a405
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -35,10 +35,10 @@ La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un 
 
 ## Identificadores estables para reexportar
 
-El identificador IFC de cada elemento (GlobalId) se calcula a partir del nombre del modelo y del identificador propio del elemento en el modelo. Si exporta dos veces el mismo modelo, los identificadores coinciden, de modo que el software que compara versiones puede detectar qué cambió.
+El identificador IFC de cada elemento (GlobalId) se calcula a partir de un número que el modelo guarda en su archivo y del identificador propio del elemento en el modelo. Si exporta dos veces el mismo modelo, los identificadores coinciden, de modo que el software que compara versiones puede detectar qué cambió.
 
 :::warning
-Cambiar el nombre del modelo cambia todos los identificadores. Conserve el mismo nombre del modelo entre emisiones de un proyecto.
+En un modelo guardado antes de que existiera ese número, los identificadores se calculan a partir del nombre: cambiar el nombre los cambia todos, así que consérvelo entre emisiones de un proyecto.
 :::
 
 ## Verifíquelo
@@ -53,16 +53,16 @@ Los archivos IFC de DetailCraft se vuelven a leer con un lector IFC independient
 
 ## Importar
 
-{{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrando un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3 o IFC4:
+{{ui:Importar IFC}} en el grupo {{ui:Archivo}} (o arrastrando un archivo `.ifc` a la vista) crea un modelo nuevo a partir de un archivo IFC2X3, IFC4 o IFC4X3:
 
 - **Vigas, columnas, miembros (contraventeos) y placas** cuyo cuerpo sea un solo perfil extruido que DetailCraft conoce, emparejado con el catálogo o conservado como perfil personalizado; **rejillas** y **niveles** tomados de la rejilla y de los niveles del archivo.
-- **Agujeros:** cada abertura circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: alma o patines de un perfil I o de un canal, paredes de un tubo, una placa o las alas de un ángulo. Las aberturas ranuradas con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o los dos patines, como un agujero en cada una.
+- **Agujeros:** cada abertura circular (IfcOpeningElement que vacía una pieza importada) perpendicular a una de las caras de la pieza: alma o patines de un perfil I o de un canal, paredes de un tubo, una placa o las alas de un ángulo. Las aberturas ranuradas con semicírculos en los extremos se importan como agujeros ranurados. Un agujero que atraviesa las dos paredes laterales de un tubo se importa como uno solo; el que atraviesa la cara superior y la inferior, o los dos patines, como un agujero en cada una. Una abertura sin profundidad no corta nada y aparece en el informe.
 - **Placas de cualquier contorno:** bordes rectos, arcos, círculos y vacíos, en cualquier ubicación; vea [Placas de cualquier forma](topic:shaped-plates).
 - **Ensambles:** las partes de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Recortes:** una abertura rectangular que ocupa todo el ancho de un perfil I o de un canal desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
-- **Pernos:** cada IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (perno o varilla de anclaje), como **perno suelto**. Los pernos sueltos se muestran en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su lugar cuando mueve los miembros. Con nada seleccionado, el panel {{ui:Propiedades}} los cuenta y tiene {{ui:Quitar pernos sueltos}} para usarlo cuando agregue conexiones en su lugar.
+- **Pernos:** cada IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (perno o varilla de anclaje), como **perno suelto**. Un sujetador que contiene varios vástagos se importa como otros tantos pernos. Los pernos sueltos se muestran en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su lugar cuando mueve los miembros. Con nada seleccionado, el panel {{ui:Propiedades}} los cuenta y tiene {{ui:Quitar pernos sueltos}} para usarlo cuando agregue conexiones en su lugar.
 
-El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas, zapatas y varillas, agujeros rectangulares, agujeros en tubos redondos y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó).
+El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas, zapatas, agujeros rectangulares, aberturas giradas respecto a la pieza, placas dobladas y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó). También avisa cuando algo entró solo en parte: un miembro con un corte que no se pudo leer, un miembro sin material (se busca también en su tipo) y el grado que se puso en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
 
 ## Qué conserva y qué omite una ida y vuelta IFC
 
@@ -71,7 +71,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 **Se conserva**
 
 - La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
-- Cada parte: miembros y placas (placas de cualquier contorno), sus perfiles, niveles y rejillas.
+- Cada parte: miembros y placas (placas de cualquier contorno), sus perfiles, niveles y rejillas. Los ejes en una sola dirección no se escriben: una rejilla IFC necesita las dos, y la barra de estado lo dice.
 - Agujeros circulares y ranurados, y recortes rectangulares en el extremo de un perfil I.
 - Pernos, como pernos sueltos con su diámetro, longitud y grado.
 - Ensambles: las partes se mantienen juntas, con las mismas marcas de ensamble.

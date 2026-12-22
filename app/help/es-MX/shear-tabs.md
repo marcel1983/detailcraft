@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: ef1643c5
+from: 4037af57
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -29,7 +29,7 @@ Seleccione una placa (haga clic en ella o en un perno) para ver y cambiar su con
 | Ancho de placa | 115 | Qué tanto sobresale la placa desde la cara de la columna, a lo largo de la viga |
 | Diámetro de perno, diámetro de agujero, grado del perno | 20, 22, A325 | Igual que en las placas de extremo |
 | Hileras de pernos, paso entre hileras | 3, 75 | Los pernos de la hilera vertical |
-| Distancia al borde (pernos superior e inferior) | 38 | Desde los pernos superior e inferior hasta los extremos de la placa; la placa tiene un peralte de hileras × paso + 2 × este valor |
+| Distancia al borde (pernos superior e inferior) | 38 | Desde los pernos superior e inferior hasta los extremos de la placa; la placa tiene un peralte de (hileras − 1) × paso + 2 × este valor |
 | Elevación del grupo de pernos | 0 | 0 centra los pernos en el peralte de la viga |
 | Separación a la columna | 13 | Separación libre entre la columna y la esquina más cercana de la viga |
 | Línea de pernos desde la cara de la columna | 65 | A lo largo de la viga, desde la cara de la columna hasta los pernos |

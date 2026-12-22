@@ -1,14 +1,14 @@
 ---
 title: Comprobar miembros de hormigón y generar cargas sísmicas
 summary: Defina las armaduras de vigas y pilares de hormigón, compruébelos según ACI 318-19, genere las fuerzas horizontales equivalentes de ASCE 7-22 sobre forjados rígidos y vea la deriva por planta. Una ayuda para que la revise un ingeniero.
-keywords: hormigón, hormigón armado, ACI 318, ACI 318-19, armadura, viga, pilar, cortante, cercos, sísmico, terremoto, fuerza lateral equivalente, ELF, ASCE 7-22, deriva, deriva de planta, forjados, diafragma rígido, peso de planta, aprovechamiento, utilización, estructural, ingeniero
-from: dee03658
+keywords: hormigón, hormigón armado, ACI 318, ACI 318-19, armadura, viga, pilar, cortante, cercos, sísmico, terremoto, fuerza lateral equivalente, ELF, ASCE 7-22, deriva, deriva de planta, forjados, diafragma rígido, peso de planta, aprovechamiento, utilización, estructural, ingeniero, pretensado, armadura pretesa, prefabricado, torón, transferencia, placa alveolar, doble te
+from: 17de60be
 ---
 
 Los bloques {{ui:Miembros de hormigón}} y {{ui:Cargas sísmicas}} de la pestaña {{ui:Análisis}} comprueban vigas y pilares de hormigón armado, y generan las fuerzas horizontales de un terremoto sobre los forjados de un pórtico. Ambos siguen la ejecución de la pestaña {{ui:Análisis}} y se guardan con el modelo.
 
 :::warning
-Los resultados son **para que los compruebe un ingeniero**: una ayuda hasta que alguien los haya revisado. Las comprobaciones de hormigón usan fuerzas de primer orden, salvo que un pilar de un pórtico que usted llame no desplazable se calcula para su momento amplificado; no hay amplificación por desplazamiento, ni cálculo de torsión, ni detallado sísmico (capítulo 18 de ACI), ni detallado de cercos. Las cargas sísmicas no tienen en cuenta el factor de redundancia, el efecto sísmico vertical, la amplificación torsional ni los efectos P-delta. Las cargas de viento todavía no están construidas.
+Los resultados son **para que los compruebe un ingeniero**: una ayuda hasta que alguien los haya revisado. Las comprobaciones de hormigón usan fuerzas de primer orden, salvo que un pilar de un pórtico que usted llame no desplazable se calcula para su momento amplificado; no hay amplificación por desplazamiento, ni cálculo de torsión, ni detallado sísmico (capítulo 18 de ACI), ni detallado de cercos. Las cargas sísmicas no tienen en cuenta el factor de redundancia, el efecto sísmico vertical, la amplificación torsional ni los efectos P-delta. Las cargas de viento tienen su propio bloque: véase [Viento, emplazamiento sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations).
 :::
 
 ## Dibujar los miembros
@@ -39,12 +39,47 @@ Rellene los valores de diseño: SDS, SD1, S1, R, Ie, Cd, TL, el sistema estructu
 
 **El periodo obtenido del análisis.** El periodo aproximado Ta procede de la altura del edificio. Cuando ha ejecutado el análisis con los casos sísmicos, {{ui:Tomar el periodo del análisis}} lee cuánto se ha desplazado cada forjado bajo las fuerzas y calcula el periodo por el método de Rayleigh, T = 2π √(Σ w δ² / (g Σ f δ)), una vez para X y otra para Y; los casos sísmicos se vuelven a generar con él. El periodo usado nunca supera Cu·Ta (ASCE 7-22 12.8.2), así que un modelo blando no puede bajar el cortante basal por debajo de ese valor. Tome el periodo de nuevo tras la segunda ejecución: se estabiliza en uno o dos pasos. Desmarque {{ui:Periodo obtenido del análisis}} para volver a Ta.
 
-**Pilares esbeltos (ACI 318-19 6.6.4.5).** Para un pórtico que llame no desplazable, un pilar cuyo k·ℓu/r supere 34 + 12·M1/M2 (como máximo 40), con M1/M2 negativo en curvatura simple y positivo en curvatura doble, se calcula para el momento amplificado Mc = δns · M2: δns = Cm / (1 − Pu / 0.75 Pc), Pc = π² (EI)eff / (k ℓu)² con (EI)eff = 0.4 Ec Ig / (1 + βdns), y el momento mínimo Pu (15 + 0.03 h). βdns (0.6 para empezar) es la parte de la carga axial mayorada que es sostenida: escriba la suya. Un pilar cuyo Pu alcance 0.75 Pc falla con su propia comprobación. El informe enumera los números de cada pilar esbelto. En un pórtico **desplazable** un pilar esbelto sigue como "comprobado en parte": su amplificación necesita un análisis de segundo orden, que no está construido.
+**Pilares esbeltos (ACI 318-19 6.6.4.5).** Para un pórtico que llame no desplazable, un pilar cuyo k·ℓu/r supere 34 + 12·M1/M2 (como máximo 40), con M1/M2 negativo en curvatura simple y positivo en curvatura doble, se calcula para el momento amplificado Mc = δns · M2: δns = Cm / (1 − Pu / 0.75 Pc), Pc = π² (EI)eff / (k ℓu)² con (EI)eff = 0.4 Ec Ig / (1 + βdns), y el momento mínimo Pu (15 + 0.03 h). βdns (0.6 para empezar) es la parte de la carga axial mayorada que es sostenida: escriba la suya. Un pilar cuyo Pu alcance 0.75 Pc falla con su propia comprobación, y también uno cuyo momento crezca más de 1.4 veces (6.2.5.3): necesita una sección mayor. El informe enumera los números de cada pilar esbelto. En un pórtico **desplazable** un pilar esbelto sigue como "comprobado en parte": su amplificación necesita un análisis de segundo orden, que no está construido.
 
-**Losas.** Cuando el modelo tiene placas, un bloque {{ui:Armadura de losas}} toma los momentos de las placas de cada combinación de resistencia y, por la regla de Wood–Armer (flexión y torsión juntas), calcula el acero que necesita cada capa por metro: inferior y superior, en x y en y. Usted da el espesor, el recubrimiento y las barras; la tabla muestra lo necesario frente a lo dispuesto y el cortante unidireccional frente a φVc, y una capa que no llega es un problema con su cláusula. También lo es una capa con demasiado acero (no controlada por tracción). La flecha, el punzonamiento en pilares y las barras de refuerzo en huecos no están cubiertos, y un momento sobre un apoyo converge despacio con placas de cuatro nodos.
+**Losas.** Cuando el modelo tiene placas, un bloque {{ui:Armadura de losa}} toma los momentos de las placas de cada combinación de resistencia y, por la regla de Wood–Armer (flexión y torsión juntas), calcula el acero que necesita cada capa por metro: inferior y superior, en x y en y. Usted da el espesor, el recubrimiento y las barras; las barras en y quedan por dentro de las barras en x de la misma cara. La tabla muestra lo necesario frente a lo dispuesto y el cortante unidireccional frente a φVc, y una capa que no llega es un problema con su cláusula. También lo es una capa con demasiado acero (no controlada por tracción). La flecha, el punzonamiento en pilares y las barras de refuerzo en huecos no están cubiertos, y un momento sobre un apoyo converge despacio con placas de cuatro nodos.
 
 Cada forjado que enumere se convierte en un diafragma rígido en el análisis: sus vigas no soportan fuerza axial por el movimiento del forjado. La exportación CraftScript no se hace para un modelo con forjados.
 
 ## El informe
 
 {{ui:Informe (PDF)}} e {{ui:Informe (CSV)}} incorporan las tablas de hormigón (supuestos, aprovechamiento por miembro, cada cláusula), los parámetros sísmicos y el cortante basal, las fuerzas sobre los forjados y la tabla de deriva.
+
+## Una viga pretensada
+
+El bloque {{ui:Viga pretensada (ACI 318-19)}} está en la pestaña {{ui:Análisis}}, con los bloques de hormigón. Comprueba una viga de armadura pretesa (prefabricada), simplemente apoyada y con carga uniforme, a partir de los datos que usted escribe: no lee el pórtico dibujado, así que no hace falta dibujar ningún elemento. Sirve para elementos como vigas prefabricadas, y para secciones rectangulares o con alas, como una placa alveolar o una doble te, si introduce sus propiedades.
+
+Está en la versión de laboratorio (0.16). Es una ayuda: los resultados son **para que los compruebe un ingeniero**. Los números de artículo y los límites son de la edición en SI y no se han comparado con un ejemplar impreso ni con un ejemplo resuelto publicado.
+
+### Qué se introduce
+
+- **Sección**: {{ui:Rectangular}} (anchura b, canto h) o {{ui:Propiedades introducidas}}: área A, momento de inercia I, centro de gravedad sobre la fibra inferior yb, canto h, anchura b de la cara comprimida, espesor del alma bw y espesor del ala hf (0 cuando no hay ala).
+- **Torones**: el área de todos los torones juntos, fpu, el tipo de acero, la tensión en el tesado fpi, la excentricidad por debajo del centro de gravedad en centro de luz y en los extremos, y el diámetro. Hasta que los introduzca, fpi se mantiene en 0.75 fpu y la excentricidad en los extremos igual a la del centro de luz.
+- **Pérdidas**: el porcentaje de la tensión de tesado que se pierde en la transferencia y en total. Las pérdidas se introducen, no se calculan. El total nunca es inferior a la pérdida en la transferencia ni superior al 50 %.
+- **Hormigón**: f'ci en la transferencia, f'c, λ y el peso específico.
+- **Luz y cargas**: la luz, el peso propio (déjelo vacío para calcularlo a partir del área), la carga permanente adicional y la sobrecarga de uso, cada una por metro de longitud.
+
+Un dato fuera de su rango se lleva al límite más cercano. Las longitudes se introducen y se muestran en la unidad de pantalla; el diámetro del torón se muestra en mm cuando una unidad métrica de pantalla lo redondearía. Las áreas van en mm², el momento de inercia en mm⁴, las tensiones en MPa, las cargas en kN/m y los momentos en kN·m. Los datos se guardan con el modelo y cada cambio es un paso de deshacer. Pulse {{ui:Comprobar la viga}}; después de un cambio, púlselo de nuevo.
+
+### Qué significa cada línea
+
+La tracción es positiva. Una línea dice {{ui:OK}}, {{ui:No cumple}}, {{ui:Revisar}} (algo que usted debe resolver y que no se dimensiona aquí) o {{ui:No comprobado}}.
+
+- **Tensión de los torones en el tesado**: frente al menor de 0.94 fpy y 0.80 fpu (tabla 20.3.2.5.1).
+- **Transferencia** (24.5.3): las tensiones superior e inferior en centro de luz (con el peso propio) y en los extremos. Una compresión por encima de su límite no cumple. Una tracción por encima de su límite dice Revisar: ahí hace falta armadura adherente, y no se dimensiona aquí.
+- **Servicio** (24.5.2.1, 24.5.4): las tensiones en centro de luz con la carga sostenida (peso propio y carga permanente adicional) y con la carga total, y la clase: U (sin fisurar), T (en transición) o C (fisurada). En la clase C, las líneas de tensión dicen Revisar.
+- **Resistencia a flexión**: φMn frente a Mu, el mayor de 1.4 D y 1.2 D + 1.6 L. La tensión del torón en resistencia es la aproximada de 20.3.2.3.1, sin contar otra armadura. Cuando la tensión que queda tras las pérdidas es inferior a 0.5 fpu, la línea no se comprueba. En una sección con ala cuya zona comprimida es más profunda que el ala, la línea dice Revisar.
+- **Resistencia mínima** (9.6.2.1): φMn frente a 1.2 Mcr. No se aplica ninguna excepción.
+- **Longitud de transferencia** y **longitud de anclaje** (25.4.8.1), para torón: Revisar cuando la longitud de anclaje supera la mitad de la luz.
+
+Las líneas que no cumplen y las que dicen Revisar figuran en el panel Problemas, y la tabla forma parte del informe del análisis (PDF y CSV), que puede guardar después de ejecutar el análisis.
+
+### Qué no se comprueba
+
+Cortante, torsión, flecha y contraflecha, y la zona de extremo. Tampoco están incluidos: el cálculo de las pérdidas, trazados de torón desviado o sin adherencia más allá de las dos excentricidades, otra armadura, vigas continuas, cargas puntuales ni las tensiones en servicio en los extremos.
+
+Para una ménsula en un pilar, consulte [Comprobaciones de ménsulas](topic:corbels).

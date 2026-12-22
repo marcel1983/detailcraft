@@ -95,8 +95,10 @@ export const weightText = (kg, dec = 1) => (cur.units === 'ftin' ? kg * LB : kg)
 export const weightUnit = () => (cur.units === 'ftin' ? 'lb' : 'kg');
 /** Meters as the lists write them: meters, or feet when they are in feet and inches. */
 export const metersText = (m, dec = 2) => (cur.units === 'ftin' ? m / 0.3048 : m).toFixed(dec);
-/** A column heading with its unit in step with the units in use. */
-export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/\(mm\)/g, '(ft-in)').replace(/\(m\)/g, '(ft)').replace(/\bkg\b/g, 'lb'));
+/** An area given in square meters: square meters, or square feet when the lists are in feet and inches. */
+export const areaText = (m2, dec = 2) => (cur.units === 'ftin' ? m2 / 0.09290304 : m2).toFixed(dec);
+/** A column heading with its unit in step with the units in use; some languages write the units in their own letters. */
+export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/[(（](?:mm|мм|مم|մմ|მმ|ມມ)[)）]/g, '(ft-in)').replace(/\(m\)/g, '(ft)').replace(/(?:m|м|م)²/g, 'ft²').replace(/\bk[gq]\b|кг|كجم/g, 'lb'));
 /** Runs fn under the units of a stored style (the lists follow the drawings' units; the rest of the style is the drawings' own). */
 export const withUnits = (dims, fn) => withDims({ units: dims?.units }, fn);
 /** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */

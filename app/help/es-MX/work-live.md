@@ -2,7 +2,7 @@
 title: Detallar una estructura en conjunto con TeamWork
 summary: Qué cambia en DetailCraft mientras está en una sesión de TeamWork desde CadCraft Studio: los miembros, las conexiones y las cimentaciones de todos en un mismo modelo, su propio deshacer, y unirse desde un navegador en la misma red.
 keywords: en vivo, live teamwork, studio en vivo, juntos, colaborar, sesión, compartir en vivo, unirse, miembros, conexiones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión
-from: 22b1de62
+from: c1a4b638
 ---
 
 ## Qué aprenderá
@@ -22,7 +22,9 @@ Agregue y edite miembros, conexiones, cimentaciones, escaleras y pernos como de 
 
 Cada persona de la sesión tiene un color propio. Usted ve el puntero de cada persona como una flecha de su color con su nombre al lado, sobre el miembro o la placa que está señalando, y un recuadro punteado de su color alrededor de los miembros, conexiones, cimentaciones y escaleras que haya seleccionado.
 
-Los punteros, los nombres y las selecciones existen solo durante la sesión: nunca se guardan en el archivo ni entran en el deshacer de nadie. Se desplazan suavemente hasta donde está cada persona, así que siguen fluidos incluso con una conexión lenta.
+En una vista 3D, cada una de las demás personas aparece también como una pequeña cámara de su color con su nombre, en el lugar desde el que mira, con su lente y una línea corta que apunta a lo que ve. Haga clic en una cámara para seguir a esa persona: su vista va a la de ella y se mueve con ella hasta que usted la mueva. Una cámara solo se muestra mientras el lugar desde el que mira esa persona queda dentro de su imagen, así que aleje la vista para encontrar a quienes están más lejos. {{ui:Mostrar cámaras}}, en la lista de personas ({{ui:Personas (n)}}, arriba a la izquierda de la vista), apaga y enciende las cámaras en este navegador; los punteros y las selecciones se quedan.
+
+Los punteros, las cámaras, los nombres y las selecciones existen solo durante la sesión: nunca se guardan en el archivo ni entran en el deshacer de nadie. Se desplazan suavemente hasta donde está cada persona, así que siguen fluidos incluso con una conexión lenta.
 
 ## Deshacer deshace su propio trabajo
 

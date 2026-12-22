@@ -79,13 +79,15 @@ Choose a placing tool and pick a size to see its depth, flange width, web and fl
 | Shape | Holes | Copes | End plates and base plates | NC file | Shop drawing |
 |---|---|---|---|---|---|
 | I-shapes (W, S, IPE, HEA, HEB, UB, UC, custom I) | Web, top flange, bottom flange | Yes | End plates: beam and column. Base plates: yes | Yes | Yes |
-| Channels (C, UPN, PFC) | Web, top flange, bottom flange | No | Base plates only | Yes | Yes |
-| Rectangular HSS, SHS, RHS | Side wall (web), top, bottom | No | Base plates only | Yes | Yes |
-| Round HSS, Pipe, CHS | Not yet | No | Base plates only | Yes | Yes |
-| Angles (L, EA, UEA) | Not yet | No | Base plates only | Yes | Yes |
-| Plates and custom flat bars | Plate face | No | No | Yes | Yes |
+| Channels (C, UPN, PFC) | Web, top flange, bottom flange | Yes | Base plates only | Yes (1) | Yes |
+| Rectangular HSS, SHS, RHS | Side wall (web), top, bottom | Yes | Base plates only | Yes (1) | Yes |
+| Round HSS, Pipe, CHS | Across (web), top, bottom | No | Base plates only | Yes (1), but not with holes | Yes |
+| Angles (L, EA, UEA) | Either leg | No | Base plates only | Yes (1) | Yes |
+| Plates and custom flat bars | Plate face | No | No | Yes (1) | Yes |
 
-For a rectangular tube, a hole on the "web" face goes through both side walls. What each NC file holds is in [NC file fields](topic:nc1-fields).
+(1) A part with an end cut at an angle gets no NC file; only an I-shape does.
+
+For a tube, a hole on the "web" face goes through both side walls. What each NC file holds is in [NC file fields](topic:nc1-fields).
 
 ## Need another size?
 

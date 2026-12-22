@@ -41,10 +41,10 @@ import { t } from './i18n.js';
  *     circles for ends (IfcRoundedRectangleProfileDef, or drawn as a curve) becomes a slotted hole the same way;
  *   - a cope when it is a rectangular extrusion that takes the full width of an I-shape or channel from one end down
  *     from the top or up from the bottom, square to the part (length and depth = how far it reaches into the part);
- *   anything else (a round tube's hole, a cope with a sloped cut, a notch in the middle) is reported with its reason.
+ *   anything else (a cope with a sloped cut, a notch in the middle, an opening with no depth) is reported with its reason.
  * Bolts (0.4 D11): IfcMechanicalFastener / IfcFastener become loose bolts (model bolts): head = where the body's
  *   extrusion starts (else the placement), axis = the extrusion (else the placement's Z), diameter and length from
- *   NominalDiameter / NominalLength (else the body), grade from ObjectType (else the material), ANCHORBOLT kept.
+ *   NominalDiameter / NominalLength (else the body); one with several rods in it becomes as many bolts; grade from ObjectType (else the material), ANCHORBOLT kept.
  * Length units: IfcSIUnit (any prefix) or an IfcConversionBasedUnit (foot, inch) — all converted to mm.
  */
 import { CATALOG, getProfile, cleanCustom, plateName, holeSpot } from './profiles.js';
@@ -61,6 +61,7 @@ import { slotOfLoop } from './slot.js';
 import { cleanBuiltup } from './builtup.js';
 
 const MAX_MEMBERS = 20000;
+const MAX_GRIDS = 60;       // grid lines each way, as many as a saved model holds (model.js readModel)
 const TOL = 0.5;            // mm, catalog match
 
 /** 4×4 affine as [X, Y, Z, O] (columns: axes then origin). */
@@ -194,8 +195,8 @@ function convert(W, api, mid, fallbackName) {
       } else found.push({ bad: c });
     };
     for (const it of rep.Items || []) walk(ref(it), I4());
-    if (found.some((f) => f.bad)) return { why: found.find((f) => f.bad).bad === SCALED ? t('ifcimp.why.scaled') : t('ifcimp.why.not-extrusion', { cls: found.find((f) => f.bad).bad }) };
-    if (found.length !== 1) return { why: found.length ? t('ifcimp.why.solids', { n: found.length }) : t('ifcimp.why.no-extrusion') };
+    if (found.some((f) => f.bad)) return { all: found, why: found.find((f) => f.bad).bad === SCALED ? t('ifcimp.why.scaled') : t('ifcimp.why.not-extrusion', { cls: found.find((f) => f.bad).bad }) };
+    if (found.length !== 1) return { why: found.length ? t('ifcimp.why.solids', { n: found.length }) : t('ifcimp.why.no-extrusion'), all: found };
     if (found[0].tapered) return { why: t('ifcimp.why.tapered') };
     return { ...found[0], clipped, missed, planes };
   }
@@ -316,7 +317,7 @@ function convert(W, api, mid, fallbackName) {
     let z = M ? M.O[2] * toMm : null;
     if ((z === null || (z === 0 && s.Elevation)) && s.Elevation !== null && s.Elevation !== undefined) z = Number(val(s.Elevation)) * toMm;
     let nm = cleanText(val(s.Name) || '', 40) || t('ifcimp.level.default', { n: levels.length + 1 });
-    while (levels.some((l) => l.name === nm)) nm = nm.slice(0, 36) + ' (' + (levels.length + 1) + ')';
+    for (let k = levels.length + 1, base = nm.slice(0, 32); levels.some((l) => l.name === nm); k++) nm = base + ' (' + k + ')';
     if (Number.isFinite(z)) levels.push({ name: nm, z: round3(z) });
   }
 
@@ -339,6 +340,7 @@ function convert(W, api, mid, fallbackName) {
     }
   }
   if (skewAxes) skip('IfcGridAxis', t('ifcimp.why.grid-skew'));
+  let gridsCut = 0;
   const tidy = (list) => {
     const out = [];
     for (const g of list.sort((a, b) => a.at - b.at)) {
@@ -347,7 +349,8 @@ function convert(W, api, mid, fallbackName) {
       while (out.some((o) => o.label === label)) label = g.label.slice(0, 6) + "'" + (k++);
       out.push({ label, at: g.at });
     }
-    return out.slice(0, 60);
+    gridsCut += Math.max(0, out.length - MAX_GRIDS);
+    return out.slice(0, MAX_GRIDS);
   };
 
   // steel
@@ -394,7 +397,7 @@ function convert(W, api, mid, fallbackName) {
     const loops3 = prof.loops.map((l) => l.map((p) => { const w = world(p); return p[2] ? [w[0], w[1], w[2], p[2]] : w; }));
     if (loops3.flat(2).some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7)) return { why: t('ifcimp.why.far') };
     const thickness = depth * Math.abs(along);
-    const p = plateFromWorld({ loops3, normal, thickness, holes: prof.circles.map((c) => ({ at: world(c.c), d: Math.round(2 * c.r * toMm * 10) / 10 })) });
+    const p = plateFromWorld({ loops3, normal, thickness, holes: prof.circles.map((c) => ({ at: world(c.c), d: r2(2 * c.r * toMm) })) });
     if (p.error) return { why: t('plate.err.' + p.error) };
     // a profile extruded further than the face is wide is a cross-section (a bent or rolled shape), not a flat plate
     if (p.t > p.w + 0.01 || (type !== 'plate' && p.t > 0.25 * p.w)) return { why: t('ifcimp.why.not-plate') };
@@ -506,7 +509,9 @@ function convert(W, api, mid, fallbackName) {
   /** An opening's or fastener's extrusion in world mm: { O (base of the profile's center), ext, depth, prof } or { why }. */
   const extrusionOf = (el) => {
     const b = bodySolid(el);
-    if (b.why) return { why: b.why };
+    return b.why ? { why: b.why, all: b.all } : extrusionAt(el, b);
+  };
+  const extrusionAt = (el, b) => {
     const pd = line(ref(b.solid.SweptArea));
     if (!pd) return { why: t('ifcimp.why.no-profile') };
     const Mel = el.ObjectPlacement ? placement(ref(el.ObjectPlacement)) : I4();
@@ -514,6 +519,7 @@ function convert(W, api, mid, fallbackName) {
     const c = clsName(pd);
     const pos = pd.Position ? axis3(ref(pd.Position)) : I4();
     const O = mul(apply(Ms, pos.O), toMm), ext = norm(applyDir(Ms, dirOf(ref(b.solid.ExtrudedDirection)))), depth = Number(val(b.solid.Depth)) * toMm;
+    if (!(depth > 0.01)) return { why: t('ifcimp.why.opening-flat') };
     if (c === 'IfcCircleProfileDef') return { O, ext, depth, prof: { kind: 'circle', r: n(pd.Radius) } };
     if (c === 'IfcRectangleProfileDef') return { O, ext, depth, prof: { kind: 'rect', x: n(pd.XDim), y: n(pd.YDim), X: norm(applyDir(Ms, pos.X)), Y: norm(applyDir(Ms, pos.Y)) } };
     // a slot: a rounded rectangle with half circles for ends, or the same drawn as a curve
@@ -524,6 +530,18 @@ function convert(W, api, mid, fallbackName) {
     const slot = c === 'IfcArbitraryClosedProfileDef' ? slotOfLoop(readCurve(ref(pd.OuterCurve))?.loop) : null;
     if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
     return { why: t('ifcimp.why.opening-shape', { cls: c }) };
+  };
+
+  /** The bolts in a fastener of several bodies: a round extrusion each, those on one line taken as one bolt (its shank, the longest). */
+  const rodsOf = (el, all) => {
+    const rods = [];
+    for (const f of all) {
+      const e = f.solid && !f.tapered ? extrusionAt(el, f) : null;
+      if (e?.prof?.kind !== 'circle') continue;
+      const i = rods.findIndex((r) => Math.abs(dot(r.ext, e.ext)) > 0.9999 && len(cross(sub(e.O, r.O), r.ext)) < 1);
+      if (i < 0) rods.push(e); else if (e.depth > rods[i].depth) rods[i] = e;
+    }
+    return rods;
   };
 
   // everything else that is a physical element, counted by class
@@ -571,7 +589,8 @@ function convert(W, api, mid, fallbackName) {
   }
 
   let noMaterial = 0; const given = new Set();   // parts the file gives no material, and what they were given
-  let clippedN = 0, plateGroups = 0, builtUpN = 0, weldedN = 0;   // FX.1152: what the report says about plate groups
+  let boltsN = 0, bundleN = 0;   // loose bolts made, and fasteners of several bodies that could not be told apart
+  let clippedN = 0, cutPartN = 0, plateGroups = 0, builtUpN = 0, weldedN = 0;   // FX.1152: what the report says about plate groups
   const rcReport = { elements: 0, openings: 0, regenerated, loose: 0, sizes: {}, unknownSize: 0, lengthDiff: 0, hosts: new Map() };
   model.change(t('ifcimp.undo'), (tx) => {
     if (levels.length) tx.setLevels(levels);
@@ -609,7 +628,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined }); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) clippedN++;
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined }); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }
@@ -632,7 +651,6 @@ function convert(W, api, mid, fallbackName) {
         const k = pr.kind;
         let faces = [], y = 0;
         if (Math.abs(ax) > 0.02) { skip(cls, t('ifcimp.why.hole-slanted')); continue; }
-        if (k === 'CHS') { skip(cls, t('ifcimp.why.hole-tube')); continue; }
         if (Math.abs(au) > 0.98 && k !== 'PL') { faces = ['web']; y = l.v; }
         else if (Math.abs(av) > 0.98) {
           y = l.u;
@@ -644,11 +662,13 @@ function convert(W, api, mid, fallbackName) {
         }
         if (!faces.length) { skip(cls, t('ifcimp.why.hole-face')); continue; }
         if (l.x < -0.5 || l.x > f.len + 0.5) { skip(cls, t('ifcimp.why.hole-off')); continue; }
-        const wall = k === 'RHS' && faces[0] === 'web' && e.depth < pr.b / 2 && Math.abs(l.u) > pr.b / 4 ? Math.sign(l.u) : 0;   // an opening in one wall of a tube
-        const d = Math.round(2 * e.prof.r * 10) / 10, x = round3(l.x), yy = round3(y);
+        const wide = k === 'RHS' ? pr.b : k === 'CHS' ? pr.D : 0;
+        const wall = wide && faces[0] === 'web' && e.depth < wide / 2 && Math.abs(l.u) > wide / 4 ? Math.sign(l.u) : 0;   // an opening in one wall of a tube
+        if (wall && k === 'CHS') { skip(cls, t('ifcimp.why.hole-pipe-side')); continue; }   // a model has no such hole (slot.js wallOf)
+        const d = r2(2 * e.prof.r), x = round3(l.x), yy = round3(y);
         let failed = '';
         for (const face of faces) if (!m.holes.some((h) => h.face === face && Math.abs(h.x - x) < 0.5 && Math.abs(h.y - yy) < 0.5 && Math.abs(h.d - d) < 0.05 && (h.wall || 0) === wall)) {
-          const sd = e.prof.dir, slot = sd ? { run: Math.round(e.prof.run * 10) / 10, a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
+          const sd = e.prof.dir, slot = sd ? { run: r2(e.prof.run), a: Math.atan2(dot(sd, face === 'web' ? f.v : f.u), dot(sd, f.x)) * 180 / Math.PI } : null;
           try { tx.addHole(mid2, { face, x, y: yy, d, ...(slot ? { slot } : {}), ...(wall ? { wall } : {}) }); } catch (err) { failed = err.message; }
         }
         if (failed) skip(cls, failed); else got(cls);
@@ -674,13 +694,18 @@ function convert(W, api, mid, fallbackName) {
       const fe = line(fid), cls = clsName(fe);
       const e = extrusionOf(fe);
       const Mel = fe.ObjectPlacement ? placement(ref(fe.ObjectPlacement)) : I4();
-      const head = e.why ? mul(Mel.O, toMm) : e.O, axis = e.why ? norm(Mel.Z) : e.ext;
-      const d = fe.NominalDiameter !== undefined && fe.NominalDiameter !== null ? n(fe.NominalDiameter) : e.prof?.kind === 'circle' ? 2 * e.prof.r : NaN;
-      const L = fe.NominalLength !== undefined && fe.NominalLength !== null ? n(fe.NominalLength) : e.why ? NaN : e.depth;
-      if (!(d > 0) || !(L > 0)) { skip(cls, t('ifcimp.why.bolt-size')); continue; }
+      const rods = e.all?.length > 1 ? rodsOf(fe, e.all) : [];
+      if (e.all?.length > 1 && !rods.length) bundleN++;
+      const list = rods.length > 1 ? rods : [e];
+      const sizes = list.map((b) => ({
+        d: fe.NominalDiameter !== undefined && fe.NominalDiameter !== null ? n(fe.NominalDiameter) : b.prof?.kind === 'circle' ? 2 * b.prof.r : NaN,
+        L: fe.NominalLength !== undefined && fe.NominalLength !== null ? n(fe.NominalLength) : b.why ? NaN : b.depth,
+        head: b.why ? mul(Mel.O, toMm) : b.O, axis: b.why ? norm(Mel.Z) : b.ext,
+      }));
+      if (sizes.some(({ d, L }) => !(d > 0) || !(L > 0))) { skip(cls, t('ifcimp.why.bolt-size')); continue; }
       const kind = /ANCHOR/i.test(String(val(fe.PredefinedType) || '')) ? 'ANCHORBOLT' : 'BOLT';
       const grade = cleanText(val(fe.ObjectType) || materialOf.get(fid) || '', 20);
-      try { tx.addBolt({ d: Math.round(d * 10) / 10, length: Math.round(L * 10) / 10, grade, kind, head: head.map(round3), axis }); got(cls); }
+      try { for (const { d, L, head, axis } of sizes) { tx.addBolt({ d: r2(d), length: r2(L), grade, kind, head: head.map(round3), axis }); boltsN++; } got(cls); }
       catch (err) { skip(cls, err.message); }
     }
   });
@@ -729,11 +754,14 @@ function convert(W, api, mid, fallbackName) {
   }
   if (noMaterial) warnings.push(t('ifcimp.warn.no-material', { n: noMaterial, list: [...given].join(', ') }));
   if (clippedN) warnings.push(t('ifcimp.warn.clipped', { n: clippedN }));
+  if (cutPartN) warnings.push(t('ifcimp.warn.cut-part', { n: cutPartN }));
+  if (bundleN) warnings.push(t('ifcimp.warn.bolt-bodies', { n: bundleN }));
+  if (gridsCut) warnings.push(t('ifcimp.warn.grids', { n: gridsCut, max: MAX_GRIDS }));
   if (plateGroups > builtUpN) warnings.push(t('ifcimp.warn.plate-groups', { n: plateGroups - builtUpN }));   // FX.1152
   const notList = [...notConverted].map(([k, nn]) => { const [cls, why] = k.split('|'); return { cls, n: nn, why }; }).sort((a, b) => b.n - a.n || a.cls.localeCompare(b.cls));
   return {
     state: model.state,
-    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length, levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), builtUp: builtUpN, welded: weldedN, warnings: [...new Set(warnings)] },
+    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length, levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), bolts: boltsN, builtUp: builtUpN, welded: weldedN, warnings: [...new Set(warnings)] },
   };
 }
 
@@ -743,13 +771,19 @@ function custom(customs, pname, p, fallback) {
   if (customs.has(key)) return customs.get(key).profile.name;
   let base = cleanText(pname || fallback, 34) || fallback;
   if (PLATE_NAME.test(base)) base = fallback;   // a plate's name is never free, whatever follows it
-  let name = base, i = 2;
-  const taken = (nm) => CATALOG.has(nm.toUpperCase()) || [...customs.values()].some((c) => c.profile.name.toUpperCase() === nm.toUpperCase());
+  let name = base.trim();
+  base = base.slice(0, 30).trim();
+  const names = customs.names ??= new Map();   // the names given, in capitals → the next number to try after each
+  const taken = (nm) => CATALOG.has(nm.toUpperCase()) || names.has(nm.toUpperCase());
   if (taken(name)) name = base + ' (file)';
-  while (taken(name)) name = base + ' (' + i++ + ')';
+  const at = base.toUpperCase() + ' (';
+  let i = names.get(at) || 2;
+  for (const last = i + customs.size + CATALOG.size; taken(name) && i <= last; i++) name = base + ' (' + i + ')';   // one of them is free
+  names.set(at, i);
   const r = cleanCustom({ ...p, name });
   if (!r.ok) return null;
   customs.set(key, r);
+  names.set(r.profile.name.toUpperCase(), 0);
   return r.profile.name;
 }
 
@@ -814,6 +848,7 @@ function materialMap(W, api, mid, ids, line, ref, val, clsName) {
 
 const PLATE_NAME = /^PL\s*\d/i;
 const r1 = (v) => String(Math.round(v * 10) / 10);
+const r2 = (v) => Math.round(v * 100) / 100;
 const round3 = (v) => Math.round(v * 1000) / 1000 + 0;
 
 /** The report as plain lines (for the dialog and the status bar). */
@@ -823,7 +858,7 @@ export function reportLines(report) {
   lines.push(t('ifcimp.rep.schema', { schema: report.schema, unit: report.unit, factor: Number(report.toMm.toPrecision(6)) }));
   lines.push(t('ifcimp.rep.brought', { what: conv.length ? conv.map(([k, nn]) => nn + ' ' + k).join(', ') : t('ifcimp.rep.no-steel'), levels: report.levels, grids: report.grids }));
   if (report.customProfiles.length) lines.push(t('ifcimp.rep.custom', { list: report.customProfiles.join(', ') }));
-  const holes = (report.converted.IfcOpeningElement || 0) + (report.converted.IfcOpeningStandardCase || 0) - (report.rc?.openings || 0), bolts = (report.converted.IfcMechanicalFastener || 0) + (report.converted.IfcFastener || 0);
+  const holes = (report.converted.IfcOpeningElement || 0) + (report.converted.IfcOpeningStandardCase || 0) - (report.rc?.openings || 0), bolts = report.bolts || 0;
   if (holes || bolts) lines.push(t('ifcimp.rep.holes', { holes, bolts }));
   if (report.builtUp) lines.push(t('ifcimp.rep.builtup', { n: report.builtUp, welds: report.welded || 0 }));   // FX.1152
   const rc = report.rc;   // 0.9 RC.1: what was read of the reinforcement

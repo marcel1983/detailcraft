@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, chapa estriada, rejilla, bandeja plegada, descansillo, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller
-from: d60e4992
+from: 64e5e297
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos pocos datos: las zancas, los peldaños, descansillos cuando el tramo es demasiado alto, pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (véase Escaleras), con un interruptor más.
@@ -30,16 +30,16 @@ Un conjunto de normas que no esté aquí no se adivina: la escalera entonces sig
 ## Lo que calcula
 
 - **Contrahuellas y huella.** Las menos contrahuellas cuya 2 × contrahuella + huella queda en el centro del rango de la norma, sin que la huella baje del mínimo de la norma. Con una longitud dada, la huella es la longitud entre los peldaños, y cualquier valor fuera de la norma se indica.
-- **Tramos y descansillos.** Un tramo más alto de lo que permite la norma se divide con un descansillo tan ancho como la escalera y no menor que el mínimo de la norma; también puede pedir descansillos. Un descansillo es un marco de dos vigas laterales y dos angulares transversales bajo una cubierta, sobre dos postes.
-- **Peldaños.** La chapa estriada es una placa soldada (6 mm por defecto; el estriado no suma al peso). Una bandeja de chapa plegada tiene un retorno en el narizal y se atornilla al alma de la zanca: dos agujeros 2 mm mayores que el tornillo, a 0.3 y 0.7 de la profundidad. La rejilla se dibuja como una placa de igual peso (profundidad de la barra portante × espesor ÷ paso); las barras transversales y las bandas no se cuentan, y la lista de corte lo indica.
-- **Barandillas.** Un pasamanos superior de tubo sobre postes a lo largo de cada tramo y cada descansillo, con una separación de balaustres que ninguna esfera mayor que la abertura de la norma atraviesa (100 mm como máximo por defecto).
+- **Tramos y descansillos.** Un tramo más alto de lo que permite la norma se divide con un descansillo tan ancho como la escalera y no menor que el mínimo de la norma; también puede pedir descansillos. Un descansillo es un marco de dos vigas laterales y dos angulares transversales bajo una cubierta, sobre dos postes con placas de base.
+- **Peldaños.** La chapa estriada es una placa soldada (6 mm por defecto; el estriado no suma al peso). Una bandeja de chapa plegada es una sola chapa con un retorno en el narizal. Un peldaño atornillado lleva una chapa de extremo soldada debajo de cada lado, que se atornilla al alma de la zanca: dos agujeros 2 mm mayores que el tornillo, a 0.3 y 0.7 de la profundidad. Los tornillos salen en la lista de tornillos. Las zancas en U llevan las alas hacia fuera cuando los peldaños van atornillados, y hacia dentro cuando van soldados. La rejilla se compra con sus chapas de extremo: las listas la llaman rejilla y no tiene archivo NC ni plano de taller. Se dibuja como una placa de igual peso (profundidad de la barra portante × espesor ÷ paso); las barras transversales y las bandas no se cuentan, y la lista de corte lo indica.
+- **Barandillas.** Un pasamanos superior de tubo sobre postes a lo largo de cada tramo y cada descansillo, con una separación de balaustres que ninguna esfera mayor que la abertura de la norma atraviesa (100 mm como máximo por defecto). Los postes y balaustres de un tramo se cortan a la pendiente, y cada esquina de un descansillo tiene un solo poste.
 
 ## Planos, lista de corte y exportación
 
 - El tramo es un conjunto; las barandillas son otro (ambos lados son el mismo conjunto, hecho dos veces). Cada uno tiene su plano de conjunto, y el plano de la zanca muestra sus agujeros.
-- La **hoja de escalera** (ST-…) muestra cada zanca del tramo recta, con las estaciones de agujeros anotadas desde el extremo inferior, y el detalle del peldaño: sección, narizal, retorno y la brida de extremo con sus agujeros.
-- {{ui:Lista de corte y pesos}} en las propiedades enumera cada perfil y longitud con sus cantidades y kilogramos; {{ui:Descargar la lista de corte (CSV)}} la guarda.
-- Todo va a la lista de materiales, a los archivos NC y a IFC como piezas normales (IfcMember, IfcColumn, IfcPlate).
+- La **hoja de escalera** (ST-…) muestra cada zanca del tramo recta y con sus cortes, con las estaciones de agujeros anotadas desde el extremo inferior, y el detalle del peldaño: sección, narizal, retorno, longitud desarrollada de la chapa y la chapa de extremo con sus agujeros.
+- {{ui:Lista de corte y pesos}} en las propiedades enumera cada perfil y longitud con sus cantidades y kilogramos; {{ui:Descargue la lista de corte (CSV)}} la guarda.
+- Todo va a la lista de materiales y a IFC como piezas normales (IfcMember, IfcColumn, IfcPlate). Los archivos NC se hacen para las piezas que la exportación DSTV sabe describir; una zanca en U con extremos inclinados y la rejilla se rechazan con el motivo: para esas, envíe el plano.
 
 ## Conviene saber
 

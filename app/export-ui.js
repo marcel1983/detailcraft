@@ -6,7 +6,7 @@
  */
 import { localDay } from './numtext.js';
 import { t as tr } from './i18n.js';
-import { writeIfc } from './ifc.js';
+import { writeIfc, gridsLeftOut } from './ifc.js';
 import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } from './ifc/export-schema.js';
 import { ncRefusal, writeNc1, ncOutlines } from './nc1.js';
 import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
@@ -43,18 +43,21 @@ export function mountExports(ctx) {
     if (!hasSolid(ctx)) { print(tr('app.export.nothing')); return; }
     const schema = await pickIfcSchema(o);
     if (!schema) return;
-    let txt = writeIfc(ctx.model.state, ctx.built, ctx.marks, ctx.schedule, {});
+    let txt;
+    try { txt = writeIfc(ctx.model.state, ctx.built, ctx.marks, ctx.schedule, {}); }
+    catch (err) { print(String(err.message || err)); return; }
+    const lost = gridsLeftOut(ctx.model.state), note = lost ? ' ' + tr('ifcout.warn.grids', { n: lost }) : '';
     if (schema !== 'IFC4') {
       const r = await exportInSchema(txt, schema);
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
       txt = r.text;
       if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
-      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: safeName() + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : ''));
+      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: safeName() + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note);
       return;
     }
     if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
-    print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }));
-    if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }));
+    print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
+    if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }) + note);
   }
   // 0.7 XF.8 (session usd): the steel model as USD — usd-detailcraft.js on cc-usd (./usd/, lib/usd synced)
   async function exportUsd() {
@@ -162,7 +165,7 @@ export function mountExports(ctx) {
   }
   async function exportReport() {
     const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    if (!(await download(safeName() + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep), 'text/csv'))) return;
+    if (!(await download(safeName() + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep, ctx.settings.dims), 'text/csv'))) return;
     print(tr('rep.saved.csv', { n: rep.phases.length }));
   }
   async function exportReportPdf() {

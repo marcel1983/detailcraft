@@ -32,6 +32,9 @@ import { solveFrame } from './frame/frame-solve.js';
 import { slabPlates } from './frame/plate-mesh.js';
 import { plateNodeResults } from './frame/plate-solve.js';
 
+/** ACI 318-19 7.6.1.1 and 24.4.3.2: the least steel of a slab or footing, the same for every fy. */
+const RHO_MIN = 0.0018;
+
 export const SOIL_DEFAULTS = Object.freeze({ qa: 0, mu: 0, fill: 0, gammaSoil: 18, gammaConc: 24, fsSlide: 1.5, fsOt: 1.5, fy: 420, lambda: 1, Es: 0, nu: 0.3, slim: 25, ks: 0 });   // qa 0 and mu 0 = not entered: those two checks are skipped, and said
 const PHI_FLEX = 0.9, PHI_SHEAR = 0.75;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
@@ -247,7 +250,7 @@ export function checkFooting(f, loads, soilIn = {}) {
     const MuPerM = Math.abs(sc.M) / (b / 1000) * 1e6;   // N·mm per metre of width
     const AsProv = lay.bar.area * 1000 / lay.s;
     const AsReq = MuPerM > 0 ? requiredAs({ b: 1000, d: lay.d, fc, fy, Mu: MuPerM, phi: PHI_FLEX }) : 0;
-    const rhoMin = fy < 420 ? 0.0020 : Math.max(0.0014, 0.0018 * 420 / fy);
+    const rhoMin = RHO_MIN;
     const AsMin = rhoMin * 1000 * H;
     if (AsReq === null) checks.push({ id: 'flexure-' + axis, clause: 'ACI 318-19 13.3.3, 22.3', status: 'fail', unit: 'mm²/m', demand: Infinity, capacity: AsProv, ratio: Infinity, vars: { dir: axis, Mu: r1(Math.abs(sc.M) / (b / 1000)), d: Math.round(lay.d), reason: 'depth' } });
     else checks.push(mk('flexure-' + axis, 'ACI 318-19 13.3.3, 22.3', Math.max(AsReq, AsMin), AsProv, 'mm²/m', { dir: axis, bar: lay.name, s: lay.s, req: Math.round(AsReq), min: Math.round(AsMin), prov: Math.round(AsProv), Mu: r1(Math.abs(sc.M) / (b / 1000)), at: r2(sc.at) }));
@@ -337,7 +340,7 @@ export function checkWallFooting(f, load, soilIn = {}) {
   const Mu = gov.M, MuPerM = Mu * 1e6;
   const AsProv = by.area * 1000 / f.mat.sY;
   const AsReq = MuPerM > 0 ? requiredAs({ b: 1000, d: dY, fc, fy, Mu: MuPerM, phi: PHI_FLEX }) : 0;
-  const rhoMin = fy < 420 ? 0.0020 : Math.max(0.0014, 0.0018 * 420 / fy);
+  const rhoMin = RHO_MIN;
   const AsMin = rhoMin * 1000 * H;
   const FX = 'ACI 318-19 13.3.3, 22.3, Table 13.2.7.1';
   if (AsReq === null) checks.push({ id: 'flexure-y', clause: FX, status: 'fail', unit: 'mm²/m', demand: Infinity, capacity: AsProv, ratio: Infinity, vars: { dir: 'y', Mu: r1(Mu).toFixed(1), d: Math.round(dY), reason: 'depth', wall: load.wall } });
@@ -520,7 +523,7 @@ export function flexibleMat(f, loads, soilIn = {}, opts = {}) {
     const M = { xP: mxP / 1000, xN: mxN / 1000, yP: myP / 1000, yN: myN / 1000, V: qv };
     Object.assign(out, { MxPos: M.xP, MxNeg: M.xN, MyPos: M.yP, MyNeg: M.yN, Vmax: M.V });
     const c = f.mat.cover, bx = BARS.get(f.mat.barX), by = BARS.get(f.mat.barY), fy = soil.fy;
-    const rhoMin = fy < 420 ? 0.0020 : Math.max(0.0014, 0.0018 * 420 / fy), AsMin = rhoMin * 1000 * H;
+    const rhoMin = RHO_MIN, AsMin = rhoMin * 1000 * H;
     const layers = { x: { bar: bx, s: f.mat.sX, d: H - c - bx.db / 2, pos: M.xP, neg: M.xN, name: f.mat.barX }, y: { bar: by, s: f.mat.sY, d: H - c - bx.db - by.db / 2, pos: M.yP, neg: M.yN, name: f.mat.barY } };
     // Mx is the moment that bends along x (its tension runs along x bars: the bottom bars barX); a positive value is tension on the plate's −z (bottom) face
     for (const axis of ['x', 'y']) {

@@ -18,7 +18,7 @@ import { showResults, clearResults, showUtilisation, clearUtilisation } from './
 import * as B from './study/breakit.js';   // 0.8 round 3 (EG.31): findings, reserve, Problems (lib/study, copied by tools/study/sync.mjs)
 import { frameLive } from './study/live.js';   // 0.8 round 3 (EG.29): live re-solve
 import { boltShearKN } from './autopilot.js';
-import { jointAllBlock, jointProblemList, onJointProblems } from './joint-check-ui.js';   // 0.13 FX.745 (P3): Check connections, forces from the solved frame
+import { jointAllBlock, jointProblemList, onJointProblems, clearJoints } from './joint-check-ui.js';   // 0.13 FX.745 (P3): Check connections, forces from the solved frame
 
 /**
  * The joints Break it can speak of: the end plates and shear tabs, by what their bolts carry in shear (autopilot.js boltShearKN: AISC 360-16 J3.6, φ = 0.75). A shear tab has one
@@ -90,5 +90,7 @@ export function mountAnalysis(app) {
     if (i >= 0) nodes.splice(i + 1, 0, block); else nodes.push(block);
     return nodes;
   };
+  /** Another file was opened: its members have the same ids, so nothing worked out for the last one may stay. */
+  panelObj.fileOpened = () => { panelObj.clear(); lastFrameProblems = []; clearJoints(); app.setBreakProblems?.([]); sendProblems(); };
   return panelObj;
 }

@@ -24,7 +24,7 @@ Una segunda grúa se agrega de la misma forma. Cada izaje se asigna a la primera
 
 - Un izaje por ensamble: una viga con sus placas de extremo, una columna con su placa base, una escalera.
 - El orden sigue primero las fases, y luego nivel por nivel: columnas, las vigas que cargan, contravientos, placas, escaleras. Una pieza nunca se iza antes de lo que la sostiene.
-- Cada izaje muestra su peso (el peso bruto del modelo, más {{ui:Eslingado agregado a cada peso}}), su radio, la proporción de la tabla que usa y el minuto en que empieza.
+- Cada izaje muestra su peso (el peso bruto del modelo, más {{ui:Aparejos que se suman a cada peso}}), su radio, la proporción de la tabla que usa y el minuto en que empieza.
 - {{ui:Máximo de la tabla que puede usar un izaje}} es su margen de seguridad. Un izaje por encima de él se marca **Sobre su margen**; por encima de la tabla, **Sobre la tabla**; más allá del último radio de la tabla, **Fuera de la tabla**; y una pieza más alta que el gancho, **Gancho demasiado bajo**.
 
 No se descuentan del peso los agujeros ni los recortes, y los pernos se cubren con el porcentaje de eslingado.

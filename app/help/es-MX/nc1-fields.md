@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Qué escribe DetailCraft en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, encabezado, caras, coordenadas, cnc, formato
-from: 80ca28a6
+from: c4125598
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan con CR LF. Los campos de texto llevan ASCII simple; los demás caracteres se convierten en "?". La segunda línea es un comentario, `** DetailCraft <marca>.nc1`.
@@ -26,18 +26,18 @@ Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan con CR LF.
 | Radio | Radio de empalme (0 para canales AISC) | 0 | Radio exterior de esquina | 0 | 0 |
 | Peso por metro | kg/m | kg/m | kg/m | kg/m | kg/m² |
 | Superficie de pintura por metro | Perímetro exterior, m²/m | ← | ← | ← | 2 (ambas caras, m²/m²) |
-| Ángulos de corte (4 campos) | 0 (escuadra) | ← | ← | ← | ← |
-| Campos de texto (4) | `-` | ← | ← | ← | ← |
+| Ángulos de corte (4 campos) | 0 (escuadra); en un perfil I con un extremo cortado en ángulo, sus ángulos en grados | 0 | 0 | 0 | 0 |
+| Campos de texto (4) | Notas de rolado, dobleces, preparación para soldar y avellanados cuando la pieza los tiene; si no, `-` | ← | ← | ← | ← |
 
 Las placas siguen la columna de la norma "para las láminas". La norma no tiene columna para tubos redondos: DetailCraft escribe el diámetro como altura y como ancho de patín, y la pared como ambos espesores.
 
 ## Contornos exteriores (AK)
 
-- **Secciones I y canales:** el alma (v), con una muesca rectangular por cada recorte; cada patín (o y u), acortado en un extremo donde un recorte tenga al menos la profundidad del patín.
+- **Secciones I y canales:** el alma (v), con una muesca por cada recorte, con su esquina interior redondeada si el recorte tiene radio y su borde largo inclinado si el recorte va en ángulo; cada patín (o y u), acortado en un extremo donde un recorte tenga al menos la profundidad del patín. Los contornos de un perfil I siguen el extremo cortado en ángulo.
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
 - **Ángulos:** un rectángulo por ala (v y u). Los recortes en ángulos no se escriben: esa pieza aparece como no escrita. Un contraviento de ángulo atornillado a una [cartela](topic:brace-gussets) tiene sus perforaciones en el ala atornillada: v para el ala a lo largo de u de la pieza, u para el ala a lo largo de v.
 - **HSS redondo:** un rectángulo en v, el tubo visto de frente (longitud × diámetro).
-- **Placas:** un rectángulo en la cara v.
+- **Placas:** un rectángulo en la cara v, o el contorno real de una placa con contorno propio, con sus huecos como contornos interiores (IK).
 
 Cada contorno está cerrado (el primer punto se repite al final) y recorre en sentido antihorario.
 
@@ -70,4 +70,4 @@ Revise cómo su software de máquina interpreta las caras de los canales antes d
 
 ## No se escribe
 
-Contornos interiores, marcado (SI), ángulos de corte distintos de la escuadra, el diámetro grande y el ángulo de un avellanado (escritos como texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation)), perforaciones en tubos redondos (DetailCraft no tiene ninguna) y recortes en ángulos y tubos redondos.
+La lista de lo que se deja fuera, y de las piezas que se quedan sin archivo, está en [Enviar archivos NC al taller](topic:nc-export#what-is-not-written). El diámetro grande y el ángulo de un avellanado se escriben solo como texto de cabecera; véase [Preparación de bordes para soldar](topic:weld-preparation). La marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO) sí se escriben.

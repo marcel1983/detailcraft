@@ -2,7 +2,7 @@
 title: Lista de corte
 summary: Acomode las vigas, columnas, contravientos y zancas en longitudes comerciales de barra con el espesor del corte de sierra, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, anidado, longitud comercial, barra, espesor de corte, sierra, sobrante, recorte, desperdicio, combinar, compra, varios, empalme, empalme de taller
-from: 8b56100c
+from: e6bd72e2
 ---
 
 La pestaña {{ui:Lista de corte}}, debajo de la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.

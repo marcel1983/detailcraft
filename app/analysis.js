@@ -35,9 +35,9 @@
  *
  *   ANALYSIS_DEFAULTS(t) → a starting analysis (Dead with self weight, Live, Dead + Live)
  *   cleanAnalysis(a)    → untrusted → clean (model.js readModel calls it)
- *   frameOf(state, analysis) → { model, parts: Map(memberId → [{ k, s0, s1 }]), skipped: [{ id, why }], notes: [{ key, n }], lost }
+ *   frameOf(state, analysis) → { model, parts: Map(memberId → [{ k, s0, s1 }]), skipped: [{ id, why }], notes: [{ key, n }], lost, warnings }
  *     lost = the loads and supports with no place in the frame, and the bases to look at: [{ kind, level, case?, i?, support?, member?, a?, L?, at? }];
- *     frame-panel.js words them (frame.lost.<kind>) in the results, the report and the problem list
+ *     frame-panel.js words them (frame.lost.<kind>) in the results, the report and the problem list; warnings also has the beam and brace ends that touch nothing
  *   analyse(state, analysis) → { frame, sol } (sol from solveFrame; sol.ok false = sol.error)
  *   sectionsOf(state) → [{ name, A, Iy, Iz }]  the sections the drawn members use
  * state.analysis.concrete (0.8 SU.1056, frame/frame-concrete.js): concrete sections, floors (rigid diaphragms by height) and seismic
@@ -239,6 +239,17 @@ export function frameOf(state, analysis) {
     if (s.fix.some(Boolean) || s.k) supports.set(n.id, s.fix); else supports.delete(n.id);
     if (s.k) springs.set(n.id, s.k); else springs.delete(n.id);   // 0.15 MW.634: springs on the dofs not held
   }
+  // beam and brace ends that touch no other member and no support
+  const meet = new Map(), freeEnds = [], loose = [];
+  for (const q of members) for (const n of [q.i, q.j]) meet.set(n, (meet.get(n) || 0) + 1);
+  const joinedEnds = new Set((state.connections || []).flatMap((c) => [[c.beam, c.end], [c.brace, c.end], [c.a, c.aEnd], [c.b, c.bEnd]]).filter(([id]) => id).map(([id, end]) => id + ':' + end));
+  for (const { m } of drawn) if (m.type !== 'column') for (const [end, q] of [['start', parts.get(m.id)?.[0]], ['end', parts.get(m.id)?.at(-1)]]) {
+    if (!q) continue;
+    const n = end === 'start' ? members[q.k].i : members[q.k].j;
+    if (meet.get(n) === 1 && !supports.has(n)) (joinedEnds.has(m.id + ':' + end) ? loose : freeEnds).push(m.name || m.id);
+  }
+  const names = (list) => [...new Set(list)].slice(0, 8).join(', ') + (new Set(list).size > 8 ? ' …' : '');
+  const ends = [['loose-end', loose], ['free-end', freeEnds]].filter(([, list]) => list.length).map(([code, list]) => ({ code, id: names(list) }));
   // loads (a total force over several members becomes a line load on each, then goes the way of any line load)
   const lengthOf = (id) => parts.get(id)?.at(-1)?.s1 ?? 0;
   const totals = totalsOf(A.cases, lengthOf, (id) => state.members.find((m) => m.id === id)?.name || id);
@@ -302,7 +313,7 @@ export function frameOf(state, analysis) {
   if (nConc) notes.push({ key: nCracked ? 'frame.note.concrete-cracked' : 'frame.note.concrete-gross', n: nConc });
   if (skipped.length) notes.push({ key: 'frame.note.skipped', n: skipped.length });
   notes.push(...totalNotes(totals));
-  return { model, parts, nodes, skipped, notes, warnings, totals, lost };
+  return { model, parts, nodes, skipped, notes, warnings: [...ends, ...warnings], totals, lost };
 }
 
 /** The length (mm) a drawn member has in the analysis, or null when it is not part of it (frameOf's own rules). */

@@ -48,7 +48,7 @@ import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, 
 import { nestBars, piecesFromMarks, cutListTables, plateCutTable, readStockBy } from './nest.js';
 import { installAgents } from './agents.js';
 import { mountDetailShell } from './shell-mount.js';   // 0.8 round 3: the shell's seven modules (calc, reasons, totals, lessons, Suggest, activity, Ask)
-import { writeIfc, guidFor } from './ifc.js';
+import { writeIfc, guidFor, guidSeed } from './ifc.js';
 import { mountIds } from './ids-ui.js';   // 0.7.1 71.25: Output › Check against IDS… (cc-ids in ./ids/)
 import { shopRefusal } from './shop.js';
 import { toPdf } from './pdf.js';
@@ -658,7 +658,7 @@ async function start(root) {
     ST.model.on(refresh);
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
-    ST.sel = null; ST.multi = []; ST.pending = null;
+    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1;
     ST.saveTarget = null;
@@ -1373,14 +1373,17 @@ async function start(root) {
   }
   // MW.1212 (lab): the open model for About > Report a problem's "Attach a copy of the open file": what Save writes now, built only at Send
   window.ccAboutFile = { name: () => safeName() + '.detailcraft', size: () => null, bytes: () => new Blob([ST.model.toJSON()], { type: 'application/json' }) };   // i18n-ignore: a file name
+  /** The teacher looks in on a student's file (live-classroom.js): it is on screen in place of the own one and is not saved from here. */
+  const lookingIn = () => { if (!globalThis.ccClassLookIn) return false; print(tr('live.cr.nosave')); return true; };
   async function saveModel() {
-    if (globalThis.ccClassLookIn) { print(tr('live.cr.nosave')); return false; }   // the model on screen is a student's: it must not go over the teacher's file
+    if (lookingIn()) return false;   // it must not go over the teacher's file
     ST.shellMount?.beforeSave();
     const name = safeName() + '.detailcraft';   // DC.130: was .detailcraft.json
     const was = ST.saveTarget, m = ST.model;
     const r = await writeModel(fileHost, m, { target: was, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    const told = () => { print(r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })); return true; };
+    const lost = (m.state.pictures || []).filter((p) => !m.pictureSrcs.has(p.hash)).length;   // too large for a live session: this window never got them
+    const told = () => { print((r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })) + (lost ? ' ' + tr('pic.warn.not-saved', { n: lost }) : '')); return true; };
     if (ST.model !== m) return told();   // another model was opened while this one was written: the file is not that one's
     if (r.target?.writable) ST.saveTarget = r.target;
     // 2026-12-09: a NEW file the person named in the Save dialog (Studio, or a browser that saves in place) names the model: the title bar and the tab follow it.
@@ -1403,6 +1406,7 @@ async function start(root) {
   /** 0.11 DC.27: Save for 0.10: a copy whose new ids are numbered again into the range 0.10 and older read (model.js olderCopy).
    *  Only when someone picks it; Save (Ctrl+S) always writes the model as it is. The copy is not this model's file. */
   async function saveOlder() {
+    if (lookingIn()) return false;
     ST.shellMount?.beforeSave();
     let data;
     try { data = olderCopy(ST.model.toJSON()); } catch { print(tr('file.older.full')); return false; }
@@ -1700,9 +1704,17 @@ async function start(root) {
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });
   // 0.10 PERF.24: the first copy is the whole model, then only what each edit changed (lib/history; the open model is followed when a file opens)
-  const adoc = autosave.doc({ id: 'open', name: ST.model.state.name, journal: followJournal(() => ST.model.autosaveJournal()) });
+  // while a teacher looks in on a student's file (live-classroom.js) nothing is written: the copy kept is of the own file
+  const openJournal = followJournal(() => ST.model.autosaveJournal());
+  let lastEpoch = null;
+  const ownJournal = {
+    base: () => (globalThis.ccClassLookIn ? null : openJournal.base()), delta: () => (globalThis.ccClassLookIn ? null : openJournal.delta()),
+    epoch: () => (globalThis.ccClassLookIn ? lastEpoch : (lastEpoch = openJournal.epoch())),
+  };
+  const adoc = autosave.doc({ id: 'open', name: ST.model.state.name, journal: ownJournal });
   ST.copyPending = false;
   function refreshAutosave() {
+    if (globalThis.ccClassLookIn) return;
     if (ST.model.dirty) { adoc.rename(ST.model.state.name); adoc.changed(); ST.copyPending = true; }
     else if (ST.copyPending) { adoc.clean(); ST.copyPending = false; }
   }
@@ -1735,7 +1747,7 @@ async function start(root) {
   function refOfGuid(g) {
     if (ST.guidBuilt !== ST.built || ST.guidName !== ST.model.state.name) {
       ST.guidBuilt = ST.built; ST.guidName = ST.model.state.name; ST.guidMap = new Map();
-      const seed = (k) => guidFor(ST.model.state.name + '|' + k);
+      const seed = (k) => guidFor(guidSeed(ST.model.state) + k);
       for (const p of ST.built.parts) { const r = p.member ? { kind: 'member', id: p.member } : p.conn ? { kind: 'conn', id: p.conn } : p.stair ? { kind: 'stair', id: p.stair } : null; if (r) ST.guidMap.set(seed('part' + p.id), r); }
       for (const f of ST.model.state.footings) ST.guidMap.set(seed('footing' + f.id), { kind: 'footing', id: f.id });
     }

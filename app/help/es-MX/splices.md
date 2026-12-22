@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas de cubierta empernadas en los patines y el alma.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: a2fd5304
+from: 65485afe
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -11,7 +11,7 @@ Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo
 
 - Dos vigas, o dos tramos de columna, de **perfiles en I**, que se unen de extremo a extremo **en línea**: los extremos a no más de 50 mm entre sí, las piezas paralelas y sobre una misma línea (dentro de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier dirección.
 - Funcionan las piezas horizontales, inclinadas o verticales.
-- También funcionan dos tamaños de una misma serie de peralte, por ejemplo una columna W14x90 sobre una W14x132: sus peraltes pueden diferir hasta 50 mm. Se rechazan canales, ángulos y tubos.
+- También funcionan dos tamaños de una misma serie de peralte, por ejemplo una columna W14x90 sobre una W14x132: sus peraltes pueden diferir hasta 50 mm. {{ui:Empalme}} solo encuentra piezas del mismo perfil: agregue el empalme mientras las dos tienen el mismo perfil y después cambie el perfil de una de ellas; el empalme se conserva y recibe sus rellenos. Se rechazan canales, ángulos y tubos.
 
 ## Agregar empalmes
 

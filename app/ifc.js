@@ -22,7 +22,8 @@
  * IfcElementAssembly like connection plates; their weld size and the tapered beam's sizes go in the "DetailCraft" set.
  * Grids: IfcGrid with IfcGridAxis polylines. Materials: IfcMaterial per grade. Properties: a "DetailCraft"
  * property set (part mark, assembly mark, profile, weight).
- * GlobalIds are derived from the model name + part ids, so exporting the same model twice gives the same ids.
+ * GlobalIds are derived from the model's own number (its name in a model made before it had one: guidSeed) + part ids, so exporting the
+ * same model twice gives the same ids. A size that is not a number stops the export: it is never written as 0.
  * A plane-cut end (a mitre, 0.7.1 71.20): the extrusion runs the overall length and each cut is an IfcBooleanClippingResult
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
@@ -59,9 +60,16 @@ export function guidFor(seed) {
   return s;
 }
 
+/** What every GlobalId of a model starts from: its own number, so two models of the same name do not share ids; a model saved without one keeps its name's. */
+export const guidSeed = (state) => (state.uid || state.name) + '|';
+
+/** Grid lines the file cannot hold: an IfcGrid needs axes both ways. → how many are left out. */
+export const gridsLeftOut = ({ grids: { x, y } }) => (x.length && y.length ? 0 : x.length + y.length);
+
+let writing = '';   // the piece being written, for the message below
 /** A STEP real: always with a decimal point. */
 export function R(v) {
-  if (!Number.isFinite(v)) return '0.';
+  if (!Number.isFinite(v)) throw new Error(t('ifcout.err.number', { part: writing || 'IFC' }));
   let s = Number((Math.abs(v) < 1e-9 ? 0 : v).toFixed(6)).toString();
   if (s.includes('e')) { const [m, e] = s.split('e'); s = (m.includes('.') ? m : m + '.') + 'E' + e; }
   else if (!s.includes('.')) s += '.';
@@ -83,7 +91,8 @@ const anyPerp = (a) => norm(Math.abs(a[2]) < 0.9 ? cross([0, 0, 1], a) : cross([
 
 export function writeIfc(state, built, marks, schedule, { name = state.name || 'DetailCraft model', now = new Date() } = {}) {
   const w = new Step();
-  const seed = (k) => guidFor(state.name + '|' + k);
+  const base = guidSeed(state), seed = (k) => guidFor(base + k);
+  writing = '';
   const O = w.pt([0, 0, 0]), DZ = w.dir([0, 0, 1]), DX = w.dir([1, 0, 0]);
   const WCS = w.add('IFCAXIS2PLACEMENT3D(' + O + ',$,$)');
   const ctx = w.add("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05," + WCS + ',$)');
@@ -176,6 +185,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   const elementOf = new Map();
   const PRED = { IfcBeam: '.BEAM.', IfcColumn: '.COLUMN.', IfcMember: '.BRACE.', IfcPlate: '.SHEET.' };
   for (const part of built.parts) {
+    writing = marks.partMark.get(part.id) || part.id;
     const st = storeyFor(Math.min(part.start[2], part.end[2]));   // lowest point of the part's reference line
     const f = part.frame;
     const lp = place(st, f.o, f.x, f.u);
@@ -238,6 +248,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       voids.push([id, op, 'cope' + part.id + ':' + i]);
     });
   }
+  writing = '';
   for (const [el, op, k] of voids) w.add('IFCRELVOIDSELEMENT(' + S(seed('void' + k)) + ',$,$,$,' + el + ',' + op + ')');
 
   // assemblies: a member with plates welded to it

@@ -120,7 +120,7 @@ Shortcuts reach DetailCraft only when the page has the keyboard. If a key does n
 
 ## Where Move lives
 
-There is no Move command: select a part and drag it across the level (hold {{key:Mod}} to drag up and down), or edit its {{ui:Start}} and {{ui:End}} in {{ui:Properties}}.
+{{ui:Move}} is in the {{ui:Edit}} group's {{ui:More}} menu, and its key is {{key:M}}: click the intersection to move from, then the one to move to. You can also drag a selected part across the level (hold {{key:Mod}} to drag up and down), or edit its {{ui:Start}} and {{ui:End}} in {{ui:Properties}}.
 
 ## When the working card is up
 

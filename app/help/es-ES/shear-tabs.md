@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: ef1643c5
+from: 4037af57
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -29,7 +29,7 @@ Seleccione una cartela (púlsela, o un tornillo) para ver y cambiar sus ajustes.
 | Ancho de la placa | 115 | Cuánto sobresale la cartela desde la cara del pilar, a lo largo de la viga |
 | Diámetro del tornillo, Diámetro del agujero, Calidad del tornillo | 20, 22, A325 | Igual que en las placas de testa |
 | Filas de tornillos, Paso entre filas | 3, 75 | Los tornillos de la fila vertical |
-| Distancia al borde (tornillos superior e inferior) | 38 | Desde los tornillos superior e inferior hasta los extremos de la cartela; la cartela tiene de canto filas × paso + 2 × esta distancia |
+| Distancia al borde (tornillos superior e inferior) | 38 | Desde los tornillos superior e inferior hasta los extremos de la cartela; la cartela tiene de canto (filas − 1) × paso + 2 × esta distancia |
 | Grupo de tornillos elevado en | 0 | 0 centra los tornillos en el canto de la viga |
 | Separación al pilar | 13 | Separación libre entre el pilar y la esquina más cercana de la viga |
 | Línea de tornillos desde la cara del pilar | 65 | A lo largo de la viga, desde la cara del pilar hasta los tornillos |

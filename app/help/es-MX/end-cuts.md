@@ -4,7 +4,7 @@ summary: Corte el extremo de un miembro a plomo, o en ángulo en el plano del al
 section: tasks
 order: 46
 keywords: boca de pescado, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga inclinada, par, despatín
-from: 5d1245a1
+from: 093d90ff
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -59,4 +59,5 @@ El corte sigue el exterior del tubo que se corta; el bisel para soldar a través
 - Una conexión a inglete, o una placa de extremo en una viga sesgada, corta el extremo en su propio plano, y ese corte cuenta.
 - Un extremo soldado a una placa extrema siempre se corta para asentar en ella: el ángulo que ponga ahí no se usa, y la lista de problemas lo dice.
 - Con una conexión de pernos en ese extremo (placa de cortante, ángulos), sus agujeros se miden hasta el corte: a menos de 1.2 diámetros de agujero sale una advertencia, y sobre el corte o fuera de él, un error.
+- Una placa base, o unos ángulos soldados al alma, en un extremo cortado en ángulo es un error: la soldadura no encuentra acero.
 - Un corte que solo quita una esquina no se hace así: use un [despatín](topic:holes-and-copes) donde quepa.

@@ -6,7 +6,7 @@ order: 20
 keywords: sample, example, demo, frame, learn, tour, try
 ---
 
-The sample frame is a small, complete model: every kind of thing DetailCraft builds appears at least once. It is the quickest way to learn the app and to test an export before you rely on it.
+The sample frame is a small, complete model: columns, beams, a brace, plates, two kinds of connection and footings with rebar. It is the quickest way to learn the app and to test an export before you rely on it.
 
 ## Open it
 
@@ -33,8 +33,8 @@ The sample opens as a new model called "Sample frame". It does not change anythi
 4. Click an end plate (or one of its bolts). The {{ui:Properties}} panel shows the plate, bolt and weld settings, the bolts it makes (with their length worked out from the grip) and any edge-distance warnings.
 5. Open the {{ui:Bill of materials}} tab. Parts, assemblies (a beam with its two end plates is one assembly), and bolts and anchor rods are listed with weights. You should see six part marks: c1 (the two middle columns) and c2 (the four corner columns), both W12x50 at 3975 mm; b1, four W16x26 beams at 5650 mm; br1, the brace; p1, eight PL20x180 end plates; and p2, six PL25x400 base plates. The fasteners are 64 bolts 20 x 70 A325 and 24 anchor rods 20 x 575.
 6. Open the {{ui:Bending schedule}} tab. The six identical footings share bar marks; the pier footing adds its own.
-7. Click the brace and look at the {{ui:Output}} group: {{ui:Shop drawing}} is grayed out, because shop drawings cover I-shapes and plates only so far.
-8. Choose {{ui:NC files}}. The zip holds a file for every I-shape and plate mark; the status bar lists the brace mark as not written.
+7. Click the brace and choose {{ui:Shop drawing}} in the {{ui:Output}} group: the preview opens on the brace's own sheet.
+8. Choose {{ui:NC files}}. The zip holds six files, one for every part mark, the brace included.
 9. Choose {{ui:IFC}} and open the file in any IFC viewer to check how your other software reads it.
 
 ## Use it as a starting point

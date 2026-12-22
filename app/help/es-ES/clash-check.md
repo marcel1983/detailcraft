@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 8d882866
+from: 3c1aa533
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -48,4 +48,4 @@ Una diagonal o una viga que entra en un pilar sin unión entre ambos **sí** es 
 ## Conviene saber
 
 - El solapamiento mide la profundidad dentro del material, así que un miembro que entra en el alma o en el ala delgada de un pilar muestra solo unos pocos milímetros aunque entre mucho.
-- Las piezas se comprueban tal como se cortan: se tienen en cuenta los recortes, los extremos cortados en ángulo y el recorte de una viga en sus chapas de testa. Los agujeros no.
+- Las piezas se comprueban tal como se cortan: se tienen en cuenta los recortes, los extremos cortados en ángulo y el recorte de una viga en sus chapas de testa. Los agujeros no. Un elemento curvado se comprueba como si fuera recto, en la línea entre sus extremos, y una placa plegada como si fuera plana: compruébelos a la vista.

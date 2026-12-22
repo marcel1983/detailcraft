@@ -2,7 +2,7 @@
 title: Colocar placas y agregar perfiles personalizados
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: 6bc952e7
+from: ca3e4386
 ---
 
 ## Colocar una placa
@@ -60,7 +60,7 @@ DetailCraft verifica que la forma pueda existir. Verá mensajes como "El alma y 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Las secciones I personalizadas reciben perforaciones, recortes, placas de extremo, archivos NC y planos de taller, como las secciones I del catálogo.
 - Las solera personalizadas se comportan como placas.
-- Los canales y tubos personalizados reciben perforaciones; los ángulos y los tubos redondos todavía no.
+- Los canales, ángulos y tubos personalizados reciben perforaciones, y los canales y tubos rectangulares también recortes. Un tubo redondo con perforaciones se queda sin archivo NC.
 
 Una vez agregado, no puede editar ni quitar un perfil personalizado de un modelo (use {{key:Mod+Z}} de inmediato si cometió un error). Dé un nombre nuevo al perfil corregido.
 

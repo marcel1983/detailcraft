@@ -84,7 +84,7 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
     const worst = new Map(), own = new Set();
     const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if (how === 'hole' ? fits(q.id, b) : !fits(q.id, b)) { if (how === 'hole') own.add(q.id); if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
     see(shank, 'hole'); see(caps, 'head');
-    const ref = b.conn ? { kind: 'conn', id: b.conn } : { kind: 'bolt', id: b.loose }, root = (x) => { let p = built.byId.get(x); while (p?.attachTo && built.byId.has(p.attachTo)) p = built.byId.get(p.attachTo); return p?.id; };
+    const ref = b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, root = (x) => { let p = built.byId.get(x); while (p?.attachTo && built.byId.has(p.attachTo)) p = built.byId.get(p.attachTo); return p?.id; };
     for (const [id, w] of worst) { const q = built.byId.get(id), mate = [...own].find((x) => root(x) !== root(id)) || [...own][0] || null;   // what it bolts, of another assembly where there is one
       out.push({ a: ref, b: q.member ? { kind: 'member', id: q.member } : q.conn ? { kind: 'conn', id: q.conn } : { kind: 'stair', id: q.stair }, aPart: mate, bPart: id, bolt: i, how: w.how, depth: Math.round(w.depth * 10) / 10, at: w.at.map((v) => Math.round(v * 10) / 10), kind: 'bolt' }); }
   });

@@ -313,7 +313,7 @@ export function bomTables(marks, bolts, dims = null) {
   const kg = (v) => weightText(v);
   const col = (k) => headText(t('marks.col.' + k));
   const parts = [['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col),
-    ...marks.parts.map((p) => [p.mark, p.type, plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
+    ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count)])];
   const tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0);
   parts.push([t('marks.total'), '', '', '', '', String(marks.parts.reduce((s, p) => s + p.count, 0)), '', kg(tw)]);
   const asm = [['assembly-mark', 'main-part', 'parts', 'count', 'unit-weight', 'total-weight'].map(col),

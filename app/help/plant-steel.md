@@ -11,21 +11,23 @@ Plant steel makes the frames of a process plant from a few numbers. Open it with
 ## What each one makes
 
 - **Pipe rack**: columns on two lines, a beam across at each frame on every tier, longitudinal struts between the frames, and braces in the bays you choose (cross, K or one diagonal, on one side or both). You can add a cantilever, choose pinned or fixed bases, and ask for moment connections across the rack. For each tier you can type the pipe load in kN per meter; it goes into the frame analysis as a load on the tier beams.
-- **Platform**: main beams and joists on a grid of spans, columns at the corners, at every grid point, or none (the platform then hangs off steel that is already there), and a deck of grating or chequer plate. Grating is drawn as the solid plate of the same weight (bearing bar depth times thickness, over the pitch); the cut list says so. An opening that covers a whole deck cell takes that panel out. With columns at the corners, the main beams and the joists along the two sides are one piece from column to column; when they are longer than the longest beam piece you set, they are made in pieces and connecting the platform adds the splices.
-- **Guard rail**: top rail, midrail, an optional knee rail, posts and a toe plate round the edges you tick on a platform. A ladder on the same platform opens its own gap; type more gaps for gates.
+- **Platform**: main beams and joists on a grid of spans, columns at the corners, at every grid point, or none (the platform then hangs off steel that is already there), and a deck of grating or chequer plate. Grating is bought: it is called grating in the lists and has no NC file or shop drawing. It is drawn as the solid plate of the same weight (bearing bar depth times thickness, over the pitch); the cut list says so. An opening that covers a whole deck cell takes that panel out. With columns at the corners, the main beams and the joists along the two sides are one piece from column to column (with more than one span across, the two sides are made of the main beam section, because they carry the inner main beams); when they are longer than the longest beam piece you set, they are made in pieces and connecting the platform adds the splices.
+- **Guard rail**: top rail, midrail, an optional knee rail, posts and a toe plate round the edges you tick on a platform. The rails under the top rail and the toe plate pass the posts on their inner face. A ladder on the same platform opens its own gap; type more gaps for gates.
 - **Fixed ladder**: two stiles and rungs from a bottom level up to the landing, stiles carried above it, with an optional cage.
 
 ## Members, parts and what you can do with them
 
 A rack's and a platform's beams, columns and braces are **ordinary members**. They take connections, marks, shop sheets, NC files, IFC and the frame analysis like members you drew. Guard rails, ladders and deck panels are parts the model makes from their settings; they get marks **hr**, **ld** and **p** (assemblies HR, LD and P) and their own shop and assembly sheets.
 
-Press {{ui:Place and connect it}} to run the connection autopilot on the new members: shear tabs where a beam meets a column, base plates, and gussets where a brace lands. It is the same autopilot as Connect, with the pipe loads you typed as the end shear. Joints between a joist and a main beam are not made.
+Press {{ui:Place and connect it}} to run the connection autopilot on the new members: shear tabs where a beam meets a column, base plates, and gussets where a brace lands. It is the same autopilot as Connect, with the pipe loads you typed as the end shear. A joist or a beam that lands on another beam gets a shear tab on that beam's web. The status line says how many beam ends are left with no connection because no tab fits.
 
 ## Changing a rack
 
 Select any member of a rack and press {{ui:Edit it}} in Properties (or choose Plant steel with the member selected). Change a bay from 6 m to 5 m and press {{ui:Apply}}: every member keeps its identity and **its connections stay**. A member that no longer exists (a bay you removed) goes with its connections, and the status line says how many.
 
 If you change the size or place of one generated member by hand, DetailCraft asks whether to **detach** it. A detached member is yours: a later change to the rack no longer moves it, so it can stop meeting its columns.
+
+{{ui:Apply}} makes the other members again from the settings. If some of them are not as those settings make them, changed by hand or made by an earlier version, DetailCraft says how many and asks before it goes on.
 
 ## The rule sets
 

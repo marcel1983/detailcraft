@@ -2,7 +2,7 @@
 title: Configuración de DetailCraft
 summary: Empiece nuevos miembros como perfiles estadounidenses o europeos, defina qué tanto se desplaza una copia con Duplicar, elija si las copias llevan sus conexiones, y muestre u oculte pernos en la vista 3D.
 keywords: configuración, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, grado, s355, a992, desfase de duplicado, desfase al pegar, copiar conexiones, pernos, barras de anclaje, ocultar pernos, restablecer, buscar ajustes, encontrar un ajuste
-from: a3b73c96
+from: 8e4b20c3
 ---
 
 Abra {{ui:Configuración}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene la configuración propia de esta aplicación; {{ui:General}} contiene la que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). La configuración de DetailCraft existe solo en la aplicación: la cambia aquí, surte efecto de inmediato y este navegador la recuerda. No se guarda en el archivo de su modelo.
@@ -18,7 +18,7 @@ Con qué perfiles y grados empiezan las herramientas de colocación:
 | {{ui:Contraviento}} | HSS6x6x1/4, A500 Gr C | HEA160, S355 |
 | {{ui:Placa}} | A36 | S355 |
 
-Los perfiles estadounidenses son el inicio. La opción europea usa un HEA160 para los contraventeos porque el catálogo EN de DetailCraft aún no tiene secciones huecas ([Catálogo de perfiles](topic:profile-catalog)). Aún puede elegir cualquier perfil y grado para la siguiente pieza en el panel {{ui:Propiedades}} mientras una herramienta de colocación esté activa. Los miembros que ya están en el modelo conservan su propio perfil y grado.
+Los perfiles estadounidenses son el inicio. {{ui:Tubos HSS nuevos (acero de EE. UU.)}} los empieza en A500 Gr C o, si es lo que tiene su proveedor, en A500 Gr B. La opción europea empieza los contraventeos con un HEA160; para uno hueco elija un tamaño SHS, RHS o CHS ([Catálogo de perfiles](topic:profile-catalog)). Aún puede elegir cualquier perfil y grado para la siguiente pieza en el panel {{ui:Propiedades}} mientras una herramienta de colocación esté activa. Los miembros que ya están en el modelo conservan su propio perfil y grado.
 
 ## Duplicar y pegar
 
@@ -39,7 +39,7 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 
 ## Restablecer
 
-{{ui:Restablecer configuración de DetailCraft}} en la parte inferior del cuadro de diálogo devuelve estas opciones a sus valores iniciales (perfiles estadounidenses, desfase 6000, 0, 0, conexiones copiadas, pernos visibles), junto con las de {{ui:General}}.
+{{ui:Restablecer la configuración de DetailCraft}} en la parte inferior del cuadro de diálogo devuelve estas opciones a sus valores iniciales (perfiles estadounidenses, desfase 6000, 0, 0, conexiones copiadas, pernos visibles), junto con las de {{ui:General}}.
 
 ## Planos
 
@@ -48,6 +48,8 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 **Tamaño personalizado (mm)**: escriba un ancho y una altura, o elija {{ui:Tamaño personalizado (los cuadros de abajo)}} en la lista, y los planos van en esa hoja. Puede medir de 297 a 2000 mm de ancho y de 210 a 2000 mm de alto: en una hoja más angosta no caben las notas y las tablas de los planos, por eso A4 y ANSI B tampoco se ofrecen en vertical. En una hoja vertical o alta las vistas se acomodan como en una horizontal, a la escala que permite su ancho; el resto de la altura queda libre. Vea [Planos de disposición general y de ensamble](topic:drawings).
 
 **Cómo se acotan los planos de pieza y de ensamble**: en cadena, desde un extremo o ambas, la altura de las cifras, los espacios iguales en una sola cifra y qué grupos se acotan (agujeros, bordes de las piezas soldadas, alturas, totales). Vea [Elegir cómo se acotan](topic:drawings#choose-how-dimensions-are-made).
+
+**Agregar láminas de aprobación** (desactivado al inicio): las plantas y elevaciones otra vez, con la sección de cada miembro en lugar de su marca. **Listar dónde va cada ensamble** (desactivado al inicio): una tabla en cada plano de ensamble con el lugar de todos los ensambles de esa marca. **Cortar una sección en cada grupo de placas** (desactivado al inicio): secciones con letra en los planos de ensamble en lugar de las vistas de los dos extremos. Vea [Cómo se escriben las cotas](topic:drawings#how-the-dimensions-are-written).
 
 ## Varilla
 

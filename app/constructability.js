@@ -67,7 +67,7 @@ function inBox(S, p, m = 2) {   // the same sums as dot(sub(p, c), axis), withou
   return true;
 }
 
-const REF = (b) => (b.conn ? { kind: 'conn', id: b.conn } : b.loose ? { kind: 'bolt', id: b.loose } : null);
+const REF = (b) => (b.conn ? { kind: 'conn', id: b.conn } : b.loose ? { kind: 'bolt', id: b.loose } : b.stair ? { kind: 'stair', id: b.stair } : null);
 
 export function constructability(state, built, optsIn = {}) {
   const o = { ...CONS_DEFAULTS, ...optsIn };
@@ -187,9 +187,9 @@ export function constructability(state, built, optsIn = {}) {
       if (!which) continue;
       const key = which + ':' + w.size + ':' + r1(thin);
       if (!groups.has(key)) groups.set(key, { which, size: w.size, limit: which === 'min' ? min : r1(max), t: r1(thin), conns: new Set() });
-      groups.get(key).conns.add(w.conn || w.member);   // FX.852: a weld between members belongs to its main part
+      groups.get(key).conns.add(w.conn || w.member || w.stair);   // FX.852: a weld between members belongs to its main part
     }
-    for (const [key, g] of groups) push('weld', 'warning', { n: g.conns.size, conns: [...g.conns].slice(0, 6).join(', '), size: g.size, limit: g.limit, t: g.t, which: g.which }, [...g.conns].map((id) => ({ kind: /^m\d/.test(id) ? 'member' : 'conn', id })), key);
+    for (const [key, g] of groups) push('weld', 'warning', { n: g.conns.size, conns: [...g.conns].slice(0, 6).join(', '), size: g.size, limit: g.limit, t: g.t, which: g.which }, [...g.conns].map((id) => ({ kind: /^m\d/.test(id) ? 'member' : /^s\d/.test(id) ? 'stair' : 'conn', id })), key);
   }
   if (on.has('weldaccess')) {
     const groups = new Map(), weldKeys = new Set();

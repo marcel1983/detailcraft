@@ -2,7 +2,7 @@
 title: Revisar las soldaduras donde se unen los miembros
 summary: Después de la revisión de diseño, pruebe las soldaduras de filete y a tope en todo el perímetro de cada miembro donde se une con otro miembro o con un apoyo, según AISC 360-16 Capítulo J o EN 1993-1-8, y vea qué grupo de soldadura está más utilizado y bajo qué combinación. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: soldadura, soldaduras, revisión de soldaduras, soldadura de filete, soldadura a tope, penetración completa, AISC 360, EN 1993-1-8, grupo de soldadura, utilización, capacidad, unión, conexión, estructural, ingeniero
-from: 5b957f6a
+from: f3b7348f
 ---
 
 Para listar las soldaduras, darles una clase de ejecución o leer soldaduras de punto, véase [Lista de soldaduras](topic:weld-list).
@@ -27,6 +27,7 @@ Cambiar el cateto o el metal de soldadura, o editar el modelo, borra la tabla: e
 
 - **ASCE 7 + AISC 360:** metal de soldadura de filete (cuenta el ángulo de la carga respecto a la soldadura, J2.4), ruptura por cortante del metal base (J4.2) y soldaduras a tope de penetración completa (Tabla J2.5). Dos filetes en las dos caras de un alma se reparten su espesor. Un patín cuyo metal base solo pasa con todo su espesor aparece como *no revisado*.
 - **EN 1990 + EN 1993:** soldaduras de filete por el método simplificado de EN 1993-1-8 4.5.3.3 y soldaduras a tope de 4.7.1.
+- Cada grupo toma el grado de los miembros que se unen ahí, el menos resistente.
 - Advertencias de detallado contra el cateto mínimo y máximo y la longitud mínima, con el valor con el que se compararon.
 
 El grupo de soldadura se trata como una sección lineal y se carga por el método vectorial elástico: cada parte de la soldadura toma la fuerza axial del miembro, ambos cortantes, la torsión y ambos momentos flectores, sumados como vectores.

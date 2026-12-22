@@ -5,16 +5,16 @@ keywords: cubo de vista, viewcube, cubo, brújula, norte, vista inicial, vistas 
 from: 69e915e2
 ---
 
-El cubo de vista está en la esquina superior derecha de la vista 3D, bajo la barra de vista (solo en {{ui:3D}}: {{ui:Plan}} y {{ui:Elevation}} ya miran de frente al modelo). Gira con la vista, así que siempre indica hacia dónde mira: {{ui:Top}} queda arriba, {{ui:Front}} mira hacia el sur (el lado desde el que se ven las rejillas con letras en {{ui:Elevation}}), {{ui:Right}} mira hacia el este, a lo largo de las rejillas numeradas. Permanece translúcido hasta que apunte hacia él.
+El cubo de vista está en la esquina superior derecha de la vista 3D, bajo la barra de vista (solo en {{ui:3D}}: {{ui:Planta}} y {{ui:Alzado}} ya miran de frente al modelo). Gira con la vista, así que siempre indica hacia dónde mira: {{ui:Superior}} queda arriba, {{ui:Frontal}} mira hacia el sur (el lado desde el que se ven las rejillas con letras en {{ui:Alzado}}), {{ui:Derecha}} mira hacia el este, a lo largo de las rejillas numeradas. Permanece translúcido hasta que apunte hacia él.
 
 ## Mirar desde un lado, una arista o una esquina
 
 1. Apunte al cubo. La parte bajo el puntero se ilumina: el centro de una cara, una arista (se ilumina en las dos caras que comparte) o una esquina (en las tres caras).
 2. Haga clic. La vista gira para mirar desde allí, conservando el mismo centro y el mismo zoom.
 
-Hay 26 posiciones en las que puede hacer clic: 6 caras ({{ui:Top}}, {{ui:Bottom}}, {{ui:Front}}, {{ui:Back}}, {{ui:Left}}, {{ui:Right}}), 12 aristas y 8 esquinas. Una esquina da la clásica vista en tres cuartos; una arista queda a medio camino entre dos caras.
+Hay 26 posiciones en las que puede hacer clic: 6 caras ({{ui:Superior}}, {{ui:Inferior}}, {{ui:Frontal}}, {{ui:Posterior}}, {{ui:Izquierda}}, {{ui:Derecha}}), 12 aristas y 8 esquinas. Una esquina da la clásica vista en tres cuartos; una arista queda a medio camino entre dos caras.
 
-Una vista de cara del cubo es una vista 3D, no {{ui:Plan}} ni {{ui:Elevation}}: no se corta nada y el modelo puede seguir girando.
+Una vista de cara del cubo es una vista 3D, no {{ui:Planta}} ni {{ui:Alzado}}: no se corta nada y el modelo puede seguir girando.
 
 ## Orbitar arrastrando el cubo
 
@@ -45,7 +45,7 @@ El botón con forma de casa, arriba a la izquierda del cubo, vuelve a la vista i
 | Tecla | Hace |
 |---|---|
 | {{key:left}} / {{key:right}} | elige una cara, arista o esquina alrededor del cubo, en pasos de un octavo de vuelta (los lectores de pantalla indican cuál) |
-| {{key:up}} / {{key:down}} | elige una posición más alta o más baja, hasta {{ui:Top}} o hasta {{ui:Bottom}} |
+| {{key:up}} / {{key:down}} | elige una posición más alta o más baja, hasta {{ui:Superior}} o hasta {{ui:Inferior}} |
 | {{key:Enter}} o {{key:Space}} | mira desde la posición elegida |
 | {{key:Shift+left}} / {{key:Shift+right}} | gira la vista un cuarto de vuelta sobre el eje vertical |
 | {{key:Home}} | la vista inicial |
@@ -65,4 +65,4 @@ Para devolverlo, haga doble clic en el agarre o pulse **Restablecer posición** 
 
 ## Icono de ejes o nada en su lugar
 
-Abra {{ui:Settings}} ({{key:Mod+,}}), la pestaña {{ui:DetailCraft}}, y ponga **Indicador de esquina** en {{ui:View cube}} (el predeterminado), {{ui:Axis icon}} (un pequeño marcador X, Y, Z abajo a la izquierda: X rojo, Y verde, Z azul) o {{ui:None}}. Este navegador recuerda la elección. Véase [Ajustes de DetailCraft](topic:settings#corner-indicator).
+Abra {{ui:Ajustes}} ({{key:Mod+,}}), la pestaña {{ui:DetailCraft}}, y ponga **Indicador de esquina** en {{ui:Cubo de vista}} (el predeterminado), {{ui:Icono de ejes}} (un pequeño marcador X, Y, Z abajo a la izquierda: X rojo, Y verde, Z azul) o {{ui:Ninguno}}. Este navegador recuerda la elección. Véase [Ajustes de DetailCraft](topic:settings#corner-indicator).

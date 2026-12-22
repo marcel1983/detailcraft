@@ -5,11 +5,11 @@ keywords: proveedor, stock, plazo de entrega, almacén de acero, acería, dispon
 from: 2f82c045
 ---
 
-La pestaña {{ui:Supply}} busca cada perfil que compra la {{ui:Cut list}} en la lista de existencias de un proveedor. El archivo permanece en el modelo; no se envía nada a ningún sitio.
+La pestaña {{ui:Suministro}} busca cada perfil que compra la {{ui:Lista de corte}} en la lista de existencias de un proveedor. El archivo permanece en el modelo; no se envía nada a ningún sitio.
 
 ## Añada el archivo del proveedor
 
-Pulse {{ui:Add a supplier file}} y elija un CSV de su proveedor (separado por comas, punto y coma o tabulaciones). Necesita una columna para el elemento o el perfil (Item, Name, Description, Section, SKU), y otra para el stock (In stock, Quantity, On hand) o para el plazo de entrega. La unidad (each, metres, kilograms, tonnes), el precio, el proveedor y una fecha de reposición se leen cuando hay una columna para ellos. También se entienden expresiones como "Out of stock", "In stock", "2-3 weeks" o "backorder". Se pueden guardar hasta cinco archivos; añadir un archivo con el mismo nombre lo reemplaza.
+Pulse {{ui:Añadir un archivo de proveedor}} y elija un CSV de su proveedor (separado por comas, punto y coma o tabulaciones). Necesita una columna para el elemento o el perfil (Item, Name, Description, Section, SKU), y otra para el stock (In stock, Quantity, On hand) o para el plazo de entrega. La unidad (each, metres, kilograms, tonnes), el precio, el proveedor y una fecha de reposición se leen cuando hay una columna para ellos. También se entienden expresiones como "Out of stock", "In stock", "2-3 weeks" o "backorder". Se pueden guardar hasta cinco archivos; añadir un archivo con el mismo nombre lo reemplaza.
 
 ## Lo que ve
 
@@ -23,7 +23,7 @@ Para cada perfil que compra la lista de corte, la tabla muestra lo que necesita 
 
 Lo que necesita el modelo se expresa en barras (de la lista de corte anidada, con sus longitudes de barra de stock), en metros de barra comprados y en kilogramos (peso del perfil por metro), y se usa la unidad propia del archivo. Un perfil se identifica por su nombre ("W16 X 26" y "w16x26" son lo mismo). Los perfiles que no están en el archivo se listan.
 
-Los faltantes y los perfiles con retraso aparecen en el panel {{ui:Problems}}. Aquí no se realiza ningún pedido.
+Los faltantes y los perfiles con retraso aparecen en el panel {{ui:Problemas}}. Aquí no se realiza ningún pedido.
 
 ## Límites
 

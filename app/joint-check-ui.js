@@ -21,6 +21,7 @@ const store = new Map();      // connection id → [problem]
 let listener = null;
 export const jointProblemList = () => [...store.values()].flat();
 export const onJointProblems = (fn) => { listener = fn; };
+export function clearJoints() { store.clear(); cached = null; }   // another file was opened
 function publish(connId, list) {
   const before = JSON.stringify(store.get(connId) || []);
   if (list.length) store.set(connId, list); else store.delete(connId);
@@ -71,7 +72,7 @@ export function jointBlock(ctx, conn) {
     return box;
   }
   if (res.skip === 'geometry') { box.append(el('p', { className: 'dc-note is-hard' }, t('frame.joint.geometry', { why: word(('frame.joint.geo.' + res.why).toLowerCase(), res.why || '') }))); return box; }
-  if (!res.checked) { box.append(el('p', { className: 'dc-note', 'data-joint-state': 'not-checked' }, t('frame.joint.not-checked')), ...res.notes.map((n) => el('p', { className: 'dc-note' }, noteText(n)))); return box; }
+  if (!res.checked) { box.append(el('p', { className: 'dc-note', 'data-joint-state': 'not-checked' }, t(res.rows.length ? 'frame.joint.part-checked' : 'frame.joint.not-checked')), ...(res.rows.length ? [el('div', { className: 'dc-joint-scroll', 'data-joint-scroll': '' }, resultTable(res))] : []), ...res.notes.map((n) => el('p', { className: 'dc-note' }, noteText(n)))); return box; }
   if (res.VRd != null) box.append(el('p', { className: 'dc-sub', 'data-joint-vrd': (res.VRd / 1000).toFixed(1) }, t('frame.joint.vrd', { v: (res.VRd / 1000).toFixed(1) })));
   box.append(el('div', { className: 'dc-joint-scroll', 'data-joint-scroll': '' }, resultTable(res)));
   box.append(el('p', { className: res.ok ? 'dc-note dc-joint-verdict is-pass' : 'dc-note is-hard dc-joint-verdict is-fail', 'data-joint-state': res.ok ? 'ok' : 'fail', 'data-joint-governing': res.governing.id },
@@ -98,15 +99,15 @@ export function jointAllBlock(app) {
     out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'done', 'data-n': rows.length, 'data-ok': ok.length, 'data-bad': bad.length, 'data-skip': skip }, t('frame.joint.all.summary', { n: rows.length, ok: ok.length, bad: bad.length, skip })));
     const head = el('tr', {}, ...['conn', 'type', 'util', 'status', 'combo', 'gov'].map((k) => el('th', { scope: 'col' }, t('frame.joint.all.col.' + k))));
     const body = rows.map((row) => {
-      const g = row.result?.governing;
+      const g = row.util == null ? null : row.result?.governing;
       return el('tr', { className: row.status === 'fail' ? 'is-hard' : '', 'data-joint-all-row': row.conn, 'data-status': row.status, 'data-util': row.util == null ? '' : row.util.toFixed(4) },
         el('td', {}, row.conn), el('td', {}, word('frame.joint.type.' + row.type, row.type)),
         el('td', { className: 'dc-num-cell' }, row.util == null ? '—' : row.util.toFixed(3)),
-        el('td', {}, t('frame.joint.st.' + row.status) + (row.status === 'not-checked' && row.notes[0] ? ': ' + noteText(row.notes.find((n) => n.startsWith('notChecked')) || row.notes[0]) : '')),
+        el('td', {}, t('frame.joint.st.' + row.status) + (row.status === 'not-checked' && row.notes[0] ? ': ' + noteText(row.notes.find((n) => /^(notChecked|baseMomentInvalid|baseTensionMoment)/.test(n)) || row.notes[0]) : '')),
         el('td', {}, row.comboName || ''), el('td', {}, g ? word(('frame.joint.row.' + g.id).toLowerCase(), g.id) : ''));
     });
     out.append(el('table', { className: 'dc-table fa-table', 'data-joint-all-table': '' }, el('thead', {}, head), el('tbody', {}, ...body)));
-    for (const n of new Set(rows.flatMap((x) => x.notes).filter((x) => /^(notChecked|notBuilt|gusset)/.test(x)))) out.append(el('p', { className: 'dc-note' }, noteText(n)));
+    for (const n of new Set(rows.flatMap((x) => x.notes).filter((x) => /^(notChecked|notBuilt|gusset|baseMomentInvalid|baseTensionMoment)/.test(x)))) out.append(el('p', { className: 'dc-note' }, noteText(n)));
     cached = { version: app.version(), nodes: [...out.childNodes].map((n) => n.cloneNode(true)) };
     // the Problems last: they can make the panel redraw, and the redraw reads `cached`
     for (const row of rows) {

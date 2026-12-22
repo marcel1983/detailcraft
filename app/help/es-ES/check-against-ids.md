@@ -2,7 +2,7 @@
 title: Comprobar la exportación IFC con el IDS de un cliente
 summary: Cargue el archivo .ids que le han entregado y vea en Problemas cada pieza exportada que no lo cumple, antes de enviar el IFC.
 keywords: ids, especificación de entrega de información, buildingsmart, requisitos, entrega, comprobación, validación, control de calidad, exportación ifc, propiedad, material, aprovisionamiento
-from: 792c64ae
+from: 46662b84
 ---
 
 ## Lo que hará
@@ -12,7 +12,7 @@ Un IDS (Information Delivery Specification, estándar de buildingSMART) es la li
 ## Pasos
 
 1. Abra o dibuje su modelo.
-2. Haga clic en {{ui:Comprobar con IDS…}} en el grupo {{ui:Salida}} de la barra de herramientas.
+2. En el grupo {{ui:Salida}} de la barra de herramientas, abra {{ui:Más}} y haga clic en {{ui:Comprobar con IDS…}}.
 3. Haga clic en {{ui:Cargar un archivo .ids…}} y elija el archivo. No se sube nada.
 4. Lea el resultado: cada especificación con {{ui:Cumple}} o {{ui:No cumple}} y a cuántos elementos se aplica.
 5. Abra Problemas ({{key:Ctrl+Shift+M}}) y haga clic en un fallo: el miembro, la unión, la escalera o la zapata de origen queda seleccionado y la vista se acerca a él.
@@ -26,7 +26,7 @@ Un IDS (Information Delivery Specification, estándar de buildingSMART) es la li
 
 - El IDS se guarda en el archivo del modelo, así que se vuelve a comprobar al abrir el modelo. Cargarlo o quitarlo es un paso que puede deshacer.
 - Cada cambio se vuelve a comprobar poco después; en un modelo grande, la comprobación tarda un poco más entre pasadas.
-- Los GlobalId de la exportación proceden del nombre del modelo y de los números de pieza de DetailCraft, así que se mantienen de una comprobación a otra. Si cambia el nombre del modelo, cada elemento recibe nuevos GlobalId.
+- Los GlobalId de la exportación proceden de un número que el modelo guarda en su archivo y de los números de pieza de DetailCraft, así que se mantienen de una comprobación a otra. En un modelo guardado antes de que tuviera ese número proceden de su nombre y, si lo cambia, cada elemento recibe nuevos GlobalId.
 - Los valores numéricos se comparan en unidades SI (la exportación está en milímetros; las longitudes se convierten antes a metros).
 
 - Los patrones del IDS se leen como valor completo. Un `^` al principio y un `$` al final también se toman como "valor completo", tal como los entienden la mayoría de archivos IDS.

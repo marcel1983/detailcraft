@@ -84,7 +84,7 @@ export function concretePanel(ui) {
     const gen = generateCombos('asce-aisc', a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), {});
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     ui.change(t('frame.des.undo-gen'), (x) => { x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos]; });
-    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : ''));
+    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
   }
 
   // ---- seismic cases ----

@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: aee2a3ca
+from: 502a73d5
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -70,5 +70,5 @@ Elija {{ui:Plano de taller}} junto a la columna para obtener una hoja con la col
 
 - Columnas redondas y espirales, y columnas que no son rectangulares: no construidas.
 - Amarres de esquina y transversales dentro de la sección, y detallado sísmico (ACI 318-19 capítulo 18): no construidos.
-- Empalmes en posiciones que usted elija, o escalonados: todas las varillas se traslapan en una misma sección.
+- Un traslape escalonado en el piso: allí todas las varillas se traslapan en una misma sección. Las varillas más largas que la longitud comercial pueden traslaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las varillas bastan para la carga: eso es el diseño del ingeniero.

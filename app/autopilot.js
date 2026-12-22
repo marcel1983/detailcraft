@@ -23,7 +23,7 @@
  * weld strength, and the column's side, are the engineer's. The proposal says so on every line.
  */
 import { getProfile } from './profiles.js';
-import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, dg1Row } from './connections.js';
+import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, findGirderJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, isBeamEnd, dg1Row } from './connections.js';
 import { boltClass as enBoltClass, boltStressArea, boltShear as enBoltShear, boltBearing as enBoltBearing, cleanJointNA } from './frame/frame-joint-en.js';   // 0.13 FX.745: the EN bolt count
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 import { dist3 as dist } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -158,6 +158,26 @@ export function propose(state, optsIn = {}) {
   const counts = {};
   for (const i of items) counts[i.conn.type] = (counts[i.conn.type] || 0) + 1;
   return { items, left, counts, opts: { grade: opts.grade || 'A325', ...(opts.code === 'en' ? { code: 'en' } : {}), moment: [...moment], uniformKNm: opts.uniformKNm || 0, withShear: items.some((i) => i.rule.endsWith('-shear') || i.rule === 'upgrade') } };
+}
+
+/**
+ * The beam ends of a generated frame that propose() leaves: a joist or a beam landing on another beam's web, and a joist too shallow for the usual tab.
+ * `ids`: the frame's members. A shear tab each; where two bolts at 75 do not fit the web and no end shear is given, two M16 at 50.
+ * → { items, left: how many of those ends still have no connection }
+ */
+export function frameTabs(state, ids, items = [], opts = {}) {
+  const custom = state.profiles || [], byId = new Map(state.members.map((m) => [m.id, m])), out = [];
+  const taken = new Set([...state.connections, ...items.map((i) => i.conn)].filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+  let left = 0;
+  for (const j of [...findJoints(state), ...findGirderJoints(state)]) {
+    if (!ids.has(j.beam) || taken.has(j.beam + ':' + j.end)) continue;
+    const beam = byId.get(j.beam), size = sizeShearTab(beam, opts, custom), s = sec(beam, custom), edge = 25, pitch = 50;
+    const small = size && !size.fits && size.R == null && s.d - 2 * (s.tf + s.r) >= pitch + 2 * edge ? { ...size.params, boltD: 16, hole: 18, edge, pitch, rows: 2 } : null;
+    const params = size?.fits ? size.params : small;
+    if (!params) { left++; continue; }
+    out.push({ conn: { type: 'sheartab', beam: j.beam, end: j.end, column: j.column, params }, about: j.beam, rule: 'sheartab-geom', vars: { rows: params.rows, boltD: params.boltD, kn: 0, per: 0 } });
+  }
+  return { items: out, left };
 }
 
 /** Adds the proposal in the open change; returns the new connection ids. */

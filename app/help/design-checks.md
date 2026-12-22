@@ -1,6 +1,6 @@
 ---
 title: Check steel members to a design code
-summary: Make load combinations from ASCE 7 or EN 1990, check each steel I-shape against AISC 360 or EN 1993-1-1, and see how much of its capacity every member uses. An aid until an engineer has reviewed it.
+summary: Make load combinations from ASCE 7 or EN 1990, check each steel I-shape and tube against AISC 360 or EN 1993-1-1, and see how much of its capacity every member uses. An aid until an engineer has reviewed it.
 section: tasks
 order: 41
 keywords: design, design check, steel design, utilisation, utilization, capacity, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocode, load combinations, LRFD, National Annex, buckling, lateral-torsional buckling, shear, bending, interaction, structural, students, engineer
@@ -9,7 +9,7 @@ keywords: design, design check, steel design, utilisation, utilization, capacity
 After you run the analysis, the {{ui:Design checks}} block in the {{ui:Analysis}} tab turns its forces into a verdict for every steel member: how much of its capacity the worst combination uses.
 
 :::warning
-It is an **aid until an engineer has reviewed it**. It uses first-order forces only (no second-order effects), checks no torsion, no slender (class 4) parts, no welded shapes and no connections, and it leaves out what it cannot check and says so. It does not replace an engineer's check, and its results are not a stamp.
+It is an **aid until an engineer has reviewed it**. It uses first-order forces unless you ran the analysis with *Second order (P-Delta)*, checks no torsion, no slender (class 4) parts, no welded shapes and no connections, and it leaves out what it cannot check and says so. It does not replace an engineer's check, and its results are not a stamp.
 :::
 
 ## Choose a code
@@ -23,24 +23,24 @@ Then pick the {{ui:Steel grade}} (A992, A36 and others; or S235 to S450, with th
 
 ## Make the combinations
 
-Give each load case its **kind** (dead, live, roof live, snow, wind, seismic) in the case list, then press {{ui:Make combinations}}. DetailCraft writes the code's combinations as combinations of your cases: every strength combination the code lists for the kinds you have, and serviceability combinations for deflection. The ones you typed yourself stay; they are not checked against the code. A case of kind {{ui:Other}} is not combined.
+Give each load case its **kind** (dead, live, roof live, snow, wind, seismic) in the case list, then press {{ui:Make combinations}}. DetailCraft writes the code's combinations as combinations of your cases: every strength combination the code lists for the kinds you have, and serviceability combinations for deflection. The ones you typed yourself stay; they are not checked against the code. A case of kind {{ui:Other}} is not combined. Seismic cases enter with each sign, because the ground moves both ways. When there are too many combinations to make them all, a message says how many were left out.
 
 For the Eurocode the factors are the **recommended values** of EN 1990 Annex A1 (γG 1.35, γQ 1.5, the ψ values of imposed, snow and wind loads) and EN 1993-1-1 (γM0 = γM1 = 1.0). Your country's National Annex changes some of them: open {{ui:National Annex values}}, type yours, and make the combinations again. They are saved in the model.
 
 ## Check the members
 
-Press {{ui:Check members}}. For each steel I-shape the table shows its **utilization** (demand over capacity: 100 % is the limit), whether it passes, which check governs, and which combination. Members are colored on the model: blue little used, green about half, ochre near the limit, red over it, gray not checked. Click a member's name to select it.
+Press {{ui:Check members}}. For each steel I-shape and tube the table shows its **utilization** (demand over capacity: 100 % is the limit), whether it passes, which check governs, and which combination. Members are colored on the model: blue little used, green about half, ochre near the limit, red over it, gray not checked. Click a member's name to select it.
 
 The checks, with the clause each one follows (they are listed in the report):
 
 - tension, compression with flexural and torsional buckling, bending about both axes with lateral-torsional buckling, shear, and bending with axial force;
 - deflection of the serviceability combinations against the {{ui:Deflection limit}} you set (L/360 to start; a project value, not a code value). It is measured over the whole drawn member, span by span; a free end, from the point it hangs from.
 
-**Lengths.** The braced length is a share of each analyzed piece (1 = unbraced); braces are taken equally spaced from the start. K factors multiply the length for buckling. A joint where another member lands splits a member, and each piece is checked on its own length, as braced there.
+**Lengths.** The braced length is a share of each analyzed piece (1 = unbraced); braces are taken equally spaced from the start. K factors multiply the length for buckling. A joint where another member lands splits a member, and each piece is checked on its own length, as braced there. A cantilever gets no benefit from the shape of its moment diagram (AISC 360 F1: Cb = 1.0).
 
 ## What is not checked
 
-A member shows **not checked**, with the reason, instead of a number when its section is not a shape the checks know (angles, channels; rectangular and round tubes are checked when their walls are compact), when it is a custom (welded) shape, when its steel is not in the list, or when a part is slender (AISC) or class 4 (Eurocode) in bending. A slender part in compression leaves the compression checks out and the member reads *passes, partly checked*. So does a compressed member with a free end and K below 2, and, in the Eurocode, a cantilever for lateral-torsional buckling. The welds at the joints have [their own check](topic:weld-checks). Also not built: second-order effects, torsion, shear buckling together with bending, bolted connections, fatigue, fire and seismic detailing. Concrete members and seismic loads have [their own checks](topic:concrete-and-seismic). See [Not built yet](topic:not-built-yet).
+A member shows **not checked**, with the reason, instead of a number when its section is not a shape the checks know (angles, channels; rectangular and round tubes are checked when their walls are compact), when it is a custom (welded) shape, when its steel is not in the list, or when a part is slender (AISC) or class 4 (Eurocode) in bending. A slender part in compression leaves the compression checks out and the member reads *passes, partly checked*. So does a compressed member with a free end and K below 2, and, in the Eurocode, a cantilever for lateral-torsional buckling. The welds at the joints have [their own check](topic:weld-checks). Also not built: torsion, shear buckling together with bending, bolted connections, fatigue, fire and seismic detailing. Concrete members and seismic loads have [their own checks](topic:concrete-and-seismic). See [Not built yet](topic:not-built-yet).
 
 ## The report
 

@@ -16,10 +16,12 @@ Two parts share a part mark when all of these match:
 2. The profile name (not case-sensitive).
 3. The material (not case-sensitive).
 4. The cut length, within 1 mm.
-5. Every hole: face, position along and across, within 1 mm, and diameter within 0.1 mm.
-6. Every cope: end, side, length and depth, within 1 mm.
+5. Every hole: face, position along and across, within 1 mm, and diameter within 0.1 mm; a slot's length and direction; a countersink's diameter, angle and side; and whether it goes through one wall of a tube or both.
+6. Every cope: end, side, length, depth (at both ends of a cope cut at an angle) and corner radius, within 1 mm.
 7. Every angled end and saddle cut, and which way they are turned from each other round the part.
 8. For a rolled part: the radius, the axis and the side it is rolled to.
+9. For a plate: its outline and cutouts, its bends (place, angle, radius) and the weld preparation of its edges.
+10. The groove-weld bevels a connection makes at the ends of a member's flanges.
 
 The member's {{ui:Name}} does not count. Neither do its position in the model, its rotation, nor which way it was drawn, as long as the part itself is the same.
 
@@ -45,8 +47,11 @@ So a beam with a hole near its left end matches a beam with the same hole near i
 | Brace | br | BR |
 | Plate (placed, end plate or base plate) | p | P |
 | Clip angle of a connection | a | |
+| Stair stringer | st | ST |
+| Guard rail | hr | HR |
+| Ladder | ld | LD |
 
-Marks are numbered from 1 within each prefix. The order is: columns, then beams, braces and plates; within a type, by profile name in natural order (W8x10 before W12x26); then longer parts first.
+Marks are numbered from 1 within each prefix. The order is: columns, then beams, braces, stair stringers, plates, guard rails, ladders and clip angles; within a type, by profile name in natural order (W8x10 before W12x26); then longer parts first.
 
 Because numbering follows that order, adding or changing one part can shift the numbers of others. Marks that are kept, because a drawing with them was issued, do not move: the others are numbered round them ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 

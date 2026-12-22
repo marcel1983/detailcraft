@@ -42,6 +42,7 @@
  *           form of id, which would orphan its connections); a guard, a ladder and a platform's deck are parts build.js makes from the record.
  *           Optional: an older build drops the key and the `gen` tags (same file version)
  *   profiles: [custom parametric profiles]
+ *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
  *   issues: [{ sheet, number, rev, date, note, hash, parts? }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19)
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
@@ -120,9 +121,11 @@ const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
 export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', keptMarks: 'id', dimEdits: 'id' } });
 
+/** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
+const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
 export function emptyState(name = t('model.name.untitled')) {
   return {
-    format: FORMAT, version: VERSION, name,
+    format: FORMAT, version: VERSION, name, uid: modelUid(),
     grids: { x: [], y: [] }, levels: [{ name: t('model.level', { n: 1 }), z: 0 }],
     members: [], connections: [], footings: [], stairs: [], bolts: [], profiles: [], seq: 1,
     phases: [{ n: 1, name: '' }], numbering: { perPhase: true }, issues: [],
@@ -136,7 +139,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.rc?.elements || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -340,7 +343,7 @@ export class Model {
   }
   picture(id) { return (this.state.pictures || []).find((p) => p.id === id) || null; }
 
-  /** Replaces the model with a file's contents (untrusted). Returns { warnings }. Throws a plain message. */
+  /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
   load(text) {
     const { state, warnings, idsText, pictureSrcs, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
@@ -377,6 +380,16 @@ export class Model {
   footing(id) { return this.state.footings.find((f) => f.id === id) || null; }
   stair(id) { return (this.state.stairs || []).find((x) => x.id === id) || null; }
   plant(id) { return (this.state.plant || []).find((x) => x.id === id) || null; }   // 0.13 FX.745
+  /** How many of a plant record's members are not as `gens` (what the record as it stands makes) has them, or are gone: what making them again would undo. */
+  plantDrift(id, gens) {
+    const pre = id + ':', det = new Set(this.plant(id)?.detached || []), have = new Map(this.state.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => [m.gen.slice(pre.length), m]));
+    const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 0.5), turn = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180) > 0.01;
+    return gens.filter((g) => {
+      if (det.has(g.key)) return false;
+      const m = have.get(g.key);
+      return !m || m.profile !== g.profile || m.material !== g.material || (m.position || 'middle') !== (g.position || 'middle') || turn(m.rotation || 0, g.rotation || 0) || far(m.start, g.start) || far(m.end, g.end);
+    }).length + [...have.keys()].filter((k) => !gens.some((g) => g.key === k)).length;
+  }
 }
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
@@ -519,7 +532,7 @@ class Tx {
     p.name = cleanText(name, 40);
   }
   removePhase(n) {
-    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.rc?.elements || [])].filter((x) => x.phase === n).length;
+    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
     if (used) throw new Error(t('phase.err.used', { n: used, phase: n }));
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
@@ -580,7 +593,7 @@ class Tx {
     };
     if (m.panel) mem.panel = cleanText(m.panel, 40);   // 0.8 round 3 (EG.6): a piece of a placed framing panel
     if (m.gen) mem.gen = cleanText(m.gen, 60);   // 0.13 FX.745: '<plant id>:<key>', a member a plant steel record made
-    shapeFields(mem, m);   // FX.852
+    shapeFields(mem, m, this._s.profiles);   // FX.852
     if (mem.attach && !this._mem(mem.attach)) delete mem.attach;
     checkMember(mem, this._s.profiles);
     this.ensurePhase(mem.phase);
@@ -796,7 +809,7 @@ class Tx {
     if (!c) throw new Error(t('model.err.template'));
     const list = this._s.connTemplates || [];
     const had = list.find((x) => x.type === c.type && x.name.toLowerCase() === c.name.toLowerCase());
-    if (!had && list.length >= MAX_TEMPLATES) throw new Error(t('model.err.template'));
+    if (!had && list.length >= MAX_TEMPLATES) throw new Error(t('model.err.template-max', { max: MAX_TEMPLATES }));
     const id = had ? had.id : this.nextId('t');
     this._s.connTemplates = withTemplate(list, { ...c, id });
     return id;
@@ -1016,7 +1029,7 @@ function checkMember(m, custom) {
   if (m.bends) { const why = checkBends(m.bends, Math.hypot(dx, dy, dz), getProfile(m.profile, custom).t); if (why) throw new Error(t('bend.err.' + why)); }
 }
 /** FX.852: the optional shaped-plate and assembly fields of an untrusted member. */
-function shapeFields(mem, src) {
+function shapeFields(mem, src, custom) {
   if (src.outline && mem.type === 'plate') mem.outline = src.outline;
   if (typeof src.attach === 'string' && /^[a-z]\d+$/.test(src.attach) && src.attach !== mem.id) mem.attach = src.attach;
   const w = Number(src.weld);
@@ -1028,7 +1041,7 @@ function shapeFields(mem, src) {
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
   if (cv && riseFits(Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), cv.rise)) mem.curve = cv;
-  const bends = mem.type === 'plate' && !mem.outline ? cleanBends(src.bends) : [], pl = bends.length && getProfile(mem.profile);   // bend.js; bends that do not fit the plate are let go
+  const bends = mem.type === 'plate' && !mem.outline ? cleanBends(src.bends) : [], pl = bends.length && getProfile(mem.profile, custom);   // bend.js; bends that do not fit the plate are let go
   if (pl && pl.kind === 'PL' && !checkBends(bends, Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), pl.t)) mem.bends = bends;
 }
 /**
@@ -1197,13 +1210,16 @@ export function readModel(text) {
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('model.err.no-version'));
   if (j.version > VERSION_FORMED) throw new Error(t('model.err.newer', { version: j.version }));
   const warnings = [];
+  let over = 0;   // what the file holds past the limits below: said in a warning, and Save does not go over that file (detailcraft.js openFile)
+  const first = (list, max) => { const a = Array.isArray(list) ? list : []; over += Math.max(0, a.length - max); return a.slice(0, max); };
   const s = emptyState(cleanText(j.name, 80) || t('model.name.untitled'));
-  const gl = (arr) => (Array.isArray(arr) ? arr : []).slice(0, 60).map((g) => { const o = { label: cleanText(g?.label, 8), at: Number(g?.at) }; const dp = cleanElevDepth(g?.depth); if (dp !== null) o.depth = dp; return o; }).filter((g) => g.label && Number.isFinite(g.at));   // DC.132: depth = this elevation's own depth
+  if (/^[0-9a-f]{16}$/.test(j.uid)) s.uid = j.uid; else delete s.uid;   // a file from before it: its IFC ids stay the ones its name gives
+  const gl = (arr) => first(arr, 60).map((g) => { const o = { label: cleanText(g?.label, 8), at: Number(g?.at) }; const dp = cleanElevDepth(g?.depth); if (dp !== null) o.depth = dp; return o; }).filter((g) => g.label && Number.isFinite(g.at));   // DC.132: depth = this elevation's own depth
   s.grids = { x: gl(j.grids?.x).sort((a, b) => a.at - b.at), y: gl(j.grids?.y).sort((a, b) => a.at - b.at) };
   { const ed = cleanElevDepth(j.elevDepth); if (ed !== null) s.elevDepth = ed; }   // DC.132: the project's default elevation depth; a file without it keeps 1000 (elevdepth.js)
-  const lv = (Array.isArray(j.levels) ? j.levels : []).slice(0, 200).map((l) => ({ name: cleanText(l?.name, 40), z: Number(l?.z) })).filter((l) => l.name && Number.isFinite(l.z));
+  const lv = first(j.levels, 200).map((l) => ({ name: cleanText(l?.name, 40), z: Number(l?.z) })).filter((l) => l.name && Number.isFinite(l.z));
   s.levels = lv.length ? lv.sort((a, b) => a.z - b.z) : s.levels;
-  for (const p of (Array.isArray(j.profiles) ? j.profiles : []).slice(0, 500)) {
+  for (const p of first(j.profiles, 500)) {
     const r = cleanCustom(p, { saved: true });
     if (r.ok && !s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) s.profiles.push(r.profile); else warnings.push(t('model.warn.profile'));
   }
@@ -1211,21 +1227,21 @@ export function readModel(text) {
   const ids = new Set();
   const uid = (id, prefix) => { let v = cleanText(id, 20); if (!/^[a-z]\d+$/.test(v) || ids.has(v)) v = prefix + (100000 + ids.size); ids.add(v); return v; };
   let dropped = 0;
-  for (const m of (Array.isArray(j.members) ? j.members : []).slice(0, 20000)) {
+  for (const m of first(j.members, 20000)) {
     try {
       const mem = {
         id: uid(m.id, 'm'), type: MEMBER_TYPES.includes(m.type) ? m.type : 'beam', profile: cleanText(m.profile, 40), material: cleanText(m.material, 30) || 'A992',
         start: vec(m.start), end: vec(m.end), rotation: Number(m.rotation) || 0, position: ['top', 'middle', 'bottom'].includes(m.position) ? m.position : 'middle',
         name: cleanText(m.name, 40),
-        cuts: (Array.isArray(m.cuts) ? m.cuts : []).slice(0, 50).map((c) => { const k = cleanCut(c); if (k) k.id = uid(c.id, 'k'); return k; }).filter(Boolean),
-        holes: (Array.isArray(m.holes) ? m.holes : []).slice(0, 2000).map((h) => { const k = cleanHole(h); if (k) k.id = uid(h.id, 'h'); return k; }).filter(Boolean),
+        cuts: first(m.cuts, 50).map((c) => { const k = cleanCut(c); if (k) k.id = uid(c.id, 'k'); return k; }).filter(Boolean),
+        holes: first(m.holes, 2000).map((h) => { const k = cleanHole(h); if (k) k.id = uid(h.id, 'h'); return k; }).filter(Boolean),
         phase: cleanPhase(m.phase) || 1,
       };
       const preps = cleanMemberPreps(m, uid);   // FX.1153
       if (preps.length) mem.preps = preps;
       if (m.panel) mem.panel = cleanText(m.panel, 40);
       if (typeof m.gen === 'string' && plantIds.has(m.gen.split(':')[0])) mem.gen = cleanText(m.gen, 60);   // 0.13 FX.745
-      shapeFields(mem, m);   // FX.852
+      shapeFields(mem, m, s.profiles);   // FX.852
       if (m.locked === true) mem.locked = true;   // lock.js; a copy pasted from it (addMember) is not locked
       checkMember(mem, s.profiles);
       s.members.push(mem);
@@ -1237,7 +1253,7 @@ export function readModel(text) {
   const heads = new Map(s.members.map((m) => [m.id, m]));
   for (const m of s.members) if (m.attach && (!heads.has(m.attach) || heads.get(m.attach).attach)) { delete m.attach; delete m.weld; delete m.role; }
   let droppedC = 0;
-  for (const c of (Array.isArray(j.connections) ? j.connections : []).slice(0, 20000)) {
+  for (const c of first(j.connections, 20000)) {
     const base = DEFAULTS_OF[c?.type] || null;
     if (!base || !membersOf(c).every((id) => memberIds.has(id)) || ((c.type === 'splice' || c.type === 'mitre') && c.a === c.b) || (c.type === 'gusset' && c.brace === c.support) || (c.type === 'purlin' && c.purlin === c.support)) { droppedC++; continue; }
     const params = { ...base };
@@ -1261,21 +1277,21 @@ export function readModel(text) {
     s.connections.push(conn);
   }
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
-  for (const f of (Array.isArray(j.footings) ? j.footings : []).slice(0, 5000)) {
+  for (const f of first(j.footings, 5000)) {
     const r = cleanFooting(f);
     if (r.ok) s.footings.push({ id: uid(f.id, 'f'), ...r.footing, phase: cleanPhase(f.phase) || 1 }); else warnings.push(t('model.warn.footing', { error: r.error }));
   }
   s.bolts = [];
-  for (const b of (Array.isArray(j.bolts) ? j.bolts : []).slice(0, 200000)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
+  for (const b of first(j.bolts, 200000)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
   s.stairs = [];
-  for (const x of (Array.isArray(j.stairs) ? j.stairs : []).slice(0, 2000)) {
+  for (const x of first(j.stairs, 2000)) {
     const r = cleanStair(x);
     if (r.ok) s.stairs.push({ id: uid(x.id, 's'), ...r.stair, phase: cleanPhase(x.phase) || 1 }); else warnings.push(t('model.warn.stair', { name: r.error }));
   }
-  for (const x of (Array.isArray(j.plant) ? j.plant : []).slice(0, 2000)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one
+  for (const x of first(j.plant, 2000)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one
     const rec = plantClean(x?.rec);
     if (!rec) { warnings.push(t('model.warn.plant')); continue; }
-    const det = Array.isArray(x.detached) ? x.detached.slice(0, 5000).map((k) => cleanText(k, 40)).filter(Boolean) : [];
+    const det = first(x.detached, 5000).map((k) => cleanText(k, 40)).filter(Boolean);
     const id = uid(x.id, 'w');
     if (!s.plant) s.plant = [];
     s.plant.push({ id, kind: rec.kind, rec, phase: cleanPhase(x.phase) || 1, ...(det.length ? { detached: det } : {}) });
@@ -1284,20 +1300,20 @@ export function readModel(text) {
   if (rc) { warnings.push(...rc.warnings); delete rc.warnings; if (j.rc?.touched) rc.touched = true; s.rc = rc; }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
   const ph = [];
-  for (const p of (Array.isArray(j.phases) ? j.phases : []).slice(0, MAX_PHASE)) {
+  for (const p of first(j.phases, MAX_PHASE)) {
     const n = cleanPhase(p?.n);
     if (n && !ph.some((x) => x.n === n)) ph.push({ n, name: cleanText(p?.name, 40) });
   }
   s.phases = withUsedPhases(ph.length ? ph : [{ n: 1, name: '' }], s);
   { const sc = cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}) }; }
-  const keep = new Map((Array.isArray(j.keptMarks) ? j.keptMarks : []).slice(0, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
+  const keep = new Map(first(j.keptMarks, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
-  const dimEd = new Map((Array.isArray(j.dimEdits) ? j.dimEdits : []).slice(0, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
+  const dimEd = new Map(first(j.dimEdits, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
   if (dimEd.size) s.dimEdits = [...dimEd.values()];
   s.connTemplates = [];   // 0.14 MW.502
-  for (const x of (Array.isArray(j.connTemplates) ? j.connTemplates : []).slice(0, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
+  for (const x of first(j.connTemplates, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
   if (!s.connTemplates.length) delete s.connTemplates;
-  s.issues = (Array.isArray(j.issues) ? j.issues : []).slice(0, 20000).map(cleanIssue).filter(Boolean);
+  s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean);
   if (typeof j.regs === 'string' && j.regs.length < 2e5) s.regs = j.regs;   // 0.8 REG.1 step 4: the model's own regulation ticks (JSON text, add-on regs)
   const pa = cleanAcceptedDc(j.problems?.accepted);   // 0.7.1 → 0.8: accepted problems (docs/0.8-PROBLEMS-SPEC.md § File)
   if (pa.length) s.problems = { accepted: pa };
@@ -1323,7 +1339,7 @@ export function readModel(text) {
   const wq = cleanWeldQc(j.weldQc);   // MW.659
   if (wq) s.weldQc = wq;
   const spots = [];
-  for (const w of (Array.isArray(j.spotWelds) ? j.spotWelds : []).slice(0, MAX_SPOTS)) { const c = cleanSpot(w); if (c) spots.push({ id: uid(w.id, 'q'), ...c }); }
+  for (const w of first(j.spotWelds, MAX_SPOTS)) { const c = cleanSpot(w); if (c) spots.push({ id: uid(w.id, 'q'), ...c }); }
   if (spots.length) s.spotWelds = spots;
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
@@ -1331,7 +1347,6 @@ export function readModel(text) {
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
-  const over = [['members', 20000], ['connections', 20000], ['footings', 5000], ['bolts', 200000], ['stairs', 2000], ['plant', 2000]].reduce((n, [k, max]) => n + Math.max(0, (Array.isArray(j[k]) ? j[k].length : 0) - max), 0);
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
   return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs };
 }

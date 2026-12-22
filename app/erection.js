@@ -69,11 +69,19 @@ export function cleanCrane(c, i = 0) {
   };
 }
 
+/** An id no crane in the list has. */
+export function freeCraneId(cranes) { let n = cranes.length + 1; while (cranes.some((c) => c.id === 'c' + n)) n++; return 'c' + n; }
+/** The cranes with ids of their own: a lift names its crane by id, so two with the same one would be taken for one. */
+function ownIds(cranes) {
+  const out = [];
+  for (const c of cranes) out.push(out.some((x) => x.id === c.id) ? { ...c, id: freeCraneId([...cranes, ...out]) } : c);
+  return out;
+}
 export function cleanSetup(s) {
   const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
   const ld = Array.isArray(s?.laydown) && s.laydown.length >= 2 && s.laydown.slice(0, 2).every(Number.isFinite) ? [Number(s.laydown[0]), Number(s.laydown[1])] : null;
   return {
-    cranes: (Array.isArray(s?.cranes) ? s.cranes : []).slice(0, 8).map(cleanCrane), laydown: ld,
+    cranes: ownIds((Array.isArray(s?.cranes) ? s.cranes : []).slice(0, 8).map(cleanCrane)), laydown: ld,
     laydownGap: num(s?.laydownGap, SETUP_DEFAULTS.laydownGap, 0, 200000), riggingPct: num(s?.riggingPct, SETUP_DEFAULTS.riggingPct, 0, 100),
     headroom: num(s?.headroom, SETUP_DEFAULTS.headroom, 0, 50000), limit: num(s?.limit, SETUP_DEFAULTS.limit, 0.1, 1),
     clearance: num(s?.clearance, SETUP_DEFAULTS.clearance, 0, 50000),

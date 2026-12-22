@@ -1,8 +1,8 @@
 ---
 title: Usar DetailCraft con un asistente de IA
 summary: Deje que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, agregue miembros y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
-keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer
-from: 6d916978
+keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
+from: 0c8e7527
 ---
 
 ## Qué aprenderá
@@ -26,6 +26,12 @@ Los asistentes se conectan mediante **CadCraft Studio** en su computadora: Studi
 :::note
 Una pestaña del navegador no puede abrir una conexión para un asistente: en las apps del navegador, el interruptor no tiene efecto hasta que use CadCraft Studio en su computadora.
 :::
+
+## Dejar que solo sugiera (en el laboratorio)
+
+Para revisar los cambios de un asistente antes de que se hagan, abra el panel {{ui:Sugerencias}} (busque "Sugerencias" en los comandos si su botón no está en la barra superior) y, en **En este archivo**, elija **Los asistentes solo pueden sugerir aquí**. El archivo debe haberse guardado antes. Sus cambios esperan entonces en el panel hasta que usted los acepte o los rechace.
+
+Lo que no haya decidido se conserva en este navegador, no en el archivo, y se le ofrece de nuevo cuando abre el archivo: **Recuperar** lo pone otra vez en la lista de espera y **Descartar** lo elimina. Se conserva 30 días, para un máximo de 20 archivos; un archivo que nunca se guardó no conserva ninguna.
 
 ## Usted tiene el control
 
@@ -142,6 +148,24 @@ for await (const piece of stream.body) {               // sigue abierto: llegan 
 ```
 
 Los avisos de cambio vienen de las herramientas de DetailCraft (una edición del asistente) y de los pasos de deshacer que usted hace a mano. El flujo necesita Studio 0.14 o posterior.
+
+## Para programadores: imágenes de la ventana y uso de los controles (en el laboratorio)
+
+Un asistente o un script también puede manejar la propia ventana de DetailCraft, como lo haría usted con ratón y teclado. Esto tiene su propio interruptor en Configuración, en Asistentes: **Presione botones y tome imágenes de la ventana**. Está desactivado hasta que lo marque, y es tan potente como sentarse al teclado: un botón presionado o un comando escrito puede editar, guardar y exportar, digan lo que digan las otras casillas. Mientras está desactivado, cada una de estas llamadas se rechaza y la respuesta dice cómo activarlo. Ninguna llamada puede llegar a los propios interruptores de Asistentes.
+
+Las llamadas van igual que las de cualquier otra herramienta (`tools/call`, o `tools.call` en el canal de control):
+
+| Herramienta | Qué hace |
+|---|---|
+| `ui_list` | Los comandos de la aplicación y los controles en pantalla, cada uno con un id, su clase, su etiqueta y su estado. `filter` reduce la lista. |
+| `ui_run` | Inicia un comando por su nombre: `{"command": "line"}`. |
+| `ui_type` | Responde lo que pide el comando en curso, por ejemplo `{"text": "0,0"}`. Con un `id` llena esa casilla. Se presiona Enter salvo que `enter` sea `false`. |
+| `ui_press` | Hace clic en un control: `{"id": "..."}` con un id de `ui_list`. |
+| `ui_screenshot` | Un PNG de toda la ventana (`"window"`), de la vista del dibujo o del modelo (`"view"`), o de un panel o control por su id. El navegador no pide compartir la pantalla. |
+
+La imagen se dibuja a partir de la propia página, así que algunas cosas pueden diferir de lo que ve en pantalla: pueden faltar imágenes de otros sitios web y algunos adornos.
+
+Cada una de estas llamadas aparece en {{ui:Actividad}} con las demás. Una regla del proyecto que limite lo que pueden hacer los asistentes también quita este permiso. En el laboratorio: el interruptor llega a DetailCraft en CadCraft Studio con una versión posterior de Studio, y Studio sin pantalla no se puede iniciar con este permiso.
 
 ## Vea también
 

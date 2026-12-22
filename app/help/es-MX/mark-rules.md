@@ -2,7 +2,7 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: 111b7acd
+from: c02b6f5c
 ---
 
 DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
@@ -15,10 +15,12 @@ Dos piezas comparten una marca de pieza cuando coinciden todos estos puntos:
 2. El nombre del perfil (no distingue mayúsculas).
 3. El material (no distingue mayúsculas).
 4. La longitud de corte, dentro de 1 mm.
-5. Cada agujero: cara, posición a lo largo y a lo ancho, dentro de 1 mm, y diámetro dentro de 0.1 mm.
-6. Cada corte: extremo, lado, longitud y profundidad, dentro de 1 mm.
+5. Cada agujero: cara, posición a lo largo y a lo ancho, dentro de 1 mm, y diámetro dentro de 0.1 mm; el largo y la dirección de una ranura; el diámetro, el ángulo y el lado de un avellanado; y si atraviesa una pared de un tubo o las dos.
+6. Cada corte: extremo, lado, longitud, profundidad (en los dos extremos de un corte en ángulo) y radio de la esquina, dentro de 1 mm.
 7. Cada extremo cortado en ángulo y cada boca de pescado, y cuánto están girados entre sí alrededor de la pieza.
 8. En una pieza rolada: el radio, el eje y el lado hacia el que se rola.
+9. En una placa: su contorno y sus huecos, sus dobleces (lugar, ángulo, radio) y la preparación para soldar de sus bordes.
+10. Los biseles para soldadura de ranura que una conexión hace en los extremos de los patines de un miembro.
 
 El {{ui:Nombre}} del miembro no cuenta. Tampoco su posición en el modelo, su rotación ni la forma en que se dibujó, siempre que la pieza sea la misma.
 
@@ -44,8 +46,11 @@ Así, una viga con un agujero cerca de su extremo izquierdo coincide con una vig
 | Contraviento | br | BR |
 | Placa (colocada, placa de extremo o placa base) | p | P |
 | Ángulo de alma de una conexión | a | |
+| Zanca de escalera | st | ST |
+| Barandal | hr | HR |
+| Escalera marina | ld | LD |
 
-Las marcas se numeran desde 1 dentro de cada prefijo. El orden es: columnas, luego vigas, contravientos y placas; dentro de cada tipo, por nombre de perfil en orden natural (W8x10 antes que W12x26); después, las piezas más largas primero.
+Las marcas se numeran desde 1 dentro de cada prefijo. El orden es: columnas, luego vigas, contravientos, zancas de escalera, placas, barandales, escaleras marinas y ángulos de alma; dentro de cada tipo, por nombre de perfil en orden natural (W8x10 antes que W12x26); después, las piezas más largas primero.
 
 Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar los números de otras. Las marcas que se conservan porque se emitió un plano con ellas no se mueven: las demás se numeran alrededor de ellas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 

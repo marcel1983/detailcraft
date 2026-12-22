@@ -2,15 +2,15 @@
 title: Informe de material y peso por fase
 summary: Longitudes de corte, cantidades, pesos y superficies de pintura de cada fase, con sus tornillos y su armadura, en tabla, CSV o PDF.
 keywords: informe, peso, tonelaje, kg, pintura, área de pintura, superficie, recubrimiento, longitud de corte, lista de material, fase, lista de materiales, csv, pdf
-from: 337d6d92
+from: 051fd9b3
 ---
 
-En el grupo {{ui:Output}}, abra {{ui:More}} y elija {{ui:Weight report by phase}}, o abra la pestaña {{ui:By phase}} bajo la vista. Muestra:
+En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Informe de pesos por fase}}, o abra la pestaña {{ui:Por fase}} bajo la vista. Muestra:
 
 - **Resumen por fase**: para cada fase, el número de piezas, el peso del acero, la superficie de pintura, los tornillos y pernos de anclaje, y la armadura; después, los totales.
 - **Una tabla por fase**: cada marca de pieza con su tipo, perfil, material, longitud de corte, cantidad, peso unitario, peso y superficie de pintura; después, sus tornillos y pernos de anclaje.
 
-{{ui:Download CSV}} guarda las mismas tablas en un único archivo CSV (`<name> weight report.csv`). {{ui:Download PDF}} genera un informe en el tamaño de hoja de los [ajustes de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuadas en la página siguiente y todas las páginas numeradas.
+{{ui:Descargar CSV}} guarda las mismas tablas en un único archivo CSV (`<name> weight report.csv`). {{ui:Descargar PDF}} genera un informe en el tamaño de hoja de los [ajustes de DetailCraft](topic:settings#drawings), con el resumen primero, cada fase después, las tablas largas continuadas en la página siguiente y todas las páginas numeradas. La pestaña y los dos archivos siguen las unidades de los planos y listas elegidas en los ajustes: en pies y pulgadas, los pesos van en libras y las superficies de pintura en pies cuadrados.
 
 ## Cómo se calculan las cifras
 

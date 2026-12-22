@@ -82,7 +82,7 @@ export function mountMemberProps(ctx) {
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
     if (m.type === 'column') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addBasePlate }, tr('app.btn.baseplate')));
-    if (part && !shopRefusal(part)) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: ctx.openShop }, tr('app.btn.shop')));
+    if (part && !shopRefusal(part)) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { reads: '' }, onclick: ctx.openShop }, tr('app.btn.shop')));
     acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     out.push(acts);
     const probs = ST.built.problems.filter((x) => x.ref === m.id);
@@ -92,7 +92,7 @@ export function mountMemberProps(ctx) {
     const lockBtn = (on, ids, label) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { lock: on ? 'on' : 'off' },
       onclick: () => { const n = edit(tr(on ? 'app.undo.lock' : 'app.undo.unlock'), (tx) => tx.setLocked(ids, on)); if (n !== null) print(tr(on ? 'app.lock.done' : 'app.unlock.done', { n })); } }, label);
     if (by) {
-      for (const b of out) for (const x of b.querySelectorAll?.('input, select, textarea, button') || []) x.disabled = true;
+      for (const b of out) for (const x of b.querySelectorAll?.('input, select, textarea, button') || []) if (!('reads' in x.dataset)) x.disabled = true;   // the shop drawing changes nothing
       out.unshift(el('div', { className: 'dc-block', dataset: { locked: '' } }, el('p', { className: 'dc-sub' }, tr(by === m ? 'app.lock.is' : 'app.lock.is-asm', { main: ST.marks?.partMark.get(by.id) || by.name || by.id })),
         el('div', { className: 'dc-actions' }, lockBtn(false, [by.id], tr(by === m ? 'app.lock.off' : 'app.lock.off-asm')))));
     } else out.push(el('div', { className: 'dc-actions' }, lockBtn(true, [m.id], tr('app.lock.on'))));
@@ -108,7 +108,7 @@ export function mountMemberProps(ctx) {
     const list = el('ul', { className: 'dc-list' });
     const faceName = (x) => (prof?.kind === 'L' ? tr(x === 'web' ? 'app.face.leg-up' : 'app.face.leg-flat') : FACE_NAME[x]);   // an angle: its two legs
     for (const h of m.holes) list.append(el('li', {}, el('span', {}, tr('app.holes.item', { face: faceName(h.face), d: holeSize(h, ctx.r1), x: ctx.r1(h.x), y: ctx.r1(h.y) })),
-      el('button', { type: 'button', className: 'shell-x', title: tr('app.holes.remove'), 'aria-label': tr('app.holes.remove'), onclick: () => edit(tr('app.undo.remove-hole'), (tx) => tx.removeHole(m.id, h.id)) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
+      el('button', { type: 'button', className: 'shell-x', title: tr('app.holes.remove'), 'aria-label': tr('app.holes.remove'), onclick: () => { if (edit(tr('app.undo.remove-hole'), (tx) => tx.removeHole(m.id, h.id)) !== null) print(tr('app.holes.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     const fromConn = part ? part.holes.filter((h) => h.conn) : [];
     if (fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.from-conn', { n: fromConn.length })));
     if (!m.holes.length && !fromConn.length) list.append(el('li', { className: 'dc-muted' }, tr('app.holes.none')));
@@ -180,7 +180,7 @@ export function mountMemberProps(ctx) {
     const list = el('ul', { className: 'dc-list' });
     const copes = m.cuts.filter((c) => c.kind === 'cope');
     for (const c of copes) list.append(el('li', {}, el('span', {}, tr(c.r > 0 ? 'app.copes.item-r' : 'app.copes.item', { side: tr('app.side.' + c.side), end: tr('app.word.' + c.end), length: ctx.r1(c.length), depth: c.depthIn > 0 ? tr('cope.depths', { end: ctx.r1(c.depth), corner: ctx.r1(c.depthIn) }) : ctx.r1(c.depth), r: ctx.r1(c.r || 0) })),
-      el('button', { type: 'button', className: 'shell-x', title: tr('app.copes.remove'), 'aria-label': tr('app.copes.remove'), onclick: () => edit(tr('app.undo.remove-cope'), (tx) => tx.removeCut(m.id, c.id)) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
+      el('button', { type: 'button', className: 'shell-x', title: tr('app.copes.remove'), 'aria-label': tr('app.copes.remove'), onclick: () => { if (edit(tr('app.undo.remove-cope'), (tx) => tx.removeCut(m.id, c.id)) !== null) print(tr('app.copes.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     if (!copes.length) list.append(el('li', { className: 'dc-muted' }, tr('app.copes.none')));
     const f = { kind: 'cope', end: 'start', side: 'top', length: 100, depth: 40, r: 13, more: 0 };   // r: the inside corner's radius (cope.js), 0 = square; more: how much deeper at the inside corner (a cut at an angle)
     const form = el('form', { className: 'dc-props' },
@@ -196,7 +196,7 @@ export function mountMemberProps(ctx) {
       if (!commitBoxes(form)) return;
       const { more, ...cut } = f;
       if (more && !(f.depth + more > 0)) { print(tr('app.copes.more.bad')); return; }
-      edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, more ? { ...cut, depthIn: f.depth + more } : cut));
+      if (edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, more ? { ...cut, depthIn: f.depth + more } : cut)) !== null) print(tr('app.copes.added'));
     });
     box.append(list, form);
     return [box];

@@ -61,7 +61,7 @@ DetailCraft checks that the shape can exist. You will see messages such as "The 
 - Mass per meter from the area × 7850 kg/m³ (catalog sizes use the published weight instead).
 - Custom I-shapes take holes, copes, end plates, NC files and shop drawings like catalog I-shapes.
 - Custom flat bars behave as plates.
-- Custom channels and tubes take holes; angles and round tubes do not yet.
+- Custom channels, angles and tubes take holes, and channels and rectangular tubes take copes. A round tube with holes gets no NC file.
 
 You cannot edit or remove a custom profile from a model once it is added (use {{key:Mod+Z}} straight away if you made a mistake). Give a corrected one a new name.
 

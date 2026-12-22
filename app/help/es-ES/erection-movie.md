@@ -24,8 +24,8 @@ Una segunda grúa se añade de la misma forma. Cada izado va a la primera grúa 
 
 - Un izado por conjunto: una viga con sus chapas de testa, un pilar con su placa base, una escalera.
 - El orden sigue primero las fases, y después nivel a nivel: pilares, las vigas que cargan, riostras, placas, escaleras. Una pieza nunca se iza antes que lo que la sostiene.
-- Cada izado muestra su peso (el peso bruto del modelo, más {{ui:Aparejo añadido a cada peso}}), su radio, la parte de la tabla que usa y el minuto en que empieza.
-- {{ui:Máximo de la tabla de cargas que puede usar un izado}} es su margen de seguridad. Un izado por encima de él se marca como **Sobre su margen**; por encima de la tabla, **Sobre la tabla**; más allá del último radio de la tabla, **Fuera de la tabla**; y una pieza más alta que el gancho, **Gancho demasiado bajo**.
+- Cada izado muestra su peso (el peso bruto del modelo, más {{ui:Aparejos añadidos a cada peso}}), su radio, la parte de la tabla que usa y el minuto en que empieza.
+- {{ui:Máximo de la tabla que puede usar un izado}} es su margen de seguridad. Un izado por encima de él se marca como **Sobre su margen**; por encima de la tabla, **Sobre la tabla**; más allá del último radio de la tabla, **Fuera de la tabla**; y una pieza más alta que el gancho, **Gancho demasiado bajo**.
 
 No se descuentan del peso los agujeros ni los recortes, y los tornillos quedan cubiertos por el porcentaje de eslingado.
 

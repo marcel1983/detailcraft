@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC
-from: 6799788d
+from: 35e8dd7a
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -42,7 +42,7 @@ Seleccione el elemento (en la vista o por su nombre en la pestaña {{ui:Hormigó
 
 Cada cambio es un paso de deshacer. Un cambio que no se puede construir se rechaza y la barra de estado indica el motivo, por ejemplo: "El hueco no cabe dentro del elemento con su recubrimiento."
 
-Los estribos y cercos son cerrados, con ambos ganchos en una misma esquina. Las barras de una viga entran en un pilar de hormigón en sus extremos hasta la cara lejana del pilar menos el recubrimiento; donde no hay pilar, indique la {{ui:Longitud de apoyo en el inicio (mm)}} y la del final.
+Los estribos y cercos son cerrados, con ambos ganchos en una misma esquina; la separación menor cubre al menos la longitud de la zona extrema que usted escribe. Las barras de una viga entran en un pilar de hormigón en sus extremos hasta la cara lejana del pilar menos el recubrimiento; donde no hay pilar, indique la {{ui:Longitud de apoyo en el inicio (mm)}} y la del final.
 
 ### Distribuir por una regla
 
@@ -84,7 +84,7 @@ Las barras más largas que la {{ui:Longitud comercial de barra (mm)}} (12000 par
 
 No cubierto: barras acodadas en un solape, empalmes mecánicos y soldados, solapes en barras que siguen una curva o una forma libre.
 
-**ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1.
+**ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
 
 **EN 1992-1-1**: anclaje 8.4.4 con fbd de 8.4.2 (adherencia buena o mala), solapes 8.7.3 con α6 para cada barra solapada en una sección. γc, γs y αct empiezan con los valores recomendados; establezca los de su anexo nacional.
 
@@ -94,7 +94,7 @@ La capa inferior o superior de una losa, y la cara próxima o lejana de un muro,
 
 Escriba el panel: el diámetro y el paso de los alambres a lo largo y a lo ancho, su longitud y ancho, cuánto sobresale cada juego de alambres más allá del último alambre del otro juego, y qué alambres quedan más cerca de la cara. Los valores empiezan como ejemplos sencillos (alambres de 8 mm cada 200 mm en ambos sentidos, un panel de 4800 por 2400 mm, solapes de 250 mm). Ajústelos al panel y a los solapes que haya elegido su ingeniero: DetailCraft no tiene una tabla de paneles estándar ni aplica ninguna regla de código al solape, así que lo que escribe es lo que se coloca. {{ui:Guardar como}} guarda un tipo de panel con la estructura para la próxima capa; {{ui:Eliminar}} lo elimina.
 
-Los paneles se colocan desde la {{ui:Esquina de inicio}} en filas, cada uno solapado con el anterior por el solape a lo largo y a lo ancho. Se cortan en el borde del hormigón menos el recubrimiento y en los huecos redondos, y una pieza más estrecha que un paso de alambre se omite (la pestaña dice cuántas). {{ui:Cada segunda fila empieza con medio panel}} escalona las juntas; {{ui:Desplazamiento de todos los paneles}} mueve todos los paneles, y los bordes se vuelven a cortar. El centro del alambre exterior queda a un recubrimiento más la mitad de su diámetro de la cara, y el alambre interior queda contra él.
+Los paneles se colocan desde la {{ui:Esquina de inicio}} en filas, cada uno solapado con el anterior por el solape a lo largo y a lo ancho. Se cortan en el borde del hormigón menos el recubrimiento. Un hueco dentro de un panel se recorta de él y el panel queda de una pieza; uno que lo cruza por completo deja dos piezas, y una pieza más estrecha que un paso de alambre se omite (la pestaña dice cuántas). {{ui:Cada segunda fila empieza con medio panel}} escalona las juntas; {{ui:Desplazamiento de todos los paneles}} mueve todos los paneles, y los bordes se vuelven a cortar. El centro del alambre exterior queda a un recubrimiento más la mitad de su diámetro de la cara, y el alambre interior queda contra él.
 
 La planta bajo el formulario muestra el contorno de cada panel, una diagonal y su marca: M1 para un panel completo, M1a, M1b para los tamaños cortados. Haga clic en un panel para {{ui:Mover}}lo una distancia escrita o {{ui:Quitar}}lo; {{ui:Volver a colocar}} devuelve un panel quitado. Cada cambio es un paso de deshacer. La vista 3D dibuja cada alambre como una línea fina, o solo el contorno de cada panel por encima de 500 paneles.
 
@@ -123,9 +123,9 @@ No se conoce el tamaño del árido, así que la separación libre se comprueba s
 
 ## Huecos, refuerzos y barras de borde
 
-Elija {{ui:Añadir un hueco}} bajo una losa o un muro seleccionado y defina dónde está y su tamaño. Las barras que atraviesa se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de hueco}} se añaden a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del hueco. Es la regla de partida de DetailCraft, no una cláusula de código: cambie los refuerzos por los del ingeniero. No se añaden barras de esquina.
+Elija {{ui:Añadir un hueco}} bajo una losa o un muro seleccionado y defina dónde está y su tamaño. Las barras que atraviesa se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de hueco}} se añaden a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del hueco. Es la regla de partida de DetailCraft, no una cláusula de código: cambie los refuerzos por los del ingeniero. No se añaden barras de esquina. Cuando el borde de la losa o del muro no deja sitio para un refuerzo, o corta su longitud más allá del hueco, las comprobaciones lo dicen.
 
-Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patillas de una longitud de solape.
+Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patillas de una longitud de solape. En los extremos de un muro van a la separación de las barras horizontales que cierran.
 
 ## Marcas de barra y tabla de doblado
 
@@ -139,7 +139,7 @@ Las hojas se generan a partir del modelo cada vez, y de nuevo tras cada cambio m
 
 ## Barras desde un archivo IFC
 
-{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su línea central vuelve como tramos rectos y curvas, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga o de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se dejó fuera y por qué.
+{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su línea central vuelve como tramos rectos y curvas, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga o de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se dejó fuera y por qué. Las barras con tramos iguales pero dobleces distintos reciben marcas distintas, y la tabla da el ángulo de cada doblez de una barra sin forma estándar (el signo menos indica que dobla hacia el otro lado).
 
 Una viga, pilar, losa o muro de ese archivo que contenga barras o cuyo material sea hormigón no se toma por acero; el informe lo indica. La exportación IFC de DetailCraft incluye la definición de cada elemento de hormigón, así que vuelve como ese mismo elemento y sus barras se generan de nuevo a partir de él. Los ajustes de cálculo (norma, resistencias, longitud comercial) vuelven con él; un archivo de una versión anterior no los trae, y el informe dice cuáles se han usado.
 

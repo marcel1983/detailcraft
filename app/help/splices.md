@@ -12,7 +12,7 @@ A bolted splice joins two pieces of one I-shape end to end: a cover plate outsid
 
 - Two beams, or two column lifts, of **I-shape profiles**, meeting **end to end in line**: the ends no more than 50 mm apart, the pieces parallel and on one line (within 1 mm). Either piece may be drawn in either direction.
 - Level, sloped or vertical pieces all work.
-- Two sizes of one depth series also work, for example a W14x90 column over a W14x132: their depths may differ by up to 50 mm. Channels, angles and tubes are refused.
+- Two sizes of one depth series also work, for example a W14x90 column over a W14x132: their depths may differ by up to 50 mm. {{ui:Splice}} finds only pieces of the same profile, so add the splice while both pieces have one profile, then change the profile of one of them: the splice stays and gets its fillers. Channels, angles and tubes are refused.
 
 ## Add splices
 

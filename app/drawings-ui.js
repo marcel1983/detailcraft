@@ -17,6 +17,7 @@ import { hasSolid } from './export-ui.js';
 import { shopSet } from './shop.js';
 import { keptFrom } from './kept-marks.js';
 import { MAX_SHIFT, sigOf, spaceAt } from './dim-adjust.js';
+import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
@@ -182,7 +183,7 @@ export function mountDrawings(ctx) {
     const s = shopSheets[Number(ui.shopSheet.value)] || shopSheets[0];
     shopList = s; shopMark = s.template ? s.number : s.mark;   // a template is saved under its own name (br1 T1)
     ui.shopH.textContent = s.template ? s.title : tr('app.shop.title', { mark: shopMark });
-    ui.shopNote.textContent = tr('shop.note', { part: s.profileName + ' x ' + mm(s.length), n: s.count, paper: paperLabel(s.paper) });
+    ui.shopNote.textContent = withUnits(ctx.settings.dims, () => tr(dimStyle().units === 'ftin' ? 'shop.note-ftin' : 'shop.note', { part: plateText(s.profileName) + ' x ' + lenText(s.length), n: s.count, paper: paperLabel(s.paper) }));
     syncShopIssue();
   }
   // ---- issuing part drawings: the same log, letters and rule as the drawing set's sheets (issues.js) ----

@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 707e439a
+from: c56a367c
 ---
 
 Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -12,7 +12,7 @@ Los miembros se colocan en las intersecciones de los ejes: una columna en una, u
 1. Elija {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}) o {{ui:Contraviento}} ({{key:R}}) en el grupo {{ui:Colocar}}.
 2. El panel {{ui:Propiedades}} de la derecha cambia a "Colocar una columna" (o viga, o contraviento) y muestra las opciones del siguiente miembro:
    - {{ui:Perfil}}: elija de la lista. Los tamaños se agrupan por catálogo (perfiles W, Canales, Ángulos, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, y sus perfiles personalizados). Vea [Catálogo de perfiles](topic:profile-catalog).
-   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, S235, S275 o S355.
+   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 o S355.
    - {{ui:Posición}}: dónde se ubica la sección sobre la línea entre los dos puntos: {{ui:Parte superior del acero sobre la línea}}, {{ui:Centrado en la línea}} o {{ui:Parte inferior sobre la línea}}.
    - {{ui:Rotación (°)}}: gira la sección sobre el eje propio del miembro.
    - {{ui:Hasta}} (solo columnas): {{ui:El siguiente nivel hacia arriba}}, o el nombre de un nivel.
@@ -75,7 +75,7 @@ Para una columna o una cimentación, el formulario tiene un solo punto: {{ui:Eje
 
 Cada cambio es un paso de deshacer. Debajo de los campos verá la {{ui:Marca de pieza}} del miembro, su {{ui:Ensamble}}, su {{ui:Longitud de corte}}, su {{ui:Peso}} (bruto: no se descuentan perforaciones ni recortes) y de qué catálogo proviene el perfil.
 
-Todavía no se pueden arrastrar ni hacer matrices de miembros. Para hacer otro igual, copie y pegue, o duplíquelo ({{key:Mod+D}}): vea [Copiar, pegar y duplicar](topic:copy-paste).
+Para mover un miembro seleccionado también puede arrastrarlo, o presionar {{key:M}} y elegir dos puntos. Para hacer otros iguales, haga una matriz ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)), copie y pegue, o duplíquelo ({{key:Mod+D}}): vea [Copiar, pegar y duplicar](topic:copy-paste).
 
 ## Curvar un miembro (rolado)
 
@@ -93,9 +93,9 @@ Selecciónelo y presione {{key:Delete}} o {{key:Backspace}}, o elija {{ui:Elimin
 
 ## Cosas que debe saber
 
-- **Hacia dónde mira una columna.** Con {{ui:Rotación (°)}} en 0, los patines de una columna miran a lo largo de x, hacia los ejes numerados vecinos. Una viga del eje 1 al eje 2 se conecta al patín; una viga de A a B se conecta al alma. Las placas de extremo solo se construyen en los patines, así que si sus vigas van de A a B, dé a esas columnas una rotación de 90.
+- **Hacia dónde mira una columna.** Con {{ui:Rotación (°)}} en 0, los patines de una columna miran a lo largo de x, hacia los ejes numerados vecinos. Una viga del eje 1 al eje 2 se conecta al patín; una viga de A a B se conecta al alma. Las [placas de extremo](topic:end-plates) se construyen en ambos. Si quiere esas vigas en un patín, dé a las columnas una rotación de 90.
 - **Las vigas en un nivel cuelgan por debajo de él** con la opción predeterminada {{ui:Parte superior del acero sobre la línea}}. Elija {{ui:Centrado en la línea}} si sus niveles son ejes de miembros.
 - **Las columnas van de nivel a nivel.** Para una columna que atraviesa dos pisos, ponga {{ui:Hasta}} en el nivel más alto.
-- **Se permiten vigas inclinadas** (elija extremos en niveles distintos), pero todavía no se construyen placas de extremo en ellas.
+- **Se permiten vigas inclinadas** (elija extremos en niveles distintos). Las placas de extremo admiten una pendiente de hasta 30°; las [placas de cortante](topic:shear-tabs), de hasta 60°.
 
 Siguiente: [Conectar vigas a columnas con placas de extremo](topic:end-plates).

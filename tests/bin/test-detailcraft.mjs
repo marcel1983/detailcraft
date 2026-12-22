@@ -2940,7 +2940,7 @@ section('Drawings in feet and inches (dim-style.js units)');
   const set = (d) => Dw.drawingSet(m.state, b, mk, { date: '2026-12-21', ...(d ? { dims: d } : {}) }).sheets, col = (d) => set(d).find((x) => x.id === 'assembly:' + mk.asmMark.get(id.c));
   const mm = texts(col()), fi = texts(col({ units: 'ftin' }));
   ok(mm.includes('6000') && !mm.some((x) => /"/.test(x)), 'in millimeters the column sheet is as before');
-  ok(fi.includes(`19'-8 1/4"`) && !fi.includes('6000') && fi.some((x) => /^PL3\/8"x/.test(x)) && !fi.some((x) => /^\d{3,}$/.test(x)), 'in feet and inches its dimensions, lengths and plate sizes are too', fi.filter((x) => /^\d{3,}$/.test(x)).join());
+  ok(fi.includes(`19'-8 1/4"`) && !fi.includes('6000') && fi.some((x) => /^PL3\/8"x/.test(x)) && !fi.some((x) => /^\d{3,7}$/.test(x)), 'in feet and inches its dimensions, lengths and plate sizes are too', fi.filter((x) => /^\d{3,7}$/.test(x)).join());   // the model ref in the title block is 8 characters, now and then all digits
   ok(fi.includes('1/4"') && !fi.some((x) => /\d"\s*mm/.test(x)), 'the weld symbols and notes too, with no "mm" left after a length');
   const sh = texts(shopDrawing(b.byId.get(id.b), { mark: 'b1', count: 1, dims: { units: 'ftin' } }));
   ok(sh.includes(`15'-10 5/16"`) && !sh.some((x) => /^\d{3,}$/.test(x)), 'a part drawing in feet and inches', sh.filter((x) => /^\d{3,}$/.test(x)).join());

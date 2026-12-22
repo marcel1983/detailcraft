@@ -2,7 +2,7 @@
 title: Catálogo de perfiles
 summary: Cada tamaño de acero integrado, cómo se escriben los nombres de perfil, de dónde vienen las dimensiones, y cómo se nombran las placas y las secciones personalizadas.
 keywords: perfiles, secciones, catálogo, tamaños, perfiles w, ala ancha, perfiles s, canal, ángulo, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, ángulo de lados desiguales, shs, rhs, chs, formado en frío, acabado en caliente, blue book, placa, aisc, en 10365, nomenclatura
-from: cd9b2bc3
+from: 0a142f05
 ---
 
 DetailCraft tiene 2,311 tamaños integrados, cada uno copiado de una tabla publicada y verificado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles personalizados se construyen a partir de sus dimensiones.
@@ -78,13 +78,15 @@ Elija una herramienta de colocación y un tamaño para ver su peralte, ancho de 
 | Forma | Perforaciones | Recortes | Placas de extremo y placas base | Archivo NC | Plano de taller |
 |---|---|---|---|---|---|
 | Secciones I (W, S, IPE, HEA, HEB, UB, UC, I personalizada) | Alma, patín superior, patín inferior | Sí | Placas de extremo: viga y columna. Placas base: sí | Sí | Sí |
-| Canales (C, UPN, PFC) | Alma, patín superior, patín inferior | No | Solo placas base | Sí | Sí |
-| HSS rectangular, SHS, RHS | Pared lateral (alma), superior, inferior | No | Solo placas base | Sí | Sí |
-| HSS redondo, Tubería, CHS | Todavía no | No | Solo placas base | Sí | Sí |
-| Ángulos (L, EA, UEA) | Todavía no | No | Solo placas base | Sí | Sí |
-| Placas y solera personalizada | Cara de la placa | No | No | Sí | Sí |
+| Canales (C, UPN, PFC) | Alma, patín superior, patín inferior | Sí | Solo placas base | Sí (1) | Sí |
+| HSS rectangular, SHS, RHS | Pared lateral (alma), superior, inferior | Sí | Solo placas base | Sí (1) | Sí |
+| HSS redondo, Tubería, CHS | De lado a lado (alma), superior, inferior | No | Solo placas base | Sí (1), pero no con perforaciones | Sí |
+| Ángulos (L, EA, UEA) | Cualquiera de los dos lados | No | Solo placas base | Sí (1) | Sí |
+| Placas y solera personalizada | Cara de la placa | No | No | Sí (1) | Sí |
 
-En un tubo rectangular, una perforación en la cara "alma" atraviesa ambas paredes laterales. Lo que contiene cada archivo NC está en [Campos del archivo NC](topic:nc1-fields).
+(1) Una pieza con un extremo cortado en ángulo se queda sin archivo NC; solo un perfil I lo recibe.
+
+En un tubo, una perforación en la cara "alma" atraviesa ambas paredes laterales. Lo que contiene cada archivo NC está en [Campos del archivo NC](topic:nc1-fields).
 
 ## ¿Necesita otro tamaño?
 

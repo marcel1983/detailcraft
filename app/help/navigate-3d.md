@@ -14,7 +14,7 @@ The view has three modes, chosen in the view bar above it: {{ui:3D}}, {{ui:Plan}
 | To | Do this |
 |---|---|
 | Turn around the model | Drag with the left button |
-| Pan | Drag with the right button, or hold {{key:Shift}} and drag with the left button |
+| Pan | Drag with the right button, or hold {{key:Ctrl}} or {{key:Mod}} and drag with the left button |
 | Zoom | Turn the wheel, or drag up and down with the middle button (wheel pressed) |
 | Select a part | Click it (a click that moves less than a few pixels) |
 | See the whole model | The fit button at the right end of the view bar |
@@ -41,8 +41,9 @@ These views look straight at the model and cannot be turned.
 :::mouse
 | To | Do this |
 |---|---|
-| Pan | Drag with the left or the right button |
-| Zoom | Turn the wheel, or drag up and down with the middle button |
+| Pan | Drag with the right button, or with the middle button while {{ui:Select}} is on. With a placing tool the left button pans too |
+| Zoom | Turn the wheel |
+| Select several parts | With {{ui:Select}}, drag a window with the left button |
 | Select a part | Click it |
 :::
 
@@ -59,9 +60,9 @@ These views look straight at the model and cannot be turned.
 :::mac
 - **Zoom:** swipe up or down with two fingers, or pinch. Both reach the view as zooming.
 - **Turn (3D):** press the trackpad and drag with one finger. If you use tap to click, double-tap and drag works too when dragging is turned on in **System Settings, Accessibility, Pointer Control, Trackpad Options**.
-- **Pan (3D):** hold {{key:Shift}} and drag. Holding {{key:Ctrl}} or {{key:Mod}} while dragging also pans. A two-finger click is a right-click, but dragging with it is awkward on a trackpad.
-- **Pan (Plan and Elevation):** just drag.
-- A Magic Mouse has no middle button: use the {{key:Shift}} drag to pan and a swipe on its surface to zoom.
+- **Pan (3D):** hold {{key:Ctrl}} or {{key:Mod}} and drag. A two-finger click is a right-click, but dragging with it is awkward on a trackpad.
+- **Pan (Plan and Elevation):** just drag while a placing tool is on. With {{ui:Select}} a drag draws a selection window.
+- A Magic Mouse has no middle button: use the {{key:Mod}} drag to pan and a swipe on its surface to zoom.
 :::
 
 More about right-clicking and panning without a mouse: [Keys, mice and trackpads](common:keys).
@@ -82,7 +83,7 @@ Elevations are only on lettered grid lines. To work on a line of numbered grids 
 - Steel wins over concrete: a click on a column inside a see-through footing selects the column. Click the footing away from the column, or one of its bars, to select the footing.
 - Clicking a bolt or an end plate selects its connection.
 - In Plan and Elevation, parts that are cut away cannot be clicked.
-- Hold {{key:Shift}} (or {{key:Ctrl}}, or {{key:Mod}}) and click to add a part to the selection or take it out; {{key:Mod+A}} selects everything. There is no window (drag a box) selection yet. What you can do with several: [Copy, paste and duplicate](topic:copy-paste).
+- Hold {{key:Shift}} (or {{key:Ctrl}}, or {{key:Mod}}) and click to add a part to the selection or take it out; {{key:Mod+A}} selects everything. To select with a window, drag with the left button in Plan or Elevation, or hold {{key:Shift}} and drag in 3D ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). What you can do with several: [Copy, paste and duplicate](topic:copy-paste).
 
 You can also select from lists: click a mark in {{ui:Part marks}} on the left, a part mark in the {{ui:Bill of materials}} tab, or {{ui:Select}} beside a line in {{ui:Problems}}.
 

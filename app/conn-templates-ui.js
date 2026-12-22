@@ -48,7 +48,7 @@ export function mountConnTemplates(ctx) {
     const useBtn = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplApply: '' }, disabled: !all.length, onclick: () => { const x = pick(); if (x) use(x, ids); } }, tr('tpl.apply', { n: ids.length }));
     const delBtn = el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', disabled: !all.length, onclick: () => {
       const x = pick(); if (!x) return;
-      if (x.src === 'project') edit(tr('tpl.undo.delete', { name: x.name }), (tx) => tx.removeTemplate(x.id));
+      if (x.src === 'project') { if (edit(tr('tpl.undo.delete', { name: x.name }), (tx) => tx.removeTemplate(x.id)) === null) return; }
       else { const s = storage(); if (s) writeLocal(s, localList().filter((y) => !(y.type === x.type && y.name === x.name))); renderProps(); }
       print(tr('tpl.deleted', { name: x.name }));
     } }, tr('tpl.delete'));
@@ -65,7 +65,7 @@ export function mountConnTemplates(ctx) {
       acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplSave: '' }, onclick: () => {
         const tpl = templateFromConn(c, name.value);
         if (!tpl) { print(tr('tpl.need-name')); return; }
-        if (where.value === 'project') edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl));
+        if (where.value === 'project') { if (edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl)) === null) return; }   // edit says why
         else { const s = storage(); if (!s || !writeLocal(s, withTemplate(localList(), tpl))) { print(tr('tpl.local-failed')); return; } renderProps(); }
         print(tr('tpl.saved', { name: tpl.name, where: tr('tpl.src.' + where.value) }));
       } }, tr('tpl.save')));
@@ -83,7 +83,7 @@ export function mountConnTemplates(ctx) {
         if (!files?.[0]) return;
         let r;
         try { r = readTemplateFile(await files[0].text(), (code) => new Error(tr('tpl.file-bad.' + code))); } catch (err) { print(err.message); return; }
-        edit(tr('tpl.undo.load'), (tx) => { for (const x of r.list) tx.addTemplate(x); });
+        if (edit(tr('tpl.undo.load'), (tx) => { for (const x of r.list) tx.addTemplate(x); }) === null) return;
         print(tr('tpl.file-loaded', { n: r.list.length, dropped: r.dropped }));
       } }, tr('tpl.file-load'))));
     box.append(el('p', { className: 'dc-note' }, tr('tpl.note')));

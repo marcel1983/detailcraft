@@ -2,7 +2,7 @@
 title: Colocar placas y añadir perfiles a medida
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, tubo o pletina.
 keywords: placa, plana, perfil a medida, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: 6bc952e7
+from: ca3e4386
 ---
 
 ## Colocar una placa
@@ -60,7 +60,7 @@ DetailCraft comprueba que la forma pueda existir. Verá mensajes como «El alma 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Los perfiles en I a medida reciben agujeros, recortes, placas de extremo, archivos NC y planos de taller, como los perfiles en I del catálogo.
 - Las pletinas a medida se comportan como placas.
-- Los perfiles en U y los tubos a medida reciben agujeros; las cantoneras y los tubos redondos todavía no.
+- Los perfiles en U, las cantoneras y los tubos a medida reciben agujeros, y los perfiles en U y los tubos rectangulares también recortes. Un tubo redondo con agujeros se queda sin archivo NC.
 
 No puede editar ni quitar un perfil a medida de un modelo una vez añadido (use {{key:Mod+Z}} enseguida si se equivocó). Dé un nombre nuevo a un perfil corregido.
 

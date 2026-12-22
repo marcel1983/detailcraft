@@ -36,10 +36,10 @@ Each part's tag is its part mark. Each element also carries a "DetailCraft" prop
 
 ## Stable ids for re-exports
 
-Every element's IFC id (GlobalId) is worked out from the model name and the element's own id in the model. Export the same model twice and the ids match, so software that compares versions can tell what changed.
+Every element's IFC id (GlobalId) is worked out from a number the model keeps in its file and the element's own id in the model. Export the same model twice and the ids match, so software that compares versions can tell what changed.
 
 :::warning
-Renaming the model changes every id. Keep the model name the same between issues of a project.
+A model saved before models had that number has its ids worked out from its name instead: renaming such a model changes every id, so keep its name the same between issues of a project.
 :::
 
 ## Check it
@@ -54,16 +54,16 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 
 ## Import
 
-{{ui:Import IFC}} in the {{ui:File}} group (or dropping an `.ifc` file on the view) makes a new model from an IFC2X3 or IFC4 file:
+{{ui:Import IFC}} in the {{ui:File}} group (or dropping an `.ifc` file on the view) makes a new model from an IFC2X3, IFC4 or IFC4X3 file:
 
 - **Beams, columns, members (braces) and plates** whose body is one extruded profile DetailCraft knows, matched to the catalog or kept as a custom profile; **grids** and **levels** from the file's grid and storeys.
-- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both side walls of a tube comes in as one hole; one through its top and bottom, or through both flanges, as a hole in each.
+- **Holes:** every round opening (IfcOpeningElement voiding a part that came in) square to one of the part's faces: an I-shape's or channel's web or flanges, a tube's walls, a plate, an angle's legs. Slotted openings with half circles for ends come in as slotted holes. A hole through both side walls of a tube comes in as one hole; one through its top and bottom, or through both flanges, as a hole in each. An opening with no depth cuts nothing and is listed instead.
 - **Plates of any outline:** straight edges, arcs, circles and voids, in any placement; see [Plates of any shape](topic:shaped-plates).
 - **Assemblies:** the parts of an IfcElementAssembly stay together, led by the heaviest.
 - **Copes:** a rectangular opening that takes the full width of an I-shape or channel from one end, down from the top or up from the bottom.
-- **Bolts:** every IfcMechanicalFastener or IfcFastener, with its diameter, length, grade and kind (bolt or anchor rod), as a **loose bolt**. Loose bolts show in the view, the bill of materials and the IFC export, and stay where they are when you move members. The {{ui:Properties}} panel, with nothing selected, counts them and has {{ui:Remove loose bolts}} for when you add connections instead.
+- **Bolts:** every IfcMechanicalFastener or IfcFastener, with its diameter, length, grade and kind (bolt or anchor rod), as a **loose bolt**. A fastener that holds several rods comes in as that many bolts. Loose bolts show in the view, the bill of materials and the IFC export, and stay where they are when you move members. The {{ui:Properties}} panel, with nothing selected, counts them and has {{ui:Remove loose bolts}} for when you add connections instead.
 
-The report lists everything else by class with the reason it was left out: walls and slabs, footings and bars, rectangular holes, holes in round tubes, connections (an IFC file carries their plates and bolts, not the rule that made them).
+The report lists everything else by class with the reason it was left out: walls and slabs, footings, rectangular holes, openings turned at an angle to the part, bent plates, connections (an IFC file carries their plates and bolts, not the rule that made them). It also warns when something came in only in part: a member with a cut that could not be read, a member with no material (its part type is looked at too) and the grade put in its place, grid lines over the 60 a model holds each way.
 
 ## What an IFC round trip keeps and what it leaves out
 
@@ -72,7 +72,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 **Kept**
 
 - The phase of each steel part (not the phase's name), and a part's material; a part with none takes its type's, and when the file has none the usual one for its kind is used and the report says how many.
-- Every part: members and plates (plates of any outline), their profiles, levels and grids.
+- Every part: members and plates (plates of any outline), their profiles, levels and grids. Grid lines in one direction only are not written: an IFC grid needs both, and the status bar says so.
 - Round and slotted holes, and rectangular copes at the end of an I-shape.
 - Bolts, as loose bolts with their diameter, length and grade.
 - Assemblies: the parts stay together, with the same assembly marks.

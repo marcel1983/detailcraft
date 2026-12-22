@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 8f44bdcf
+from: 6a32102e
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -119,7 +119,7 @@ Los atajos llegan a DetailCraft solo cuando la página tiene el teclado. Si una 
 
 ## Dónde está Mover
 
-No existe un comando Mover: seleccione una pieza y arrástrela por el nivel (mantenga {{key:Mod}} pulsado para arrastrar hacia arriba y abajo), o edite su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
+{{ui:Mover}} está en el menú {{ui:Más}} del grupo {{ui:Editar}}, y su tecla es {{key:M}}: pulse la intersección desde la que mueve y después la de destino. También puede arrastrar una pieza seleccionada por el nivel (mantenga {{key:Mod}} pulsado para arrastrar hacia arriba y abajo), o editar su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
 
 ## Cuando aparece la tarjeta de trabajo
 

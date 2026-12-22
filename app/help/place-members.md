@@ -13,7 +13,7 @@ Members are placed on grid intersections: a column on one, a beam or a brace bet
 1. Choose {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}) or {{ui:Brace}} ({{key:R}}) in the {{ui:Place}} group.
 2. The {{ui:Properties}} panel on the right becomes "Place a column" (or beam, or brace) and shows the options for the next member:
    - {{ui:Profile}}: pick from the list. Sizes are grouped by catalog (W shapes, Channels, Angles, HSS, IPE, HEA, HEB, UB, UC, PFC, EA, UEA, SHS, RHS, CHS, and your Custom profiles). See [Profile catalog](topic:profile-catalog).
-   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, S235, S275 or S355.
+   - {{ui:Material}}: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275 or S355.
    - {{ui:Position}}: where the section sits on the line between the two points: {{ui:Top of steel on the line}}, {{ui:Centered on the line}} or {{ui:Bottom on the line}}.
    - {{ui:Rotation (°)}}: turns the section about the member's own axis.
    - {{ui:Up to}} (columns only): {{ui:The next level up}}, or a level name.
@@ -76,7 +76,7 @@ For a column or a footing the form has one point only: {{ui:Grid (letter)}}, {{u
 
 Each change is one undo step. Below the fields you see the member's {{ui:Part mark}}, {{ui:Assembly}}, {{ui:Cut length}}, {{ui:Weight}} (gross: holes and copes are not taken off) and which catalog the profile comes from.
 
-Members cannot be dragged or arrayed yet. To make another member like it, copy and paste it, or duplicate it ({{key:Mod+D}}): see [Copy, paste and duplicate](topic:copy-paste).
+To move a selected member you can also drag it, or press {{key:M}} and pick two points. To make more members like it, array it ([Select by window, move, rotate, mirror, change many](topic:select-and-change)), copy and paste it, or duplicate it ({{key:Mod+D}}): see [Copy, paste and duplicate](topic:copy-paste).
 
 ## Curve a member (rolled)
 
@@ -94,9 +94,9 @@ Select it and press {{key:Delete}} or {{key:Backspace}}, or choose {{ui:Delete}}
 
 ## Things to know
 
-- **Which way a column faces.** At {{ui:Rotation (°)}} 0, a column's flanges face along x, toward the neighboring numbered grid lines. A beam from grid 1 to grid 2 frames into a flange; a beam from A to B frames into the web. End plates are built only into flanges, so if your beams run from A to B, give those columns a rotation of 90.
+- **Which way a column faces.** At {{ui:Rotation (°)}} 0, a column's flanges face along x, toward the neighboring numbered grid lines. A beam from grid 1 to grid 2 frames into a flange; a beam from A to B frames into the web. [End plates](topic:end-plates) are built on both. If you want those beams on a flange, give the columns a rotation of 90.
 - **Beams at a level hang below it** with the default {{ui:Top of steel on the line}}. Choose {{ui:Centered on the line}} if your levels are member centerlines.
 - **Columns run level to level.** For a column through two storeys, set {{ui:Up to}} to the higher level.
-- **Sloped beams** are allowed (pick ends at different levels), but end plates are not built on them yet.
+- **Sloped beams** are allowed (pick ends at different levels). End plates take a slope of up to 30°, [shear tabs](topic:shear-tabs) up to 60°.
 
 Next: [Connect beams to columns with end plates](topic:end-plates).
