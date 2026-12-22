@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Deje que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, agregue miembros y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
-from: 0c8e7527
+from: 668320f8
 ---
 
 ## Qué aprenderá
@@ -52,6 +52,7 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `clash_check` | Leer | La [verificación de interferencias](topic:clash-check), con su tolerancia y fases |
 | `selection_get` | Leer | Lo que usted tiene seleccionado |
 | `selection_set` | Editar | Selecciona miembros, conexiones, zapatas o escaleras (por id o marca de pieza) para mostrárselos; no cambia nada |
+| `selection_filter` | Editar | Selecciona miembros por varias propiedades a la vez; no cambia nada |
 | `member_add` | Editar | Una viga, columna, contraventeo o placa entre dos puntos |
 | `connection_add` | Editar | Placas de extremo, placas de cortante, placas base, empalmes o cartelas donde se encuentran los miembros dados, como lo hacen los botones de {{ui:Conectar}} |
 | `connection_get` | Leer | Una conexión por id: su tipo, los miembros que une y cada parámetro como lo muestra el panel de la derecha (milímetros, grados); use estos nombres con `connection_set` |
@@ -59,6 +60,10 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `connection_delete` | Editar | Elimina conexiones por id; los miembros permanecen |
 | `member_set` | Editar | Cambia un miembro: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre o fase. Los campos omitidos se conservan |
 | `member_delete` | Editar | Elimina miembros por id; sus conexiones se van con ellos |
+| `member_trim` | Editar | Recorta o extiende un extremo de miembros hasta otro miembro, un nivel, un eje o un plano |
+| `member_split` | Editar | Divide miembros a una distancia, en un punto, donde cruza otro miembro, en un nivel o eje, o en piezas iguales |
+| `member_join` | Editar | Une en uno los miembros que están uno a continuación del otro |
+| `hole_array_add` | Editar | Agrega un patrón de agujeros a miembros y placas |
 | `footing_add` | Editar | Una zapata aislada de concreto reforzado, como la genera la herramienta {{ui:Zapata}}: punto medio, parte superior, longitud, ancho, profundidad, rotación, concreto, barras de malla y arranques |
 | `footing_set` | Editar | Cambia una zapata (los campos de `footing_add`; la malla y los arranques se combinan con lo que ya tiene) |
 | `bolt_add` | Editar | Pernos sueltos o varillas de anclaje: para cada uno, su diámetro, longitud, grado, tipo (perno o varilla de anclaje), punto de cabeza y eje (la dirección desde la cabeza hasta la punta) |

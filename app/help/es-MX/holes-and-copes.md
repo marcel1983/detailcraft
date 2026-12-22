@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 46956f9b
+from: f6b0df55
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -38,6 +38,18 @@ En la vista 3D los agujeros se dibujan como tapones oscuros, no cortados a trav�
 :::
 
 Un agujero cuya x está más allá de cualquiera de los extremos de la pieza aparece en la pestaña {{ui:Problemas}} como "un agujero está fuera del extremo de la pieza".
+
+## Agregar una matriz de agujeros
+
+Pone un mismo patrón rectangular de agujeros en todos los miembros y placas seleccionados a la vez.
+
+1. Seleccione los miembros y placas (también sirve uno solo).
+2. Bajo **Matriz de agujeros** en el panel {{ui:Propiedades}}, elija la cara. {{ui:Alma, o la cara principal}} toma el alma de un perfil I o canal y la cara de una placa, así que vigas y placas pueden compartir un patrón.
+3. Elija desde dónde va {{ui:Medido desde}}: el inicio, el final o el centro de cada pieza, y escriba la distancia al primer agujero.
+4. Escriba cuántos agujeros van a lo largo y su paso, cuántas filas a lo ancho y el suyo, y dónde queda el centro de las filas en la cara (0 = el centro). Para ranuras, escriba su largo total.
+5. Elija {{ui:Agregar los agujeros}}.
+
+Son agujeros comunes: cada uno está en la lista de su miembro y ahí se puede quitar. Un miembro en el que no cabe el patrón, o que no tiene esa cara, queda como está y la barra de estado dice por qué. Los agujeros que ya están en esos lugares no se agregan dos veces.
 
 ## Agregar un despatín
 

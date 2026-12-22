@@ -57,7 +57,7 @@ The {{ui:Elevation}} view looks along lettered grid lines only. The [drawing set
 
 ### Selection, copy and move
 
-Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). Move, rotate, mirror or array the selection, and change the profile, material, position or rotation of many members at once ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). There is no select filter by any property.
+Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod+A}}, then copy, cut, paste (on a grid intersection, at a typed offset, or in place) and duplicate them, connections included ([Copy, paste and duplicate](topic:copy-paste)). Move, rotate, mirror or array the selection, and change the profile, material, position or rotation of many members at once ([Select by window, move, rotate, mirror, change many](topic:select-and-change)). Trim, extend, split and join members, and select them by several properties at once.
 
 ### Grids do not drag members along
 
