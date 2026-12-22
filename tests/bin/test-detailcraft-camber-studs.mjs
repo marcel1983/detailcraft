@@ -11,9 +11,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { register } from 'node:module';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
+const VENDOR = pathToFileURL(path.join(ROOT, 'public_html/assets/vendor')).href;
+// 'three' as the page's import map has it; its mouse controls are not needed here
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s === 'three' ? { url: '${VENDOR}/three/current/three.module.js', format: 'module', shortCircuit: true } : s.startsWith('three/addons/') ? { url: 'data:text/javascript,export class OrbitControls {}', format: 'module', shortCircuit: true } : n(s, c); }`));
 const I18n = await load('i18n.js');
 I18n.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
 const Sd = await load('studs.js'), Md = await load('model.js'), { build } = await load('build.js'), { markParts, bomTables } = await load('marks.js'), D = await load('drawings.js'), Sh = await load('shop.js'), Rp = await load('report.js');
@@ -94,7 +98,7 @@ console.log('the limits of the codes');
 console.log('marks');
 {
   const two = (a, b) => { const q = make((tx) => [beam(tx, 0, a), beam(tx, 3000, b)]); return [new Set(q.ids.map((i) => q.k.partMark.get(i))).size, new Set(q.ids.map((i) => q.k.asmMark.get(i))).size]; };
-  eq(two({}, {}), [1, 1], 'alike'); eq(two({ camber: 20 }, { camber: 20 }), [1, 1], 'the same camber'); eq(two({ camber: 20 }, { camber: 25 }), [2, 2], 'another camber is another piece'); eq(two({ camber: 20 }, {}), [2, 2], 'so is none');
+  eq(two({}, {}), [1, 1], 'alike'); eq(two({ camber: 20 }, { camber: 20 }), [1, 1], 'the same camber'); eq(two({ camber: 20 }, { camber: 25 }), [2, 2], 'another camber is another piece'); eq(two({ camber: 20 }, {}), [2, 2], 'so is none'); eq(two({ camber: 20 }, { camber: 20.4 }), [2, 2], '0.4 more is not the same camber');
   eq(two({ camber: 20 }, { camber: 20, rotation: 180 }), [1, 1], 'turned over, an I with camber is the same piece'); eq(two({ camber: 20, profile: 'C10x20' }, { camber: 20, profile: 'C10x20', rotation: 180 }), [1, 1], 'a channel turned end for end over its web is too');
   eq(two({ camber: 20 }, { camber: 20, start: [9000, 3000, 3000], end: [0, 3000, 3000] }), [1, 1], 'drawn from the other end');
   eq(two({ studs: S1 }, { studs: S1 }), [1, 1], 'the same shop studs'); eq(two({ studs: S1 }, {}), [1, 2], 'shop studs: one part, two assemblies'); eq(two({ studs: S1 }, { studs: { ...S1, length: 100 } }), [1, 2], 'another height'); eq(two({ studs: { ...S1, where: 'field' } }, {}), [1, 1], 'field studs do not change the piece');
@@ -117,6 +121,9 @@ console.log('drawings');
   // the sketch stays out of the front and top views, whatever the sheet
   for (const o of [{}, { dims: { units: 'ftin' } }, { paper: 'A4' }, { paper: 'A1' }]) { const s = sheets(q, o).find((x) => x.kind === 'assembly'), arc = s.items.find((i) => i.k === 'path' && i.pts.length === 17), end = s.items.filter((i) => i.k === 'circle').map((i) => i.c); if (arc) ok(arc.pts[0][0] > Math.max(...end.map((c) => c[0])) || arc.pts[8][1] < Math.min(...end.map((c) => c[1])), 'the sketch clear of the views ' + JSON.stringify(o)); }
   for (const paper of ['A4', 'A1']) { const s = sheets(q, { paper }).find((x) => x.kind === 'assembly'); ok(has(s, /CAMBER 20/) && s.items.every((i) => i.k !== 'path' || i.pts.every((p) => p.every(Number.isFinite))), paper); }
+  // every word of the sheets inside the frame, in the three languages and both units
+  const { textWidth } = await load('pdf.js'), words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
+  for (const l of ['es-MX', 'es-ES', 'en']) { I18n.init({ strings: words(l) }); for (const dims of [undefined, { units: 'ftin' }]) for (const z of [q, f]) { const s = sheets(z, { dims }).find((x) => x.kind === 'assembly'), out = s.items.filter((i) => i.k === 'text' && !i.rot).filter((i) => { const w = textWidth(i.s, i.h, i.bold), x = i.x - (i.align === 'center' ? w / 2 : i.align === 'right' ? w : 0); return x < 10 || x + w > s.w - 10; }).map((i) => i.s); eq(out, [], l + ': past the frame'); } }
   const part = Sh.shopDrawing(q.p, { mark: 'b1', count: 1 }); ok(has(part, /CAMBER 20 UP/) && has(part, /^c = 20$/), 'the part drawing: the note and the sketch'); ok(!has(Sh.shopDrawing(bare.p, { mark: 'b1' }), /camber/i), 'not on a plain one');
   const back = make((tx) => beam(tx, 0, { camber: 20, rotation: 180 })), arc = (s) => { const c = s.items.filter((i) => i.k === 'path' && i.pts.length === 17)[0].pts; return Math.sign(c[8][1] - c[0][1]); }; eq([arc(part), arc(Sh.shopDrawing(back.p, { mark: 'b1' }))], [1, -1], 'the sketch bends to the side that is up');
   const pr = (o) => { const x = make((tx) => beam(tx, 0, o)), r = D.partPrints(x.b, x.k); return [r.detail.get('part:' + x.ids), r.ga.get('part:' + x.ids)]; }, none = pr({}), cam = pr({ camber: 20 }), fld = pr({ studs: { ...S1, where: 'field' } }), shp = pr({ studs: S1 }); ok(cam[0] !== none[0] && cam[1] !== none[1], 'a camber is a change to cloud on both'); ok(fld[0] === none[0] && fld[1] !== none[1], 'field studs: on the plan only'); ok(shp[0] !== none[0] && shp[1] !== none[1], 'shop studs: on both');
@@ -149,6 +156,49 @@ console.log('many at once, a mirror, the assistant');
   const q = make((tx) => beam(tx)), app = { model: () => q.m, built: () => build(q.m.state), marks: () => markParts(build(q.m.state)), busy: () => null, selected: () => [] }, tool = Object.fromEntries(Ag.detailTools(app).map((x) => [x.name, x])), run = (n, a) => tool[n].run(a, {});
   let r = run('member_set', { id: q.ids, camber: 20, studs: { length: 125, rows: 2, gage: 80 } }); eq([r.camber, r.studs.made, r.studs.d], [20, 60, 19], 'member_set'); r = run('member_set', { id: q.ids, studs: { where: 'field' } }); eq([r.studs.rows, r.studs.where], [2, 'field'], 'fields left out are kept'); r = run('member_set', { id: q.ids, camber: 0, studs: { remove: true } }); eq([r.camber, r.studs], [undefined, undefined], 'taken off');
   r = run('member_add', { type: 'beam', start: [0, 5000, 3000], end: [6000, 5000, 3000], profile: 'W21x44', camber: 12, studs: { mode: 'count', n: 20 } }); eq([q.m.member(r.id).camber, build(q.m.state).studs.get(r.id).at.length], [12, 20], 'member_add'); ok(says(() => run('member_add', { type: 'column', start: [0, 0, 0], end: [0, 0, 3000], camber: 12 })), 'not on a column'); ok(says(() => run('member_set', { id: q.ids, studs: { d: 21 } })), 'nor a stud that cannot be made');
+}
+
+console.log('the Properties panel and the 3D view');
+{
+  // ---- a page small enough for the panel, as in test-detailcraft-audit2-ui.mjs ----
+class Node {
+  constructor(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.dataset = {}; this.style = {}; this.attrs = {}; this.on = {}; this.own = ''; this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false }; }
+  addEventListener(k, f) { (this.on[k] ||= []).push(f); }
+  removeEventListener() {}
+  dispatchEvent(e) { for (const f of this.on[e.type] || []) f(e); return true; }
+  click() { this.dispatchEvent({ type: 'click', target: this, preventDefault() {}, stopPropagation() {} }); }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'value') this.value = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-(.)/g, (_, c) => c.toUpperCase())] = String(v); }
+  removeAttribute(k) { delete this.attrs[k]; }
+  append(...c) { for (const x of c) if (x instanceof Node) this.children.push(x); else this.own += String(x); }
+  prepend(...c) { this.children.unshift(...c.filter((x) => x instanceof Node)); }
+  replaceChildren(...c) { this.children = []; this.own = ''; this.append(...c); }
+  get textContent() { return this.own + this.children.map((c) => c.textContent).join(' '); }
+  set textContent(v) { this.children = []; this.own = String(v); }
+  *walk() { for (const c of this.children) { yield c; yield* c.walk(); } }
+  querySelectorAll(s) { const tags = s.split(',').map((x) => x.trim().toUpperCase()); return [...this.walk()].filter((n) => tags.includes(n.tagName)); }
+  querySelector(s) { return this.querySelectorAll(s)[0] || null; }
+  focus() {}
+}
+globalThis.document = { createElement: (t) => new Node(t), createElementNS: (_, t) => new Node(t), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: new Node('body'), documentElement: new Node('html') };
+globalThis.Node = Node; globalThis.HTMLElement = Node;
+globalThis.window = { addEventListener() {}, dispatchEvent() {}, confirm: () => true, localStorage: { getItem: () => null, setItem() {} } };
+  const { mountMemberProps } = await load('member-props-ui.js'), { el } = await load('ui-util.js'), { m, ids } = make((tx) => beam(tx)), said = [];
+  const input = (v, set, o = {}) => { const n = el('input', {}); n.id = o.id; n.value = v; n.set = set; return n; }, select = (list, v, set, o = {}) => { const n = el('select', {}); n.id = o.id; n.value = v; n.list = list; n.set = set; return n; }, ST = { model: m, settings: {} };
+  const edit = (l, f) => { try { const r = m.change(l, f); return r === undefined ? true : r; } catch (e) { said.push(e.message); return null; } };
+  const known = { ST, print: (x) => said.push(x), edit, field: (x, i) => [i], numIn: input, textIn: input, selectIn: select, phaseField: () => [], profileOptions: () => [], materialOptions: () => [], positionOptions: [], ROW_START: [], xfBlock: () => [], r1: (x) => Math.round(x * 10) / 10, kg: (x) => x.toFixed(1), mm: String, commitBoxes: () => true };
+  const P = mountMemberProps(new Proxy(known, { get: (o, k) => (k in o ? o[k] : k === 'plateUi' ? new Proxy({}, { get: () => () => [] }) : () => null) }));
+  const panel = () => { ST.built = build(m.state); ST.marks = markParts(ST.built); return [(P.memberProps || Object.values(P)[0])(m.member(ids))].flat(9).filter((n) => n instanceof Node).flatMap((n) => [n, ...n.walk()]); };
+  const box = (id) => panel().find((n) => (n.id || n.attrs.id) === id), it = () => m.member(ids);
+  box('dc-camber').set(20); eq(it().camber, 20, 'the camber box'); panel().find((n) => 'studsAdd' in n.dataset).click(); eq(it().studs.spacing, 300, 'Add studs');
+  box('dc-stud-rows').set(2); ok(it().studs.rows === 2 && it().studs.gage >= 76, 'two rows get a distance'); box('dc-stud-d').set('22'); eq(it().studs.d, 22, 'the diameter is a number'); box('dc-stud-where').set('field'); eq(it().studs.where, 'field', 'field');
+  const n0 = build(m.state).studs.get(ids).at.length; box('dc-stud-mode').set('count'); eq(it().studs.n, n0, 'a total number starts from the ones there are'); box('dc-stud-mode').set('zones'); box('dc-stud-zones').set('12 x 2500; 6 x 3000; 12'); eq(build(m.state).studs.get(ids).at.length, 30, 'zones'); box('dc-stud-zones').set('12 by 3'); ok(/do not read/.test(said.pop() || ''), 'zones that do not read are told'); eq(it().studs.zones.length, 3, 'and nothing changes');
+  ok(/30 studs/.test(box('dc-stud-data').textContent), 'how many, and their weight'); panel().find((n) => 'studsRemove' in n.dataset).click(); ok(!it().studs && it().camber === 20, 'taken off');
+  // the 3D view, with the real library: one instanced mesh for each size, the matrix of a stud at its foot, kept while no stud changes
+  const THREE = await import(VENDOR + '/three/current/three.module.js'), { SteelView, ...V } = await load('view3d.js'), View = SteelView || Object.values(V).find((x) => x?.prototype?.studMeshes);
+  const w = make((tx) => [beam(tx, 0, { studs: S2 }), beam(tx, 3000, { studs: { ...S1, length: 100 } })]), view = { hiddenPhases: new Set(), pickables: [], root: new THREE.Group(), mats: { bolt: new THREE.MeshBasicMaterial() }, showBolts: true }, call = (b, old) => View.prototype.studMeshes.call(view, b, old);
+  const a = call(w.b), M4 = new THREE.Matrix4(); eq(a.meshes.map((x) => x.count), [60, 30], 'a mesh for each size'); a.meshes[0].getMatrixAt(0, M4); const tip = new THREE.Vector3(0, 125, 0).applyMatrix4(M4); eq([tip.x, tip.y, tip.z].map((x) => +x.toFixed(3)), [150, -40, 3125].map((x) => +x.toFixed(3)), 'the top of the first stud');
+  eq(a.meshes[0].userData.bolts[0].member, w.ids[0], 'picking it picks its beam'); ok(call(build(w.m.state), a) === a, 'kept while no stud changes'); w.m.change('r', (tx) => tx.updateMember(w.ids[1], { studs: null })); const c = call(build(w.m.state), a); eq([c.meshes.length, view.root.children.length, view.pickables.length], [1, 1, 1], 'the old ones go');
+  eq(call(build(make((tx) => beam(tx)).m.state)).meshes, [], 'none');
 }
 
 console.log(`\ndetailcraft camber and studs: ${pass} passed, ${fail} failed`);
