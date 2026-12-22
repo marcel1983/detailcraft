@@ -33,6 +33,7 @@ import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
+import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
 /** The mark family of a part: its `markAs` when that is one of the families above (guard rails, ladders), else its type. */
@@ -71,7 +72,7 @@ function turnCut(c, v) {
 /** A bent plate's bends (bend.js) seen after turning it over by variant v: end for end moves them, face for face turns them the other way. */
 function turnBends(p, v, tol) {
   const [rev, , fv] = FLIPS[v];
-  return p.bends.bends.map((q) => [r(rev ? p.length - q.at : q.at, tol), r(fv ? -q.angle : q.angle, 0.1), r(q.r, tol)]).sort(cmpArr);
+  return p.bends.bends.map((q) => [r(rev ? p.length - q.at : q.at, tol), r(fv ? -q.angle : q.angle, 0.1), r(q.r, 0.1)]).sort(cmpArr);
 }
 function turnPoint(p, v, L) {
   const [rev, fu, fv] = FLIPS[v];
@@ -89,7 +90,18 @@ const alongRolled = (p, x) => (x <= 0 ? x : x >= p.length ? x - p.length + p.cur
 /** Where a welded-on part sits: the middle of its line, or a shaped plate's centroid. */
 function centerOf(p) {
   if (p.outline) { const c = centroid(p.outline); return toWorld(p.frame, c[0], c[1], 0, p.voff); }
+  if (p.bends) return toWorld(lieFrame(p), p.length / 2, 0, 0, p.voff);
   return [(p.start[0] + p.end[0]) / 2, (p.start[1] + p.end[1]) / 2, (p.start[2] + p.end[2]) / 2];
+}
+/**
+ * The frame a part's place and turn are read in: its own; a bent plate's (bend.js) as it lies at the middle of its flat length. That is
+ * the same steel whichever end the plate was drawn from, so turning it over there is a true turn of the bent piece.
+ */
+function lieFrame(p) {
+  if (!p.bends) return p.frame;
+  const F = p.frame, a = turnAt(p.bends, p.length / 2), c = Math.cos(a), s = Math.sin(a), [v, x] = formed(p.bends, 0, p.length / 2);
+  const along = F.x.map((n, i) => c * n + s * F.v[i]), up = F.v.map((n, i) => c * n - s * F.x[i]), at = toWorld(F, x, 0, v, p.voff);
+  return { ...F, x: along, v: up, o: at.map((n, i) => n - along[i] * p.length / 2 - up[i] * p.voff) };
 }
 const r = (v, tol) => { const n = Math.round(v / tol) * tol; return Number((n === 0 ? 0 : n).toFixed(3)); };
 
@@ -277,19 +289,19 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     if (asmOf.get(p.id) !== p.id) continue;
     const subs = attached.get(p.id) || [];
     let best = null, plain = null;
-    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [];
+    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame);
     for (const turn of turns) {
       const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
-      const at = subs.map((s) => {
-        const c = toLocal(p.frame, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
-        const dir = (d) => { const w = [0, 1, 2].map((i) => s.frame.x[i] * d[0] + s.frame.u[i] * d[1] + s.frame.v[i] * d[2]), q = turn({ x: dot(w, p.frame.x), u: dot(w, p.frame.u), v: dot(w, p.frame.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
+      const at = subs.map((s, i) => {
+        const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
+        const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
         const spot = [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
         spots.set(s.id, spot.join());
         return spot;
       }).sort(cmpArr);
       // each weld by the two parts it joins, the flange it is on and the side its groove opens to, turned over with the assembly
       const welds = own.map((w) => {
-        const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, p.frame.x), u: dot(w.open, p.frame.u), v: dot(w.open, p.frame.v) }).x - o.x : 0;
+        const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, M.x), u: dot(w.open, M.u), v: dot(w.open, M.v) }).x - o.x : 0;
         return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0]);
       }).sort();
       const bare = JSON.stringify([partMark.get(p.id), at]), s = welds.length ? JSON.stringify([partMark.get(p.id), at, welds]) : bare;

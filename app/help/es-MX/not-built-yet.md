@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 6bd50586
+from: a97910be
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -18,7 +18,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Perforaciones dibujadas como cortes reales en la vista 3D | Las perforaciones se ven como tapones oscuros; son reales en todas las exportaciones |
 | Despatines en ángulos y tubos redondos, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I, canales y tubos rectangulares: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pescado en el tubo en el que asienta, su bisel a través de la pared y su forma en los archivos NC e IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Miembros curvos en la revisión de choques y en el archivo IFC; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
+| Miembros curvos en la revisión de choques, el análisis y los archivos IFC y USD; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | Placas dobladas en la revisión de choques; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
 | La pestaña de montaje y los archivos NC, IFC y KISS en pies y pulgadas | Los planos, la lista de materiales, el reporte de peso por fase, la lista de soldaduras, la lista de corte y la lista de placas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de ensamble](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil personalizado | Agregue un perfil corregido con un nombre nuevo |

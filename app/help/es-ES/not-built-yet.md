@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 6bd50586
+from: a97910be
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -18,7 +18,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Cortes en angulares y tubos redondos, cortes en ángulo en planta, otros cortes y herrajes | Cortes en perfiles en I, perfiles en U y tubos rectangulares: horizontales o inclinados en el alma, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pez en el tubo en el que asienta, su bisel a través de la pared y su forma en los archivos NC e IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Elementos curvos en la comprobación de colisiones y en el archivo IFC; uniones a escuadra con los extremos de un elemento curvo | Curvar un elemento en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un elemento](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
+| Elementos curvos en la comprobación de colisiones, el análisis y los archivos IFC y USD; uniones a escuadra con los extremos de un elemento curvo | Curvar un elemento en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un elemento](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | Chapas plegadas en la comprobación de colisiones; plegar una chapa con contorno propio; plegados a lo largo | Plegar una chapa rectangular a lo ancho en {{ui:Propiedades}} ([Plegar una chapa](topic:plates-and-profiles#bend-a-plate)) |
 | La pestaña de montaje y los archivos NC, IFC y KISS en pies y pulgadas | Los planos, la lista de materiales, el informe de peso por fase, la lista de soldaduras, la lista de corte y la lista de chapas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de conjunto](topic:drawings)); escriba las longitudes en pies y pulgadas, que se convierten a milímetros ([Seleccionar con ventana, mover, girar, reflejar y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil a medida | Añada un perfil corregido con un nombre nuevo |

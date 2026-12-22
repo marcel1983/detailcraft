@@ -40,7 +40,7 @@
  */
 import { copeDepthAt, copeSloped } from './cope.js';
 import { tessellate as tessellateOutline } from './plate.js';
-import { bendPoint, turnAt, stations } from './curve.js';   // a member rolled to an arc
+import { bendPoint, turnAt, stations, onCut } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1428,15 +1428,16 @@ export function partGeometry(p) {
     if (!loops.length) continue;
     const shape = new THREE.Shape(loops[0].map(([u, v]) => new THREE.Vector2(u, v)));
     for (const h of loops.slice(1)) shape.holes.push(new THREE.Path(h.map(([u, v]) => new THREE.Vector2(u, v))));
-    const steps = p.curve ? stations(p.curve, a, b).length - 1 : 1;   // a rolled part: enough steps for the arc
-    const g = new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, steps, curveSegments: 1 });
+    const at = p.curve ? stations(p.curve, a, b) : null;   // a rolled part: rings close enough to draw the arc
+    const g = new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, steps: at ? at.length - 1 : 1, curveSegments: 1 });
     g.translate(0, 0, a);
+    if (at) { const pos = g.attributes.position; for (let j = 0; j < pos.count; j++) pos.setZ(j, at[Math.round((pos.getZ(j) - a) / (b - a) * (at.length - 1))]); }
     if (slides.length) { const pos = g.attributes.position; for (let j = 0; j < pos.count; j++) for (const [v0, vAt] of slides) if (Math.abs(pos.getY(j) - v0) < 1e-3) pos.setY(j, vAt(pos.getZ(j))); pos.needsUpdate = true; g.computeVertexNormals(); }
     geos.push(g);
   }
   const g = geos.length === 1 ? geos[0] : mergeSimple(geos);
   if (p.endCuts) cutEnds(g, p);
-  if (p.curve) bendGeometry(g, p.curve);
+  if (p.curve) bendGeometry(g, p);
   if (p.bends) foldGeometry(g, p.bends);
   return g;
 }
@@ -1456,9 +1457,9 @@ export function foldedLocal(L, center, local) {
 }
 
 /** A rolled part (curve.js): every vertex of the straight solid moved onto the arc. */
-function bendGeometry(g, c) {
+function bendGeometry(g, p) {
   const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const [u, v, x] = bendPoint(c, pos.getX(i), pos.getY(i), pos.getZ(i)); pos.setXYZ(i, u, v, x); }
+  for (let i = 0; i < pos.count; i++) { const u = pos.getX(i), v = pos.getY(i); pos.setXYZ(i, ...bendPoint(p.curve, u, v, onCut(p, pos.getZ(i), u, v))); }   // rings past an end cut at an angle stop at it
   pos.needsUpdate = true;
   g.computeVertexNormals();
 }

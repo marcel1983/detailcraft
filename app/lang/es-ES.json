@@ -5878,7 +5878,7 @@
   "app.f.curve-axis": "Curvado sobre",
   "app.curve.strong": "Eje fuerte (en el plano del alma)",
   "app.curve.weak": "Eje débil (en el plano de las alas)",
-  "app.curve.data": "Radio {r} mm, longitud desarrollada {dev} mm. La comprobación de colisiones y el archivo IFC lo ven recto.",
+  "app.curve.data": "Radio {r} mm, longitud desarrollada {dev} mm. La comprobación de colisiones, el análisis y los archivos IFC y USD lo ven recto.",
   "app.undo.curve": "curva",
   "bend.err.radius": "El radio interior de un plegado puede ser de hasta 50 veces el espesor de la chapa.",
   "bend.err.room": "Los plegados no caben en la chapa: cada uno necesita su propio tramo de chapa plana, (radio interior + medio espesor) × su ángulo, libre de los extremos y del plegado siguiente.",
@@ -6353,5 +6353,8 @@
   "app.export.nc.unmarked": "Sin los contornos de las chapas soldadas, porque hay piezas con la misma marca que las llevan en puntos distintos: {marks}. Coloque esas chapas según los planos de conjunto.",
   "shopdwg.endcut.plate": "{end}: corte a {across}° de la escuadra a lo ancho, {thick}° en el espesor.",
   "shopdwg.endcut.plate-four": "Faltan al extremo: cara dibujada, arriba {ft}, abajo {fb}; cara de atrás, arriba {bt}, abajo {bb} mm.",
+  "bend.err.values": "Una placa admite hasta {max} plegados, cada uno de 1 a 179 grados con radio interior de 0 o más.",
+  "bend.err.outline": "Una placa plegada sigue siendo rectangular: quite sus plegados antes de cambiar su contorno.",
+  "model.warn.bends": {"one": "{n} placa tiene plegados que no le caben y se abrió sin ellos.", "other": "{n} placas tienen plegados que no les caben y se abrieron sin ellos."},
   "build.warn.bolts-meet": "Los tornillos de esta unión y los de la del otro lado chocan entre sí: {l} mm de tornillos en {s} mm entre sus cabezas. Use tornillos más cortos, o aleje las líneas de tornillos de una de las uniones."
 }

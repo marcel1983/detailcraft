@@ -41,6 +41,7 @@ import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
+const tenth = (v) => String(Math.round(v * 10) / 10);
 const fmtLen = (v) => lenText(v);   // a length in the set's units (dim-style.js)
 const ratio = (n) => '1:' + String(n);
 const HOLES_IN = { plate: 'shopdwg.holes.plate', web: 'shopdwg.holes.web', top: 'shopdwg.holes.top', bottom: 'shopdwg.holes.bottom' };
@@ -317,8 +318,10 @@ function drawPart(part0, info) {
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   });
   if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
-  if (part.rolled) for (const line of rollNotes(part.rolled)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
-  for (const line of bendNotes(bendList)) { ly -= 4.5; T(line, 30, ly, 2.5, { bold: true }); }
+  // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
+  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, formLines = [...(part.rolled ? rollNotes(part.rolled) : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05, 2.5));   // 1.05: bold
+  const pitch = Math.max(3, Math.min(4.5, (ly - 12) / (formLines.length || 1)));
+  for (const line of formLines) { ly -= pitch; T(line, 30, ly, 2.5, { bold: true }); }
 
   const tb0 = items.length;
   titleBlock(part, info, { SHEET, P, T, thin });
@@ -332,7 +335,7 @@ export function rollNotes(r) {
 
 /** A bent plate's bends (bend.js layout): where, which way and how far, and the inside radius; seen as drawn, from the face shown. */
 export function bendNotes(list) {
-  return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: String(Math.round(Math.abs(q.angle))), r: fmtLen(q.r) }));
+  return list.map((q, i) => t('shopdwg.bend', { n: i + 1, at: fmtLen(q.at), way: t(q.angle > 0 ? 'shopdwg.bend.up' : 'shopdwg.bend.down'), angle: tenth(Math.abs(q.angle)), r: fmt1(q.r) }));
 }
 
 /** The title block, sheet heading and sheet number of a part's drawing. */

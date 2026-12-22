@@ -18,7 +18,7 @@
 import { add, sub, mul, dot, cross, norm, toWorld, endX } from './geom.js';
 import { worldLoops } from './plate.js';
 import { slotDir, slotRing } from './slot.js';
-import { bendPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
+import { rolledPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
 import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import { copeDepthAt, copeSloped } from './cope.js';
 
@@ -73,7 +73,7 @@ export function partSolid(part) {
  */
 function formedSolid(part) {
   const L = part.length, p = part.profile, vo = part.voff || 0;
-  const at = part.curve ? (x, u, v) => { const [U, V, X] = bendPoint(part.curve, u, v, x); return toWorld(part.frame, X, U, V, vo); }
+  const at = part.curve ? (x, u, v) => rolledPoint(part, x, u, v)
     : (x, u, v) => { const [V, X] = formed(part.bends, v, x); return toWorld(part.frame, X, u, V, vo); };
   const loops = p.kind === 'PL' ? [[[-p.b / 2, -p.t / 2], [p.b / 2, -p.t / 2], [p.b / 2, p.t / 2], [-p.b / 2, p.t / 2]]] : p.loops;
   const xs = [...new Set([0, ...(part.curve ? arcStations(part.curve, 0, L) : foldBreaks(part.bends)).filter((x) => x > 0 && x < L), L])].sort((a, b) => a - b);
