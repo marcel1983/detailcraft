@@ -18,7 +18,7 @@ import { t } from './i18n.js';
 import { outlineArea, outlinePerimeter } from './plate.js';
 import { BARS } from './rebar.js';
 import { boltList, studRowsOf } from './marks.js';
-import { studList } from './studs.js';
+import { studList, camberText } from './studs.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { paperOf } from './paper.js';
@@ -65,7 +65,7 @@ export function reportTables(rep, dims = null) {
   const summary = [head(['phase', 'parts', 'steel', 'paint', 'bolts', 'rebar']),
     ...rep.phases.map((p) => [phaseTitle(p), String(p.totals.parts), kg1(p.totals.weight), m2(p.totals.paint), String(p.totals.bolts), kg1(p.totals.rebar)]),
     [t('rep.total'), String(rep.totals.parts), kg1(rep.totals.weight), m2(rep.totals.paint), String(rep.totals.bolts), kg1(rep.totals.rebar)]];
-  const cb = rep.phases.some((p) => p.rows.some((r) => r.camber)) ? (v) => [v ? lenText(v) : ''] : () => [];   // a column of its own, when any beam has a camber
+  const cb = rep.phases.some((p) => p.rows.some((r) => r.camber)) ? (v) => [v ? camberText(v) : ''] : () => [];   // a column of its own, when any beam has a camber
   const phases = rep.phases.map((p) => ({
     title: phaseTitle(p),
     parts: [[...head(['mark', 'type', 'profile', 'material', 'length', 'count', 'each', 'kg', 'paint']), ...cb(0).map(() => headText(t('marks.col.camber')))],

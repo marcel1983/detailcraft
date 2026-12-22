@@ -34,7 +34,7 @@ import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
-import { shopStuds } from './studs.js';
+import { shopStuds, camberText } from './studs.js';
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
 /** The mark family of a part: its `markAs` when that is one of the families above (guard rails, ladders), else its type. */
@@ -370,7 +370,7 @@ export function bomTables(marks, bolts, dims = null, studs = []) {
   if (dims) return withUnits(dims, () => bomTables(marks, bolts, null, studs));   // the lists in the drawings' units (dim-style.js)
   const kg = (v) => weightText(v);
   const col = (k) => headText(t('marks.col.' + k));
-  const cb = marks.parts.some((p) => p.camber) ? (v) => [v ? lenText(v) : ''] : () => [];
+  const cb = marks.parts.some((p) => p.camber) ? (v) => [v ? camberText(v) : ''] : () => [];
   const parts = [[...['part-mark', 'type', 'profile', 'material', 'length', 'count', 'unit-weight', 'total-weight'].map(col), ...cb(0).map(() => headText(t('marks.col.camber')))],
     ...marks.parts.map((p) => [p.mark, t('rep.type.' + p.type), plateText(p.profile), p.material, lenText(p.length), String(p.count), kg(p.unitWeight), kg(p.unitWeight * p.count), ...cb(p.camber)])];
   const tw = marks.parts.reduce((s, p) => s + p.unitWeight * p.count, 0);

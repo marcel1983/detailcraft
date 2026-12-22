@@ -6427,6 +6427,8 @@
   "studs.warn.over": "Los tramos de pernos son más largos que la viga entre sus distancias a los extremos: lo que pasa del final se omite.",
   "studs.warn.uneven": "La cantidad de pernos no se reparte en {rows} hileras: se ponen {n}.",
   "studs.warn.thin": "Pernos Ø{d} sobre acero de {t} mm: el diámetro mayor es 2.5 veces el espesor, {max} mm, salvo que vayan sobre el alma (AISC 360-22 I8.1).",
+  "studs.warn.thin-deck": "Pernos Ø{d} sobre acero de {t} mm, soldados a través de la lámina: el diámetro mayor es 2.5 veces el espesor, {max} mm, también sobre el alma (AWS D1.1:2020 9.2.7).",
+  "studs.warn.thin-web": "Pernos Ø{d} sobre acero de {t} mm: el espesor mínimo es un tercio del diámetro, {min} mm, también sobre el alma (AWS D1.1:2020 9.2.7).",
   "studs.warn.large": "Pernos Ø{d}: de más de 19 mm solo se usan para transferir cortante en losas macizas (AISC 360-22 I8.1).",
   "studs.warn.short": "Pernos de {length} mm de altura: el mínimo ya soldados es 4 diámetros, {min} mm (AISC 360-22 I8.2).",
   "studs.warn.edge": "Los pernos quedan a {e} mm del borde del patín, medidos desde el borde del perno: el mínimo es {min} mm (AWS D1.1:2020 9.4.5).",

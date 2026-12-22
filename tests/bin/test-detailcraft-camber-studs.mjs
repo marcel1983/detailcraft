@@ -91,8 +91,8 @@ console.log('the limits of the codes');
   ok(/6 diameters, 114 mm/.test(lim({ spacing: 113 })), 'I8.2d: 113 along the beam'); eq(lim({ spacing: 114 }), '', '114'); eq(lim({ spacing: 76, slab: 'perp' }), '', '4 diameters with the ribs across the beam'); ok(/4 diameters, 76 mm/.test(lim({ spacing: 75, slab: 'perp' })), 'and no less');
   ok(/900 mm/.test(lim({ spacing: 1000 })), 'the most, 900'); ok(/rows of studs are 75 mm apart/.test(lim({ rows: 2, gage: 75 })), 'across the beam');
   ok(/solid slabs only/.test(lim({ d: 22, spacing: 300, slab: 'parallel' })), 'I8.1: 22 mm on deck'); eq(lim({ d: 22 }), '', 'in a solid slab');
-  // W8x10: flange 5.2 thick (2.5 x 5.2 = 13.0): 19 over the web in one row, not in two; W21x44 flange 165.1: 2 rows at 120: 82.55 - 60 - 9.5 = 13 from the edge, 22 needed
-  eq(lim({}, 'W8x10'), '', 'a thin flange, over the web'); ok(/2\.5 times the thickness/.test(lim({ rows: 2, gage: 76 }, 'W8x10')), 'and off it'); ok(/13\.1 mm from the edge|13 mm from the edge/.test(lim({ rows: 2, gage: 120 })) && /22 mm is the least/.test(lim({ rows: 2, gage: 120 })), 'AWS 9.4.5: ' + lim({ rows: 2, gage: 120 }));
+  // W12x16: flange 6.7 thick (2.5 x 6.7 = 16.8, 19 / 3 = 6.3): 19 over the web in one row, not in two, nor through a deck (AWS D1.1:2020 9.2.7); W8x10: 5.2, under 6.3, nowhere; W21x44 flange 165.1: 2 rows at 120: 82.55 - 60 - 9.5 = 13 from the edge, 22 needed
+  eq(lim({}, 'W12x16'), '', 'a thin flange, over the web'); eq(lim({ slab: 'perp' }, 'W12x16'), '', 'shop studs are not welded through the deck'); ok(/through a deck: 2\.5 times the thickness.*9\.2\.7/.test(lim({ slab: 'perp', where: 'field' }, 'W12x16')), 'through a deck: ' + lim({ slab: 'perp', where: 'field' }, 'W12x16')); ok(/2\.5 times the thickness.*I8\.1/.test(lim({ rows: 2, gage: 76 }, 'W12x16')), 'and off the web'); ok(/a third of the diameter, 6\.3 mm/.test(lim({}, 'W8x10')), 'AWS 9.2.7, over the web too: ' + lim({}, 'W8x10')); ok(/13\.1 mm from the edge|13 mm from the edge/.test(lim({ rows: 2, gage: 120 })) && /22 mm is the least/.test(lim({ rows: 2, gage: 120 })), 'AWS 9.4.5: ' + lim({ rows: 2, gage: 120 }));
 }
 
 console.log('marks');
@@ -130,13 +130,30 @@ console.log('drawings');
   const nc = (p) => Nc.writeNc1(p, { mark: 'b1', count: 1, date: '' }); eq(nc(q.p), nc(bare.p), 'the NC file is the straight beam\'s');
 }
 
+console.log('small sheets, close figures, tenths, live editing');
+{
+  const { textWidth } = await load('pdf.js'), over = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.2 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.2, box = (i) => { const w = textWidth(i.s, i.h, i.bold), x = i.x - (i.align === 'center' ? w / 2 : i.align === 'right' ? w : 0); return i.rot ? { x0: i.x - i.h * 0.75, x1: i.x, y0: i.y - (i.align === 'center' ? w / 2 : i.align === 'right' ? w : 0), y1: i.y + (i.align === 'center' ? w / 2 : i.align === 'right' ? 0 : w) } : { x0: x, x1: x + w, y0: i.y, y1: i.y + i.h * 0.75 }; };
+  const q = make((tx) => { const c = [0, 9000].map((x) => tx.addMember({ type: 'column', profile: 'W10x49', position: 'middle', start: [x, 0, 0], end: [x, 0, 3500] })), b = beam(tx, 0, { camber: 12.7, studs: S2 }); tx.addConnection({ type: 'endplate', beam: b, end: 'start', column: c[0] }); tx.addConnection({ type: 'endplate', beam: b, end: 'end', column: c[1] }); return b; }), of = (paper) => sheets(q, { paper }).find((s) => s.kind === 'assembly' && has(s, /CAMBER/));
+  for (const paper of ['A4', 'A3']) {
+    const s = of(paper), T = s.items.filter((i) => i.k === 'text'), B = T.map(box), hits = []; B.forEach((a, i) => B.slice(i + 1).forEach((b, k) => { if (over(a, b)) hits.push(T[i].s + ' | ' + T[i + 1 + k].s); })); eq(hits, [], paper + ': no word over another');
+    const run = T.find((i) => /^28 @ 300 = 8400$/.test(i.s)), r = box(run); eq(s.items.filter((i) => i.k === 'path' && i.pts.length === 2 && Math.abs(i.pts[0][0] - i.pts[1][0]) < 2 && i.pts.some((p) => p[0] > r.x0 && p[0] < r.x1) && Math.max(i.pts[0][1], i.pts[1][1]) > r.y0 + 0.2 && Math.min(i.pts[0][1], i.pts[1][1]) < r.y1).length, 0, paper + ': no station drawn through the figure of the run');
+    ok(has(s, /CAMBER 12\.7 UP/) && has(s, /^c = 12\.7$/), 'half an inch reads 12.7 on a sheet in mm, not 13');
+  }
+  const two = make((tx) => [beam(tx, 0, { camber: 20 }), beam(tx, 3000, { camber: 20.4 })]); eq(bomTables(two.k, []).parts.slice(1, 3).map((r) => r.at(-1)).sort(), ['20', '20.4'], 'two marks, two figures in the list');
+  // a beam with camber welded under another: its own note on the assembly
+  const sub = make((tx) => { const g = beam(tx); return [g, tx.addMember({ type: 'beam', profile: 'W8x31', position: 'bottom', start: [1000, 0, 3000], end: [5000, 0, 3000], camber: 12, attach: g })]; }); ok(has(sheets(sub).find((s) => s.kind === 'assembly'), /^b1: CAMBER 12 UP/), 'the camber of a welded-on beam is on the assembly drawing');
+  // what another person's window sends is held to the same rules
+  const live = (await load('live.js')).createLive(() => two.m), put = (k, v) => live.validate([{ o: 'put', path: ['members', '#' + two.ids[0], k], v }]); eq([put('camber', 25), put('camber', 900), put('curve', { rise: 300, axis: 'strong' }), put('studs', Sd.cleanStuds(S2)), put('studs', { ...Sd.cleanStuds(S2), d: 21 })], [null, 'invalid', 'invalid', null, 'invalid'], 'live editing');
+  live.apply([{ o: 'put', path: ['members', '#' + two.ids[0], 'studs'], v: Sd.cleanStuds(S2) }], 'remote'); eq(build(two.m.state).studs.get(two.ids[0]).at.length, 60, 'and studs that come that way are built');
+}
+
 console.log('lists');
 {
   const q = make((tx) => [beam(tx, 0, { camber: 20, studs: S2 }), beam(tx, 3000, { studs: { ...S1, where: 'field' } })]), T = bomTables(q.k, q.b.bolts, null, Sd.studList(q.b));
   eq(T.parts[0].at(-1), 'Camber (mm)', 'the bill of materials has a camber column'); eq(T.parts.slice(1, 3).map((r) => r.at(-1)).sort(), ['', '20'], 'and its values'); eq(T.bolts.slice(1).map((r) => [r[0], r[1], r[2], r[4]]), [['Shear stud (shop)', '19', '125', '60'], ['Shear stud (field)', '19', '125', '30']], 'the studs, shop and field apart'); ok(T.assemblies.some((r) => / \+ 60 studs$/.test(r[2])), 'and in the assembly');
   const n = make((tx) => beam(tx)); eq(bomTables(n.k, n.b.bolts, null, Sd.studList(n.b)), bomTables(n.k, n.b.bolts), 'none: the lists as before'); eq(bomTables(n.k, []).parts[0].length, 8, 'and no column');
   const rep = Rp.phaseReport(q.m.state, q.b, q.k, Rb.bendingSchedule([])), csv = Rp.reportCsv(rep); ok(/Camber/.test(csv) && /Shear stud \(shop\),19,125,,60/.test(csv), 'the report by phase'); ok(Rp.reportSheets(rep).some((s) => has(s, /Shear stud \(field\)/)), 'and its pages');
-  const kf = kissFile(q.m.state, q.b, q.k, { metric: true }), kt = readKiss(kf.text || kf); eq(kt.problems, [], 'the KISS file reads'); ok(kt.records.some((r) => r[0] === 'D' && /camber 20\.00 up/i.test(r.join())), 'with the camber'); eq(kt.records.filter((r) => /^STUD /.test(r[7] || '')).map((r) => [r[3], r[5], r[7]]), [[q.k.asmMark.get(q.ids[0]), '60', 'STUD 19X125'], ['FIELD', '30', 'STUD 19X125']], 'and the studs');
+  const kf = kissFile(q.m.state, q.b, q.k, { metric: true }), kt = readKiss(kf.text || kf); eq(kt.problems, [], 'the KISS file reads'); ok(kt.records.some((r) => r[0] === 'D' && /camber 20 mm up/i.test(r.join())), 'with the camber'); eq(kt.records.filter((r) => /^STUD /.test(r[7] || '')).map((r) => [r[3], r[5], r[7]]), [[q.k.asmMark.get(q.ids[0]), '60', 'STUD 19X125'], ['FIELD', '30', 'STUD 19X125']], 'and the studs');
 }
 
 console.log('IFC');

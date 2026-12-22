@@ -19,11 +19,11 @@
  * piece) and built.studs = Map(part id → { spec, member, phase, side, at: [{ x, u }], places, off, hits, weight (one stud, kg) }).
  *
  * The numbers: the limits are ANSI/AISC 360-22 I8.1 (diameter), I8.2 (height) and I8.2d (spacing); the distance to the flange's edge is AWS D1.1:2020
- * 9.4.5; the heads are AWS D1.1:2020 Figure 9.1. What hangs on the slab's own sizes (8 slab thicknesses between studs, cover, the free edge) is not checked here.
+ * 9.4.5, and the thinnest steel a stud may be welded to, over the web too, is 9.2.7; the heads are AWS D1.1:2020 Figure 9.1. What hangs on the slab's own sizes (8 slab thicknesses between studs, cover, the free edge) is not checked here.
  */
 import { t } from './i18n.js';
 import { toWorld, toLocal, endX } from './geom.js';
-import { lenText, sizeText } from './dim-style.js';
+import { dimStyle, lenText, sizeText } from './dim-style.js';
 import { STEEL_DENSITY } from './profiles.js';
 
 /** Shank → { D, T }: the head's diameter and least height (AWS D1.1:2020 Figure 9.1, millimeters). */
@@ -111,6 +111,9 @@ export function studLimits(s, profile, xs) {
   const out = [], say = (key, fills) => out.push({ key: 'studs.warn.' + key, fills }), mm = (v) => String(Math.round(v * 10) / 10);
   const tf = profile.kind === 'RHS' ? profile.t : profile.tf, us = studRows(s), overWeb = profile.kind === 'I' && us.every((u) => Math.abs(u) <= profile.tw / 2 + CROSS);
   if (s.d > 2.5 * tf + CROSS && !overWeb) say('thin', { d: s.d, max: mm(2.5 * tf), t: mm(tf) });
+  // AWS has no exception for a stud over the web: a third of the diameter when it is welded straight to the steel, 2.5 times the thickness through a deck
+  else if (s.slab !== 'solid' && s.where === 'field' && s.d > 2.5 * tf + CROSS) say('thin-deck', { d: s.d, max: mm(2.5 * tf), t: mm(tf) });
+  else if (s.d > 3 * tf + CROSS) say('thin-web', { d: s.d, min: mm(s.d / 3), t: mm(tf) });
   if (s.d > 19 && s.slab !== 'solid') say('large', { d: s.d });
   if (s.length < 4 * s.d) say('short', { length: mm(s.length), min: 4 * s.d });
   const w = profile.width, edge = w / 2 - Math.max(...us.map(Math.abs)) - s.d / 2;
@@ -166,6 +169,13 @@ export function buildStuds(specs, parts) {
     const B = boxes.get(part).map(([a, b]) => [a - s.length, b + s.length]), near = new Set();
     span(B, (k) => { for (const q of cells.get(k) || []) if (q !== part && boxes.get(q).every(([a, b], i) => a <= B[i][1] && b >= B[i][0])) near.add(q); });
     const nv = part.frame.v.map((v) => v * side), holes = part.holes.filter((h) => h.face === face || (P.kind === 'RHS' && h.face === 'plate')), copes = part.cuts.filter((c) => c.kind === 'cope' && c.side === face);
+    // of those, the ones that stand over the flange at all, and from where to where along it and across: looked at once for a beam, not for each stud
+    const above = [...near].map((q) => {
+      const o = q.outline?.pts, w = q.profile.width / 2, d = q.profile.depth / 2, xq = o ? o.map((p) => p[0]) : [0, q.length], uq = o ? o.map((p) => p[1]) : [-w, w], bulge = o ? Math.max(0, ...o.map((p, i) => Math.abs(p[2] || 0) * Math.hypot(p[0] - o[(i + 1) % o.length][0], p[1] - o[(i + 1) % o.length][1]) / 2)) : 0, ends = (l) => [Math.min(...l) - bulge, Math.max(...l) + bulge], c = [];
+      for (const a of ends(xq)) for (const b of ends(uq)) for (const e of [-d, d]) c.push(toLocal(part.frame, toWorld(q.frame, a, b, e, q.voff || 0), part.voff || 0));
+      const lim = (f) => [Math.min(...c.map(f)) - 2 * r, Math.max(...c.map(f)) + 2 * r];
+      return { q, x: lim((p) => p.x), u: lim((p) => p.u), v: lim((p) => p.v * side) };
+    }).filter((b) => b.v[1] - 2 * r > h2 - r - 0.5 && b.v[0] < h2 + s.length);
     const blocked = (x, u) => {
       const v = side * h2;
       if (x - r < endX(part, 'start', u, v) - 0.05 || x + r > endX(part, 'end', u, v) + 0.05) return 'end';
@@ -173,7 +183,7 @@ export function buildStuds(specs, parts) {
       if (Math.abs(u) + r > P.width / 2 + CROSS) return 'edge';
       if (holes.some((h) => Math.hypot(h.x - x, h.y - u) < h.d + (h.slot?.run || 0) / 2 + r)) return 'hole';   // the bolt's head or nut is about as wide again as its hole
       const foot = toWorld(part.frame, x, u, v, part.voff || 0);
-      for (const q of near) if (meets(q, foot, nv, s)) return 'part';
+      for (const b of above) if (x > b.x[0] && x < b.x[1] && u > b.u[0] && u < b.u[1] && meets(b.q, foot, nv, s)) return 'part';
       return null;
     };
     const at = [], hits = {};
@@ -210,13 +220,15 @@ export function studNote(q) {
   const s = q.spec;
   return t('studs.note' + (s.rows > 1 ? '.rows' : ''), { n: q.at.length, d: sizeText(s.d), length: lenText(s.length), rows: s.rows, gage: lenText(s.gage), where: t('studs.where.' + s.where) });
 }
+/** A camber on a sheet or in a list: to the 0.1 mm the marks tell apart (marks.js), so two marks never read the same; to 1/16 in with the other lengths in feet and inches. */
+export const camberText = (c) => (dimStyle().units === 'ftin' ? lenText(c) : String(Math.round(c * 10) / 10));
 /** What the shop is told of a beam's camber. */
-export const camberNote = (part) => t('camber.note', { c: lenText(part.camber.c) });
+export const camberNote = (part) => t('camber.note', { c: camberText(part.camber.c) });
 
 /** On the framing plan, after the beam's mark: how many studs in brackets, and the camber. '' when it has neither. */
 export function planWords(built, part) {
   const q = built.studs?.get(part.id);
-  return (q ? ' [' + q.at.length + ']' : '') + (part.camber ? ' ' + t('camber.short', { c: lenText(part.camber.c) }) : '');
+  return (q ? ' [' + q.at.length + ']' : '') + (part.camber ? ' ' + t('camber.short', { c: camberText(part.camber.c) }) : '');
 }
 
 /**
@@ -230,6 +242,6 @@ export function drawCamber({ P, T }, x, y, w, part) {
   for (const k of [0, 1]) P([[x + w * k, y - 1.2], [x + w * k, y + 1.2]], thin);
   P([[x + w / 2, y], [x + w / 2, y + h]], thin);
   for (const [b, sg] of [[y, up], [y + h, -up]]) P([[x + w / 2, b], [x + w / 2 - 0.5, b + sg * 1.3], [x + w / 2 + 0.5, b + sg * 1.3]], { w: 0.18, closed: true, fill: true });
-  T(t('camber.short', { c: lenText(part.camber.c) }), x + w / 2, y + (up > 0 ? -3.4 : 1.4), 2.2, { bold: true, align: 'center' });
+  T(t('camber.short', { c: camberText(part.camber.c) }), x + w / 2, y + (up > 0 ? -3.4 : 1.4), 2.2, { bold: true, align: 'center' });
   T(t('camber.title'), x, y + (up > 0 ? 6 : 5), 2.2, { bold: true });
 }

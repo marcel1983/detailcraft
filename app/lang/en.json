@@ -6532,6 +6532,8 @@
   "studs.warn.over": "The stud zones are longer than the beam between its end distances: what is past the end is left out.",
   "studs.warn.uneven": "The number of studs does not divide by {rows} rows: {n} are set out.",
   "studs.warn.thin": "Studs Ø{d} on steel {t} mm thick: 2.5 times the thickness, {max} mm, is the largest diameter unless they stand over the web (AISC 360-22 I8.1).",
+  "studs.warn.thin-deck": "Studs Ø{d} on steel {t} mm thick, welded through a deck: 2.5 times the thickness, {max} mm, is the largest diameter, over the web too (AWS D1.1:2020 9.2.7).",
+  "studs.warn.thin-web": "Studs Ø{d} on steel {t} mm thick: a third of the diameter, {min} mm, is the least thickness, over the web too (AWS D1.1:2020 9.2.7).",
   "studs.warn.large": "Studs Ø{d}: over 19 mm they are for shear transfer in solid slabs only (AISC 360-22 I8.1).",
   "studs.warn.short": "Studs {length} mm high: 4 diameters, {min} mm, is the least after welding (AISC 360-22 I8.2).",
   "studs.warn.edge": "The studs are {e} mm from the edge of the flange, from the stud's own edge: {min} mm is the least (AWS D1.1:2020 9.4.5).",

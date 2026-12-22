@@ -111,9 +111,11 @@ Shop studs belong to the assembly: they are in its views, part list, weight and 
 The {{ui:Problems}} tab warns when:
 
 - a stud meets a plate, a bolt, a hole, a cope or another member on the flange. Turn on {{ui:Leave out studs that meet something}} to skip those places, then check that enough studs are left;
-- the diameter, the height or a spacing is outside AISC 360-22 sections I8.1 and I8.2, or a stud is closer to the edge of the flange than AWS D1.1:2020 clause 9.4.5 allows. Choose {{ui:Slab over the beam}} so the right limits are used.
+- the diameter, the height or a spacing is outside AISC 360-22 sections I8.1 and I8.2, or a stud is closer to the edge of the flange than AWS D1.1:2020 clause 9.4.5 allows, or the flange is thinner than clause 9.2.7 asks for, over the web too. Choose {{ui:Slab over the beam}} so the right limits are used.
 
 DetailCraft does not work out how many studs the beam needs: that number comes from the engineer.
+
+An older version of DetailCraft opens a model with camber or shear studs without them, and saves it without them. Use the same version on a shared model.
 
 ## Delete a member
 

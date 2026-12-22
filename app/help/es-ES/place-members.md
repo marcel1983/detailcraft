@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 4c119b85
+from: 4d598977
 ---
 
 Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -110,9 +110,11 @@ Los conectores de taller son parte del conjunto: están en sus vistas, su lista 
 La pestaña {{ui:Problemas}} avisa cuando:
 
 - un conector tropieza con una placa, un tornillo, un agujero, un rebaje u otro elemento sobre el ala. Active {{ui:Omitir los conectores que tropiezan con algo}} para saltar esos puntos y compruebe que queden suficientes;
-- el diámetro, la altura o una separación no cumple AISC 360-22, secciones I8.1 e I8.2, o un conector queda más cerca del borde del ala de lo que permite AWS D1.1:2020, cláusula 9.4.5. Elija {{ui:Losa sobre la viga}} para que se usen los límites correctos.
+- el diámetro, la altura o una separación no cumple AISC 360-22, secciones I8.1 e I8.2, o un conector queda más cerca del borde del ala de lo que permite AWS D1.1:2020, cláusula 9.4.5, o el ala es más delgada de lo que pide la cláusula 9.2.7, también sobre el alma. Elija {{ui:Losa sobre la viga}} para que se usen los límites correctos.
 
 DetailCraft no calcula cuántos conectores necesita la viga: ese número lo da el ingeniero.
+
+Una versión anterior de DetailCraft abre un modelo con contraflecha o conectores sin ellos, y así lo guarda. Use la misma versión en un modelo compartido.
 
 ## Borrar una pieza
 

@@ -6434,6 +6434,8 @@
   "studs.warn.over": "Los tramos de conectores son más largos que la viga entre sus distancias a los extremos: lo que pasa del final se omite.",
   "studs.warn.uneven": "El número de conectores no se reparte en {rows} filas: se ponen {n}.",
   "studs.warn.thin": "Conectores Ø{d} sobre acero de {t} mm: el diámetro mayor es 2,5 veces el espesor, {max} mm, salvo que vayan sobre el alma (AISC 360-22 I8.1).",
+  "studs.warn.thin-deck": "Conectores Ø{d} sobre acero de {t} mm, soldados a través de la chapa: el diámetro mayor es 2,5 veces el espesor, {max} mm, también sobre el alma (AWS D1.1:2020 9.2.7).",
+  "studs.warn.thin-web": "Conectores Ø{d} sobre acero de {t} mm: el espesor mínimo es un tercio del diámetro, {min} mm, también sobre el alma (AWS D1.1:2020 9.2.7).",
   "studs.warn.large": "Conectores Ø{d}: de más de 19 mm solo se usan para transferir cortante en losas macizas (AISC 360-22 I8.1).",
   "studs.warn.short": "Conectores de {length} mm de altura: el mínimo una vez soldados es 4 diámetros, {min} mm (AISC 360-22 I8.2).",
   "studs.warn.edge": "Los conectores quedan a {e} mm del borde del ala, medidos desde el borde del conector: el mínimo es {min} mm (AWS D1.1:2020 9.4.5).",

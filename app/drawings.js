@@ -1023,6 +1023,7 @@ function shopNotes(G, marks) {
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
+  for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
   if (G.studs) notes.push(studNote(G.studs));
   if (G.fieldStuds) notes.push(t('studs.sheet.field'));
   // a flange plate of a sloped beam is not square to the column
@@ -1270,7 +1271,7 @@ export function assemblySheet(built, marks, row, i) {
   ].filter((r) => r.vals.length > 2);
   // shop studs: a row of their own; more than this many are given by their equal spaces only
   const ST = G.studs, studX = ST ? uniq(ST.at.map((a) => a.x), tol) : [], many = studX.length > 24;
-  if (ST && DS.edges) rowsX.push({ name: 'studs', ord: many ? 'never' : 'need', vals: uniq([ex[0], ex[1], ...(many && DS.style === 'running' ? [studX[0], studX[studX.length - 1]] : studX)], tol) });
+  if (ST && DS.edges) rowsX.push({ name: 'studs', clear: true, ord: many ? 'never' : 'need', vals: uniq([ex[0], ex[1], ...(many && DS.style === 'running' ? [studX[0], studX[studX.length - 1]] : studX)], tol) });
   // the connections a row of stations measures (dim-adjust.js using): the plates whose faces and the holes whose centres are on it
   const connsAt = (vals, ax, hs = drilled, bs = edges, mir = 1) => {
     const out = [];   // [station, connection]
@@ -1323,7 +1324,7 @@ export function assemblySheet(built, marks, row, i) {
     if (!at) places.push({ x: cx, y: top, marks: [b.mark], ids: [b.part.id] }); else { at.ids.push(b.part.id); if (!at.marks.includes(b.mark)) at.marks.push(b.mark); }
   }
   const cuts = SECTIONS && !face && boxes.length ? sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G)) : [];
-  if (cuts.length) S.taken.push({ x0: X(ex[1]) + 6, x1: X(ex[1]) + 30, y0: Yf(ev[0]) - 3, y1: Yf(ev[1]) + 4 });   // the row of heights comes here
+  if (cuts.length || ST) S.taken.push({ x0: X(ex[1]) + 6, x1: X(ex[1]) + 30, y0: Yf(ev[0]) - 3, y1: Yf(ev[1]) + 4 });   // the row of heights comes here
   for (const c of cuts) for (const nd of c.nodes) {   // cut just past the group's parts, the arrows to the start
     const x = Math.min(X(ex[1]) + 4, X(nd.x1) + 2), hi = Yf(ev[1]) + 1, lo = Yf(ev[0]) - 1;
     for (const [y, sg] of [[hi, 1], [lo, -1]]) {
@@ -1381,7 +1382,7 @@ export function assemblySheet(built, marks, row, i) {
     const line = low - far(i ? 5 : 8), from = i ? line + 1.5 : low - 1;
     S.track.using(connsAt(r.vals, 0, r.name === 'plates' || r.name === 'studs' ? [] : across, r.name === 'holes' || r.name === 'studs' ? [] : edges));
     S.track.begin('front', 'h', from, 'r' + sigOf(r.vals));   // the row's name moves with it
-    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: r.ord || 'always', lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
+    low = rowH(S.row('h', 'front'), { vals: r.vals, at: X, line, from, ord: r.ord || 'always', clear: r.clear, lo: X(ex[0]) - 6, hi: X(ex[1]) + 6 });
     if (r.name) S.T(t('sheet.row.' + r.name), X(ex[0]) - 7, line - 5, 1.9, { align: 'right' });
     S.track.end();
     S.track.using(null);
@@ -1465,7 +1466,8 @@ export function assemblySheet(built, marks, row, i) {
     const heads = ST ? [[0, ST.side * (h2 + ST.spec.length)]] : [];
     const pts = [...sec.loops[0].map(([u, v]) => [mir * u, v]), ...heads, ...bx.flatMap((b) => atEnd(b).map((q) => [mir * q[1], q[2]]))];
     const ux0 = Math.min(...pts.map((q) => q[0])), ux1 = Math.max(...pts.map((q) => q[0])), vy0 = Math.min(...pts.map((q) => q[1])), vy1 = Math.max(...pts.map((q) => q[1]));
-    const ne = pickScale(Math.max((ux1 - ux0) / (62 * SHEET.k), (vy1 - vy0) / (56 * SHEET.k)), 1);
+    const deep = ST && ends.length > 1 ? Math.min(56 * SHEET.k, slots[0] - slots[1] - 31) : 56 * SHEET.k;   // with the studs' height, two end views on a small sheet have to stay clear of each other
+    const ne = pickScale(Math.max((ux1 - ux0) / (62 * SHEET.k), (vy1 - vy0) / deep), 1);
     const cx = W - 58 * SHEET.k, cy = slots[k];
     const U = (u) => cx + (u - (ux0 + ux1) / 2) / ne, V = (v) => cy + (v - (vy0 + vy1) / 2) / ne;
     S.track.frame('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)]);
@@ -1483,7 +1485,8 @@ export function assemblySheet(built, marks, row, i) {
     S.track.using(null);
     if (DS.overall) S.dimH(U(ux0), U(ux1), under - far(us.length > 2 ? 5 : 3.5), us.length > 2 ? under - 0.5 : V(vy0) - 1, ux1 - ux0, 'end');
     S.track.using(connsAt(uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), 2, seen, []));
-    sideRow(S, uniq([vy0, vy1, ...(ST ? [ST.side * h2] : []), ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
+    // the studs' height where its figure has room; else it would stand in the view's title, and the front view gives it
+    sideRow(S, uniq([vy0, vy1, ...(ST && ST.spec.length / ne >= textWidth(lenText(ST.spec.length), DS.h) + 1.4 ? [ST.side * h2] : []), ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
     S.track.using(null);
     const name = end === 'section' ? t('sheet.view.section') : end === 'start' ? t('sheet.view.end-start') : t('sheet.view.end-end', { x: lenText(L) });
     S.T(name + '  ' + ratio(ne), cx, V(vy1) + 4, 2.3, { bold: true, align: 'center' });
@@ -1514,8 +1517,11 @@ export function assemblySheet(built, marks, row, i) {
   const cols = Math.max(1, Math.min(wanted, 1 + Math.floor((notesX - listRight - 6) / colW)));
   const x0 = notesX - (cols - 1) * colW, each = Math.max(perCol, Math.ceil(notes.length / cols));
   const pitch = Math.min(4.4, Math.max(2.3, (band - 55) / each));
-  S.T(t('sheet.notes'), x0, band + 2, 2.6, { bold: true });
-  notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
+  // still too many for a small sheet: all of them wherever the sheet has room, rather than over the title block
+  const deep = 5 + 3 * notes.length, room = band - pitch * each < 53 && freeRoom(sheetBoxes(S), { x0: 13, y0: 13, x1: W - 13, y1: Hs - 30 }, (w, h) => (w >= colW && h >= deep + 3 ? 1e6 - w * h : 0));
+  if (room) { S.T(t('sheet.notes'), room.x0 + 2, room.y1 - 4, 2.6, { bold: true }); notes.forEach((n, i) => S.T(n, room.x0 + 2, room.y1 - 5 - 3 * (i + 1), 2.1)); }
+  else S.T(t('sheet.notes'), x0, band + 2, 2.6, { bold: true });
+  if (!room) notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.asm.sub', { role: main.role, profile: main.profileName, length: lenText(L), n: G.subs.length, count: row.count }), 22, Hs - 24, 2.6);
