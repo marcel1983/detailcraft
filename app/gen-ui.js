@@ -77,7 +77,7 @@ export function mountGen(ctx) {
       const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...VIEWS.map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
       const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
 
-      const set = (k, v) => { draft[k] = v; if (draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
+      const set = (k, v) => { const same = draft[k] === v; draft[k] = v; if (!same && draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
       const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };

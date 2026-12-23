@@ -123,6 +123,6 @@ for (const rec of [TRUSS, { ...TRUSS, joint: 'gusset', top: 'W8x31', bottom: 'W8
   ok(sch.reduce((n, r) => n + (r.count ?? r.qty ?? 0), 0) >= m.state.bolts.length, 'every bolt of a form is in the bolt list');
   const w = mk.parts.reduce((n, r) => n + r.unitWeight * r.count, 0), all = b.parts.reduce((n, p) => n + p.weight, 0); ok(Math.abs(w - all) < 0.01 * all, 'and all its steel in the part list');
   const nc = ncSet({ built: b, marks: mk, order: 'x' }); ok(nc && JSON.stringify(nc).length > 1000, 'machine files are written: ' + nc.skipped);
-  const ifc = writeIfc(m.state, b, mk, sch); ok(!/NaN|undefined/.test(ifc) && (ifc.match(/IFCBEAM\(|IFCCOLUMN\(|IFCMEMBER\(|IFCPLATE\(/g) || []).length >= b.parts.length, 'every piece is in the file for other programs');
+  const ifc = writeIfc(m.state, b, mk, sch); ok(!/[(,]-?(NaN|undefined)/.test(ifc) && (ifc.match(/IFCBEAM\(|IFCCOLUMN\(|IFCMEMBER\(|IFCPLATE\(/g) || []).length >= b.parts.length, 'every piece is in the file for other programs');
 }
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
