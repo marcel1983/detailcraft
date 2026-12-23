@@ -65,6 +65,7 @@ export function jointDesc(state, conn, built = null) {
     if (g.from !== 'member') note.push('memberGradeFromProject');
     if (byId(conn.column)?.type === 'beam') return geom('girder');   // the cope and the longer plate are not in the check
     if (p.slot > p.hole) return geom('slots');   // the check is for round holes
+    if (p.tubeWay > 0 || p.webCols > 1 || p.tabExt > 0) return geom('more');   // at a tube, two columns of bolts, extended: not in the check
     const n = Math.max(1, Math.round(p.rows)), h = (n - 1) * p.pitch + 2 * p.edge;
     const clearHalf = bp.d / 2 - bp.tf;
     const e1w = clearHalf - (Math.abs(p.ev) + (n - 1) * p.pitch / 2);

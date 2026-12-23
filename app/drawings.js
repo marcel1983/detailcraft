@@ -86,7 +86,7 @@ import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // dra
 import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
 import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a member rolled to an arc
-import { formed, sideLoop } from './bend.js';   // a plate bent on a press brake
+import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -549,6 +549,7 @@ function boxCorners(part, t0 = 0, t1 = part.length) {
 /** A hole's center (world), axis (world, unit) and the thickness it goes through. */
 export function holeGeom(part, h) {
   const f = part.frame, spot = holeSpot(part.profile, h);
+  if (part.bends) { const [v, x] = formed(part.bends, spot.v, h.x), a = turnAt(part.bends, h.x), dir = add(mul(f.x, Math.cos(a)), mul(f.v, Math.sin(a))); return { c: toWorld(f, x, spot.u, v, part.voff), axis: add(mul(f.v, Math.cos(a)), mul(f.x, -Math.sin(a))), t: spot.t, d: h.d, ...(h.slot ? { run: h.slot.run, along: (([c, s]) => add(mul(dir, c), mul(f.u, s)))(slotDir(h)) } : {}) }; }   // a bent plate: where the bends put the hole
   return { c: toWorld(f, h.x, spot.u, spot.v, part.voff), axis: spot.axis === 'u' ? f.u : f.v, t: spot.t, d: h.d, ...(h.slot ? { run: h.slot.run, along: (([c, s]) => add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)))(slotDir(h)) } : {}) };
 }
 
@@ -1880,8 +1881,8 @@ function detailView(S, g, v, cx, cy, n, marks, main, id) {
   let low = Y(v.win[2]), left = X(v.win[0]);
   if (on.length && g.as !== 'gusset') {
     const at = on.map((b) => loc(b.head)), near = faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
-    const edge = near.flatMap((p) => worldCorners(p).map(loc));
-    const xs = uniq([...at.map((q) => q[0]), ...(edge.length ? [Math.min(...edge.map((q) => q[0])), Math.max(...edge.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
+    const edge = near.flatMap((p) => worldCorners(p).map(loc)), side = near.some((p) => p.bends) ? [] : edge;   // a bent plate's far edges are not in this plane: its part drawing has them
+    const xs = uniq([...at.map((q) => q[0]), ...(side.length ? [Math.min(...side.map((q) => q[0])), Math.max(...side.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
     const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings
     if (rows && xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
     if (rows && ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }

@@ -29,6 +29,7 @@
 import { copeDepthAt, copeIn } from './cope.js';
 import { slotsOf, inSlot, slotGap, slotPlanes } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
+import { sideLoop } from './bend.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf, endsOf } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -48,6 +49,13 @@ export function solids(state, built, phases) {
       out.push({ ref: p.member ? { kind: 'member', id: p.member } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: null, plant: p.plant || null,
         frame: { o, x: p.frame.v, u: p.frame.x, v: p.frame.u }, L: d, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)), voff: 0, cuts: [], depth: w, lug: false,
         box: { c, ax: [p.frame.v, p.frame.x, p.frame.u], h: [d / 2, p.length / 2, w / 2] } });
+      continue;
+    }
+    if (p.bends) {   // a bent plate: its side seen along the bends, as wide as it is
+      const loop = sideLoop(p.bends, p.profile.t, p.length).map(([x, v]) => [v, x]), xs = loop.map((q) => q[1]), vs = loop.map((q) => q[0]), at = (a) => [Math.min(...a), Math.max(...a)], [v0, v1] = at(vs), [x0, x1] = at(xs), o = add(p.frame.o, add(mul(p.frame.v, p.voff), mul(p.frame.u, -w / 2)));
+      out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
+        frame: { o, x: p.frame.u, u: p.frame.v, v: p.frame.x }, L: w, loops: [loop], voff: 0, cuts: [], depth: x1 - x0, lug: false,
+        box: { c: add(o, add(mul(p.frame.u, w / 2), add(mul(p.frame.v, (v0 + v1) / 2), mul(p.frame.x, (x0 + x1) / 2)))), ax: [p.frame.u, p.frame.v, p.frame.x], h: [w / 2, (v1 - v0) / 2, (x1 - x0) / 2] } });
       continue;
     }
     out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,

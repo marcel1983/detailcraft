@@ -277,7 +277,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.attachTo)?.m.phase || 1,
     };
     finish(madeP);

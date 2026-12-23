@@ -6,6 +6,7 @@
 import { defineParams, findBeamEnds } from './connections.js';
 import { extendKind, allParams, takenBeamEnds } from './conn-kinds.js';
 import { getProfile } from './profiles.js';
+import { BENT, BENT_NEW } from './conn-webplate.js';   // a plate on the web alone, bent plates at an angle
 
 const memberOf = (state, id) => state.members.find((m) => m.id === id);
 /** 'RHS' or 'CHS' when the support is a tube column, else null. */
@@ -45,10 +46,15 @@ extendKind('sheartab', {
   },
 });
 extendKind('clipangle', {
-  params: { colJoin: 0, webCols: 1, webPitchX: 75 },
-  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 1 } : {}),
-  fit: fitTo('colJoin', 0, 1),
-  hides: (p, k) => (p.seat === 1 && ['colJoin', 'webCols', 'webPitchX'].includes(k)) || (k === 'webPitchX' && !(p.webCols > 1)) || (k === 'webCols' && p.webWeld === 1) || (k === 'gCol' && p.colJoin > 0),
+  params: { colJoin: 0, webCols: 1, webPitchX: 75, ...BENT_NEW },
+  methods: [BENT.method],
+  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 1 } : c.params?.seat === 1 ? {} : BENT.starts(state, c)),
+  fit(state, c, params, ctx) {
+    const r = fitTo('colJoin', 0, 1)(state, c, params, ctx), s = r.params.seat === 1 || r.changes.length ? {} : BENT.starts(state, c);
+    if (!s.caSkew || r.params.caSkew === 1) return r;
+    return { params: { ...r.params, ...s }, changes: Object.keys(s).map((key) => ({ key, from: r.params[key] ?? 0, to: s[key], why: 'sj.why.skew' })), skip: null };
+  },
+  hides: (p, k) => BENT.hides(p, k) || (p.seat === 1 && ['colJoin', 'webCols', 'webPitchX'].includes(k)) || (k === 'webPitchX' && !(p.webCols > 1)) || (k === 'webCols' && p.webWeld === 1) || (k === 'gCol' && p.colJoin > 0),
 });
 
 /**

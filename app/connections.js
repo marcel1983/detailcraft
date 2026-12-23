@@ -1854,7 +1854,7 @@ const PIECES = {
 };
 const beamEnd = (type, more) => defineKind(type, {
   beamEnd: true, members: (c) => [c.beam, c.column],
-  free: (state, ids) => { const taken = takenBeamEnds(state.connections); return (more.columnsOnly ? findJoints(state).filter((j) => !ids || ids.includes(j.beam)) : findBeamEnds(state, ids)).filter((j) => !taken.has(j.beam + ':' + j.end)).map((j) => rowOf(type, j)); },
+  free: (state, ids) => { const taken = takenBeamEnds(state.connections); return (kindHas({ type, params: {} }, 'columnsOnly') ? findJoints(state).filter((j) => !ids || ids.includes(j.beam)) : findBeamEnds(state, ids)).filter((j) => !taken.has(j.beam + ':' + j.end)).map((j) => rowOf(type, j)); },
   similar: (state, c) => similarJoints(state, c).map((j) => rowOf(type, j)),
   texts: { undo: 'app.undo.similar.endplate', none: 'app.similar.endplate.none', added: 'app.similar.joints' },
   ...more,

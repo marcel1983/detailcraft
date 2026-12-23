@@ -139,7 +139,7 @@ export function planUse(state, tpl, connIds) {
     const fields = {};   // set only when there is something to put or to take away
     if (tpl.extra || (c.extra && !kindHas(c, 'extra')?.mapIds)) fields.extra = tpl.extra || null;
     if (tpl.design) fields.design = { ...(c.design?.cases ? { cases: c.design.cases } : {}), ...tpl.design };
-    const how = FIT[c.type] || kindHas(c, 'fit'), fit = how ? how(state, c, base, ctx) : { params: base, changes: [], skip: null };
+    const own = kindHas(c, 'fit'), first = own?.(state, c, base, ctx), fit = first || FIT[c.type] ? first || FIT[c.type](state, c, base, ctx) : { params: base, changes: [], skip: null };
     if (fit.skip) skipped.push({ id, reason: fit.skip }); else set.push({ id, params: fit.params, changes: fit.changes, ...(Object.keys(fields).length ? { fields } : {}) });
   }
   return { set, skipped };
