@@ -85,12 +85,13 @@ function layOne(G, n, taken, others) {
     return { lines, ink, draw };
   }
 
-  const c = P(G.at), rays = lines.filter((l) => l.ray), rings = lines.filter((l) => l.kind === 'arc'), out = rings[rings.length - 1], RO = out.r / n;
+  let past = 0; const c = P(G.at), rays = lines.filter((l) => l.ray), rings = lines.filter((l) => l.kind === 'arc'), out = rings[rings.length - 1], RO = out.r / n;
   for (const l of rays) {
     const d = [l.d[0], l.d[1]], q = add(c, d, RO), inn = rings.length > 1 ? add(c, d, rings[0].r / n) : c; let k = 0; while (k < 30 && bad(add(q, d, BUBBLE + k))) k += 6;
+    past = Math.max(past, k);
     line(inn, add(q, d, 6 + k)); bubble(add(q, d, BUBBLE + k), l.say);
   }
-  const wide = RO + 17;   // the angles, past the bubbles
+  const wide = RO + 17 + past;   // the angles, past the bubble that stands farthest out
   if (rays.length > 1) {
     const as = rays.map((l) => (G.turn + l.at) * Math.PI / 180), arc = arcPts([0, 0], wide, as[0], as[as.length - 1]); for (const p of arc) { const q = [c[0] + p[0], c[1] + p[1]]; see(q, 5); taken.put(q); }
     draw.push((S, kit, at) => {

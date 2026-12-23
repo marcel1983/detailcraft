@@ -58,9 +58,10 @@ import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { gridsOn, layGrids, bayDiagonals } from './grid-draw.js';
+import { wantsOffGrid, offOnPlan, offOnElevation, drawOffGrid } from './off-grid.js';
 import { elevationsOf, ownLevels, othersOn } from './elevations.js';
 import { placeOf, gridFor } from './site-places.js';
-import { standsOn } from './grids.js';
+import { standsOn, linesOf } from './grids.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
 import { itemsBox } from './annotations.js';
@@ -873,6 +874,7 @@ export function planSheet(state, built, marks, level, i) {
   }
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
+  if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
   drawPrims(S, prims, M, s);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
@@ -889,7 +891,8 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   const view = { kind: 'elevation', ...dir, A, lo: grid.at - depth, hi: grid.at + depth, scaleHint: 1e-9, other: othersOn(state, E ? E.name : axis + ':' + grid.label) };
   let { prims, bbox } = gaContent(state, built, marks, view);
   if (!prims.some((p) => p.part)) return null;
-  const cross = E ? E.cross : isY ? state.grids.x : state.grids.y, rows = E ? E.rows : [];          // grids that cross this one, along R; in a sloping plane also those that lie level in it, along U
+  const by = E?.kind === 'plane' && state.moreGrids?.length && Math.abs(E.N[2]) > 1e-4 ? (l, a, b) => l.filter((g) => g.at > a - 3000 && g.at < b + 3000) : (l) => l;   // a leaning plane goes on for ever: only the lines by its steel
+  const mid = E?.center, cross = mid !== undefined ? [{ label: '0', at: mid }, ...E.cross] : E ? by(E.cross, bbox.x0, bbox.x1) : isY ? state.grids.x : state.grids.y, rows = E ? by(E.rows, bbox.y0, bbox.y1) : [];          // grids that cross this one, along R; in a sloping plane also those that lie level in it, along U
   const levels = [...(E ? E.levels : ownLevels(state))].sort((a, b) => a.z - b.z);
   let bb = bbox;
   if (cross.length) bb = grow(bb, Math.min(...cross.map((g) => g.at)), bb.y0, Math.max(...cross.map((g) => g.at)), bb.y1);
@@ -925,11 +928,12 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
   if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
+  if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims), M, prims);
   drawPrims(S, prims, M, s);
   if (E) {
-    const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), left = E.ray ? t('sheet.elev.center') : cross[0]?.label;
+    const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
     S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-    S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+    S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : past ? '  ' + t('sheet.elev.center-in') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
     return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
   }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
@@ -2260,6 +2264,12 @@ export function anchorSheet(state, built, marks, i) {
   };
   /** Which way x of a pattern with its own places points on the plan, where it is not to the right. */
   const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };
+  // with grids that are turned to each other: which grid line each plate's x runs along, x being to the right on its pattern's figure
+  const ways = !!state.moreGrids?.length, wayOf = (g) => {
+    const G = gridFor(state, g.col.start, g.col.end), F = footOf(state, g.c), near = (d) => linesOf(G).filter((l) => l.kind === 'line' && Math.abs(l.d[0] * d[1] - l.d[1] * d[0]) < 1e-3).map((l) => { const p = [g.col.start[0] - l.o[0], g.col.start[1] - l.o[1]]; return [Math.abs(p[0] * l.d[1] - p[1] * l.d[0]) + (l.ray && p[0] * l.d[0] + p[1] * l.d[1] < 0 ? 1 : 0), l.say]; }).sort((a, b) => a[0] - b[0])[0];
+    const x = near(F.v), y = near(F.u), a = Math.round((Math.atan2(F.v[1], F.v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360;
+    return x || y ? t(x ? 'base.sheet.x-line' : 'base.sheet.y-line', { line: (x || y)[1] }) + (g.more && a ? ' (' + a + '°)' : '') : t('base.sheet.x-at', { a: String(a) });
+  };
   const rodMark = new Map(), patMark = new Map();
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
   const gx = state.grids.x, gy = state.grids.y, lowest = state.levels.reduce((a, b) => (b.z < a.z ? b : a), state.levels[0]);
@@ -2273,8 +2283,8 @@ export function anchorSheet(state, built, marks, i) {
   const rodRows = [[t('dwg.anchor.col.mark'), t('dwg.anchor.col.qty'), t('dwg.anchor.col.dia'), t('dwg.anchor.col.length'), t('dwg.anchor.col.proj'), t('dwg.anchor.col.embed'), t('dwg.anchor.col.grade')]];
   for (const [k, m] of rodMark) { const [d, len, pr, em, gr] = k.split('|'); rodRows.push([m, String(groups.filter((g) => rodKey(g) === k).reduce((t, g) => t + g.rods.length, 0)), ...[d, len, pr, em].map((v) => (v === '' || !Number.isFinite(+v) ? v : sizeText(+v))), gr]); }
   const grouted = groups.some((g) => g.all.grout > 0), sgn = (z) => (z >= 0 ? '+' : '') + lenText(z);
-  const bpRows = [[t('dwg.anchor.col.grid'), t('dwg.anchor.col.column'), t('dwg.anchor.col.pattern'), t('dwg.anchor.col.plate'), t('dwg.anchor.col.rods'), t('dwg.anchor.col.top'), ...(grouted ? [t('dwg.anchor.col.grout'), t('dwg.anchor.col.concrete')] : [])]];
-  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', patMark.get(patKey(g)) + turnedTo(g), plateText(g.plate.profileName) + ' x ' + lenText(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), sgn(g.top), ...(grouted ? [lenText(g.all.grout || 0), sgn(g.top - g.plate.profile.t - (g.all.grout || 0))] : [])]);
+  const bpRows = [[t('dwg.anchor.col.grid'), t('dwg.anchor.col.column'), t('dwg.anchor.col.pattern'), ...(ways ? [t('dwg.anchor.col.way')] : []), t('dwg.anchor.col.plate'), t('dwg.anchor.col.rods'), t('dwg.anchor.col.top'), ...(grouted ? [t('dwg.anchor.col.grout'), t('dwg.anchor.col.concrete')] : [])]];
+  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', ...(ways ? [patMark.get(patKey(g)), wayOf(g)] : [patMark.get(patKey(g)) + turnedTo(g)]), plateText(g.plate.profileName) + ' x ' + lenText(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), sgn(g.top), ...(grouted ? [lenText(g.all.grout || 0), sgn(g.top - g.plate.profile.t - (g.all.grout || 0))] : [])]);
   const colW = (rows) => rows[0].map((_, c) => Math.max(...rows.map((r) => textWidth(r[c], 2.2, true))) + 3);
   const wR = colW(rodRows), wB = colW(bpRows);
   const tableW = Math.max(wR.reduce((a, b) => a + b, 0), wB.reduce((a, b) => a + b, 0));
@@ -2299,13 +2309,13 @@ export function anchorSheet(state, built, marks, i) {
   const detW = Math.max(tableW, 70), detH = Math.min(70, (AREA.y1 - AREA.y0 - 6 - tablesH) / patMark.size - 10);
   /** One pattern's detail, its heading at (tx0, ty), in a room detW × detH. */
   const pattern = (S, k, pm, tx0, ty, detW, detH) => {
-    const g = groups.find((x) => patKey(x) === k), says = g.more ? wordsOf(g).flatMap((s) => wrapped(s, detW, 2.1)) : [], put = g.more ? g.c.extra?.holes || [] : [];
+    const g = groups.find((x) => patKey(x) === k), shapes = ways ? [...new Set(groups.filter((x) => patKey(x) === k).map((x) => nameOf(x.col)))] : [], says = [...(g.more ? wordsOf(g) : []), ...(shapes.length > 1 ? [t('base.sheet.shapes', { drawn: plateText(nameOf(g.col)), more: shapes.filter((n) => n !== nameOf(g.col)).map(plateText).join(', ') })] : [])].flatMap((s) => wrapped(s, detW, 2.1)), put = g.more ? g.c.extra?.holes || [] : [];
     const down = Math.max(0, says.length - 1) * 3; detH -= down;
     const cx = tx0 + detW / 2, cy = ty - 6 - down - detH / 2;
     const F = footOf(state, g.c, g.col.voff);
     const cc = [g.col.start[0], g.col.start[1]];
     // a column turned to neither axis: its own pattern is drawn square to the sheet, so that every figure is one along the plate
-    const at = Math.atan2(F.v[1], F.v[0]), skew = g.more && Math.abs(Math.sin(2 * at)) > 1e-4 ? at : 0, [co, si] = [Math.cos(skew), Math.sin(skew)];
+    const at = Math.atan2(F.v[1], F.v[0]), skew = ways ? (Math.abs(at) > 1e-6 ? at : 0) : g.more && Math.abs(Math.sin(2 * at)) > 1e-4 ? at : 0, [co, si] = [Math.cos(skew), Math.sin(skew)];
     const sq = skew ? ([x, y]) => [cc[0] + (x - cc[0]) * co + (y - cc[1]) * si, cc[1] - (x - cc[0]) * si + (y - cc[1]) * co] : (w) => w;
     const pl = plateRing(g).map(sq), W = (x, y) => sq([F.p[0] + F.v[0] * x + F.u[0] * y, F.p[1] + F.v[1] * x + F.u[1] * y]), rods = g.rods.map((r) => sq(r.head));
     const ext = Math.max(...pl.map((q) => Math.max(Math.abs(q[0] - cc[0]), Math.abs(q[1] - cc[1])))) * 2 + 60;
@@ -2324,7 +2334,7 @@ export function anchorSheet(state, built, marks, i) {
     const ring = g.all.rodPattern === 3;
     if (ring) { const o = D(W(0, 0)), a = g.all.rodTurn * Math.PI / 180, far = g.all.rodCircle / 2; S.C(o, far / n, STYLE.center); S.P([o, D(W(Math.cos(a) * far, Math.sin(a) * far))], STYLE.thin); }   // to the first rod
     const aside = put.length ? 1.8 : 0;   // clear of the grout holes' middle line
-    if (g.more) for (const [w, q] of [['x', W(1, 0)], ['y', W(0, 1)]]) {   // which way the places are counted
+    if (g.more || ways) for (const [w, q] of [['x', W(1, 0)], ['y', W(0, 1)]]) {   // which way the places are counted
       const o = D(W(0, 0)), e = D(q), l = Math.hypot(e[0] - o[0], e[1] - o[1]), r = half + 2.2; S.T(w, cx + (e[0] - o[0]) / l * r - (Math.abs(e[1] - o[1]) > Math.abs(e[0] - o[0]) ? aside : 0), cy + (e[1] - o[1]) / l * r - 0.8 + (Math.abs(e[1] - o[1]) > Math.abs(e[0] - o[0]) ? 0 : aside), 2.1, { align: 'center' });
     }
     const px = pl.map((q) => q[0]), py = pl.map((q) => q[1]);
@@ -2344,7 +2354,7 @@ export function anchorSheet(state, built, marks, i) {
   S.toView(null);
   for (const [name, rows, ws, title] of [['rods', rodRows, wR, t('dwg.anchor.rods')], ['plates', bpRows, wB, t('dwg.anchor.plates')]]) { const from = S.items.length; ty = drawTable(rows, ws, title, ty); S.says(name, rows, from); }
   S.T(t(grouted ? 'dwg.anchor.note1-grout' : 'dwg.anchor.note1'), tx0, ty, 1.9);
-  S.T(t('dwg.anchor.note2'), tx0, ty - 3.2, 1.9);
+  S.T(t('dwg.anchor.note2') + (ways ? ' ' + t('dwg.anchor.note-way') : ''), tx0, ty - 3.2, 1.9);
   if (diags) {
     const { from, to, d } = diags.overall;
     S.T(t('dwg.anchor.note3'), tx0, ty - 6.4, 1.9);
@@ -2425,6 +2435,7 @@ export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
   if (s.backgrounds) return modelRef({ ...s, backgrounds: undefined });   // the drawings laid under the model are never on a sheet: moving one makes no new sheets
+  if (s.seq !== undefined) return modelRef({ ...s, seq: undefined });   // the number the next new piece gets: another one each time a file is opened (model.js takeIdBlock), and no part of what is modeled
   return crc32(new TextEncoder().encode(JSON.stringify(s))).toString(16).toUpperCase().padStart(8, '0');
 }
 

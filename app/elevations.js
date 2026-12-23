@@ -7,9 +7,9 @@
  *   elevationOf(state, name) → ELEV|null  name: 'a3:x:11' of a line, 'p7' of a plane (whether or not it asks for a drawing)
  *   planeElevation(state, P, more) → ELEV
  *     ELEV = { name, label, plane, R, U, N, at (of the plane along N), depth, cross: [{ label, at }] lines that stand upright in it, along R;
- *              rows: [{ label, at }] lines that lie level in it, along U; levels, left: the line at the left, kind: 'line' | 'plane' }
+ *              center: of a ray, where the grid's center is along R; rows: [{ label, at }] lines that lie level in it, along U; levels, left: the line at the left, kind: 'line' | 'plane' }
  *   othersOn(state, name) → fn(a, b) | null       with several grids: is a piece from a to b past the ends of that line and in another grid? Then the
- *              elevations of that one show it. null with one grid, and for a plane
+ *              elevations of that one show it. For a ray: also a piece past the center that the elevation of another ray shows. null with one grid, and for a plane
  *   furtherIn(state, view) → [{ label, x } | { label, y } | { label, pts }]     the lines of the further grids in a view { o, R, U, N } (user-views.js), in its mm
  *   cutTo(pts, [x0, x1, y0, y1]) → the pieces of a line inside a window
  *   ownLevels(state) → the levels the first grid stands on
@@ -18,7 +18,7 @@
  * passes it on its own length. A ring has none: it would have to be unrolled.
  */
 import { dot, cross as vcross, norm } from './geom.js';
-import { gridsOf, linesOf, levelsFor, lineByKey, straightLines } from './grids.js';
+import { gridsOf, gridLocal, linesOf, levelsFor, lineByKey, straightLines } from './grids.js';
 import { gridFor } from './site-places.js';
 import { linePlane, planeAt, upright } from './work-plane.js';
 import { elevDepthOf } from './elevdepth.js';
@@ -30,7 +30,7 @@ export const ownLevels = (state) => (state.gridLevels ? levelsFor(gridsOf(state)
 function ofLine(state, L) {
   const P = linePlane(L), G = L.G, o = dot(P.o, P.u);
   const cross = L.ray ? G.y.map((g) => ({ label: G.pre + g.label, at: o + g.at })) : (L.axis === 'x' ? G.y : G.x).map((g) => ({ label: G.pre + g.label, at: o + g.at }));
-  return { name: L.key, label: L.say, kind: 'line', plane: P, R: P.u, U: P.v, N: P.n, at: dot(P.o, P.n), depth: elevDepthOf(state, L), cross: byAt(cross), rows: [], levels: levelsFor(G, state), ray: !!L.ray };
+  return { name: L.key, label: L.say, kind: 'line', plane: P, R: P.u, U: P.v, N: P.n, at: dot(P.o, P.n), depth: elevDepthOf(state, L), cross: byAt(cross), rows: [], levels: levelsFor(G, state), ray: !!L.ray, ...(L.ray ? { center: o } : {}) };
 }
 export function planeElevation(state, P, more = {}) {
   const cross = [], rows = [], put = (list, at, label) => { const was = list.find((q) => Math.abs(q.at - at) < 1); if (was) { if (!was.label.split(' ').includes(label)) was.label += ' ' + label; } else list.push({ label, at }); };
@@ -58,6 +58,11 @@ export function elevationsOf(state) {
 }
 export function othersOn(state, name) {
   const L = state.moreGrids?.length && !/^p\d+$/.test(name) ? lineByKey(state, name) : null; if (!L) return null;
+  if (L.ray) {   // the line goes on past the center, where another ray may stand
+    const G = gridsOf(state).find((g) => g.id === L.grid), out = G.y[G.y.length - 1].at + PAST, along = (q) => (q[0] - L.o[0]) * L.d[0] + (q[1] - L.o[1]) * L.d[1], depths = new Map(linesOf(G).filter((l) => l.ray).map((l) => [l.at, elevDepthOf(state, l)]));
+    const byOther = (q) => { const [s, r] = gridLocal(G, q); return r <= out && G.x.some((g) => g.label !== L.label && Math.cos((g.at - s) * Math.PI / 180) > 0 && Math.abs(r * Math.sin((g.at - s) * Math.PI / 180)) <= depths.get(g.at)); };
+    return (a, b = a) => (Math.max(along(a), along(b)) < -1 ? gridFor(state, a, b).id !== L.grid || (byOther(a) && byOther(b)) : Math.min(along(a), along(b)) > out && gridFor(state, a, b).id !== L.grid);
+  }
   const on = (q) => (q[0] - L.o[0]) * L.d[0] + (q[1] - L.o[1]) * L.d[1], e = [L.a, L.b].map(on), lo = Math.min(...e) - PAST, hi = Math.max(...e) + PAST;
   return (a, b = a) => { const p = on(a), q = on(b); return (Math.max(p, q) < lo || Math.min(p, q) > hi) && gridFor(state, a, b).id !== L.grid; };
 }

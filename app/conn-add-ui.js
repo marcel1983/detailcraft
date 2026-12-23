@@ -9,7 +9,7 @@ import { getProfile } from './profiles.js';
 import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
 import { planThrough, makeThrough } from './conn-shear.js';
-import { freeCrossings } from './purlin.js';
+import { freeCrossings, turnedCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -89,7 +89,7 @@ export function mountConnAdd(ctx) {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
     if (!ids.length) return;
     const free = freeCrossings(ST.model.state, ids);
-    if (!free.length) { print(tr('app.purlin.none')); return; }
+    if (!free.length) { const q = turnedCrossings(ST.model.state, ids).find((j) => !ST.model.state.connections.some((c) => c.type === 'purlin' && c.purlin === j.purlin && c.support === j.support)); print(q ? tr('app.purlin.turn', { mark: ST.marks?.asmMark.get(q.purlin) || q.purlin, rot: q.rot }) : tr('app.purlin.none')); return; }
     const cids = edit(tr('app.undo.purlin'), (tx) => free.map((j) => tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support })));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.purlin.added', { n: free.length })); }
   }

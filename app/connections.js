@@ -979,6 +979,8 @@ export function buildShearTab(conn, ctx) {
   }
   // the near corner of a sloped beam's end is in among the column's flanges, where the plate is tall: it must miss the beam's fillets
   if (colOut && p.out === 2 && tall && plumb && !plumbEnd && p.baseH / 2 * cosA > clearDepth / 2) problems.push(t('conn.warn.st-base-fillet', { h: num(p.baseH), max: num(Math.floor(clearDepth / cosA)) }));
+  // no beam goes past the end of its line (build.js): there it stops short of where this cut asks
+  if (plumbEnd && setback < -1) problems.push(t('conn.warn.st-line-short', { at: num(gap - setback * cosA), gap: num(gap) }));
   if (nearest - setback < enMin(1.5, d0)) problems.push(t('conn.warn.st-beam-edge', { e: num(nearest - setback) }));
   if (onWeb && !gd && !colOut && bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
   if (!onWeb && !tube && p.tp > cp.bf) problems.push(t('conn.warn.plate-wide'));

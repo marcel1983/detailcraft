@@ -21,6 +21,7 @@ import { unrolled, needsUnroll } from './nc-tube.js';
 import { sectionFile } from './nc-section.js';
 import { NC_DEFAULTS } from './nc-machine.js';
 import { plateDxf } from './cutfile.js';
+import { crossedOutline } from './nc-crossed.js';
 
 const pad = (v, d = 2) => (Math.abs(v) < 0.5 / 10 ** d ? 0 : v).toFixed(d).padStart(12);
 const deg = (v) => String(Math.round(v * 10) / 10);
@@ -79,6 +80,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   const x0 = S?.x0 || 0, slide = (l) => (l || []).map((o) => ({ ...o, pts: o.pts.map(([x, y]) => [x - x0, y]) }));
   const own = x0 && !S.holes ? { ...part, holes: part.holes.map((h) => ({ ...h, x: h.x - x0 })) } : part;
   const text = writeNc1(S || more.blocks ? own : part0, { ...info, sign: opt.sign, ...(opt.ink !== 'KO' ? { ink: opt.ink } : {}), outlines: slide(info.outlines), under: slide(info.under), ...(S || more.blocks ? { more } : {}) });
+  if (crossedOutline(text)) return { why: t('nc.why.crossed', { profile: part0.profileName }) };
   return { text, has: { ...has, left } };
 }
 export const ncWhy = (part, opt) => ncFile(part, { order: '-', mark: '-', count: 1 }, opt).why || null;

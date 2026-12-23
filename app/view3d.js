@@ -945,7 +945,7 @@ export class View3D {
     const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     if (this.mode === '3d') {
       const radius = Math.max(size.length() / 2, 1);
-      const dist = radius / Math.sin(THREE.MathUtils.degToRad(this.persp.fov / 2)) * 0.85;
+      const half = THREE.MathUtils.degToRad(this.persp.fov / 2), dist = radius / Math.sin(Math.min(half, Math.atan(Math.tan(half) * this.persp.aspect))) * 0.85;   // a window taller than wide, as on a phone, sees less from side to side
       const d = new THREE.Vector3(-0.9, -1.3, 0.85).normalize();
       this.persp.near = Math.max(dist / 1000, 0.01); this.persp.far = dist * 30;
       this.persp.updateProjectionMatrix();

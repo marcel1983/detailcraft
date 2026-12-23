@@ -291,6 +291,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 
 /* the sheet-size picker in a dialog's head: a real control even before a model gives it sizes (owner 2026-10-24, dialog audit: 26 px stub) */
 .dc-dlg-head .dc-paper-sel { min-width: 9rem; }
+@media (max-width: 40rem) { .dc-dlg-head { flex-wrap: wrap; } .dc-dlg-head > * { min-width: 0; max-width: 100%; } }
 .dc-dlg-head [data-shop-sheet] { max-width: 24rem; }
 /* Check against IDS (0.7.1 71.25): ids-ui.js */
 .dc-ids-body { overflow: auto; }

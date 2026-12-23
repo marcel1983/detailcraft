@@ -65,6 +65,18 @@ export function freeCrossings(state, ids = null) {
   const taken = new Set(state.connections.filter((c) => c.type === 'purlin').map(pair));
   return purlinCrossings(state, ids).filter((j) => !taken.has(pair(j)));
 }
+/** Those that would be offered if they stood square to the slope of the beam: [{ purlin, support, rot }] rot: the Rotation that turns them so. */
+export function turnedCrossings(state, ids = null) {
+  return state.members.filter((m) => m.type === 'beam' && PURLIN.includes(getProfile(m.profile, state.profiles)?.kind)).flatMap((m) => {
+    const f = frame(m.start, m.end, m.rotation || 0), over = state.members.filter((s) => s !== m && s.type === 'beam' && (!ids || ids.includes(m.id) || ids.includes(s.id)) && UNDER.includes(getProfile(s.profile, state.profiles)?.kind));
+    for (const s of over) {
+      const g = frame(s.start, s.end, s.rotation || 0), up = g.v[2] >= 0 ? g.v : mul(g.v, -1), off = Math.atan2(-dot(up, f.u), dot(up, f.v)) * 180 / Math.PI, turn = off > 90 ? off - 180 : off < -90 ? off + 180 : off; if (Math.abs(turn) <= 2 || Math.abs(turn) > 45) continue;
+      const rot = Math.round(((((m.rotation || 0) + turn + 180) % 360 + 360) % 360 - 180) * 100) / 100;
+      if (purlinCrossings({ ...state, members: [{ ...m, rotation: rot }, s] }).length) return [{ purlin: m.id, support: s.id, rot }];
+    }
+    return [];
+  });
+}
 /** Free crossings of the same two sections as the given cleat's. */
 export function similarCrossings(state, conn) {
   const by = new Map(state.members.map((m) => [m.id, m.profile.toUpperCase()])), key = (j) => by.get(j.purlin) + '|' + by.get(j.support), k = key(conn);
