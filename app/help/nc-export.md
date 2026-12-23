@@ -23,7 +23,7 @@ If the model has no parts, the status bar says so.
 
 ## Check each file, and choose what a machine takes
 
-In {{ui:Output}} › {{ui:More}} choose {{ui:Check NC files…}}. It opens on the selected part. The list on the left has every part mark: a green dot has its file, a yellow square has something to look at, an empty ring has no file, and the reason is said.
+In {{ui:Output}} › {{ui:More}} choose {{ui:Check NC files…}}. It opens on the selected part. The list on the left has every part mark: a green dot has its file, a yellow square has something to look at, an empty ring has no file, and the reason is said. A short piece whose slanted ends meet has none either: its outline would cross itself.
 
 - **The picture** is drawn from the text of the file alone, not from the model: the outline of each face, holes, openings, marks, bevels and bend lines. {{ui:Start}} and {{ui:End}} enlarge the ends of a long piece.
 - **The list under it** says what the file has, checks its holes and its length against the part, and says what is left to the shop drawing.

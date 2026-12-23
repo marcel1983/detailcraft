@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, tes, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 8c6e724d
+from: 99ebc079
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, tes, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -22,7 +22,7 @@ Si el modelo no tiene piezas, la barra de estado lo indica.
 
 ## Revisar cada archivo y elegir qué acepta una máquina
 
-En {{ui:Salida}} › {{ui:Más}} elija {{ui:Revisar archivos NC…}}. Se abre en la pieza seleccionada. La lista de la izquierda tiene todas las marcas de pieza: un punto verde tiene su archivo, un cuadro amarillo tiene algo que revisar, un aro vacío no tiene archivo, y se dice el motivo.
+En {{ui:Salida}} › {{ui:Más}} elija {{ui:Revisar archivos NC…}}. Se abre en la pieza seleccionada. La lista de la izquierda tiene todas las marcas de pieza: un punto verde tiene su archivo, un cuadro amarillo tiene algo que revisar, un aro vacío no tiene archivo, y se dice el motivo. Tampoco lo tiene una pieza corta cuyos extremos inclinados se encuentran: su contorno se cruzaría consigo mismo.
 
 - **La imagen** se dibuja solo con el texto del archivo, no con el modelo: el contorno de cada cara, perforaciones, aberturas, marcas, biseles y líneas de doblez. {{ui:Inicio}} y {{ui:Fin}} amplían los extremos de una pieza larga.
 - **La lista de abajo** dice qué lleva el archivo, compara sus perforaciones y su longitud con la pieza, y dice qué queda para el plano de taller.

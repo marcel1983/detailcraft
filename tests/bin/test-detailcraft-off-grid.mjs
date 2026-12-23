@@ -81,6 +81,7 @@ section('model ref');
 {
   const json = m.toJSON(), open = () => { const s = Md.readModel(json), q = s.state || s.model || s; const x = q instanceof Md.Model ? q : new Md.Model(q); x.takeIdBlock(); return x; }, a = open(), b2 = open(), c = open();
   ok(D.modelRef(a.state) === D.modelRef(b2.state) && D.modelRef(b2.state) === D.modelRef(c.state), 'the same file opened again has the same ref', [a, b2, c].map((q) => D.modelRef(q.state)).join());
+  { const { sampleModel } = await load('sample.js'), x = sampleModel(), was = D.modelRef(x.state); ok(x.state.seq > 1 && was === D.modelRef({ ...x.state }), 'a model from here has the ref of its own number'); x.takeIdBlock(); ok(D.modelRef(x.state) === was, 'and opening it gives the same'); }
   c.change('n', (tx) => tx.addMember({ type: 'beam', profile: 'W8x18', start: [0, 1000, 4000], end: [6000, 1000, 4000] })); ok(D.modelRef(c.state) !== D.modelRef(a.state), 'and a change gives another');
 }
 section('plumb cut at the low end');

@@ -2,7 +2,7 @@
 title: Poner un dibujo debajo del modelo
 summary: Use un dibujo DXF, DWG o PDF como fondo en un nivel, un eje o un plano, cálquelo, ajústese a él, convierta sus líneas en ejes y piezas, y vea qué cambió una revisión más nueva.
 keywords: fondo, plano de fondo, dibujo de referencia, dxf, dwg, pdf, calcar, ajustar, adjuntar, referencia externa, xref, escala, capas, revisión, comparar, ejes desde dxf, piezas desde dxf, arquitecto, plano estructural
-from: eca1ca86
+from: d5e96ca4
 ---
 
 Un fondo es un dibujo hecho por otra persona, puesto debajo del modelo para trabajar encima. DetailCraft lee archivos DXF (de texto o binarios, versiones R12 a 2018), archivos DWG (2000 a 2018) y las páginas de un PDF. Los fondos solo se ven en la pantalla. Nunca salen en una lámina, en una lista ni en un archivo exportado.
@@ -73,3 +73,4 @@ Un modelo con fondos necesita esta versión o una más nueva. {{ui:Guardar para 
 - Los sombreados y las áreas rellenas muestran solo su contorno, y las imágenes dentro de un dibujo solo su marco.
 - Una viga dibujada con dos líneas no se reconoce como una sola pieza: elija su línea de centro.
 - Como máximo 30 fondos en un modelo, un millón de líneas en cada uno y archivos de hasta 80 MB.
+- Una página de PDF con tanto dibujado de una sola vez que pintarla detendría la aplicación muestra solo sus líneas y palabras, y lo dice. Leer o pintar una página se detiene al cabo de un minuto; imprima solo la parte que necesita en otro PDF, o pida el DXF.

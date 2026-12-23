@@ -2,7 +2,7 @@
 title: Definir sus propias reglas de marcas
 summary: Dé a su proyecto sus propios prefijos, primeros números y series, decida qué hace iguales a dos piezas y vea las marcas viejas y nuevas antes de aplicar.
 keywords: reglas de marcas, numeración, prefijo, número inicial, series, cifras, renumerar, posición del ensamble, galvanizado, acabado, misma marca, pieza principal
-from: 21a21024
+from: c02e1069
 ---
 
 DetailCraft numera el modelo con sus [reglas habituales](topic:mark-rules). Cuando una oficina o un cliente pide otra cosa, defínala una vez para el proyecto: abra {{ui:Reglas de marcas…}} en la parte superior de la pestaña {{ui:Lista de materiales}}, o en {{ui:Salida}} › Más.
@@ -37,7 +37,7 @@ Cuando una serie alcanza a la siguiente, ningún número se repite, pero la vent
 
 ## Marcas que se quedan
 
-Las marcas que [fijó](topic:marks-and-bom#keep-the-marks-of-what-you-issued), y las de los planos que emitió, se quedan como están digan lo que digan las reglas. Para cambiarlas también, marque **Cambiar también las (n) marcas fijas**. La ventana nombra los planos emitidos que quedarían con otra marca y pregunta una vez más.
+Las marcas que [fijó](topic:marks-and-bom#keep-the-marks-of-what-you-issued), y las de los planos que emitió, se quedan como están digan lo que digan las reglas. Para cambiarlas también, marque **Cambiar también las (n) marcas fijas**. La ventana nombra los planos emitidos que quedarían con otra marca y pregunta una vez más. Si una marca fija está en piezas que difieren en algo que cuenta, como el grado del acero, la ventana la nombra: las listas y los archivos dan entonces todos los grados que tiene.
 
 {{ui:Renumerar todo}}, en la pestaña {{ui:Lista de materiales}}, suelta las marcas fijas y numera con las reglas que definió.
 

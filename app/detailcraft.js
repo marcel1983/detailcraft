@@ -1588,12 +1588,12 @@ async function start(root) {
     let data;
     const old = olderModel(ST.model, { built: ST.built, marks: ST.marks }), { own, bare } = old, title = tr('input.cmd.file.save-older');   // what 0.10 does not know is taken out, or no copy is saved
     if (old.why) { print(old.why); void ask({ title, text: old.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; }
-    if (old.marks && await ask({ title, text: tr('mrule.older', { n: old.marks.n }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('mrule.older.yes'), 'btn-plot']] }) !== 'yes') return false;   // said first, as marks will differ in the copy
+    if (old.marks && await ask({ title, text: old.marks.n ? tr('mrule.older', { n: old.marks.n }) : tr('mrule.older.same'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('mrule.older.yes'), 'btn-plot']] }) !== 'yes') return false;   // said first, as marks will differ in the copy
     try { data = olderCopy(old.model.toJSON({ refs: false })); } catch { print(tr('file.older.full')); return false; }
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { grids: bare.grids, planes: bare.planes, notes: bare.notes }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {

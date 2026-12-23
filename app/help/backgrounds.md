@@ -74,3 +74,4 @@ A model with backgrounds needs this version or a newer one. {{ui:Save for 0.10}}
 - Hatches and filled areas show their outline only, and pictures inside a drawing only their frame.
 - A beam drawn as two lines is not found as one member: choose its center line.
 - At most 30 backgrounds in a model, a million lines in each, and files of up to 80 MB.
+- A PDF page with so much drawn in one piece that painting it would stop the app shows only its lines and words, and says so. Reading or painting a page stops after a minute; print only the part you need to a new PDF, or ask for the DXF.

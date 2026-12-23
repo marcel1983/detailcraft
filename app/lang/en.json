@@ -9738,8 +9738,8 @@
   "bg.unit.other": "1 unit = {n} mm",
   "bg.unit.choose": "Choose the unit",
   "bg.what.pdf": "PDF page of {w} × {h} mm. Lines that can be snapped to: {n}.",
-  "bg.what.dwg": "DWG ({year}). Lines: {n}. Texts: {t}. Layers: {l}.",
-  "bg.what.dxf": "DXF ({year}). Lines: {n}. Texts: {t}. Layers: {l}.",
+  "bg.what.dwg": "DWG ({year}). Lines, with the short pieces that curves are drawn with: {n}. Texts: {t}. Layers: {l}.",
+  "bg.what.dxf": "DXF ({year}). Lines, with the short pieces that curves are drawn with: {n}. Texts: {t}. Layers: {l}.",
   "bg.say.move.1": "Click a point of {name}.",
   "bg.say.move.2": "Click where that point belongs. Esc goes back.",
   "bg.say.line.1": "Click the first point of {name}.",
@@ -9984,7 +9984,7 @@
   "mrule.pos": "Number each assembly in its place",
   "mrule.pos.hint": "Five equal beams B5 are B5/1 to B5/5 on the plans, the erection list and in IFC. The shop still makes five B5.",
   "mrule.loc": "Say on the drawings where each piece goes",
-  "mrule.loc.hint": "Grid lines and levels, on the assembly drawings and the part drawings.",
+  "mrule.loc.hint": "Grid lines and levels, on the assembly drawings and the part drawings. On plans, a piece off the grid lines gets its distance from them.",
   "mrule.equal.hint": "Two pieces with the same shape and holes have one mark. Untick what should not matter.",
   "mrule.grade": "Another steel grade is another mark",
   "mrule.finish": "Another finish is another mark",
@@ -10076,6 +10076,7 @@
     "one": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, the finishes are left out, and {n} piece has another mark than here. This model stays as it is.",
     "other": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, the finishes are left out, and {n} pieces have another mark than here. This model stays as it is."
   },
+  "mrule.older.same": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, which give every piece the mark it has here, and the finishes are left out. This model stays as it is.",
   "mrule.older.yes": "Save the copy",
   "mrule.files": "Windows cannot tell some file names apart, so these were renamed: {list}. The mark inside each file is right.",
   "mrule.f.finish": "Finish",
@@ -10304,7 +10305,19 @@
   "sheet.elev.center-in": "0 is the center of the round grid.",
   "dwg.anchor.note3-skew": "A skew grid has two unlike diagonals in a bay: measure both.",
   "dwg.anchor.note4-skew": "Corner to corner, {from} to {to}: {d}; {from2} to {to2}: {d2}.",
-  "grids.older": "The copy has only the first grid: further grids left out {grids}, work planes {planes}, notes and views held on them {notes}. The steel is where it was.",
+  "grids.older": "The copy has only the first grid. Left out: {what}. The steel is where it was.",
+  "grids.older.grids": {
+    "one": "{n} further grid",
+    "other": "{n} further grids"
+  },
+  "grids.older.planes": {
+    "one": "{n} work plane",
+    "other": "{n} work planes"
+  },
+  "grids.older.notes": {
+    "one": "{n} note or view held on them",
+    "other": "{n} notes or views held on them"
+  },
   "grids.turn-with": "Turn with its grid",
   "grids.turned": "Turned {a}° with grid {name}."
 }

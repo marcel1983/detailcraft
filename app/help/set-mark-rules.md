@@ -38,7 +38,7 @@ When a series runs into the next one, no number is used twice, but the window te
 
 ## Marks that stay
 
-Marks you have [kept](topic:marks-and-bom#keep-the-marks-of-what-you-issued), and marks on drawings you have issued, stay as they are whatever the rules say. To change them too, tick **Change the (n) kept marks too**. The window names the issued drawings that would get another mark and asks once more.
+Marks you have [kept](topic:marks-and-bom#keep-the-marks-of-what-you-issued), and marks on drawings you have issued, stay as they are whatever the rules say. To change them too, tick **Change the (n) kept marks too**. The window names the issued drawings that would get another mark and asks once more. If a kept mark is on pieces that differ in something that counts, such as the steel grade, the window names it: the lists and files then give every grade it has.
 
 {{ui:Renumber everything}} in the {{ui:Bill of materials}} tab lets the kept marks go and numbers by the rules you have set.
 

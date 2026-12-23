@@ -9640,8 +9640,8 @@
   "bg.unit.other": "1 unidad = {n} mm",
   "bg.unit.choose": "Elija la unidad",
   "bg.what.pdf": "Página PDF de {w} × {h} mm. Líneas a las que se puede ajustar: {n}.",
-  "bg.what.dwg": "DWG ({year}). Líneas: {n}. Textos: {t}. Capas: {l}.",
-  "bg.what.dxf": "DXF ({year}). Líneas: {n}. Textos: {t}. Capas: {l}.",
+  "bg.what.dwg": "DWG ({year}). Líneas, con los tramos cortos que forman las curvas: {n}. Textos: {t}. Capas: {l}.",
+  "bg.what.dxf": "DXF ({year}). Líneas, con los tramos cortos que forman las curvas: {n}. Textos: {t}. Capas: {l}.",
   "bg.say.move.1": "Haga clic en un punto de {name}.",
   "bg.say.move.2": "Haga clic donde va ese punto. Esc retrocede.",
   "bg.say.line.1": "Haga clic en el primer punto de {name}.",
@@ -9886,7 +9886,7 @@
   "mrule.pos": "Numerar cada conjunto en su lugar",
   "mrule.pos.hint": "Cinco vigas iguales B5 son de B5/1 a B5/5 en las plantas, la lista de montaje y el IFC. El taller sigue haciendo cinco B5.",
   "mrule.loc": "Decir en los planos dónde va cada pieza",
-  "mrule.loc.hint": "Ejes y niveles, en los planos de conjunto y en los de pieza.",
+  "mrule.loc.hint": "Ejes y niveles, en los planos de conjunto y en los de pieza. En las plantas, una pieza fuera de la rejilla lleva su distancia a ella.",
   "mrule.equal.hint": "Dos piezas con la misma forma y los mismos agujeros llevan una sola marca. Desmarque lo que no debe importar.",
   "mrule.grade": "Otro grado de acero es otra marca",
   "mrule.finish": "Otro acabado es otra marca",
@@ -9978,6 +9978,7 @@
     "one": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, los acabados se dejan fuera y {n} pieza lleva otra marca que aquí. Este modelo queda como está.",
     "other": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, los acabados se dejan fuera y {n} piezas llevan otra marca que aquí. Este modelo queda como está."
   },
+  "mrule.older.same": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, que dan a cada pieza la marca que tiene aquí, y los acabados se dejan fuera. Este modelo queda como está.",
   "mrule.older.yes": "Guardar la copia",
   "mrule.files": "Windows no distingue algunos nombres de archivo, así que se renombraron: {list}. La marca dentro de cada archivo es la correcta.",
   "mrule.f.finish": "Acabado",
@@ -10206,7 +10207,19 @@
   "sheet.elev.center-in": "0 es el centro de la rejilla redonda.",
   "dwg.anchor.note3-skew": "En una rejilla oblicua las dos diagonales de un vano son distintas: mida ambas.",
   "dwg.anchor.note4-skew": "De esquina a esquina, {from} a {to}: {d}; {from2} a {to2}: {d2}.",
-  "grids.older": "La copia tiene solo la primera rejilla: rejillas adicionales que no van {grids}, planos de trabajo {planes}, notas y vistas sujetas a ellos {notes}. El acero queda donde estaba.",
+  "grids.older": "La copia tiene solo la primera rejilla. No van en ella: {what}. El acero queda donde estaba.",
+  "grids.older.grids": {
+    "one": "{n} rejilla adicional",
+    "other": "{n} rejillas adicionales"
+  },
+  "grids.older.planes": {
+    "one": "{n} plano de trabajo",
+    "other": "{n} planos de trabajo"
+  },
+  "grids.older.notes": {
+    "one": "{n} nota o vista sujeta a ellos",
+    "other": "{n} notas o vistas sujetas a ellos"
+  },
   "grids.turn-with": "Girar con su rejilla",
   "grids.turned": "Giro con la rejilla {name}: {a}°."
 }

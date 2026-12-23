@@ -97,6 +97,7 @@ import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
 import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a member rolled to an arc
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
+import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
@@ -2435,8 +2436,9 @@ export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
   if (s.backgrounds) return modelRef({ ...s, backgrounds: undefined });   // the drawings laid under the model are never on a sheet: moving one makes no new sheets
-  if (s.seq !== undefined) return modelRef({ ...s, seq: undefined });   // the number the next new piece gets: another one each time a file is opened (model.js takeIdBlock), and no part of what is modeled
-  return crc32(new TextEncoder().encode(JSON.stringify(s))).toString(16).toUpperCase().padStart(8, '0');
+  // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
+  const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
+  return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
 }
 
 /**
