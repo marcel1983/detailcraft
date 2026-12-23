@@ -20,7 +20,7 @@ Una conexión con pernos y aceros de EE. UU., o de un proyecto que diseña con A
 5. Lea la tabla. Cada estado límite muestra su fuerza, su resistencia disponible, la ecuación y la razón, para el peor de los casos. Una razón mayor que 1 también aparece en {{ui:Problemas}}.
 6. Lea {{ui:Sin revisar}} y {{ui:Suposiciones}}. Son parte de la respuesta.
 
-V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la parte superior. Las fuerzas van en kN y kN·m, o en kip y kip-in. cuando los planos están en pies y pulgadas.
+V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la parte superior. Una placa de unión de contravientos lleva una fuerza por cada contraviento; sin caso de carga se usan las que se escribieron en ellos. Las fuerzas van en kN y kN·m, o en kip y kip-in. cuando los planos están en pies y pulgadas.
 
 ## Cuándo la respuesta es "todos dentro de 1"
 
@@ -40,21 +40,27 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 
 | Conexión | Se revisa |
 |---|---|
-| Placa de cortante | pernos, aplastamiento y desgarro perno por perno, deslizamiento, cortante y bloque de cortante de la placa y del alma de la viga, la placa en configuración convencional o extendida, la soldadura, el destaje, el patín o el alma de la columna en la soldadura |
+| Placa de cortante | pernos, aplastamiento y desgarro perno por perno, deslizamiento, cortante y bloque de cortante de la placa y del alma de la viga, la placa en configuración convencional o extendida, la soldadura, el destaje, el patín o el alma de la columna en la soldadura. En un tubo: la pared, o las dos paredes si la placa lo cruza |
+| Perfil T | los pernos o la soldadura del alma, el alma con su brazo, los pernos del patín con efecto de palanca o sus soldaduras, y que el extremo de la viga pueda girar |
 | Ángulos de alma y asientos | lo mismo para los ángulos, los pernos del apoyo con efecto de palanca, el lado del asiento y el alma de la viga sobre él |
 | Placa de extremo | cortante, y tracción con efecto de palanca |
-| Placas de patín | la fuerza del patín en pernos, placas, soldaduras y patín de la viga; el patín, el alma y la zona de panel de la columna |
-| Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros |
+| Placas de patín, o patines de la viga soldados a la columna | la fuerza del patín en pernos, placas, soldaduras y patín de la viga; el patín, el alma y la zona de panel de la columna |
+| Placas de momento sobre viga principal | las placas y sus pernos o soldaduras, con el mismo momento en las dos vigas |
+| Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros; soldaduras de penetración parcial de los patines o de un tubo; los pernos y soldaduras de placas de extremo |
 | Placa de unión | pernos o la soldadura de un tubo ranurado, la sección neta del arriostramiento con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
-| Placa base | aplastamiento del concreto, flexión de la placa y tracción de las anclas con Design Guide 1, la soldadura de la columna |
+| Placa de unión de contravientos | el extremo de cada contraviento según cómo se sujeta (pernos, soldaduras, un tubo ranurado, ángulos de garra), la placa delante de él, las fuerzas en los bordes de la placa con el método de la fuerza uniforme o por estática, las soldaduras y placas de esos bordes, y la viga y la columna ahí |
+| Placa base | aplastamiento del concreto, flexión de la placa y tracción de las anclas con Design Guide 1, en filas, en círculo o repartidas por igual alrededor de la columna, la soldadura de la columna |
 | Placa de larguero | sus pernos y su soldadura |
 
 ## Qué no se revisa
 
 - El concreto alrededor de las anclas (ACI 318), ni cómo llega el cortante al cimiento.
+- Lo que una placa de unión añade a la conexión entre la viga y la columna. El panel muestra esas fuerzas: súmelas en los casos de carga de esa conexión.
+- Dos contravientos en una esquina, la fuerza de un contraviento en una placa base, y un tiro en una placa que cruza un tubo.
+- La flexión de las placas de extremo de un empalme que se separan al tirar, y una placa base redonda.
 - Una placa de extremo. Se muestran todos sus estados límite, pero la placa llega a los dos patines y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
 - La zona de panel cuando llegan a la columna vigas con momento por los dos lados, y el alma del apoyo cuando dos conexiones comparten sus pernos.
-- Las cartelas de viga, los atiesadores, las placas de refuerzo del alma, las juntas a inglete y los largueros laminados en frío.
+- Las cartelas de viga, los atiesadores, las placas de refuerzo del alma (el alma se revisa sin ellas), las juntas a inglete y los largueros laminados en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una placa de cortante que sigue la pendiente de la viga. Ponga {{ui:Placa de alma en viga con pendiente}} a plomo para que se revise su soldadura.
 - Un acero o grado de perno que no conoce. Nunca lo cambia por otro.
 - Los miembros mismos. Use {{ui:Análisis}} › {{ui:Revisiones de diseño}}.

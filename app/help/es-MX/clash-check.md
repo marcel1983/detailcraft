@@ -37,8 +37,8 @@ Un perno es una interferencia cuando atraviesa acero que no tiene agujero para �
 ## Lo que no es una interferencia
 
 - Partes que solo se tocan: una placa contra un patín, una placa base sobre su zapata, dos miembros de extremo a extremo. **Tolerancia (mm)** fija cuánto pueden meterse dos partes una en otra antes de contar (1 mm al inicio; hasta 50).
-- Los miembros que une una conexión, entre sí: la viga y la columna de una placa extrema, las dos piezas de un empalme. La conexión pretende que se encuentren. En una [placa de nudo de contravientos](topic:bracing-gussets) se revisan de todos modos, porque el extremo de la viga es de otra conexión.
-- Una placa de nudo en un tubo cuya ranura es solo una nota en el plano.
+- Los miembros que une una conexión, entre sí: la viga y la columna de una placa de extremo, las dos piezas de un empalme. La conexión pretende que se encuentren. En una [placa de unión de contravientos](topic:bracing-gussets) se revisan de todos modos, porque el extremo de la viga es de otra conexión.
+- Una placa de unión en un tubo cuya ranura es solo una nota en el plano.
 - La llave de cortante de una placa base en la zapata bajo ella (queda dentro de un hueco de mortero).
 - Un perno en sus propios agujeros, las anclas y las varillas de refuerzo.
 - Las partes de una misma escalera, escalera de mano, baranda o plataforma entre sí.
@@ -48,7 +48,7 @@ Un contraventeo o viga que entra en una columna sin conexión entre ellos **sí*
 
 ## Piezas de una misma conexión
 
-Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse entre sí, nada más. Donde se meten en ellos, como una placa extrema en la curva entre el alma y el patín de una columna, o dos ángulos más anchos que el espacio entre sus patines, la lista dice {{ui:Piezas de una misma conexión}}. Cambie las medidas de la conexión hasta que sus piezas solo se toquen.
+Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse entre sí, nada más. Donde se meten en ellos, como una placa de extremo en la curva entre el alma y el patín de una columna, o dos ángulos más anchos que el espacio entre sus patines, la lista dice {{ui:Piezas de una misma conexión}}. Cambie las medidas de la conexión hasta que sus piezas solo se toquen.
 
 ## Bueno saber
 

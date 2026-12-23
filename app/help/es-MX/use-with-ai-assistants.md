@@ -56,7 +56,7 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `member_add` | Editar | Una viga, columna, contraventeo o placa entre dos puntos, con la contraflecha y pernos de cortante de una viga |
 | `connection_add` | Editar | Placas de extremo, placas de cortante, placas base, empalmes o cartelas donde se encuentran los miembros dados, como lo hacen los botones de {{ui:Conectar}} |
 | `connection_get` | Leer | Una conexión por id: su tipo, los miembros que une y cada parámetro como lo muestra el panel de la derecha (milímetros, grados); use estos nombres con `connection_set` |
-| `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como lo hace el panel de la derecha; en una [placa de nudo de contravientos](topic:bracing-gussets) también la fuerza y los ajustes propios de cada contraviento. Los nombres que no conoce para esa conexión se listan como ignorados, y regresan los problemas encontrados en las conexiones cambiadas |
+| `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como lo hace el panel de la derecha; en una [placa de unión de contravientos](topic:bracing-gussets) también la fuerza y los ajustes propios de cada contraviento. Los nombres que no conoce para esa conexión se listan como ignorados, y regresan los problemas encontrados en las conexiones cambiadas |
 | `connection_delete` | Editar | Elimina conexiones por id; los miembros permanecen |
 | `member_set` | Editar | Cambia un miembro: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre, fase, contraflecha y pernos de cortante de una viga. Los campos omitidos se conservan |
 | `member_delete` | Editar | Elimina miembros por id; sus conexiones se van con ellos |

@@ -50,7 +50,7 @@ Un angular doble es una sola diagonal en el modelo, con un perfil como `2L4x4x3/
 
 ## La cartela en el pilar
 
-{{ui:Cartela al pilar}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos angulares}}, {{ui:Chapa simple}}, {{ui:Chapa frontal}} o {{ui:Sin unión: todo lo toma la viga}}. Las diagonales, con sus angulares de garra y las chapas de su alma, terminan antes de estas piezas. En el alma de un pilar, DetailCraft avisa de lo que es más ancho que la parte plana entre sus alas, y dice cuánto espacio hay. No se pueden poner tornillos en la pared de un pilar de tubo: suelde la cartela o use una chapa simple.
+{{ui:Cartela al pilar}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos angulares}}, {{ui:Cartela de cortante}}, {{ui:Chapa de testa}} o {{ui:Sin unión: todo lo toma la viga}}. Las diagonales, con sus angulares de garra y las chapas de su alma, terminan antes de estas piezas. En el alma de un pilar, DetailCraft avisa de lo que es más ancho que la parte plana entre sus alas, y dice cuánto espacio hay. No se pueden poner tornillos en la pared de un pilar de tubo: suelde la cartela o use una cartela de cortante.
 
 La cartela se suelda en taller a la viga o al pilar ({{ui:En taller la cartela va con}}); la soldadura a la otra barra es de obra y sale en el detalle de obra.
 

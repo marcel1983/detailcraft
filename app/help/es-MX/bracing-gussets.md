@@ -1,11 +1,11 @@
 ---
-title: Placas de nudo de contravientos
+title: Placas de unión de contravientos
 summary: Una sola placa para los contravientos que llegan a una viga y una columna, a una viga (chevrón), a una columna o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
-keywords: contravientos, contraventeo, placa de nudo, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
+keywords: contravientos, contraventeo, placa de unión, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
 from: e2646c1e
 ---
 
-Una placa de nudo de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de nudo](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
+Una placa de unión de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de unión](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
 
 ## Dónde funciona
 
@@ -20,10 +20,10 @@ Una placa de nudo de contravientos es una sola placa para todos los contraviento
 - Todos los contravientos de una placa están en un mismo plano.
 - Lo que no se puede construir se rechaza y el mensaje dice por qué. No se mueve nada.
 
-## Poner placas de nudo
+## Poner placas de unión
 
 1. Seleccione los contravientos. Basta uno de cada nudo: los demás de ese nudo entran con él.
-2. Elija {{ui:Placa de nudo de contravientos}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}, o escriba BRACING en la línea de comandos.
+2. Elija {{ui:Placa de unión de contravientos}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}, o escriba BRACING en la línea de comandos.
 3. Cada extremo libre de los contravientos seleccionados en un nudo recibe una placa. Los que llegan al mismo nudo la comparten.
 
 Seleccione una placa (haga clic en ella) para cambiar sus ajustes. {{ui:Aplicar a similares (n)}} la copia a los nudos parecidos, y las [plantillas de conexión](topic:connection-templates) guardan sus ajustes para otros modelos.
@@ -40,7 +40,7 @@ Seleccione una placa (haga clic en ella) para cambiar sus ajustes. {{ui:Aplicar 
 
 - Un contraviento girado de otra forma se rechaza, y el mensaje dice cómo girarlo.
 - {{ui:Contraventeo a la placa}} elige {{ui:Atornillado}} o {{ui:Soldado}} en los perfiles que admiten los dos.
-- Con dos o más contravientos, abra {{ui:Ajustes propios}} en {{ui:Cada contraviento}} para dar a uno sus propios tornillos, traslape o separación. Una casilla vacía tiene el valor de la placa, en gris.
+- Con dos o más contravientos, abra {{ui:Ajustes propios}} en {{ui:Cada contraviento}} para dar a uno sus propios pernos, traslape o separación. Una casilla vacía tiene el valor de la placa, en gris.
 - DetailCraft avisa si la soldadura por el borde de un ángulo, una te o una solera es mayor de lo que permite AISC 360-22 J2.2b.
 - Si el traslape de un tubo es menor que el peralte del tubo, DetailCraft lo dice, con el factor U de rezago de cortante de la Tabla D3.1 de AISC 360-22.
 
@@ -50,7 +50,7 @@ Un ángulo doble es un solo contraviento en el modelo, con un perfil como `2L4x4
 
 ## La placa en la columna
 
-{{ui:Placa a la columna}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos ángulos}}, {{ui:Placa simple}}, {{ui:Placa extrema}} o {{ui:Sin unión: todo lo toma la viga}}. Los contravientos, con sus ángulos de garra y las placas de su alma, terminan antes de estas piezas. En el alma de una columna, DetailCraft avisa de lo que es más ancho que la parte plana entre sus patines, y dice cuánto espacio hay. No se pueden poner tornillos en la pared de una columna de tubo: suelde la placa o use una placa simple.
+{{ui:Placa a la columna}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos ángulos}}, {{ui:Placa de cortante}}, {{ui:Placa de extremo}} o {{ui:Sin unión: todo lo toma la viga}}. Los contravientos, con sus ángulos de garra y las placas de su alma, terminan antes de estas piezas. En el alma de una columna, DetailCraft avisa de lo que es más ancho que la parte plana entre sus patines, y dice cuánto espacio hay. No se pueden poner pernos en la pared de una columna de tubo: suelde la placa o use una placa de cortante.
 
 La placa se suelda en taller a la viga o a la columna ({{ui:En taller la placa va con}}); la soldadura al otro miembro es de campo y sale en el detalle de campo.
 
@@ -71,14 +71,14 @@ Escriba la {{ui:Fuerza, kN (tensión +)}} de cada uno en {{ui:Cada contraviento}
 
 - En una esquina, por el método de la fuerza uniforme del Manual AISC, Parte 13. El caso especial 1 se usa cuando el contraviento pasa por la esquina de la placa, el 2 cuando escribe {{ui:Fuerza que se pasa de la viga a la columna, kN}}, y el 3 cuando la placa no se une a la columna.
 - En un chevrón, por estática, como en la Guía de Diseño 29 del AISC.
-- El caso especial 4 (tornillos fuera de los patines de la columna) no se ofrece.
+- El caso especial 4 (pernos fuera de los patines de la columna) no se ofrece.
 
-Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero: DetailCraft no revisa la resistencia de la placa, los tornillos ni las soldaduras.
+Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero: DetailCraft no revisa la resistencia de la placa, los pernos ni las soldaduras.
 
 ## Planos
 
-El detalle de campo muestra la placa con su punto de trabajo (PT), los ejes, la distancia del punto de trabajo al extremo de cada contraviento, su triángulo de pendiente (sobre 1000, o sobre 12 pulgadas si los planos están en pies y pulgadas), las medidas, los tornillos y soldaduras de campo, y un corte. La placa sale en el plano de conjunto del miembro al que se suelda en taller, y tiene su propio plano de taller y su archivo NC.
+El detalle de campo muestra la placa con su punto de trabajo (PT), los ejes, la distancia del punto de trabajo al extremo de cada contraviento, su triángulo de pendiente (sobre 1000, o sobre 12 pulgadas si los planos están en pies y pulgadas), las medidas, los pernos y soldaduras de campo, y un corte. La placa sale en el plano de conjunto del miembro al que se suelda en taller, y tiene su propio plano de taller y su archivo NC.
 
 ## Convertir una placa anterior
 
-Seleccione una placa de nudo y elija {{ui:Convertir a placa de nudo de contravientos nueva}}. Se cambia, junto con las de los otros contravientos de su nudo, por una sola placa con el mismo espesor, tornillos y soldaduras. Si sus ajustes no caben en una sola placa, no cambia nada y el mensaje dice por qué. Un {{ui:Deshacer}} devuelve las anteriores.
+Seleccione una placa de unión y elija {{ui:Convertir a placa de unión de contravientos nueva}}. Se cambia, junto con las de los otros contravientos de su nudo, por una sola placa con el mismo espesor, pernos y soldaduras. Si sus ajustes no caben en una sola placa, no cambia nada y el mensaje dice por qué. Un {{ui:Deshacer}} devuelve las anteriores.

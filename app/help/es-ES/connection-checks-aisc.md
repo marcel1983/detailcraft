@@ -20,7 +20,7 @@ Una unión con tornillos y aceros de EE. UU., o de un proyecto que diseña con A
 5. Lea la tabla. Cada estado límite muestra su fuerza, su resistencia disponible, la ecuación y la relación, para el peor de los casos. Una relación mayor que 1 también aparece en {{ui:Problemas}}.
 6. Lea {{ui:Sin comprobar}} y {{ui:Suposiciones}}. Son parte de la respuesta.
 
-V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la parte superior. Las fuerzas van en kN y kN·m, o en kip y kip-in. cuando los planos están en pies y pulgadas.
+V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la parte superior. Una cartela de arriostramiento lleva una fuerza por cada diagonal; sin caso de carga se usan las que se escribieron en ellas. Las fuerzas van en kN y kN·m, o en kip y kip-in. cuando los planos están en pies y pulgadas.
 
 ## Cuándo la respuesta es "todos dentro de 1"
 
@@ -40,21 +40,27 @@ La soldadura de una cartela de cortante debe medir al menos cinco octavos de la 
 
 | Unión | Se comprueba |
 |---|---|
-| Cartela de cortante | tornillos, aplastamiento y desgarro tornillo por tornillo, deslizamiento, cortante y bloque de cortante de la placa y del alma de la viga, la placa en configuración convencional o extendida, la soldadura, la entalladura, el ala o el alma del pilar en la soldadura |
+| Cartela de cortante | tornillos, aplastamiento y desgarro tornillo por tornillo, deslizamiento, cortante y bloque de cortante de la placa y del alma de la viga, la placa en configuración convencional o extendida, la soldadura, la entalladura, el ala o el alma del pilar en la soldadura. En un tubo: la pared, o las dos paredes si la placa lo atraviesa |
+| Perfil T | los tornillos o la soldadura del alma, el alma con su brazo, los tornillos del ala con efecto de palanca o sus soldaduras, y que el extremo de la viga pueda girar |
 | Ángulos de alma y asientos | lo mismo para los ángulos, los tornillos del apoyo con efecto de palanca, el lado del asiento y el alma de la viga sobre él |
 | Chapa de testa | cortante, y tracción con efecto de palanca |
-| Chapas de ala | la fuerza del ala en tornillos, chapas, soldaduras y ala de la viga; el ala, el alma y la zona de panel del pilar |
-| Empalme | chapas de ala y de alma y sus tornillos, el ala de la viga con agujeros |
+| Chapas de ala, o alas de la viga soldadas al pilar | la fuerza del ala en tornillos, chapas, soldaduras y ala de la viga; el ala, el alma y la zona de panel del pilar |
+| Placas de momento sobre jácena | las placas y sus tornillos o soldaduras, con el mismo momento en las dos vigas |
+| Empalme | chapas de ala y de alma y sus tornillos, el ala de la viga con agujeros; soldaduras de penetración parcial de las alas o de un tubo; los tornillos y soldaduras de chapas de testa |
 | Cartela | tornillos o la soldadura de un tubo ranurado, la sección neta de la diagonal con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
-| Placa base | aplastamiento del hormigón, flexión de la placa y tracción de las barras de anclaje con Design Guide 1, la soldadura del pilar |
+| Cartela de arriostramiento | el extremo de cada diagonal según cómo se sujeta (tornillos, soldaduras, un tubo ranurado, angulares de garra), la cartela delante de él, las fuerzas en los bordes de la cartela con el método de la fuerza uniforme o por estática, las soldaduras y chapas de esos bordes, y la viga y el pilar ahí |
+| Placa base | aplastamiento del hormigón, flexión de la placa y tracción de las barras de anclaje con Design Guide 1, en filas, en círculo o repartidas por igual alrededor del pilar, la soldadura del pilar |
 | Chapa de correa | sus tornillos y su soldadura |
 
 ## Qué no se comprueba
 
 - El hormigón alrededor de las barras de anclaje (ACI 318), ni cómo llega el cortante a la cimentación.
+- Lo que una cartela añade a la unión entre la viga y el pilar. El panel muestra esas fuerzas: súmelas en los casos de carga de esa unión.
+- Dos diagonales en una esquina, la fuerza de una diagonal en una placa base, y un tiro en una placa que atraviesa un tubo.
+- La flexión de las chapas de testa de un empalme que se separan al tirar, y una placa base redonda.
 - Una chapa de testa. Se muestran todos sus estados límite, pero la chapa llega a las dos alas y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
 - La zona de panel cuando llegan al pilar vigas con momento por los dos lados, y el alma del apoyo cuando dos uniones comparten sus tornillos.
-- Los acartelamientos, los rigidizadores, las placas de refuerzo del alma, las juntas a inglete y las correas conformadas en frío.
+- Los acartelamientos, los rigidizadores, las placas de refuerzo del alma (el alma se comprueba sin ellas), las juntas a inglete y las correas conformadas en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una cartela de cortante que sigue la pendiente de la viga. Ponga {{ui:Chapa de alma en viga con pendiente}} a plomo para que se compruebe su soldadura.
 - Un acero o grado de tornillo que no conoce. Nunca lo cambia por otro.
 - Las propias barras. Use {{ui:Análisis}} › {{ui:Comprobaciones de cálculo}}.

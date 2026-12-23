@@ -34,7 +34,7 @@ Lo que no cabe se rechaza, con el motivo y la distancia que está mal. No se mue
 
 - Una placa atornillada que pasa sobre la viga principal o bajo ella se envía atornillada a la primera viga. La que se suelda en obra se envía suelta, con su propia marca.
 - En el [análisis de marcos](topic:frame-analysis) los dos extremos de viga son rígidos.
-- Los tornillos de las placas de abajo entran desde abajo. Donde el patín inferior de la viga principal no deja lugar, entran desde arriba; donde no caben de ninguna forma, una advertencia dice a qué distancia empezarlos.
+- Los pernos de las placas de abajo entran desde abajo. Donde el patín inferior de la viga principal no deja lugar, entran desde arriba; donde no caben de ninguna forma, una advertencia dice a qué distancia empezarlos.
 - El detalle de obra de las placas soldadas da el largo de cada soldadura y acota el traslape.
 - El patín de la viga principal no se atornilla ni se suelda a la placa que pasa por encima.
 - Dos vigas de distinto peralte se pueden unir con una placa a cada lado por debajo.
