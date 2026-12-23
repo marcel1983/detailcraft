@@ -19,10 +19,10 @@ import { cleanLoad, cleanBundle, newId, putList, stagesOf, word, MAX } from './p
 
 const mapOf = (list) => new Map((list || []).map((x) => [x.id, x]));
 export const thingsOf = (ctx, ids) => thingsFor(ids, { pieces: mapOf(ctx.pieces), bundles: mapOf(ctx.state.bundles), built: ctx.built });
-/** The pieces that are on each load: Map(piece id → [load]); a bundle's are on its load. */
+/** The pieces that are on each load: Map(piece id → [load]); a bundle's are on its load. One that did not arrive with its load is on it no more: it can go again. */
 export function onLoads(state) {
-  const out = new Map(), bundles = mapOf(state.bundles), add = (id, l) => { const q = out.get(id) || out.set(id, []).get(id); if (!q.includes(l)) q.push(l); };
-  for (const l of state.loads || []) if (l.snap) l.snap.rows.forEach((r) => (r.of ? r.of.forEach((q) => add(q.id, l)) : add(r.id, l))); else l.items.forEach((q) => (bundles.get(q.id)?.ids || [q.id]).forEach((id) => add(id, l)));
+  const out = new Map(), bundles = mapOf(state.bundles), add = (id, l) => { const q = out.get(id) || out.set(id, []).get(id); if (!q.includes(l)) q.push(l); }, came = (l, id) => !l.got?.miss?.includes(id);
+  for (const l of state.loads || []) if (l.snap) l.snap.rows.forEach((r) => (r.of || [r]).forEach((q) => { if (came(l, q.id)) add(q.id, l); })); else l.items.forEach((q) => (bundles.get(q.id)?.ids || [q.id]).forEach((id) => add(id, l)));
   return out;
 }
 export function placed(ctx, load) {
@@ -41,7 +41,7 @@ export function placed(ctx, load) {
 }
 /** What is wrong, in words. */
 export function sayBad(bad, laid, len) {
-  const name = (id) => laid.find((q) => q.item.id === id)?.thing.mark || '';
+  const name = (id) => { const i = laid.findIndex((q) => q.item.id === id); return i < 0 ? '' : laid[i].thing.mark + ' (' + t('prod.li.no') + ' ' + (i + 1) + ')'; };
   return t('prod.bad.' + bad.k, { mark: bad.mark || name(bad.id), load: bad.load || '', n: bad.n || 0, was: bad.was || '', is: ['long', 'high', 'front', 'side', 'across', 'along', 'wide'].includes(bad.k) ? len(bad.is) : bad.is ?? '', max: ['long', 'high', 'across', 'wide'].includes(bad.k) ? len(bad.max) : bad.max ?? '', pct: bad.pct ?? '', way: bad.way ? t('prod.way.' + bad.way) : '' });
 }
 /** What only warns and what cannot be sent. */
@@ -71,9 +71,9 @@ export function listOf(ctx, load) {
 export function remaining(ctx) {
   const on = onLoads(ctx.state), rows = new Map(), sum = { n: 0, kg: 0, leftN: 0, leftKg: 0, sentKg: 0 };
   for (const p of ctx.pieces) {
-    const r = rows.get(p.mark) || rows.set(p.mark, { mark: p.mark, name: p.name, n: 0, sent: 0, got: 0, planned: 0, left: 0, kg: 0, leftKg: 0, loads: new Set() }).get(p.mark), loads = on.get(p.id) || [], gone = loads.find((l) => l.snap), miss = gone?.got?.miss?.includes(p.id);
+    const r = rows.get(p.mark) || rows.set(p.mark, { mark: p.mark, name: p.name, n: 0, sent: 0, got: 0, planned: 0, left: 0, kg: 0, leftKg: 0, loads: new Set() }).get(p.mark), loads = on.get(p.id) || [], gone = loads.find((l) => l.snap);
     r.n++; r.kg += p.kg; sum.n++; sum.kg += p.kg; for (const l of loads) r.loads.add(l.name);
-    if (gone && !miss) { r.sent++; if (gone.got) r.got++; sum.sentKg += p.kg; } else { r.left++; r.leftKg += p.kg; sum.leftN++; sum.leftKg += p.kg; if (loads.some((l) => !l.snap)) r.planned++; }
+    if (gone) { r.sent++; if (gone.got) r.got++; sum.sentKg += p.kg; } else { r.left++; r.leftKg += p.kg; sum.leftN++; sum.leftKg += p.kg; if (loads.some((l) => !l.snap)) r.planned++; }
   }
   return { rows: [...rows.values()].map((r) => ({ ...r, loads: [...r.loads].sort(compare) })).sort((a, b) => compare(a.mark, b.mark)), ...sum };
 }
@@ -104,9 +104,13 @@ export function unsend(tx, ctx, id, more = {}) {
 }
 export function receive(tx, ctx, id, more = {}, missing = []) {
   const l = loadOf(tx, id); if (!l.snap) throw new Error(t('prod.load.err.not-sent', { name: l.name })); if (l.got) throw new Error(t('prod.load.err.got', { name: l.name })); const ids = idsOf(l), miss = ids.filter((x) => missing.includes(x)); swap(tx, id, (x) => ({ ...x, got: { ...what(more), ...(miss.length ? { miss } : {}) } }));
-  return stage(tx.s, 'received') ? mark(tx, ctx, ids.filter((x) => !miss.includes(x)), ['received'], { ...what(more), note: [t('prod.load') + ' ' + l.name, more.note].filter(Boolean).join(' · ') }) : 0;
+  const said = { ...what(more), note: [t('prod.load') + ' ' + l.name, more.note].filter(Boolean).join(' · ') }; if (miss.length) takeBack(tx, ctx, miss, ['shipped'], said);   // not shipped after all: it can go on another load
+  return stage(tx.s, 'received') ? mark(tx, ctx, ids.filter((x) => !miss.includes(x)), ['received'], said) : 0;
 }
-export function unreceive(tx, ctx, id, more = {}) { const l = loadOf(tx, id), ids = idsOf(l).filter((x) => !l.got?.miss?.includes(x)); swap(tx, id, ({ got, ...x }) => { void got; return x; }); return takeBack(tx, ctx, ids, ['received'], what(more)); }
+export function unreceive(tx, ctx, id, more = {}) {
+  const l = loadOf(tx, id), miss = l.got?.miss || [], on = onLoads(tx.s), again = miss.flatMap((x) => on.get(x) || [])[0]; if (again) throw new Error(t('prod.load.err.again', { name: again.name }));
+  const ids = idsOf(l).filter((x) => !miss.includes(x)); swap(tx, id, ({ got, ...x }) => { void got; return x; }); if (miss.length && stage(tx.s, 'shipped')) mark(tx, ctx, miss, ['shipped'], what(more)); return takeBack(tx, ctx, ids, ['received'], what(more));
+}
 
 export function putBundle(tx, raw) {
   const other = (tx.s.bundles || []).filter((b) => b.id !== raw.id), twice = raw.ids.find((id) => other.some((b) => b.ids.includes(id))); if (twice) throw new Error(t('prod.bundle.err.twice', { name: other.find((b) => b.ids.includes(twice)).name })); if (!raw.ids.length) throw new Error(t('prod.err.none'));

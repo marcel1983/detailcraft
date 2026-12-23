@@ -84,7 +84,7 @@ import { mountWorkPlanes } from './work-plane-ui.js';
 import { mountGrids } from './grids-ui.js';   // turned, skewed and radial grids
 import { straightLines } from './grids.js';
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
-import { readNum } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
+import { readNum, localDay } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
 import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';

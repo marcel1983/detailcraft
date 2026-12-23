@@ -11787,10 +11787,10 @@
   "prod.lot.rule": "By its rule: {rule}",
   "prod.lot.r.phases": "Phases",
   "prod.lot.r.types": "Types",
-  "prod.lot.r.gx": "Between grid lines",
-  "prod.lot.r.gy": "Between grid lines",
+  "prod.lot.r.gx": "Between grid lines {a} to {b}",
+  "prod.lot.r.gy": "Between grid lines {a} to {b}",
   "prod.lot.r.lv": "Between levels",
-  "prod.lot.r.hint": "Nothing chosen in a row means all of it. A piece is in an area when its middle is.",
+  "prod.lot.r.hint": "Choose at least one thing. A row with nothing chosen means all of it. A piece is in an area when its middle is.",
   "prod.lot.from": "from",
   "prod.lot.to": "to",
   "prod.lot.says.phases": "phase {list}",
@@ -11837,7 +11837,7 @@
   "prod.load.propose.text": "The longest and heaviest go first, each at the lowest free place with its weight held on both sides. What is on a load already stays there. Look at the result before you use it.",
   "prod.load.from.all": "All that is on no load",
   "prod.load.free": "{n} pieces or bundles are on no load.",
-  "prod.load.proposed": "{n} loads made with {k} pieces or bundles.",
+  "prod.load.proposed": "Loads made: {n}. Pieces or bundles on them: {k}.",
   "prod.load.not-in": "Not on any load: {n}.",
   "prod.load.put": "{n} put on {name}.",
   "prod.load.no-room": "There was no free place for {list}: see to them by hand.",
@@ -12082,5 +12082,6 @@
   "prod.prob.gone": "Something was marked done of pieces that are gone from the model: {list}. Say what becomes of that steel in the Production tab.",
   "prod.prob.no-lot": "In no lot: {list}.",
   "prod.prob.two-lots": "In more than one lot: {list}.",
-  "prod.prob.load": "Load {name}: {what}"
+  "prod.prob.load": "Load {name}: {what}",
+  "prod.load.err.again": "What did not come is on load {name} now: take it off there first."
 }

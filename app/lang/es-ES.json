@@ -11689,10 +11689,10 @@
   "prod.lot.rule": "Por su regla: {rule}",
   "prod.lot.r.phases": "Fases",
   "prod.lot.r.types": "Tipos",
-  "prod.lot.r.gx": "Entre ejes",
-  "prod.lot.r.gy": "Entre ejes",
+  "prod.lot.r.gx": "Entre ejes {a} a {b}",
+  "prod.lot.r.gy": "Entre ejes {a} a {b}",
   "prod.lot.r.lv": "Entre niveles",
-  "prod.lot.r.hint": "Si no se elige nada en una fila, vale todo. Una pieza está en una zona cuando su centro lo está.",
+  "prod.lot.r.hint": "Elige al menos una cosa. Una fila sin nada elegido vale para todo. Una pieza está en una zona cuando su centro lo está.",
   "prod.lot.from": "desde",
   "prod.lot.to": "hasta",
   "prod.lot.says.phases": "fase {list}",
@@ -11739,7 +11739,7 @@
   "prod.load.propose.text": "Primero van las más largas y pesadas, cada una en el lugar libre más bajo y con su peso apoyado a los dos lados. Lo que ya está en una carga se queda ahí. Revisa el resultado antes de usarlo.",
   "prod.load.from.all": "Todo lo que no está en ninguna carga",
   "prod.load.free": "{n} piezas o atados no están en ninguna carga.",
-  "prod.load.proposed": "{n} cargas hechas con {k} piezas o atados.",
+  "prod.load.proposed": "Cargas hechas: {n}. Piezas o atados en ellas: {k}.",
   "prod.load.not-in": "En ninguna carga: {n}.",
   "prod.load.put": "{n} puestas en {name}.",
   "prod.load.no-room": "No había sitio libre para {list}: colócalas a mano.",
@@ -11984,5 +11984,6 @@
   "prod.prob.gone": "Hay algo hecho de piezas que ya no están en el modelo: {list}. Di en la pestaña Producción qué pasa con ese acero.",
   "prod.prob.no-lot": "Sin lote: {list}.",
   "prod.prob.two-lots": "En más de un lote: {list}.",
-  "prod.prob.load": "Carga {name}: {what}"
+  "prod.prob.load": "Carga {name}: {what}",
+  "prod.load.err.again": "Lo que no llegó está ahora en la carga {name}: quítalo de ahí primero."
 }
