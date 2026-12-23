@@ -258,7 +258,7 @@ export function build(state, opts = {}) {
       else if (sad) {
         // a saddle cut (saddle.js): the part ends at the cut's longest point, on either wall; the face keeps the other tube's cylinder
         const S = saddleFace(sad, end === 'start' ? a : b), xs = d.profile.loops.flatMap((l) => l.map(([u, v]) => saddleX(S, u, v)));
-        if (sad.d + 2 * sad.gap < d.profile.depth - 1e-6) problems.push({ ref: id, text: t('build.warn.saddle-wider', { d: String(Math.round(d.profile.depth)), on: String(Math.round(sad.d)) }) });
+        if (sad.d + 2 * sad.gap < d.profile.depth - 0.01) problems.push({ ref: id, text: t('build.warn.saddle-wider', { d: String(Math.round(d.profile.depth)), on: String(Math.round(sad.d)) }) });
         if (d.profile.loops[0].some(([u, v]) => saddleMisses(S, u, v))) problems.push({ ref: id, text: t('build.warn.saddle-miss') });
         if (end === 'start') a = Math.min(...xs); else b = Math.max(...xs);
         faces[end] = { c: end === 'start' ? a : b, ku: 0, kv: 0, saddle: { ...S, cut: { ...sad } } };

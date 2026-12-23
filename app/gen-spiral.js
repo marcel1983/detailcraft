@@ -45,7 +45,7 @@ export function buildSpiral(rec, { profileOf }) {
   const snug = !(rail && bal?.kind === 'CHS' && bal.D > 0.95 * rail.D); if (!snug) K.say('bal-size', { b: bal.name, r: rail.name });   // as thick as the rail: its edge runs out to nothing at the sides
   if (n < 2) K.say('few-risers', {}, true);
   if (K.problems.some((p) => p.hard)) return K.done();
-  const ri = (sl || post).D / 2, R = rec.R, straight = rec.stringer || rec.tread !== 'plate', bar = rec.tread === 'plate' ? rec.bar : Math.max(rec.bar, 20), Rb = R - rec.inset - (bal?.width || 0) / 2 - (rec.tread !== 'plate' ? rec.barT : 0), zt = (i) => r3(i * r), ang = (i) => s * (i - 1) * T;
+  const ri = (sl || post).D / 2, R = rec.R, straight = rec.stringer || rec.tread !== 'plate', bar = rec.tread === 'plate' ? rec.bar : Math.max(rec.bar, 20), inR = rec.inset + (bal?.width || 0) / 2 + (rec.tread !== 'plate' ? rec.barT : 0), Rb = straight ? (R * Math.cos(T / 2) - inR) / Math.cos(T / rec.per / 2) / Math.cos(rec.per % 2 ? 0 : T / rec.per / 2) : R - inR, zt = (i) => r3(i * r), ang = (i) => s * (i - 1) * T;
   const at = (rad, a, z = 0) => [rad * Math.cos(a), rad * Math.sin(a), z];
   if (R - ri < 300) K.say('narrow', { w: mm(R - ri) }, true);
   if (rec.stringer && (rec.sd < r + rec.su + rec.t + 20 || rec.su > r + rec.sd)) K.say('stringer-deep', { min: mm(Math.ceil((r + rec.su + rec.t + 20) / 5) * 5) }, true);
@@ -58,7 +58,7 @@ export function buildSpiral(rec, { profileOf }) {
   const top = rec.rise + (rec.landing === 'none' ? 0 : rec.above), main = (i) => (sl ? 'sl' + i : 'post'), z0 = rec.base ? rec.bt : 0;
   K.bar('post', { type: 'column', profile: rec.post, material: rec.material, a: [0, 0, 0], b: [0, 0, Math.max(top, zt(last) + 5)], v: [1, 0, 0], name: 'gen.name.spost' });
   if (rec.base) K.conn('base', { type: 'baseplate', column: '#post', params: { tp: rec.bt, length: rec.bl, width: rec.bl, rodD: rec.rod, hole: rec.rod + 6, sx: rec.sx, sy: rec.sx, embed: rec.embed, weld: rec.weld } });
-  K.rect('cap', { c: [0, 0, Math.max(top, zt(last) + 5) + 3], x: [1, 0, 0], y: [0, 1, 0], l: Math.ceil(post.D * 0.68), w: Math.ceil(post.D * 0.68), t: 6, material: 'A36', name: 'gen.name.cap', attach: 'post' }); K.weld('cap.w', 'cap', 'post', { size: 3, most: 4, maybe: true });
+  const capR = Math.ceil((post.D + 12) / 2), capZ = Math.max(top, zt(last) + 5) + 3; K.plate('cap', { loop: [0, 1, 2, 3].map((q) => [...at(capR, q * Math.PI / 2, capZ), Math.tan(Math.PI / 8)]), n: [0, 0, 1], t: 6, material: 'A36', name: 'gen.name.cap', attach: 'post' }); K.weld('cap.w', 'post', 'cap', { size: 3, whole: true });   // over the pipe's end, with room for its fillet all round
   const lands = rec.landing !== 'none', steps = lands ? n : n - 1;
   if (sl) for (let i = 1; i <= steps; i++) K.bar('sl' + i, { type: 'column', profile: rec.sleeve, material: rec.material, a: [0, 0, i === 1 ? z0 : zt(i - 1)], b: [0, 0, zt(i)], v: [Math.cos(ang(i)), Math.sin(ang(i)), 0], name: 'gen.name.sleeve' });   // turned with its tread, so that one step is as the next
 

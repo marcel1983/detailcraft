@@ -14,6 +14,7 @@
  *     .drill(key, at, axis, d)                                                  a hole in a member where the line through `at` along `axis` goes through it
  *     .through(key, { at, axis, grip, d, hole, on })                            a bolt from its head's face `at` along `axis`, and its hole in each member of `on`
  *     .bolt(key, { ... })   a bolt put in one by one      .under(key, { ... })   holes in what the piece stands on, found in the model
+ *     .note(code, fills)    what the model around it lacks: gen.note.<code>
  *     .say(code, fills, hard)                                                   a problem, in words of the language file: gen.prob.<code>
  *     .done(stats) → { members, conns, welds, bolts, unders, problems, stats }
  */
@@ -61,13 +62,15 @@ export class Kit {
     const a = angle * Math.PI / 180;
     this.o = origin; this.c = Math.cos(a); this.s = Math.sin(a); this.profileOf = profileOf;
     if (Math.abs(this.c) < 1e-12) this.c = 0; if (Math.abs(this.s) < 1e-12) this.s = 0;
-    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.missing = new Set(); this.drills = [];
+    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.notes = []; this.missing = new Set(); this.drills = [];
   }
   D(d) { return [this.c * d[0] - this.s * d[1], this.s * d[0] + this.c * d[1], d[2]]; }
   W(p) { return add(this.o, this.D(p)); }
   /** A section by its name; one that is not known is said once, and stops the piece from being made. */
   sec(name) { const p = this.profileOf(name); if (!p && !this.missing.has(name)) { this.missing.add(name); this.say('section', { name }, true); } return p; }
   say(code, fills = {}, hard = false) { if (this.problems.length < 200 && !this.problems.some((p) => p.code === code && JSON.stringify(p.fills) === JSON.stringify(fills))) this.problems.push({ code, fills, ...(hard ? { hard: true } : {}) }); }
+  /** What the model lacks for all of it to be made, told with what was made: gen.note.<code>. */
+  note(code, fills = {}) { if (this.notes.length < 40) this.notes.push({ code, fills }); }
   put(m) { this.members.push(m); this.by.set(m.key, m); return m; }
   bar(key, { type = 'beam', a, b, v, u, holes = [], cuts = [], ...more }) {
     const start = this.W(a).map(r3), end = this.W(b).map(r3), f0 = frame(start, end, 0);
@@ -135,7 +138,7 @@ export class Kit {
       const p = this.profileOf(m.profile); if (!p) continue;
       const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
     }
-    return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
+    return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
   }
 }
 export { add, sub, mul, dot, cross, norm, len };

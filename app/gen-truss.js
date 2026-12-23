@@ -17,13 +17,14 @@ import { frame } from './geom.js';
 import { saddleFit } from './saddle.js';
 import { convex, roundOut, tidy } from './gusset-outline.js';
 import { doubleName } from './double-angle.js';
+import { endPlan, joinEnds, chordEnd } from './gen-truss-ends.js';
 
 export const SHAPES = ['parallel', 'mono', 'pitched', 'bow'], WEBS = ['pratt', 'howe', 'warren', 'warrenv', 'fan'];
 export const TRUSS_DEFAULTS = Object.freeze({
   kind: 'truss', origin: [0, 0, 0], angle: 0, shape: 'parallel', web: 'pratt', span: 12000, h0: 1500, h1: 2500, tilt: 0, panels: '8', rows: '',
   top: 'HSS5x5x1/4', bottom: 'HSS5x5x1/4', vert: 'HSS2x2x1/4', diag: 'HSS2x2x1/4', post: 'HSS2x2x1/4', material: 'A500 Gr B',
   joint: 'weld', t: 10, weld: 5, gap: 20, eccAuto: true, ecc: 0, lap: 100, bolted: true, boltD: 16, bolts: 2,
-  splitTop: '', splitBottom: '', camber: 0, ext: 150, bear: 'none', seatT: 12, seatL: 200, seatW: 150, seatD: 16, seatG: 90, seatSlot: 0, ends: 'free',
+  splitTop: '', splitBottom: '', camber: 0, ext: 150, bear: 'none', seatT: 12, seatL: 200, seatW: 240, seatD: 16, seatG: 180, seatX: 90, seatSlot: 0, ends: 'free', endD: 20, endN: 2, endT: 10,
 });
 const D = TRUSS_DEFAULTS;
 
@@ -35,7 +36,7 @@ export function cleanTruss(raw) {
     panels: s('panels', 200), rows: s('rows', 200), top: s('top'), bottom: s('bottom'), vert: s('vert'), diag: s('diag'), post: s('post'), material: s('material', 30),
     joint: pick(raw.joint, ['weld', 'gusset'], D.joint), t: f('t', 3, 60), weld: f('weld', 2, 30), gap: f('gap', 0, 200), eccAuto: raw.eccAuto === undefined ? D.eccAuto : raw.eccAuto === true, ecc: f('ecc', -500, 500), lap: f('lap', 20, 1000),
     bolted: raw.bolted === undefined ? D.bolted : raw.bolted === true, boltD: f('boltD', 6, 40), bolts: Math.round(f('bolts', 1, 12)), splitTop: s('splitTop', 80), splitBottom: s('splitBottom', 80), camber: f('camber', 0, 500), ext: f('ext', 0, 3000),
-    bear: pick(raw.bear, ['none', 'bottom', 'top'], D.bear), seatT: f('seatT', 5, 80), seatL: f('seatL', 50, 1000), seatW: f('seatW', 50, 1000), seatD: f('seatD', 6, 40), seatG: f('seatG', 20, 900), seatSlot: f('seatSlot', 0, 200), ends: pick(raw.ends, ['free', 'auto'], D.ends),
+    bear: pick(raw.bear, ['none', 'bottom', 'top'], D.bear), seatT: f('seatT', 5, 80), seatL: f('seatL', 50, 1000), seatW: f('seatW', 50, 1000), seatD: f('seatD', 6, 40), seatG: f('seatG', 20, 900), seatX: f('seatX', 0, 900), seatSlot: f('seatSlot', 0, 200), ends: pick(raw.ends, ['free', 'auto'], D.ends), endD: f('endD', 12, 36), endN: Math.round(f('endN', 1, 8)), endT: f('endT', 6, 40),
   };
 }
 
@@ -78,13 +79,14 @@ function splitPlaces(text, xs) {
   return { at: ns.sort((a, b) => a - b).map((n) => r3((xs[n - 1] + xs[n]) / 2)) };
 }
 
-export function buildTruss(rec, { profileOf }) {
+export function buildTruss(rec, { profileOf, cols = null }) {
   const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), P = { T: K.sec(rec.top), B: K.sec(rec.bottom), V: K.sec(rec.vert), D: K.sec(rec.diag), E: K.sec(rec.post) };
   const pp = panelPoints(rec.panels, rec.span);
   if (pp.code) K.say(pp.code, pp.fills, true);
   if (K.problems.some((p) => p.hard)) return K.done();
-  const xs = pp.xs, n = xs.length - 1, L = rec.span, sharp = rec.shape !== 'parallel' && rec.shape !== 'mono' && rec.h0 < 1;
-  const H = (x) => (rec.shape === 'parallel' ? rec.h0 : rec.shape === 'mono' ? rec.h0 + (rec.h1 - rec.h0) * x / L : rec.shape === 'pitched' ? rec.h0 + (rec.h1 - rec.h0) * (1 - Math.abs(2 * x / L - 1)) : rec.h0 + (rec.h1 - rec.h0) * 4 * x * (L - x) / (L * L));
+  const xs = [...pp.xs], n = xs.length - 1, L = rec.span, sharp = rec.shape !== 'parallel' && rec.shape !== 'mono' && rec.h0 < 1;
+  const curve = (x) => rec.h0 + (rec.h1 - rec.h0) * 4 * x * (L - x) / (L * L), bow = (x) => { const i = Math.max(1, pp.xs.findIndex((v) => v >= x - 1e-9)), a = pp.xs[i - 1], b = pp.xs[i]; return curve(a) + (curve(b) - curve(a)) * (x - a) / (b - a); };   // straight from panel point to panel point, also where a splice is between them
+  const H = (x) => (rec.shape === 'parallel' ? rec.h0 : rec.shape === 'mono' ? rec.h0 + (rec.h1 - rec.h0) * x / L : rec.shape === 'pitched' ? rec.h0 + (rec.h1 - rec.h0) * (1 - Math.abs(2 * x / L - 1)) : bow(x));
   const tilt = (x) => rec.tilt * x / L, bot = (x) => [x, 0, tilt(x)], top = (x) => [x, 0, tilt(x) + H(x)];
   if (rec.web === 'fan' && n % 4) K.say('fan-panels', { n, next: Math.ceil(n / 4) * 4 }, true);
   if (rec.shape === 'pitched' && !xs.some((x) => Math.abs(x - L / 2) < 0.5)) K.say('ridge', {}, true);
@@ -115,6 +117,16 @@ export function buildTruss(rec, { profileOf }) {
     if (p.kind === '2L' && Math.abs(p.gap - tp) > 0.05) { const want = doubleName(p.leg, Math.round(tp * 100) / 100, p.slbb), q = profileOf(want); if (q) { K.say('web-gap', { was: p.name, now: q.name }); name = q.name; p = q; } }
     return { name, p, cen: how[0] === 'gusset' ? [0, 0] : middleOfArea(p) };   // the program's gusset sets its bolts out from the middle of the leg
   }, W = { V: webSec('V'), D: webSec('D'), E: webSec('E') };
+  // along the edge of thin steel a fillet is smaller than it is thick (AISC 360-22 J2.2b)
+  const webWeld = (p) => { const e = ['L', '2L'].includes(p.kind) ? p.leg?.t || p.t : p.kind === 'T' || p.kind === 'C' ? p.tf : 0; return e ? Math.max(2, Math.min(rec.weld, Math.floor((e < 6 ? e : e - 1.6) * 2) / 2)) : rec.weld; };
+  if (mode === 'lap' || (mode === 'gusset' && !rec.bolted)) for (const k of ['V', 'D', 'E']) if ((k !== 'V' || rec.web !== 'warren') && webWeld(W[k].p) < rec.weld) K.say('weld-thin', { web: W[k].p.name, w: mm(webWeld(W[k].p)), was: mm(rec.weld) });
+  if (K.problems.some((p) => p.hard)) return K.done();
+
+  // ---- joined to columns: the end panel points stand clear of them ----
+  const slopeAt = (f) => Math.max(...[0, L].map((x) => Math.abs((f(x ? L - 300 : 300)[2] - f(x)[2]) / 300)));
+  if (rec.ends === 'auto' && sharp) K.say('end-heel', {}, true); if (rec.ends === 'auto' && rec.bear !== 'none') K.say('end-bear', {}, true); if (K.problems.some((p) => p.hard)) return K.done();
+  const plan = rec.ends === 'auto' ? endPlan({ K, rec, P, W, mode, cols, slopes: { T: slopeAt(top), B: slopeAt(bot) } }) : null;
+  if (plan) { if (plan.xe[0]) xs[0] = plan.post[0]; if (plan.xe[1]) xs[n] = r3(L - plan.post[1]); const room = Math.min(xs[1] - xs[0], xs[n] - xs[n - 1]); if (room < 300) K.say('end-room', { room: mm(Math.max(0, room)) }, true); }
   if (K.problems.some((p) => p.hard)) return K.done();
 
   // ---- the chords: pieces between splices and kinks ----
@@ -171,22 +183,24 @@ export function buildTruss(rec, { profileOf }) {
   // ---- each truss of the row ----
   const lateral = places(rows), stats = { panels: n, webs: webs.length, height: r3(Math.max(...xs.map(H))), ordinates: rec.camber > 0 ? xs.map((x) => [x, r3(Math.round(4 * rec.camber * x * (L - x) / (L * L) * 10) / 10)]) : [], work: { nodes: Object.fromEntries(['T', 'B'].map((ck) => [ck, nodes[ck].map((N) => N.p)])), webs: webs.map((w) => [w.a, w.b]) } };
   const splitName = (i) => (lateral.length > 1 ? 't' + (i + 1) + '.' : '');
-  lateral.forEach((y, ti) => one(splitName(ti), y));
-  return { ...K.done(stats), ends: [...new Set(K.ends || [])] };
+  lateral.forEach((y, ti) => one(splitName(ti), y, ti));
+  return K.done(stats);
 
-  function one(pre, y0) {
-    const Y = (p, y = 0) => [p[0], y0 + y, p[2]], shop = mode !== 'gusset', mainOf = (unit) => pre + chords.B.find((c) => c.unit === unit).key;
+  function one(pre, y0, ti) {
+    const Y = (p, y = 0) => [p[0], y0 + y, p[2]], shop = mode !== 'gusset', mainOf = (unit) => pre + chords.B.find((c) => c.unit === unit).key, chordMain = (c) => pre + chords[c.ck].find((q) => q.unit === c.unit).key;   // with bolted webs each length of chord is a piece of its own, bends and all
     // chords
     for (const ck of ['B', 'T']) for (const c of chords[ck]) {
       const p = P[ck], v = upV(ck, c), off = mul(v, -cenC[ck][1]), ext = Math.min(rec.ext, 3000), clear = sharp && ck === 'T' && mode === 'lap';
       let a = add(line[ck](c.x0 + (c.first ? 0 : 0)), off), b = add(line[ck](c.x1), off);
       if (c.first && !(sharp && ck === 'T')) a = sub(a, mul(c.d, ext)); if (c.last && !(sharp && ck === 'T')) b = add(b, mul(c.d, ext));
+      const ends = [c.first && chordEnd(plan, ck, 0, line, L), c.last && chordEnd(plan, ck, 1, line, L)]; if (ends[0]) a = add(ends[0], off); if (ends[1]) b = add(ends[1], off);
       if (clear) {   // two angles that come down on the bottom chord's: stopped clear of its upright legs
         const back = (s) => { const d = mul(c.d, s), h = inner('B') + 15; return Math.max(...[outside(ck), -inner(ck)].map((q) => (h - dot(mul(c.n, q), [0, 0, 1])) / dot(d, [0, 0, 1]))); };
         if (c.first) a = add(a, mul(c.d, back(1))); if (c.last) b = sub(b, mul(c.d, back(-1)));
       }
       const frac = (c.x1 - c.x0) / L, cam = rec.camber > 0 ? Math.round(rec.camber * frac * frac * 10) / 10 : 0;
-      K.bar(pre + c.key, { profile: ck === 'T' ? rec.top : rec.bottom, material: rec.material, a: Y(a), b: Y(b), v, name: 'gen.name.' + (ck === 'T' ? 'top' : 'bottom'), ...(cam >= 1 ? { camber: cam } : {}), ...(shop && !(ck === 'B' && mainOf(c.unit) === pre + c.key) ? { attach: mainOf(c.unit) } : {}) });
+      K.bar(pre + c.key, { profile: ck === 'T' ? rec.top : rec.bottom, material: rec.material, a: Y(a), b: Y(b), v, name: 'gen.name.' + (ck === 'T' ? 'top' : 'bottom'), ...(cam >= 1 ? { camber: cam } : {}), ...(shop && !(ck === 'B' && mainOf(c.unit) === pre + c.key) ? { attach: mainOf(c.unit) } : !shop && chordMain(c) !== pre + c.key ? { attach: chordMain(c) } : {}) });
+      ends.forEach((q, e) => { if (q && Math.abs(c.d[2]) > 1e-4) K.cut(pre + c.key, e ? 'end' : 'start', Y(q), [1, 0, 0]); });
       if (sharp && ck === 'T' && mode === 'cut') for (const e of ['start', 'end']) if (e === 'start' ? c.first : c.last) { ontoChord(pre + c.key, e, 'B', bot(e === 'start' ? 0 : L), [0, 0, 1], y0); K.weld(pre + c.key + '.' + e, pre + c.key, pre + (e === 'start' ? chords.B[0] : chords.B[chords.B.length - 1]).key, { size: rec.weld, whole: true }); }
       const prev = c.first ? null : chords[ck][c.i - 1];
       if (prev && !c.startSplit) {   // a kink: both cut on the plane between them
@@ -216,6 +230,7 @@ export function buildTruss(rec, { profileOf }) {
         if (dot(sub(b1, a1), w.d) < 2 * rec.lap) { K.say('web-short', { web: w.k }, true); continue; }
         [a, b] = flipped ? [b1, a1] : [a1, b1];
       }
+      if (mode === 'gusset' && bent(w.top)) { const s = mul(w.d, startOf(w, 'T')); if (flipped) a = sub(a, s); else b = sub(b, s); }
       K.bar(key, { type: 'brace', profile: q.name, material: rec.material, a: Y(a, y), b: Y(b, y), ...dir, name: 'gen.name.' + { V: 'vertical', D: 'diagonal', E: 'post' }[w.s], ...(shop ? { attach: mainOf(home) } : {}) });
       if (mode === 'cut') for (const ck of ['B', 'T']) {
         // where the chord has a kink: on the piece the web lands on, or square under both when it lands on the kink itself
@@ -229,12 +244,13 @@ export function buildTruss(rec, { profileOf }) {
     if (mode === 'lap') for (const ck of ['B', 'T']) nodes[ck].forEach((N, i) => platesAt(pre, ck, N, i, y0, unitOf(ck, i), mainOf(unitOf(ck, i))));
     if (mode === 'gusset') for (const ck of ['B', 'T']) nodes[ck].forEach((N, i) => {
       if (!N.webs.length) return;
+      if (ck === 'T' && bent(i)) { bendPlate(pre, N, i, y0, chordMain(pieceAt('T', N.x))); return; }
       const list = N.webs.map((w) => { const m = K.by.get(pre + w.k), at = K.W(Y(N.p)); return { id: '#' + pre + w.k, end: len(sub(m.start, at)) < len(sub(m.end, at)) ? 'start' : 'end' }; });
       if (list.length > 6) { K.say('six', {}, true); return; }
-      K.conn(pre + ck + 'G' + i, { type: 'bracing', layout: 'mid', beam: '#' + pre + pieceAt(ck, xs[i]).key, braces: list, params: { tp: rec.t, brJoin: rec.bolted ? 0 : 1, bolts: rec.bolts, boltD: rec.boltD, hole: rec.boltD + 2, bracePitch: 3 * rec.boltD, braceEdge: Math.max(25, Math.ceil(1.75 * rec.boltD)), brLap: rec.lap, brWeld: rec.weld, brWb: rec.weld } });
+      K.conn(pre + ck + 'G' + i, { type: 'bracing', layout: 'mid', beam: '#' + pre + pieceAt(ck, xs[i]).key, braces: list, params: { tp: rec.t, brJoin: rec.bolted ? 0 : 1, bolts: rec.bolts, boltD: rec.boltD, hole: rec.boltD + 2, bracePitch: 3 * rec.boltD, braceEdge: Math.max(25, Math.ceil(1.75 * rec.boltD)), brLap: rec.lap, brWeld: Math.min(...N.webs.map((w) => webWeld(W[w.s].p))), brWb: rec.weld } });
     });
     if (rec.bear !== 'none') for (const right of [0, 1]) seat(pre, right, y0);
-    if (rec.ends === 'auto') K.ends = [...(K.ends || []), pre + chords.B[0].key, pre + chords.B[chords.B.length - 1].key, pre + chords.T[0].key, pre + chords.T[chords.T.length - 1].key];
+    if (plan) joinEnds({ K, rec, P, cols, plan, line, chords, L }, ti, pre, y0, (c) => (shop ? mainOf(c.unit) : chordMain(c)));
   }
 
   /** The end of a bar cut to the inner face of a chord, or on its round wall. m: into the truss from the chord. */
@@ -279,9 +295,26 @@ export function buildTruss(rec, { profileOf }) {
       if (plate && heel) K.weld(plate.key + '.heel', pre + (i === 0 ? chords.T[0] : chords.T[chords.T.length - 1]).key, plate.key, { size: rec.weld, most: 2 });
     }
     for (const l of laps) {
-      const away = ck === 'T' && unit !== pieceAt('B', xs[l.w.bot]).unit, o = { size: rec.weld, most: 2, ...(away ? { field: true } : {}) };
+      const away = ck === 'T' && unit !== pieceAt('B', xs[l.w.bot]).unit, o = { size: webWeld(W[l.w.s].p), most: 2, ...(away ? { field: true } : {}) };
       if (plate) K.weld(pre + l.w.k + '.' + ck, pre + l.w.k, plate.key, o);
       if (tee && (!plate || l.reach > 30)) K.weld(pre + l.w.k + '.' + ck + 's', pre + l.w.k, pre + pieceAt(ck, N.x, l.d[0] > 0).key, { ...o, maybe: !!plate });
+    }
+  }
+  /** Does the top chord bend at panel point i? */
+  function bent(i) { const a = pieceAt('T', xs[i]), b = pieceAt('T', xs[i], true); return a !== b && Math.abs(dot(a.n, b.n)) < 0.99999; }
+  /** Where the top chord bends, a plate whose edge follows both of its lengths, and the webs on it. */
+  function bendPlate(pre, N, i, y0, main) {
+    const m = mul(N.n, -1), t = [m[2], 0, -m[0]], flat = (v) => [dot(v, t), dot(v, m)], pair = [pieceAt('T', N.x), pieceAt('T', N.x, true)], h = inner('T'), corner = [0, h / dot(mul(pair[0].n, -1), m)], edge = Math.max(25, Math.ceil(1.75 * rec.boltD)), pts = [];
+    if (N.webs.length > 6) { K.say('six', {}, true); return; }
+    const laps = N.webs.map((w) => { const p = W[w.s].p, bolt = rec.bolted && ['L', 'C'].includes(p.kind); if (['RHS', 'CHS'].includes(p.kind)) K.say('bend-tube', { web: p.name }, true); else if (rec.bolted && !bolt) K.say('bend-weld', { web: p.name }); return { w, p, bolt, d: mul(w.d, -1), s: startOf(w, 'T'), lap: bolt ? 2 * edge + (rec.bolts - 1) * 3 * rec.boltD : rec.lap }; });
+    for (const l of laps) for (const s of [l.s, l.s + l.lap]) for (const q of sides(l.w)) pts.push(flat(add(mul(l.d, s), mul(q, 1 + 15 / len(q)))));
+    const sidesOf = [[pair[0], -1], [pair[1], 1]].map(([c, s]) => { const d = flat(mul(c.d, s)), far = Math.max(40, ...pts.map((p) => (p[0] - corner[0]) * d[0] + (p[1] - corner[1]) * d[1])); return { p: [corner[0] + d[0] * far, corner[1] + d[1] * far], n: flat(mul(c.n, -1)) }; });
+    let loop = convex([...pts, corner, ...sidesOf.map((q) => q.p)]); const round = roundOut(loop, 5, { from: corner, fixed: sidesOf.map((q) => ({ p: corner, n: q.n })) }); if (round?.length > 2) loop = round;
+    const plate = K.plate(pre + 'TP' + i, { loop: loop.map((q) => add([N.p[0], y0, N.p[2]], add(mul(t, q[0]), mul(m, q[1])))), n: [0, 1, 0], t: rec.t, material: 'A36', name: 'gen.name.gusset', attach: main }); if (!plate) return;
+    for (const c of pair) K.weld(plate.key + '.' + c.key, pre + c.key, plate.key, { size: rec.weld, most: 2 });
+    for (const l of laps) {
+      const key = pre + l.w.k; if (!l.bolt) { K.weld(key + '.T', key, plate.key, { size: webWeld(l.p), most: 2, field: true }); continue; }
+      for (let j = 0; j < rec.bolts; j++) { const q = add(N.p, mul(l.d, l.s + edge + j * 3 * rec.boltD)); K.through(key + '.b' + (j + 1), { at: [q[0], y0 - rec.t / 2, q[2]], axis: [0, 1, 0], grip: rec.t + (l.p.kind === 'C' ? l.p.tw : l.p.t), d: rec.boltD, hole: rec.boltD + 2, on: [plate.key, key] }); }
     }
   }
   function splicePlate(pre, ck, a, b, y0) {   // two angles: a plate between them past the joint both ways, welded on site
@@ -294,12 +327,14 @@ export function buildTruss(rec, { profileOf }) {
     if (P[ck].kind === 'CHS' || (ck === 'T' && ['T', '2L'].includes(P[ck].kind))) { K.say('seat-kind', { chord: P[ck].name }, true); return; }
     if (ck === 'T' && rec.ext < rec.seatL + W.E.p.depth / 2 + 10) { K.say('seat-room', { min: mm(Math.ceil(rec.seatL + W.E.p.depth / 2 + 10)) }, true); return; }
     if (Math.abs(c.d[2]) > 0.02) { K.say('seat-slope', {}, true); return; }
-    const x = ck === 'T' ? (right ? L : 0) + s * (rec.ext - rec.seatL / 2) : right ? L : 0, p = add(line[ck](x), mul(under, far + rec.seatT / 2)), at = (y) => [p[0], y0 + y, p[2]], hole = rec.seatD + 2, slot = right && rec.seatSlot > 0 ? { run: rec.seatSlot, a: 0 } : null;
-    if (rec.seatG / 2 + 0.75 * hole > rec.seatW / 2) K.say('seat-edge', {}, true);
-    const q = K.rect(pre + 'S' + (right + 1), { c: at(0), x: [1, 0, 0], y: [0, 1, 0], l: rec.seatL, w: rec.seatW, t: rec.seatT, material: 'A36', name: 'gen.name.seat', holes: [1, -1].map((i) => ({ at: at(i * rec.seatG / 2), d: hole, slot })), ...(mode !== 'gusset' || ck === 'B' ? { attach: pre + (mode === 'gusset' ? c.key : chords.B.find((k) => k.unit === c.unit).key) } : { attach: pre + c.key }) });
+    const x = ck === 'T' ? (right ? L : 0) + s * (rec.ext - rec.seatL / 2) : right ? L : 0, p = add(line[ck](x), mul(under, far + rec.seatT / 2)), at = (y, x = 0) => [p[0] + x, y0 + y, p[2]], hole = rec.seatD + 2, slot = right && rec.seatSlot > 0 ? { run: rec.seatSlot, a: 0 } : null;
+    const least = Math.ceil((P[ck].width + 2 * (rec.weld + 1.1 * rec.seatD + 2)) / 5) * 5, xs2 = rec.seatX > 0 ? [-rec.seatX / 2, rec.seatX / 2] : [0], spots = xs2.flatMap((i) => [1, -1].map((j) => [i, j * rec.seatG / 2]));   // clear of the chord above, with room for the washer
+    if (rec.seatG < least - 0.05) K.say('seat-chord', { chord: P[ck].name, g: mm(least), w: mm(Math.ceil((least + 3 * hole) / 5) * 5) }, true);
+    else if (rec.seatG / 2 + 0.75 * hole > rec.seatW / 2 || rec.seatX / 2 + 0.75 * hole > rec.seatL / 2 || (rec.seatX > 0 && rec.seatX < 2.5 * rec.seatD)) K.say('seat-edge', {}, true);
+    const q = K.rect(pre + 'S' + (right + 1), { c: at(0), x: [1, 0, 0], y: [0, 1, 0], l: rec.seatL, w: rec.seatW, t: rec.seatT, material: 'A36', name: 'gen.name.seat', holes: spots.map(([i, j]) => ({ at: at(j, i), d: hole, slot })), ...(mode !== 'gusset' || ck === 'B' ? { attach: pre + chords[mode === 'gusset' ? ck : 'B'].find((k) => k.unit === c.unit).key } : { attach: pre + chords[ck].find((k) => k.unit === c.unit).key }) });
     if (!q) return;
     K.weld(q.key, pre + c.key, q.key, { size: rec.weld, most: 2 });
-    K.under(q.key, { c: at(0).map((v, i) => (i === 2 ? v - rec.seatT / 2 : v)), at: [1, -1].map((i) => at(i * rec.seatG / 2).map((v, k) => (k === 2 ? v - rec.seatT / 2 : v))), d: rec.seatD, hole, t: rec.seatT, side: right ? 'right' : 'left' });
+    K.under(q.key, { c: at(0).map((v, i) => (i === 2 ? v - rec.seatT / 2 : v)), at: spots.map(([i, j]) => at(j, i).map((v, k) => (k === 2 ? v - rec.seatT / 2 : v))), d: rec.seatD, hole, t: rec.seatT, side: right ? 'right' : 'left' });
   }
 }
 /** The rows of a splice's web plate that fit between the flanges of a shallow chord (connections.js: 75 apart, 40 to the edge). */

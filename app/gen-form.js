@@ -13,7 +13,7 @@ import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 
 const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
-const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld';
+const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
 
 export const FORMS = Object.freeze({
   truss: [
@@ -22,7 +22,7 @@ export const FORMS = Object.freeze({
     { group: 'sections', open: true, fields: [s('top'), s('bottom'), s('diag'), s('vert', { when: (r) => r.web !== 'warren' }), s('post'), m('material')] },
     { group: 'joints', open: true, fields: [c('joint', ['weld', 'gusset']), n('weld', 2, 30), b('eccAuto', welded), n('gap', 0, 200, welded), n('ecc', -500, 500, (r) => welded(r) && !r.eccAuto), n('t', 3, 60, (r) => !welded(r)), n('lap', 20, 1000), b('bolted', (r) => !welded(r)), n('boltD', 6, 40, (r) => !welded(r) && r.bolted), n('bolts', 1, 12, (r) => !welded(r) && r.bolted)] },
     { group: 'splices', fields: [x('splitTop'), x('splitBottom'), n('camber', 0, 500)] },
-    { group: 'ends', fields: [n('ext', 0, 3000), c('ends', ['free', 'auto']), c('bear', ['none', 'bottom', 'top']), ...[n('seatT', 5, 80), n('seatL', 50, 1000), n('seatW', 50, 1000), n('seatD', 6, 40), n('seatG', 20, 900), n('seatSlot', 0, 200)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.bear !== 'none' }])] },
+    { group: 'ends', fields: [n('ext', 0, 3000), c('ends', ['free', 'auto']), n('endD', 12, 36, joined), n('endN', 1, 8, joined), n('endT', 6, 40, joined), c('bear', ['none', 'bottom', 'top']), ...[n('seatT', 5, 80), n('seatL', 50, 1000), n('seatW', 50, 1000), n('seatD', 6, 40), n('seatG', 20, 900), n('seatX', 0, 900), n('seatSlot', 0, 200)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.bear !== 'none' }])] },
   ],
   portal: [
     { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360), b('grid'), b('level')] },

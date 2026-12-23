@@ -14,6 +14,7 @@ import { sectionTable, sizesApart, ownFrom, ready, planItems, alreadyThere, plac
 import { handed, outItems } from './xch-out.js';
 import { xchDialog, xchRow, readMap, writeMap, some, OUT_NAMES, IN_NAMES } from './xch-ui.js';
 import { readNum } from './numtext.js';
+import { rodSection } from './rod-section.js';
 
 const NS = 'http://www.w3.org/2000/svg', svg = (n, a = {}, ...k) => { const e = document.createElementNS(NS, n); for (const [q, v] of Object.entries(a)) e.setAttribute(q, v); e.append(...k); return e; };
 const VIEWS = { iso: (p) => [(p[0] - p[1]) * 0.866, -(p[0] + p[1]) * 0.5 - p[2]], plan: (p) => [p[0], -p[1]], front: (p) => [p[0], -p[2]], side: (p) => [p[1], -p[2]] }, DRAWN = 6000;
@@ -34,7 +35,7 @@ export function mountXchIn(ctx) {
   function decode(bytes) { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); } }
 
   function look(file, got) {
-    const custom = ST.model.state.profiles, back = Object.fromEntries(Object.entries(readMap(OUT_NAMES)).map(([here, there]) => [there.toUpperCase(), here])), kept = { ...back, ...readMap(IN_NAMES) }, table = sectionTable(got.items, custom, kept), made = [];
+    const custom = ST.model.state.profiles, back = Object.fromEntries(Object.entries(readMap(OUT_NAMES)).map(([here, there]) => [there.toUpperCase(), here])), kept = { ...back, ...readMap(IN_NAMES) }, table = sectionTable(got.items, custom, kept), made = table.filter((r) => r.own).map((r) => r.own);
     let view = 'iso', shift = [0, 0, 0], start = false, skip = true, now = null, steel = null; const listId = 'dc-xch-cat';
     const sums = el('p', { role: 'status', dataset: { xchSum: '' } }), pic = el('div', { className: 'dc-xch-pic' }), outs = el('div', {}), go = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { xchIn: 'go' }, onclick: () => place() });
     const moved = () => (shift.some((v) => v) ? got.items.map((it) => { const m = (p) => [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2], ...p.slice(3)]; return { ...it, ...(it.kind === 'member' ? { start: m(it.start), end: m(it.end) } : { loops3: it.loops3.map((l) => l.map(m)) }), holes: (it.holes || []).map((h) => ({ ...h, at: m(h.at) })) }; }) : got.items);
@@ -59,8 +60,8 @@ export function mountXchIn(ctx) {
     function row(r) {
       const own = r.name && !getProfile(r.name, custom) ? ownFrom(r.name, r.dims) : null, input = el('input', { type: 'text', className: 'dc-input', value: r.to, list: listId, autocomplete: 'off', placeholder: tr('xch.in.pick'), 'aria-label': tr('xch.in.pick.for', { name: r.name || tr('xch.in.noname') }), dataset: { xchTo: r.name } });
       input.addEventListener('change', () => {
-        const v = input.value.trim(), p = v && getProfile(v, custom); if (v && (!p || p.kind === 'PL')) { input.setAttribute('aria-invalid', 'true'); print(tr('xch.in.notcat', { name: v })); return; }
-        r.to = p ? p.name : ''; r.how = p ? 'kept' : 'none'; r.own = null; r.differs = sizesApart(p, r.dims); paint(); count(); body.querySelector('[data-xch-to="' + CSS.escape(r.name) + '"]')?.focus();
+        const v = input.value.trim(), had = v && getProfile(v, custom), bar = had ? null : rodSection(v), p = had || bar; if (v && (!p || p.kind === 'PL')) { input.setAttribute('aria-invalid', 'true'); print(tr('xch.in.notcat', { name: v })); return; }
+        r.to = p ? p.name : ''; r.how = p ? (bar ? 'rod' : 'kept') : 'none'; r.own = bar; if (bar && !made.some((q) => q.name === bar.name)) made.push(bar); r.differs = sizesApart(p, r.dims); paint(); count(); body.querySelector('[data-xch-to="' + CSS.escape(r.name) + '"]')?.focus();
       });
       const say = r.how === 'own' ? tr('xch.how.own') : tr('xch.how.' + r.how), btns = [];
       if (r.how === 'like') btns.push(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { xchYes: r.name }, onclick: () => { r.how = 'kept'; paint(); count(); } }, tr('xch.in.yes', { name: r.to })));

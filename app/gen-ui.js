@@ -15,6 +15,7 @@ import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
 import { genLosses, putGen, dropGen } from './gen-make.js';
 import { FORMS } from './gen-form.js';
 import { trial, picture } from './gen-view.js';
+import { buildOpts } from './gen-truss-ends.js';
 import { lookInto } from './gen-clash.js';
 import { namesOf, doorsAt } from './gen-names.js';
 import { gridChoices, gridRead, gridMoved } from './gen-grid.js';
@@ -139,7 +140,7 @@ export function mountGen(ctx) {
       }
       function soon() {   // what the form says at once, the steel a moment later
         clearTimeout(timer); asking.replaceChildren(); choice = null;
-        const r = rec(), res = r && buildGen(r, { profileOf }), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
+        const r = rec(), res = r && buildGen(r, buildOpts(s, r, profileOf)), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
         if (bad.size) { msgs.replaceChildren(...[...bad.values()].map((b) => line('is-hard', b[1]))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
         tell(res ? res.problems : [], []);
         if (hard) { if (!r) msgs.replaceChildren(line('is-hard', tr('gen.err.record'))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
@@ -180,7 +181,7 @@ export function mountGen(ctx) {
       function commit() {
         if (!commitBoxes(fields, 'input[type="text"]')) return;
         const r = rec(); if (!r || bad.size) return;
-        const res = buildGen(r, { profileOf }); if (res.problems.some((p) => p.hard)) { tell(res.problems, []); return; }
+        const res = buildGen(r, buildOpts(ST.model.state, r, profileOf)); if (res.problems.some((p) => p.hard)) { tell(res.problems, []); return; }
         if (had) {
           const now = ST.model.gen(gid); if (!now) { print(tr('gen.err.gone')); return; }
           const l = genLosses(ST.model.state, now, res), rows = [...l.changed.map((x) => tr('gen.loss.changed', { what: tr('gen.what.' + x.what), name: x.name })), ...l.gone.map((x) => tr('gen.loss.gone', { what: tr('gen.what.' + x.what), name: x.name })), ...l.behind.map((x) => tr('gen.loss.behind', { name: x.name }))];

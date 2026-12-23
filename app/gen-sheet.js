@@ -7,10 +7,10 @@
 import { t } from './i18n.js';
 import { frame, toWorld } from './geom.js';
 import { tessellate } from './plate.js';
-import { getProfile } from './profiles.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { buildGen, tagOf } from './gen-kinds.js';
+import { buildOpts } from './gen-truss-ends.js';
 
 export const hasGenSheet = (g) => g.kind === 'spiral' || g.kind === 'truss';
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
@@ -19,7 +19,7 @@ const DONE = new WeakMap();   // a form is worked out once for all its sheets: a
 
 export function genSheet(kit, ctx, g, i) {
   if (!hasGenSheet(g)) return null;
-  let r = DONE.get(g.rec); if (!r) { r = buildGen(g.rec, { profileOf: (n) => getProfile(n, ctx.state.profiles) }); DONE.set(g.rec, r); }
+  const opts = buildOpts(ctx.state, g.rec), sig = JSON.stringify(opts.cols || 0), had = DONE.get(g.rec), r = had?.sig === sig ? had.r : buildGen(g.rec, opts); if (r !== had?.r) DONE.set(g.rec, { sig, r });
   if (r.problems.some((p) => p.hard)) return null;
   const S = kit.sheetBuilder(); kit.frameOfSheet(S);
   const title = t('sheet.gen.' + g.kind, { id: g.id }), H = kit.SHEET.h; S.T(title, 22, H - 18, 4.2, { bold: true });

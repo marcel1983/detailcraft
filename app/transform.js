@@ -285,7 +285,7 @@ export function transformRefs(tx, state, refs, xf) {
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }
   let unbolted = 0;
-  for (const g of gens) unbolted += moveGen(tx, g, printed.get(g.id), xf, turn);
+  for (const g of gens) unbolted += moveGen(tx, g, printed.get(g.id), xf, turn, memberIds);
   if (unbolted) notes.push({ key: 'gen.note.unbolted', n: unbolted });
   for (const id of loose) tx.detachMember(id);
   if (loose.length) notes.push({ key: 'xf.note.detached', n: loose.length });

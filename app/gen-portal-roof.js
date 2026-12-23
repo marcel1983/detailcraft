@@ -10,6 +10,7 @@
 import { add, sub, mul, dot, cross, norm, len, r3, mm, spacings, places } from './gen-kit.js';
 import { convex, roundOut } from './gusset-outline.js';
 import { footPlate } from './gen-portal-joints.js';
+import { rodName } from './rod-section.js';
 
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, UP = [0, 0, 1], NORTH = [0, 1, 0], COLD = ['C', 'LC', 'Z', 'RHS'];
 export function bayList(text, n) {
@@ -25,8 +26,6 @@ export function readDoors(text, bays) {
   }
   return out;
 }
-/** A solid round bar as a section of the model's own: a tube whose hole is a tenth of a millimeter. */
-export const rodName = (d) => { const name = 'ROD ' + mm(d), t = r3(d / 2 - 0.05); return { name, p: { name, kind: 'CHS', family: 'custom', source: 'custom', D: d, t, width: d, depth: d, mass: Math.PI * d * d / 4 * 7.85e-3, loops: [] } }; };
 
 export function roofAndWalls(B) {
   const { rec, K, P, Y, hosts, tapered, pieces, cols } = B, out = { purlins: 0, girts: 0 }, nf = Y.length, bays = Y.slice(1).map((y, i) => y - Y[i]);

@@ -47,6 +47,55 @@ for (const [what, rec] of [
 // ---- trusses with a small slope ----
 for (const angle of [0, 90, 33]) for (const h1 of [1200, 1300, 1400]) clean(`truss 900 to ${h1}, turned ${angle}`, { kind: 'truss', shape: 'mono', span: 6000, panels: '4', h0: 900, h1, angle });
 
+// ---- trusses whose chord bends, and ones with splices ----
+const T = { kind: 'truss' }, W8 = { ...T, top: 'W8x31', bottom: 'W8x31', diag: 'L3x3x1/4', vert: 'L3x3x1/4', post: 'L3x3x1/4', joint: 'gusset' };
+for (const [what, rec] of [
+  ['pitched', { ...W8, shape: 'pitched', h0: 1500, h1: 2500 }], ['pitched, welded webs', { ...W8, shape: 'pitched', h0: 1500, h1: 2500, bolted: false }], ['bow', { ...W8, shape: 'bow', h0: 900, h1: 2300, span: 16000 }], ['pitched fan', { ...W8, shape: 'pitched', web: 'fan', h0: 1100, h1: 2100 }], ['steep', { ...W8, shape: 'pitched', web: 'howe', h0: 1500, h1: 4000 }],
+  ['bow of tubes', { ...W8, top: 'HSS5x5x1/4', bottom: 'HSS5x5x1/4', shape: 'bow', web: 'warren', h0: 900, h1: 2300, span: 16000 }], ['row, turned, with splices', { ...W8, shape: 'pitched', h0: 1500, h1: 2500, angle: 37, rows: '3000', splitTop: '3 6', splitBottom: '3 6' }], ['bow of channels', { ...W8, top: 'C8x11.5', bottom: 'C8x11.5', diag: 'C4x5.4', vert: 'C4x5.4', post: 'C4x5.4', shape: 'bow', h0: 900, h1: 2300, span: 16000 }],
+  ['bow of welded tubes, spliced', { ...T, shape: 'bow', h0: 0, h1: 3000, span: 16000, splitTop: '2', splitBottom: '3' }],
+]) clean('truss, ' + what, rec);
+{ const x = make({ ...T, shape: 'bow', h0: 800, h1: 3000, span: 16000, splitTop: '2 7', splitBottom: '3 6' }), [a, b] = [of(x, 'T2')[0], of(x, 'T3')[0]], d = (m) => (m.end[2] - m.start[2]) / (m.end[0] - m.start[0]); ok(Math.abs(d(a) - d(b)) < 0.004, 'a bow is straight from panel point to panel point also past a splice'); }
+{ const soft = (rec) => make(rec).b.problems.map((p) => p.text); ok(!soft({ ...W8, bolted: false }).some((q) => /fillet/.test(q)), 'the fillets of thin webs are no bigger than their edge takes'); ok(!soft({ ...T, shape: 'pitched', h0: 0, h1: 2500, web: 'warren', panels: '4', span: 8435, top: 'Pipe5STD', bottom: 'Pipe5STD', diag: 'Pipe2STD', vert: 'Pipe2STD', post: 'Pipe2STD' }).length, 'a tube on one of its own size is not wider than it'); }
+
+// ---- ends joined to the columns that stand there ----
+const col = (profile, x, y, rotation = 0, h = 6000) => (tx) => tx.addMember({ type: 'column', profile, material: 'A992', start: [x, y, 0], end: [x, y, h], rotation, position: 'middle' }), all = (...f) => (tx) => f.forEach((q) => q(tx));
+const AUTO = { ...T, ends: 'auto', origin: [0, 0, 3000] }, L2 = { top: '2L4x4x3/8x3/8', bottom: '2L4x4x3/8x3/8', vert: '2L2x2x1/4x3/8', diag: '2L2x2x1/4x3/8', post: '2L2x2x1/4x3/8', joint: 'gusset' }, WT = { top: 'WT6x20', bottom: 'WT6x20', vert: 'L2x2x1/4', diag: '2L2x2x1/4x3/8', post: '2L2x2x1/4x3/8', joint: 'gusset' };
+for (const [cn, turn] of [['W14x48', 0], ['W14x48', 90], ['HSS8x8x3/8', 0]]) for (const [what, rec] of Object.entries({ tubes: {}, 'wide flanges': { ...W8 }, channels: { top: 'C8x11.5', bottom: 'C8x11.5' }, tees: WT, 'double angles': L2, 'one slope': { shape: 'mono', h0: 1500, h1: 2300 }, 'four bolts': { endN: 4 }, pipes: { top: 'Pipe5STD', bottom: 'Pipe5STD', vert: 'Pipe2STD', diag: 'Pipe2STD', post: 'Pipe2STD' } })) {
+  const x = clean(`${what} to ${cn} turned ${turn}`, { ...AUTO, ...rec, ends: 'auto' }, all(col(cn, 0, 0, turn), col(cn, 12000, 0, turn))); if (!x) continue;
+  const fins = x.m.state.members.filter((q) => q.name === 'Fin plate'), cols = x.m.state.members.filter((q) => q.type === 'column').map((q) => q.id), W = x.m.state.welds, B = x.m.state.bolts;
+  ok(fins.length === 4 && fins.every((f) => cols.includes(f.attach) && W.some((w) => w.on.includes(f.id) && w.on.includes(f.attach))) && B.length >= 4 * (rec.endN || 2) && !x.r.notes.length, `${what} to ${cn} turned ${turn}: four fins welded on the columns, ${B.length} bolts, nothing to add (${x.r.notes})`);
+}
+{
+  const x = make({ ...AUTO, angle: 90, rows: '3000' }, all(col('W14x48', 0, 0, 90), col('W14x48', 0, 12000, 90), col('W14x48', -3000, 0, 90))); ok(x.r.notes.length === 1 && /-3000, 12000/.test(x.r.notes[0]), 'a column that is not there is told with its place: ' + x.r.notes);
+  const y = make(AUTO, all(col('W14x48', 0, 0, 30), col('W14x48', 12000, 0, 0, 4000))); ok(y.r.notes.some((n) => /askew/.test(n)) && y.r.notes.some((n) => /does not reach/.test(n)), 'a column askew and one too low too');
+  const { m, r } = make(AUTO, all(col('W14x48', 0, 0), col('W14x48', 12000, 0))), s = JSON.stringify(m.state.members), q = m.change('g', (tx) => putGen(tx, { id: r.id, rec: m.gen(r.id).rec, tr, keep: true })); ok(!q.added && !q.removed && JSON.stringify(m.state.members) === s, 'made again it is the same');
+  const { dropGen } = await load('gen-make.js'), Tf = await load('transform.js'), ids = m.state.members.filter((z) => z.gen).map((z) => ({ kind: 'member', id: z.id }));
+  const far = m.change('m', (tx) => Tf.transformRefs(tx, tx.s, ids, Tf.moveXf(0, 5000, 0))), fins = () => m.state.members.filter((z) => z.name === 'Fin plate'); ok(far.notes.some((n) => n.key === 'gen.note.unbolted' && n.n === 8) && fins().every((z) => !z.attach) && !build(m.state).problems.some((p) => p.hard), 'moved away from its columns, the welds to them come out and it is said ' + JSON.stringify(far.notes) + fins().map((z) => z.attach) + build(m.state).problems.filter((p) => p.hard).map((p) => p.text).slice(0, 2)); const lost = genLosses(m.state, m.gen(r.id)); ok(!lost.changed.length && !lost.gone.length, 'and that is not taken for a change by hand (' + JSON.stringify([...lost.changed, ...lost.gone].slice(0, 2)) + ')');
+  m.change('m', (tx) => Tf.transformRefs(tx, tx.s, ids, Tf.moveXf(0, -5000, 0))); m.change('g', (tx) => putGen(tx, { id: r.id, rec: m.gen(r.id).rec, tr, keep: true })); ok(fins().every((z) => z.attach) && !hits({ m, b: build(m.state), marks: markParts(build(m.state), {}) }).length, 'back and made again, it is joined again');
+  m.change('d', (tx) => dropGen(tx, r.id)); ok(m.state.members.length === 2 && !m.state.welds?.length && !m.state.bolts?.length, 'deleted, the columns stay and nothing of it is left on them');
+}
+
+// ---- bearing plates ----
+const beam = (profile, d, top, a = [0, -2000], b = [0, 2000]) => (tx) => tx.addMember({ type: 'beam', profile, material: 'A992', start: [...a, top - d / 2], end: [...b, top - d / 2], rotation: 0, position: 'middle' });
+{
+  const S = { ...T, bear: 'bottom' }, under = -(63.5 + 12), x = clean('bearing plates on wide flanges', S, all(beam('W12x26', 310.4, under), beam('W12x26', 310.4, under, [12000, -2000], [12000, 2000]))); ok(x && x.m.state.bolts.length === 8 && !x.r.notes.length, 'both plates bolted with the sizes it starts with: ' + x?.m.state.bolts?.length + ' ' + x?.r.notes);
+  const say = (...a) => make(...a).r.notes.join(' '); ok(/50/.test(say(S, beam('W12x26', 310.4, under - 50))) && /W12x26/.test(say(S, beam('W12x26', 310.4, under - 50))), 'a beam 50 mm too low is told as that'); ok(/HSS8x8x3\/8.*tube/.test(say(S, beam('HSS8x8x3/8', 203.2, under))), 'no bolts into a tube'); ok(/web/.test(say({ ...S, seatX: 40 }, beam('W12x26', 310.4, under))), 'nor into the web of the beam, and it says what fits');
+  const hard = (rec) => buildGen(cleanRec(rec), { profileOf }).problems.filter((p) => p.hard); ok(hard({ ...S, seatG: 90, seatW: 150 })[0]?.code === 'seat-chord' && hard({ ...S, seatG: 90, seatW: 150 })[0].fills.g === '180', 'bolts under the chord are refused, with the least that works');
+}
+
+// ---- spiral stairs: balusters, rail, cap ----
+for (const [what, rec] of Object.entries({ 'as it starts': {}, 'step 27.5, three to a tread': { step: 27.5, per: 3 }, 'the other hand': { step: 27.5, per: 3, hand: -1 }, 'step 20': { step: 20, per: 3 }, 'pans in a stringer': { step: 36, per: 4, stringer: true, tread: 'pan' }, 'narrow, in a stringer': { step: 36, per: 4, stringer: true, R: 1100 }, 'narrower': { step: 45, per: 4, stringer: true, R: 900 } })) {
+  const x = clean('spiral, ' + what, { kind: 'spiral', ...rec }); if (!x) continue; ok(!x.r.notes.length, `spiral, ${what}: every weld is put in (${x.r.notes})`);
+  const cap = x.m.state.members.find((q) => q.name === 'Cap plate'), post = of(x, 'post')[0]; ok(cap && Number(cap.profile.split('x')[1]) > profileOf(post.profile).D && x.m.state.welds.some((w) => w.on.includes(cap.id) && w.on.includes(post.id)), `spiral, ${what}: the cap covers the post and is welded to it (${cap?.profile})`);
+}
+
+// ---- the round bars a form brings ----
+{
+  const x = make({ ...P, purlin: '8CS2.5x070', sag: 1, sagD: 17 }), { dropGen } = await load('gen-make.js'), has = () => x.m.state.profiles.map((p) => p.name).join(); ok(has() === 'ROD 17', 'its rods have a section'); x.m.change('g', (tx) => putGen(tx, { id: x.r.id, rec: { ...x.m.gen(x.r.id).rec, sagD: 19 }, tr, keep: true })); ok(has() === 'ROD 19', 'of another size, the first one goes: ' + has());
+  x.m.change('d', (tx) => dropGen(tx, x.r.id)); ok(!has(), 'deleted, it goes with them: ' + has());
+  const X = await load('xch-in.js'), table = X.sectionTable([{ kind: 'member', section: 'ROD 16', start: [0, 0, 0], end: [1000, 0, 0] }, { kind: 'member', section: 'ROD 1x', start: [0, 0, 0], end: [1000, 0, 0] }], []), rod = table.find((r) => r.name === 'ROD 16'); ok(rod.to === 'ROD 16' && rod.own?.D === 16 && table.find((r) => r.name === 'ROD 1x').how === 'none', 'and a file that names one brings it back');
+}
+
 // ---- on a grid ----
 {
   const m = new Model(starterState()); m.change('g', (tx) => tx.setGrids(gridsFromSpacings('1 2 3 4 5 6', '6000 6000 6000 6000 7000', 'A B', '18000')));

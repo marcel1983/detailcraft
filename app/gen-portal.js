@@ -15,7 +15,8 @@
 import { Kit, r3, mm, spacings, places, txt, num, pick, place } from './gen-kit.js';
 import { joint, taperedColumn, taperedRafter, haunch, stiffeners, footPlate, meet } from './gen-portal-joints.js';
 import { ON } from './gen-grid.js';
-import { roofAndWalls, readDoors, bayList, rodName } from './gen-portal-roof.js';
+import { roofAndWalls, readDoors, bayList } from './gen-portal-roof.js';
+import { rodName } from './rod-section.js';
 
 export const ROOFS = ['duo', 'gable', 'mono'], PURLIN_RUNS = ['gap', 'lap', 'through'], GIRT_WALLS = ['both', 'left', 'right', 'none'];
 export const PORTAL_DEFAULTS = Object.freeze({

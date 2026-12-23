@@ -6,7 +6,7 @@
  *   of its cardinal point), up (which way its depth runs) | null, rot (degrees, right-handed from start to end), cp 1…10, flipU, flipV, off: [across, up] mm, dims?, holes }
  * item of a plate = { kind: 'plate', ref, type, mark, grade, thickness, normal, loops3: [outer, …inner] in the middle plane, holes }; hole = { at, dir, d, slot?: { run, way } }
  *
- *   sectionTable(items, custom, kept) → [{ name, to, how: 'same' | 'alias' | 'kept' | 'like' | 'none', n, dims, differs }]    one row for each name in the file; to: a name of the
+ *   sectionTable(items, custom, kept) → [{ name, to, how: 'same' | 'alias' | 'kept' | 'like' | 'rod' | 'none', n, dims, differs }]    one row for each name in the file; to: a name of the
  *     catalog or ''. A name is never exchanged without being shown: 'like' (the same sizes written another way) waits for a yes; 'none' for a choice
  *   ready(items, table) → { go, out: [{ item, why }] }     which pieces can enter with that table
  *   planItems(items, table, custom, { fromStart }) → [{ item, member }] | throws     member = what Tx.addMember takes, with its holes; fromStart: the file's sections are seen from the start
@@ -15,6 +15,7 @@
  */
 import { getProfile, plateName, cleanCustom, holeFaces } from './profiles.js';
 import { plateFromWorld, rotationFor } from './plate.js';
+import { rodSection } from './rod-section.js';
 import { frame, toLocal } from './geom.js';
 import { cross3 as cross, dot3 as dot, sub3 as sub, add3 as add, scale3 as mul, unit3 as unit, len3 as len } from './geom-vec.js';
 
@@ -62,8 +63,9 @@ export function sectionTable(items, custom = [], kept = {}) {
     const hit = r.name && getProfile(r.name, custom), mine = Object.hasOwn(kept, r.name.toUpperCase()) && getProfile(kept[r.name.toUpperCase()], custom);
     if (hit && hit.kind !== 'PL') { r.to = hit.name; r.how = same(hit.name, r.name) ? 'same' : 'alias'; }
     else if (mine) { r.to = mine.name; r.how = 'kept'; }
+    else if (rodSection(r.name)) { r.own = rodSection(r.name); r.to = r.own.name; r.how = 'rod'; }
     else if (r.name) { const p = spellings(r.name).map((n) => getProfile(n, custom)).find((q) => q && q.kind !== 'PL'); if (p) { r.to = p.name; r.how = 'like'; } }
-    r.differs = sizesApart(r.to && getProfile(r.to, custom), r.dims);
+    r.differs = r.own ? [] : sizesApart(r.to && getProfile(r.to, custom), r.dims);
   }
   return [...rows.values()].sort((a, b) => (a.how === 'none' ? 0 : a.how === 'like' ? 1 : 2) - (b.how === 'none' ? 0 : b.how === 'like' ? 1 : 2) || (a.name < b.name ? -1 : 1));
 }
