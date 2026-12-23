@@ -2995,8 +2995,8 @@
   "model.err.bolt": "That bolt's size or place is out of range.",
   "ifcimp.rep.holes": "Holes and copes from openings: {holes}; loose bolts from fasteners: {bolts}.",
   "app.bolts.loose": {
-    "one": "1 loose bolt from an IFC import. It stays where it is when members move; connections you add make their own bolts.",
-    "other": "{n} loose bolts from an IFC import. They stay where they are when members move; connections you add make their own bolts."
+    "one": "1 bolt that is in no connection, from an IFC import or put in one by one. It moves only with all the steel whose holes it goes through; connections you add make their own bolts.",
+    "other": "{n} bolts that are in no connection, from an IFC import or put in one by one. Each moves only with all the steel whose holes it goes through; connections you add make their own bolts."
   },
   "app.btn.bolts-remove": "Remove loose bolts",
   "rec.btn": "Make connections",

@@ -1437,15 +1437,15 @@ async function start(root) {
     for (const n of dl.querySelectorAll('dd')) n.className = 'v';
     const out = [dl, el('p', { className: 'dc-note' }, tr('app.model.note'))];
     // loose bolts from an IFC import (D11): they stay where they are; one click takes them all out
-    const nb = (s.bolts || []).length;
+    const inForm = new Set((s.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), loose = (s.bolts || []).filter((b) => !inForm.has(b.id)).map((b) => b.id), nb = loose.length;   // those of a form are its own
     if (nb) out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-note' }, tr('app.bolts.loose', { n: nb })), ...(ST.jointsLeft?.model === ST.model ? [el('p', { className: 'dc-note', dataset: { jointsLeft: '' } }, tr('rec.left', { list: ST.jointsLeft.left.map((l) => tr('rec.why.' + l.why, { n: l.count })).join('; ') }))] : []),
-      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(null))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
+      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(loose))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
     return out;
   }
 
   /** Loose plates, holes and bolts that are exactly what a connection would make become that connection (recognize.js): one undo step. */
   function makeJoints() {
-    const r = recognizeJoints(ST.model.state, ST.built, ST.marks), n = r.found.length;
+    const own = new Set((ST.model.state.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), r = recognizeJoints(own.size ? { ...ST.model.state, bolts: ST.model.state.bolts.filter((b) => !own.has(b.id)) } : ST.model.state, ST.built, ST.marks), n = r.found.length;
     ST.jointsLeft = r.left.length ? { model: ST.model, left: r.left } : null;
     if (!n) { print(tr('rec.none')); renderLeft(); return; }
     const by = new Map();

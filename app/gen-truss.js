@@ -21,7 +21,7 @@ import { doubleName } from './double-angle.js';
 export const SHAPES = ['parallel', 'mono', 'pitched', 'bow'], WEBS = ['pratt', 'howe', 'warren', 'warrenv', 'fan'];
 export const TRUSS_DEFAULTS = Object.freeze({
   kind: 'truss', origin: [0, 0, 0], angle: 0, shape: 'parallel', web: 'pratt', span: 12000, h0: 1500, h1: 2500, tilt: 0, panels: '8', rows: '',
-  top: 'HSS4x4x1/4', bottom: 'HSS4x4x1/4', vert: 'HSS2x2x1/4', diag: 'HSS2x2x1/4', post: 'HSS2x2x1/4', material: 'A500 Gr B',
+  top: 'HSS5x5x1/4', bottom: 'HSS5x5x1/4', vert: 'HSS2x2x1/4', diag: 'HSS2x2x1/4', post: 'HSS2x2x1/4', material: 'A500 Gr B',
   joint: 'weld', t: 10, weld: 5, gap: 20, eccAuto: true, ecc: 0, lap: 100, bolted: true, boltD: 16, bolts: 2,
   splitTop: '', splitBottom: '', camber: 0, ext: 150, bear: 'none', seatT: 12, seatL: 200, seatW: 150, seatD: 16, seatG: 90, seatSlot: 0, ends: 'free',
 });

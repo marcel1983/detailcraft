@@ -70,6 +70,7 @@ export function mountGen(ctx) {
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
       const rec = () => cleanRec({ ...draft, origin: [draft.ox, draft.oy, draft.oz], ...(kind === 'spiral' ? { hand: Number(draft.hand) } : {}) });
+      const bad = new Map();   // what was typed that is no section or no list, by its field: [text, what to say]. Nothing is made while there is one
       let view = FIRST[kind], last = null, choice = null; const opened = new Map();
       const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { genMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { genAsk: '' } });
       const fig = svg('svg', { class: 'dc-plant-svg dc-gen-svg', role: 'img', 'aria-label': tr('gen.preview') }), cap = el('figcaption', { className: 'dc-note', dataset: { genCap: '' } });
@@ -77,13 +78,14 @@ export function mountGen(ctx) {
       const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
 
       const set = (k, v) => { draft[k] = v; if (draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
+      const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
         if (type === 'n') return numIn(draft[k], (v) => { set(k, v); redraw(); }, { min: opt.min, max: opt.max });
-        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { i.setAttribute('aria-invalid', 'true'); print(was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } i.removeAttribute('aria-invalid'); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
+        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn(opt.list.map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); redraw(); });
-        const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { i.setAttribute('aria-invalid', 'true'); print(tr('gen.bad.list', { text: was })); return; } i.removeAttribute('aria-invalid'); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: type === 'l' ? 200 : 400 });
+        const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: type === 'l' ? 200 : 400 });
         return i;
       }
       function fill() {   // the fields again; the one being left keeps the focus going
@@ -91,10 +93,10 @@ export function mountGen(ctx) {
         fields.replaceChildren(...placing(), ...FORMS[kind].map((g, gi) => {
           const p = el('div', { className: 'dc-props' });
           for (const [k, type, opt] of g.fields) {
-            if (opt.when && !opt.when(r)) continue;
+            if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
             const label = tr(`gen.f.${kind}.${k}`);
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
-            const i = input(k, type, opt); i.dataset.genField = k; p.append(...field(label, i));
+            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
           }
           const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
@@ -124,6 +126,7 @@ export function mountGen(ctx) {
       function soon() {   // what the form says at once, the steel a moment later
         clearTimeout(timer); asking.replaceChildren(); choice = null;
         const r = rec(), res = r && buildGen(r, { profileOf }), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
+        if (bad.size) { msgs.replaceChildren(...[...bad.values()].map((b) => line('is-hard', b[1]))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
         tell(res ? res.problems : [], []);
         if (hard) { if (!r) msgs.replaceChildren(line('is-hard', tr('gen.err.record'))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
         cap.textContent = tr('gen.preview.wait'); timer = setTimeout(look, WAIT);
@@ -156,7 +159,7 @@ export function mountGen(ctx) {
 
       function commit() {
         if (!commitBoxes(fields, 'input[type="text"]')) return;
-        const r = rec(); if (!r) return;
+        const r = rec(); if (!r || bad.size) return;
         const res = buildGen(r, { profileOf }); if (res.problems.some((p) => p.hard)) { tell(res.problems, []); return; }
         if (had) {
           const now = ST.model.gen(gid); if (!now) { print(tr('gen.err.gone')); return; }
@@ -172,7 +175,7 @@ export function mountGen(ctx) {
           ...(more ? [el('p', { className: 'dc-note is-warn' }, tr('gen.ask.more', { n: more }))] : []),
           el('div', { className: 'dc-actions' }, ...(rows.length ? [btn('gen.ask.keep', { genKeep: '' }, () => go('keep'), 'btn-plot'), btn('gen.ask.again', { genRedo: '' }, () => go('again'))] : [btn('gen.ask.go', { genGo: '' }, () => go('keep'), 'btn-plot')]), btn('gen.ask.cancel', { genCancel: '' }, () => asking.replaceChildren())),
           ...(rows.length ? [el('p', { className: 'dc-note' }, tr('gen.ask.note'))] : [])));
-        asking.scrollIntoView({ block: 'nearest' }); asking.querySelector('button')?.focus();
+        asking.querySelector('button')?.focus();
       }
       function make(r) {
         const q = edit(tr(had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', profileOf, tr }));
@@ -182,8 +185,8 @@ export function mountGen(ctx) {
       }
 
       body.replaceChildren(el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, kindWord(kind) + (gid ? ' ' + gid : '')), fields),
-        el('div', { className: 'dc-plant-right' }, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out)), asking,
-      el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr('gen.dlg.check')), btn('gen.btn.back', { genBack: '' }, list), btnOk));
+        el('div', { className: 'dc-plant-right' }, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out)),
+      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr('gen.dlg.check')), btn('gen.btn.back', { genBack: '' }, list), btnOk)));
       fill(); soon();
     }
   }

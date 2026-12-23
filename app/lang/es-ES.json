@@ -2899,8 +2899,8 @@
   "model.err.bolt": "El tamaño o la posición de ese tornillo está fuera de rango.",
   "ifcimp.rep.holes": "Taladros y cortes de huecos: {holes}; tornillos sueltos de elementos de fijación: {bolts}.",
   "app.bolts.loose": {
-    "one": "1 tornillo suelto de una importación IFC. Se queda donde está cuando se mueven los elementos; las conexiones que añada crean sus propios tornillos.",
-    "other": "{n} tornillos sueltos de una importación IFC. Se quedan donde están cuando se mueven los elementos; las conexiones que añada crean sus propios tornillos."
+    "one": "1 tornillo que no es de ninguna unión, de una importación IFC o puesto a mano. Solo se mueve con toda la estructura por cuyos agujeros pasa; las uniones que añada crean sus propios tornillos.",
+    "other": "{n} tornillos que no son de ninguna unión, de una importación IFC o puestos a mano. Cada uno se mueve solo con toda la estructura por cuyos agujeros pasa; las uniones que añada crean sus propios tornillos."
   },
   "app.btn.bolts-remove": "Quitar tornillos sueltos",
   "rec.btn": "Convertir en conexiones",

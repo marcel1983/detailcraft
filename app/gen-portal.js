@@ -23,7 +23,7 @@ export const PORTAL_DEFAULTS = Object.freeze({
   col: 'W14x48', raf: 'W14x38', mid: 'W14x48', material: 'A992', cd0: 300, cd1: 600, rd0: 600, rd1: 350, bf: 200, tf: 12, tw: 8,
   eave: 'plate', haunchD: 0, haunchL: 1500, tp: 20, boltD: 20, rows: 4, gauge: 0, weld: 6, stiff: true,
   base: true, bt: 25, bl: 500, bw: 350, rod: 20, sx: 400, sy: 230, embed: 400,
-  purlin: '8ZS2.75x070', girt: '8ZS2.75x070', coldMat: 'A653 Gr 50', pstep: '1500', pe: 500, pr: 250, run: 'gap', pgap: 10, lap: 600, over: 0, ct: 6, cb: 12,
+  purlin: '8ZS2.75x070', girt: '8ZS2.75x070', coldMat: 'A653 Gr 50', pstep: '1500', pe: 500, pr: 300, run: 'gap', pgap: 10, lap: 600, over: 0, ct: 6, cb: 12,
   sag: 0, sagD: 16, girts: '1500 2x1500', walls: 'both', strut: '', fly: '', flySec: 'L2x2x3/16',
   rb: '', rbn: 2, wb: '', wbn: 1, brace: 'L3x3x1/4', brt: 10, brb: 2, brd: 16, doors: '', jamb: 'C8x11.5',
 });
@@ -111,10 +111,11 @@ function frameAt(B, pre, y) {
   for (const q of pieces) {
     const key = pre + q.key, host = { q, main: key, web: key, top: key, bottom: key };
     if (!own) {   // the program's own connections: the line of the rafter goes on to the column's line, and they cut it
+      const apart = rec.rows > 1 ? Math.floor((P.raf.d - 2 * P.raf.tf - 130) / (rec.rows - 1) / 5) * 5 : 0;   // rows far enough from the flanges for a wrench, where there is room
       const mid = sub2(q.top, mul2(q.up, P.raf.d / 2)), ends = q.ends.map((e, i) => (e === 'ridge' ? meet(mid, q.d, [i ? q.x1 : q.x0, 0], [1, 0]) : meet(mid, q.d, [e.x, 0], [1, 0])));
       K.bar(key, { profile: rec.raf, material: rec.material, a: at(ends[0]), b: at(ends[1]), v: [q.up[0], 0, q.up[1]], name: 'gen.name.rafter' });
       q.ends.forEach((e, i) => {
-        if (e === 'ridge') { if (i) K.conn(key + '.ridge', { type: 'mitre', a: '#' + key, aEnd: 'end', b: '#' + key.slice(0, -1) + 'b', bEnd: 'start', params: { tp: rec.tp, rows: rec.rows, boltD: rec.boltD, hole: rec.boltD + 2, mGauge: g, weld: rec.weld } }); return; }
+        if (e === 'ridge') { if (i) K.conn(key + '.ridge', { type: 'mitre', a: '#' + key, aEnd: 'end', b: '#' + key.slice(0, -1) + 'b', bEnd: 'start', params: { tp: rec.tp, rows: rec.rows, boltD: rec.boltD, hole: rec.boltD + 2, mGauge: g, weld: rec.weld, ...(apart >= 3 * rec.boltD ? { mPitch: apart } : {}) } }); return; }
         const c = pre + e.key;
         if (mitred(e)) K.conn(key + '.' + e.key, { type: 'mitre', a: '#' + c, aEnd: 'end', b: '#' + key, bEnd: i ? 'end' : 'start', params: { tp: rec.tp, rows: rec.rows, boltD: rec.boltD, hole: rec.boltD + 2, mGauge: g, weld: rec.weld } });
         else { const depth = P.raf.d * Math.hypot(1, q.d[1] / q.d[0]), room = depth - 2 * (P.raf.tf + rec.weld + 1.5 * rec.boltD), pitch = rec.rows > 1 ? Math.floor(room / (rec.rows - 1) / 5) * 5 : 75; K.conn(key + '.' + e.key, { type: 'endplate', beam: '#' + key, end: i ? 'end' : 'start', column: '#' + c, params: { tp: rec.tp, width: Math.ceil(P.raf.bf / 5) * 5, rows: rec.rows, pitch: Math.max(1, pitch), gauge: g, boltD: rec.boltD, hole: rec.boltD + 2, weld: rec.weld, ...(rec.stiff && !(e.inside && !i && cols[e.c] && level(e)) ? { cstSides: 3 } : {}) } }); }   // two rafters at one level share their stiffeners

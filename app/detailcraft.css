@@ -339,6 +339,11 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-svg .dc-gen-brace { stroke: var(--layer-ochre); }
 .dc-gen-svg .dc-gen-plate { stroke: var(--layer-green); }
 .dc-gen-svg text { fill: var(--ink); }
+/* the button that makes it stays in sight */
+.dc-gen .dc-plant-body { padding-bottom: 0; }
+.dc-gen-foot { position: sticky; bottom: 0; max-height: 60vh; overflow: auto; background: var(--paper, var(--sheet)); border-top: var(--pen-1) solid var(--line); margin-top: .5rem; z-index: 1; }
+.dc-gen .dc-dlg-foot { padding: .5rem 0; margin: 0; }
+[data-gen-part] { margin-bottom: .75rem; }
 .dc-gen .dc-props { margin: .25rem 0 .5rem; }
 .dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .dc-gen-tick { grid-column: 1 / -1; }

@@ -1168,6 +1168,7 @@ class Tx {
     const [pid, key] = [m.gen.slice(0, m.gen.indexOf(':')), m.gen.slice(m.gen.indexOf(':') + 1)];
     const e = (this._s.plant || []).find((x) => x.id === pid) || (this._s.gens || []).find((x) => x.id === pid);
     if (e) e.detached = [...new Set([...(e.detached || []), key])];
+    if (e?.made) e.loose = { ...(e.loose || {}), [key]: memberId };   // a form still knows which piece it was: what it makes round it is held to it
     delete m.gen;
     this.keys.add('e:members:' + memberId);
     if (this._s.gens?.some((g) => g.id === pid)) { if (!this._s.members.some((q) => q.gen && tagOf(q.gen)[0] === pid)) { this._s.gens = this._s.gens.filter((g) => g.id !== pid); if (!this._s.gens.length) delete this._s.gens; } }   // the last of its steel took the form with it
@@ -1503,7 +1504,7 @@ export function readModel(text) {
     if (r.ok && !s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) s.profiles.push(r.profile); else warnings.push(t('model.warn.profile'));
   }
   const gens = [];   // the forms of the generators; a member's tag of one that cannot be read goes with it
-  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}) }); else warnings.push(t('gen.warn.read')); }
+  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: g.loose } : {}) }); else warnings.push(t('gen.warn.read')); }
   const plantIds = new Set([...(Array.isArray(j.plant) ? j.plant : []), ...gens].map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
   const ids = new Set();
   let inFile = null, twice = 0;   // every number the file has, once one is needed: a new one must not be another thing's further on
