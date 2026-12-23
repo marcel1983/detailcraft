@@ -31,7 +31,8 @@ export class Projects {
     this.timer = setInterval(() => this._watch(), 2000); this.timer.unref();
   }
   folder(id) { if (!ID.test(id) || !this.all.has(id)) throw fail('gone'); return path.join(this.dir, id); }
-  _save(p) { writeJson(path.join(this.folder(p.id), 'project.json'), { name: p.name, made: p.made, by: p.by, people: p.people }); }
+  /** On the disk first, then it counts. */
+  _save(p, patch = {}) { const next = { ...p, ...patch }; writeJson(path.join(this.folder(p.id), 'project.json'), { name: next.name, made: next.made, by: next.by, people: next.people }); Object.assign(p, patch); }
   list() { return [...this.all.values()].sort((a, b) => a.name.localeCompare(b.name)); }
   get(id) { return ID.test(id) ? this.all.get(id) || null : null; }
   whoIn(user, p) {
@@ -55,9 +56,9 @@ export class Projects {
     } catch (e) { this.all.delete(id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }   // nothing of it was ever shown to anybody
     finally { w.kill(); }
   }
-  rename(id, name) { const p = this.get(id), n = cleanLine(name, 80); if (!p) throw fail('gone'); if (!n) throw fail('name'); if (this.list().some((x) => x.id !== id && x.name.toLowerCase() === n.toLowerCase())) throw fail('taken'); p.name = n; this._save(p); }
+  rename(id, name) { const p = this.get(id), n = cleanLine(name, 80); if (!p) throw fail('gone'); if (!n) throw fail('name'); if (this.list().some((x) => x.id !== id && x.name.toLowerCase() === n.toLowerCase())) throw fail('taken'); this._save(p, { name: n }); }
   /** What a person may do in it; null takes him off the list. */
-  setPeople(id, userId, rights) { const p = this.get(id); if (!p) throw fail('gone'); if (rights) p.people = { ...p.people, [userId]: cleanRights(rights) }; else { const { [userId]: _, ...rest } = p.people; p.people = rest; } this._save(p); }
+  setPeople(id, userId, rights) { const p = this.get(id); if (!p) throw fail('gone'); const { [userId]: _, ...rest } = p.people; this._save(p, { people: rights ? { ...rest, [userId]: cleanRights(rights) } : rest }); }
   async remove(id) {
     const from = this.folder(id);
     await this._end(id);

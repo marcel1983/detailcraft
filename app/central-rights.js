@@ -6,6 +6,7 @@
  *                          member's lock off · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
  *   cleanRights(x) → { rights: [..], phases: [n..] | null }   strict; phases: null = all of them
  *        A version kept with a name needs `detail`, one kept with a drawing issue `issue`; who has only some phases may add one, which changes nothing of the others' work
+ *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those: true or false
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   phaseWhy(phases, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job
  *        A piece counts with the phase it had and the one it gets. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
@@ -29,6 +30,13 @@ export function cleanRights(x) {
   const has = new Set(Array.isArray(x?.rights) ? x.rights : []), rights = RIGHTS.filter((r) => has.has(r));
   const phases = Array.isArray(x?.phases) ? [...new Set(x.phases.slice(0, 999).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 999))].sort((a, b) => a - b) : null;
   return { rights, phases };
+}
+/** A right counts in each phase; Infinity stands for all the phases nobody named. */
+const holds = (w, right, phase) => !!w && w.rights.includes(right) && (!w.phases || w.phases.includes(phase));
+export function mayGive(who, was, next) {
+  if (!who.phases) return true;
+  const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
+  return phases.every((p) => who.phases.includes(p) || RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)));
 }
 export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q } : null);
 

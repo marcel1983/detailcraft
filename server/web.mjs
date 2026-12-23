@@ -17,7 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { mapUrl, decodePathname } from '../devshell/serve.mjs';
 import { pack } from '../app/live-client.js';
-import { cleanRights } from '../app/central-rights.js';
+import { cleanRights, mayGive } from '../app/central-rights.js';
 import { ROOT, LANGS, appPage, pickLang, strings, hashes, escape } from './page.mjs';
 import { goodHost, isLocal, addresses } from './config.mjs';
 import { accept, refuse } from './ws.mjs';
@@ -66,14 +66,14 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const lang = (req) => { let c = cookies(req.headers.cookie).get('cc_lang') || ''; try { c = decodeURIComponent(c); } catch { c = ''; } return pickLang(c, req.headers['accept-language']); };
 
   function shopPage(req) {
-    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made|app\.type|app\.props|app\.pos|sheet\.field)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
     const names = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((x) => [x, new Intl.DisplayNames([x], { type: 'language' }).of(x)]));
     return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
   }
 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
-  const inProject = (s, id, right) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); return { p, who }; };   // a project one is not in looks like one that is not there
+  const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && who.phases) throw no('phases', 403); return { p, who }; };   // a project one is not in looks like one that is not there
   const file = (res, body, name) => { const b = Buffer.from(body); res.writeHead(200, { ...heads, 'Content-Type': 'application/octet-stream', 'Content-Length': b.length, 'Content-Disposition': `attachment; filename="model.detailcraft"; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|\p{C}]/gu, '_')).replace(/['()]/g, escapeOf)}` }); res.end(b); };
   const escapeOf = (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase();
   const refresh = () => { for (const p of projects.list()) projects.refresh(p.id, (id) => { const u = users.get(id); return u && !u.off ? u : null; }); };
@@ -93,11 +93,12 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     ['GET', /^projects$/, 0, async ({ s }) => ({ projects: projects.list().map(ofProject(s)).filter(Boolean) })],
     ['POST', /^projects$/, FILE, async ({ s, raw, req }) => { admin(s); const b = withFile(raw), r = await projects.make({ name: b.name, text: b.text, user: s.user, lang: lang(req) }); say(`${s.user.name} made project ${r.project.id}`); return { id: r.project.id, warnings: (r.warnings || []).slice(0, 50) }; }],
     ['GET', /^p\/([0-9a-f]{16})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return { project: ofProject(s)(p), info: await projects.ask(p.id, 'info'), versions: await projects.ask(p.id, 'versions') }; }],
-    ['GET', /^p\/([0-9a-f]{16})\/edits\/(\d{1,12})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return { edits: await projects.ask(p.id, 'edits', { q: Number(m[2]) }) }; }],
+    ['GET', /^p\/([0-9a-f]{16})\/edits\/(\d{1,12})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return projects.ask(p.id, 'edits', { q: Number(m[2]) }); }],
     ['GET', /^p\/([0-9a-f]{16})\/file\/(now|\d{1,12})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'file', { q: m[2] === 'now' ? undefined : Number(m[2]) }); if (t === null) throw no('old', 404); file(res, t, `${p.name}${m[2] === 'now' ? '' : ' ' + m[2]}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/copy$/, SMALL, async ({ s, m, res }) => { const { p, who } = inProject(s, m[1]); file(res, await projects.ask(p.id, 'takeCopy', { who }), `${p.name}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/keep$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { q: await projects.ask(p.id, 'keep', { who, label: text(body.label, 120) }) }; }],
-    ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage'), q = edit(body.q); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
+    ['POST', /^p\/([0-9a-f]{16})\/letgo$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (q === null || !(await projects.ask(p.id, 'letGo', { q }))) throw no('old'); say(`${s.user.name} let version ${q} of project ${p.id} go with time`); return {}; }],
+    ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (body.all === true) for (const right of ['issue', 'status']) if (!who.rights.includes(right)) throw no('right', 403, { right }); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/name$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage'); projects.rename(p.id, body.name); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); await projects.remove(p.id); say(`${s.user.name} removed project ${p.id}`); return {}; }],
     ['GET', /^p\/([0-9a-f]{16})\/people$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1], 'manage'); return { people: users.list().filter((u) => !u.off).map((u) => ({ id: u.id, name: u.name, shown: u.shown, admin: u.admin, rights: projects.whoIn(u, p) && { rights: projects.whoIn(u, p).rights, phases: projects.whoIn(u, p).phases } })), phases: (await projects.ask(p.id, 'info')).phases }; }],
@@ -106,6 +107,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
       if (u.id === s.user.id) throw no('self');
       const next = body.rights === null ? null : cleanRights(body.rights), was = projects.whoIn(u, p);
       if (next && !s.user.admin && next.rights.some((r) => !who.rights.includes(r) && !was?.rights.includes(r))) throw no('right', 403);   // nobody gives what he has not
+      if (!s.user.admin && !mayGive(who, was, next)) throw no('phases', 403);   // nor lifts his own limit through somebody else
       projects.setPeople(p.id, u.id, next); say(`${s.user.name} set the rights of ${u.name} in project ${p.id}: ${next ? next.rights.join(' ') || 'look' : 'none'}${next?.phases ? ' phases ' + next.phases.join(' ') : ''}`); refresh(); return {};
     }],
     ['GET', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'text', { hash: m[2] }); if (t === null) throw no('gone', 404); const b = Buffer.from(t); res.writeHead(200, { ...heads, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment' }); res.end(b); return null; }],
@@ -178,6 +180,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
 
   const options = { maxHeaderSize: 16384, headersTimeout: 15e3, requestTimeout: 600e3, keepAliveTimeout: 10e3 };
   const on = (req, res) => { answer(req, res).catch((e) => {
+    if (e.code === 'ENOSPC' || e.code === 'EDQUOT') { say('the disk is full: ' + req.url.slice(0, 100)); e = no('space', 507); }
     const status = e.status || STATUS[e.code] || (typeof e.code === 'string' && e.code && !/^E[A-Z]|^ERR_/.test(e.code) ? 400 : 500);
     if (status === 500) say('error: ' + (e.stack || e));
     if (res.headersSent) return res.destroy();
@@ -207,7 +210,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   });
   let beat = 0;
   const timer = setInterval(() => {   // so that a page knows the server is there while its project is busy, and one that is gone is let go
-    beat++; const t = Date.now(), ping = pack({ t: 'ping', n: beat });
+    beat++; if (beat % 15 === 0) users.again(); const t = Date.now(), ping = pack({ t: 'ping', n: beat });
     for (const c of conns.values()) { if (t - c.line.seen > 45e3) { c.close(1001); continue; } if (beat % 15 === 0 && !users.alive(c.key)) { c.close(4011); continue; } if (c.joined && c.waiting < 8e6) c.send(ping); }
   }, 2000); timer.unref();
 

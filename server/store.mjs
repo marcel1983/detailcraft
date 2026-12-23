@@ -3,7 +3,8 @@
  * store.mjs — one project on the disk (server/): a model file, a journal of the edits after it, and the ones before (its history).
  *
  *   m-<q>.detailcraft     the model as it was after edit q: a normal file DetailCraft opens. Earlier ones are packed (.detailcraft.gz)
- *   m-<q>.json            { q, sum, at, by, byId, kind, label, kept, size }   sum: of the file, so a damaged one is known
+ *   m-<q>.json            { q, sum, at, by, byId, kind, label, kept, copied, also, size }   sum: of the file, so a damaged one is known. copied: a copy was taken from it; also: further names it was
+ *                         given, [{ label, by, byId, at }]
  *   l-<q>.log             the edits after it: { q, c, n, u, by, label, ops, at }; { q, whole, … } when the project went back to an earlier version: the whole file
  *   texts/<hash>          pictures, drawings and sheets that are too large for an edit, until the next model file has them
  *   seats.json            who has had which number in the session (ids are numbered by it, so one is never given twice)
@@ -12,6 +13,8 @@
  *   st.open() → { text, q, edits, notes }    the newest sound model file and every sound edit after it, whatever files they are in; notes: what was mended, in words for the state page
  *   st.add(edit)                             on the disk when it returns
  *   st.roll(text, q, { by, byId, kind, label, kept })   a new model file; the one before is packed; old ones go (`keep`, `keepBytes`)
+ *        What is there already keeps who made it and its name: a second name is added to it. An earlier file stays when it has a name, or when it is one of the last COPIES a copy was taken from
+ *   st.letGo(q) → was it there     it need not stay any longer: it goes with time, as the others do
  *   st.versions() · st.editsOf(q) · st.since(q) → the edits after q, or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
  *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.seats() · st.saveSeats(s)
  */
@@ -20,6 +23,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { sum, writeSafe, writeJson, readJson, makeDir, Journal, readJournal, modelFiles, stemOf, logOf } from './disk.mjs';
 
+export const COPIES = 300, NAMES = 20;
+const fail = (code) => Object.assign(new Error(code), { code });
+/** Has a person given it a name? */
+export const named = (m) => (m.kind === 'kept' && !!m.kept) || (m.also || []).length > 0;
 const HASH = /^cc53-[0-9a-f]{14}$/;
 export class Store {
   constructor(dir, { keep = 100, keepBytes = 2e9 } = {}) { this.dir = dir; this.keep = keep; this.keepBytes = keepBytes; this.log = null; this.notes = []; this.at = (...p) => path.join(dir, ...p); }
@@ -84,16 +91,23 @@ export class Store {
     if (q === this.base) {   // nothing changed since: the same file, now with a name
       const m = this.meta(q);
       if (this._read(q) === null) this._put(q, text, meta);   // it was damaged: written again
-      else if (m && (meta.kept || meta.label)) writeJson(this.at(stemOf(q) + '.json'), { ...m, kept: m.kept || !!meta.kept, label: meta.label || m.label, by: meta.by || m.by, byId: meta.byId || m.byId });
+      else if (m && meta.kind === 'copy') { if (!m.copied) this._meta(q, { ...m, kept: true, copied: true }); }
+      else if (m && meta.kind === 'kept') {
+        const one = { label: meta.label || '', by: meta.by || '', byId: meta.byId || '', at: new Date().toISOString() }, also = m.also || [];
+        if (m.kind === 'auto' && !m.kept) this._meta(q, { ...m, kind: 'kept', kept: true, label: one.label, by: one.by, byId: one.byId });
+        else if (![m, ...also].some((x) => x.label === one.label && x.byId === one.byId && (x !== m || m.kind === 'kept'))) { if (also.length >= NAMES) throw fail('many'); this._meta(q, { ...m, kept: true, also: [...also, one] }); }
+      }
       return q;
     }
-    this._put(q, text, meta);
-    const next = new Journal(logOf(this.dir, q)), old = this.base;
+    let next;
+    try { this._put(q, text, meta.kind === 'copy' ? { ...meta, copied: true } : meta); next = new Journal(logOf(this.dir, q)); }
+    catch (e) { for (const f of [stemOf(q) + '.json', stemOf(q) + '.detailcraft']) fs.rmSync(this.at(f), { force: true }); try { if (!fs.statSync(logOf(this.dir, q)).size) fs.rmSync(logOf(this.dir, q)); } catch { /* it was not made */ } throw e; }   // half of it would hide the edits that still go into the journal before it
     this.log.close(); this.log = next; this.base = q;
-    this._pack(old);
-    this.prune();
+    try { for (const f of modelFiles(this.dir)) if (f.q !== q) this._pack(f.q); this.prune(); } catch { /* the disk is full: done with the next one */ }
     return q;
   }
+  _meta(q, m) { writeJson(this.at(stemOf(q) + '.json'), m); }
+  letGo(q) { const m = Number.isSafeInteger(q) && q >= 0 ? this.meta(q) : null; if (!m) return false; const { also, copied, ...rest } = m; this._meta(q, { ...rest, kept: false, ...(m.kind === 'kept' ? { kind: 'auto', label: '' } : {}) }); return true; }
   _pack(q) {
     const f = this.at(stemOf(q) + '.detailcraft');
     if (!fs.existsSync(f)) return;
@@ -104,6 +118,7 @@ export class Store {
   }
   prune() {
     const list = this.versions().filter((v) => v.q !== this.base).reverse();   // oldest first
+    const copies = list.filter((v) => v.copied && !named(v)), late = new Set(copies.slice(0, Math.max(0, copies.length - COPIES)).map((v) => v.q)); for (const v of list) if (late.has(v.q)) v.kept = false;
     let n = list.filter((v) => !v.kept).length, bytes = list.reduce((a, v) => a + v.disk, 0);
     for (const v of list) {
       if (v.kept || (n <= this.keep && bytes <= this.keepBytes)) continue;
@@ -114,7 +129,7 @@ export class Store {
   }
   versions() {
     const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };
-    return modelFiles(this.dir).map(({ q, stem }) => { const m = this.meta(q); return m && { q, at: m.at, by: m.by, byId: m.byId, kind: m.kind, label: m.label, kept: !!m.kept, size: m.size, disk: size(this.at(stem + '.detailcraft')) + size(this.at(stem + '.detailcraft.gz')) + size(logOf(this.dir, q)) }; }).filter(Boolean);
+    return modelFiles(this.dir).map(({ q, stem }) => { const m = this.meta(q); return m && { q, at: m.at, by: m.by, byId: m.byId, kind: m.kind, label: m.label, kept: !!m.kept, copied: !!m.copied || (m.kind === 'copy' && !!m.kept), also: Array.isArray(m.also) ? m.also : [], size: m.size, disk: size(this.at(stem + '.detailcraft')) + size(this.at(stem + '.detailcraft.gz')) + size(logOf(this.dir, q)) }; }).filter(Boolean);
   }
   editsOf(q) { return readJournal(logOf(this.dir, q)).list; }
   since(q) {

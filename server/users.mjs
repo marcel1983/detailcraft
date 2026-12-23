@@ -12,6 +12,7 @@
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import { readJson, writeJson, sum } from './disk.mjs';
 
 const COST = { N: 2 ** 15, r: 8, p: 1 }, IDLE = 12 * 3600e3, LONGEST = 7 * 24 * 3600e3, MAX_USERS = 500;
@@ -54,8 +55,11 @@ export class Users {
     for (const s of readJson(this.sfile, { list: [] }).list || []) if (typeof s?.h === 'string' && this._fresh(s) && this.users.has(s.u)) this.sessions.set(s.h, s);
   }
   reload() { const f = readJson(this.file, { list: [] }); this.users = new Map((f.list || []).filter((u) => /^[0-9a-f]{16}$/.test(u?.id) && u.hash).map((u) => [u.id, u])); }
-  _save() { writeJson(this.file, { list: [...this.users.values()] }); }
-  _saveSessions() { writeJson(this.sfile, { list: [...this.sessions.values()] }); }
+  /** On the disk first, then it counts: with a full disk nothing changes by half. */
+  _save(u) { const next = new Map(this.users).set(u.id, u); writeJson(this.file, { list: [...next.values()] }); this.users = next; }
+  /** Who is signed in counts at once; what cannot be written now is with the next one (`late`): nobody is kept out by a full disk. The old list goes, so that nobody who was signed out comes back with it; after a restart one signs in again. */
+  _saveSessions() { try { writeJson(this.sfile, { list: [...this.sessions.values()] }); this.late = false; } catch { this.late = true; fs.rmSync(this.sfile, { force: true }); } }
+  again() { if (this.late) this._saveSessions(); }
   _fresh(s) { const t = this.now(); return t - s.seen < IDLE && t - s.made < LONGEST; }
 
   static out = (u) => u && { id: u.id, name: u.name, shown: u.shown || u.name, admin: !!u.admin, off: !!u.off, mustChange: !!u.mustChange, made: u.made };
@@ -73,7 +77,7 @@ export class Users {
     const hash = await seal(password);
     if (this.byName(n)) throw fail('taken');
     const u = { id: crypto.randomBytes(8).toString('hex'), name: n, shown: cleanLine(shown, 60) || n, admin: !!admin, off: false, mustChange: !!mustChange, made: new Date().toISOString(), hash };
-    this.users.set(u.id, u); this._save();
+    this._save(u);
     return Users.out(u);
   }
   change(id, patch) {
@@ -81,7 +85,7 @@ export class Users {
     if (!u) throw fail('gone');
     const next = { ...u, ...('shown' in patch ? { shown: cleanLine(patch.shown, 60) || u.name } : {}), ...('admin' in patch ? { admin: !!patch.admin } : {}), ...('off' in patch ? { off: !!patch.off } : {}) };
     if (u.admin && !u.off && (!next.admin || next.off) && ![...this.users.values()].some((x) => x.id !== id && x.admin && !x.off)) throw fail('last-admin');
-    this.users.set(id, next); this._save();
+    this._save(next);
     if (next.off) this.closeAll(id);
     return Users.out(next);
   }
@@ -90,7 +94,7 @@ export class Users {
     if (!u) throw fail('gone');
     if (!Users.goodPassword(password, u.name)) throw fail('password');
     const hash = await seal(password);
-    this.users.set(id, { ...this.users.get(id), hash, mustChange: !!mustChange }); this._save();
+    this._save({ ...this.users.get(id), hash, mustChange: !!mustChange });
   }
   async matches(id, password) { const h = this.users.get(id)?.hash; return !!h && typeof password === 'string' && password.length <= PASSWORD_MAX && equal(await scrypt(password, Buffer.from(h.salt, 'hex'), { N: h.N, r: h.r, p: h.p }), Buffer.from(h.key, 'hex')); }
   async check(name, password, from) {

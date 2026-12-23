@@ -6,7 +6,7 @@
  *   mountCentral(app, central, { root, fileHost, print })
  */
 import { el } from './ui-util.js';
-import { t } from './i18n.js';
+import { t, has } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
@@ -16,6 +16,8 @@ export function rightsText(C) {
   const what = C.rights.length ? C.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look');
   return t('central.may', { what }) + (C.phases ? ' ' + t('central.may.phases', { list: C.phases.join(', ') || '—' }) : '');
 }
+/** Why the server did not do it, in words. */
+const errText = (e) => { const k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed')); return t(has(k) ? k : 'central.err.failed', { n: 0, why: '' }); };
 const FINAL = { removed: 'removed', kept: 'kept', left: 'left', version: 'version', 'room-closed': 'damaged' };
 export function statusText(C) {
   if (C.status === 'on') return C.waiting ? t('central.state.going', { n: C.waiting }) : t('central.state.on');
@@ -36,11 +38,11 @@ export function mountCentral(app, C, { root, fileHost, print }) {
 
   async function takeCopy() {
     try { const r = await C.post('/api/p/' + C.project + '/copy', {}), s = await save(await r.text(), file(stamp())); if (s.ok) print(t('central.copy.done')); }
-    catch { print(t('central.err.failed')); }
+    catch (e) { print(errText(e)); }
   }
   async function keep() {
     const input = el('input', { type: 'text', className: 'dc-input', maxLength: 120, id: 'dc-central-label' });
-    const d = openDialog(root, { title: t('central.keep.title'), body: [el('p', {}, t('central.keep.text')), el('p', {}, el('label', { for: 'dc-central-label' }, t('central.keep.name')), input)], buttons: [[null, t('app.ask.cancel')], [async () => { if (!input.value.trim()) { d.tell(t('central.keep.empty')); input.focus(); return; } try { await C.post('/api/p/' + C.project + '/keep', { label: input.value.trim() }); d.close(true); print(t('central.keep.done', { name: input.value.trim() })); } catch { d.tell(t('central.err.failed')); } }, t('central.keep.do'), true]] });
+    const d = openDialog(root, { title: t('central.keep.title'), body: [el('p', {}, t('central.keep.text')), el('p', {}, el('label', { for: 'dc-central-label' }, t('central.keep.name')), input)], buttons: [[null, t('app.ask.cancel')], [async () => { if (!input.value.trim()) { d.tell(t('central.keep.empty')); input.focus(); return; } try { await C.post('/api/p/' + C.project + '/keep', { label: input.value.trim() }); d.close(true); print(t('central.keep.done', { name: input.value.trim() })); } catch (e) { d.tell(errText(e)); } }, t('central.keep.do'), true]] });
     input.focus();
   }
   function open() {
