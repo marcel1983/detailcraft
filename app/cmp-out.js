@@ -2,7 +2,7 @@
 /**
  * cmp-out.js — a comparison of two versions as tables: the workbook, the CSV and the pages of the PDF. No DOM.
  *
- *   compareTables(C, { rows }) → [{ key, name, rows: [[…]], numeric: [columns] }]     C = { R, W (cmp-words.js mountWords), again (cmp-shop.js reissue), issued (sinceIssue), from, to }
+ *   compareTables(C, { rows }) → [{ key, name, rows: [[…]], numeric: [columns] }]     C = { R, W (cmp-words.js mountWords), again (cmp-shop.js reissue), issued (sinceIssue), from, to, made (cmp-made.js madeGroups) and madeState, the state it is of }
  *   compareSheets(tables) → for xlsx.js writeXlsx        compareCsv(tables) → text       comparePages(tables, { title, paper, date, foot }) → for pdf.js toPdf
  */
 import { t } from './i18n.js';
@@ -10,20 +10,21 @@ import { sectionsCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { weightText, weightUnit } from './dim-style.js';
 import { sayMark, sayWay, sayLeft } from './cmp-words.js';
+import { sayMade, isOff } from './cmp-made.js';
 
 const kg = (v) => Number(weightText(v)), diff = (v) => { const x = kg(Math.abs(v)); return v < 0 ? -x + 0 : x; };
 export const issueState = (r) => t('cmp.i.' + r.state), sheetState = (s) => t('cmp.a.' + s.state);
 export const issuedRev = (s) => (s.rev ? t('cmp.rev', { rev: s.rev, date: s.date }) : '');
 
 export function summaryRows(C) {
-  const { R, again, issued } = C, c = R?.counts, out = [[t('cmp.x.from'), C.from], [t('cmp.x.to'), C.to]]; if (R) { for (const k of ['added', 'gone', 'changed']) out.push([t('cmp.n.' + k), c[k]]); for (const k of ['shop', 'asm', 'erect', 'weight']) out.push([t('cmp.n.' + k), c[k]]); if (c.mark) out.push([t('cmp.n.mark'), c.mark]); out.push([t('cmp.w.from', { unit: weightUnit() }), kg(R.weight.a)], [t('cmp.w.to', { unit: weightUnit() }), kg(R.weight.b)], [t('cmp.w.diff', { unit: weightUnit() }), diff(R.weight.b - R.weight.a)]); }
+  const { R, again, issued } = C, c = R?.counts, out = [[t('cmp.x.from'), C.from], [t('cmp.x.to'), C.to]]; if (R) { for (const k of ['added', 'gone', 'changed']) out.push([t('cmp.n.' + k), c[k]]); for (const k of ['shop', 'asm', 'erect', 'weight']) out.push([t('cmp.n.' + k), c[k]]); if (c.mark) out.push([t('cmp.n.mark'), c.mark]); if (C.made?.size) out.push([t('cmp.n.made'), [...C.made.values()].filter(isOff).length]); out.push([t('cmp.w.from', { unit: weightUnit() }), kg(R.weight.a)], [t('cmp.w.to', { unit: weightUnit() }), kg(R.weight.b)], [t('cmp.w.diff', { unit: weightUnit() }), diff(R.weight.b - R.weight.a)]); }
   if (again) { const n = (k, not = false) => again.sheets.filter((s) => k.includes(s.state) !== not).length; out.push([t('cmp.n.sheets'), n(['gone'], true)], [t('cmp.n.sheets-gone'), n(['gone'])], [t('cmp.n.nc'), again.nc.filter((x) => x.state !== 'gone').length]); } if (issued?.length) out.push([t('cmp.n.issued'), issued.filter((x) => x.state === 'changed' || x.state === 'gone').length + ' / ' + issued.length]); return out;
 }
-export const changeRows = (C, rows) => rows.map((r) => [C.W.group(r.group), C.W.state(r), C.W.title(r), C.W.place(r), C.W.changes(r).join('\n'), C.W.effects(r).filter((x) => x !== C.W.kgText(r.kg, true)).join(', '), r.weight ? diff(r.kg) : '', C.W.how(r)]);
+export const changeRows = (C, rows) => rows.map((r) => [C.W.group(r.group), C.W.state(r), C.W.title(r), C.W.place(r), C.W.changes(r).join('\n'), C.W.effects(r).filter((x) => x !== C.W.kgText(r.kg, true)).join(', '), r.weight ? diff(r.kg) : '', C.W.how(r), ...(C.made?.size ? [C.made.has(r.group) ? sayMade(C.made.get(r.group), C.madeState) : ''] : [])]);
 export function compareTables(C, { rows = null } = {}) {
   const { R, again, issued } = C, out = [], add = (key, body, numeric = []) => { if (body.length > 1) out.push({ key, name: t('cmp.x.' + key), rows: body, numeric }); }, u = weightUnit();
   const notes = R ? [...sayWay(R), sayLeft(), ...(again?.sheets.some((s) => s.kind === 'plan' || s.kind === 'elevation') ? [t('cmp.again.plans')] : [])] : [t('cmp.issued.note')]; out.push({ key: 'summary', name: t('cmp.x.summary'), rows: [[t('cmp.x.what'), t('cmp.x.value')], ...summaryRows(C)], numeric: [], notes });
-  if (R) { const L = (rows || R.rows).filter((r) => !r.only); add('changes', [['group', 'state', 'piece', 'place', 'change', 'effect', 'kg', 'how'].map((k) => t('cmp.col.' + k, { unit: u })), ...changeRows(C, L)], [6]); }
+  if (R) { const L = (rows || R.rows).filter((r) => !r.only); add('changes', [['group', 'state', 'piece', 'place', 'change', 'effect', 'kg', 'how', ...(C.made?.size ? ['made'] : [])].map((k) => t('cmp.col.' + k, { unit: u })), ...changeRows(C, L)], [6]); }
   if (again) { add('sheets', [['sheet', 'why', 'pieces', 'issued'].map((k) => t('cmp.col.' + k)), ...again.sheets.map((s) => [C.W.sheet(s), sheetState(s), s.n || '', issuedRev(s)])], [2]); add('nc', [['mark', 'why', 'pieces'].map((k) => t('cmp.col.' + k)), ...again.nc.map((m) => [m.mark || m.was, sayMark(m), m.nb])], [2]); add('marks', [['mark', 'why'].map((k) => t('cmp.col.' + k)), ...again.marks.map((m) => [m.mark || m.was, sayMark(m)])]); add('lists', [[t('cmp.col.list')], ...again.lists.map((k) => [t('cmp.li.' + k)])]); }
   if (issued?.length) add('issued', [['sheet', 'rev', 'date', 'why', 'pieces', 'lost'].map((k) => t('cmp.col.' + k)), ...issued.map((x) => [x.number || x.sheet, x.rev, x.date, issueState(x), x.ids.length || '', x.lost.length || ''])], [4, 5]);
   if (R) add('weight', [['section', 'material', 'before', 'now', 'kg-before', 'kg-now', 'diff'].map((k) => t('cmp.col.' + k, { unit: u })), ...R.weight.rows.map((w) => [w.name, w.material, w.na, w.nb, kg(w.a), kg(w.b), diff(w.b - w.a)]), [t('cmp.total'), '', R.weight.rows.reduce((s, w) => s + w.na, 0), R.weight.rows.reduce((s, w) => s + w.nb, 0), kg(R.weight.a), kg(R.weight.b), diff(R.weight.b - R.weight.a)]], [2, 3, 4, 5, 6]);

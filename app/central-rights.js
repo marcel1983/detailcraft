@@ -5,6 +5,7 @@
  *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep · status: the state of the pieces in the shop · unlock: take a
  *                          member's lock off · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
  *   cleanRights(x) → { rights: [..], phases: [n..] | null }   strict; phases: null = all of them
+ *        A version kept with a name needs `detail`, one kept with a drawing issue `issue`; who has only some phases may add one, which changes nothing of the others' work
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   phaseWhy(phases, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job
  *        A piece counts with the phase it had and the one it gets. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
@@ -21,7 +22,7 @@ export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'man
 export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status' });
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
-const ADD_ONLY = new Set(['profiles', 'ownConns']);
+const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions']);
 const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads']);
 
 export function cleanRights(x) {
@@ -33,7 +34,7 @@ export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$
 
 export function rightsNeeded(ops) {
   const out = new Set();
-  for (const op of ops) if (op.o !== 'g') out.add(Object.hasOwn(RIGHT_OF, op.path[0]) ? RIGHT_OF[op.path[0]] : 'detail');
+  for (const op of ops) if (op.o !== 'g') out.add(op.path[0] === 'versions' && op.o === 'add' && op.path.length === 1 && op.v?.issue === true ? 'issue' : Object.hasOwn(RIGHT_OF, op.path[0]) ? RIGHT_OF[op.path[0]] : 'detail');
   return out;
 }
 

@@ -32,7 +32,7 @@ const DO = {
   who: ({ conn, who }) => room.setWho(conn, who),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),
-  keep: ({ who, label }) => room.keep(who, label), goBack: ({ q, who }) => room.goBack(q, who),
+  keep: ({ who, label }) => room.keep(who, label), goBack: ({ q, who, all }) => room.goBack(q, who, all),
   file: ({ q }) => room.fileAt(q ?? room.q), takeCopy: ({ who }) => room.takeCopy(who, id),
   plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label }) => room.join3(plan, take, q, who, label),

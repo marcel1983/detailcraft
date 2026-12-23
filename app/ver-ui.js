@@ -3,7 +3,7 @@
  * ver-ui.js — the versions of the model kept with a name (ver-rec.js): the list in the Compare tab, keeping one, looking at one, bringing one back.
  *
  *   mountVersions(ctx) → { panel() → nodes, keep() asks for a name and keeps one, keepAs(name, note, more) → promise, load(id) → promise of { state }, issued(list) after sheets were issued, bringWhole(state, name) }
- *     ctx: { ST, root, print, edit, ask, again, download, safeName, restoreFocus, author, confirmDiscard, setModel, compare(id), look(id | null), looking() → id | '' }
+ *     ctx: { ST, root, print, edit, ask, again, download, safeName, restoreFocus, author, confirmDiscard, setModel, madeOf, compare(id), look(id | null), looking() → id | '' }
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
@@ -12,6 +12,7 @@ import { packVersion, openVersion, addVersion, setVersion, removeVersion, roomOf
 import { planWhole, putState, checked } from './ver-back.js';
 import { localDay } from './numtext.js';
 import { kgText } from './cmp-words.js';
+import { undoesText } from './cmp-made.js';
 
 const AT_ISSUE = 'dc-version-at-issue';
 export const button = (label, onclick, o = {}) => el('button', { type: 'button', className: o.link ? 'dc-linkbtn' : (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', disabled: !!o.off, title: o.title || '', dataset: o.data || {}, onclick }, label);
@@ -41,7 +42,8 @@ export function mountVersions(ctx) {
   const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { print(e.message || String(e)); } };
 
   async function bringWhole(state, name) {
-    const a = await ctx.ask({ title: tr('ver.back.title', { name }), text: tr('ver.back.text'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('ver.back.only'), 'btn-line'], ['keep', tr('ver.back.keep'), 'btn-plot']] }); if (a !== 'yes' && a !== 'keep') return false;
+    const made = S().prodLog?.length ? undoesText({ state: S(), built: ST.built, marks: ST.marks }, ctx.madeOf(planWhole(S(), state))) : [];
+    const a = await ctx.ask({ title: tr('ver.back.title', { name }), text: made.length ? el('span', { className: 'dc-ver-lines' }, ...[tr('ver.back.text'), ...made].map((s) => el('span', {}, s))) : tr('ver.back.text'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('ver.back.only'), 'btn-line'], ['keep', tr('ver.back.keep'), 'btn-plot']] }); if (a !== 'yes' && a !== 'keep') return false;
     if (a === 'keep' && !(await keepAs(tr('ver.back.name', { name }).slice(0, 80)))) return false; if (!ctx.edit(tr('ver.undo.back', { name }), (tx) => { putState(tx, checked(planWhole(tx.s, state), readModel, VERSION_LAST)); return true; })) return false; ctx.look(null); print(tr('ver.back.done', { name })); return true;
   }
   const back = guard(async (v) => { const { state } = await load(v.id); await bringWhole(state, v.name); });

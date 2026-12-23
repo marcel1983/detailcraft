@@ -5,7 +5,7 @@
  *
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
  *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
- *   R.keep(who, label) · R.versions() · R.goBack(q, who) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label)
+ *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label)
  *   R.text(hash) · R.giveText(hash, text)
  *
  * An edit goes through, in this order: its shape and size; the rules of the session (something it needs was deleted, it exists already, someone changed what it wants back); the person's rights and
@@ -23,6 +23,7 @@ import { Model, readModel } from '../app/model.js';
 import { createLive } from '../app/live.js';
 import { rightsNeeded, phaseWhy, lockWhy } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
+import { planWhole } from '../app/ver-back.js';
 import { sum, room as diskRoom } from './disk.mjs';
 
 export const LIMITS = Object.freeze({ ops: 100000, nodes: 3e6, depth: 40, away: 8e3, log: 2000, rollEdits: 200, rollBytes: 20e6, rollAge: 1800e3, presence: 8192, text: 48e6, freeDisk: 30e6 });
@@ -196,7 +197,7 @@ export class Room {
     if (why) return this._no(conn, x, n, why);
     const why2 = this.commit({ c: x.c, n, u: x.who.id, by: x.who.name, label: say(m.b.label, 200), ops });
     if (why2) return this._no(conn, x, n, why2);
-    const need = ops.some((o) => ['issues', 'pictures', 'backgrounds', 'refModels', 'topics', 'ids'].includes(o.path?.[0])) ? this.live.lacking() : [];
+    const need = ops.some((o) => ['issues', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(o.path?.[0])) ? this.live.lacking() : [];
     if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
   _no(conn, x, n, w) { x.refused.set(n, w); if (x.refused.size > 5000) x.refused.delete(x.refused.keys().next().value); this._refuse(conn, n, w); }
@@ -291,9 +292,14 @@ export class Room {
     const m = new Model(); m.load(this.model.toJSON()); m.state.copyOf = { project, q: this.q };
     return m.toJSON();
   }
-  goBack(q, who) {
-    const text = this.fileAt(q);
-    if (text === null || q === this.q) return false;
+  /** The model as it was after edit q. What happened in the meantime stays as it is, as with a version brought back in the app (ver-rec.js STAY): what the shop has done, the loads, the drawings
+   *  issued, the versions, other people's files. `all`: that too goes back. */
+  goBack(q, who, all = false) {
+    const old = q === this.q ? null : this.modelAt(q);
+    if (!old) return false;
+    let text;
+    if (all) text = old.toJSON();
+    else { const m = readBack(this.model); m.state = planWhole(m.state, old.state); text = m.toJSON(); }
     this.roll('auto', who, { label: '' });
     const e = { q: this.q + 1, c: 0, n: 0, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), whole: text };
     this.store.add(e);
@@ -329,7 +335,7 @@ export class Room {
     if (!r) return null;
     const name = (key) => { const k = key.replace(/^clash:\w+:/, ''), i = k.indexOf('/'), list = k.slice(0, i), item = k.slice(i + 1).split('/')[0], x = item ? valueAt(r.P.mine.state, [list, item]) || valueAt(this.model.state, [list, item]) || valueAt(r.P.base, [list, item]) : null; return { list, id: item.slice(1), ...(x ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'sheet'].filter((f) => typeof x[f] === 'string').map((f) => [f, x[f].slice(0, 60)])) : {}) }; };
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
-    return { q: this.q, things: r.s.taken.length, same: r.plan.same, clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: c.what, field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), refused: r.s.refused.slice(0, 2000).map((g) => ({ what: name(g.key), ...(typeof g.why === 'string' ? { code: g.why } : g.why) })) };
+    return { q: this.q, things: r.s.taken.length, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: c.what, field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), refused: r.s.refused.slice(0, 2000).map((g) => ({ what: name(g.key), ...(typeof g.why === 'string' ? { code: g.why } : g.why) })) };
   }
   /** Joins it. q: the state the person looked at; when somebody changed something since, the plan is shown again instead. */
   join3(id, take, q, who, label = '') {

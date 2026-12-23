@@ -2158,6 +2158,8 @@ async function start(root) {
   if (onCentral) Promise.all([import('./central.js'), import('./central-ui.js')]).then(async ([c, u]) => {
     window.detailcraft.central = { saved: renderBar };
     ST.central = await c.startCentral(window.detailcraft, fileHost, JSON.parse(document.querySelector('meta[name="dc-central"]').content)); u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print });
+    const q = /^#compare=(\d{1,12})$/.exec(location.hash)?.[1];   // "Compare" on the project's page of the server
+    if (q !== undefined) { history.replaceState(null, '', location.pathname); let off = null; const go = () => { if (ST.central.status !== 'on' || off === true) return; off?.(); off = true; ST.reportTab = 'compare'; renderReport(); void ST.compareUi.server.open(Number(q)); }; off = ST.central.on(go); go(); }
   }).catch((err) => { console.error(err); print(tr('central.err.start')); });
   // another app handed a file over ("Open in DetailCraft" in BimCraft: ?handoff=<id>, 0.4 1.5 / handoff.js): open it as if dropped
   const hid = handoffParam(location.search);

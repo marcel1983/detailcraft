@@ -13,6 +13,7 @@
  * shop: the drawing of a part changes (its print, marks.js, is another one) · asm: an assembly drawing changes · erect: its place, its turn, its bolts or what it is joined to · weight: more than 0.05 kg
  */
 import { matchModels } from './cmp-match.js';
+import { STAY } from './ver-rec.js';
 import { membersOf, mainOf, allParams, endsOf } from './conn-kinds.js';
 
 export const CATS = Object.freeze(['section', 'material', 'length', 'place', 'turn', 'holes', 'cuts', 'welds', 'bolts', 'joint', 'mark', 'phase', 'other']);
@@ -137,7 +138,7 @@ export function compareModels(A, B, { way = 'auto' } = {}) {
   return { rows, groups, weight: { ...total, rows: [...W.values()].sort((x, y) => x.name.localeCompare(y.name, 'en', { numeric: true })) }, parts, back, changed, counts, match: M };
 }
 /** What versions do not hold, or what is another tab's: never compared, and said so (cmp-words.js). */
-export const LEFT = Object.freeze(['versions', 'issues', 'issuelog', 'keptMarks', 'backgrounds', 'refModels', 'pictures', 'topics', 'clashBook', 'clashRules', 'ids', 'regs', 'calcs', 'reasons', 'docinfo']);
+export const LEFT = Object.freeze(STAY.filter((k) => !['name', 'uid', 'seq'].includes(k)));
 const empty = (v) => v === undefined || v === null || (typeof v === 'object' && !Object.keys(v).length);
 const name = (list, x) => String(x.id ?? (list === 'grids' ? x.axis + ':' + x.label : list === 'phases' ? x.n : x.name ?? x.label ?? ''));
 function mapped(v, M) { return v === undefined ? v : JSON.parse(JSON.stringify(v), (k, x) => (typeof x === 'string' && /^[mj]\d+$/.test(x) ? M.memberOf.get(x) || M.connOf.get(x) || x : x)); }

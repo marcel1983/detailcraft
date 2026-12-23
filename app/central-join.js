@@ -7,11 +7,13 @@
  *
  *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same }
  *        a group: what the copy did to one thing. why: 'both' the same setting · 'gone' the project deleted it · 'changed' the copy deleted it and the project changed it · 'twice' two new things
- *        with one id. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
+ *        with one id · 'status' the copy and the project both said something of the same pieces in the shop, and it matters who said it last (cmp-made.js): the copy's word for those pieces goes in,
+ *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
  *   settle(groups, check, { limit }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
  */
 import { stepsBetween } from './live.js';
+import { disagree } from './cmp-made.js';
 
 const same = (a, b) => (a === undefined || b === undefined ? a === b : JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)));
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
@@ -32,7 +34,13 @@ export function joinPlan(base, mine, theirs) {
   let alike = 0;
   const into = (path, id, op) => { const own = path[1]?.[0] === '#' ? path[1] : path.length === 1 && id !== undefined ? '#' + id : '', key = path[0] + '/' + own; (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
   const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
+  const had = new Set((base.prodLog || []).map((e) => e.id)), logOf = (s) => (s.prodLog || []).filter((e) => !had.has(e.id)), inT = new Set((theirs.prodLog || []).map((e) => e.id)), inM = new Set((mine.prodLog || []).map((e) => e.id));
+  const unsure = new Map(disagree(base.prodLog || [], logOf(mine).filter((e) => !inT.has(e.id)), logOf(theirs).filter((e) => !inM.has(e.id))).map((p) => [p.id, p]));
   for (const op of stepsBetween(base, mine)) {
+    if (op.o === 'add' && op.path.length === 1 && op.path[0] === 'prodLog' && !inT.has(op.id) && [...op.v.ids, ...(op.v.to || [])].some((id) => unsure.has(id))) {
+      const rest = op.v.to ? [] : op.v.ids.filter((id) => !unsure.has(id)), e = op.v, own = rest.length && rest.length < e.ids.length; if (own) into(op.path, op.id, { ...op, v: { ...e, ids: rest } });
+      clash({ id: 'status:prodLog/#' + op.id, why: 'status', what: { list: 'prodLog', id: op.id, name: e.m, n: own ? e.ids.length - rest.length : e.ids.length }, field: '', mine: { k: e.k, st: e.st }, theirs: unsure.get(e.ids.find((id) => unsure.has(id)) || e.to?.find((id) => unsure.has(id)))?.theirs || [], ops: [own ? { o: 'put', path: ['prodLog', '#' + op.id, 'ids'], v: e.ids } : op] }); continue;
+    }
     if (op.o === 'ord' || op.path[0] === 'uid') continue;   // the project keeps its order
     const at = op.o === 'add' || op.o === 'del' ? [...op.path, '#' + op.id] : op.path;
     // is it inside something the project does not have any more?

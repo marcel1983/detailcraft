@@ -5,7 +5,8 @@
  * state.versions = [{ id: 'e<n>', name, note?, by?, date: '2027-01-31 16:05', hash, n: { members, conns, kg }, issue?: true (made when sheets were issued) }]   the oldest first
  *   Absent = none. A model with one is written as file version 12 (model.js VERSION_JOB). What a version holds is a text beside it, once under its hash in Model.refFiles, outside
  *   undo and packed as the files of the backgrounds are (ref-rec.js); the file carries it in `refFiles`.
- * A version is the state without STAY: what is kept of the issues, other people's files and the versions themselves. Bringing one back leaves those as they are today.
+ * A version is the state without STAY: what is kept of the issues, other people's files, what the shop has done and loaded (prod-rec.js), and the versions themselves. Bringing one back leaves
+ * those as they are today.
  *
  *   bodyOf(state) → the text of a version      packVersion(state) → a promise of it, packed      openVersion(text, readModel) → a promise of { state, warnings } (it is read as a file is)
  *   cleanVersion(raw) → record | null            untrusted      readVersions(j, have: Set of hashes, uid) → { list, dropped, lost }

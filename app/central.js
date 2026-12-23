@@ -8,7 +8,7 @@
  *   - undo of an edit that was never sent
  *
  *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown }
- *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .copyOfMine() → the file of the
+ *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
  *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label) → plain words
  */
@@ -105,7 +105,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     get waiting() { return client ? client.pending.length : 0; }, get people() { return client ? [...client.peers.values()].filter((p) => p.state !== 'gone' && p.c !== client.c).map((p) => p.name) : []; },
     get unkept() { return !!kept?.failed && C.waiting > 0; }, get others() { return more; },
     on: (f) => { fns.add(f); return () => fns.delete(f); }, copyOfMine: () => mine,
-    save, again: () => win.location.reload(), post, leftover: () => leftover, clearRefused: () => { C.refused = []; mine = null; say(); },
+    save, again: () => win.location.reload(), post, read, leftover: () => leftover, clearRefused: () => { C.refused = []; mine = null; say(); },
     dropLeft: async () => { if (leftover) await kept.box.drop(leftover.id); leftover = null; say(); },
   };
   const say = () => { for (const f of fns) { try { f(C); } catch (e) { console.warn(e); } } };
@@ -115,6 +115,8 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     if (!r.ok) throw Object.assign(new Error('refused'), { code: (await r.json().catch(() => ({}))).error || 'failed' });
     return r;
   }
+  /** What the server says of this project ('' its versions, 'file/<q>' a version), as text. */
+  async function read(path) { const r = await get(base + (path ? '/' + path : '')); if (!r.ok) throw new Error('refused'); return r.text(); }
   /** Ctrl+S: there is nothing to save, and it says where the work is. */
   function save() {
     const n = C.waiting;

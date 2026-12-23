@@ -6,6 +6,7 @@
  *   revsOf(state) → Map(drawing number → { rev, n }): the last revision issued, and how many times
  *   progress(state, pieces, revs) → { by: Map(piece id → { st: Map(stage id → { d, by, note, bad: [why] }), log: [event] }), gone: [{ id, m, why, st: [stage ids] }], check: [{ p, why: [why], st: [stage ids] }] }
  *       why: { k: 'changed' | 'mark' | 'rev', was, now, no? } a stage with one is "to check": it is counted apart and never as done. gone: 'deleted' or { on: mark } when it is welded to another now
+ *   replay(log) → that `by`, of a log alone (without what is in doubt)
  *   lastOf(stages, entry) → the stage farthest on of a piece, in their order, or null
  *   totals(stages, pieces, prog, keyOf) → rows { key, n, kg, st: { id: { n, kg, check } } }
  *   nextFor(pieces, prog, stage, n) → the first n of these pieces without the stage, by position or place
@@ -64,9 +65,10 @@ function whyNot(ref, p, revs, marks) {
   return out;
 }
 
-export function progress(state, list, revs, marks) {
+/** What a log says of each piece, one entry after the other: Map(piece id → { st: Map(stage → { d, by, note, ref: the entry }), log }). */
+export function replay(log) {
   const by = new Map(), of = (id) => by.get(id) || by.set(id, { st: new Map(), log: [] }).get(id);
-  for (const e of state.prodLog || []) {
+  for (const e of log || []) {
     e.ids.forEach((id, i) => {
       const q = of(id); q.log.push(e);
       if (e.k === 'on') for (const s of e.st) q.st.set(s, { d: e.d || '', by: e.by || '', note: e.note || '', ref: e });
@@ -75,6 +77,10 @@ export function progress(state, list, revs, marks) {
       else { const to = of(e.to[i]); to.log.push(e); for (const [s, v] of q.st) to.st.set(s, { ...v, ref: e }); q.st = new Map(); }
     });
   }
+  return by;
+}
+export function progress(state, list, revs, marks) {
+  const by = replay(state.prodLog);
   const gone = [], check = [], here = new Map(list.map((p) => [p.id, p])), onto = new Map();
   for (const p of list) for (const id of p.parts) onto.set(id, p);
   for (const [id, q] of by) {
