@@ -10488,6 +10488,7 @@
   "gen.prob.sp-gap": "Entre balaustres hay {v} mm: {lim} como máximo según la norma elegida. Con {n} por peldaño se cumple.",
   "gen.prob.sp-unverified": "Los límites de {ref} no se han leído en la propia norma para este programa: verifíquelos antes de confiar en ellos.",
   "gen.prob.one-piece": "Sin casquillos los peldaños se sueldan al poste y toda la escalera es una sola pieza para fabricar y transportar. Con un casquillo por peldaño, cada peldaño es una pieza aparte.",
+  "gen.prob.sleeve-weld": "El primer casquillo tapa la soldadura del poste a su placa de base: suelde primero el poste y ponga después los casquillos. Esa soldadura debe ser menor que los {room} mm entre poste y casquillo.",
   "gen.g.place": "Situación",
   "gen.g.shape": "Forma",
   "gen.g.sections": "Perfiles",

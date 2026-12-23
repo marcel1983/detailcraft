@@ -38,7 +38,7 @@ export function buildSpiral(rec, { profileOf }) {
   const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), post = K.sec(rec.post), sl = rec.sleeve ? K.sec(rec.sleeve) : null, bal = rec.bal ? K.sec(rec.bal) : null, rail = rec.rail ? K.sec(rec.rail) : null;
   const n = risersOf(rec), r = rec.rise / n, s = rec.hand, T = rec.step * Math.PI / 180, rule = SPIRAL_RULES[rec.rule] || null, last = rec.landing === 'none' ? n - 1 : n - 1;
   if (post && post.kind !== 'CHS') K.say('post', { name: post.name }, true); if (sl && sl.kind !== 'CHS') K.say('sleeve', { name: sl.name }, true);
-  if (post && sl && sl.kind === 'CHS' && post.kind === 'CHS') { const room = sl.D - 2 * sl.t - post.D; if (room < 0.5) K.say('sleeve-tight', { room: mm(room) }, true); else if (room > 20) K.say('sleeve-loose', { room: mm(room) }); }
+  if (post && sl && sl.kind === 'CHS' && post.kind === 'CHS') { const room = sl.D - 2 * sl.t - post.D; if (room < 0.5) K.say('sleeve-tight', { room: mm(room) }, true); else if (room > 20) K.say('sleeve-loose', { room: mm(room) }); if (rec.base && room >= 0.5) K.say('sleeve-weld', { room: mm(room / 2) }); }
   if (rail && rail.kind !== 'CHS') K.say('rail', { name: rail.name }, true); if (bal && !['CHS', 'RHS'].includes(bal.kind)) K.say('baluster', { name: bal.name }, true);
   if (post && !sl) K.say('one-piece', {});
   if (rail && !bal) K.say('rail-alone', {}, true);

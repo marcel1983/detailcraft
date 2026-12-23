@@ -10481,6 +10481,7 @@
   "gen.prob.sp-gap": "Entre balaustres hay {v} mm: {lim} como máximo según la regla elegida. Con {n} por peldaño se cumple.",
   "gen.prob.sp-unverified": "Los límites de {ref} no se leyeron en la norma misma para este programa: verifíquelos antes de confiar en ellos.",
   "gen.prob.one-piece": "Sin camisas los peldaños se sueldan al poste y toda la escalera es una sola pieza para fabricar y transportar. Con una camisa por peldaño, cada peldaño es una pieza aparte.",
+  "gen.prob.sleeve-weld": "La primera camisa tapa la soldadura del poste a su placa base: suelde primero el poste y ponga después las camisas. Esa soldadura debe ser menor que los {room} mm entre poste y camisa.",
   "gen.g.place": "Lugar",
   "gen.g.shape": "Forma",
   "gen.g.sections": "Perfiles",

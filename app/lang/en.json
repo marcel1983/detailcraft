@@ -10586,6 +10586,7 @@
   "gen.prob.sp-gap": "Between balusters there are {v} mm: {lim} at most by the chosen rule. {n} on each tread would do.",
   "gen.prob.sp-unverified": "The limits of {ref} were not read in the code itself for this program: check them before relying on them.",
   "gen.prob.one-piece": "Without sleeves the treads are welded to the post and the whole stair is one piece to make and carry. With a sleeve for each tread, every tread is a piece of its own.",
+  "gen.prob.sleeve-weld": "The first sleeve hides the weld of the post to its base plate: weld the post first and put the sleeves on after. That weld must be smaller than the {room} mm between post and sleeve.",
   "gen.g.place": "Place",
   "gen.g.shape": "Shape",
   "gen.g.sections": "Sections",
