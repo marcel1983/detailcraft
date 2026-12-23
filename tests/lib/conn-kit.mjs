@@ -14,7 +14,7 @@ export async function connKit(name) {
   const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), i18n = await load('i18n.js');
   const words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8')), lang = (l) => i18n.init({ strings: l === 'en' ? words('en') : { ...words('en'), ...words(l) } });
   lang('en');
-  const L = Object.assign({}, ...await Promise.all(['geom.js', 'plate.js', 'part-cuts.js', 'conn-kinds.js', 'connections.js', 'model.js', 'build.js', 'marks.js', 'clipboard.js', 'edit-members.js', 'transform.js', 'field-details.js', 'joint-check.js', 'nc1.js', 'ifc.js', 'ifc-import.js', 'rebar.js', 'drawings.js', 'fasteners.js', 'net-weight.js', 'solidview.js', 'clash.js', 'weld-list.js', 'conn-templates.js', 'profiles.js', 'erection.js', 'pdf.js', 'conn-base.js', 'base-footing.js'].map(load)));
+  const L = Object.assign({}, ...await Promise.all(['geom.js', 'plate.js', 'part-cuts.js', 'conn-kinds.js', 'connections.js', 'model.js', 'build.js', 'marks.js', 'clipboard.js', 'edit-members.js', 'transform.js', 'field-details.js', 'joint-check.js', 'nc1.js', 'ifc.js', 'ifc-import.js', 'rebar.js', 'drawings.js', 'fasteners.js', 'net-weight.js', 'solidview.js', 'clash.js', 'weld-list.js', 'conn-templates.js', 'profiles.js', 'erection.js', 'pdf.js', 'conn-base.js', 'base-footing.js', 'access-hole.js', 'conn-moment.js', 'conn-stiff.js', 'conn-beamplate.js', 'end-cut.js', 'analysis.js'].map(load)));
   const S = solids({ geom: L, plate: L, cuts: L });
   let pass = 0, fail = 0;
   const ok = (c, what, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + what + (extra !== '' ? ': ' + extra : '')); } return !!c; };
@@ -30,12 +30,12 @@ export async function connKit(name) {
     ok(!c.length, what + ': no steel in the same place', c.slice(0, 4).join('; '));
     const at = b.bolts.filter((x) => rods || x.kind !== 'ANCHORBOLT').flatMap((x) => S.blocked(x, b.parts, 0, x.kind === 'ANCHORBOLT' ? x.length : x.grip || x.length).map((id) => id + ' at ' + x.head.map(Math.round)));
     ok(!at.length, what + ': the bolts go through open holes', at.slice(0, 4).join('; '));
-    if (welds) { const off = b.welds.filter((w) => !S.touch(b.byId.get(w.between[0]), b.byId.get(w.between[1]))).map((w) => w.between.join('|')); ok(!off.length, what + ': the welds touch both their parts', off.slice(0, 5).join('; ')); }
+    if (welds) { const off = b.welds.filter((w) => !S.touch(b.byId.get(w.between[0]), b.byId.get(w.between[1]), 1.5 + (w.groove?.root || 0))).map((w) => w.between.join('|')); ok(!off.length, what + ': the welds touch both their parts', off.slice(0, 5).join('; ')); }
     return b;
   }
   /** What a built model is made of, however it lies: each connection part's section and length, its holes, the bolts, the welds. */
   const steel = (b) => ({
-    parts: b.parts.map((p) => [p.role || p.type, p.profileName, Math.round(p.length * 10) / 10, p.holes.length, p.cuts.length].join(' ')).sort(),
+    parts: b.parts.map((p) => [p.role || p.type, p.profileName.replace(/\d+\.\d+/g, (v) => Number(v).toFixed(1)), Math.round(p.length * 10) / 10, p.holes.length, p.cuts.length].join(' ')).sort(),
     bolts: b.bolts.map((x) => [x.kind || '', x.d, x.length, Math.round(x.grip * 10)].join(' ')).sort(),
     welds: b.welds.map((w) => [w.kind, w.size, Math.round(w.length)].join(' ')).sort(), problems: [...new Set(b.problems.map((p) => p.text))].length,
   });

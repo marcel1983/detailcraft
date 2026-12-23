@@ -40,7 +40,7 @@
  *   offer                 { icon, words: ['TYPED'] }: gives the kind a command (connect.<type>), a menu item, and a place in the assistant's connection_add, through `free`. Texts:
  *                         input.cmd.connect.<type>, app.btn.conn.<type>, app.btn.conn.<type>.title. help: an English line for the assistant
  *   drawnAs               the kind whose views its field detail has (default: itself); null: it has none
- *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); breaks: bolts in a row, for the joints "Break it" speaks of
+ *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); 'rigid' of a kind that is no beam end: it stiffens the ends it names; breaks: bolts in a row, for the joints "Break it" speaks of
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
@@ -128,7 +128,7 @@ export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) =
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
-export const connKind = (c) => (KINDS.get(c?.type)?.nick(c) || c?.type);
+export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);
 /** Connections at a beam's end (they join a beam and a column; the beam is the main member). */
 export const isBeamEnd = (c) => !!c && KINDS.get(c.type)?.beamEnd === true;
 /** The members a connection joins, main first (the one whose assembly its plates join). */

@@ -169,7 +169,7 @@ export function build(state, opts = {}) {
     if (r.welds.some(weldPending)) problems.push({ ref: c.id, text: t('conn.warn.weld-pending'), hard: false });
     for (const s of r.setbacks) { const d = drafts.get(s.member); if (d) { d.setback[s.end] = Math.max(d.setback[s.end], s.by); if (kindHas(c, 'plated')) d.plated[s.end] = true; } }   // plated: its end is welded to a plate, so it is cut to meet it
     for (const g of r.bevels || []) { const d = drafts.get(g.member); if (d) d.bevels[g.end] = g.groove; }   // an end's flanges beveled for a groove weld to a plate
-    for (const q of r.cuts || []) if (isPartCut(q)) { const d = drafts.get(q.member); if (d && !(q.end && d.m.cuts.some((x) => x.kind === q.kind && x.end === q.end))) d.cuts.push({ ...q, ref: c.id }); }   // a slot typed at that end stays as typed
+    for (const q of r.cuts || []) if (isPartCut(q)) { const d = drafts.get(q.member); if (d && !(q.end && d.m.cuts.some((x) => x.kind === q.kind && x.end === q.end && x.flange === q.flange))) d.cuts.push({ ...q, ref: c.id }); }   // a slot typed at that end stays as typed
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !isPartCut(c) && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
     r.plates.forEach((p, i) => plates.push({ ...p, conn: c.id, r, i }));   // r, i: where a kept plate part is found again (0.11 PERF.36)

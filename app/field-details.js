@@ -35,6 +35,7 @@ function middle(bolts, plates, welds = []) {
 function mainView(c, parts, plates, bolts, o) {
   const as = looks(c), away = (p) => norm(sub(mul(add(p.start, p.end), 0.5), o));
   if (isBeamEnd(c)) { const R = flat(away(parts[0].type === 'column' || parts[0].id === c.column ? parts[1] : parts[0]), Z); return { R, U: Z, N: cross(R, Z) }; }
+  if (as === 'beamplate') { const R = flat(away(parts[2]), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the two beams, over the girder
   if (as === 'purlin') { const R = flat(mul(bolts[0].axis, -1), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the purlin, its plate to the right
   // bolts put in one by one: a brace or a splice with its bolts end on, else as a beam's end
   const bolted = as === 'bolted' ? mostly(bolts) : null, last = parts[parts.length - 1], R0 = sub(away(last), mul(Z, away(last)[2]));
@@ -106,8 +107,8 @@ export function fieldTypes(state, built, marks) {
     const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id));
     if (parts.some((p) => !p) || (!bolts.length && !plates.length && !c.welds)) continue;
     // a weld between two assemblies is made on site
-    const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
-    const shopWelds = as === 'moment' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w)) : [];   // a moment connection hangs on them: they are shown with it
+    const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && (w.field || new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1));
+    const shopWelds = as === 'moment' || as === 'beamplate' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w) && !w.whereKey?.startsWith('stiff.')) : [];   // a moment connection hangs on them: they are shown with it
     if (!bolts.length && !fieldWelds.length) continue;
     const o = middle(bolts, plates, c.welds), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
@@ -119,7 +120,7 @@ export function fieldTypes(state, built, marks) {
     const g = by.get(key);
     g.count++; g.at.set(place, (g.at.get(place) || 0) + 1);
   }
-  const first = ['moment', 'endplate', 'sheartab', 'clipangle', 'seat', 'purlin', 'splice', 'mitre', 'gusset'], order = [...first, ...kindTypes().filter((k) => !first.includes(k)), 'bolted', 'welded'];
+  const first = ['moment', 'flangeweld', 'beamplate', 'endplate', 'sheartab', 'clipangle', 'seat', 'purlin', 'splice', 'mitre', 'gusset'], order = [...first, ...kindTypes().filter((k) => !first.includes(k)), 'bolted', 'welded'];
   return [...by.values()].sort((p, q) => order.indexOf(p.type) - order.indexOf(q.type) || q.count - p.count).map((g) => finish(g, built));
 }
 
@@ -141,8 +142,8 @@ function finish(g, built) {
   } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
   else if (as === 'welded' && plates.length) side = { R, U: mul(N, -1), N: U, near: 10, cut: true };   // just over the weld
   else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
-  else if (as === 'bolted' || as === 'purlin' || as === 'moment') {
-    const a = mostly(bolts), along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
+  else if (as === 'bolted' || as === 'purlin' || as === 'moment' || as === 'beamplate') {
+    const a = bolts.length ? mostly(bolts) : Z, along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
     if (Math.abs(dot(a, R)) > 0.7) side = { R: mul(N, -1), U, N: R, near: along(R) + 25, cut: true };
     else if (as === 'moment') {   // square to the flange plates, so that their dimensions are true at a sloped beam
       const V = parts.find((p) => p.id === conn.beam).frame.v, d = flat(R, V);

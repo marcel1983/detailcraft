@@ -23,7 +23,7 @@ import { whereAt } from './sheet-lang.js';
 export const STIFF_MORE = { cstAt: 0, cstLen: 0, dblT: 0, dblSides: 1, dblExt: 0, dblJoint: 1, dblWeld: 6 };
 /** Settings of the column's stiffeners and doublers that say nothing now. */
 export const stiffHides = (p, k) => (['cstAt', 'cstLen'].includes(k) && !p.cstSides) || (k.startsWith('dbl') && k !== 'dblT' && !(p.dblT > 0));
-const aisc = () => enMin(1, 1) === 0;
+const aisc = () => enMin(1, 1) < 0;
 
 /** The levels at which this connection, or another on the same column, has stiffeners: [z]. */
 export function levelsFor(B, C, c, S) {
