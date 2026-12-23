@@ -81,17 +81,18 @@ const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g
 function body(lang) {
   return once('p:' + lang, () => {
     let html = fs.readFileSync(at('devshell/index.html'), 'utf8');
-    if (lang === 'en') return html;
-    const to = strings(lang);
+    const to = strings(lang), catalog = (h) => h.replace(/(<script type="application\/json" id="cc-lang">)[^]*?(<\/script>)/, (_, a, b) => a + json({ locale: lang, chain: lang === 'en' ? ['en'] : [lang, 'en'], strings: to }) + b);
+    if (lang === 'en') return catalog(html);   // the words as they are now, not as when the page was made
     html = translate(html, own('en'), to, order());
     html = html.replace(/<html lang="en"[^>]*>/, `<html lang="${lang}"${/^(ar|dv|fa|he|ps|ur)$/.test(lang) ? ' dir="rtl"' : ''}>`);
-    html = html.replace(/(<script type="application\/json" id="cc-lang">)[^]*?(<\/script>)/, (_, a, b) => a + json({ locale: lang, chain: [lang, 'en'], strings: to }) + b);
+    html = catalog(html);
     return html.replace(/(<select[^>]*id="shell-lang"[^]*?<\/select>)/, (s) => s.replace(/ selected(="[^"]*")?/g, '').replace(`value="${lang}"`, `value="${lang}" selected`));
   });
 }
 export function appPage(lang, meta, title) {
   const m = `<meta name="dc-central" content="${escape(JSON.stringify(meta))}">`;
-  return body(LANGS.includes(lang) ? lang : 'en').replace(/<title>[^]*?<\/title>/, () => `<title>${escape(title)} — DetailCraft</title>\n  ${m}`);
+  const l = LANGS.includes(lang) ? lang : 'en', all = strings(l);
+  return body(l).replace(/(<span class="app-bar-area">)[^<]*/, (_, x) => x + escape(title)).replace(escape(all['page.left.model.note']), () => escape(all['central.note.page'])).replace(/<title>[^]*?<\/title>/, () => `<title>DetailCraft</title>\n  ${m}`);
 }
 export const hashes = (html) => [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>([^]*?)<\/script>/g)].filter((m) => !/type="application\/json"/.test(m[1])).map((m) => `'sha256-${crypto.createHash('sha256').update(m[2]).digest('base64')}'`);
 export { escape };

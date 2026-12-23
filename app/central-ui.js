@@ -72,7 +72,7 @@ export function mountCentral(app, C, { root, fileHost, print }) {
     const going = C.status === 'on' && C.waiting > 0, key = going ? 'going' : C.status, n = new Set(C.people).size;
     // an edit is answered at once: the word changes only when it takes longer, so it does not flicker
     icon.className = 'bi ' + ICON[key]; button.dataset.state = key;
-    word.textContent = t('central.bar.' + key, { n: C.waiting }) + (n ? ' · ' + t('central.bar.people', { n }) : '');
+    word.textContent = t('central.bar.' + key, { n: C.waiting }) + (n && C.status === 'on' ? ' · ' + t('central.bar.people', { n }) : '');
     button.title = C.name + '. ' + statusText(C);
     shown?.fill();
     if ((C.status === 'away' || C.status === 'out') && told !== C.status + C.reason) { told = C.status + C.reason; print(statusText(C)); if (C.status === 'out' && C.reason !== 'left' && !shown) open(); }

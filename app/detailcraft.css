@@ -668,6 +668,7 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 @media (max-width: 52rem) { .dc-bcf-card { grid-template-columns: minmax(0, 1fr); } }
 
 /* a window that works on the shop's server (central-ui.js) */
+.app-bar > .dc-central .app-bar-btn-label { display: inline; }   /* where the work is, is said in words at any width */
 .dc-central[data-state="away"], .dc-central[data-state="out"] { color: var(--layer-red); border-color: currentColor; }
 .dc-central-body > * { margin: 0 0 .75rem; }
 .dc-central-body h3 { font-size: 1rem; }

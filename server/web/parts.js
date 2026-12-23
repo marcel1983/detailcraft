@@ -7,7 +7,7 @@ export { el, t, has };
 export const S = { user: null, token: '', data: JSON.parse(document.getElementById('shop-data').textContent), onOut: () => {} };
 export const lang = () => document.documentElement.lang;
 export const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '—' : d.toLocaleString(lang(), { dateStyle: 'medium', timeStyle: 'short' }); };
-export const size = (n) => (n === null || n === undefined ? '—' : n >= 1e9 ? (n / 1e9).toLocaleString(lang(), { maximumFractionDigits: 1 }) + ' GB' : (n / 1e6).toLocaleString(lang(), { minimumFractionDigits: n < 1e7 ? 1 : 0, maximumFractionDigits: 1 }) + ' MB');
+export const size = (n) => { if (n === null || n === undefined) return "—"; const f = (v, d) => v.toLocaleString(lang(), { maximumFractionDigits: d }); return n >= 1e9 ? f(n / 1e9, 1) + " GB" : n >= 1e6 ? f(n / 1e6, 1) + " MB" : f(Math.max(1, n / 1e3), 0) + " KB"; };
 
 /** The words for a refusal. */
 export const errText = (e) => t(has('central.err.' + e.code) ? 'central.err.' + e.code : 'central.err.failed', { n: e.more?.seconds ?? 10, why: e.more?.say || '' });
@@ -24,6 +24,9 @@ export async function download(res, name) {
   const a = el('a', { href: URL.createObjectURL(await res.blob()), download: name.replace(/[\\/:*?"<>|]/g, '_') });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+
+/** Puts these in a box in place of what is there; what is null is left out. */
+export const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
 
 let n = 0;
 export const btn = (label, onclick, { main = false, danger = false, key = '', ...more } = {}) => el('button', { type: 'button', className: main ? 'main' : danger ? 'danger' : '', dataset: key ? { do: key } : {}, onclick, ...more }, label);

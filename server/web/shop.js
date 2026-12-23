@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** shop.js — the server's first page (server/web/): signing in, the projects, and the way to the people and the state. Everything it may show or do is decided by the server; this only shows it. */
-import { S, el, t, api, btn, field, dialog, status, tell, errText, lang } from './parts.js';
+import { S, el, put, t, api, btn, field, dialog, status, tell, errText, lang } from './parts.js';
 import { showProject } from './project.js';
 import { showPeople } from './people.js';
 import { showState } from './state.js';
@@ -23,7 +23,7 @@ function signIn(why = '') {
     catch (x) { say.textContent = x.code === 'wrong' ? t('central.err.wrong') : errText(x); pass.value = ''; pass.focus(); }
     go.disabled = false;
   } }, el('h1', {}, t('central.title')), el('p', {}, t('central.signin.text')), plainWarning(), field(t('central.name'), name), field(t('central.password'), pass), say, el('div', { className: 'foot' }, langPick(), go));
-  main.replaceChildren(form); name.focus();
+  put(main, form); name.focus();
 }
 
 function changePassword(first = false) {
@@ -32,13 +32,13 @@ function changePassword(first = false) {
   const body = [field(t('central.password.old'), old), field(t('central.password.new'), a, t('central.password.rule', { n: 10 })), field(t('central.password.again'), b)];
   if (!first) return dialog({ title: t('central.password.change'), body, ok: t('central.password.do'), submit: send }).then((ok) => { if (ok) status(t('central.password.done')); });
   const say = el('p', { className: 'say', role: 'alert' });
-  main.replaceChildren(el('form', { className: 'card narrow', onsubmit: async (e) => { e.preventDefault(); try { await send(); start(); } catch (x) { say.textContent = errText(x); } } }, el('h1', {}, t('central.password.first')), el('p', {}, t('central.password.first.text')), plainWarning(), ...body, say, el('div', { className: 'foot' }, btn(t('central.signout'), signOut), el('button', { type: 'submit', className: 'main' }, t('central.password.do')))));
+  put(main, el('form', { className: 'card narrow', onsubmit: async (e) => { e.preventDefault(); try { await send(); start(); } catch (x) { say.textContent = errText(x); } } }, el('h1', {}, t('central.password.first')), el('p', {}, t('central.password.first.text')), plainWarning(), ...body, say, el('div', { className: 'foot' }, btn(t('central.signout'), signOut), el('button', { type: 'submit', className: 'main' }, t('central.password.do')))));
 }
 async function signOut() { try { await api('logout', {}); } catch { /* it is out in any case when the server is not there */ } S.user = null; signIn(); }
 
 async function showProjects(box) {
   const { projects } = await api('projects');
-  box.replaceChildren(el('div', { className: 'head' }, el('h1', {}, t('central.projects')), S.user.admin ? btn(t('central.new'), make, { main: true, key: 'new' }) : null),
+  put(box, el('div', { className: 'head' }, el('h1', {}, t('central.projects')), S.user.admin ? btn(t('central.new'), make, { main: true, key: 'new' }) : null),
     projects.length ? el('ul', { className: 'projects' }, ...projects.map((p) => el('li', { className: 'card' }, el('h2', {}, p.name), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), el('p', { className: 'note' }, rightsText(p)),
       el('div', { className: 'foot' }, el('a', { className: 'button', href: '#p/' + p.id, 'aria-label': t('central.more.of', { name: p.name }) }, t('central.more.about')), el('a', { className: 'button main', href: '/p/' + p.id, 'aria-label': t('central.open.of', { name: p.name }) }, t('central.open')))))) : el('p', { className: 'card' }, t(S.user.admin ? 'central.projects.none.admin' : 'central.projects.none')));
 }
@@ -57,14 +57,14 @@ let run = 0;
 async function route() {
   if (!S.user || S.user.mustChange) return;
   const mine = ++run, here = at(), box = el('div', { className: 'page' }, el('p', {}, t('central.wait'))), tab = (hash, label) => el('a', { href: '#' + hash, 'aria-current': here.split('/')[0] === hash || (hash === 'projects' && /^(p\/|$)/.test(here)) ? 'page' : null }, label);
-  main.replaceChildren(el('header', {}, el('strong', {}, t('central.title')), el('nav', { 'aria-label': t('central.title') }, tab('projects', t('central.projects')), S.user.admin ? tab('people', t('central.people.title')) : null, S.user.admin ? tab('state', t('central.state.title')) : null),
+  put(main, el('header', {}, el('strong', {}, t('central.title')), el('nav', { 'aria-label': t('central.title') }, tab('projects', t('central.projects')), S.user.admin ? tab('people', t('central.people.title')) : null, S.user.admin ? tab('state', t('central.state.title')) : null),
     el('span', { className: 'who' }, S.user.shown), langPick(), btn(t('central.password.change'), () => changePassword(), { key: 'password' }), btn(t('central.signout'), signOut, { key: 'signout' })), el('p', { id: 'say', role: 'status' }), box);
   document.title = t('central.title');
   try {
     const p = /^p\/([0-9a-f]{16})$/.exec(here), inner = el('div', { className: 'page' });
     if (p) await showProject(inner, p[1]); else if (here === 'people' && S.user.admin) await showPeople(inner); else if (here === 'state' && S.user.admin) await showState(inner); else await showProjects(inner);
     if (mine === run) box.replaceWith(inner);
-  } catch (e) { if (mine === run) { box.replaceChildren(el('p', { className: 'card' }, errText(e)), btn(t('central.projects'), () => { location.hash = 'projects'; if (here === 'projects' || !here) route(); })); } }
+  } catch (e) { if (mine === run) { put(box, el('p', { className: 'card' }, errText(e)), btn(t('central.projects'), () => { location.hash = 'projects'; if (here === 'projects' || !here) route(); })); } }
 }
 function start() {
   if (S.user.mustChange) return changePassword(true);
@@ -75,4 +75,4 @@ S.onOut = (why) => { if (why === 'change') return changePassword(true); if (S.us
 addEventListener('hashchange', route);
 addEventListener('unhandledrejection', (e) => { if (e.reason?.code) { e.preventDefault(); if (document.getElementById('say')) tell(e.reason); } });
 void lang;
-try { const me = await api('me'); if (me.user) { S.user = me.user; S.token = me.token; start(); } else signIn(wanted() ? t('central.signin.first') : ''); } catch (e) { main.replaceChildren(el('p', { className: 'card' }, errText(e))); }
+try { const me = await api('me'); if (me.user) { S.user = me.user; S.token = me.token; start(); } else signIn(wanted() ? t('central.signin.first') : ''); } catch (e) { put(main, el('p', { className: 'card' }, errText(e))); }

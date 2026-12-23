@@ -35,9 +35,14 @@ export function indexedBox(name = 'detailcraft-central', idb = globalThis.indexe
 }
 /** One window's part of it: a record while there are edits without an answer, none otherwise. */
 export class Kept {
-  constructor(box, who, { now = Date.now, wait = (f, ms) => setTimeout(f, ms) } = {}) { Object.assign(this, { box, who, now, wait }); this.saved = null; this.failed = false; this.job = Promise.resolve(); this.timer = null; }
+  constructor(box, who, { now = Date.now, wait = (f, ms) => setTimeout(f, ms), flags = globalThis.localStorage } = {}) { Object.assign(this, { box, who, now, wait, flags }); this.saved = null; this.failed = false; this.job = Promise.resolve(); this.timer = null; }
   /** Work a closed window left, the oldest first. One that is open says so every few seconds. */
-  async left() { const all = await this.box.list(); return all.filter((r) => r?.project === this.who.project && r.user === this.who.user && Array.isArray(r.pending) && r.pending.length && this.now() - r.beat > STALE).sort((a, b) => a.at - b.at); }
+  async left() { const all = await this.box.list(); return all.filter((r) => r?.project === this.who.project && r.user === this.who.user && Array.isArray(r.pending) && r.pending.length && r.id !== this.saved && (this.now() - r.beat > STALE || this._flag(r.id))).sort((a, b) => a.at - b.at); }
+  _flag(id) { try { return this.flags?.getItem('dc-central-closed:' + id) === '1'; } catch { return false; } }
+  /** The window closes (at once, while there is no time to write): the next one need not wait to see that it is gone. */
+  closing() { try { if (this.saved) this.flags?.setItem('dc-central-closed:' + this.saved, '1'); } catch { /* it is found by its age */ } }
+  /** This window has it now. */
+  take(rec) { this.saved = rec.id; this.at = rec.at; this.copy = rec.copy; try { this.flags?.removeItem('dc-central-closed:' + rec.id); } catch { /* none */ } }
   /** Notes what waits now. `file`: the model as text, made only when asked (it is large). */
   note(client, file = null) {
     if (this.timer) { this.file ||= file; return; }
@@ -47,7 +52,7 @@ export class Kept {
     const own = c.pending.filter((p) => !p.by || p.by === c), id = [this.who.project, this.who.user, c.c].join('/');
     try {
       if (!c.c) return;
-      if (!own.length) { if (this.saved) await this.box.drop(this.saved); this.saved = null; this.failed = false; return; }
+      if (!own.length) { if (this.saved) await this.box.drop(this.saved); this.saved = null; this.at = null; this.failed = false; return; }
       const keep = this.saved === id ? this.copy : null; this.copy = file ? file() : keep;
       await this.box.put({ id, ...this.who, c: c.c, token: c.token, q: c.q, n: c.n, at: this.at ||= this.now(), beat: this.now(), copy: this.copy || '', pending: own.map(({ n, label, ops, inverse, touched, kind }) => ({ n, label, ops, inverse, touched, kind })) });
       this.saved = id; this.failed = false;
@@ -56,7 +61,7 @@ export class Kept {
 }
 
 /** Undo while there is no connection: the last edit that was never sent is simply taken back; the ones before it are asked of the server when it is there. */
-export function offlineUndo(model, client, isAway) {
+export function offlineUndo(model, client, isAway, changed = () => {}) {
   const undo = model.undo, redo = model.redo, was = Object.getOwnPropertyDescriptor(model, 'canRedo'), wasUndo = Object.getOwnPropertyDescriptor(model, 'canUndo');
   let floor = 0, back = [];
   const last = () => { const p = client.pending.at(-1); return p && p.kind === 'do' && p.n > floor && p.applied ? p : null; };
@@ -65,14 +70,14 @@ export function offlineUndo(model, client, isAway) {
     const p = last();
     if (!p) return null;
     client.pending.pop(); client.adapter.apply(p.inverse, 'rollback'); back.push({ label: p.label, ops: p.ops, inverse: p.inverse });
-    model.emit('undo'); return p.label;
+    model.emit('undo'); changed(); return p.label;
   };
   model.redo = () => {
     if (!isAway()) return redo();
     const s = back.pop();
     if (!s) return null;
     const rest = back; client.adapter.apply(s.ops, 'redo'); client.localChange(s); back = rest;
-    model.emit('redo'); return s.label;
+    model.emit('redo'); changed(); return s.label;
   };
   Object.defineProperty(model, 'canUndo', { configurable: true, get: () => (isAway() ? !!last() : wasUndo ? wasUndo.get.call(model) : false) });
   Object.defineProperty(model, 'canRedo', { configurable: true, get: () => (isAway() ? back.length > 0 : was ? was.get.call(model) : false) });
@@ -197,13 +202,15 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   if (leftover) {   // the window that was closed goes on here: its number in the session, and its edits
     client.c = leftover.c; client.token = leftover.token; client.everWelcomed = true; client.n = leftover.n; client.q = 0;
     client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...p, applied: false, sent: false, of: null }));
-    kept.saved = leftover.id; kept.at = leftover.at; kept.copy = leftover.copy;
+    kept.take(leftover);
     const off = client.on('loaded', () => { off(); app.print(t('central.back', { n: leftover.pending.length })); seen = C.refused[0]; mine = leftover.copy || null; leftover = null; });
   }
-  undoer = offlineUndo(app.model, client, () => C.status === 'away');
+  undoer = offlineUndo(app.model, client, () => C.status === 'away', () => track());
   holdSize(client, (n) => why.set(n, { code: 'large' }));
   const report = adapter.report; adapter.report = (step) => { report(step); queueMicrotask(track); };
   win.setInterval(() => { if (client.final) return; if (client.pending.length) kept.note(client); }, BEAT);
+  win.addEventListener?.('pagehide', () => kept.closing());
+  win.setTimeout(async () => { try { more = (await kept.left()).length; if (more) say(); } catch { /* it cannot keep any */ } }, STALE + 1000);   // one that was closed a moment ago
   win.addEventListener?.('online', () => { if (client.status === 'reconnecting') client.retryMs = 250; });
   say();
   return C;

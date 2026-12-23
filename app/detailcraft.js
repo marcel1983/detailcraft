@@ -1627,7 +1627,7 @@ async function start(root) {
     const session = liveNow();
     if (session) {
       const host = session.role === 'host';
-      if (await ask({ title: tr('live.open.title'), text: tr(host ? 'live.open.host' : 'live.open.guest'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['leave', tr(host ? 'live.open.end' : 'live.open.leave'), 'btn-plot']] }) !== 'leave') return false;
+      if (await ask({ title: tr('live.open.title'), text: tr(host ? 'live.open.host' : ST.central?.active ? 'central.leave' : 'live.open.guest'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['leave', tr(host ? 'live.open.end' : 'live.open.leave'), 'btn-plot']] }) !== 'leave') return false;
       leaveSession(session);
       if (globalThis.ccClassLookIn) return false;
     }

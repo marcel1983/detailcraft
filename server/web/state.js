@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** state.js — how the server is (server/web/, administrators only): where it answers, who is in, the copies, the room on the disk, and what it had to mend. */
-import { el, t, api, btn, table, status, tell, when, size, has } from './parts.js';
+import { el, put, t, api, btn, table, status, tell, when, size, has } from './parts.js';
 
 export async function showState(box) {
   const s = await api('state'), k = s.copies, dl = (rows) => el('dl', {}, ...rows.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, ...[].concat(b))])), low = (d) => d && (d.free < 2e9 || d.free < d.total * 0.03);
   const again = () => showState(box), open = s.projects.filter((p) => p.in.length), last = k.last && !k.last.ok ? k.last : null;
-  box.replaceChildren(el('div', { className: 'head' }, el('h1', {}, t('central.state.title')), btn(t('central.refresh'), () => again().catch(tell), { key: 'refresh' })),
+  put(box, el('div', { className: 'head' }, el('h1', {}, t('central.state.title')), btn(t('central.refresh'), () => again().catch(tell), { key: 'refresh' })),
     el('section', { className: 'card' }, el('h2', {}, t('central.st.server')), dl([[t('central.st.since'), when(s.since)], [t('central.st.computer'), s.computer], [t('central.st.addresses'), s.addresses.map((a) => el('div', {}, a))], [t('central.st.who'), t(s.local ? 'central.cli.only-here' : s.secure ? 'central.cli.open-https' : 'central.cli.open-http')], [t('central.st.version'), `${s.version} · Node ${s.node}`], [t('central.st.folder'), s.dir]])),
     el('section', { className: 'card' }, el('h2', {}, t('central.st.people')), open.length ? el('ul', {}, ...open.map((p) => el('li', {}, `${p.name}: ${p.in.join(', ')}`))) : el('p', {}, t('central.in.none')), el('p', { className: 'note' }, t('central.st.people.n', { n: s.people }))),
     el('section', { className: 'card' }, el('h2', {}, t('central.st.disk')), el('p', { className: low(s.disk) ? 'warn' : '' }, s.disk ? t(low(s.disk) ? 'central.st.disk.low' : 'central.st.disk.free', { free: size(s.disk.free), total: size(s.disk.total) }) : t('central.st.disk.unknown')),

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** people.js — who may sign in (server/web/, administrators only): add a person, a new password, an administrator, no more access. A person is never deleted, so the history keeps its names. */
-import { S, el, t, api, btn, field, check, table, dialog, status, tell, when } from './parts.js';
+import { S, el, put, t, api, btn, field, check, table, dialog, status, tell, when } from './parts.js';
 
 /** A first password that can be read out: four groups without letters that look alike. Made in this browser. */
 function suggest() { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint32Array(16); crypto.getRandomValues(b); return [...b].map((x, i) => (i && i % 4 === 0 ? '-' : '') + a[x % a.length]).join(''); }
@@ -9,7 +9,7 @@ const first = (value = suggest()) => el('input', { type: 'text', required: true,
 export async function showPeople(box) {
   const { users } = await api('users'), again = () => showPeople(box);
   const change = async (u, patch) => { try { await api('users/' + u.id, patch); await again(); } catch (e) { tell(e); await again(); } };
-  box.replaceChildren(el('div', { className: 'head' }, el('h1', {}, t('central.people.title')), btn(t('central.people.add'), async () => {
+  put(box, el('div', { className: 'head' }, el('h1', {}, t('central.people.title')), btn(t('central.people.add'), async () => {
     const name = el('input', { type: 'text', required: true, maxLength: 40, autocomplete: 'off', spellcheck: false }), shown = el('input', { type: 'text', maxLength: 60, autocomplete: 'off' }), pass = first(), admin = el('input', { type: 'checkbox' });
     const ok = await dialog({ title: t('central.people.add'), ok: t('central.people.add.do'), body: [field(t('central.name'), name, t('central.people.name.note')), field(t('central.people.shown'), shown, t('central.people.shown.note')), field(t('central.people.first'), pass, t('central.people.first.note')), el('label', { className: 'check' }, admin, ' ', t('central.people.admin.long'))], submit: () => api('users', { name: name.value, shown: shown.value || name.value, password: pass.value, admin: admin.checked }) });
     if (ok) { await again(); status(t('central.people.added', { name: ok.user.name })); }
