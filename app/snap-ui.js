@@ -18,6 +18,7 @@ import { readPoint } from './point-input.js';
 import { levelPlane, toPlane, fromPlane, upright } from './work-plane.js';
 import { straightLines, gridsOf, linesOf, standsOn } from './grids.js';
 import { dot, len } from './geom.js';
+import { refKinds, nearerCatch } from './ref-snap.js';
 
 const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick']), FREE = new Set(['shape', 'bolt', 'weld']);
 const RADIUS = 18, TOUCH = 34, EDGE_ON = 0.05, show = (v) => String(Math.round(v * 10) / 10 + 0);
@@ -25,7 +26,7 @@ const RADIUS = 18, TOUCH = 34, EDGE_ON = 0.05, show = (v) => String(Math.round(v
 export function mountSnaps(ctx) {
   const { ST, ui, print } = ctx;
   const S = { on: { edge: false }, step: 10, any: false, along: 0, base: null, last: null, want: false };
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of SNAP_KINDS) if (typeof o.on?.[k] === 'boolean') S.on[k] = o.on[k]; if (o.step > 0 && o.step <= 1e5) S.step = Number(o.step); S.any = o.any === true; } catch { /* the usual ones */ }
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of [...SNAP_KINDS, 'ref']) if (typeof o.on?.[k] === 'boolean') S.on[k] = o.on[k]; if (o.step > 0 && o.step <= 1e5) S.step = Number(o.step); S.any = o.any === true; } catch { /* the usual ones */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, step: S.step, any: S.any })); } catch { /* not kept */ } };
 
   // ---- the plane, and what lies on it ----
@@ -66,15 +67,17 @@ export function mountSnaps(ctx) {
   const baseNow = () => S.base || ST.pending?.p || S.last;
 
   function snapper(px, py, touch) {
-    const v = ST.view, P = planeNow(), free = FREE.has(ST.tool);
+    const v = ST.view, bg = ST.tool === 'background' ? ST.refUi?.asking() || {} : null, P = bg ? bg.plane || null : planeNow(), free = FREE.has(ST.tool);   // bg: placing a background by points (ref-ui.js): on its own plane, exact points only
     if (P && edgeOn(P)) return null;
-    const project = v.screenFn(), cuts = v.cutPlanes(), r = v.canvas.getBoundingClientRect(), hit = catchPoint(sources(), {
-      x: px, y: py, project, radius: touch ? TOUCH : RADIUS, on: free ? { ...S.on, line: false } : S.on, plane: P, base: baseNow(), along: free ? 0 : S.along, step: S.step,
+    const project = v.screenFn(), cuts = v.cutPlanes(), r = v.canvas.getBoundingClientRect(), on = bg ? { line: false, edge: false } : free ? { ...S.on, line: false } : S.on, steel = catchPoint(sources(), {
+      x: px, y: py, project, radius: touch ? TOUCH : RADIUS, on, plane: P, base: bg ? null : baseNow(), along: free || bg ? 0 : S.along, step: S.step,
       pxPerMm: (p) => { const c = v.camera; if (c.isOrthographicCamera) return r.height * c.zoom / ((c.top - c.bottom) * 1000); return r.height / (2 * Math.max(1, v.depthOf(p)) * Math.tan(c.fov * Math.PI / 360)); },
-      seen: (p) => cuts.every((c) => dot(c.n, p) + c.d >= -1), nodes: nodesOn(P), lines: linesOn(P),
+      seen: (p) => cuts.every((c) => dot(c.n, p) + c.d >= -1), nodes: bg ? v.activeNodes() : nodesOn(P), lines: linesOn(P),
     });
+    const kinds = refKinds(on), ref = kinds?.length ? v.refLayer?.snap(px, py, touch ? 26 : undefined, null, { plane: P, not: bg?.not, kinds }) : null, at0 = steel && ref ? project(steel.p) : null;
+    const hit = nearerCatch(steel, at0 ? Math.hypot(at0.x - px, at0.y - py) : 0, ref, ref?.d);
     if (hit) return hit;
-    if (!P || !(free || work() || S.any)) return null;
+    if (bg || !P || !(free || work() || S.any)) return null;
     const at = v.rayPlane({ x: px, y: py, w: r.width, h: r.height }, P.n, P.o); if (!at) return null;
     const step = free ? v.free.step : S.step, [a, b] = toPlane(P, at);
     return { p: fromPlane(P, Math.round(a / step) * step, Math.round(b / step) * step), kind: 'free' };
@@ -82,14 +85,15 @@ export function mountSnaps(ctx) {
 
   // ---- the sign beside the pointer ----
   const tag = el('div', { className: 'dc-snaptag', hidden: true, 'aria-hidden': 'true' }); ui.stage.append(tag);
-  const said = (n) => (!n.kind || n.kind === 'grid' ? nodeName(ST.model.state, n.p) : tr('snap.at.' + n.kind, { at: nodeName(ST.model.state, n.p), along: show(S.along) }));
+  const refSaid = (n) => tr('bg.snap.' + n.kind, { name: n.name });
+  const said = (n) => (n.ref ? nodeName(ST.model.state, n.p) + refSaid(n) : !n.kind || n.kind === 'grid' ? nodeName(ST.model.state, n.p) : tr('snap.at.' + n.kind, { at: nodeName(ST.model.state, n.p), along: show(S.along) }));
   function hovered(n) {
     ui.node.value = n ? said(n) : '';
     const v = ST.view, P = n ? null : ST.tool !== 'select' && !v?.partPick && v?.lastPointer ? planeNow() : null, flat = P && edgeOn(P);
     if (flat) ui.node.value = tr('snap.edge-on');
     tag.hidden = !(n && n.kind) && !flat; if (tag.hidden) return;
     const s = n ? v.toScreen(n.p) : v.lastPointer;
-    tag.textContent = n ? tr('snap.k.' + n.kind, { along: show(S.along) }) + (n.off ? ' · ' + tr('snap.off', { d: show(n.off) }) : '') : tr('snap.edge-on');
+    tag.textContent = n ? (n.ref ? refSaid(n).trim().replace(/^\((.*)\)$/, '$1') : tr('snap.k.' + n.kind, { along: show(S.along) })) + (n.off ? ' · ' + tr('snap.off', { d: show(n.off) }) : '') : tr('snap.edge-on');
     Object.assign(tag.style, { left: v.canvas.offsetLeft + s.x + 14 + 'px', top: v.canvas.offsetTop + s.y + 12 + 'px' });
   }
 
@@ -130,7 +134,7 @@ export function mountSnaps(ctx) {
         ...ctx.field(tr('shape.f.step'), ctx.numIn(S.step, (v) => { S.step = v > 0 ? v : 1; keep(); }, { id: 'dc-pt-step' }))));
     }
     const tick = (label, on, set, id, off = false) => el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id, checked: on, disabled: off, onchange: (e) => { set(e.target.checked); keep(); ST.view?.updateHover(); } }), ' ' + label);
-    box.append(el('div', { className: 'dc-ticks', role: 'group', 'aria-label': tr('snap.title') }, ...SNAP_KINDS.filter((k) => !free || k !== 'line').map((k) => tick(tr('snap.on.' + k), S.on[k] !== false, (v) => { S.on[k] = v; }, 'dc-snap-' + k)),
+    box.append(el('div', { className: 'dc-ticks', role: 'group', 'aria-label': tr('snap.title') }, ...SNAP_KINDS.filter((k) => !free || k !== 'line').map((k) => tick(tr('snap.on.' + k), S.on[k] !== false, (v) => { S.on[k] = v; }, 'dc-snap-' + k)), ...(ST.model.state.backgrounds?.length ? [tick(tr('snap.on.ref'), S.on.ref !== false, (v) => { S.on.ref = v; }, 'dc-snap-ref')] : []),
       ...(free ? [] : [tick(tr('snap.on.any'), S.any || !!work(), (v) => { S.any = v; }, 'dc-snap-any', !!work())])));
     return [box];
   }

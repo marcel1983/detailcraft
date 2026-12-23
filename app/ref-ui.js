@@ -2,8 +2,8 @@
 /**
  * ref-ui.js — the Backgrounds tab: the drawings laid under the model, each with what can be done with it, and the tools that place them by points of the view.
  *
- *   mountRefUi(ctx) → { panel(), open(files), pick(), opened(), waiting() → text, toolStarted(tool), back() → bool, say(), count() }
- *     ctx: { ST, root, print, edit, ask, restoreFocus, bytesOf, fileHost(), setTool, setView, renderReport, setSelection, download, safeName, numIn, name(member id) }
+ *   mountRefUi(ctx) → { panel(), open(files), pick(), opened(), waiting() → text, toolStarted(tool), back() → bool, say(), asking() → { plane, not } (snap-ui.js: the plane its clicks fall on, and the background that is not caught) }
+ *     ctx: { ST, root, print, edit, ask, restoreFocus, bytesOf, fileHost(), setTool, setView, renderReport, setSelection, download, safeName, numIn, name(member id), planesUi }
  * One tool ('background') does every kind of click: what it is waiting for is `job`.
  */
 import { el } from './ui-util.js';
@@ -12,7 +12,8 @@ import { RefLayer } from './ref-view.js';
 import { createRefStore } from './ref-store.js';
 import { loadDrawing, refWords } from './ref-load.js';
 import { MAX_BYTES } from './ref-read.js';
-import { openRefDialog, noteText, sizeText, placesOf } from './ref-open-ui.js';
+import { openRefDialog, noteText, sizeText } from './ref-open-ui.js';
+import { placesOf, homeOf, whereSays, workOf } from './ref-places.js';
 import { mountRefMake } from './ref-make-ui.js';
 import { mountRefDiff } from './ref-diff-ui.js';
 import { addBackground, setBackground, removeBackground } from './ref-state.js';
@@ -63,9 +64,9 @@ export function mountRefUi(ctx) {
   }
   /** Shows the view a background is seen in, when it is not in this one. */
   function see(r) {
-    const v = ST.view; if (!v || !r) return; if (r.hidden) change('bg.undo.show', r, { hidden: undefined }); const L = lieOn(r), s = ST.model.state;
-    if (layer.seen({ ...r, hidden: false }) && v.mode !== '3d') return; const lv = L.kind === 'level' && s.levels.find((l) => Math.abs(l.z - L.z) < 0.5), g = L.kind === 'grid' && L.axis === 'y' && s.grids.y.find((q) => Math.abs(q.at - L.at) < 0.5);
-    if (lv) { ctx.selects.level.value = lv.name; ctx.setView('plan'); } else if (g) { ctx.selects.grid.value = g.label; ctx.setView('elevation'); } else if (v.mode !== '3d') ctx.setView('3d');
+    const v = ST.view; if (!v || !r) return; if (r.hidden) change('bg.undo.show', r, { hidden: undefined }); const s = ST.model.state;
+    if (layer.seen({ ...r, hidden: false }) && v.mode !== '3d') return; const H = homeOf(s, r.plane);
+    if (H && /^z:/.test(H.key)) { ctx.selects.level.value = s.levels[Number(H.key.slice(2))].name; ctx.setView('plan'); } else if (H) { ctx.selects.grid.value = ctx.planesUi.valueOf(H.key); ctx.setView('elevation'); } else if (v.mode !== '3d') ctx.setView('3d');
   }
 
   // ---- the tool ----
@@ -79,10 +80,10 @@ export function mountRefUi(ctx) {
     const r = rec(job.id), v = ST.view; if (!r) return null;
     if (how === 'own') { const s = layer.snap(l.x, l.y, 16, r.id); return s ? s.p : layer.onPlane(r, l); }
     if (how === 'plane') return layer.onPlane(r, l);
-    let best = v.nearestNode(l.x, l.y), d = best ? Math.hypot(v.toScreen(best.p).x - l.x, v.toScreen(best.p).y - l.y) : 18; if (best?.ref === r.id) { best = null; d = 18; }
-    const S = v.screenFn(); for (const m of ST.model.state.members) for (const p of [m.start, m.end]) { const q = S(p), e = q.behind ? 99 : Math.hypot(q.x - l.x, q.y - l.y); if (e < d - 1) { d = e; best = { p }; } }
+    const best = v.nearestNode(l.x, l.y);   // snap-ui.js: what asking() says
     return best ? best.p : job.kind === 'plane' ? null : layer.onPlane(r, l);
   }
+  const asking = () => { const r = job && rec(job.id); return r ? { plane: job.kind === 'plane' ? null : workOf(r.plane), not: r.id } : null; };
   function move(l) {
     if (!job || !layer) return; const how = STEPS[job.kind][job.pts.length]; if (!l) { layer.cursor(job.pts, job.pts.length > 1); return; }
     if (how === 'line') { const h = layer.lineAt(l, job.id, make.which), f = h && store.look(h.r).flat; layer.cursor(h ? [0, 2].map((q) => place(h.r).at([f.xy[4 * h.i + q], f.xy[4 * h.i + q + 1]])) : [], !!h); return; }
@@ -121,7 +122,9 @@ export function mountRefUi(ctx) {
 
   // ---- the tab ----
   const kText = (r) => (r.kind === 'pdf' ? '1 : ' + +r.k.toPrecision(7) : tr('bg.k', { k: +r.k.toPrecision(7) }));
-  function whereText(r) { const L = lieOn(r), s = ST.model.state; if (L.kind === 'level') { const l = s.levels.find((q) => Math.abs(q.z - L.z) < 0.5); return l ? tr('bg.on.level', { name: l.name, z: String(Math.round(l.z)) }) : tr('bg.on.nolevel', { z: String(Math.round(L.z)) }); } if (L.kind === 'grid') { const g = s.grids[L.axis].find((q) => Math.abs(q.at - L.at) < 0.5); return g ? tr('bg.on.' + L.axis + L.side, { label: g.label }) : tr('bg.on.nogrid', { at: String(Math.round(L.at)) }); } return tr('bg.on.plane'); }
+  const whereText = (r) => whereSays(ST.model.state, r.plane);
+  /** Its plane becomes the work plane: what is drawn next lies on it, wherever it is. */
+  function workOn(r) { const H = homeOf(ST.model.state, r.plane); ctx.planesUi.set(H && !H.side ? H.key : { P: workOf(r.plane), name: H ? H.label : name(r) }); }
   const row = (label, ...n) => { if (!n[0].id) n[0].id = 'dc-bgp-' + (++serial); return el('div', { className: 'dc-bg-row' }, el('label', { for: n[0].id }, label), el('div', {}, ...n)); };
   const check = (label, on, f, data) => { const i = el('input', { type: 'checkbox', checked: !!on, dataset: data }); i.id = 'dc-bgp-' + (++serial); i.addEventListener('change', () => f(i.checked)); return el('span', { className: 'dc-bg-check' }, i, ' ', el('label', { for: i.id }, label)); };
   const num = (v, f, o = {}) => ctx.numIn(v, f, o);
@@ -150,10 +153,10 @@ export function mountRefUi(ctx) {
     if (!on) return box; const lock = !!r.locked, tools = lock || !flat || !layer;
     if (make.active(r)) { box.append(...make.panel(r, flat)); return box; }
     const fade = el('input', { type: 'range', min: 5, max: 100, step: 5, value: String(Math.round(r.opacity * 100)), dataset: { bgFade: '' } }); fade.addEventListener('change', () => change('bg.undo.look', r, { opacity: Number(fade.value) / 100 }));
-    const put = el('select', { className: 'dc-select', disabled: lock, dataset: { bgWhere: '' } }), P = placesOf(s), cur = P.find((p) => JSON.stringify(lieOn({ plane: p[2] })) === JSON.stringify(L)); if (!cur) put.append(el('option', { value: '' }, whereText(r))); for (const p of P) put.append(el('option', { value: p[0] }, p[1])); put.value = cur?.[0] || ''; put.addEventListener('change', () => { const p = P.find((x) => x[0] === put.value); if (p && change('bg.undo.plane', r, { plane: p[2] })) see(rec(r.id)); });
+    const put = el('select', { className: 'dc-select', disabled: lock, dataset: { bgWhere: '' } }), P = placesOf(s, ST.workPlane?.key === 'own' ? ST.workPlane : null), cur = P.find((p) => p[0] === homeOf(s, r.plane)?.value); if (!cur) put.append(el('option', { value: '' }, whereText(r))); for (const p of P) put.append(el('option', { value: p[0] }, p[1])); put.value = cur?.[0] || ''; put.addEventListener('change', () => { const p = P.find((x) => x[0] === put.value); if (p && change('bg.undo.plane', r, { plane: p[2] })) see(rec(r.id)); });
     const copyTo = el('select', { className: 'dc-select', dataset: { bgCopy: '' } }, el('option', { value: '' }, tr('bg.copy.choose')), ...s.levels.filter((l) => L.kind !== 'level' || Math.abs(l.z - L.z) > 0.5).map((l) => el('option', { value: l.name }, l.name))); copyTo.addEventListener('change', () => { const l = s.levels.find((q) => q.name === copyTo.value); if (!l) return; const { id, locked, was, ...c } = r, n = ctx.edit(tr('bg.undo.copy', { name: name(r) }), (tx) => addBackground(tx, { ...c, plane: planeOfLevel(l.z) })); if (n) { show(n); see(rec(n)); print(tr('bg.copied', { name: name(r), level: l.name })); } });
     const numbers = lock ? [] : [row(tr('bg.x'), num(r.x, (v) => change('bg.undo.move', r, { x: v }), { min: -1e7, max: 1e7 })), row(tr('bg.y'), num(r.y, (v) => change('bg.undo.move', r, { y: v }), { min: -1e7, max: 1e7 })), row(tr('bg.rot'), num(r.rot, (v) => { const f = store.look(r).flat?.main, c = f ? place(r).on([(f[0] + f[2]) / 2, (f[1] + f[3]) / 2]) : [r.x, r.y]; change('bg.undo.turn', r, turnedAbout(r, c, v - r.rot)); }, {})), row(tr(r.kind === 'pdf' ? 'bg.scale.pdf' : 'bg.scale.unit'), num(r.k, (v) => change('bg.undo.scale', r, { k: v }), { min: 1e-6, max: 1e8 }))];
-    box.append(el('div', { className: 'dc-bg-acts' }, btn(tr('bg.move'), () => begin({ kind: 'move', id: r.id }), { off: tools, data: { bgMove: '' }, title: tr('bg.move.title') }), btn(tr('bg.line'), () => begin({ kind: 'line', id: r.id }), { off: tools, data: { bgLine: '' }, title: tr('bg.line.title') }), btn(tr('bg.scale'), () => begin({ kind: 'scale', id: r.id }), { off: tools, data: { bgScale: '' }, title: tr('bg.scale.how') }),
+    box.append(el('div', { className: 'dc-bg-acts' }, btn(tr('bg.move'), () => begin({ kind: 'move', id: r.id }), { off: tools, data: { bgMove: '' }, title: tr('bg.move.title') }), btn(tr('bg.line'), () => begin({ kind: 'line', id: r.id }), { off: tools, data: { bgLine: '' }, title: tr('bg.line.title') }), btn(tr('bg.scale'), () => begin({ kind: 'scale', id: r.id }), { off: tools, data: { bgScale: '' }, title: tr('bg.scale.how') }), btn(tr('bg.work'), () => workOn(r), { off: !layer, data: { bgWork: '' }, title: tr('bg.work.title') }),
       btn(tr('bg.grids'), () => make.start(r, 'grids'), { off: !flat || !layer, data: { bgGrids: '' }, title: tr('bg.grids.title') }), btn(tr('bg.members'), () => make.start(r, 'members'), { off: !flat || !layer, data: { bgMembers: '' }, title: tr('bg.members.title') }), btn(tr('bg.replace'), () => void replace(r), { off: lock, data: { bgReplace: '' }, title: tr('bg.replace.title') }), btn(tr('bg.delete'), () => { if (ctx.edit(tr('bg.undo.delete', { name: name(r) }), (tx) => { removeBackground(tx, r.id); return true; })) print(tr('bg.deleted', { name: name(r) })); }, { off: lock, danger: true, data: { bgDelete: '' } })));
     if (lock) box.append(el('p', { className: 'dc-note' }, tr('bg.locked.note')));
     if (r.was) box.append(...diff.panel(r));
@@ -171,5 +174,5 @@ export function mountRefUi(ctx) {
   /** What to say then: how many linked drawings wait for their file. */
   const waiting = () => { const n = missing(); return n ? ' ' + tr('bg.wait', { n }) : ''; };
   const missing = () => list().filter((r) => store.look(r).state === 'none').length;
-  return { panel, open, pick, opened, waiting, toolStarted, back, say, missing, store, get layer() { return layer; }, get job() { return job; } };
+  return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, missing, store, get layer() { return layer; }, get job() { return job; } };
 }

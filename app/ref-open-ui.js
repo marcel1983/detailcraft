@@ -11,7 +11,8 @@ import { el } from './ui-util.js';
 import { t as tr, has } from './i18n.js';
 import { UNIT_MM } from './ref-flat.js';
 import { DWG_YEARS } from './ref-read.js';
-import { refMark, packFile, planeOfLevel, planeOfGrid, lieOn, MAX_KEPT, MAX_KEPT_ALL } from './ref-rec.js';
+import { refMark, packFile, planeOfLevel, MAX_KEPT, MAX_KEPT_ALL } from './ref-rec.js';
+import { placesOf, samePlane, spotsOf, spotAt } from './ref-places.js';
 import { keptSize } from './ref-state.js';
 import { readNum } from './numtext.js';
 
@@ -30,17 +31,11 @@ export function drawPreview(c, flat, picture, off = () => false) {
 }
 const size = (v) => (v >= 100000 ? tr('bg.size.m', { n: (v / 1000).toFixed(0) }) : v >= 1000 ? tr('bg.size.m', { n: (v / 1000).toFixed(2) }) : tr('bg.size.mm', { n: v.toFixed(1) }));
 export const sizeText = (B, k) => tr('bg.size', { w: size((B[2] - B[0]) * k), h: size((B[3] - B[1]) * k) });
-/** Where a background lies, as in the lists. */
-export function placesOf(state) {
-  const out = state.levels.map((l, i) => ['L' + i, tr('bg.on.level', { name: l.name, z: String(Math.round(l.z)) }), planeOfLevel(l.z)]);
-  for (const [axis, list] of [['y', state.grids.y], ['x', state.grids.x]]) list.forEach((g, i) => { for (const side of [0, 1]) out.push([axis + i + '.' + side, tr((axis === 'y' ? 'bg.on.y' : 'bg.on.x') + side, { label: g.label }), planeOfGrid(axis, g.at, side)]); });
-  return out;
-}
 
 export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
   return new Promise((done) => {
-    const { ST, root } = ctx, st = ST.model.state, mark = refMark(bytes), places = placesOf(st), view = ST.view; let flat = null, busy = 0, result = null, page = was?.page || 1, sheet = was?.sheet || '', unit = 0, ratio = 0, later = false, where = '', at = '', keep = was ? (was.hash ? 'in' : 'link') : 'in', packed = null, scaleTyped = '';
-    { const lv = view?.mode === 'elevation' ? places.find((p) => p[0] === 'y' + st.grids.y.findIndex((g) => g.label === view.modeOpts.grid?.label) + '.0') : view?.mode === 'plan' ? places.find((p) => p[0] === 'L' + st.levels.findIndex((l) => l.name === view.modeOpts.level?.name)) : null; where = (lv || places[0] || ['3p'])[0]; }
+    const { ST, root } = ctx, st = ST.model.state, mark = refMark(bytes), places = placesOf(st, ST.workPlane?.key === 'own' ? ST.workPlane : null), view = ST.view; let flat = null, busy = 0, result = null, page = was?.page || 1, sheet = was?.sheet || '', unit = 0, ratio = 0, later = false, where = '', at = '', keep = was ? (was.hash ? 'in' : 'link') : 'in', packed = null, scaleTyped = '';
+    { const P = ST.workPlane?.P || (view?.mode === 'elevation' ? view.modeOpts.plane : view?.mode === 'plan' && view.modeOpts.level ? planeOfLevel(view.modeOpts.level.z) : null); where = ((P && places.find((p) => samePlane(p[2], P))) || places[0] || ['3p'])[0]; }   // the work plane, or what is being looked at
     const pic = el('canvas', { className: 'dc-bg-pic', width: 840, height: 560, role: 'img', 'aria-label': tr('bg.open.picture') }), form = el('div', { className: 'dc-bg-form' }), msg = el('p', { className: 'dc-own-msg', role: 'status', dataset: { bgMsg: '' } }), go = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', disabled: true, dataset: { bgPlace: '' } }, tr(was ? 'bg.open.replace' : 'bg.open.place'));
     const dlg = el('dialog', { className: 'dc-dialog dc-bg-dlg', 'aria-labelledby': 'dc-bg-h', dataset: { bgDialog: '' } }, el('div', { className: 'dc-dlg' },
       el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-bg-h' }, tr(was ? 'bg.open.title.newer' : 'bg.open.title', { name })), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('app.ask.cancel'), onclick: () => dlg.close() }, '\u00d7')),
@@ -76,7 +71,8 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
       if (was) { const u = f.unitMm, o = was._unitMm; out.push(el('p', { className: 'dc-note' }, tr('bg.open.same') + (u && o && u !== o ? ' ' + tr('bg.open.same.unit') : ''))); }
       else {
         out.push(row(tr('bg.open.where'), pick([...places.map((p) => [p[0], p[1]]), ['3p', tr('bg.on.three')]], where, (v) => { where = v; }, { bgWhere: '' })));
-        if (where !== '3p') out.push(row(tr('bg.open.at'), pick([['zero', tr('bg.at.zero')], ['middle', tr('bg.at.middle')]], at, (v) => { at = v; }, { bgAt: '' })));
+        const here = places.find((p) => p[0] === where)?.[2], spots = here ? spotsOf(st, here) : []; if (here && !spots.some((s) => s[0] === at)) at = 'zero';
+        if (here) out.push(row(tr('bg.open.at'), pick(spots, at, (v) => { at = v; }, { bgAt: '' })));
       }
       out.push(row(tr('bg.open.keep'), pick([['in', tr('bg.keep.in')], ['link', tr('bg.keep.link')]], keep, (v) => { keep = v; }, { bgKeep: '' })), el('p', { className: 'dc-note' }, tr(keep === 'in' ? 'bg.keep.in.note' : 'bg.keep.link.note', { mb: Math.max(0.1, bytes.length / 1e6).toFixed(1) })));
       if (f.notes.length) out.push(el('p', { className: 'dc-sub' }, tr('bg.open.notes')), el('ul', { className: 'dc-bg-notes', dataset: { bgNotes: '' } }, ...f.notes.slice(0, 12).map((n) => el('li', {}, noteText(n))), ...(f.notes.length > 12 ? [el('li', {}, tr('bg.open.notes.more', { n: f.notes.length - 12 }))] : [])));
@@ -92,10 +88,10 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
       }
       const base = { name, kind: f.kind, mark, hash, ...(isPdf() ? { page } : sheet ? { sheet } : {}) };
       if (was) { const { _unitMm, id, ...r } = was, q = was.k / k; result = { rec: { ...r, ...base, sheet: sheet || undefined, page: isPdf() ? page : undefined, k, bx: r.bx * q, by: r.by * q, was: { name: r.name, mark: r.mark, hash: r.hash, page: r.page, sheet: r.sheet, k: r.k } }, after: '', flat: f }; dlg.close(); return; }
-      const B = (isPdf() ? f.box : f.main) || [0, 0, 0, 0], bx = (B[0] + B[2]) / 2, by = (B[1] + B[3]) / 2, plane = places.find((p) => p[0] === where)?.[2] || planeOfLevel(0), side = lieOn({ plane }), mid = (l) => (l.length ? (l[0].at + l[l.length - 1].at) / 2 : 0);
-      let x = bx * k, y = by * k; if (at === 'middle' || where === '3p') { if (side.kind === 'grid') { x = mid(side.axis === 'y' ? st.grids.x : st.grids.y) * (side.side ? -1 : 1); y = (B[3] - B[1]) / 2 * k + (st.levels[0]?.z || 0); } else { x = mid(st.grids.x); y = mid(st.grids.y); } }
+      const B = (isPdf() ? f.box : f.main) || [0, 0, 0, 0], bx = (B[0] + B[2]) / 2, by = (B[1] + B[3]) / 2, plane = places.find((p) => p[0] === where)?.[2] || planeOfLevel(0), to = spotAt(st, plane, where === '3p' ? 'middle' : at, (B[3] - B[1]) / 2 * k);
+      const a = to.rot * Math.PI / 180, own = to.on === 'zero' ? [bx * k, by * k] : [0, 0], x = to.x + own[0] * Math.cos(a) - own[1] * Math.sin(a), y = to.y + own[0] * Math.sin(a) + own[1] * Math.cos(a);
       if (Math.abs(x) > 9e6 || Math.abs(y) > 9e6) { say(tr('bg.err.far'), true); go.disabled = false; return; }
-      result = { rec: { ...base, plane, bx, by, x, y, rot: 0, k, opacity: 0.7 }, after: where === '3p' ? 'plane' : later ? 'scale' : '', later, flat: f }; dlg.close();
+      result = { rec: { ...base, plane, bx, by, x, y, rot: to.rot, k, opacity: 0.7 }, after: where === '3p' ? 'plane' : later ? 'scale' : '', later, flat: f }; dlg.close();
     });
     dlg.addEventListener('close', () => { busy++; dlg.remove(); ctx.restoreFocus(); done(result); });
     ST.lastFocus = document.activeElement; root.append(dlg); dlg.showModal(); void read();

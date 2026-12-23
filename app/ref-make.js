@@ -17,7 +17,7 @@ import { nodes } from './model.js';
 
 const TOL_ANGLE = 0.0015, r2 = (v) => Math.round(v * 100) / 100, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** Pieces of one straight line (dashes, a line broken at a bubble) joined; [{ a, b, i }] in drawing units. */
-function joined(flat, lines, gap) {
+export function joined(flat, lines, gap) {
   const S = lines.map((i) => { const q = flat.xy, a = [q[4 * i], q[4 * i + 1]], b = [q[4 * i + 2], q[4 * i + 3]]; let d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d); d = d.map((v) => v / L); if (d[0] < -1e-9 || (Math.abs(d[0]) <= 1e-9 && d[1] < 0)) { d = [-d[0], -d[1]]; return { a: b, b: a, d, L, i }; } return { a, b, d, L, i }; }), by = new Map();
   for (const s of S) { const off = -s.d[1] * s.a[0] + s.d[0] * s.a[1], k = [Math.round(Math.atan2(s.d[1], s.d[0]) / 0.002), Math.round(off / Math.max(gap / 50, 1e-9))].join(); (by.get(k) || by.set(k, []).get(k)).push({ ...s, t: s.a[0] * s.d[0] + s.a[1] * s.d[1] }); }
   const out = [];
@@ -26,7 +26,7 @@ function joined(flat, lines, gap) {
 }
 const mid = (t) => { const n = t.s.length * 0.4; return [t.x + t.ux * n + t.vx / 2, t.y + t.uy * n + t.vy / 2]; };
 /** The name at one end of a line: short words just past that end, or in the circle the line stops at. */
-function labelAt(flat, end, dir) {
+export function labelAt(flat, end, dir) {
   let best = null;
   for (const t of flat.texts) {
     const s = t.s.trim(); if (!s || s.length > 6 || /\s/.test(s) || !/^[\p{L}\d][\p{L}\d.'\-]*$/u.test(s)) continue;
@@ -55,7 +55,7 @@ export function gridRows(state, r, flat, lines) {
   }
   return out;
 }
-const letters = (n) => { let s = ''; n++; while (n > 0) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+export const letters = (n) => { let s = ''; n++; while (n > 0) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
 
 const SHAPE = /(?:2L|[A-Z]{1,5})\s?\d+(?:[./-]\d+)*(?:\s?[X×*]\s?\d+(?:[./-]\d+)*)*(?:\s?(?:UB|UC|PFC|UBP))?|\d+\s?X\s?\d+(?:\s?X\s?\d+)?\s?(?:UB|UC|PFC|UBP)/g;
 export function profileIn(words, custom = []) {

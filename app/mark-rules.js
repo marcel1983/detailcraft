@@ -22,6 +22,8 @@
  *   rulesOf(numbering) → the rules a numbering has, or the ones that say the same as its scheme
  *   rowFits(row, p, kind) · readPhases(text) · usesRules(state): does the file need version 10?
  */
+import { gridLocal } from './grids.js';
+import { gridFor } from './site-places.js';
 import { PART_PREFIX, ASM_PREFIX, PREFIX_RE, MARK_RE, cleanScheme } from './numbering.js';
 
 export const KINDS = ['column', 'beam', 'brace', 'stringer', 'plate', 'hr', 'ld', 'angle'];   // in the order marks are numbered
@@ -104,12 +106,13 @@ export const rowFits = (r, p, kind) => (!r.kinds || r.kinds.includes(kind)) && (
   && (!r.profile || wild(r.profile, p.profileName) || (!!p.pair && wild(r.profile, p.pair))) && (!r.material || wild(r.material, p.material)) && (!r.name || wild(r.name, p.name || ''));
 
 const near = (list, v, at) => { let best = 0; list.forEach((g, i) => { if (Math.abs(at(g) - v) < Math.abs(at(list[best]) - v)) best = i; }); return best; };
-/** Where a part stands, as numbers to compare: the grid line of each direction and the level nearest to it, then its place. */
+/** Where a part stands, as numbers to compare: its grid (the first one, or the further one it stands in), the line of each direction and the level nearest to it, then its place in that grid. */
 export function spotOf(p, where) {
   const a = p.start, b = p.end, up = Math.abs(b[2] - a[2]) > Math.hypot(b[0] - a[0], b[1] - a[1]), at = up ? (a[2] <= b[2] ? a : b) : [0, 1, 2].map((i) => (a[i] + b[i]) / 2), at1 = (g) => g.at;   // a column by its foot
-  return { gx: near(where?.grids?.x || [], at[0], at1), gy: near(where?.grids?.y || [], at[1], at1), lv: near(where?.levels || [], at[2], (l) => l.z), at: at.map((v) => Math.round(v)) };
+  const G = where?.moreGrids?.length ? gridFor(where, a, b) : null, main = !G || G.main, [x, y] = main ? at : gridLocal(G, at), of = main ? where?.grids : G;
+  return { g: main ? 0 : 1 + where.moreGrids.findIndex((q) => q.id === G.id), gx: near(of?.x || [], x, at1), gy: near(of?.y || [], y, at1), lv: near(where?.levels || [], at[2], (l) => l.z), at: [x, y, at[2]].map((v) => Math.round(v)) };
 }
-const KEY = { gridx: (s) => [s.gx, s.gy, s.lv], gridy: (s) => [s.gy, s.gx, s.lv], level: (s) => [s.lv, s.gx, s.gy] };
+const KEY = { gridx: (s) => [s.g, s.gx, s.gy, s.lv], gridy: (s) => [s.g, s.gy, s.gx, s.lv], level: (s) => [s.lv, s.g, s.gx, s.gy] };
 const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
 
 export function ruleSet(rules, where = null) {
@@ -117,7 +120,7 @@ export function ruleSet(rules, where = null) {
   const sep = R.sep || '', full = (pre) => (pre ? pre + sep : ''), made = (x, i) => ({ pre: full(x.pre), start: x.start, i, key: full(x.pre).toLowerCase() + '|' + x.start });
   const usual = { part: PART_PREFIX, asm: ASM_PREFIX }, base = {}, rows = (R.rows || []).map((r, i) => ({ r, s: made(r, i) }));
   for (const k of ['part', 'asm']) base[k] = Object.fromEntries(KINDS.map((q, i) => [q, made(R.base?.[k]?.[q] || { pre: usual[k][q], start: 1 }, 1000 + i)]));
-  const foot = { ...(R.base?.foot || { pre: 'F', start: 1 }) }, order = R.order || null, spot = (p) => (KEY[order || 'level'])(spotOf(p, where)).concat(spotOf(p, where).at);
+  const foot = { ...(R.base?.foot || { pre: 'F', start: 1 }) }, order = R.order || null, spots = new WeakMap(), spot = (p) => { let k = spots.get(p); if (!k) { const s = spotOf(p, where); spots.set(p, k = KEY[order || 'level'](s).concat(s.at)); } return k; };
   const plain = R.grade !== false && R.finish !== false && R.camber !== false && !R.holes;
   return {
     rules: R, main: R.main === 'asm', pos: !!R.pos, loc: !!R.loc, order, foot,
@@ -160,7 +163,7 @@ export function rulesOf(numbering) {
   return cleanRules({ v: 1, base, sep, pad: s.pad });
 }
 
-export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, where: { grids: state.grids, levels: state.levels } });
+export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, where: { grids: state.grids, levels: state.levels, ...(state.moreGrids?.length ? { moreGrids: state.moreGrids } : {}) } });
 /** Kept marks an older build cannot read or would not hold as this one does. */
 export const newKept = (k) => k.f !== undefined || k.n !== undefined || k.o !== undefined || !MARK_RE.test(k.m);
 export const usesRules = (s) => !!s.numbering?.rules || !!s.keptMarks?.some(newKept) || (s.members || []).some((m) => m.finish);

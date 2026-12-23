@@ -6,8 +6,9 @@
  *   new RefLayer(view, store) ; view.refLayer = it
  *     sync(state)                              after every change of the model, the theme or a file that was read
  *     clip(planes), grow(box)                  view3d.js: the cut of the view; the box "Fit" goes by
- *     snap(px, py, most) → { p, ref, kind, d } | null           the point of a background under the pointer
- *     near(points) → [[x, y, z]]               view3d.js, dragging: the points of the backgrounds close to these
+ *     snap(px, py, most, only, { plane, not, kinds }) → { p, ref, name, kind, d, off? } | null    the point of a background under the pointer. plane: a work plane the point is
+ *                                              brought square onto (off: how far it was from it, mm); not: the background left out; kinds: of ref-index.js
+ *     near(points, plane) → [[x, y, z]]               view3d.js, dragging: the points of the backgrounds close to these
  *     lineAt({ x, y, w, h }, id, choose) → { r, i } | null    choose(list): which of the lines that run there, one over the other
  *       onPlane(r, l) → [x, y, z]      for the tools
  *     mark(r, lines | null)                    draws lines in the color of what is picked
@@ -15,7 +16,10 @@
  *     compare = id | ''                        the background shown against the revision before it
  */
 import * as THREE from 'three';
-import { place, lieOn, layerShown } from './ref-rec.js';
+import { place, lieOn, layerShown, planeOfGrid } from './ref-rec.js';
+import { samePlane } from './ref-places.js';
+import { onPlane } from './work-plane.js';
+import { dot, sub, dist } from './geom.js';
 import { wordsMesh } from './ref-glyphs.js';
 
 const MM = 0.001, DASHES = 400000, rgbOf = (c) => new THREE.Color(c);
@@ -30,7 +34,7 @@ export class RefLayer {
   seen(r) {
     if (r.hidden) return false; const v = this.v, L = lieOn(r);
     if (v.mode === 'plan' && v.modeOpts.level) return L.kind === 'level' && Math.abs(L.z - v.modeOpts.level.z) < 0.5;
-    if (v.mode === 'elevation' && v.modeOpts.grid) return L.kind === 'grid' && L.axis === 'y' && Math.abs(L.at - v.modeOpts.grid.at) < 0.5;
+    if (v.mode === 'elevation' && (v.modeOpts.plane || v.modeOpts.grid)) return samePlane(r.plane, v.modeOpts.plane || planeOfGrid('y', v.modeOpts.grid.at));
     return true;
   }
   sync() {
@@ -108,17 +112,22 @@ export class RefLayer {
   }
 
   // ---- points of it ----
-  planeAt(r, l) { const P = place(r), p = this.v.rayPlane(l, P.n, r.plane.o); return p && { P, p, on: P.back(p) }; }
+  /** With a work plane: the point of the background that falls on it under the pointer, going square to it. */
+  planeAt(r, l, plane = null) {
+    const P = place(r); if (!plane) { const p = this.v.rayPlane(l, P.n, r.plane.o); return p && { P, p, on: P.back(p) }; }
+    const q = this.v.rayPlane(l, plane.n, plane.o), k = dot(plane.n, P.n); if (!q || Math.abs(k) < 0.05) return null;   // one that stands square to the work plane is only a line on it
+    const d = dot(sub(r.plane.o, q), P.n) / k, p = q.map((x, i) => x + plane.n[i] * d); return { P, p, on: P.back(p) };
+  }
   onPlane(r, l) { return this.planeAt(r, l)?.p || null; }
   /** Drawing units for one pixel of the screen there. */
   unit(r, P, on, toScreen) { const a = toScreen(P.at(on)), q = 1000 / r.k, b = toScreen(P.at([on[0] + q, on[1]])), c = toScreen(P.at([on[0], on[1] + q])), d = Math.max(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(c.x - a.x, c.y - a.y)); return d > 1e-9 ? q / d : Infinity; }
-  each(l, f) { const S = this.v.screenFn(); for (const r of this.list()) { if (!this.items.has(r.id) || !this.seen(r)) continue; const h = this.planeAt(r, l), ix = h && this.store.index(r); if (!ix) continue; const u = this.unit(r, h.P, h.on, S); if (Number.isFinite(u)) f(r, h, ix, u, S); } }
-  snap(px, py, most = PX, only = null) {
+  each(l, f, plane = null) { const S0 = this.v.screenFn(), S = plane ? (p) => S0(onPlane(plane, p)) : S0; for (const r of this.list()) { if (!this.items.has(r.id) || !this.seen(r)) continue; const h = this.planeAt(r, l, plane), ix = h && this.store.index(r); if (!ix) continue; const u = this.unit(r, h.P, h.on, S); if (Number.isFinite(u)) f(r, h, ix, u, S); } }
+  snap(px, py, most = PX, only = null, { plane = null, not = null, kinds = null } = {}) {
     const c = this.v.canvas.getBoundingClientRect(); let best = null;
-    this.each({ x: px, y: py, w: c.width, h: c.height }, (r, h, ix, u, S) => { if (only && r.id !== only) return; const s = ix.snap(h.on, most * u); if (!s) return; const p = h.P.at(s.p), q = S(p), d = Math.hypot(q.x - px, q.y - py); if (!best || d < best.d - 0.5) best = { p: p.map((x) => Math.round(x * 1000) / 1000 + 0), ref: r.id, name: r.name, kind: s.kind, d }; });
+    this.each({ x: px, y: py, w: c.width, h: c.height }, (r, h, ix, u, S) => { if ((only && r.id !== only) || r.id === not) return; const s = ix.snap(h.on, most * u, { kinds }); if (!s) return; const p0 = h.P.at(s.p), p = plane ? onPlane(plane, p0) : p0, far = plane ? dist(p, p0) : 0, q = S(p), d = Math.hypot(q.x - px, q.y - py); if (!best || d < best.d - 0.5) best = { p: p.map((x) => Math.round(x * 1000) / 1000 + 0), ref: r.id, name: r.name, kind: s.kind, d, ...(far > 0.5 ? { off: far } : {}) }; }, plane);
     return best;
   }
-  near(points) { const S = this.v.screenFn(), out = []; for (const p of points.slice(0, 40)) { const q = S(p); if (q.behind) continue; const s = this.snap(q.x, q.y, 18); if (s && s.kind !== 'on') out.push(s.p); } return out; }
+  near(points, plane = null) { const S = this.v.screenFn(), out = []; for (const p of points.slice(0, 40)) { const q = S(p); if (q.behind) continue; const s = this.snap(q.x, q.y, 18, null, { plane }); if (s && s.kind !== 'on') out.push(s.p); } return out; }
   lineAt(l, only = null, choose = (list) => list[0]) { let best = null; this.each(l, (r, h, ix, u) => { if (only && r.id !== only) return; const n = ix.near(h.on, PX * u); if (!n || (best && n.d / u >= best.d)) return; const all = [n.i]; ix.hits(h.on, n.d + u, (i) => { if (!all.includes(i) && all.length < 50) all.push(i); }); best = { r, i: choose(all), d: n.d / u }; }); return best; }
   mark(r, lines) {
     if (this.marked) { this.root.remove(this.marked); this.marked.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.marked = null; }
