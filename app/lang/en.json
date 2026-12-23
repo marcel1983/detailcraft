@@ -9575,7 +9575,7 @@
   "ncui.face.v": "Front",
   "ncui.face.h": "Back",
   "ncui.face.o": "Top",
-  "ncui.face.u": "Bottom, seen from the front side",
+  "ncui.face.u": "Bottom",
   "ncui.has.same": "The holes and the length are those of the part.",
   "ncui.has.sound": "Every outline is closed and every hole is inside it.",
   "ncui.has.length": "Length: {length}",
@@ -9597,5 +9597,10 @@
   "ncui.has.left-bends": "The bends are only words in the file. Bend it from the shop drawing.",
   "ncui.has.left-cones": "A countersink is not in the file: the hole is, at its smaller size. See the shop drawing.",
   "ncui.has.left-rolled": "Straight in the file: roll it after cutting.",
-  "ncui.has.left-shallow": "A cope takes only part of the thickness, and an outline cannot say it. See the shop drawing."
+  "ncui.has.left-shallow": "A cope takes only part of the thickness, and an outline cannot say it. See the shop drawing.",
+  "ncui.face.round": "The tube unrolled, seen from outside",
+  "ncui.face.section": "The section in the file",
+  "ncui.has.slots": {"one": "{n} slot, in the outlines", "other": "{n} slots, in the outlines"},
+  "ncui.has.access": {"one": "{n} weld access hole, in the outline of the web", "other": "{n} weld access holes, in the outline of the web"},
+  "ncui.has.plain": "No outline in the file: drawn from the length and the sizes in its header."
 }

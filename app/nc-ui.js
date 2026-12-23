@@ -16,15 +16,18 @@ const NS = 'http://www.w3.org/2000/svg', COLOR = { steel: '#dbe4ea', edge: '#1f2
 const svg = (tag, a = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); n.append(...kids); return n; };
 const r2 = (v) => Math.round(v * 100) / 100;
 
+/** How high its faces and its section are together. */
+const heightOf = (view) => view.faces.reduce((n, F) => n + F.w, 0) + (view.section.length ? 2 * Math.max(0, ...view.section.flat().map((p) => p[1])) : 0);
+
 /** The file as a picture: its faces one under the other, x to the right from the same line, [from, to] of the length. */
 export function picture(view, from, to) {
-  const span = Math.max(1, to - from), gap = Math.max(span * 0.035, 12), size = span / 62, tall = view.faces.reduce((n, F) => n + F.w + gap + size * 1.6, 0), sec = view.section.length ? Math.max(view.header.height || 0, 1) : 0;
-  const root = svg('svg', { viewBox: [r2(from - span * 0.02), 0, r2(span * 1.04), r2(tall + gap)].join(' '), role: 'img', 'aria-label': tr('ncui.picture'), class: 'dc-nc-pic' }), thin = { 'vector-effect': 'non-scaling-stroke' };
+  const span = Math.max(1, to - from), gap = Math.max(span * 0.035, 12), size = Math.max(span / 62, heightOf(view) / 24), tall = view.faces.reduce((n, F) => n + F.w + gap + size * 1.6, 0), sec = view.section.length ? Math.max(1, ...view.section.flat().map((p) => p[1])) : 0, secH = sec ? Math.min(span * 0.2, sec * 2) : 0;
+  const root = svg('svg', { viewBox: [r2(from - span * 0.02), 0, r2(span * 1.04), r2(tall + (sec ? secH + size * 1.6 + gap : 0))].join(' '), role: 'img', 'aria-label': tr('ncui.picture'), class: 'dc-nc-pic' }), thin = { 'vector-effect': 'non-scaling-stroke' };
   const seen = (x) => x > from - span * 0.1 && x < to + span * 0.1, words = (x, y, s, o = {}) => { const n = svg('text', { x: r2(x), y: r2(y), 'font-size': r2(o.h || size), fill: o.fill || COLOR.text }); n.textContent = s; return n; };
   let top = 0;
   for (const F of view.faces) {
     top += size * 1.6;
-    root.append(words(from, top - size * 0.4, tr('ncui.face.' + F.face) + ' (' + F.face + ')'));
+    root.append(words(from, top - size * 0.4, tr(/^RO/.test(view.header.code || '') && F.w > (view.header.height || 0) * 2 ? 'ncui.face.round' : 'ncui.face.' + F.face) + ' (' + F.face + ')'));
     const Y = (y) => top + F.w - y, path = (l, closed = true) => l.map(([x, y], i) => (i ? 'L' : 'M') + r2(x) + ' ' + r2(Y(y))).join('') + (closed ? 'Z' : '');
     root.append(svg('path', { d: [...F.outer, ...F.inner].map((l) => path(l)).join(''), fill: COLOR.steel, stroke: COLOR.edge, 'stroke-width': 1.2, 'fill-rule': 'evenodd', ...(F.plain ? { 'stroke-dasharray': '5 3' } : {}), ...thin }));
     if (F.face === 'v') for (const b of view.bends) root.append(svg('line', { x1: r2(b.a[0]), y1: r2(Y(b.a[1])), x2: r2(b.b[0]), y2: r2(Y(b.b[1])), stroke: COLOR.bend, 'stroke-width': 1.5, 'stroke-dasharray': '8 4', ...thin }), words(b.a[0] + size * 0.3, Y(b.a[1]) - size * 0.4, r2(b.angle) + '° R' + r2(b.r), { fill: COLOR.bend }));
@@ -37,9 +40,9 @@ export function picture(view, from, to) {
     for (const s of F.sign) if (seen(s.x)) root.append(words(s.x, Y(s.y), s.text, { h: Math.max(s.h, size * 0.8), fill: COLOR.mark }));
     top += F.w + gap;
   }
-  if (sec) {   // the section, beside the first face's name line: its own scale, in the last fifth
-    const w = Math.max(1, ...view.section.flat().map((p) => p[0])), k = Math.min(1, (tall * 0.9) / sec, (span * 0.18) / w), x0 = to - w * k, y0 = tall * 0.02;
-    root.append(svg('rect', { x: r2(x0 - gap / 2), y: r2(y0), width: r2(w * k + gap), height: r2(sec * k + gap), fill: '#fff', stroke: COLOR.edge, 'stroke-width': 0.6, ...thin }), svg('path', { d: view.section.map((l) => l.map(([z, y], i) => (i ? 'L' : 'M') + r2(x0 + z * k) + ' ' + r2(y0 + gap / 2 + (sec - y) * k)).join('') + 'Z').join(''), fill: COLOR.edge, 'fill-rule': 'evenodd' }));
+  if (sec) {   // the section, under the faces, larger than they are
+    const k = secH / sec, y0 = top + size * 1.6;
+    root.append(words(from, y0 - size * 0.4, tr('ncui.face.section')), svg('path', { d: view.section.map((l) => l.map(([z, y], i) => (i ? 'L' : 'M') + r2(from + z * k) + ' ' + r2(y0 + (sec - y) * k)).join('') + 'Z').join(''), fill: COLOR.steel, stroke: COLOR.edge, 'stroke-width': 1.2, 'fill-rule': 'evenodd', ...thin }));
   }
   return root;
 }
@@ -50,10 +53,12 @@ export function checkList(view, row = null, say = (v) => String(r2(v))) {
   bad.forEach((p) => out.push([p, 'look']));
   if (!bad.length) add(row ? 'same' : 'sound', {}, 'ok');
   add('length', { length: say(view.length) });
-  if (view.section.length) add('section'); else add('faces', { n: view.faces.filter((F) => !F.plain).length });
+  if (view.section.length) add('section'); else { const n = view.faces.filter((F) => !F.plain).length; add(n ? 'faces' : 'plain', { n }); }
   add(c.slotted ? 'holes-slotted' : 'holes', { n: c.holes, slotted: c.slotted });
   if (c.inner) add('openings', { n: c.inner });
   if (has.unrolled) add('unrolled', { deg: has.seam });
+  if (has.slots) add('slots', { n: has.slots });
+  if (has.access) add('access', { n: has.access });
   if (has.shorter) add('shorter', { d: say(has.shorter) });
   if (view.cuts.length) add('cuts', { n: view.cuts.length });
   if (c.bevels) add('bevels', { n: c.bevels });
@@ -124,7 +129,7 @@ export function mountNc(ctx) {
     const flat = !foreign && row.part && ['PL', 'CHS'].includes(row.part.profile.kind) ? flatDxf(row.part, row.mark) : null;
     const dxf = flat ? [button('dxf', tr('ncui.dxf.' + flat.kind), async () => { const name = String(row.mark).replace(/[^\w.+-]+/g, '-') + (flat.kind === 'tube' ? ' unrolled' : '') + '.dxf'; if (await ctx.download(name, flat.data, 'application/dxf')) tell(tr('ncui.saved', { file: name })); })] : [];
     if (!v) { box.append(el('p', { className: 'dc-nc-why', dataset: { nc: 'why' } }, row.why || tr('ncui.gone')), el('div', { className: 'dc-actions' }, ...dxf)); return box; }
-    const L = Math.max(1, v.length), near = Math.min(L, Math.max(4 * Math.max(...v.faces.map((F) => F.w), 1), 300)), long = L > near * 1.4, range = { all: [0, L], start: [0, near], end: [L - near, L] }[long ? part : 'all'];
+    const L = Math.max(1, v.length), near = Math.min(L, Math.max(3 * heightOf(v), 300)), long = L > near * 1.4, range = { all: [0, L], start: [0, near], end: [L - near, L] }[long ? part : 'all'];
     if (long) box.append(el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('ncui.part') }, ...['all', 'start', 'end'].map((k) => { const b = button('part-' + k, tr('ncui.part.' + k), () => { part = k; show(); }); b.setAttribute('aria-pressed', String(part === k)); return b; })));
     box.append(el('div', { className: 'dc-nc-view' }, picture(v, ...range)));
     box.append(el('ul', { className: 'dc-nc-list', dataset: { nc: 'list' } }, ...checkList(v, foreign ? null : row, say).map(([text, how]) => el('li', { className: how ? 'is-' + how : '' }, text))));

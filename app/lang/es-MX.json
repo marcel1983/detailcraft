@@ -9470,7 +9470,7 @@
   "ncui.face.v": "Frente",
   "ncui.face.h": "Atrás",
   "ncui.face.o": "Arriba",
-  "ncui.face.u": "Abajo, vista desde el lado del frente",
+  "ncui.face.u": "Abajo",
   "ncui.has.same": "Los agujeros y la longitud son los de la pieza.",
   "ncui.has.sound": "Todos los contornos están cerrados y los agujeros quedan dentro.",
   "ncui.has.length": "Longitud: {length}",
@@ -9492,5 +9492,10 @@
   "ncui.has.left-bends": "Los dobleces van solo como texto en el archivo. Doble la pieza con el plano de taller.",
   "ncui.has.left-cones": "Un avellanado no va en el archivo: va el agujero, con su medida menor. Vea el plano de taller.",
   "ncui.has.left-rolled": "Recta en el archivo: rólela después de cortar.",
-  "ncui.has.left-shallow": "Un despatín quita solo parte del espesor, y un contorno no puede decirlo. Vea el plano de taller."
+  "ncui.has.left-shallow": "Un despatín quita solo parte del espesor, y un contorno no puede decirlo. Vea el plano de taller.",
+  "ncui.face.round": "El tubo desarrollado, visto por fuera",
+  "ncui.face.section": "La sección en el archivo",
+  "ncui.has.slots": {"one": "{n} ranura, en los contornos", "other": "{n} ranuras, en los contornos"},
+  "ncui.has.access": {"one": "{n} agujero de acceso para soldar, en el contorno del alma", "other": "{n} agujeros de acceso para soldar, en el contorno del alma"},
+  "ncui.has.plain": "Sin contornos en el archivo: se dibuja con la longitud y las medidas de su encabezado."
 }

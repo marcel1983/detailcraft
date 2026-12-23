@@ -490,7 +490,7 @@ export function readNc1(text) {
     if (side) row.sign = side[1];   // a section's outline (+) or the hole in it (-)
     const numeric = cur.type === 'BO' || cur.type === 'AK' || cur.type === 'IK' || cur.type === 'KO' || cur.type === 'PU' || cur.type === 'KA';
     if (numeric && (row.text !== undefined || !row.nums.length)) { notes.push(t('nc.read.skipped', { block: cur.type, line: l.trim() })); continue; }
-    if (row.face === null && numeric) notes.push(t('nc.read.no-face', { block: cur.type, line: l.trim() }));
+    if (row.face === null && numeric && cur.type !== 'KA') notes.push(t('nc.read.no-face', { block: cur.type, line: l.trim() }));
     cur.rows.push(row);
   }
   if (!blocks.length || blocks[blocks.length - 1].type !== 'EN') throw new Error(t('nc.read.no-en'));
