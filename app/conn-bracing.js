@@ -140,7 +140,22 @@ function workPoint(c, G, faces) {
 }
 const cornerOf = (faces) => crossing({ p: faces[0].p, d: faces[0].t }, { p: faces[1].p, d: faces[1].t });
 
-export function buildBracing(c, ctx) {
+/** Where a fitting at the column has steel: { x: [0, how far out], y half, z: [z0, z1] off the gusset's middle, its bolts' heads with it }. */
+function fitting(p, tp, Lj, a) {
+  const h = p.boltD + 5;
+  if (p.brTo === 1) return [{ out: a.h ?? a.b, half: Lj / 2, z: [-tp / 2 - a.t - h, tp / 2 + a.t + h] }, { out: a.t + h, half: Lj / 2, z: [-tp / 2 - a.b, tp / 2 + a.b] }];
+  if (p.brTo === 2) { const o = p.brOff + 2 * p.brEdge + (p.brTabCols - 1) * p.brGage, z = [-tp / 2 - h, tp / 2 + p.brT + h]; return [{ out: o, half: Lj / 2, z: p.brTabSide === 1 ? [-z[1], -z[0]] : z }]; }
+  return [{ out: p.brT + h, half: Lj / 2, z: [-p.brGage / 2 - p.brEdge, p.brGage / 2 + p.brEdge] }];
+}
+/** How far along a brace's line an upright box reaches within the brace's width and `room` round it; -Infinity when it is not in its way. */
+function boxAhead(l, [q0, q1], [x0, x1, y0, y1], room) {
+  const own = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((q) => { const g = sub2(q, l.foot); return [dot2(g, l.d2), cr2(l.d2, g)]; });
+  let s = -Infinity;
+  own.forEach((a, i) => { const b = own[(i + 1) % 4]; for (const k of [0, 1, (q0 - room - a[1]) / (b[1] - a[1]), (q1 + room - a[1]) / (b[1] - a[1])]) if (k >= 0 && k <= 1) { const q = a[1] + (b[1] - a[1]) * k; if (q >= q0 - room - 1e-6 && q <= q1 + room + 1e-6) s = Math.max(s, a[0] + (b[0] - a[0]) * k); } });
+  return s + room;
+}
+
+export function buildBracing(c, ctx, back = null, round = 0) {
   const p = allParams(c), problems = [], tp = p.tp;
   if (!c.braces?.length) return { problems: [t('conn.err.part-missing')] };
   if (!(tp >= 1)) return { problems: [t('brac.err.tp')] };
@@ -184,7 +199,7 @@ export function buildBracing(c, ctx) {
       const X = crossing({ p: l.foot, d: l.d2 }, { p: m.foot, d: m.d2 }), w = sub2(l.d2, m.d2), k = Math.hypot(...w);
       if (X && k > 1e-3) clear(X, [w[0] / k, w[1] / k], gap / 2); else if (dot2(l.d2, m.d2) > 0.999 && Math.abs(cr2(l.d2, sub2(m.foot, l.foot))) < (h.body[1] - h.body[0] + holds[j].body[1] - holds[j].body[0]) / 2) s = Infinity;
     });
-    return s === Infinity ? s : stepUp(Math.max(s, l.s0), p.brStep);
+    return s === Infinity ? s : stepUp(Math.max(s, l.s0, back?.[i] ?? -Infinity), p.brStep);
   });
   if (ends.includes(Infinity)) return { problems: [t('brac.err.no-room', { brace: lines[ends.indexOf(Infinity)].name })] };
   const made = lines.map((l, i) => {
@@ -237,6 +252,12 @@ export function buildBracing(c, ctx) {
   }
   const reachOn = (l) => { const ring = loop.map((q) => { const g = sub2(q, l.foot); return [dot2(g, l.d2), cr2(l.d2, g)]; }), f = (q) => { let m = -Infinity; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[1] - q) * (b[1] - q) <= 0 && Math.abs(a[1] - b[1]) > 1e-9) m = Math.max(m, a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1])); }); return m; }; f.corners = (q0, q1) => ring.filter((q) => q[1] >= q0 && q[1] <= q1).map((q) => q[0]); return f; };
   made.forEach((m, i) => { const r = m.tail?.(reachOn(lines[i])); if (r) { out.cuts.push(...r.cuts); out.welds.push(...r.welds); problems.push(...r.problems); } });
+
+  // a fitting at the column is as high as the gusset's edge puts it: a brace that would run into it stops short of it, and the plate follows
+  if (to && to !== 4 && round < 8) {
+    const boxes = fitting(p, tp, Lj, angleN), y = edges.column.mid, next = lines.map((l, i) => Math.max(ends[i], ...boxes.filter((b) => holds[i].deep[0] < zG + b.z[1] && holds[i].deep[1] > zG + b.z[0]).map((b) => boxAhead(l, holds[i].body, [colF.p[0], colF.p[0] + b.out, y - b.half, y + b.half], 10))));
+    if (next.some((v, i) => v > ends[i] + 0.01)) return buildBracing(c, ctx, next, round + 1);
+  }
 
   // ---- the plate ----
   const main = mainId(c), xs = loop.map((q) => q[0]), ys = loop.map((q) => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], ym = (y0 + y1) / 2, c0 = G.at(x0, ym, zG), c1 = G.at(x1, ym, zG), f0 = frame(c0, c1, 0), rotation = Math.atan2(dot(G.ey, f0.v), dot(G.ey, f0.u)) * 180 / Math.PI, turn = Math.sign(dot(frame(c0, c1, rotation).u, G.ey)) || 1;

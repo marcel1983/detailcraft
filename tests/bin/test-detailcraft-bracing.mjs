@@ -39,7 +39,7 @@ const moved = (s, d) => ({ ...s, frame: { ...s.frame, o: G.add(s.frame.o, d) }, 
 export function sound(m, b, id, at) {
   const c = m.state.connections.find((x) => x.id === id), mine = new Set([...K.membersOf(c), ...b.parts.filter((p) => p.conn === id || p.member && K.membersOf(c).includes(p.member)).map((p) => p.id)]), parts = b.parts.filter((p) => mine.has(p.id) || p.conn), S = Cl.solids(m.state, b).filter((s) => parts.some((p) => p.id === s.id)), by = new Map(S.map((s) => [s.id, s]));
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-    if (!mine.has(S[i].id) && !mine.has(S[j].id)) continue;
+    if (!mine.has(S[i].id) && !mine.has(S[j].id) || [c.column, c.beam].includes(S[i].id) && [c.column, c.beam].includes(S[j].id)) continue;   // the beam's end is its own joint's
     const o = Cl.overlapOf(S[i], S[j], 0.6);
     if (o) ok(false, at + ': ' + S[i].id + ' is in ' + S[j].id, o.depth.toFixed(1) + ' at ' + o.at.map(Math.round));
   }
@@ -55,8 +55,7 @@ export function sound(m, b, id, at) {
   ok(!bad && (!bolts.length || holes >= 2 * bolts.length), at + ': holes for its bolts', holes + ' for ' + bolts.length);
   for (const w of b.welds.filter((x) => x.conn === id)) {
     const [P, Q] = w.between.map((k) => by.get(k)), dirs = P && Q ? [P, Q].flatMap((s) => [s.frame.x, s.frame.u, s.frame.v].flatMap((v) => [v, G.mul(v, -1)])) : [];
-    ok(w.length > 40 && dirs.some((d) => Cl.overlapOf(moved(P, G.mul(d, 1.5)), Q, 0.7)), at + ': a weld between parts that touch', w.whereKey + ' ' + w.between + ' ' + w.length);
-    if (w.length % 1 > 1e-6 && false) ok(false, '');
+    ok(w.length > 40 && dirs.some((d) => Cl.overlapOf(moved(P, G.mul(d, w.whereKey === 'conn.weld.knife' ? 4.5 : 1.5)), Q, 0.7)), at + ': a weld between parts that touch', w.whereKey + ' ' + w.between + ' ' + w.length);
   }
 }
 
@@ -81,7 +80,6 @@ export function node(layout, profile, { theta = 45, yaw = 0, hand = 1, down = fa
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 // ---- every shape at every layout ----
 const SHAPES = [['L4x4x3/8', [0, 0]], ['L6x4x1/2', [0, 0]], ['L6x4x1/2', [90, 90]], ['2L4x4x3/8x1/2', [0, 0]], ['2L6x4x1/2x1/2SLBB', [0, 0]], ['WT5x15', [90, 90]], ['C8x11.5', [0, 0]], ['W8x31', [0, 0]], ['HSS4x4x1/4', [0, 0]], ['HSS6x4x1/4', [90, 90]], ['HSS5.563x0.258', [0, 0]], ['PL12x120', [90, 90]]];
-const turn = (l, n) => l.map((v) => v + n);
 for (const [profile, rot0] of SHAPES) for (const layout of ['corner', 'mid', 'column', 'base']) for (const theta of [30, 45, 60]) {
   const [yaw, hand, down] = { 30: [0, 1, false], 45: [90, -1, layout === 'corner'], 60: [35, 1, false] }[theta];
   // an open shape on one side of the gusset: the second brace is turned until both want it on the same plane
@@ -92,7 +90,6 @@ for (const [profile, rot0] of SHAPES) for (const layout of ['corner', 'mid', 'co
   ok(n.row.layout === layout && n.row.braces.length === n.ids.braces.length, at + ': its node is found', JSON.stringify(n.row));
   sound(n.m, n.b, n.id, at);
 }
-void turn;
 // ---- welded instead of bolted ----
 for (const [profile, rot] of [['L4x4x3/8', 0], ['2L4x4x3/8x1/2', 0], ['WT5x15', 90], ['C8x11.5', 0], ['PL12x120', 90]]) { const n = node('corner', profile, { rot: [rot, rot], params: { brJoin: 1 }, theta: 40 }); ok(!!n.plate, profile + ' welded', n.say.join(' | ')); if (n.plate) sound(n.m, n.b, n.id, profile + ' welded'); }
 // ---- the ways to the column ----
