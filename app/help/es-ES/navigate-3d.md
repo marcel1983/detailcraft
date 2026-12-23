@@ -2,7 +2,7 @@
 title: Moverse por la vista 3D
 summary: Gire, desplace y haga zoom con ratón, trackpad o pantalla táctil, y cuándo usar Planta y Alzado en su lugar.
 keywords: orbitar, girar, desplazar, zoom, navegar, vista, cámara, trackpad, táctil, planta, alzado, ajustar, ratón
-from: 7ebe5a28
+from: 733820a2
 ---
 
 La vista tiene tres modos, elegidos en la barra de vistas situada encima: {{ui:3D}}, {{ui:Planta}} y {{ui:Alzado}}. Los botones del ratón hacen cosas distintas en 3D que en Planta y Alzado, así que lea ambas tablas.
@@ -71,9 +71,9 @@ Más sobre el clic derecho y el desplazamiento sin ratón: [Teclas, ratones y tr
 En {{ui:3D}}, las intersecciones de niveles distintos pueden quedar una encima de otra en pantalla, y un clic va al punto más cercano. En {{ui:Planta}} y {{ui:Alzado}} solo se pueden elegir los puntos del nivel o de la línea de rejilla que está mirando.
 
 1. Elija {{ui:Planta}}, y después un nivel en la lista junto a los botones. La vista mira hacia abajo a ese nivel; lo que esté a más de 1.5 m por encima se oculta.
-2. O elija {{ui:Alzado}}, y después una línea de rejilla con letra ("Rejilla A", "Rejilla B" …). La vista mira de frente a esa línea; solo se muestra el acero dentro de su profundidad (1 m por cada lado salvo que [ajuste otra profundidad](topic:elevation-depth)). Aparece una casilla {{ui:Profundidad}} en la barra de vista.
+2. O elija {{ui:Alzado}}, y después una línea de rejilla ("Rejilla A", "Rejilla 1" …) o un [plano con nombre](topic:work-planes). La vista mira de frente a esa línea; solo se muestra el acero dentro de su profundidad (1 m por cada lado salvo que [ajuste otra profundidad](topic:elevation-depth)). Aparece una casilla {{ui:Profundidad}} en la barra de vista.
 
-Los alzados solo existen sobre líneas de rejilla con letra. Para trabajar en una línea de rejillas numeradas (un pórtico que va de A a B), use {{ui:3D}}, o coloque escribiendo en el formulario {{ui:Añadir por rejilla}}. Consulte [Colocar pilares, vigas y diagonales](topic:place-members#place-by-grid-without-clicking).
+Las líneas con letra se ven desde el sur y las numeradas desde el este, como en los planos. Lo que coloque en un alzado queda sobre su línea.
 
 ## Selección
 

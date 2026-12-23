@@ -4,13 +4,17 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 564f33f9
+from: 9da08dd0
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
 
+- **Ponga un dibujo DXF, DWG o PDF debajo del modelo**, en un nivel, una línea de rejilla o un plano: ajústese a él, convierta sus líneas en rejillas y piezas, y vea qué cambió una revisión más nueva. Vea [Poner un dibujo debajo del modelo](topic:backgrounds).
+- **Rejillas giradas, oblicuas y radiales, y planos de trabajo.** Hasta 20 rejillas además de la primera, con sus globos en las plantas, los alzados y la planta de anclajes; tome extremos, puntos medios y caras del acero, y dibuje en cualquier plano. Vea [Configurar rejillas y niveles](topic:grids-and-levels) y [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes).
+- **Sus propias reglas de marcas.** Prefijos, primeros números, qué hace iguales a dos piezas, el orden, un número de posición y un acabado para cada pieza, con las marcas antiguas y nuevas lado a lado antes de aplicar. Vea [Definir sus propias reglas de marcas](topic:set-mark-rules).
+- **Archivos NC para las piezas que no tenían, y una ventana para revisarlos.** Los tubos con ranuras, los tubos redondos con agujeros, bocas de pez y extremos en ángulo (desarrollados), los agujeros de acceso para soldar, los extremos en ángulo en cualquier perfil, y las C y Z conformadas en frío ya tienen su archivo DSTV. {{ui:Revisar archivos NC…}} muestra cada archivo tal como se lee, dice qué deja fuera y guarda qué acepta cada máquina. Pruebe primero cada tipo en la máquina real. Consulte [Enviar archivos NC al taller](topic:nc-export).
 - **Diga de qué tipo de informe se trata, y adjunte el registro y una copia del archivo.** {{ui:Informar de un problema}} (en {{ui:Acerca de}}) tiene tres opciones encima del texto, {{ui:Un problema}}, {{ui:Una idea}} y {{ui:Una pregunta}}, y dos casillas: {{ui:Adjuntar el registro de actividad}} (con {{ui:Ver lo que se envía}}) y {{ui:Adjuntar una copia del archivo abierto}} (su archivo de modelo abierto, con su tamaño). Van en un solo zip que solo ve nuestro personal y se conserva 14 días; no se envía nada hasta que elija {{ui:Enviar}}.
 - **Tamaño de la interfaz: Automático.** {{ui:Ajustes}} › {{ui:General}} › {{ui:Tamaño de la interfaz}} tiene una última opción nueva, {{ui:Automático}}: las barras, los paneles, los cuadros de diálogo y la barra táctil toman su tamaño de la anchura de su pantalla (90 % en un portátil de 13 pulgadas, 100 % en un monitor de 1920, 120 % desde 2400 puntos, 130 % desde 3200), una línea bajo la lista indica cuál, y el tamaño cambia cuando pasa la ventana a otra pantalla. Un tamaño que haya elegido antes nunca cambia. Todas las aplicaciones siguen esa elección.
 - **DetailCraft: compruebe una ménsula de hormigón según ACI 318-19**: rozamiento por cortante, armadura principal de tracción, cercos cerrados y apoyo bajo la placa, con su sección dibujada a escala. Véase [Comprobaciones de ménsulas](topic:corbels).

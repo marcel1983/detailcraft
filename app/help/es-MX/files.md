@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 0833f5ab
+from: 4e1e22f5
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -48,7 +48,7 @@ DetailCraft revisa cada campo de un archivo antes de usarlo. Lo que no puede usa
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc)."
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` anterior, de hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, de hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, columnas, miembros, placas, ejes y niveles, con los agujeros y recortes practicados en ellos y sus pernos como pernos sueltos; un informe enumera lo que se omitió. Vea [Exportación IFC](topic:ifc-export#import). Un dibujo DXF, DWG o PDF se pone debajo del modelo abierto ([Poner un dibujo debajo del modelo](topic:backgrounds)). Todavía no abre modelos de otro programa de detallado; al intentarlo aparece "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo."
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 
@@ -64,7 +64,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | Botón | Archivo | Qué contiene |
 |---|---|---|
 | {{ui:IFC}} | `<name>.ifc` | IFC 4.3 o IFC4, a su elección: niveles, ejes, cada pieza de acero como extrusión de perfil con sus agujeros y recortes, ensamblajes, pernos y varillas de anclaje, zapatas y cada varilla. Vea [Exportar IFC](topic:ifc-export). |
-| {{ui:Archivos NC}} | `<name> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza. Vea [Enviar archivos NC al taller](topic:nc-export). |
+| {{ui:Archivos NC}} | `<name> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza; {{ui:Revisar archivos NC…}} muestra cada uno y guarda las opciones de cada máquina. Vea [Enviar archivos NC al taller](topic:nc-export). |
 | {{ui:Materiales}} | `<name> BOM.csv` | Tres tablas en un solo archivo: piezas, ensamblajes, y pernos y varillas de anclaje. Vea [Marcas y lista de materiales](topic:marks-and-bom). |
 | {{ui:Todas las listas en un libro de Excel}} | `<name> listas.xlsx` | Cada lista en su hoja, con los números como números: piezas, ensambles, pernos, pesos por fase, soldaduras, lista de corte y placas. Vea [Marcas y lista de materiales](topic:marks-and-bom#download-it). |
 | {{ui:Doblado}} | `<name> bending schedule.csv` | Cada marca de varilla de las zapatas. Vea [Zapatas y varillas](topic:footings-and-rebar). |

@@ -35,7 +35,7 @@ More in [Browsers and computers](common:browsers).
 
 ## Clicking in the view does nothing
 
-- **No intersection near the click.** Placing tools snap to grid intersections only. A click away from every dot does nothing. Move closer until the dot lights up.
+- **Nothing to catch near the click.** Placing tools take grid crossings, places of the steel and the lines of a [background](topic:backgrounds), not empty space. Move closer until a dot lights up and a small sign says what it is, or tick {{ui:Any point of the plane}} under {{ui:Points}} ([Draw off the grid](topic:work-planes)).
 - **The tool is {{ui:Select}} and you clicked empty space.** That clears the selection.
 - **You dragged.** A press and release more than a few pixels apart is a drag: it turns or pans the view, draws a selection window, or moves the part you pressed on.
 - **The part is cut away.** In {{ui:Plan}} and {{ui:Elevation}}, steel outside the cut is hidden and cannot be clicked. Switch to {{ui:3D}}.
@@ -117,7 +117,7 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 
 | Message | Cause |
 |---|---|
-| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc). | The file is of another kind, for example a DWG or DXF |
+| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), and DXF, DWG and PDF drawings as a background. | The file is of another kind, for example the model of another program |
 | This is not a DetailCraft model (not JSON). | The file is damaged or is some other JSON |
 | This is not a DetailCraft model. | A JSON file from another program |
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |
@@ -131,7 +131,7 @@ When a file opens with warnings such as "2 members were not valid and left out."
 |---|---|
 | Nothing to export yet. | {{ui:IFC}} with an empty model |
 | None of the parts can go to an NC file. | Every part is of a kind that gets no file; see [What is not written](topic:nc-export#what-is-not-written) |
-| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. They are an angle or a round tube with a cope, a round tube with holes, a cold-formed C or Z, a channel, angle, tee, tube or plate with an end cut at an angle, or grating, which is bought to size; see [What is not written](topic:nc-export#what-is-not-written) |
+| Not written (parts an NC file cannot carry yet, or bought to size): … | Those marks get no NC file; the rest were written. {{ui:Check NC files…}} in {{ui:Output}} › {{ui:More}} says why for each; see [What is not written](topic:nc-export#what-is-not-written) |
 | No footings, so no bars to schedule. | {{ui:Bending}} with no footings |
 | … character(s) outside the PDF font printed as "?". | The model name or a grade has characters the PDF font lacks |
 

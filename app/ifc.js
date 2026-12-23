@@ -30,6 +30,8 @@
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
  */
+import { writeGrids } from './ifc-grid.js';
+import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
@@ -90,6 +92,13 @@ class Step {
   once(s) { if (!this.cache.has(s)) this.cache.set(s, this.add(s)); return this.cache.get(s); }
   pt(p) { return this.once('IFCCARTESIANPOINT((' + p.map(R).join(',') + '))'); }
   dir(d) { return this.once('IFCDIRECTION((' + d.map(R).join(',') + '))'); }
+}
+
+/** With mark rules that ask for them (mark-rules.js): the number of the placed assembly the part is in, and where that goes. */
+function siteProps(state, built, marks, part) {
+  const R = marks.byRule, main = marks.asmOf.get(part.id); if (!R || !main) return [];
+  const [r] = R.loc ? placeRows(state, built, [main]) : [];
+  return [...(R.no ? [['AssemblyPosition', 'IFCLABEL', R.posOf(main)]] : []), ...(r ? [['Location', 'IFCLABEL', r.place]] : [])];
 }
 
 const anyPerp = (a) => norm(Math.abs(a[2]) < 0.9 ? cross([0, 0, 1], a) : cross([1, 0, 0], a));
@@ -212,7 +221,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     elementOf.set(part.id, { id, st, lp });
     if (!materials.has(part.material)) materials.set(part.material, []);
     materials.get(part.material).push(id);
-    psets.push([id, [['PartMark', 'IFCLABEL', mark], ['AssemblyMark', 'IFCLABEL', marks.asmMark.get(marks.asmOf.get(part.id)) || ''], ['Profile', 'IFCLABEL', part.profileName], ['Length', 'IFCLENGTHMEASURE', part.curve ? part.curve.dev : part.length], ['Weight', 'IFCMASSMEASURE', part.weight], ['Phase', 'IFCINTEGER', part.phase || 1]]]);
+    psets.push([id, [['PartMark', 'IFCLABEL', mark], ['AssemblyMark', 'IFCLABEL', marks.asmMark.get(marks.asmOf.get(part.id)) || ''], ['Profile', 'IFCLABEL', part.profileName], ['Length', 'IFCLENGTHMEASURE', part.curve ? part.curve.dev : part.length], ['Weight', 'IFCMASSMEASURE', part.weight], ['Phase', 'IFCINTEGER', part.phase || 1], ...(part.finish ? [['Finish', 'IFCLABEL', part.finish]] : []), ...siteProps(state, built, marks, part)]]);
     if (isBent(part.profile) && part.profile.source === 'custom') psets[psets.length - 1][1].push(['SectionSizes', 'IFCTEXT', JSON.stringify({ kind: part.profile.kind, ...Object.fromEntries(CUSTOM_KINDS[part.profile.kind].map((k) => [k, part.profile[k]])) })]);   // its outline alone would not say them
     const rec = part.member && memberRec.get(part.member);   // FX.852
     if (rec?.weld > 0 && part.attachTo) {
@@ -461,6 +470,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const gid = w.add('IFCGRID(' + S(seed('grid')) + ",$,'Grid',$,$," + glp + ',$,(' + U.join(',') + '),(' + V.join(',') + '),$,.RECTANGULAR.)');
     st.contents.push(gid);
   }
+  if (state.moreGrids) writeGrids(state, { w, S, R, seed, storeys, psets });   // ifc-grid.js
 
   for (const s of storeys) if (s.contents.length) w.add('IFCRELCONTAINEDINSPATIALSTRUCTURE(' + S(seed('contain' + s.lv.name)) + ',$,$,$,(' + s.contents.join(',') + '),' + s.id + ')');
   for (const [mat, els] of materials) {

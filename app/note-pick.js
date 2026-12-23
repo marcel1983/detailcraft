@@ -11,6 +11,8 @@
  *   ctx = { state, built, marks }
  */
 import { partAnchor, viewAnchor, viewAt, toView, toPaper, viewId, resolveAnchor } from './sheet-anchor.js';
+import { cross } from './geom.js';
+import { elevationOf } from './elevations.js';
 import { textWidth } from './pdf.js';
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -48,8 +50,23 @@ function partUnder(sheet, v, p, ctx) {
   }
   return best;
 }
-function gridUnder(v, p, ctx, reach = 2.5) {
+function gridUnder(v, p, ctx, reach = 2.5, sheetId = '') {
   if (v.space !== 'world') return null;
+  const more = furtherUnder(v, p, ctx, reach, sheetId); if (more?.only) return more.best;
+  const own = firstUnder(v, p, ctx, reach); return !more?.best || (own && gap(own.at, p) <= gap(more.best.at, p)) ? own : more.best;
+}
+/** The same of the further grids (grids.js): their crossings on a plan; on an elevation of one of their lines, that line's crossings alone (only). */
+function furtherUnder(v, p, ctx, reach, sheetId) {
+  const { state } = ctx; if (!state.moreGrids?.length) return null;
+  const E = /^(approval:)?elevation:a\d/.test(sheetId) && v.id === 'elevation' ? elevationOf(state, sheetId.replace(/^(approval:)?elevation:/, '')) : null, plan = Math.abs(cross(v.R, v.U)[2]) > 0.99;
+  if (!E && !plan) return null;
+  let best = null, d = reach; const z = E ? Math.round((p[1] - v.ay) / v.by * 100) / 100 : 0;
+  const look = (a) => { const r = resolveAnchor(a, v.id, [v], ctx); if (!r.ok) return; const at = E ? [r.at[0], p[1]] : r.at, e = gap(at, p); if (e < d) { d = e; best = { a, at }; } };
+  if (E) { const [, g, axis, own] = /^(a\d+):([xy]):(.+)$/s.exec(E.name), G = state.moreGrids.find((q) => q.id === g); for (const l of G[axis === 'x' ? 'y' : 'x']) look({ t: 'grid', g, x: axis === 'x' ? own : l.label, y: axis === 'x' ? l.label : own, z }); }
+  else for (const G of state.moreGrids) for (const x of G.x) for (const y of G.y) look({ t: 'grid', g: G.id, x: x.label, y: y.label, z });
+  return { only: !!E, best: best && { at: best.at, anchor: best.a } };
+}
+function firstUnder(v, p, ctx, reach) {
   const seen = (i) => Math.abs(v.R[i]) > 0.99 || Math.abs(v.U[i]) > 0.99, { x, y } = ctx.state.grids, sx = seen(0), sy = seen(1), plan = sx && sy;
   let best = null, d = reach;
   const look = (a) => { const r = resolveAnchor(a, v.id, [v], ctx); if (r.ok) { const e = plan ? gap(r.at, p) : Math.abs(r.at[0] - p[0]); if (e < d) { d = e; best = { a, at: plan ? r.at : [r.at[0], p[1]] }; } } };
@@ -85,7 +102,7 @@ export function pickPoint(sheet, p, ctx, { snap = true, steel = true, grid = tru
     if (!hit) { d = NEAR.edge(px); for (const it of sheet.items) if (it.vw === v.id && !it.dim && !it.mk && !it.note && it.k !== 'text') { const q = nearestOn(it, p), e = q ? gap(q, p) : Infinity; if (e < d) { d = e; at = q; } } }
   }
   if (steel) {
-    const g = grid && !hit ? gridUnder(v, p, ctx) : null;
+    const g = grid && !hit ? gridUnder(v, p, ctx, 2.5, sheet.id) : null;
     // a line of the drawing can lie a hair outside the part it bounds: a little toward the pointer, then toward the part
     for (const q of [at, p]) { const a = partUnder(sheet, v, q, ctx); if (a) return { at: q, anchor: a, view: v.id, on: 'part' }; }
     if (g) return { ...g, view: v.id, on: 'grid' };
@@ -97,7 +114,7 @@ export function anchorAs(kind, sheet, p, ctx, px = 0) {
   const v = viewAt(sheet.views, p) || (kind === 'part' || kind === 'view' ? viewBeside(sheet.views, p, NEAR.edge(px)) || (kind === 'view' ? viewInCell(sheet, p) : null) : null);
   if (!v) return null;
   if (kind === 'view') return { at: p, anchor: viewAnchor(v, p), view: v.id, on: 'view' };
-  if (kind === 'grid') { const g = gridUnder(v, p, ctx, Infinity); return g && { ...g, view: v.id, on: 'grid' }; }   // the nearest one, however far: a note can stand beside it
+  if (kind === 'grid') { const g = gridUnder(v, p, ctx, Infinity, sheet.id); return g && { ...g, view: v.id, on: 'grid' }; }   // the nearest one, however far: a note can stand beside it
   const q = pickPoint(sheet, p, ctx, { grid: false, px });
   return q.on === 'part' ? q : null;
 }

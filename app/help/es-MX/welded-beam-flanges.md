@@ -2,7 +2,7 @@
 title: Patines de viga soldados, rigidizadores y placas de refuerzo en la columna
 summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga rigidizadores y placas de refuerzo en la columna.
 keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, rigidizador de columna, placa de refuerzo del alma, zona de panel
-from: 99e30a3b
+from: 17a518fd
 ---
 
 Aquí los propios patines de la viga se sueldan con ranura al patín de la columna en obra, y una placa en el alma, soldada a la columna en el taller, lleva los pernos. El alma se recorta junto a cada patín para que pasen la soldadura y su barra de respaldo.
@@ -35,7 +35,7 @@ En unas placas de patín ya puestas, cambie {{ui:Patines de la viga}} a {{ui:Sol
 
 En 0, DetailCraft calcula la altura y el largo con AISC 360-22 J1.6 y la barra de respaldo. Puede escribir {{ui:Agujero de acceso: altura}}, {{ui:Agujero de acceso: largo recto}}, {{ui:Agujero de acceso: radio}} y {{ui:Agujero de acceso: pendiente hacia el patín (°)}}. En un proyecto con AISC, una advertencia dice cuándo un agujero es más bajo, más corto o más cerrado de lo que pide J1.6. Dos agujeros que no dejan alma entre ellos se rechazan.
 
-Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. **Todavía no se escriben en los archivos NC**: el archivo NC de la viga se rechaza con ese motivo. Córtela con el plano de la pieza.
+Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. También van en el [archivo NC](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) de la viga, en el contorno del alma. Los biseles de los patines van en él si [los elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes).
 
 ## Rigidizadores y placas de refuerzo en la columna
 

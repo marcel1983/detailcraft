@@ -9,6 +9,7 @@ import { MATERIALS, pointAt, nodeName } from './model.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
+import { gridsOf, levelsFor } from './grids.js';
 import { doubleFields, doublesOf } from './double-angle-ui.js';   // two angles back to back
 
 export function mountToolOptions(ctx) {
@@ -21,13 +22,17 @@ export function mountToolOptions(ctx) {
   const materialOptions = () => MATERIALS.map((m) => [m, m]);
   const positionOptions = [['top', tr('app.pos.top')], ['middle', tr('app.pos.middle')], ['bottom', tr('app.pos.bottom')]];
 
+  /** Shown once the model has further grids: a column or a footing on their crossings is turned as they are. */
+  const gridTurn = () => (ST.model.state.moreGrids?.length ? field(tr('grids.turn-with'), el('input', { type: 'checkbox', id: 'dc-gridturn', checked: ST.gridTurn !== false, onchange: (e) => { ST.gridTurn = e.target.checked; } })) : []);
   function toolOptions() {
     const out = [];
     if (ST.tool === 'shape') return ctx.plateUi.shapeOptions();   // FX.852
     if (ST.tool === 'bolt' || ST.tool === 'weld') return ctx.freeUi.options();   // FX.852
     if (ST.tool === 'handweld') return ctx.handUi.options();
+    if (ST.tool === 'wpick' || ST.tool === 'wface') return ctx.planesUi.options();
+    if (ST.tool === 'background') return [el('p', { className: 'dc-note' }, ST.refUi.say())];
     if (ST.tool === 'taper') return [...ctx.plateUi.taperOptions(), addByGridForm()];
-    if (ST.tool === 'footing') return ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true);
+    if (ST.tool === 'footing') return [el('div', { className: 'dc-props' }, ...gridTurn()), ...ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true)];
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
@@ -41,6 +46,7 @@ export function mountToolOptions(ctx) {
       const lv = ST.model.state.levels.map((l) => [l.name, l.name]);
       p.append(...field(tr('app.f.up-to'), selectIn([['', tr('app.f.up-to.next')], ...lv], o.to, (v) => { o.to = v; })));
     }
+    if (ST.tool === 'column') p.append(...gridTurn());
     out.push(p);
     const prof = ST.tool === 'plate' ? getProfile(plateName(o.t, o.w)) : getProfile(o.profile, ST.model.state.profiles);
     if (prof) {
@@ -52,17 +58,23 @@ export function mountToolOptions(ctx) {
     return out;
   }
 
+  /** The lists of one grid of the model, and the list to choose which when there are several. */
+  let byGrid = '';
+  function gridLists() {
+    const all = gridsOf(ST.model.state), G = all.find((g) => g.id === byGrid) || all[0], said = (row) => row.map((g) => [G.pre + g.label, G.pre + g.label]);
+    return { gyO: said(G.y), gxO: said(G.x), lvO: levelsFor(G, ST.model.state).map((l) => [l.name, l.name]), which: all.length > 1 ? field(tr('grids.f.grid'), selectIn(all.map((g) => [g.id, g.main ? tr('grids.first') : g.name]), G.id, (v) => { byGrid = v; renderProps(); }, { id: 'dc-bygrid' })) : [] };
+  }
   /** Placing by keyboard: pick grid lines and levels from lists. */
   function addByGridForm() {
     const s = ST.model.state;
-    const gyO = s.grids.y.map((g) => [g.label, g.label]), gxO = s.grids.x.map((g) => [g.label, g.label]), lvO = s.levels.map((l) => [l.name, l.name]);
+    const { gyO, gxO, lvO, which } = gridLists();
     if (!gyO.length || !gxO.length) return el('p', { className: 'dc-note' }, tr('app.grid.add.none'));
     const two = ['beam', 'brace', 'plate'].includes(ST.tool);
     const sels = {};
     const mk = (key, options, value, label) => { const s2 = selectIn(options, value, () => {}); sels[key] = s2; return field(label, s2); };
-    const top = s.levels[s.levels.length - 1]?.name;
+    const top = lvO[lvO.length - 1]?.[0];
     const form = el('form', { className: 'dc-props dc-block', dataset: { byGrid: '' } },
-      el('p', { className: 'dc-sub' }, tr('app.grid.add.title')),
+      el('p', { className: 'dc-sub' }, tr('app.grid.add.title')), ...which,
       ...mk('gy1', gyO, gyO[0][0], tr(two ? 'app.grid.from.letter' : 'app.grid.letter')),
       ...mk('gx1', gxO, gxO[0][0], tr(two ? 'app.grid.from.number' : 'app.grid.number')),
       ...mk('l1', lvO, ST.tool === 'beam' || ST.tool === 'plate' ? top : lvO[0][0], tr(two ? 'app.grid.from.level' : 'app.grid.level')),
@@ -103,12 +115,12 @@ export function mountToolOptions(ctx) {
       pasteClipAt(c, off, 'offset', { x: String(off[0]), y: String(off[1]), z: String(off[2]) });
     });
     out.push(form);
-    const gyO = s.grids.y.map((g) => [g.label, g.label]), gxO = s.grids.x.map((g) => [g.label, g.label]), lvO = s.levels.map((l) => [l.name, l.name]);
+    const { gyO, gxO, lvO, which } = gridLists();
     if (gyO.length && gxO.length) {
       const sels = {};
       const mk = (key, options, label) => { const s2 = selectIn(options, options[0][0], () => {}); sels[key] = s2; return field(label, s2); };
       const g = el('form', { className: 'dc-props dc-block', dataset: { pasteGrid: '' } },
-        el('p', { className: 'dc-sub' }, tr('app.paste.grid.title')),
+        el('p', { className: 'dc-sub' }, tr('app.paste.grid.title')), ...which,
         ...mk('gy', gyO, tr('app.grid.letter')), ...mk('gx', gxO, tr('app.grid.number')), ...mk('lv', lvO, tr('app.grid.level')),
         el('div', { className: ctx.ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.paste.grid.go'))));
       g.addEventListener('submit', (e) => {

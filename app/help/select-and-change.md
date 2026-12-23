@@ -49,7 +49,7 @@ Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to
 
 - In {{ui:3D}} and {{ui:Plan}} the parts move across the level. Hold {{key:Mod}} while you start the drag in {{ui:3D}} to move them up and down instead.
 - In {{ui:Elevation}} they move within the elevation: along the grid line and up and down.
-- The part you hold snaps onto a grid intersection when its end comes within a few pixels of one (the intersection lights up and the status bar names it). Elsewhere the move goes in 10 mm steps.
+- The part you hold snaps onto a grid intersection or another [place of the steel](topic:work-planes) when its end comes within a few pixels of one (the place lights up and the status bar names it). Elsewhere the move goes in 10 mm steps.
 - Pressing on a part that is not selected still turns or pans the view, so a drag never moves something by accident.
 - The drag is one undo step, like {{ui:Move}}. Connections follow their members.
 
@@ -84,7 +84,7 @@ panel and {{ui:Stock lengths (mm)}} in the cut list.
 
 Select members and footings (a single one works too), then use **Move, rotate, mirror** in the {{ui:Properties}} panel. Connections are not moved on their own: they follow their members. If you move a beam but not its column, the status bar says how many connections now join a moved member to one that stayed, and [Problems](topic:troubleshooting) says if they no longer fit.
 
-- **Move:** type x, y and z in millimeters and choose {{ui:Move}}. Or choose {{ui:Pick two points}} (or press {{key:M}}): click the grid intersection to move from, then the one to move to. A dashed outline follows the pointer.
+- **Move:** type x, y and z in millimeters and choose {{ui:Move}}. Or choose {{ui:Pick two points}} (or press {{key:M}}): click the point to move from, then the one to move to, or [type it](topic:work-planes). A dashed outline follows the pointer.
 - **Rotate in plan:** type the angle (counter-clockwise, seen from above) and choose what to turn about: the selection's middle, or a grid intersection. Columns turn with the frame.
 - **Rotate about a line (tip up, lay down):** to turn steel about a line that is not vertical. Type the angle and choose the line: along x or along y through the selection's middle at its lowest level, or {{ui:Through two points}} that you type in millimeters. The angle follows the right-hand rule about the line (from the first point to the second; along +x or +y). A frame drawn standing can be laid flat with 90 or -90, and a truss drawn flat can be stood up. Sections turn with their members. Footings and stairs cannot lean, so they stay where they are and the status bar says how many. Connections follow their members, but most need a vertical column or a level beam: [Problems](topic:troubleshooting) says which no longer fit.
 - **Mirror:** choose a grid line. The mirror image is the same profile turned the other way: an I-shape keeps its flanges, a channel faces the other way (its top and bottom swap), and holes and copes go with the part.

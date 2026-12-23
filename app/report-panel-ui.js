@@ -44,7 +44,7 @@ export function mountReportPanel(ctx) {
       const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
       const link = (key, n, label, title, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, title, onclick }, label);
-      if (all) out.push(el('p', { className: 'dc-note' }, tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
+      if (all) out.push(el('p', { className: 'dc-note' }, link('markRules', all, tr('mrule.menu'), tr('mrule.menu.title'), () => ST.markRules.open()), ' · ', tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
       out.push(table(t.parts, t.numeric.parts, (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, t.numeric.assemblies));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
@@ -56,6 +56,8 @@ export function mountReportPanel(ctx) {
       out.push(...nestPanel());
     } else if (ST.reportTab === 'supply') {
       out.push(...ST.supply.panel());
+    } else if (ST.reportTab === 'backgrounds') {
+      out.push(...ST.refUi.panel());
     } else if (ST.reportTab === 'framing') {
       out.push(...ST.framing.panel());
     } else if (ST.reportTab === 'foundation') {

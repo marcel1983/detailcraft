@@ -2,10 +2,10 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: f617cbfa
+from: ebacb4db
 ---
 
-Las piezas se colocan en las intersecciones de la rejilla: un pilar en una, una viga o una diagonal entre dos. Configure antes las [rejillas y niveles](topic:grids-and-levels).
+Las piezas se colocan con clics: un pilar en un punto, una viga o una diagonal entre dos. Los puntos son intersecciones de rejilla, o extremos, puntos medios y otros sitios del acero, o puntos escritos: consulte [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes). Configure antes las [rejillas y niveles](topic:grids-and-levels).
 
 ## Elegir una herramienta y sus opciones
 
@@ -46,11 +46,11 @@ Si no hay un nivel por encima del que ha marcado, la barra de estado indica: «N
 
 Una diagonal va entre dos intersecciones de niveles distintos, así que es más fácil en {{ui:Alzado}}.
 
-1. Elija {{ui:Alzado}} y seleccione la línea de rejilla con letra en la que está la diagonal.
+1. Elija {{ui:Alzado}} y seleccione la línea de rejilla en la que está la diagonal, con letra o numerada.
 2. Elija {{ui:Diagonal}}.
 3. Haga clic en el extremo inferior y luego en el superior.
 
-Los alzados solo existen para las líneas de rejilla con letra. Para una diagonal en un pórtico situado en una línea numerada (de A a B), use {{ui:3D}} o el formulario {{ui:Añadir por rejilla}} de más abajo.
+Para un pórtico inclinado, tome un [plano de trabajo](topic:work-planes) y elija {{ui:Verlo de frente}}.
 
 :::touch
 En una pantalla táctil, toque cerca de la intersección: un toque selecciona el punto más cercano a poca distancia y no hace nada si no hay ningún punto cerca. No hay resaltado antes de tocar, así que compruebe el mensaje de la barra de estado tras cada toque. Un arrastre con un dedo gira o desplaza la vista en lugar de colocar.

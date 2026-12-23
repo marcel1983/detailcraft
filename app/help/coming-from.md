@@ -16,9 +16,10 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 
 | You are used to | In DetailCraft |
 |---|---|
-| Creating grids with coordinates in a grid dialog | {{ui:Grids}} in the left panel: labels and the spacings between lines, not absolute coordinates. Numbered lines run one way, lettered lines the other |
+| Creating grids with coordinates in a grid dialog | {{ui:Grids}} in the left panel: labels and the spacings between lines, not absolute coordinates. Numbered lines run one way, lettered lines the other. Turned, skewed and radial grids beside it, typed or taken from the lines of a drawing ([Set up grids and levels](topic:grids-and-levels)) |
 | Levels as grid Z coordinates | A separate {{ui:Levels}} list, name and elevation per row, applied with {{ui:Apply levels}} |
-| Picking points anywhere with snaps | The member tools snap to grid intersections only. Off-grid points are typed into a member's {{ui:Ends (x, y, z mm)}} |
+| Picking points anywhere with snaps | The placing tools catch grid crossings, ends, middles, crossings, corners, places square to a member and distances along it, and the lines of a [background drawing](topic:backgrounds); type `@1500,0` or `@2000<45` from the last point ([Draw off the grid](topic:work-planes)) |
+| Reference drawings under the model | {{ui:Drawing as a background…}}: DXF, DWG and PDF, with layers, scale, revisions compared, and lines turned into grids of any kind and members ([Lay a drawing under the model](topic:backgrounds)) |
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
@@ -26,12 +27,12 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Material catalog | Eight grades in a list: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. There are nine: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, gussets, miters and base plates |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
-| Numbering with series and start numbers | No command: marks update by themselves after every change, with the prefixes c, b, br, p and C, B, BR, P ([Mark rules](topic:mark-rules)) |
+| Numbering with series and start numbers | {{ui:Mark rules…}} in the {{ui:Bill of materials}} tab: prefix and first number by kind of piece, phase, profile, material or name, digits, and what makes two pieces equal, with the old and new marks side by side before you apply ([Set your own mark rules](topic:set-mark-rules)). There is no command to run after a change: marks update by themselves |
 | Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
 | Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
-| NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. A few shapes get no file ([What is not written](topic:nc-export#what-is-not-written)) |
+| NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. {{ui:Check NC files…}} shows each one as it is read back, says which parts get none and why, and keeps the choices of each machine ([Check each file](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | IFC export | {{ui:IFC}}: IFC 4.3 or IFC4 of the whole model, with rebar |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
 | Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
@@ -41,7 +42,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 
 ### Marks change on their own
 
-There is no numbering step. Marks are recalculated after every change, so they are always current, but they can also renumber: add a column and yesterday's c3 may now be c4. Issuing a drawing keeps the marks it shows, and {{ui:Keep all marks}} in the {{ui:Bill of materials}} tab keeps them all ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Do one or the other before the BOM, NC files or shop drawings leave your office.
+There is no numbering step to run. Marks are recalculated after every change, so they are always current, but they can also renumber: add a column and yesterday's c3 may now be c4. Issuing a drawing keeps the marks it shows, and {{ui:Keep all marks}} in the {{ui:Bill of materials}} tab keeps them all ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Do one or the other before the BOM, NC files or shop drawings leave your office.
 
 ### Middle mouse button zooms; it does not pan
 
@@ -51,9 +52,9 @@ In the 3D view: left-drag turns, right-drag pans, the wheel zooms, and dragging 
 
 At rotation 0 a column's flanges face along the numbered-grid direction. Beams that run between lettered grid lines frame into the web: end plates and shear tabs go there too, but rotate those columns 90° where you want them on a flange.
 
-### Elevations only on lettered lines
+### One work plane at a time
 
-The {{ui:Elevation}} view looks along lettered grid lines only. The [drawing set](topic:drawings) has an elevation for every grid line, numbered ones too. There are no saved views and no work planes. Use {{ui:3D}} or {{ui:Add by grid}} for frames on numbered lines.
+The {{ui:Elevation}} view takes any straight grid line and any plane kept with a name, and the [drawing set](topic:drawings) has an elevation for every grid line. [Work planes](topic:work-planes) are set from a level, a grid line, three points or a face, and the one in use has its name in the view bar. A plane does not follow the steel it was taken from.
 
 ### Selection, copy and move
 

@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller
-from: bf49b331
+from: db2d9e34
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
@@ -39,7 +39,7 @@ Un conjunto de reglas que no aparece aquí no se supone: la escalera sigue enton
 - El tramo es un solo ensamble; los barandales son otro (ambos lados son el mismo ensamble, hecho dos veces). Cada uno tiene su plano de ensamble, y el plano de la zanca muestra sus agujeros.
 - La **hoja de la escalera** (ST-…) muestra la zanca de cada tramo en línea recta y con sus cortes, con las estaciones de agujeros anotadas desde el extremo inferior, y el detalle del peldaño: sección, nariz, retorno, largo desarrollado de la lámina y la placa de extremo con sus agujeros.
 - {{ui:Lista de corte y pesos}} en las propiedades enumera cada sección y longitud con cantidades y kilogramos; {{ui:Descargar la lista de corte (CSV)}} la guarda.
-- Todo va a la lista de materiales y a IFC como piezas ordinarias (IfcMember, IfcColumn, IfcPlate). Los archivos NC se hacen para las piezas que la exportación DSTV sabe describir; una zanca de canal con extremos inclinados y la rejilla se rechazan con el motivo: para esas, envíe el plano.
+- Todo va a la lista de materiales y a IFC como piezas ordinarias (IfcMember, IfcColumn, IfcPlate). También se hacen sus archivos NC, incluida una zanca de canal con extremos inclinados; la rejilla no lleva, porque se compra a medida.
 
 ## Conviene saber
 

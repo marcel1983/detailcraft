@@ -14,6 +14,7 @@ import { withUnits, dimStyle, headText } from './dim-style.js';
 import { bomTables } from './marks.js';
 import { phaseReport, reportTables } from './report.js';
 import { cutListTables, plateCutTable } from './nest.js';
+import { siteRows } from './mark-notes.js';
 import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
 
 /** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
@@ -40,6 +41,7 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null })
     const byPhase = (key) => { const list = R.phases.filter((p) => p[key].length > 1); return list.length ? [[phase, ...list[0][key][0]], ...list.flatMap((p) => p[key].slice(1).map((r) => [p.title, ...r]))] : []; }, later = (list) => list.map((i) => i + 1);
     if (marks.parts.length) add('xlsx.parts', B.parts, B.numeric.parts);
     add('xlsx.assemblies', B.assemblies, B.numeric.assemblies);
+    add('xlsx.site', siteRows(state, built, marks), [3, 4, 5, 9]);
     add('xlsx.bolts', B.bolts, B.numeric.bolts);
     add('xlsx.phases', R.summary, R.numeric.summary);
     if (marks.parts.length) add('xlsx.phase-parts', byPhase('parts').filter((r, i) => i === 0 || r[1] !== t('rep.total') || r[6] !== '0'), later(R.numeric.parts));

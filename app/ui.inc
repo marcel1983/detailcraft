@@ -24,6 +24,7 @@ $__groupMore = [
         ['tool:bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
         ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
+        ['background', Lang::t('bg.menu'), Lang::t('bg.menu.title')],   // a drawing under the model (ref-ui.js)
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
@@ -43,6 +44,7 @@ $__groupMore = [
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [
+        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js
         ['bending', Lang::t('page.tool.bending'), Lang::t('page.tool.bending.title')],
         ['rc-sheets', Lang::t('rc.menu.sheets'), Lang::t('rc.menu.sheets.title')],   // 0.9 RC.1: reinforcement shop drawings (rc-ui.js)
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
@@ -50,6 +52,7 @@ $__groupMore = [
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
+        ['nc-check', Lang::t('ncui.menu'), Lang::t('ncui.menu.title')],   // nc-ui.js
         ['cutdxf', Lang::t('page.tool.cutdxf'), Lang::t('page.tool.cutdxf.title')],   // FX.852
         ['ids', Lang::t('ids.menu'), Lang::t('ids.menu.title')],   // 0.7.1 71.25: Check against IDS… (ids-ui.js); in More so the toolbar stays one row
     ]],
@@ -153,7 +156,7 @@ $__tools = [
         </div>
       </div>
     <?php endforeach; ?>
-    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,application/json" tabindex="-1" aria-hidden="true" data-file>
+    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,.dxf,.dwg,.pdf,application/json" tabindex="-1" aria-hidden="true" data-file>
   </div>
 
   <aside class="dc-panel dc-left" aria-label="<?= Lang::e('page.left.model') ?>">
@@ -181,6 +184,11 @@ $__tools = [
         <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc"><?= Lang::e('page.left.edepth.apply') ?></button></div>
       </form>
       <p class="dc-note"><?= Lang::e('page.left.edepth.note') ?></p>
+      <div class="dc-block" data-more-grids></div><!-- turned, skewed and radial grids beside the first (grids-ui.js) -->
+    </details>
+    <details class="dc-sec dc-fold" data-af-id="planes">
+      <summary class="dc-h"><?= Lang::e('wp.left.title') ?></summary>
+      <div data-planes></div><!-- work-plane-ui.js -->
     </details>
     <details class="dc-sec dc-fold" data-af-id="levels" open>
       <summary class="dc-h"><?= Lang::e('page.left.levels.title') ?></summary>
@@ -242,6 +250,11 @@ $__tools = [
         <input type="text" inputmode="decimal" id="dc-vdepth" class="dc-input" data-vdepth autocomplete="off" aria-label="<?= Lang::e('page.view.depth.title') ?>">
         <span class="dc-muted"><?= Lang::e('page.view.depth.unit') ?></span>
       </span>
+      <span class="dc-wplane" data-wplane-box><!-- work-plane-ui.js -->
+        <label class="visually-hidden" for="dc-wplane"><?= Lang::e('wp.title') ?></label>
+        <select id="dc-wplane" class="dc-select dc-vsel" data-wplane></select>
+        <button type="button" class="dc-vbtn btn-icon-cc" data-wplane-look title="<?= Lang::e('wp.look.title') ?>" hidden><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('wp.look') ?></span></button>
+      </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="<?= Lang::e('page.stage.canvas') ?>"></canvas>
@@ -286,6 +299,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" tabindex="-1"><?= Lang::e('corbel.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="framing" tabindex="-1"><?= Lang::e('frm.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>

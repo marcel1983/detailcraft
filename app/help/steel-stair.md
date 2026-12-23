@@ -40,7 +40,7 @@ A rule set that is not here is not guessed: the stair then follows the plain 600
 - The flight is one assembly; the rails are another (both sides are the same assembly, made twice). Each has its assembly drawing, and the stringer's drawing shows its holes.
 - The **stair sheet** (ST-…) shows each flight's stringer straight as it is cut, with the hole stations written from the lower end, and the tread detail: section, nosing, return, the sheet's flat length and the end plate with its holes.
 - {{ui:Cut list and weights}} in the properties lists every section and length with quantities and kilograms; {{ui:Download the cut list (CSV)}} saves it.
-- Everything goes to the bill of materials and IFC as ordinary parts (IfcMember, IfcColumn, IfcPlate). NC files are written for the parts DSTV export can describe; a channel stringer with sloping ends and the grating are refused with the reason, so send the drawing for those.
+- Everything goes to the bill of materials and IFC as ordinary parts (IfcMember, IfcColumn, IfcPlate). NC files are written for them too, a channel stringer with sloping ends included; the grating has none, as it is bought to size.
 
 ## Good to know
 

@@ -82,7 +82,7 @@ function anglesMade(id, d, faces, a, b, problems, drafts) {
       id: id + q.suffix, member: id, conn: null, type: m.type, role: ROLE[m.type] && t(ROLE[m.type]), ifc: IFC_CLASS[m.type], name: m.name,
       profile: P.leg, profileName: P.leg.name, pair: P.name, material: m.material, frame: q.frame, voff: 0, length: q.frame.len, start: q.start, end: q.end, position: 'middle', rotation: q.rotation, phase: m.phase || 1,
       holes: [], cuts: [], setback: i ? { start: d.setback.end, end: d.setback.start } : { ...d.setback }, endCuts: s || e ? (i ? { start: e, end: s } : { start: s, end: e }) : null,
-      attachTo: i ? id : m.attach && drafts.has(m.attach) ? m.attach : null, ...(i ? { loose: true } : {}), ...(m.asmAs && !i ? { asmAs: m.asmAs } : {}), ...(m.noLift ? { noLift: true } : {}),
+      attachTo: i ? id : m.attach && drafts.has(m.attach) ? m.attach : null, ...(i ? { loose: true } : {}), ...(m.asmAs && !i ? { asmAs: m.asmAs } : {}), ...(m.noLift ? { noLift: true } : {}), ...(m.finish ? { finish: m.finish } : {}),
     };
   });
 }
@@ -290,7 +290,7 @@ export function build(state, opts = {}) {
       start: o, end: add(o, mul(f.x, f.len)), position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
       holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts.filter((c) => !isPartCut(c))],
       setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
-      ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
+      ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.finish ? { finish: d.m.finish } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
       ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
     };
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length

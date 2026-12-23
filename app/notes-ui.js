@@ -15,6 +15,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { toPaper } from './sheet-canvas.js';
+import { anchorSays } from './grids.js';
 import { withUnits } from './dim-style.js';
 import { drawOptions } from './sheet-state.js';
 import { sheetOf } from './sheet-anchor.js';
@@ -329,7 +330,7 @@ export function noteTool(host) {
     ui.add.hidden = !!mode; ui.cancel.hidden = !mode;
     ui.edit.hidden = ui.remove.hidden = ui.hold.hidden = !rec; ui.arrow.hidden = !rec || !ARROWS.has(rec.kind);
     ui.review.hidden = !welds; ui.review.textContent = tr('note.b.changed', { n: welds });
-    const on = f?.ok && rec.anchor ? (rec.anchor.t === 'part' ? tr('note.on.part', { part: ctx.marks.partMark.get(rec.anchor.part) || rec.anchor.mark }) : rec.anchor.t === 'grid' ? tr('note.on.grid', { grid: [rec.anchor.x, rec.anchor.y].filter(Boolean).join('-') }) : tr('note.on.' + rec.anchor.t)) : '';
+    const on = f?.ok && rec.anchor ? (rec.anchor.t === 'part' ? tr('note.on.part', { part: ctx.marks.partMark.get(rec.anchor.part) || rec.anchor.mark }) : rec.anchor.t === 'grid' ? tr('note.on.grid', { grid: anchorSays(ctx.model.state, rec.anchor) }) : tr('note.on.' + rec.anchor.t)) : '';
     host.say(passing || (mode ? tr(mode.do === 'place' ? (mode.q ? (SHAPES.has(mode.kind) ? 'note.say.end' : 'note.say.text') : mode.kind === 'note' ? 'note.say.note' : SHAPES.has(mode.kind) ? (mode.kind === 'circle' ? 'note.say.center' : 'note.say.start') : 'note.say.arrow') : mode.do === 'weld' ? 'note.say.weld' : 'note.say.arrow') : rec ? tr(rec.kind === 'note' ? 'note.say.picked.text' : SHAPES.has(rec.kind) ? 'note.say.picked.shape' : 'note.say.picked', { what: saying(rec) + (rec.text ? '' : '.'), on }) : ''));
   };
   // a double click is about what was under its first press: picking can make the bar grow, and the sheet move under the second

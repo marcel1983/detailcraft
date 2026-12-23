@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 57d2cc8a
+from: 5983bd28
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -22,7 +22,7 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | En DetailCraft | En el archivo IFC |
 |---|---|
 | Cada nivel | Una planta del edificio (IfcBuildingStorey), bajo un proyecto, un emplazamiento y un edificio |
-| Ejes | Un IfcGrid con sus ejes y etiquetas |
+| Ejes | Un IfcGrid con sus ejes y etiquetas por cada rejilla, recta, oblicua o radial |
 | Pilares, vigas, diagonales | IfcColumn, IfcBeam, IfcMember (diagonal), cada uno una extrusión de una forma de perfil estándar con sus dimensiones reales |
 | Placas, placas de testa, placas de base | IfcPlate |
 | Agujeros y rebajes | Huecos (IfcOpeningElement) recortados en la pieza |

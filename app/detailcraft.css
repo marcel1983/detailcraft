@@ -291,6 +291,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 
 /* the sheet-size picker in a dialog's head: a real control even before a model gives it sizes (owner 2026-10-24, dialog audit: 26 px stub) */
 .dc-dlg-head .dc-paper-sel { min-width: 9rem; }
+@media (max-width: 40rem) { .dc-dlg-head { flex-wrap: wrap; } .dc-dlg-head > * { min-width: 0; max-width: 100%; } }
 .dc-dlg-head [data-shop-sheet] { max-width: 24rem; }
 /* Check against IDS (0.7.1 71.25): ids-ui.js */
 .dc-ids-body { overflow: auto; }
@@ -385,6 +386,34 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-tb-tools { align-items: center; min-height: 2.5rem; }
 .dc-input.dc-tb-num { width: 5rem; }
 .dc-tb > .dc-dlg > .dc-note { margin: .5rem 1rem; }
+/* the NC files window (nc-ui.js); its picture is ink on white in every theme */
+.dc-nc-win { width: min(76rem, calc(100vw - 2rem)); }
+.dc-nc-try { margin: .75rem 0 .5rem; padding: .35rem .6rem; border-left: .25rem solid var(--layer-yellow, #f9a825); }
+.dc-nc { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dc-nc-side .dc-select { width: 100%; }
+.dc-nc-marks { max-height: 30rem; margin-top: .4rem; overflow: auto; border: 1px solid var(--line); }
+.dc-nc-mark { display: grid; grid-template-columns: .8rem minmax(3rem, auto) minmax(0, 1fr); gap: .4rem; align-items: center; width: 100%; min-height: 2rem; padding: .2rem .5rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dc-nc-mark.is-on { background: var(--sheet-2); box-shadow: inset .25rem 0 0 var(--layer); }
+.dc-nc-mark .dc-note { margin: 0; overflow-wrap: anywhere; }
+.dc-nc-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--layer-green, #2e7d32); }
+.dc-nc-dot.is-look { background: var(--layer-yellow, #f9a825); border-radius: 0; }
+.dc-nc-dot.is-bad { background: var(--layer-red, #c62828); border-radius: 0; }
+.dc-nc-dot.is-none { background: none; border: 2px solid currentColor; }
+.dc-nc-one { min-width: 0; }
+.dc-nc-one .dc-h { margin: 0 0 .4rem; }
+.dc-nc-one [aria-pressed="true"] { box-shadow: inset 0 -.2rem 0 var(--layer); }
+.dc-nc-view { margin: .4rem 0; padding: .4rem; border: 1px solid var(--line); background: #fff; }
+.dc-nc-pic { display: block; width: 100%; max-height: 26rem; }
+.dc-nc-list { margin: .5rem 0; padding: 0; list-style: none; }
+.dc-nc-list li { padding: .1rem 0 .1rem 1.4rem; text-indent: -1.4rem; }
+.dc-nc-list li::before { content: "\2013"; display: inline-block; width: 1.4rem; text-indent: 0; }
+.dc-nc-list li.is-ok::before { content: "\2713"; font-weight: 700; }
+.dc-nc-list li.is-look { font-weight: 600; }
+.dc-nc-list li.is-look::before { content: "!"; font-weight: 700; }
+.dc-nc-text { max-height: 18rem; overflow: auto; font-size: .8rem; }
+.dc-nc-checks { display: grid; gap: .3rem; margin: .4rem 0; }
+.dc-nc-opt { margin: .4rem 0; padding: .3rem .6rem; border: 1px solid var(--line); }
+@media (max-width: 45rem) { .dc-nc { grid-template-columns: minmax(0, 1fr); } .dc-nc-marks { max-height: 12rem; } }
 /* the dimension rules and their question (dim-rules-ui.js) */
 .dc-drule { width: min(42rem, calc(100vw - 2rem)); }
 .dc-drule-body { padding: .6rem 1rem 1rem; overflow: auto; }
@@ -498,3 +527,74 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-own-spare { grid-column: 1 / -1; margin: 0; }
 [data-own-set]::placeholder, .dc-own ::placeholder { color: var(--ink-2); opacity: .7; }
 .dc-own-thumb .dc-own-line { stroke-width: .6; }
+/* work planes, further grids, points (work-plane-ui.js, grids-ui.js, snap-ui.js) */
+.dc-wplane { display: inline-flex; gap: .25rem; align-items: center; }
+.dc-wplane select { max-width: 13rem; }
+.dc-wplane.is-on select { border-color: #b0168f; box-shadow: inset 0 -3px 0 #b0168f; font-weight: 600; }
+.dc-snaptag { position: absolute; z-index: 30; pointer-events: none; padding: .1rem .4rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--ink-2); font-size: .75rem; white-space: nowrap; }
+.dc-ptform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .4rem; align-items: center; margin: .4rem 0; font-size: .875rem; }
+.dc-ptform label { grid-column: 1 / -1; color: var(--ink-2); font-weight: 500; }
+.dc-ptfrom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; margin: .4rem 0; }
+.dc-ptfrom .dc-note { margin: 0; overflow-wrap: anywhere; }
+.dc-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .15rem .5rem; margin-top: .5rem; font-size: .875rem; }
+.dc-tick { display: inline-flex; gap: .3rem; align-items: center; }
+.dc-planes .dc-linkbtn { justify-self: start; text-align: left; overflow-wrap: anywhere; }
+.dc-planes [aria-pressed="true"] { font-weight: 700; color: color-mix(in srgb, #b0168f 55%, var(--ink)); }
+.dc-stage.is-placing .ccp-marks, .dc-stage.is-placing .ccp-marks * { pointer-events: none; }   /* a problem's sign over a grid crossing does not take the click that places */
+/* the mark rules (mark-rules-ui.js) */
+.dc-mrule { width: min(84rem, calc(100vw - 2rem)); }
+.dc-mrule-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr); gap: 1rem; padding: .6rem 1rem 1rem; overflow: auto; }
+.dc-mrule-sec { min-width: 0; margin: 0 0 .8rem; padding: .4rem .75rem .6rem; border: var(--pen-1) solid var(--line); }
+.dc-mrule-sec > legend { font-weight: 600; }
+.dc-mrule-row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; }
+.dc-mrule-f { display: grid; gap: .15rem; font-size: .875rem; flex: 1 1 7rem; min-width: 0; }
+.dc-mrule-f > .dc-input, .dc-mrule-f > .dc-select { width: 100%; min-width: 0; }
+.dc-mrule-check { display: flex; align-items: flex-start; gap: .5rem; margin: .45rem 0; }
+.dc-mrule-check small { display: block; color: var(--ink-2); }
+.dc-mrule-series { width: 100%; }
+.dc-mrule-series th { text-align: left; font-weight: 500; }
+.dc-mrule-series .dc-input { width: 100%; min-width: 3.5rem; max-width: 7rem; }
+.dc-mrule-special { padding: .5rem 0; border-bottom: var(--pen-1) solid var(--line); }
+.dc-mrule-acts { display: inline-flex; gap: .15rem; }
+.dc-mrule-sec > .btn-sm-dc { margin-top: .5rem; }
+.dc-mrule-view { position: sticky; top: 0; align-self: start; min-width: 0; }
+.dc-mrule-view.is-old { opacity: .5; }
+.dc-mrule-view h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.dc-mrule-warn { margin: .4rem 0; padding: .35rem .6rem; border-left: .3rem solid var(--layer-yellow, #f9a825); background: var(--sheet-2); }
+.dc-mrule-scroll { max-height: 45vh; overflow: auto; border: var(--pen-1) solid var(--line); }
+.dc-mrule-scroll .dc-table { width: 100%; }
+.dc-mrule-body [aria-invalid="true"] { outline: 2px solid var(--layer-red, #c62828); }
+@media (max-width: 60rem) { .dc-mrule-body { grid-template-columns: minmax(0, 1fr); } .dc-mrule-view { position: static; } }
+/* Drawings under the model (ref-ui.js, ref-open-ui.js, ref-make-ui.js, ref-diff-ui.js) */
+.dc-bg-list, .dc-bg-layers { list-style: none; margin: 0; padding: 0; }
+.dc-bg-item { padding: .5rem 0; border-bottom: var(--pen-1) solid var(--grid); }
+.dc-bg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; overflow-wrap: anywhere; }
+.dc-bg-head .dc-note { flex: 1 1 14rem; margin: 0; }
+.dc-bg-item.is-open > .dc-bg-head > :first-child { font-weight: 600; }
+.dc-bg-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .5rem 0; }
+.dc-bg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .3rem 2rem; margin: .5rem 0; }
+.dc-bg-row { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); gap: .5rem; align-items: center; margin: .25rem 0; }
+.dc-bg-row > div > :is(.dc-input, .dc-select, input[type="range"]) { width: 100%; max-width: 22rem; }
+.dc-bg-acts .dc-bg-row { grid-template-columns: auto minmax(9rem, 14rem); margin: 0; }
+.dc-bg-check { display: inline-flex; align-items: center; gap: .3rem; margin: .2rem 1rem .2rem 0; min-width: 0; overflow-wrap: anywhere; }
+.dc-bg-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 1rem; max-height: 16rem; overflow: auto; }
+.dc-bg-layers li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.dc-bg-layers .dc-note { margin: 0; }
+.dc-bg-more { margin: .4rem 0; }
+.dc-bg-notes { margin: .2rem 0 .4rem; padding-left: 1.2rem; font-size: .875rem; }
+.dc-bg-warn { color: var(--layer-red); margin: .4rem 0; }
+.dc-bg-warn .dc-note { color: var(--ink); }
+.dc-bg-red { color: #c00020; font-weight: 600; }
+.dc-bg-green { color: #00703a; font-weight: 600; }
+:root[data-space="model"] .dc-bg-red { color: #ff7b7b; }
+:root[data-space="model"] .dc-bg-green { color: #39d98a; }
+.dc-bg-dlg { width: min(64rem, calc(100vw - 2rem)); }
+.dc-bg-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; overflow: auto; }
+.dc-bg-pic { width: 100%; height: auto; align-self: start; background: var(--sheet); color: var(--ink); border: var(--pen-1) solid var(--grid); border-radius: var(--radius); }
+.dc-bg-form .dc-bg-row { grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr); }
+.dc-bg-size { font-weight: 600; margin: .4rem 0; }
+@media (max-width: 52rem) {
+  .dc-bg-body { grid-template-columns: minmax(0, 1fr); }
+  .dc-bg-row, .dc-bg-form .dc-bg-row, .dc-bg-acts .dc-bg-row { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+}
+.dc-bg-list .btn-sm-dc { font-size: .8125rem; padding: .3rem .6rem; min-height: 0; }

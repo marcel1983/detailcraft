@@ -66,7 +66,7 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 - One piece is beveled: the upper one of a column. On a column both welds are made from outside, with the bars inside. On a beam both are made from above, and the lower flange's bar lies under it.
 - With {{ui:Weld: root opening}} at 0 the root is 6 mm, which goes with a bevel of 45°. A root of 10 mm goes with 30°. Another pair is warned of: it needs a tested welding procedure.
 - With {{ui:Web plate height}} at 0 the web plates are as high as fits between the access holes. A warning says when plates you size yourself cover a hole.
-- Whether the bars stay or are removed after welding is for the engineer to say. NC files do not carry the access holes: cut them from the part drawing.
+- Whether the bars stay or are removed after welding is for the engineer to say. The access holes are in the beam's NC file, in the outline of its web.
 - Splices with a taper, and flanges welded with the web welded too, are not made here.
 
 ### With end plates

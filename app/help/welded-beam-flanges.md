@@ -36,7 +36,7 @@ On flange plates already placed, set {{ui:Beam flanges}} to {{ui:Welded to the c
 
 At 0, DetailCraft works the height and the length out from AISC 360-22 J1.6 and the backing bar. You can type {{ui:Access hole: height}}, {{ui:Access hole: straight length}}, {{ui:Access hole: radius}} and {{ui:Access hole: slope to the flange (°)}}. In a project to AISC, a warning says when a hole is lower, shorter or sharper than J1.6 asks. Two holes that leave no web between them are refused.
 
-The holes are real cuts: they are in 3D, the drawings, the weights, IFC and the clash check. **They are not written to NC files yet**: the beam's NC file is refused with that reason. Cut it from the part drawing.
+The holes are real cuts: they are in 3D, the drawings, the weights, IFC and the clash check. They are in the beam's [NC file](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) too, in the outline of the web. The bevels of the flanges are in it when you [choose them](topic:nc-export#check-each-file-and-choose-what-a-machine-takes).
 
 ## Stiffeners and doublers in the column
 

@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 3050f1fd
+from: 233f91d6
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -34,7 +34,7 @@ Más en [Navegadores y equipos](common:browsers).
 
 ## Hacer clic en la vista no hace nada
 
-- **No hay intersección cerca del clic.** Las herramientas de colocación solo se ajustan a intersecciones de la rejilla. Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
+- **No hay nada que tomar cerca del clic.** Las herramientas de colocación toman cruces de ejes, lugares del acero y las líneas de un [fondo](topic:backgrounds), no el espacio vacío. Acérquese hasta que un punto se ilumine y un pequeño letrero diga qué es, o marque {{ui:Cualquier punto del plano}} en {{ui:Puntos}} ([Dibujar fuera de los ejes](topic:work-planes)).
 - **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
 - **Arrastró.** Si el botón se presiona y se suelta a más de unos pocos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que presionó.
 - **La pieza está cortada.** En {{ui:Planta}} y {{ui:Elevación}}, el acero fuera del corte se oculta y no se puede hacer clic en él. Cambie a {{ui:3D}}.
@@ -116,7 +116,7 @@ Las advertencias no impiden construir una conexión o una zapata; piden que la r
 
 | Mensaje | Causa |
 |---|---|
-| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior) y archivos IFC (.ifc). | El archivo es de otro tipo, por ejemplo un DWG o un DXF |
+| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo. | El archivo es de otro tipo, por ejemplo el modelo de otro programa |
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo fue guardado por una versión más nueva de DetailCraft (formato 2). | Ábralo en la versión más nueva de DetailCraft que lo guardó |
@@ -130,7 +130,7 @@ Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y s
 |---|---|
 | No hay nada que exportar todavía. | {{ui:IFC}} con un modelo vacío |
 | Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
-| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son un ángulo o un tubo redondo con despatín, un tubo redondo con agujeros, una C o Z formada en frío, un canal, ángulo, te, tubo o placa con un extremo cortado en ángulo, o rejilla, que se compra a medida; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. {{ui:Revisar archivos NC…}} en {{ui:Salida}} › {{ui:Más}} dice el motivo de cada una; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
 | No hay zapatas, así que no hay varillas que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimieron como "?". | El nombre del modelo o un grado tiene caracteres que la fuente del PDF no tiene |
 

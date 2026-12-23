@@ -52,7 +52,7 @@ A new gusset on a tube cuts the slots in both walls, for the gusset or for the p
 
 In a model from an older version the tube stays whole and its drawing only has a note. To cut the slots there, select the braces (or nothing, for all of them) and choose {{ui:Cut tube slots}} in the {{ui:Connect}} group's {{ui:More}} menu.
 
-A rectangular tube needs a wall square to the gusset: turned otherwise, it is not cut and DetailCraft says so. It also tells you when a slot runs into the tube's rounded corners. DSTV files have no slots in tubes yet: such a tube gets no [NC file](topic:nc-export), so cut it from its shop drawing.
+A rectangular tube needs a wall square to the gusset: turned otherwise, it is not cut and DetailCraft says so. It also tells you when a slot runs into the tube's rounded corners. The slots are in the tube's [NC file](topic:nc-export), unless they reach those corners.
 
 ## Good to know
 

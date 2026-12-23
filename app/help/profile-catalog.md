@@ -99,13 +99,15 @@ Choose a placing tool and pick a size to see its depth, flange width, web and fl
 | I-shapes (W, S, M, HP, IPE, HEA, HEB, UB, UC, custom I) | Web, top flange, bottom flange | Yes | End plates: beam and column. Base plates: yes | Yes | Yes |
 | Channels (C, MC, UPN, PFC) | Web, top flange, bottom flange | Yes | Base plates only | Yes (1) | Yes |
 | Rectangular HSS, SHS, RHS | Side wall (web), top, bottom | Yes | Base plates only | Yes (1) | Yes |
-| Round HSS, Pipe, CHS | Across (web), top, bottom | No | Base plates only | Yes (1), but not with holes | Yes |
+| Round HSS, Pipe, CHS | Across (web), top, bottom | No | Base plates only | Yes (1) | Yes |
 | Angles (L, EA, UEA) | Either leg | No | Base plates only | Yes (1) | Yes |
 | Tees (WT, MT, ST, custom tee) | Stem, flange | Yes | Base plates only | Yes (1) | Yes |
-| Cold-formed C, stud, track and Z | Web, top flange, bottom flange | No | Base plates only | No | Yes |
+| Cold-formed C, stud, track and Z | Web, top flange, bottom flange | No | Base plates only | Yes (2) | Yes |
 | Plates and custom flat bars | Plate face | No | No | Yes (1) | Yes |
 
-(1) A part with an end cut at an angle gets no NC file; only an I-shape does.
+(1) With holes, slots or a shaped end, a round tube is written unrolled. A few cuts get no file: [What is not written](topic:nc-export#what-is-not-written).
+
+(2) As a special section drawn in the file, for machines that take them.
 
 For a tube, a hole on the "web" face goes through both side walls. What each NC file holds is in [NC file fields](topic:nc1-fields).
 

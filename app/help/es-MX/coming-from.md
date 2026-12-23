@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 198b10db
+from: 4d222046
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -15,9 +15,10 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 
 | Está acostumbrado a | En DetailCraft |
 |---|---|
-| Crear ejes con coordenadas en un cuadro de diálogo de ejes | {{ui:Ejes}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en una dirección, las líneas con letras en la otra |
+| Crear ejes con coordenadas en un cuadro de diálogo de ejes | {{ui:Ejes}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en una dirección, las líneas con letras en la otra. Al lado, rejillas giradas, oblicuas y radiales, escritas o sacadas de las líneas de un dibujo ([Configurar ejes y niveles](topic:grids-and-levels)) |
 | Niveles como coordenadas Z de los ejes | Una lista aparte de {{ui:Niveles}}, con nombre y elevación por fila, aplicada con {{ui:Aplicar niveles}} |
-| Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de miembros se ajustan solo a intersecciones de ejes. Los puntos fuera de la malla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
+| Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de colocación toman cruces de ejes, extremos, puntos medios, cruces, esquinas, puntos a escuadra con un miembro y distancias a lo largo de él, y las líneas de un [dibujo de fondo](topic:backgrounds); escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de los ejes](topic:work-planes)) |
+| Dibujos de referencia debajo del modelo | {{ui:Dibujo como fondo…}}: DXF, DWG y PDF, con capas, escala, comparación de revisiones y líneas convertidas en rejillas de cualquier tipo y piezas ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Los comandos de columna, viga y placa | {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Contraviento}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de diálogo de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha siempre está activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, rotación y ajustes de profundidad | {{ui:Posición}} (parte superior del acero, centrado o inferior en la línea) y {{ui:Rotación (°)}}. No hay desfases horizontales separados |
@@ -25,12 +26,12 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Catálogo de materiales | Ocho grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
-| Numeración con series y números iniciales | Sin comando: las marcas se actualizan solas después de cada cambio, con los prefijos c, b, br, p y C, B, BR, P ([Reglas de marcas](topic:mark-rules)) |
+| Numeración con series y números iniciales | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar después de un cambio: las marcas se actualizan solas |
 | Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
 | Herramientas de corte, ajuste y corte por polígono | Recortes (superior o inferior, en cualquiera de los extremos) en perfiles I, canales, tes y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de conexión son automáticos |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas CSV. Su diseño es fijo |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, elevaciones y planos de ensamble, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o agregar cotas en ellos; nada más de una hoja se edita |
-| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. Algunas formas se quedan sin archivo ([Qué no se escribe](topic:nc-export#what-is-not-written)) |
+| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con varillas |
 | Varillas en cualquier pieza de concreto | Zapatas aisladas con malla inferior y varillas de arranque, y vigas, columnas, losas y muros rectangulares en la pestaña {{ui:Concreto}} ([Detallar vigas, columnas, losas y muros de concreto reforzado](topic:reinforced-concrete)) |
 | Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` en su computadora. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en conjunto con TeamWork](topic:work-live)) |
@@ -40,7 +41,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 
 ### Las marcas cambian solas
 
-No hay paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
+No hay que ejecutar ningún paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
 
 ### El botón central del ratón hace zoom; no hace encuadre
 
@@ -50,9 +51,9 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 Con rotación 0, los patines de una columna miran a lo largo de la dirección de los ejes numerados. Las vigas que van entre ejes con letra llegan al alma: las placas de extremo y las de cortante también van ahí, pero gire esas columnas 90° donde las quiera en un patín.
 
-### Elevaciones solo en líneas con letra
+### Un plano de trabajo a la vez
 
-La vista {{ui:Elevación}} mira solo a lo largo de las líneas de ejes con letra. El [juego de planos](topic:drawings) lleva una elevación de cada línea de eje, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Agregar por ejes}} para marcos sobre líneas numeradas.
+La vista {{ui:Elevación}} toma cualquier eje recto y cualquier plano guardado con nombre, y el [juego de planos](topic:drawings) lleva una elevación de cada eje. Los [planos de trabajo](topic:work-planes) se toman de un nivel, un eje, tres puntos o una cara, y el que está en uso tiene su nombre en la barra de vista. Un plano no sigue al acero del que se tomó.
 
 ### Selección, copia y desplazamiento
 

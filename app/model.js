@@ -7,6 +7,7 @@
  *   grids: { x: [{label, at}], y: [{label, at}] }   x-grids are lines x = at (labels 1, 2, 3 …),
  *                                                     y-grids are lines y = at (labels A, B, C …)
  *                                                     a grid may carry `depth` (mm): its elevation's own depth (0.12 DC.132)
+ *   moreGrids, gridLevels, workPlanes   optional: turned, skewed and radial grids beside this one, the levels it stands on (grids.js), planes kept with a name (work-plane.js)
  *   elevDepth: mm   optional (0.12 DC.132): the default depth of an elevation, each side of its grid line; absent = 1000 (elevdepth.js)
  *   levels: [{ name, z }]                              sorted by z
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
@@ -22,6 +23,7 @@
  *               version 5, so an older build refuses it rather than drawing it straight)
  *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
+ *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -54,6 +56,8 @@
  *           drawing settings (shapes and cleaners: sheet-state.js); each optional. A file with any of the first five is version 7
  *   numbering: { perPhase, scheme? } marks counted per phase ("2-b1") when more than one phase is used; scheme: prefixes and
  *                                    zero padding of the marks (numbering.js), e.g. from a project template
+ *                                    rules: the project's own mark rules (mark-rules.js) in place of a scheme; with them, or a kept mark or a finish
+ *                                    an older build does not know, the file is version 10
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
  *           optional (absent = none; an older build drops the key, same file version)
  *   ids: { name, hash }              (0.7.1 71.25) the client's IDS this model's IFC export is checked against (ids-ui.js); optional,
@@ -62,6 +66,8 @@
  *   pictures: [{ id, name, hash, px, mmPerPx, x, y, z, opacity, size }]   (0.8 D8.15, picture.js) reference pictures (a copied
  *           area of a sheet) lying on a level; optional, an older build drops the key (same file version). The PNG is kept once
  *           in model.pictureSrcs by hash (outside the undo snapshots, as the IDS text) and written into the file as src by toJSON()
+ *   backgrounds: [{ id 'u<n>', name, kind, mark, hash, plane, … }]   (ref-rec.js) drawings somebody else made, laid under the model; optional, file version 10. A file kept in
+ *           the model is once in model.refFiles by hash (outside the undo snapshots) and in the file as refFiles: [text] by toJSON()
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
@@ -79,6 +85,7 @@
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
+import { cleanRules, badRules, usesRules as usesMarkRules, FINISH_LEN } from './mark-rules.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
@@ -113,6 +120,8 @@ import { cleanHandWeld, ownerOf, followWeld, nextNo, cleanNo, MAX_HAND_WELDS } f
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
+import { putGrid, dropGrid, setGridLevels, followLevels, readGrids, usesGrids, moreNodes, moreNodeAt } from './grids.js';   // further grids beside the first
+import { putPlane, dropPlane, readPlanes } from './work-plane.js';   // planes kept with a name
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanSlot } from './slot.js';
@@ -120,6 +129,7 @@ import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an ar
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
+import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -130,7 +140,8 @@ export const VERSION_BEAMS = 6;        // written only when a beam has camber or
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
-export const VERSION_LAST = VERSION_OWN;   // the newest this build reads
+export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
+export const VERSION_LAST = VERSION_LARGE;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -154,7 +165,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -215,25 +226,25 @@ export function spacingsOf(lines) {
   return lines.slice(1).map((g, i) => +(g.at - lines[i].at).toFixed(3)).join(' ');
 }
 
-/** All grid intersections × levels: [{ p:[x,y,z], gx, gy, level }]. */
+/** All grid intersections × levels: [{ p:[x,y,z], gx, gy, level }]; those of the further grids have `grid` too (grids.js). */
 export function nodes(state) {
   const out = [];
-  for (const lv of state.levels) for (const gx of state.grids.x) for (const gy of state.grids.y) {
+  for (const lv of state.levels) if (!state.gridLevels || state.gridLevels.includes(lv.name)) for (const gx of state.grids.x) for (const gy of state.grids.y) {
     out.push({ p: [gx.at, gy.at, lv.z], gx: gx.label, gy: gy.label, level: lv.name });
   }
-  return out;
+  return state.moreGrids ? out.concat(moreNodes(state)) : out;
 }
 /** "B/2 at Level 1" for a point on a node, else coordinates. */
 export function nodeName(state, p) {
   const gx = state.grids.x.find((g) => Math.abs(g.at - p[0]) < 0.5), gy = state.grids.y.find((g) => Math.abs(g.at - p[1]) < 0.5);
   const lv = state.levels.find((l) => Math.abs(l.z - p[2]) < 0.5);
-  const xy = gx && gy ? gy.label + '/' + gx.label : '(' + Math.round(p[0]) + ', ' + Math.round(p[1]) + ')';
+  const xy = gx && gy ? gy.label + '/' + gx.label : (state.moreGrids && moreNodeAt(state, p)) || '(' + Math.round(p[0]) + ', ' + Math.round(p[1]) + ')';
   return lv ? t('model.node.at', { xy, level: lv.name }) : t('model.node.atz', { xy, z: Math.round(p[2]) });
 }
 /** Point from grid labels + level name ("B", "2", "Level 1"); null if any is unknown. */
 export function pointAt(state, gy, gx, level) {
   const X = state.grids.x.find((g) => g.label === gx), Y = state.grids.y.find((g) => g.label === gy), L = state.levels.find((l) => l.name === level);
-  return X && Y && L ? [X.at, Y.at, L.z] : null;
+  return X && Y && L ? [X.at, Y.at, L.z] : (L && state.moreGrids && moreNodes(state).find((n) => n.gx === gx && n.gy === gy && n.level === level)?.p) || null;
 }
 
 export function defaultsFor(type) {
@@ -258,6 +269,7 @@ export class Model {
     this.idsTexts = idsTextStore();   // 0.7.1 71.25: IDS texts by hash, once, outside the undo snapshots (state.ids is { name, hash })
     this.pictureSrcs = idsTextStore();   // 0.8 D8.15: the pictures' PNGs (data URLs) by hash, the same way (state.pictures[].hash)
     this.issueCopies = idsTextStore();   // the sheets as they were issued, the same way (state.issues[].copy)
+    this.refFiles = idsTextStore();   // the files of the backgrounds kept in the model, packed, the same way (state.backgrounds[].hash)
   }
   /** The document. Putting a whole new one in starts the history again from it. */
   get state() { return this._state; }
@@ -302,6 +314,7 @@ export class Model {
     Object.defineProperty(step, 'before', { configurable: true, get: () => this.beforeText(step) });   // live.js reads the newest step's `before`
     if (this.idsTexts.size > 1) this.pruneIds();
     if (this.pictureSrcs.size > (this.state.pictures?.length || 0) + 4) this.prunePictures();   // a few deleted ones kept for undo without searching the snapshots each edit
+    if (this.refFiles.size > namedFiles(this.state).length + 2) this.pruneRefFiles();
     if (!this.editRoom && this.issueCopies.size > 100 && this.issueCopies.size > this.namedCopies().size + 100) this.pruneCopies();
     this.version++;
     if (this.made) this.made.v = this.version;
@@ -346,6 +359,7 @@ export class Model {
     if (ih) { const text = this.idsTexts.get(ih); if (text) want.set('x:ids:' + ih, text); }
     for (const p of this.state.pictures || []) { const src = this.pictureSrcs.get(p.hash); if (src) want.set('x:pic:' + p.hash, src); }
     for (const h of this.namedCopies()) { const c = this.issueCopies.get(h); if (c) want.set('x:cop:' + h, c); }
+    for (const h of namedFiles(this.state)) { const c = this.refFiles.get(h); if (c) want.set('x:ref:' + h, c); }
     for (const k of this.h.extraKeys()) if (!want.has(k)) this.h.setExtra(k, null);
     for (const [k, v] of want) this.h.setExtra(k, v);
   }
@@ -367,6 +381,11 @@ export class Model {
     const refs = [JSON.stringify(this.state.pictures || null), ...this.stepStrings()];
     this.pictureSrcs.prune((h) => refs.some((r) => r.includes(h)));
   }
+  /** The files of backgrounds no state and no snapshot names any more are let go. */
+  pruneRefFiles() {
+    const refs = [JSON.stringify(this.state.backgrounds || null), ...this.stepStrings()];
+    this.refFiles.prune((h) => refs.some((r) => r.includes(h)));
+  }
   /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
   namedCopies() { return this._withPictures(new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean))); }
   _withPictures(named) { for (const h of [...named]) for (const p of copyPictures(this.issueCopies.get(h) || '')) named.add(p); return named; }
@@ -380,7 +399,8 @@ export class Model {
   /** The text of the IDS the model refers to now, or null. */
   idsText() { return this.state.ids ? this.idsTexts.get(this.state.ids.hash) : null; }
 
-  toJSON() {
+  /** `refs: false`: without the drawings laid under the model (the copy for an older build, which does not know them). */
+  toJSON({ refs = true } = {}) {
     const text = this.idsText();   // the file carries the IDS text itself; the snapshots only its { name, hash }
     const out = text ? { ...this.state, ids: { ...this.state.ids, text } } : { ...this.state };
     out.seq = savedCounter(this, this.state.seq);   // 0.11 DC.27: the file's own counter while this session handed out nothing from its block
@@ -391,7 +411,10 @@ export class Model {
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
-    if (usesOwn(this.state)) out.version = VERSION_OWN;   // the highest last
+    if (usesOwn(this.state)) out.version = VERSION_OWN;
+    if (!refs) delete out.backgrounds;
+    if (out.backgrounds?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
+    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -403,7 +426,7 @@ export class Model {
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, issueCopies, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -412,6 +435,8 @@ export class Model {
     for (const src of pictureSrcs || []) this.pictureSrcs.put(src);
     this.issueCopies = idsTextStore();
     for (const c of issueCopies || []) this.issueCopies.put(c);
+    this.refFiles = idsTextStore();
+    for (const c of refFiles || []) this.refFiles.put(c);
     this.undoStack = []; this.redoStack = [];
     this.version++; this.savedVersion = this.version;
     this._note(null);
@@ -467,7 +492,7 @@ function halfTurned(m, g, profiles) {
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
 const HINTED = new Set(['setLocked', 'nextId', 'ensurePhase', 'addMember', 'updateMember', 'removeMembers', 'addConnection', 'addHole', 'removeHole', 'addPrep', 'removePrep', 'setHoleCone', 'addCut', 'removeCut', 'setAttach', 'dropBuiltup']);
 /** What an edit may use and change only the drawings; `steel` of its Tx says that it used something else. */
-const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks']);
+const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks', 'setKeptMarks']);
 function hintedTx(tx) {
   return new Proxy(tx, { get(target, k) {
     const v = target[k];
@@ -480,7 +505,7 @@ function hintedTx(tx) {
 /** The file text of a model an autosave journal (base + changes) holds: the app opens it with Model.load, like any file, so it is checked the same way. */
 export function recoverText(rec) {
   const tmp = new Model(recoverState(rec, HISTORY_SPEC));
-  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); }
+  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); else if (k.startsWith('x:ref:')) tmp.refFiles.put(v); }
   return tmp.toJSON();
 }
 
@@ -525,14 +550,20 @@ class Tx {
     this.keys.add('k:elevDepth');
   }
   /** DC.132: one elevation's own depth (axis 'x' = numbered line, 'y' = lettered line; null or '' = use the project default). */
-  setGridDepth(axis, label, v) {
-    const g = (this._s.grids[axis] || []).find((x) => x.label === label);
+  setGridDepth(axis, label, v, grid = '') {
+    const g = ((grid ? this._s.moreGrids?.find((x) => x.id === grid) : this._s.grids)?.[axis] || []).find((x) => x.label === label);
     if (!g) throw new Error(t('model.err.elevdepth-grid', { label }));
     const d = cleanElevDepth(v);
     if (d === null && v !== null && v !== undefined && v !== '') throw new Error(t('model.err.elevdepth', { min: ELEV_DEPTH_MIN, max: ELEV_DEPTH_MAX }));
     if (d === null) delete g.depth; else g.depth = d;
-    this.keys.add('k:grids');
+    this.keys.add('k:grids'); if (grid) this.full = true;
   }
+  // ---- further grids and named work planes (grids.js, work-plane.js): each throws a sentence ----
+  putGrid(raw, id = null) { return putGrid(this.s, raw, id, () => this.nextId('a')).id; }
+  dropGrid(id) { dropGrid(this.s, id); }
+  setGridLevels(names) { setGridLevels(this.s, names); }
+  putPlane(raw, id = null) { return putPlane(this.s, raw, id, () => this.nextId('p')).id; }
+  dropPlane(id) { dropPlane(this.s, id); }
   setLevels(levels) {
     if (!levels.length) throw new Error(t('model.err.level-keep'));
     const names = new Set();
@@ -544,7 +575,11 @@ class Tx {
       names.add(name);
       return { name, z };
     });
+    const was = this._s.levels;
     this._s.levels = out.sort((a, b) => a.z - b.z);
+    if (!this._s.moreGrids && !this._s.gridLevels) return;
+    // a grid keeps its levels: one with another name at the same height is the same level
+    followLevels(this.s, new Map(was.filter((l) => !names.has(l.name)).map((l) => [l.name, out.find((n) => Math.abs(n.z - l.z) < 0.5 && !was.some((o) => o.name === n.name))?.name || null])));
   }
 
   // ---- MW.659: weld execution class and treatment, spot welds (weld-list.js) ----
@@ -645,8 +680,8 @@ class Tx {
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
   }
   setNumbering(o) {
-    const was = this._s.numbering || {}, sc = 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);
-    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}) };
+    const was = this._s.numbering || {}, rules = cleanRules('rules' in o ? o.rules : 'scheme' in o ? null : was.rules), sc = rules ? null : 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);   // one or the other
+    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) };
   }
   /** The problems accepted as intended (the shell's Problems panel; one undo step like any edit). [] removes the key. */
   setAcceptedProblems(list) { const a = cleanAcceptedDc(list); if (a.length) this._s.problems = { accepted: a }; else delete this._s.problems; }
@@ -658,6 +693,8 @@ class Tx {
     for (const x of list) { const c = cleanKept(x); if (c) by.set(c.id, c); }
     if (by.size) this._s.keptMarks = [...by.values()];
   }
+  /** The kept marks as mark-plan.js wrote them, in place of all there were. */
+  setKeptMarks(list) { const l = list.map(cleanKept).filter(Boolean); if (l.length) this._s.keptMarks = l; else delete this._s.keptMarks; }
   /** Lets every kept mark go: the model is numbered afresh. */
   releaseMarks() { delete this._s.keptMarks; }
   /** Moves or hides one dimension of a drawing ({ sheet, own?, key, hide?, shift? }, dim-adjust.js); neither = back as made. was: the id of the record it
@@ -763,6 +800,7 @@ class Tx {
     if (patch.end) next.end = vec(patch.end);
     if (patch.name !== undefined) next.name = cleanText(patch.name, 40);
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
+    if (patch.finish !== undefined) next.finish = cleanText(patch.finish ?? '', FINISH_LEN) || undefined;
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
     if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
@@ -785,7 +823,7 @@ class Tx {
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
@@ -1240,6 +1278,7 @@ function shapeFields(mem, src, custom) {
   if (src.asmAs === 'beam' || src.asmAs === 'column') mem.asmAs = src.asmAs;
   if (['web', 'top', 'bottom'].includes(src.role)) mem.role = src.role;
   if (src.noLift === true) mem.noLift = true;   // FX.1099: left out of the erection plan
+  const fin = typeof src.finish === 'string' && cleanText(src.finish, FINISH_LEN); if (fin) mem.finish = fin;
   const b = src.builtup && cleanBuiltup(src.builtup);
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
@@ -1554,7 +1593,7 @@ export function readModel(text) {
     if (n && !ph.some((x) => x.n === n)) ph.push({ n, name: cleanText(p?.name, 40) });
   }
   s.phases = withUsedPhases(ph.length ? ph : [{ n: 1, name: '' }], s);
-  { const sc = cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}) }; }
+  { const rules = cleanRules(j.numbering?.rules), sc = rules ? null : cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) }; if (badRules(j.numbering?.rules)) warnings.push(t('mrule.warn.file')); }
   const keep = new Map(first(j.keptMarks, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
   const dimEd = new Map(first(j.dimEdits, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));
@@ -1608,10 +1647,18 @@ export function readModel(text) {
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));
+  { const g = readGrids(j, s, uid), w = readPlanes(j, uid);
+    if (w.list.length) s.workPlanes = w.list;
+    if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
+    if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
+  const refs = readBackgrounds(j);   // drawings laid under the model; their files are kept by the Model, outside the state
+  if (refs.list.length) s.backgrounds = refs.list;
+  if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
+  if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [] };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refs.files };
 }

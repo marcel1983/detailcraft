@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: ee396dc9
+from: 459a0aff
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -51,7 +51,7 @@ Una placa de nudo nueva en un tubo corta las ranuras en las dos paredes, para la
 
 En un modelo de una versión anterior el tubo queda entero y su plano solo lleva una nota. Para cortar ahí las ranuras, seleccione los contravientos (o nada, para todos) y elija {{ui:Cortar ranuras de tubos}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}.
 
-Un tubo rectangular necesita una pared a escuadra con la placa de nudo: si está girado de otra forma, no se corta y DetailCraft lo dice. También avisa cuando una ranura entra en las esquinas redondeadas del tubo. Los archivos DSTV todavía no llevan ranuras en tubos: ese tubo no tiene [archivo NC](topic:nc-export); córtelo con su plano de taller.
+Un tubo rectangular necesita una pared a escuadra con la placa de nudo: si está girado de otra forma, no se corta y DetailCraft lo dice. También avisa cuando una ranura entra en las esquinas redondeadas del tubo. Las ranuras van en el [archivo NC](topic:nc-export) del tubo, salvo que lleguen a esas esquinas.
 
 ## Conviene saber
 

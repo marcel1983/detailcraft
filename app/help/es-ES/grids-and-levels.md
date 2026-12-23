@@ -2,10 +2,10 @@
 title: Configurar rejillas y niveles
 summary: Escriba las líneas de rejilla, sus separaciones y los niveles sobre los que se coloca cada barra.
 keywords: rejilla, rejillas, ejes, líneas de rejilla, niveles, cotas, plantas, forjados, separación, configuración
-from: 9cad233c
+from: ef976e28
 ---
 
-Cada barra de DetailCraft se coloca en una intersección de rejilla, a una altura de nivel. Defina primero las rejillas y los niveles; puede cambiarlos después.
+Las barras se colocan en intersecciones de rejilla, a una altura de nivel, o [en cualquier otro punto](topic:work-planes). Defina primero las rejillas y los niveles; puede cambiarlos después. Un modelo tiene una primera rejilla, a escuadra con X e Y, y hasta 20 más: giradas, oblicuas o radiales.
 
 ## Cómo funcionan aquí las rejillas
 
@@ -31,6 +31,30 @@ Si algo no cuadra, no cambia nada y la barra de estado indica por qué, por ejem
 :::note
 Las barras conservan sus coordenadas cuando las rejillas se mueven. Si cambia una separación después de colocar acero, el acero se queda donde estaba y ya no está sobre la rejilla. Cambie primero la rejilla, o mueva las barras editando las coordenadas de sus extremos.
 :::
+
+## Añadir una rejilla girada, oblicua o radial
+
+Un ala a 30 grados, un vano extremo oblicuo o una marquesina redonda llevan una rejilla propia.
+
+1. En {{ui:Rejillas}}, bajo {{ui:Más rejillas}}, elija {{ui:Añadir una rejilla}}.
+2. Póngale un nombre corto (W, Este …) y su {{ui:Tipo}}: {{ui:Recta (girada u oblicua)}} o {{ui:Radial (radios y anillos)}}.
+3. Dé su origen: x e y, o {{ui:Elegirlo en la vista}} y haga clic. El origen de una rejilla recta es donde se cruzan sus dos primeras líneas; el de una radial, el centro.
+4. En una rejilla recta escriba cuánto giran las líneas con letra y el ángulo entre las líneas: 90 es a escuadra, 70 es oblicua. Escriba etiquetas y separaciones como en la primera rejilla; `3x6000` son tres de 6000. Las separaciones se miden a lo largo de las líneas, como en un plano.
+5. En una rejilla radial escriba el ángulo del primer radio, los ángulos entre los radios y un radio por cada anillo.
+6. Marque los niveles en los que está y elija {{ui:Añadir la rejilla}}.
+
+Los ángulos van en sentido antihorario desde la dirección X.
+
+- **Nombres.** Una línea se escribe con su propia etiqueta. Cuando otra rejilla ya tiene esa etiqueta, todas las líneas de la nueva se escriben con su nombre: W-1, W-A. Así, A/1 es siempre un solo sitio.
+- **Lo que la sigue.** Los puntos de la vista, {{ui:Añadir por rejilla}}, los alzados, las plantas con sus globos, separaciones, ángulos y radios, la planta de anclajes con sus diagonales (un vano oblicuo tiene dos distintas, y se dan ambas), los sitios de las piezas, el orden de las marcas cuando [numera a lo largo de la rejilla](topic:set-mark-rules) y el archivo IFC.
+- **Los pilares y zapatas** colocados en un cruce giran con la rejilla, y la barra de estado lo dice. Desmarque {{ui:Girar con su rejilla}} en {{ui:Propiedades}} para dejarlos a escuadra con el edificio.
+- **Replanteo.** Cada planta dice bajo su título desde dónde se replantea la rejilla: a qué distancia está su primer cruce o su centro del primer cruce de la primera rejilla, y su giro.
+- **Acero fuera de las líneas.** En un modelo con más de una rejilla, las plantas dan la distancia de las líneas de rejilla a cada viga y pilar que no está en ninguna, a lo largo de las líneas de su propia rejilla; una viga que no sigue ninguna línea se sitúa por sus dos extremos. El alzado de un plano inclinado hace lo mismo con las correas. Las alturas de las vigas entre niveles no se acotan.
+- **Placas base.** La planta de anclajes muestra x, y en cada patrón, y su tabla dice a lo largo de qué línea va la x de cada placa.
+- **Un radio** tiene su alzado desde el centro, marcado 0, hacia fuera.
+- **Desde un dibujo.** Las líneas de un DXF, DWG o PDF puesto debajo del modelo también pueden formar una rejilla girada, oblicua o radial ([Convertir sus líneas en líneas de rejilla o piezas](topic:backgrounds#turn-its-lines-into-grid-lines-or-members)).
+- La primera rejilla también puede estar solo en algunos niveles: márquelos en {{ui:La primera rejilla está en}}.
+- Cambiar o quitar una rejilla deja el acero donde está.
 
 ## Definir los niveles
 

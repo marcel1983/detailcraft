@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+import { readGrid } from './ifc-grid.js';
+import { cleanGrid, GRID_MOST } from './grids.js';
 import { t } from './i18n.js';
 /**
  * ifc-import.js — opens an IFC2X3 or IFC4 file with cc-ifc (./ifc/api.js, passed in; it has web-ifc's call surface) and turns
@@ -349,9 +351,26 @@ function convert(W, api, mid, fallbackName) {
   // grids
   const gx = [], gy = [];
   let skewAxes = 0;
+  const further = [];
+  let defs = null;   // the grids' own definitions, looked for only when there is a grid
+  const gridDefs = () => {
+    if (defs) return defs; defs = new Map(); const grids = new Set(ids(W.IFCGRID));
+    for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
+      const r = line(rid), on = (r?.RelatedObjects || []).map(ref).filter((o) => grids.has(o)); if (!on.length) continue;
+      const ps = line(ref(r.RelatingPropertyDefinition)), p = (ps?.HasProperties || []).map((x) => line(ref(x))).find((x) => x && val(x.Name) === 'Definition');
+      try { const d = JSON.parse(String(val(p?.NominalValue) || '').slice(0, 100000)); for (const o of on) defs.set(o, d); } catch { /* not ours */ }
+    }
+    return defs;
+  };
   for (const id of ids(W.IFCGRID)) {
     const g = line(id);
     const M = g.ObjectPlacement ? placement(ref(g.ObjectPlacement)) : I4();
+    const more = further.length < GRID_MOST.grids && Math.abs((M.X?.[2] ?? 0)) < 1e-6 ? readGrid(g, { line, ref, val, clsName, coords, apply, M, toMm, cleanText, own: gridDefs().get(id) }) : null;   // turned, skewed, radial: a grid of its own (ifc-grid.js)
+    if (more) {
+      let name = more.name || 'G' + (further.length + 1), k = 2; for (const base = name.slice(0, 5); further.some((o) => o.name.toLowerCase() === name.toLowerCase()); k++) name = base + '-' + k;   // i18n-ignore (a grid's short name)
+      const got = cleanGrid({ ...more, name }, levels.map((l) => l.name)), r = got.why === 'levels' ? cleanGrid({ ...more, name, levels: undefined }) : got;
+      if (r.grid) { further.push(r.grid); continue; }
+    }
     for (const list of [g.UAxes, g.VAxes, g.WAxes]) for (const a of list || []) {
       const ax = line(ref(a));
       const cv = ax ? line(ref(ax.AxisCurve)) : null;
@@ -413,7 +432,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -673,11 +692,12 @@ function convert(W, api, mid, fallbackName) {
     }
     if (regenerated) converted.IfcReinforcingBar = (converted.IfcReinforcingBar || 0) + regenerated;
     tx.setGrids({ x: tidy(gx), y: tidy(gy) });
+    for (const g of further) try { tx.putGrid(g); } catch { gridsCut += g.x.length + g.y.length; }
     for (const c of customs.values()) tx.addProfile(c.profile);
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, finish: ownProps.get(m.src)?.Finish, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }
@@ -827,7 +847,7 @@ function convert(W, api, mid, fallbackName) {
   const notList = [...notConverted].map(([k, nn]) => { const [cls, why] = k.split('|'); return { cls, n: nn, why }; }).sort((a, b) => b.n - a.n || a.cls.localeCompare(b.cls));
   return {
     state: model.state,
-    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length, levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), bolts: boltsN, builtUp: builtUpN, welded: weldedN, warnings: [...new Set(warnings)] },
+    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length + (model.state.moreGrids || []).reduce((n, g) => n + g.x.length + g.y.length, 0), levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), bolts: boltsN, builtUp: builtUpN, welded: weldedN, warnings: [...new Set(warnings)] },
   };
 }
 

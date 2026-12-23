@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas aisladas rectangulares con parrilla inferior y barras de arranque, comprobarlas y descargar la tabla de doblado.
 keywords: zapata, zapata aislada, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 375ac60d
+from: 9a750bae
 ---
 
 Este tema trata de zapatas aisladas rectangulares. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -12,7 +12,7 @@ Este tema trata de zapatas aisladas rectangulares. Las vigas, los pilares, los f
 1. Elija {{ui:Planta}} y seleccione el nivel de la cara superior de la zapata.
 2. Elija {{ui:Zapata}} en el grupo {{ui:Colocar}}, o pulse {{key:F}}.
 3. Defina la zapata en el panel {{ui:Propiedades}} (véase abajo), o deje los valores por defecto.
-4. Haga clic en una intersección de rejilla. La zapata se centra en ella con su cara superior a la altura del nivel. La barra de estado indica, por ejemplo, "Zapata 2000 x 2000 x 600 bajo A/1."
+4. Haga clic en una intersección de rejilla, o en [cualquier otro punto](topic:work-planes). La zapata se centra en ella con su cara superior a la altura del nivel. La barra de estado indica, por ejemplo, "Zapata 2000 x 2000 x 600 bajo A/1."
 
 También puede usar el formulario {{ui:Añadir por rejilla}} de la parte inferior del panel.
 

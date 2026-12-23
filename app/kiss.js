@@ -112,7 +112,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
   const weldsOf = (main) => built.welds.filter((w) => !w.field && w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {
     const [type, size] = part.bought ? ['MI', part.profileName.toUpperCase()] : kissShape(part.profile, metric);   // grating: bought, not plate
-    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(part.material), f2(cutLength(part)), '', clean((part.role || nameOf(part)) + (part.camber ? ', camber ' + (metric ? f2c(part.camber.c) + ' mm' : inchFraction(part.camber.c / IN) + ' in') + ' up' : ''), 40),
+    put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(marks.byRule?.asRow(part).material ?? part.material), f2(cutLength(part)), '', clean((part.role || nameOf(part)) + (part.camber ? ', camber ' + (metric ? f2c(part.camber.c) + ' mm' : inchFraction(part.camber.c / IN) + ' in') + ' up' : ''), 40),
       clean(part.name || part.role || nameOf(part), 30), '', W(part.weight), '', part.profile.kind === 'PL' ? area((part.outline ? outlineArea(part.outline) : part.profile.b * cutLength(part)) / 1e6) : '');
   };
 

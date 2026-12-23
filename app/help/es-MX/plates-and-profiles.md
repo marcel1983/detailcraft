@@ -2,7 +2,7 @@
 title: Colocar placas y agregar perfiles personalizados
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, te, C o Z formada en frío, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: cd2f6c42
+from: d78b8248
 ---
 
 ## Colocar una placa
@@ -63,8 +63,8 @@ DetailCraft verifica que la forma pueda existir. Verá mensajes como "El alma y 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Las secciones I personalizadas reciben perforaciones, recortes, placas de extremo, archivos NC y planos de taller, como las secciones I del catálogo.
 - Las solera personalizadas se comportan como placas.
-- Las tes personalizadas reciben perforaciones en el alma y el patín, recortes, archivos NC y planos de taller. Las C y Z formadas en frío reciben perforaciones y planos de taller, pero no recortes ni archivo NC.
-- Los canales, ángulos y tubos personalizados reciben perforaciones, y los canales y tubos rectangulares también recortes. Un tubo redondo con perforaciones se queda sin archivo NC.
+- Las tes personalizadas reciben perforaciones en el alma y el patín, recortes, archivos NC y planos de taller. Las C y Z formadas en frío reciben perforaciones, planos de taller y archivos NC (como sección especial, para máquinas que las aceptan), pero no recortes.
+- Los canales, ángulos y tubos personalizados reciben perforaciones, y los canales y tubos rectangulares también recortes. Un tubo redondo con perforaciones va desarrollado en su archivo NC.
 
 ### Editar o quitar un perfil personalizado
 

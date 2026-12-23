@@ -33,7 +33,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
   ['place',['place.select', 'place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.plant', 'place.concrete']],
   ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.bom', 'output.report', 'output.cutdxf']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();
@@ -94,12 +94,11 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
 
   // ---- the views ----
   const S = () => dc.model.state;
-  const gridName = (g) => tr('app.view.grid', { label: g.label });
   function listViews() {
     const s = S();
     return [{ id: '3d', kind: '3d', name: tr('page.view.3d'), icon: VIEW_ICON['3d'] },
       ...s.levels.map((l) => ({ id: 'plan:' + l.name, kind: 'plan', key: l.name, name: tr('ws.view.plan', { name: l.name }), icon: VIEW_ICON.plan })),
-      ...s.grids.y.map((g) => ({ id: 'elev:' + g.label, kind: 'elevation', key: g.label, name: tr('ws.view.elev', { name: gridName(g) }), icon: VIEW_ICON.elevation }))];
+      ...dc.planesUi.lines().flatMap((g) => g.items.map(([v, label]) => ({ id: 'elev:' + v, kind: 'elevation', key: v, name: tr('ws.view.elev', { name: label }), icon: VIEW_ICON.elevation })))];
   }
   const vlevel = $('[data-vlevel]'), vgrid = $('[data-vgrid]');
   function currentView() {
@@ -120,7 +119,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const s = S();
     if (kind === '3d') return '3d';
     if (kind === 'plan') { const l = s.levels.find((x) => x.name === vlevel.value) || s.levels[s.levels.length - 1]; return l ? 'plan:' + l.name : null; }
-    const g = s.grids.y.find((x) => x.label === vgrid.value) || s.grids.y[0]; return g ? 'elev:' + g.label : null;
+    const all = dc.planesUi.lines().flatMap((g) => g.items.map(([v]) => v)), v = all.includes(vgrid.value) ? vgrid.value : all[0]; return v !== undefined ? 'elev:' + v : null;
   }
 
   // ---- the browser: members, connections, drawings ----

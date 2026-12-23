@@ -6,7 +6,7 @@ order: 40
 keywords: column, beam, brace, member, place, profile, material, rotation, position, offset, insert, add by grid
 ---
 
-Members are placed on grid intersections: a column on one, a beam or a brace between two. Set up [grids and levels](topic:grids-and-levels) first.
+Members are placed by clicking: a column on one point, a beam or a brace between two. The points are grid intersections, or ends, middles and other places of the steel, or typed ones: see [Draw off the grid and in a work plane](topic:work-planes). Set up [grids and levels](topic:grids-and-levels) first.
 
 ## Choose a tool and its options
 
@@ -47,11 +47,11 @@ If there is no level above the one you clicked, the status bar says "There is no
 
 A brace runs between two intersections at different levels, so it is easiest in {{ui:Elevation}}.
 
-1. Choose {{ui:Elevation}} and pick the lettered grid line the brace is on.
+1. Choose {{ui:Elevation}} and pick the grid line the brace is on, lettered or numbered.
 2. Choose {{ui:Brace}}.
 3. Click the bottom end, then the top end.
 
-Elevations exist only for lettered grid lines. For a brace in a frame along a numbered line (from A to B), use {{ui:3D}} or the {{ui:Add by grid}} form below.
+For a sloping frame, take a [work plane](topic:work-planes) and choose {{ui:Look at it}}.
 
 :::touch
 On a touch screen, tap close to the intersection: a tap picks the nearest dot within a short distance and does nothing if no dot is near. There is no highlight before you tap, so check the status bar message after each tap. One-finger drags turn or pan the view instead of placing.

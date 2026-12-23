@@ -78,6 +78,11 @@
             "spdx": "MIT",
             "url": "https://github.com/paulmillr/noble-hashes"
         },
+        "pdfjs": {
+            "name": "PDF.js",
+            "spdx": "Apache-2.0",
+            "url": "https://github.com/mozilla/pdf.js"
+        },
         "three": {
             "name": "three.js",
             "spdx": "MIT",

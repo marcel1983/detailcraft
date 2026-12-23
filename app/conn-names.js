@@ -12,7 +12,7 @@
 import { t, has as hasKey } from './i18n.js';
 import { membersOf, connKind, kindHas } from './conn-kinds.js';
 import { anchorOf } from './problems-detailcraft.js';
-import { placeName } from './site-places.js';
+import { placeOf } from './site-places.js';
 import { lenText } from './dim-style.js';
 
 export function kindWords(conn) {
@@ -23,7 +23,7 @@ export function kindWords(conn) {
 function placeWords(state, conn) {
   const P = anchorOf(state, { kind: 'conn', id: conn.id }); if (!P) return '';
   const col = state.members.find((m) => m.id === conn.column && m.type === 'column'), at = col ? [col.start[0], col.start[1], P[2]] : P, lv = (state.levels || []).reduce((b, l) => (Math.abs(l.z - P[2]) <= 300 && (!b || Math.abs(l.z - P[2]) < Math.abs(b.z - P[2])) ? l : b), null);
-  return placeName(at, at, state.grids || { x: [], y: [] }) + ', ' + (lv ? lv.name : (P[2] >= 0 ? '+' : '−') + lenText(Math.abs(Math.round(P[2]))));
+  return placeOf(state, at, at) + ', ' + (lv ? lv.name : (P[2] >= 0 ? '+' : '−') + lenText(Math.abs(Math.round(P[2]))));
 }
 export function connTitle(state, marks, conn) {
   const who = [...new Set(membersOf(conn))].map((id) => marks?.partMark?.get(id)).filter(Boolean).join('–');

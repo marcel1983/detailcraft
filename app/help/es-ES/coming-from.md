@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 198b10db
+from: 4d222046
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -15,9 +15,10 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 
 | Lo que ya conoce | En DetailCraft |
 |---|---|
-| Crear rejillas con coordenadas en un cuadro de rejilla | {{ui:Rejillas}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en un sentido, las líneas con letras en el otro |
+| Crear rejillas con coordenadas en un cuadro de rejilla | {{ui:Rejillas}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en un sentido, las líneas con letras en el otro. Al lado, rejillas giradas, oblicuas y radiales, escritas o sacadas de las líneas de un dibujo ([Configurar rejillas y niveles](topic:grids-and-levels)) |
 | Niveles como coordenadas Z de la rejilla | Una lista aparte, {{ui:Niveles}}, con nombre y cota por fila, que se aplica con {{ui:Aplicar niveles}} |
-| Elegir puntos en cualquier lugar con ajustes a objetos | Las herramientas de elementos solo se ajustan a nudos de rejilla. Los puntos fuera de rejilla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
+| Elegir puntos en cualquier lugar con ajustes a objetos | Las herramientas de colocación toman cruces de rejilla, extremos, puntos medios, cruces, esquinas, puntos a escuadra con una barra y distancias a lo largo de ella, y las líneas de un [dibujo de fondo](topic:backgrounds); escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de la rejilla](topic:work-planes)) |
+| Dibujos de referencia debajo del modelo | {{ui:Dibujo como fondo…}}: DXF, DWG y PDF, con capas, escala, comparación de revisiones y líneas convertidas en rejillas de cualquier tipo y piezas ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Los comandos de pilar, viga y placa | {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Diagonal}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha está siempre activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, giro y ajustes de profundidad | {{ui:Posición}} (cara superior del acero, centrado o inferior en la línea) y {{ui:Giro (°)}}. No hay desplazamientos horizontales aparte |
@@ -25,12 +26,12 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | El catálogo de materiales | Ocho calidades en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro | Seleccione la viga y elija {{ui:Chapas de testa}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: chapas de testa, cartelas de cortante, ángulos de alma, chapas de ala, placas de correa, empalmes, cartelas, ingletes y placas de base |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una unión y elija {{ui:Aplicar a similares (n)}} |
-| Numerar con series y números de inicio | Sin comando: las marcas se actualizan solas tras cada cambio, con los prefijos c, b, br, p y C, B, BR, P ([Reglas de marcas](topic:mark-rules)) |
+| Numerar con series y números de inicio | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar tras un cambio: las marcas se actualizan solas |
 | Cuadros de tornillos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los tornillos proceden de las uniones, o uno a uno con {{ui:Tornillo individual}} |
 | Herramientas de corte, ajuste y corte poligonal | Entallas (superiores o inferiores, en cualquier extremo) en perfiles en I, perfiles en U y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de unión son automáticos |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas en CSV. Su diseño es fijo |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, alzados y planos de conjunto, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o añadir cotas en ellos; nada más de una hoja se edita |
-| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. Algunas formas se quedan sin archivo ([Qué no se escribe](topic:nc-export#what-is-not-written)) |
+| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con armaduras |
 | Armadura en cualquier pieza de hormigón | Zapatas aisladas con emparrillado inferior y barras de arranque, y vigas, pilares, losas y muros rectangulares en la pestaña {{ui:Hormigón}} ([Detallar vigas, pilares, losas y muros de hormigón armado](topic:reinforced-concrete)) |
 | Modelo guardado en una carpeta de proyecto, con varios usuarios | Un archivo `.detailcraft` en su ordenador. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en equipo con TeamWork](topic:work-live)) |
@@ -40,7 +41,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 
 ### Las marcas cambian solas
 
-No hay paso de numeración. Se recalcula todo tras cada cambio, así que las marcas siempre están al día, pero también pueden renumerarse: añada un pilar y el c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
+No hay que ejecutar ningún paso de numeración. Se recalcula todo tras cada cambio, así que las marcas siempre están al día, pero también pueden renumerarse: añada un pilar y el c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
 
 ### El botón central del ratón amplía; no desplaza
 
@@ -50,9 +51,9 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 Con giro 0 las alas de un pilar miran en la dirección de la rejilla numerada. Las vigas que van entre líneas con letras acometen en el alma: las chapas de testa y las cartelas de cortante también van ahí, pero gire esos pilares 90° donde las quiera en un ala.
 
-### Alzados solo en líneas con letras
+### Un plano de trabajo cada vez
 
-La vista {{ui:Alzado}} mira solo a lo largo de las líneas de rejilla con letras. El [juego de planos](topic:drawings) lleva un alzado de cada línea de rejilla, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Añadir por rejilla}} para pórticos en líneas numeradas.
+La vista {{ui:Alzado}} toma cualquier línea de rejilla recta y cualquier plano guardado con nombre, y el [juego de planos](topic:drawings) lleva un alzado de cada línea de rejilla. Los [planos de trabajo](topic:work-planes) se toman de un nivel, una línea de rejilla, tres puntos o una cara, y el que está en uso tiene su nombre en la barra de vista. Un plano no sigue al acero del que se tomó.
 
 ### Selección, copia y movimiento
 
