@@ -7928,6 +7928,7 @@
   "aisc.as.panel-full": "La zona de panel resiste incluso con el pilar en su carga de fluencia.",
   "aisc.as.chord-full": "La pared del tubo resiste incluso con el tubo en fluencia (Qf = 0.4).",
   "aisc.as.end-short": "La unión es más corta que la mitad de la parte recta del alma. El Manual, Parte 10, aconseja más, salvo que la viga esté sujeta contra el giro durante el montaje.",
+  "aisc.as.cope-braced": "La viga con entalladura está arriostrada lateralmente cerca de ella, como pide el método del Manual.",
   "aisc.as.preferred": "Permitido, pero no lo que la Especificación prefiere. {text}",
   "aisc.all.aid": "Las uniones con tornillos y aceros de EE. UU. se comprueban según AISC 360-22, hasta donde está programado, con las combinaciones del método de cada una (LRFD si no se eligió).",
   "aisc.all.code": "AISC 360-22",

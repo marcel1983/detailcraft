@@ -19,6 +19,7 @@ import { membersOf } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
 
 export function checkJoint(state, conn, built, force, { method = null, D = null } = {}) {
+  force ||= {};
   const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
   if (d.preferred.length) C.say('preferred', { text: d.preferred.join(' ') });

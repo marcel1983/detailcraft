@@ -82,7 +82,7 @@ export function boltFit(C, D) {
       const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), need = grip + NUT * b.d; if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
     }
     if (g.shared) R.open('boltBearing', 'support', 'J3.11', 'bolts-shared');
-    if (!C.used.has(g) && g.bolts[0].plies.length > 1 && !idle(C.force)) R.open('boltShear', 'bolts', 'J3-1', 'bolts-apart');
+    if (C.used.size && !C.used.has(g) && g.bolts[0].plies.length > 1 && !idle(C.force)) R.open('boltShear', 'bolts', 'J3-1', 'bolts-apart');
   }
   if (worst.need) R.open('boltFit', 'bolts', '', 'bolt-short', { mm: { l: worst.has, g: worst.grip, min: worst.need } });
 }

@@ -8026,6 +8026,7 @@
   "aisc.as.panel-full": "The panel zone holds even with the column at its yield load.",
   "aisc.as.chord-full": "The tube's wall holds even with the tube at its yield (Qf = 0.4).",
   "aisc.as.end-short": "The connection is shorter than half of the flat of the beam's web. The Manual, Part 10, advises more, unless the beam is held against twisting while it is erected.",
+  "aisc.as.cope-braced": "The coped beam is braced sideways near the cope, as the Manual's method asks.",
   "aisc.as.preferred": "Allowed, but not what the Specification prefers. {text}",
   "aisc.all.aid": "Connections with US bolts and steels are checked to AISC 360-22, as far as it is coded, with the combinations of the method each one has (LRFD if none was chosen).",
   "aisc.all.code": "AISC 360-22",

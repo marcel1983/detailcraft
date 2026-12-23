@@ -90,12 +90,13 @@ function beamWeb(C, m, g, F, e0, { lc = 0, lap = null } = {}) {
       const xEnd = Math.max(...copes.map((c) => c.length)), x = end === 'start' ? xEnd : part.length - xEnd, e = Math.abs(x - m.s(e0)), s = EL.coped({ d: k.d, tw: k.tw, bf: k.bf, tf: k.tf, top: top && { c: top.length, dc: dc(top) }, bottom: bot && { c: bot.length, dc: dc(bot) }, fy: st.fy });
       if (copes.some((c) => c.depthIn > 0 && Math.abs(c.depthIn - c.depth) > 0.05)) C.R.open('copedBending', 'beam-web', 'M 9-9', 'cope-sloped');
       else if (!(top && bot) && lc < hc / 2 - 0.5) C.R.open('copedBending', 'beam-web', 'M 9-10', 'cope-short', { mm: { l: lc, min: hc / 2 } });   // the Manual's method, page 9-8
-      else C.R.add('copedBending', 'beam-web', { ...s, Rn: s.Rn / e, inputs: [...s.inputs, ['e', e, 'mm']] }, V);
+      else C.say('cope-braced'), C.R.add('copedBending', 'beam-web', { ...s, Rn: s.Rn / e, inputs: [...s.inputs, ['e', e, 'mm']] }, V);
     }
   }
   if (g && len(F) > TINY) {   // block shear by the way the bolts push the web: only where an edge is free
     const sh = shapeOf(part, 'web', held(D, m.p.id)), hs = holesOf(g, m.p.id), rows = new Set(hs.map((h) => Math.round(h.x))).size;
-    blockRow(C, { place: 'beam-web', sh, holes: hs, d2: onFace(part, 'web', mul(F, -1)), t: thick(part, 'web'), mat: st, F: len(F), nonuniform: rows > 1 && V > TINY });   // a straight pull is even over the block (Ubs 1)
+    const row = (q, un) => blockRow(C, { place: 'beam-web', sh, holes: hs, d2: onFace(part, 'web', mul(q, -1)), t: thick(part, 'web'), mat: st, F: len(q), nonuniform: rows > 1 && un });   // a straight pull is even over the block (Ubs 1)
+    if (!row(F, V > TINY) && C.F.N > TINY && V > TINY) row(mul(m.away, dot(F, m.away)), false);   // the slanted force meets a flange: its pull alone still reaches the end
     if (Math.abs(C.F.N) > TINY && V > TINY) C.say('block-resultant');
   }
   if (lap && len(F) > TINY) {   // an angle welded on the web: down from the cope along the weld at its toe and back under it; or all of it pulled out
@@ -225,6 +226,11 @@ defineCheck('clipangle', (C, D) => {
     const cols = new Set(gb.pts.map((q) => Math.round(q[1]))).size, far = Math.max(...gb.bolts.map((b) => Math.abs(dot(sub(b.at, P), m.away)))) > 3 * IN + 0.5 || gb.bolts.some((b) => b.plies.some((q) => !['std', 'short'].includes(BO.holeKind(gb.d, q.h)))), two = far || Math.min(cols, new Set(gb.pts.map((q) => Math.round(q[0]))).size) > 1, r = boltsInPlane(C, gb, { F, P: two ? P : gb.c }, { from: new Set([c.beam]), place: 'bolts-beam', at: (id) => (id === c.beam ? 'beam-web' : 'angle-web-leg') }); slipRow(C, gb, r, 0, 'bolts-beam');
     const hs = holesOf(gb, angles[0].id), f = faceOf(gb, angles[0].id); if (V > TINY) plateShear(C, { id: angles[0].id, place: 'angle-web-leg', face: f, holes: hs, u: mul(m.up, -Math.sign(C.F.V)), force: V, share: 1 / k });
     if (Math.abs(N) > TINY) plateTension(C, { id: angles[0].id, place: 'angle-web-leg', face: f, holes: hs, u: mul(m.away, Math.sign(N)), force: N, share: 1 / k, Lc: 1.2 * (p.gWeb || 0) });
+    if (st && V > TINY && Math.abs(N) > TINY) {   // both at once in each leg (Manual, Part 12)
+      const L = angles[0].part.length, vc = available(C.method, EL.grossShear({ A: L * t, fy: st.fy })), pc = available(C.method, N > 0 ? EL.grossTension({ A: L * t, fy: st.fy }) : EL.compression({ A: L * t, r: t / Math.sqrt(12), Lc: 1.2 * (p.gWeb || 0), fy: st.fy }));
+      C.R.limit('plateTogether', 'angle-web-leg', 'M 9-1', (N / k / pc) ** 2 + (V / k / vc) ** 4, 1, { inputs: [['V_r', V / k, 'N'], ['V_c', vc, 'N'], ['P_r', Math.abs(N) / k, 'N'], ['P_c', pc, 'N']] });
+      if (N > 0) blockRow(C, { place: 'angle-web-leg', sh: shapeOf(angles[0].part, f, held(D, angles[0].id)), holes: hs, d2: onFace(angles[0].part, f, F), t, mat: st, F: len(F) / k, nonuniform: true });
+    }
     beamWeb(C, m, gb, F, P, { lc: angles[0].part.length }); memberPull(C, m, N, { out: holesOut(m.p.part, 'web', holesOf(gb, c.beam), m.away), l: extentAlong(gb, m.away) });
   } else {
     const w = weldsOf(D, angles[0].id, c.beam)[0]; if (!w) C.R.open('weld', 'weld-beam', 'J2-4', 'not-built');
@@ -240,7 +246,7 @@ defineCheck('clipangle', (C, D) => {
   const eOut = k === 1 ? Math.abs(dot(sub(gc.c, m.on(0)), m.u)) : 0;
   for (const one of angles) {
     const g = groupOf(D, one.id, c.column)[0]; if (!g) { C.R.open('boltShear', 'bolts-support', 'J3-1', 'no-bolts'); continue; }
-    let r = null; const Vw = mul(m.up, -C.F.V / k), ang = one.id, hs = holesOf(g, ang), f = faceOf(g, ang);
+    C.used.add(g); let r = null; const Vw = mul(m.up, -C.F.V / k), ang = one.id, hs = holesOf(g, ang), f = faceOf(g, ang);
     if (V > TINY) { r = boltsInPlane(C, g, { F: Vw, P: k === 1 ? add(g.c, mul(m.u, -dot(sub(g.c, m.on(0)), m.u))) : g.c }, { from: new Set([ang]), place: 'bolts-support', at: (id) => (id === ang ? 'angle-support-leg' : 'support') }); slipRow(C, g, r, Math.max(0, N) / k, 'bolts-support'); plateShear(C, { id: ang, place: 'angle-support-leg', face: f, holes: hs, u: mul(m.up, -Math.sign(C.F.V)), force: V, share: 1 / k }); }
     if (k === 1 && V > TINY && st) { const L = angles[0].part.length, M = V * eOut; C.R.add('flexYield', 'angle-support-leg', EL.plateBending({ t, d: L, Lb: eOut, Cb: 1, fy: st.fy }), M, { unit: 'Nmm' }); C.R.add('flexRupture', 'angle-support-leg', EL.netBending({ Znet: EL.netModulus(t, 0, L, hs.map((h) => ({ y: h.x, w: EL.netHole(h) }))), fu: st.fu }), M, { unit: 'Nmm' }); }
     if (N > TINY) {
@@ -411,7 +417,7 @@ defineCheck('splice', (C, D) => {
     if (Math.abs(nw) > TINY) plateTension(C, { id: w1.id, place: 'plate-web', face: 'plate', holes: hs, u: mul(dir, Math.sign(nw)), force: nw, share: 1 / n, Lc: 0.65 * 2 * e });
     // the beam's own web: the bolts tear out of its end, and the shear across its holes
     const mb = steel(C, id, 'beam-web'), part = D.parts.get(id).part, hb = holesOf(g, id), columns = new Map(); for (const h of hb) { const q = Math.round(h.x); columns.set(q, (columns.get(q) || 0) + EL.netHole(h)); }
-    if (mb && len(F) > TINY) { blockRow(C, { place: 'beam-web', sh: shapeOf(part, 'web', held(D, id)), holes: hb, d2: onFace(part, 'web', mul(F, -1)), t: k.tw, mat: mb, F: len(F), nonuniform: columns.size > 1 && V > TINY }); if (V > TINY && Math.abs(nw) > TINY) C.say('block-resultant'); }
+    if (mb && len(F) > TINY) { const row = (q, un) => blockRow(C, { place: 'beam-web', sh: shapeOf(part, 'web', held(D, id)), holes: hb, d2: onFace(part, 'web', mul(q, -1)), t: k.tw, mat: mb, F: len(q), nonuniform: columns.size > 1 && un }); if (!row(F, V > TINY) && nw > TINY && V > TINY) row(mul(dir, nw), false); if (V > TINY && Math.abs(nw) > TINY) C.say('block-resultant'); }
     if (mb && V > TINY) C.R.add('shearRupture', 'beam-web', EL.netShear({ A: Math.max(0, d - Math.max(...columns.values())) * k.tw, fu: mb.fu }), V);
     const st = steel(C, w1.id, 'plate-web'); if (st && V > TINY && nw > TINY) blockRow(C, { place: 'plate-web', sh: shapeOf(w1.part, 'plate', held(D, w1.id)), holes: hs, d2: onFace(w1.part, 'plate', F), t: w1.prof.t, mat: st, F: len(F) / n, nonuniform: true });
     const near = g.bolts.reduce((w, b) => (Math.abs(dot(sub(b.at, joint), dir)) > Math.abs(dot(sub(w.at, joint), dir)) ? b : w)), far = Math.abs(dot(sub(near.at, joint), dir)), ch = chord(w1.part, 'plate', atFace(w1.part, 'plate', near.at), onFace(w1.part, 'plate', a.up)), Mp = (V * far + Math.abs(Mw)) / n;
