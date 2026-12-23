@@ -87,13 +87,14 @@ export const stepUp = (v, step) => (step > 0 ? Math.ceil(v / step - 1e-6) * step
 export function roundOut(loop, step, { from = [0, 0], fixed = [], snap = 0 } = {}) {
   if (!(step > 0) || loop.length < 3) return loop;
   const s0 = Math.sin(snap * Math.PI / 180);
-  const sides = loop.map((a, i) => {
+  let sides = loop.map((a, i) => {
     const b = loop[(i + 1) % loop.length], d = unit([b[0] - a[0], b[1] - a[1]]), n = [d[1], -d[0]];
     for (const k of [0, 1]) if (n[k] && Math.abs(n[k]) < s0) { n[k] = 0; n[1 - k] = Math.sign(n[1 - k]); }
     const c = Math.max(...loop.map((q) => (q[0] - from[0]) * n[0] + (q[1] - from[1]) * n[1]));
     const held = fixed.some((f) => { const m = unit(f.n); return m && m[0] * n[0] + m[1] * n[1] < -1 + 1e-6 && Math.abs((a[0] - f.p[0]) * m[0] + (a[1] - f.p[1]) * m[1] - (f.gap || 0)) < 1e-3; });
     return { n, c: held ? c : stepUp(c, step), held };
   });
+  if (snap) sides = sides.filter((a, i) => { const b = sides[(i + 1) % sides.length]; return !(a.n[0] * b.n[0] + a.n[1] * b.n[1] > 1 - 1e-9); });   // two sides made level are one
   const out = [];
   for (let i = 0; i < sides.length; i++) {   // the corner between a side and the next
     const A = sides[i], B = sides[(i + 1) % sides.length], den = A.n[0] * B.n[1] - A.n[1] * B.n[0];

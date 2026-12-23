@@ -38,7 +38,7 @@
  */
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
-import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas } from './conn-kinds.js';   // what depends on a connection's type
+import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas, kindAsk } from './conn-kinds.js';   // what depends on a connection's type
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
 import { t } from './i18n.js';
@@ -347,8 +347,8 @@ export function findBraceEnds(state, ids = null) {
 }
 /** Brace ends with a support and no gusset yet, among `ids` (all braces if null). */
 export function freeBraceEnds(state, ids = null) {
-  const taken = new Set(state.connections.filter((c) => c.type === 'gusset').map((c) => c.brace + ':' + c.end));
-  return findBraceEnds(state, ids).filter((j) => !taken.has(j.brace + ':' + j.end));
+  const taken = new Set(state.connections.flatMap((c) => kindAsk(c, 'takes', c) || []));   // a gusset's, or one it shares with other braces
+  return findBraceEnds(state, ids).filter((j) => !taken.has('brace:' + j.brace + ':' + j.end));
 }
 /** Free brace ends like the given gusset's (same brace profile, same support profile). */
 export function similarBraceEnds(state, conn) {

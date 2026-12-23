@@ -11,8 +11,10 @@ import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-
 import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP } from './connections.js';
 import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
 import { el, fillDl } from './ui-util.js';
+import { getProfile } from './profiles.js';
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
+import { bracingBlocks } from './conn-bracing-ui.js';   // braces on one gusset
 import { mountConnTemplates } from './conn-templates-ui.js';   // 0.14 MW.502
 import { pictureSizeMm, OPACITY_MIN } from './picture.js';
 
@@ -61,6 +63,7 @@ export function mountConnProps(ctx) {
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);
     out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
+    out.push(...bracingBlocks({ ST, edit, print, field, selectIn, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
     out.push(jointBlock({ ST, edit, field, numIn, selectIn }, c));
     out.push(templateBlock([c]));
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment

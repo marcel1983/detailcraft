@@ -16,7 +16,7 @@ await load('conn-all.js');
 const [M, B, G, K, Br, Cl, Sv] = await Promise.all(['model.js', 'build.js', 'geom.js', 'conn-kinds.js', 'conn-bracing.js', 'clash.js', 'solidview.js'].map(load));
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; if (fail < 60) console.log('  FAIL ' + name + (extra !== '' ? ': ' + extra : '')); } };
-const near = (a, b, tol, name) => ok(Math.abs(a - b) <= tol, name, a + ' is not ' + b);
+export const tally = () => ({ pass, fail });   // what sound() counted, for the file that borrows it
 
 /** Where a line enters and leaves a solid. */
 function runs(solid, p, z) {

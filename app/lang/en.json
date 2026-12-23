@@ -2536,6 +2536,7 @@
   "sheet.brac.note.wp": "WP: work point ({what}).",
   "sheet.brac.note.clip": "Gusset's inner corner clipped {c} x {c}.",
   "sheet.brac.note.ecc": "{brace} passes {e} from where the center lines cross.",
+  "brac.p.line": "at {a}° from level, starts {s} mm from its work point",
   "conn.warn.gu-toe": "The bolts are {e} mm from the angle's toe, under the minimum {min} mm.",
   "conn.warn.gu-heel": "The bolts are too close to the angle's heel for the other leg.",
   "conn.warn.gu-fit": "The gusset is cut short by the end of the support or a member at the joint: the bolts or the lap do not have their end distance.",

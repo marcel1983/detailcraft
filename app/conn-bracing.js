@@ -278,7 +278,7 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   const info = {
     layout: c.layout, setback: Math.max(...lines.map((l, i) => ends[i] - l.s0)), tp,
     wp: { at: wp, world: G.at(wp[0], wp[1], zG), mode: p.brWp }, axes: G.at(0, 0, zG), ex: G.ex, ey: G.ey, n: G.n,
-    braces: lines.map((l, i) => ({ id: l.id, name: l.name, section: l.D.profile.name, mode: holds[i].mode, width: holds[i].body[1] - holds[i].body[0], s0: ends[i], foot: G.at(l.foot[0], l.foot[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? add(l.D.m[l.end], add(mul(G.ex, wp[0] - l.foot[0]), mul(G.ey, wp[1] - l.foot[1]))) : null })),
+    braces: lines.map((l, i) => ({ id: l.id, name: l.name, section: l.D.profile.name, mode: holds[i].mode, width: holds[i].body[1] - holds[i].body[0], s0: ends[i], foot: G.at(l.foot[0], l.foot[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? toLine(l, G.at(wp[0], wp[1], l.z)) : null })),
     edges: Object.fromEntries(Object.entries(edges).map(([k, e]) => [k, { id: e.face.id, a: e.a, b: e.b, L: e.L, mid: e.mid, from: G.at(...put(e.face, e.a), zG), to: G.at(...put(e.face, e.b), zG) }])),
     corner: corner && G.at(corner[0], corner[1], zG), box: [x0, x1, y0, y1],
   };
@@ -286,6 +286,9 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   info.forces = interfaceForces(c, p, { faces, lines, edges, loop, corner, up: G.ey[2] });
   return { ...out, problems: [...new Set(problems)], info };
 }
+
+/** Where the end of a brace goes so that its line passes through W: the nearest place on the line from its other end, which stays. */
+function toLine(l, W) { const far = l.D.m[l.end === 'start' ? 'end' : 'start'], x = norm(sub(W, far)); return add(far, mul(x, dot(sub(l.D.m[l.end], far), x))); }
 
 /** The gusset held to the column by angles, a tab or an end plate, instead of a weld: its parts, bolts and holes in `out` → its welds. */
 function sideJoint(c, p, { G, colF, e, zG, tp, out, problems, key, main, angle: a, Lj, rows, to }) {
@@ -356,9 +359,8 @@ function interfaceForces(c, p, { faces, lines, edges, loop, corner, up }) {
     if (Math.abs(beam.t[1]) > 1e-3) return no('slope');
     const eb = beam.half, ec = col.F.onWeb ? 0 : col.p[0], atCorner = Math.abs(cr2(l.d2, sub2(corner, l.foot))) <= TOL, none = !edges.column;
     if (Math.abs(l.ecc) > TOL && !atCorner) return no('ecc');
-    if (atCorner && Math.abs(l.ecc) > TOL && col.F.onWeb) return no('ecc');
-    const alphaBar = edges.beam.mid - alongOf(beam, corner), betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)), one = Math.abs(l.ecc) > TOL;
-    const method = one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', q = cornerForces({ P: P[0], theta: angle, eb, ec, alphaBar, betaBar, method, stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 });
+    const alphaBar = edges.beam.mid - alongOf(beam, corner), betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)), one = Math.abs(l.ecc) > TOL;   // through the corner: its distances from the crossing of the center lines are what counts, at a web too
+    const method = one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', q = cornerForces({ P: P[0], theta: angle, eb, ec: one ? col.p[0] : ec, alphaBar, betaBar, method, stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 });
     if (!q.ok) return no(WHY[q.reason] || 'lengths');
     return { method, rows: [{ edge: 'beam', ...kN(q.gussetBeam) }, ...(none ? [] : [{ edge: 'column', ...kN(q.gussetColumn) }]), { edge: 'joint', V: q.beamColumn.shear / 1000, N: q.beamColumn.axial / 1000, M: q.beamColumn.moment / 1e6 }], ...(q.beam.moment ? { beam: q.beam.moment / 1e6 } : {}), ...(q.column.moment ? { column: q.column.moment / 1e6 } : {}), alphaBar, betaBar, notes: q.notes };
   }
@@ -454,6 +456,14 @@ export function cleanOwn(raw) {
   }
   return out;
 }
+/** A connection's `extra` with one brace's own settings changed; null takes one away. */
+export function withOwn(c, id, patch) {
+  const braces = { ...c.extra?.braces }, own = { ...braces[id], ...patch };
+  for (const k of Object.keys(own)) if (own[k] === null || own[k] === undefined) delete own[k];
+  if (Object.keys(own).length) braces[id] = own; else delete braces[id];
+  return Object.keys(braces).length ? { ...c.extra, braces } : null;
+}
+export { num };
 const membersList = (c) => { const main = mainId(c); return [main, ...[c.column, c.beam].filter((id) => id && id !== main), ...(c.braces || []).map((b) => b.id)]; };
 const kindOf = (c, x, b) => x.profile(b.id)?.kind, CLAW = ['brClaw', 'brSplit', 'brWebT', 'brWebG'], BOLTS = ['bolts', 'bracePitch', 'braceEdge'];
 /** Does the setting k say something about a brace of this section, with these settings? */
@@ -554,3 +564,5 @@ export function convertGusset(state, c) {
   if (s.brWp) row.params.brWp = s.brWp;
   return { row, remove, welds: (state.welds || []).filter((w) => (w.on || []).some((k) => remove.some((id) => String(k).startsWith(id + '.')))).length };
 }
+/** The change convertGusset proposes, in a transaction → the new connection's id. */
+export function convertOn(tx, { row, remove }) { tx.removeConnections(remove); return tx.addConnection(row); }
