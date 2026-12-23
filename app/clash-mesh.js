@@ -20,6 +20,7 @@ import { BARS, barPolyline } from './rebar.js';
 import { guidFor, guidSeed } from './ifc.js';
 import { laid, boxOfPiece, shownOf } from './rmod-geo.js';
 import { solid } from './clash-dist.js';
+import { tidyBody } from './rmod-flat.js';
 
 /** Plane faces → triangles. */
 export function trianglesOf(faces) { const pos = [], idx = []; for (const f of faces) { const b = pos.length / 3, t = planeTriangulate(f.loops); for (const l of f.loops) for (const p of l) pos.push(p[0], p[1], p[2]); for (const i of t) idx.push(b + i); } return { pos, idx }; }
@@ -33,7 +34,9 @@ export function tube(pts, r, n = 8) {
   for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < n; k++) { const a = i * n + k, b = i * n + (k + 1) % n; idx.push(a, b, b + n, a, b + n, a + n); } const e = (P.length - 1) * n; for (let k = 1; k + 1 < n; k++) idx.push(0, k + 1, k, e, e + k, e + k + 1); return { pos, idx };
 }
 const boxOf = (pos) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { const k = i % 3; if (pos[i] < lo[k]) lo[k] = pos[i]; if (pos[i] > hi[k]) hi[k] = pos[i]; } return { lo, hi }; };
-const volume = ({ pos: p, idx }) => { let v = 0; for (let i = 0; i < idx.length; i += 3) { const a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2]; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return Math.abs(v) / 6; };
+/** What a body holds. Its two ends may be drawn the same way round (solidview.js extrude): the faces are turned outward first. */
+const volume = ({ pos, idx }) => tidyBody(pos, idx)?.vol || loose({ pos, idx });
+const loose = ({ pos: p, idx }) => { let v = 0; for (let i = 0; i < idx.length; i += 3) { const a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2]; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return Math.abs(v) / 6; };
 const obb = ({ c, ax, h }) => { const e = [0, 1, 2].map((k) => Math.abs(ax[0][k]) * h[0] + Math.abs(ax[1][k]) * h[1] + Math.abs(ax[2][k]) * h[2]); return { lo: c.map((v, k) => v - e[k]), hi: c.map((v, k) => v + e[k]) }; };
 const boxFaces = ({ o, ex, ey, ez, size: [a, b, c], openings }) => { const at = (x, y, z) => add(o, add(mul(ex, x), add(mul(ey, y), mul(ez, z)))), ring = (r, z) => r.map(([x, y]) => at(x, y, z)), rings = [[[0, 0], [a, 0], [a, b], [0, b]], ...(openings || []).map(([x0, y0, x1, y1]) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0]])]; return extrude(rings.map((r) => ring(r, 0)), rings.map((r) => ring(r, c))).faces; };
 

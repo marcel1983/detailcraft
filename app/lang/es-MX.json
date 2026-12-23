@@ -5688,7 +5688,7 @@
   "live.cr.someone": "Su profesor",
   "live.cr.how.title": "Cómo funciona el aula",
   "live.cr.how.body": "Los alumnos conservan sus propios archivos. Sus ediciones llegan a su ventana como una copia de solo lectura guardada en memoria. Mirar abre una copia y sigue la vista del alumno; Ayudar le permite editar con él. Mediante un enlace de invitación, un aula admite hasta 20 personas; una clase en una misma red puede ser más grande.",
-  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc), acero de SDNF (.sdn, .sdnf) y CIS/2 (.stp, .step, .p21), incidencias (.bcf, .bcfzip) y dibujos DXF, DWG y PDF como fondo.",
+  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc), acero de SDNF (.sdn, .sdnf) y CIS/2 (.stp, .step, .p21), incidencias (.bcf, .bcfzip), dibujos DXF, DWG y PDF como fondo, y sólidos STEP, OBJ y STL como modelo de referencia.",
   "page.view.depth": "Profundidad",
   "page.view.depth.title": "Distancia a cada lado de la línea de rejilla que muestra esta elevación, en mm. Si está vacío, se usa la profundidad predeterminada del proyecto.",
   "page.view.depth.unit": "mm a cada lado",
@@ -10779,7 +10779,7 @@
   "xch.err.sdnf.many": "tiene más de 200,000 piezas.",
   "xch.err.sdnf.record": "sus registros están cortados o dañados.",
   "xch.err.cis2.size": "pasa de 200 MB.",
-  "xch.err.cis2.kind": "es un archivo STEP, pero no de estructura (CIS/2). Aquí no se leen sólidos; pida CIS/2, SDNF o IFC.",
+  "xch.err.cis2.kind": "es un archivo STEP, pero no de estructura (CIS/2). Los sólidos se abren como modelo de referencia.",
   "xch.err.cis2.broken": "está dañado o no es un archivo STEP.",
   "xch.err.cis2.many": "tiene más de lo que acepta esta aplicación.",
   "xch.err.cis2.empty": "no hay en él ninguna pieza ni placa que se pueda colocar.",
@@ -11378,5 +11378,25 @@
   "sheet.gen.truss.sub": "Claro {l}, {h} de altura entre ejes, {n} tableros",
   "sheet.gen.work": "Ejes y puntos de trabajo {s}",
   "sheet.gen.truss.lines": "Los ejes pasan por el centro del área de cada perfil. Las alturas son en cada nudo, entre las dos cuerdas.",
-  "sheet.gen.truss.camber": "Contraflecha de {c} al centro: suba cada nudo lo que dice la tabla. El modelo se dibuja sin ella."
+  "sheet.gen.truss.camber": "Contraflecha de {c} al centro: suba cada nudo lo que dice la tabla. El modelo se dibuja sin ella.",
+  "bcf.picked.ref": {
+    "one": "Se muestra {n} pieza de un modelo de referencia.",
+    "other": "Se muestran {n} piezas de modelos de referencia."
+  },
+  "bcf.from.news": {
+    "one": "{n} incidencia puesta al día con lo que se decidió aquí.",
+    "other": "{n} incidencias puestas al día con lo que se decidió aquí."
+  },
+  "bcf.from.nopic": "Sin imagen: {n}.",
+  "bcf.clash.again": "Encontrada otra vez: {what}",
+  "bcf.clash.solved": "La última revisión de interferencias ya no la encuentra.",
+  "clash.issue": "Incidencia: {status}",
+  "clash.issue.title": "Una incidencia por cada par de piezas, marcadas o en la lista, con su vista, su imagen y su estado, en la pestaña Coordinación. Las que ya están se ponen al día",
+  "clash.issue.said": {
+    "one": "{n} interferencia es nueva aquí, y su incidencia dice que se revisó o se aceptó, con las dos piezas como están ahora.",
+    "other": "{n} interferencias son nuevas aquí, y sus incidencias dicen que se revisaron o se aceptaron, con las piezas como están ahora."
+  },
+  "clash.issue.take": "Tomar sus estados",
+  "clash.issue.taken": "Estados tomados de las incidencias: {n}.",
+  "rm.err.cis2": "Esto es acero de otro programa como piezas y placas (CIS/2), no sólidos. Ábralo con Archivo › Abrir: se lee dentro del modelo, después de que lo vea."
 }

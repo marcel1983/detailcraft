@@ -2,7 +2,7 @@
 /**
  * bcf-from.js — issues (bcf-rec.js) made from what the app found, and the IFC GlobalIds of its pieces. No DOM.
  *
- *   idsOf(model, built) → { idOf(kind, id) → GlobalId, refOf(GlobalId) → { kind: 'part' | 'asm' | 'footing', id } | null, project }        the ids ifc.js writes
+ *   idsOf(model, built) → { idOf(kind, id) → GlobalId, refOf(GlobalId) → { kind: 'part' | 'asm' | 'footing' | 'bolt' | 'rc', id, ref? (what to select) } | null, project }        the ids ifc.js writes
  *   partsOf(built, refs of the selection) → Set of part ids
  *   topicsFromClashes(clashes, { model, built, marks, by }) → [topic]      clashes: of clash.js, { a, b, aPart, bPart, depth, at, kind }; one for each pair of pieces, the deepest place first
  *   topicsFromProblems(problems, { model, built, by }) → [topic]            problems: build.js { ref, text, hard }
@@ -22,7 +22,10 @@ export function idsOf(model, built) {
   const base = guidSeed(model.state), back = new Map(), code = { part: 'part', asm: 'asm', footing: 'footing' }, idOf = (kind, id) => guidFor(base + code[kind] + id);
   for (const p of built.parts) { back.set(idOf('part', p.id), { kind: 'part', id: p.id }); back.set(idOf('asm', p.id), { kind: 'asm', id: p.id }); }
   for (const f of model.state.footings) back.set(idOf('footing', f.id), { kind: 'footing', id: f.id });
-  return { idOf, refOf: (g) => back.get(g) || null, project: guidFor(base + 'project') };
+  let far = null; const rest = () => { if (far) return far; far = new Map(); const no = new Map();   // bolts and concrete: worked out when something is not a part
+    for (const b of built.bolts) { const by = b.conn || b.loose || b.stair, i = no.get(by) || 0; no.set(by, i + 1); far.set(guidFor(base + 'bolt' + by + ':' + i), { kind: 'bolt', id: by, ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose } }); }
+    for (const e of model.state.rc?.elements || []) far.set(guidFor(base + 'rc' + e.id), { kind: 'rc', id: e.id, ref: { kind: 'rc', id: e.id } }); return far; };
+  return { idOf, refOf: (g) => back.get(g) || rest().get(g) || null, project: guidFor(base + 'project') };
 }
 
 /** The built parts of what is selected: a member's own, a connection's, a stair's. */

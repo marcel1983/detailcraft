@@ -94,6 +94,7 @@ import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
 import { mountRefUi } from './ref-ui.js';   // the drawings laid under the model
+import { modelKind } from './rmod-read.js';
 import { mountRmodUi } from './rmod-ui.js';   // other trades' 3D models beside the steel
 import { mountClashFollow } from './clash-follow-ui.js';   // the clash rules, and what is kept of the clashes
 import { notHere } from './ref-state.js';
@@ -1675,12 +1676,14 @@ async function start(root) {
       print([tr('app.file.opened', { file: file.name }), ...notes, importLossText(losses)].filter(Boolean).join(' '));
     } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
+  /** Whether a STEP file is steel as members (CIS/2) and not solids: its first lines say so. */
+  async function steelStep(file) { try { const b = typeof file.slice === 'function' ? new Uint8Array(await file.slice(0, 65536).arrayBuffer()) : await bytesOf(file); return modelKind(b) === 'cis2'; } catch { return false; } }   // one that cannot be read is told by who opens it
   async function openFile(file) {
     if (/\.ccbundle$|ccbundle\.zip$/i.test(file.name)) return openBundleModel(file);
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
-    if (/\.(step|stp|obj|stl)$/i.test(file.name) && ST.rmUi) return ST.rmUi.open([file]);   // solids of another trade go beside the steel; the model stays
     { const imp = window.ccAddons?.importerFor?.(file.name); if (imp) return openFromAddon(file, imp); }   // 0.12: an add-on that reads this kind of file (api.files.importer) is asked before the app refuses it, as BimCraft does
-    if (/\.(sdn|sdnf|sdf|stp|step|p21)$/i.test(file.name)) return exchange('in', file);
+    if (/\.(sdn|sdnf|sdf)$/i.test(file.name) || (/\.(stp|step|p21)$/i.test(file.name) && await steelStep(file))) return exchange('in', file);
+    if (/\.(step|stp|p21|obj|stl)$/i.test(file.name) && ST.rmUi) return ST.rmUi.open([file]);   // solids of another trade go beside the steel; the model stays
     if (/\.(bcf|bcfzip)$/i.test(file.name)) return ST.bcfUi.read(file);
     if (/\.(dxf|dwg|pdf)$/i.test(file.name) && ST.refUi) return ST.refUi.open([file]);   // a drawing goes under the model; the model stays
     if (!/\.(detailcraft|json)$/i.test(file.name)) { print(tr('app.file.wrong-type.native')); await refuseFile(file); return; }   // DC.130: the new name or an older .json (m.load checks the content)

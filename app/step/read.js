@@ -6,7 +6,7 @@
  * nothing else: no STEP library's source read, OpenCascade only a black-box oracle in the tests. DOM-free; untrusted input
  * (sizes capped, every reference and count checked, a cut-off file reads what it can or says why).
  *
- *   readStep(bytes, { tol }) → {
+ *   readStep(bytes, { tol, light }) → {      (light: few triangles along straight round walls, for models only looked at)
  *     schema: 'AP203' | 'AP214' | 'AP242' | 'other', schemaName, unitMm (length unit in mm), angle (plane-angle unit in radians),
  *     solids: [{ name, kind: 'brep' | 'faceted' | 'tessellated' | 'surface', positions: Float64Array (mm), indices: Uint32Array,
  *               triFace: Uint32Array (each triangle's face, 0-based in the solid), faceIds (each face's instance number: pmi.js), faces,
@@ -218,7 +218,7 @@ export function schemaOf(name) {
   return 'other';
 }
 
-export function readStep(input, { tol = null, wires: wantWires = false, treesOnly = false } = {}) {
+export function readStep(input, { tol = null, wires: wantWires = false, treesOnly = false, light = false } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length > MAX_BYTES) fail('step.err.too_big', { mb: Math.round(MAX_BYTES / 1048576) });
   let ix;
@@ -578,7 +578,7 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
       const S = surface(ref(f.params[2]));
       if (!S) { note('step.note.unknown_surface', { type: get(ref(f.params[2]))?.type || '?' }); return false; }
       const same = !(f.params[3] && f.params[3].enum === 'F');
-      r = faceTriangles(S, loops, { sameSense: same, tol });
+      r = faceTriangles(S, loops, { sameSense: same, tol, light });
       lastSurf = S;
       for (const n of r.notes) note(n);
     } else {

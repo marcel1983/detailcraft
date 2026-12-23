@@ -2,7 +2,7 @@
 /**
  * rmod-read.js — the bytes of a 3D model somebody else made → a reference model (rmod-flat.js). The kind is told by what is in the file, never by its name. No DOM.
  *
- *   modelKind(bytes) → 'ifc' | 'step' | 'obj' | 'stl' | 'zip' | 'xml' | ''
+ *   modelKind(bytes) → 'ifc' | 'step' | 'cis2' (steel as members, not solids: cis2-read.js reads it) | 'obj' | 'stl' | 'zip' | 'xml' | ''
  *   readRefModel(bytes, { limits }) → flat           throws RmError: words rm.err.<key>
  */
 import { RmError, LIMITS } from './rmod-flat.js';
@@ -14,7 +14,7 @@ const ascii = (b, n) => { let s = ''; for (let i = 0, e = Math.min(n, b.length);
 export function modelKind(bytes) {
   const head = ascii(bytes, 65536), s = head.replace(/^\u00ef\u00bb\u00bf/, '').trimStart();
   if (/^PK(\u0003\u0004|\u0005\u0006)/.test(head) || /^\u001f\u008b/.test(head)) return 'zip';
-  if (/^(\/\*[\s\S]*?\*\/\s*)*ISO-10303-21\s*;/i.test(s)) return /FILE_SCHEMA\s*\(\s*\(\s*'\s*IFC/i.test(s) ? 'ifc' : 'step';
+  if (/^(\/\*[\s\S]*?\*\/\s*)*ISO-10303-21\s*;/i.test(s)) return /FILE_SCHEMA\s*\(\s*\(\s*'\s*IFC/i.test(s) ? 'ifc' : /FILE_SCHEMA\s*\(\s*\(\s*'\s*STRUCTURAL_FRAME_SCHEMA/i.test(s) ? 'cis2' : 'step';
   if (/^<\?xml|^<[\w:]*ifcXML/i.test(s)) return 'xml';
   if (bytes.length >= 84 && binaryStl(bytes)) return 'stl';
   if (/^solid\b/i.test(s) && /\bfacet\b/i.test(s)) return 'stl';
@@ -25,7 +25,7 @@ export function readRefModel(bytes, { limits = LIMITS } = {}) {
   if (!bytes?.length) throw new RmError('empty');
   if (bytes.length > limits.bytes) throw new RmError('big', { max: limits.bytes / 1e6 });
   const kind = modelKind(bytes), o = { limits, until: Date.now() + limits.seconds * 1000 };
-  if (!kind) throw new RmError('kind'); if (kind === 'zip' || kind === 'xml') throw new RmError(kind);
+  if (!kind) throw new RmError('kind'); if (kind === 'zip' || kind === 'xml' || kind === 'cis2') throw new RmError(kind);
   try { return { ifc: readIfc, step: readStepModel, obj: readObj, stl: readStl }[kind](bytes, o); }
   catch (e) { if (e instanceof RmError) throw e; throw new RmError(kind); }
 }

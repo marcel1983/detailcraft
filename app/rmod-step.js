@@ -11,7 +11,7 @@ import { flatBuilder, RmError, LIMITS } from './rmod-flat.js';
 const OF = { brep: 'Solid', faceted: 'Faceted solid', tessellated: 'Tessellated solid', surface: 'Surface' };   // i18n-ignore: rm.kind.* says them
 export function readStepModel(bytes, { limits = LIMITS, until = Infinity } = {}) {
   let r;
-  try { r = readStep(bytes, { tol: 0.5 }); }
+  try { r = readStep(bytes, { tol: 0.5, light: true }); }
   catch (e) {
     const c = String(e?.code || ''); if (e?.trees?.length) throw new RmError('step-tree');
     if (/too_many_triangles|too_many_faces/.test(c)) throw new RmError('tris', { max: limits.tris }); if (/too_many/.test(c)) throw new RmError('pieces', { max: limits.pieces });

@@ -64,7 +64,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
         const [u, ui] = B.at[j]; if (s === u && (si === ui || (same && ui < si))) continue; if (same && s !== u && sets.indexOf(u) < sets.indexOf(s)) continue;
         if (rule.kind === 'twice') { const q = 6 * j; let off = 0; for (let m = 0; m < 6; m++) off = Math.max(off, Math.abs(A.B[o + m] - B.B[q + m])); if (off > rule.gap) continue; }
         const a = s.get(si), b = u.get(ui); if (!same) { const w = pairKey(a, b); if (seen.has(w)) continue; seen.add(w); } if (a.key === b.key) continue; row.near++;
-        if (rule.kind === 'twice') { const p = a.size[3], q = b.size[3]; if (Math.abs(p - q) <= 5e-3 * Math.max(p, q) && (a.group === b.group || a.group === 'ref' || b.group === 'ref')) { const at = a.box.lo.map((v, m) => (v + a.box.hi[m]) / 2); put(rule, a, b, { d: 0, at }); } continue; }
+        if (rule.kind === 'twice') { const p = a.size[3], q = b.size[3]; if (Math.abs(p - q) <= ((a.group === 'ref') !== (b.group === 'ref') ? 0.05 : 5e-3) * Math.max(p, q)   /* ours has no holes in it, a file may */ && (a.group === b.group || a.group === 'ref' || b.group === 'ref')) { const at = a.box.lo.map((v, m) => (v + a.box.hi[m]) / 2); put(rule, a, b, { d: 0, at }); } continue; }
         const been = had.get(pairKey(a, b)); if (been === 'twice' || (been === 'touch' && rule.kind === 'clear')) continue; if (together(a, b, rule.kind)) continue;
         for (const p of [a, b]) { if (p.open) opened.add(p.key); if (p.bad) torn.add(p.key); }
         const x = between(a.solid(), b.solid(), { near: rule.kind === 'clear' ? rule.gap : 0, tol: rule.kind === 'touch' ? rule.gap : 0.01 });

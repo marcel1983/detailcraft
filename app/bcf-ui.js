@@ -2,13 +2,14 @@
 /**
  * bcf-ui.js — the Issues tab: what is exchanged with the other trades as issue files (BCF). A list to filter; each issue with its description, comments, views and picture; going to a view with
  * its pieces picked, answering, changing its status; new ones from the view, the clashes or the problems; reading a file (looked at first) and writing one.
- *   mountBcf(ctx) → { panel(), read(file), show(), addClashes(clashes) }
+ *   mountBcf(ctx) → { panel(), read(file), show(id), addClashes(clashes), clashIssues() → what the check by rules asks and does with the issues of its clashes (clash-follow-ui.js) }
  */
 import { t as tr, has as hasKey, locale } from './i18n.js';
 import { el } from './ui-util.js';
 import { readBcf, writeBcf, pictureOf, packPicture, carryPictures } from './bcf-file.js';
 import { addTopic, setTopic, comment, addView, removeTopic, mergeTopics, merged, topicFiles, STATUSES, TYPES } from './bcf-rec.js';
 import { idsOf, partsOf, topicsFromClashes, topicsFromProblems, guidOf } from './bcf-from.js';
+import { clashTopic, clashTopicId, newsFor, solvedNews, saidOf, statusOf } from './clash-issue.js';
 import { cameraOf, lookFrom, pictureBytes } from './bcf-view.js';
 import { guidSeed } from './ifc.js';
 import { MAX_KEPT_ALL } from './ref-rec.js';
@@ -21,7 +22,7 @@ export function mountBcf(ctx) {
   const list = () => ST.model.state.topics || [], texts = (h) => ST.model.refFiles.get(h), again = () => { if (ST.reportTab === 'topics') ctx.renderReport(); };
   const store = () => { try { return globalThis.localStorage; } catch { return null; } }; let mine = ''; try { mine = store()?.getItem(NAME) || ''; } catch { /* asked again */ }
   /** An issue is no steel: a clash check stays good when one is written. */
-  const edit1 = (label, fn) => { const c = ST.clashRes, good = c && c.version === ST.model.version, r = ctx.edit(label, fn); if (good && ST.clashRes === c) c.version = ST.model.version; return r; };
+  const edit1 = (label, fn) => { const v = ST.model.version, good = [ST.clashRes, ST.clashFollow?.last()].filter((c) => c && c.version === v), r = ctx.edit(label, fn); for (const c of good) c.version = ST.model.version; return r; };
   const btn = (id, text, onclick, o = {}) => el('button', { type: 'button', className: (o.link ? 'dc-linkbtn' : (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc') + (o.danger ? ' btn-danger' : ''), disabled: !!o.off, title: o.title, dataset: { bcf: id }, onclick }, text);
   const word = (kind, v) => { const k = 'bcf.' + kind + '.' + String(v).toLowerCase().replace(/[^a-z]+/g, '-'); return hasKey(k) ? tr(k) : v; };
   const day = (d) => { const t = Date.parse(d); return Number.isFinite(t) && t > 0 ? new Date(t).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
@@ -35,14 +36,14 @@ export function mountBcf(ctx) {
   const pickedIds = () => { const ids = idsOf(ST.model, ST.built), refs = ctx.selected(); return [...refs.filter((r) => r.kind === 'footing').map((r) => ids.idOf('footing', r.id)), ...[...partsOf(ST.built, refs)].map((id) => ids.idOf('part', id))].slice(0, 2000); };
   /** The pieces of a view that are in this model: what to select, their middle, and how many are not here. */
   function piecesOf(v) {
-    const ids = idsOf(ST.model, ST.built), refs = new Map(), at = []; let away = 0;
-    for (const g of v.pick) { const q = ids.refOf(g), r = q && (q.kind === 'footing' ? { kind: 'footing', id: q.id } : ctx.refForPart(q.id)); if (!r) { away++; continue; } refs.set(r.kind + r.id, r); const p = ST.built.byId.get(q.id); if (p) at.push(p.start, p.end); else { const f = ST.model.state.footings.find((x) => x.id === q.id); if (f?.at) at.push([...f.at, 0].slice(0, 3)); } }
-    return { refs: [...refs.values()], away, near: at.length ? [0, 1, 2].map((i) => at.reduce((s, p) => s + p[i], 0) / at.length) : null };
+    const ids = idsOf(ST.model, ST.built), refs = new Map(), at = [], others = ST.rmUi?.byGuid(new Set(v.pick)) || new Map(), theirs = []; let away = 0;   // theirs: pieces of the reference models
+    for (const g of v.pick) { const q = ids.refOf(g), r = q && (q.ref || (q.kind === 'footing' ? { kind: 'footing', id: q.id } : ctx.refForPart(q.id)) || (ST.built.byId.get(q.id)?.stair ? { kind: 'stair', id: ST.built.byId.get(q.id).stair } : null)); if (!r) { const o = others.get(g); if (o) { theirs.push(o); at.push(o.at); } else away++; continue; } refs.set(r.kind + r.id, r); const p = ST.built.byId.get(q.id); if (p) at.push(p.start, p.end); else { const f = ST.model.state.footings.find((x) => x.id === q.id); if (f?.at) at.push([...f.at, 0].slice(0, 3)); } }
+    return { refs: [...refs.values()], theirs, away, near: at.length ? [0, 1, 2].map((i) => at.reduce((s, p) => s + p[i], 0) / at.length) : null };
   }
   function go(r, v) {
-    const p = piecesOf(v); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(p.refs);
+    const p = piecesOf(v); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(p.refs); ST.rmUi?.markPieces(p.theirs);
     if (v.cam && ST.view) { if (ST.viewMode !== '3d') ctx.setView('3d'); lookFrom(ST.view, v.cam, p.near); }
-    print([tr(v.cam ? 'bcf.went' : 'bcf.went.nocam', { title: r.title }), p.refs.length ? tr('bcf.picked', { n: p.refs.length }) : '', p.away ? tr('bcf.away', { n: p.away }) : ''].filter(Boolean).join(' '));
+    print([tr(v.cam ? 'bcf.went' : 'bcf.went.nocam', { title: r.title }), p.refs.length ? tr('bcf.picked', { n: p.refs.length }) : '', p.theirs.length ? tr('bcf.picked.ref', { n: p.theirs.length }) : '', p.away ? tr('bcf.away', { n: p.away }) : ''].filter(Boolean).join(' '));
   }
   async function viewNow() {
     if (!ST.view) return null;
@@ -84,13 +85,32 @@ export function mountBcf(ctx) {
   }
   const from = () => ({ model: ST.model, built: ST.built, marks: ST.marks, by: mine });
   const addClashes = (clashes) => bring(topicsFromClashes(clashes, from()), 'bcf.undo.clash');
-  function fromClashes() { const c = ST.clashRes; if (!c || c.version !== ST.model.version) { print(tr(c ? 'clash.stale' : 'bcf.clash.first')); return; } addClashes(c.clashes); }
+  // ---- the check by rules: its clashes as issues, and what the issues say of them ----
+  const issueOf = (x) => { const id = clashTopicId(x, guidSeed(ST.model.state)); return list().find((r) => r.id === id) || null; };
+  /** items: of clashItems(), those to write; all: the state of every clash of the check, Map(issue id → [state]); solved: entries of the book that are no longer found; pictures(ids) →
+   *  Map(id → JPEG bytes). New issues, and those that are there brought up to date with what was decided. */
+  async function fromItems(items, all, solved, pictures) {
+    const seed = guidSeed(ST.model.state), have = new Map(list().map((r) => [r.id, r])), fresh = new Map(), news = new Map(), more = (id, c) => { if (c) news.set(id, [...(news.get(id) || []), c]); };
+    for (const x of items) {
+      const id = clashTopicId(x, seed), was = fresh.get(id)?.rec; if (have.has(id)) { more(id, newsFor(have.get(id), x, seed)); continue; }
+      if (!was) { fresh.set(id, { x, rec: { ...clashTopic(x, seed, { by: mine }), status: statusOf(all.get(id)) } }); continue; }
+      const c = newsFor(was, x, seed); if (c) was.comments.push(c); was.text += '\n' + [x.ruleName, x.title].join('\n');   // the same two pieces by another rule
+    }
+    for (const e of solved) { const id = clashTopicId(e, seed); if (!all.has(id)) more(id, solvedNews(have.get(id), e, seed)); }
+    if (!fresh.size && !news.size) { print(tr('bcf.from.none', { n: items.length })); show(); return; }
+    const take = [...fresh.values()].slice(0, 500), P = await pictures(take.map((q) => q.x.id)); let room = MAX_KEPT_ALL - used(), without = 0;
+    for (const { x, rec } of take) { const b = P.get(x.id); if (!b) { without++; continue; } const { hash, text } = await packPicture(b); if (text.length > room) { without++; continue; } room -= text.length; ST.model.refFiles.put(text); rec.views[0].pic = hash; }
+    if (edit1(tr('bcf.undo.clash'), (tx) => { for (const q of take) addTopic(tx, q.rec); for (const [id, n] of news) { const r = tx.s.topics.find((q) => q.id === id); setTopic(tx, id, { status: statusOf(all.get(id) || ['solved']), comments: [...r.comments, ...n] }, mine); } return true; }) === null) return;
+    only = 'all'; find = ''; print([tr('bcf.from.done', { n: take.length }), news.size ? tr('bcf.from.news', { n: news.size }) : '', without && ST.view ? tr('bcf.from.nopic', { n: without }) : '', fresh.size > take.length ? tr('bcf.from.rest', { n: fresh.size - take.length }) : ''].filter(Boolean).join(' ')); show();
+  }
+  const clashIssues = () => ({ any: list().length > 0, of: issueOf, status: (r) => word('status', r.status), said: (x) => { const r = issueOf(x); return r && saidOf(r, x, guidSeed(ST.model.state)); }, open: (id) => { only = 'all'; find = ''; show(id); }, make: fromItems, idOf: (x) => clashTopicId(x, guidSeed(ST.model.state)) });
+  function fromClashes() { const f = ST.clashFollow?.last(); if (f && f.version === ST.model.version) { void ST.clashFollow.issues(true); return; } const c = ST.clashRes; if (!c || c.version !== ST.model.version) { print(tr(c ? 'clash.stale' : 'bcf.clash.first')); return; } addClashes(c.clashes); }
   const saysOf = (notes) => notes.map((n) => el('li', {}, tr('bcf.note.' + n.key, { n: n.n }) + (n.more.filter(Boolean).length ? ' (' + n.more.filter(Boolean).join('; ') + (n.n > n.more.length ? '; …' : '') + ')' : '')));
 
   async function read(file) {
     let got; print(tr('bcf.reading', { file: file.name }));
     try { if (file.size > 200e6) throw Object.assign(new Error('big'), { code: 'big' }); const b = await ctx.bytesOf(file); got = await readBcf(b instanceof Uint8Array ? b : new Uint8Array(b)); } catch (e) { const k = 'bcf.err.' + (e.code || 'other'); print(tr('bcf.err.read', { file: file.name, why: hasKey(k) ? tr(k, { more: e.more || '' }) : tr('bcf.err.other') })); return; }
-    const have = new Map(list().map((r) => [r.id, r])), rows = got.topics.map((r) => ({ r, ...merged(have.get(r.id), r) })), ids = idsOf(ST.model, ST.built), all = new Set(rows.flatMap((q) => q.r.views.flatMap((v) => v.pick))), here = [...all].filter((g) => ids.refOf(g)).length;
+    const have = new Map(list().map((r) => [r.id, r])), rows = got.topics.map((r) => ({ r, ...merged(have.get(r.id), r) })), ids = idsOf(ST.model, ST.built), all = new Set(rows.flatMap((q) => q.r.views.flatMap((v) => v.pick))), theirs = ST.rmUi?.byGuid(all) || new Map(), here = [...all].filter((g) => ids.refOf(g) || theirs.has(g)).length;
     for (const q of rows) q.on = q.how !== 'same';
     const go1 = btn('bring', '', async () => {
       const take = rows.filter((q) => q.on).map((q) => q.r), need = new Set(topicFiles({ topics: take })), size = [...need].reduce((n, h) => n + (got.texts.get(h)?.length || 0), 0);
@@ -149,6 +169,6 @@ export function mountBcf(ctx) {
     if (L.length > shown) out.push(btn('more', tr('bcf.more', { n: L.length - shown }), () => { shown += 200; ctx.renderReport(); }, { link: true }));
     return out;
   }
-  function show() { ST.reportTab = 'topics'; ctx.renderReport(); }
-  return { panel, read, show, addClashes };
+  function show(id = '') { if (id) { open = id; const at = hits().findIndex((r) => r.id === id); if (at >= shown) shown = at + 1; } ST.reportTab = 'topics'; ctx.renderReport(); if (id) ctx.root.querySelector(`[data-bcf-item="${id}"]`)?.scrollIntoView({ block: 'nearest' }); }
+  return { panel, read, show, addClashes, clashIssues };
 }

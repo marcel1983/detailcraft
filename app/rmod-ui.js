@@ -2,7 +2,7 @@
 /**
  * rmod-ui.js — the Reference models tab: other trades' 3D models shown beside the steel, their pieces, what can be done with each, and the clicks that place them and measure to them.
  *
- *   mountRmodUi(ctx) → { panel(), open(files), pick(), opened(), waiting() → text, toolStarted(tool), back() → bool, say(), asking() → { plane, not } | null, picked(hit | null) → bool, store, layer }
+ *   mountRmodUi(ctx) → { panel(), byGuid(ids), markPieces([{ id, i }]), open(files), pick(), opened(), waiting() → text, toolStarted(tool), back() → bool, say(), asking() → { plane, not } | null, picked(hit | null) → bool, store, layer }
  *     ctx: { ST, root, print, edit, ask, restoreFocus, bytesOf, fileHost(), setTool, setView, renderReport, renderProps, download, safeName, numIn, exists }
  * One tool ('refmodel') does every kind of click: what it is waiting for is `job`.
  */
@@ -22,7 +22,7 @@ import { ourPieces, refPieces } from './clash-mesh.js';
 import { between, surfaceNear } from './clash-dist.js';
 import { writeXlsx } from './xlsx.js';
 
-export const MODEL_TYPES_3D = () => [{ description: tr('rm.types'), extensions: ['.ifc', '.step', '.stp', '.obj', '.stl'] }];
+export const MODEL_TYPES_3D = () => [{ description: tr('rm.types'), extensions: ['.ifc', '.step', '.stp', '.p21', '.obj', '.stl'] }];
 const STEPS = { one: ['own', 'any'], two: ['own', 'any', 'own', 'any'], three: ['own', 'any', 'own', 'any', 'own', 'any'], points: ['any', 'any'], pieces: ['piece', 'piece'] };
 const FEW = 200;
 export function mountRmodUi(ctx) {
@@ -149,5 +149,8 @@ export function mountRmodUi(ctx) {
   const waiting = () => { const n = list().filter((r) => store.look(r).state === 'none').length; return n ? ' ' + tr('rm.wait', { n }) : ''; };
   /** For the clash check: the models that are read and shown, and those that are not. */
   const ready = () => { const yes = [], no = []; for (const r of list()) { const e = store.look(r); if (!r.hidden && e.state === 'ok') yes.push({ r, flat: e.flat }); else no.push({ name: name(r), why: r.hidden ? 'hidden' : e.state }); } return { yes, no }; };
-  return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, store, get layer() { return layer; } };
+  /** The pieces of the models that are read whose IFC GlobalId is in `ids`: Map(id → { id: the model's, i, at: its middle }). */
+  function byGuid(ids) { const out = new Map(); if (ids.size) for (const { r, flat } of ready().yes) { let L = null; for (let i = 0; i < flat.n; i++) { const g = flat.keys[i]; if (!ids.has(g) || out.has(g)) continue; L ||= laid(r, flat); const b = boxOfPiece(flat, L, i); out.set(g, { id: r.id, i, at: b.lo.map((v, k) => (v + b.hi[k]) / 2) }); } } return out; }
+  const markPieces = (l) => { layer?.clash(null); layer?.mark(l); };
+  return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
 }

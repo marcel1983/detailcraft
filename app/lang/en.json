@@ -5874,7 +5874,7 @@
   "live.cr.someone": "Your teacher",
   "live.cr.how.title": "How the class room works",
   "live.cr.how.body": "Students keep their own files. Their edits come to your window as a read-only copy kept in memory. Look in opens a copy and follows the student's view; Help lets you edit with them. Over an invite link a room holds up to 20 people; a class on one network can be larger.",
-  "app.file.wrong-type.native": "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), steel from SDNF (.sdn, .sdnf) and CIS/2 (.stp, .step, .p21), issues (.bcf, .bcfzip), and DXF, DWG and PDF drawings as a background.",
+  "app.file.wrong-type.native": "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), steel from SDNF (.sdn, .sdnf) and CIS/2 (.stp, .step, .p21), issues (.bcf, .bcfzip), DXF, DWG and PDF drawings as a background, and STEP, OBJ and STL solids as a reference model.",
   "page.view.depth": "Depth",
   "page.view.depth.title": "How far each side of the grid line this elevation shows, in mm. Empty uses the project default.",
   "page.view.depth.unit": "mm each side",
@@ -10884,7 +10884,7 @@
   "xch.err.sdnf.many": "it has more than 200,000 pieces.",
   "xch.err.sdnf.record": "its records are cut short or damaged.",
   "xch.err.cis2.size": "it is larger than 200 MB.",
-  "xch.err.cis2.kind": "it is a STEP file, but not a structural frame one (CIS/2). Solids cannot be read here; ask for CIS/2, SDNF or IFC.",
+  "xch.err.cis2.kind": "it is a STEP file, but not a structural frame one (CIS/2). Solids open as a reference model.",
   "xch.err.cis2.broken": "it is damaged or no STEP file.",
   "xch.err.cis2.many": "it has more than this app takes.",
   "xch.err.cis2.empty": "there is no member or plate in it that could be placed.",
@@ -11483,5 +11483,25 @@
   "sheet.gen.truss.sub": "Span {l}, {h} high between lines, {n} panels",
   "sheet.gen.work": "Lines and work points {s}",
   "sheet.gen.truss.lines": "The lines go through the middle of each section's area. Heights are at each panel point, between the two chords.",
-  "sheet.gen.truss.camber": "Camber of {c} at the middle: lift each panel point by the figure in the table. The model is drawn without it."
+  "sheet.gen.truss.camber": "Camber of {c} at the middle: lift each panel point by the figure in the table. The model is drawn without it.",
+  "bcf.picked.ref": {
+    "one": "{n} piece of a reference model shown.",
+    "other": "{n} pieces of reference models shown."
+  },
+  "bcf.from.news": {
+    "one": "{n} issue brought up to date with what was decided here.",
+    "other": "{n} issues brought up to date with what was decided here."
+  },
+  "bcf.from.nopic": "Without a picture: {n}.",
+  "bcf.clash.again": "Found again: {what}",
+  "bcf.clash.solved": "The last clash check no longer finds it.",
+  "clash.issue": "Issue: {status}",
+  "clash.issue.title": "One issue for each pair of pieces, marked or in the list, with its view, picture and state, in the Coordination tab. Those already made are brought up to date",
+  "clash.issue.said": {
+    "one": "{n} clash is new here, and its issue says it was reviewed or accepted, with both pieces as they are now.",
+    "other": "{n} clashes are new here, and their issues say they were reviewed or accepted, with the pieces as they are now."
+  },
+  "clash.issue.take": "Take their states",
+  "clash.issue.taken": "States taken from the issues: {n}.",
+  "rm.err.cis2": "This is steel of another program as members and plates (CIS/2), not solids. Open it with File › Open: it is read into the model, after you look at it."
 }

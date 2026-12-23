@@ -11,7 +11,7 @@ import { modelKind, readRefModel } from './rmod-read.js';
 export function loadRefModel(bytes) {
   if (!bytes?.length) return Promise.reject(new RmError('empty'));
   if (bytes.length > LIMITS.bytes) return Promise.reject(new RmError('big', { max: LIMITS.bytes / 1e6 }));
-  const kind = modelKind(bytes); if (!kind || kind === 'zip' || kind === 'xml') return Promise.reject(new RmError(kind || 'kind'));
+  const kind = modelKind(bytes); if (!kind || kind === 'zip' || kind === 'xml' || kind === 'cis2') return Promise.reject(new RmError(kind || 'kind'));
   return new Promise((resolve, reject) => {
     let w, over = false; const end = (f, v) => { if (over) return; over = true; clearTimeout(clock); w?.terminate(); f(v); };
     const here = () => { try { end(resolve, readRefModel(bytes)); } catch (e) { end(reject, e); } };   // no worker to be had: on the page
