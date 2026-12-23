@@ -2,10 +2,12 @@
 title: Fases
 summary: Divida el modelo en fases (secuencias de montaje o entregas), muestre u oculte cada fase, asigne piezas a una fase y numere las marcas por fase.
 keywords: fase, fases, gestor de fases, secuencia de montaje, entrega, lote, secuencia, ocultar fase, mostrar fase, filtro, numeración, prefijo de marca, por fase
-from: b0697325
+from: 59ce6ed5
 ---
 
 Una fase es un grupo de piezas que se fabrican, entregan o montan juntas: una secuencia de montaje, una entrega, un lote. Cada pieza y cada cimentación está en una fase. Una conexión está en la fase de su pieza principal: la viga de una placa de extremo, el pilar de una placa base. Un modelo nuevo tiene una fase.
+
+Para seguir lo que se le ha hecho a cada pieza, o dividir una fase en lotes para el taller, consulte [Seguir la producción](topic:production).
 
 ## El panel Fases
 

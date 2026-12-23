@@ -97,6 +97,7 @@ DetailCraft builds these connections:
 | Weights of metric bolts, anchor rods and grades other than A325 and A490; nuts and washers on bolts placed on their own | The bolt list counts them and says how many have no weight ([Marks and the bill of materials](topic:marks-and-bom)) |
 | Shear studs from another program's IFC file as studs of their beam | They come in as loose bolts, each in its place. Studs in an IFC file that DetailCraft wrote come back on their beam |
 | Bolts, welds, copes, grids, loads and curved members read from SDNF and CIS/2; solids from STEP made into steel; a live connection to an issue (BCF) server | Members, plates and holes are read, the rest is counted ([Send steel to other programs, and read theirs](topic:exchange-steel)); issues go by file ([Exchange issues with other trades](topic:coordination-issues)) |
+| Work hours, cost, buying and stock; a live link to a production system; reading labels with the camera; bar codes; axle loads, lashing and road permits of a truck | {{ui:Production}} keeps the stages, lots and loads, reads the shop's table and prints labels with a QR code ([Follow production](topic:production), [Load trucks](topic:truck-loads)) |
 | Custom report layouts | The CSV files and one Excel workbook with every list ([Open, save and export files](topic:files#exports)) |
 
 ## Panels
