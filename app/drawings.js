@@ -2100,7 +2100,7 @@ export function fieldSheets(state, built, marks) {
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
       const most = large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', SCALES.find((q) => wide / q <= cw - 10 - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - foot - between) || SCALES[SCALES.length - 1]);
       scales.add(n);
-      const name = 'D' + (from + i + 1), where = g.places.map((p) => p.a + '–' + p.b + (p.n > 1 ? ' ×' + p.n : ''));
+      const name = 'D' + (from + i + 1), where = g.places.map((p) => (p.b === undefined ? p.a : p.a + '–' + p.b) + (p.n > 1 ? ' ×' + p.n : ''));
       let list = '', shown = 0;
       for (const w of where) { const next = list + (shown ? ', ' : '') + w; if (shown && textWidth(next, 2.1) > cw - 60) break; list = next; shown++; }
       if (shown < where.length) list += ' ' + t('sheet.field.more', { n: where.length - shown });

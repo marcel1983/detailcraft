@@ -11,6 +11,7 @@
  * (hand-welds.js) between two assemblies as 'welded'.
  * The base plates have their own sheet (the anchor bolt plan) and are not repeated here.
  */
+import { footGroup } from './own-foot.js';
 import { add, sub, mul, dot, cross, norm, len, toWorld } from './geom.js';
 import { partSolid, boltSolids } from './solidview.js';
 import { looseJoints } from './loose-joints.js';
@@ -109,7 +110,8 @@ export function fieldTypes(state, built, marks) {
     if (host) { plates = [parts[0], ...plates]; parts = [host, parts[1]]; }
     // the doubler the connection's plates stand on
     if (c.params?.pad > 0 && isBeamEnd(c)) { const mine = plates.flatMap(worldCorners); plates = [...plates, ...built.parts.filter((p) => p.attachTo === c.column && p.profile.kind === 'PL' && p.conn !== c.id && Math.abs(p.profile.t - c.params.pad) < 0.1 && mine.some((w) => { const q = sub(w, p.frame.o), n = dot(q, p.frame.v), x = dot(q, p.frame.x), y = dot(q, p.frame.u); return Math.abs(Math.abs(n) - p.profile.t / 2) < 0.5 && x > -1 && x < p.length + 1 && Math.abs(y) < p.profile.b / 2 + 1; }))]; }
-    const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id) && !b.stitch);
+    const rods = c.type === 'ownfoot' && !!footGroup(state, built, c);   // its rods are on the anchor bolt plan
+    const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id) && !b.stitch && !(rods && b.kind === 'ANCHORBOLT'));
     if (as === 'bracing') { plates = plates.filter(nearJoint); if (!built.infos?.get(c.id)?.wp) continue; }   // the fillers farther along a double angle are on its own drawing
     const under = as === 'bracing' && c.layout === 'base' ? built.parts.filter((p) => p.id === built.infos.get(c.id).edges.base?.id) : [];   // the base plate the gusset stands on is another connection's
     const bare = !c.welds && !bolts.length && !plates.length ? built.welds.filter((w) => w.conn === c.id && w.tip) : [];   // two pieces welded to each other and nothing else
