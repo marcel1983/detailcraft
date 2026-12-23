@@ -45,7 +45,7 @@
  * Results per drawn member: frame-panel.js partResults(frame.parts, sol, key); the panel itself: analysis-ui.js.
  */
 import { getProfile, outline } from './profiles.js';
-import { isBeamEnd, kindHas, endsOf } from './conn-kinds.js';
+import { isBeamEnd, holdsEnd, kindHas, endsOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
 import { hollowRecord } from './frame/frame-members.js';
@@ -141,7 +141,7 @@ export function frameOf(state, analysis) {
   const endKind = new Map();         // 'memberId:start|end' → 'rigid' | 'pinned'
   const counts = { joints: new Map(), free: 0, brace: 0, own: 0 };
   for (const c of state.connections || []) {
-    if (!isBeamEnd(c)) continue;
+    if (!holdsEnd(c)) continue;
     const k = c.beam + ':' + c.end;
     endKind.set(k, kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }

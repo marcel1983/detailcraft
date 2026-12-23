@@ -44,6 +44,7 @@ import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tu
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { sharedAll } from './erect-share.js';
+import { ownsOf } from './own-state.js';   // connections of the user's
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
@@ -60,9 +61,9 @@ function boltFit(c, bolts = []) {
   return out;
 }
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
-function generate(c, parts, conns, profiles, code) {
+function generate(c, parts, conns, profiles, code, owns) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
-  const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns }));
+  const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns, owns, profiles }));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
@@ -177,16 +178,19 @@ export function build(state, opts = {}) {
   // 0.11 PERF.36: what drilled each part, as one short token per generator result (a kept result keeps its serial, so its holes are the same holes):
   // a part's key compares these instead of the JSON of every hole in every part on every edit. A result that is never kept (a gusset) gives its holes' text.
   const holeSrc = cache ? new Map() : null;
+  // the connections of the user's: a joint made with one is made again when that one changes, and only then
+  const owns = ownsOf(state), over = new Map();
+  if (cache && owns.size) { const had = cache.owns || new Map(); cache.owns = new Map(); for (const [id, d] of owns) { const text = JSON.stringify(d), was = had.get(id); cache.owns.set(id, was?.text === text ? was : { text, n: ++cache.n }); over.set(id, cache.owns.get(id).n); } }
   for (const c of state.connections) {
     let r, ck = null;
     if (cache && !kindHas(c, 'scans')) {
       let cv;
       if (fast && !fast.conns.has(c.id) && cache.cver.has(c.id)) cv = cache.cver.get(c.id);
       else { const tx = JSON.stringify(c); if (cache.ctext.get(c.id) !== tx) { cache.ctext.set(c.id, tx); cache.cver.set(c.id, ++cache.n); } cv = cache.cver.get(c.id); }
-      ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',');
+      ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',') + (kindHas(c, 'byOwn') ? '#' + (over.get(c.extra?.own) ?? '-') : '');
       r = cache.conns.get(ck);
     }
-    if (!r) r = generate(c, drafts, state.connections, state.profiles, connCode(state, c));
+    if (!r) r = generate(c, drafts, state.connections, state.profiles, connCode(state, c), owns);
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     for (const text of r.asides || []) problems.push({ ref: c.id, text, aside: true });   // true, and for somebody else: a member's own design

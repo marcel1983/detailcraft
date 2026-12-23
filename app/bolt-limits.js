@@ -156,7 +156,7 @@ export function boltedHoles(built, wanted) {
 export function boltLimits(state, built) {
   const conns = new Map((state.connections || []).map((c) => [c.id, c])), codes = new Map();
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
-  const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc'), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
+  const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc' || !!conns.get(b.conn)?.extra?.own), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
   const worst = new Map();   // one line for each kind, connection and part: the worst of its places
   const say = (by, kind, x, key, fills) => {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);

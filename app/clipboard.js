@@ -23,13 +23,14 @@ import { readModel } from './model.js';
 import { t } from './i18n.js';
 import { ownerOf, renameWelds } from './hand-welds.js';
 import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
+import { carryOwns, bringOwns } from './own-carry.js';   // the connections of the user's its joints are made with
 import { stairOutline } from './transform.js';
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CLIP_FORMAT = 'detailcraft-clip';
 export const CLIP_VERSION = 1;
 export const CLIP_KEY = 'detailcraft.clipboard';
-const MAX = { welds: 20000, members: 20000, connections: 20000, footings: 5000, stairs: 2000, profiles: 500 };
+const MAX = { ownConns: 200, welds: 20000, members: 20000, connections: 20000, footings: 5000, stairs: 2000, profiles: 500 };
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
@@ -42,10 +43,11 @@ export function copyClip(state, refs, { connections = true } = {}) {
   if (!members.length && !footings.length && !stairs.length) return null;
   const inSet = (c) => membersOf(c).every((id) => mIds.has(id));
   const touches = (c) => membersOf(c).some((id) => mIds.has(id)) || cIds.has(c.id);
-  const conns = connections ? state.connections.filter(inSet) : [];
+  const conns = connections ? state.connections.filter((c) => inSet(c) && !(c.extra?.own && !carryOwns(state, [c]).length)) : [];   // one made with a connection of the user's that is gone has nothing to go with
   const leftOut = state.connections.filter((c) => touches(c) && !conns.includes(c)).length;
   const has = new Set([...members, ...conns, ...stairs].map((x) => x.id)), welds = (state.welds || []).filter((w) => w.on.every((id) => has.has(ownerOf(id))));   // a weld put in by hand goes along when both its parts do
   const used = new Set([...members.map((m) => m.profile.toUpperCase()), ...stairs.flatMap((x) => ['stringer', 'railSection', 'postSection2', 'balusterBar', 'postSection', 'crossSection'].map((k) => String(x[k] || '').toUpperCase()))]);
+  const owns = carryOwns(state, conns); for (const d of owns) for (const p of d.pieces) if (p.profile) used.add(p.profile.toUpperCase());
   const profiles = state.profiles.filter((p) => used.has(p.name.toUpperCase()));
   const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z])];
   const base = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
@@ -53,7 +55,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
     format: CLIP_FORMAT, version: CLIP_VERSION,
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     from: state.name, base,
-    members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(welds.length ? { welds: copy(welds) } : {}),
+    members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}),
   };
   return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, leftOut, plant: new Set(members.filter((m) => m.gen).map((m) => m.gen.split(':')[0])).size } };   // plant: racks and platforms its members are of: they are copied as members, without the deck and the rails
 }
@@ -76,14 +78,14 @@ export function readClip(obj) {
   // the same field-by-field checks as opening a model file
   const { state, warnings } = readModel({
     format: 'detailcraft', version: 1, name: 'Clipboard', grids: { x: [], y: [] }, levels: [{ name: 'Clipboard', z: 0 }],
-    members: list('members'), connections: list('connections'), footings: list('footings'), stairs: list('stairs'), profiles: list('profiles'), welds: list('welds'), seq: 1,
+    members: list('members'), connections: list('connections'), footings: list('footings'), stairs: list('stairs'), profiles: list('profiles'), welds: list('welds'), ownConns: list('ownConns'), seq: 1,
   });
   if (!state.members.length && !state.footings.length && !state.stairs.length) throw new Error(t('clip.err.empty'));
   return {
     format: CLIP_FORMAT, version: CLIP_VERSION,
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
-    base, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), warnings,
+    base, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), ...(state.ownConns ? { ownConns: state.ownConns } : {}), warnings,
   };
 }
 
@@ -106,11 +108,11 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
   }
   // FX.852: welded-on parts go to the copy of their main part; one copied without it comes in loose
   for (const m of clip.members) if (m.attach && ids.has(m.attach)) tx.setAttach([ids.get(m.id)], ids.get(m.attach), m.weld || 0);
-  const conns = new Map();
+  const conns = new Map(), owns = bringOwns(tx, clip.ownConns, clip.connections);
   for (const c of clip.connections) {
     if (!membersOf(c).every((m) => ids.has(m))) continue;
     const q = structuredClone(c); kindAsk(q, 'mapMembers', q, (m) => ids.get(m));
-    q.extra = mapExtra(q, { member: (m) => ids.get(m) });
+    q.extra = mapExtra(q, { member: (m) => ids.get(m) }); if (q.extra?.own) { const own = owns.get(q.extra.own); if (!own) continue; q.extra = { ...q.extra, own }; }
     const id = tx.addConnection(q); conns.set(c.id, [id, q]);
     refs.push({ kind: 'conn', id });
   }

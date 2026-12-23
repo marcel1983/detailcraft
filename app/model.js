@@ -120,6 +120,8 @@ import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an ar
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
+import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
+
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
 export const VERSION_SHAPED = 3;       // FX.852: written only when the model holds a plate with an outline
@@ -127,7 +129,8 @@ export const VERSION_RULES = 4;        // MW.586: written only when a concrete e
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
-export const VERSION_LAST = VERSION_CONN;   // the newest this build reads
+export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
+export const VERSION_LAST = VERSION_OWN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -151,7 +154,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -387,7 +390,8 @@ export class Model {
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
-    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;   // the highest last
+    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
+    if (usesOwn(this.state)) out.version = VERSION_OWN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -921,7 +925,7 @@ class Tx {
     const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } }, fresh = newParams(c.type);
     for (const k of Object.keys(fresh)) if (row.params[k] === fresh[k]) delete row.params[k];   // says nothing more than leaving it out does
     if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
-    Object.assign(row, cleanFields(row, c));
+    Object.assign(row, cleanFields(row, c)); ownRow(this._s, row);
     const { taken } = this._conTable();
     if (kind.takes(row).some((k) => taken.has(k))) throw new Error(t(kind.taken));
     this._s.connections.push(row); this._conPushed(row);
@@ -968,6 +972,9 @@ class Tx {
     this._s.connTemplates = withTemplate(list, { ...c, id });
     return id;
   }
+  /** A connection of the user's (own-state.js): a new one, or another in place of `id`; every joint made with it follows. Returns its id. */
+  putOwn(raw, id = null) { const rec = putOwn(this.s, raw, id, () => this.nextId('d')); this._ci = null; return rec.id; }
+  removeOwn(id) { dropOwn(this.s, id); }
   removeTemplate(id) { this._s.connTemplates = (this._s.connTemplates || []).filter((x) => x.id !== id); }
   /** A connection that stays on the same steel when member `id` is turned end for end (conn-kinds.js turns). */
   swapConnectionEnd(cid, id) {
@@ -1193,7 +1200,7 @@ class Tx {
 export function usedProfiles(state) {
   const out = new Set((state.members || []).map((m) => String(m.profile).trim().toUpperCase()));
   const walk = (x) => { if (typeof x === 'string') out.add(x.trim().toUpperCase()); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
-  for (const k of ['stairs', 'plant', 'connections', 'connTemplates']) walk(state[k]);
+  for (const k of ['stairs', 'plant', 'connections', 'connTemplates', 'ownConns']) walk(state[k]);
   return out;
 }
 
@@ -1492,6 +1499,7 @@ export function readModel(text) {
   const heads = new Map(s.members.map((m) => [m.id, m]));
   for (const m of s.members) if (m.attach && (!heads.has(m.attach) || heads.get(m.attach).attach)) { delete m.attach; delete m.weld; delete m.role; }
   let droppedC = 0;
+  { const r = readOwns(j.ownConns, uid); if (r.list.length) s.ownConns = r.list; if (r.dropped) warnings.push(t('own.warn.dropped', { n: r.dropped })); }
   for (const c of first(j.connections, FILE_MAX.connections)) {
     const base = DEFAULTS_OF[c?.type] || null, kind = kindOfType(c?.type);
     if (!base || !membersOf(c).every((id) => memberIds.has(id)) || kind.wrong(c)) { droppedC++; continue; }
@@ -1515,6 +1523,7 @@ export function readModel(text) {
     Object.assign(conn, cleanFields(conn, c));
     s.connections.push(conn);
   }
+  agree(s, false);   // the file's joints say what its connections of the user's do
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
   for (const f of first(j.footings, FILE_MAX.footings)) {
     const r = cleanFooting(f);

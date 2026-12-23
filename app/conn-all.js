@@ -12,3 +12,4 @@ import './conn-shear.js';      // more ways to make shear tabs and clip angles
 import './conn-splice.js';     // more ways to make a splice
 import './conn-moment.js';     // more ways to make a moment connection
 import './conn-base.js';       // more ways to make a base plate
+import './conn-own.js';        // joints made with a connection of the user's

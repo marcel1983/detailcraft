@@ -40,7 +40,7 @@ export function boltCode(state, grade, boltClass = '') {
   if (code === 'asce-aisc') return 'aisc';
   return !boltClass && ASTM.test(String(grade ?? '')) ? 'aisc' : 'en';
 }
-export const connCode = (state, c) => boltCode(state, c?.params?.grade, c?.params?.boltClass);
+export const connCode = (state, c) => boltCode(state, c?.extra?.own ? state?.ownConns?.find((d) => d.id === c.extra.own)?.bolts.find((g) => g.grade)?.grade : c?.params?.grade, c?.params?.boltClass);
 
 let cur = 'en';
 export function underCode(code, fn) {
