@@ -1228,8 +1228,12 @@ function buildSeat(conn, p, B, C) {
 /** A web's face from the section's middle, on its +u side (sg 1) or its −u side: a channel's web is at its back, on −u. */
 const webFaceAt = (q, sg) => (q.kind === 'C' ? (sg > 0 ? q.tw - q.bf / 2 : q.bf / 2) : q.tw / 2);
 
-/** Column base plate with four anchor rods, and (0.4 D20) a grout gap, stiffeners, a shear lug and plate washers. */
-export function buildBasePlate(conn, ctx) {
+/**
+ * Column base plate with four anchor rods, and (0.4 D20) a grout gap, stiffeners, a shear lug and plate washers.
+ * more (conn-base.js): { rods: [[x, y]] from the middle of the column's foot, x along its depth; outline of a round plate; across: the lug
+ * stands across the depth }. Its stiffeners and what it says of the rods' places are then the caller's.
+ */
+export function buildBasePlate(conn, ctx, more = null) {
   const C = ctx.parts.get(conn.column);
   const p = conn.params;
   if (!C) return { problems: [t('conn.err.column-missing')] };
@@ -1242,12 +1246,13 @@ export function buildBasePlate(conn, ctx) {
   const s = add(add(Bn, mul(cv, -p.length / 2)), [0, 0, p.tp / 2]), e = add(add(Bn, mul(cv, p.length / 2)), [0, 0, p.tp / 2]);
   // plate x runs along the column depth; its u must be the column's u (or −u): rotation 0 gives u = Z × x
   const plate = { key: conn.id + '.plate', role: t('conn.role.baseplate'), profileName: plName(p.tp, p.width), material: p.plateGrade || 'A36',
-    start: [s[0], s[1], zc], end: [e[0], e[1], zc], rotation: 0, position: 'middle', attachTo: conn.column };
+    start: [s[0], s[1], zc], end: [e[0], e[1], zc], rotation: 0, position: 'middle', attachTo: conn.column, ...(more?.outline ? { outline: more.outline } : {}) };
   const holes = [], bolts = [];
   const grout = p.grout || 0;
   const rodLen = p.embed + grout + p.tp + p.projection;
-  for (const a of [-1, 1]) for (const b of [-1, 1]) {
-    const pt = add(add(Bn, mul(cv, a * p.sx / 2)), mul(cu, b * p.sy / 2));
+  const rods = more ? more.rods : [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * p.sx / 2, b * p.sy / 2])), cy = more ? [-cv[1], cv[0], 0] : cu;   // typed places: y to the left of x seen from above, whichever way the column was drawn
+  for (const [x, y] of rods) {
+    const pt = add(add(Bn, mul(cv, x)), mul(cy, y));
     holes.push({ target: plate.key, world: [pt[0], pt[1], zc], face: 'plate', d: p.hole });
     bolts.push({ conn: conn.id, d: p.rodD, length: rodLen, grip: p.tp, grade: p.grade, head: [pt[0], pt[1], Bn[2] + p.tp + p.projection], axis: [0, 0, -1], kind: 'ANCHORBOLT', proj: p.projection });   // proj: the rod's top above the plate (view3d.js: its washer and nut)
   }
@@ -1259,7 +1264,7 @@ export function buildBasePlate(conn, ctx) {
     : [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, plate.key], length: cp.perimeter, ...whereAt('conn.weld.column-base'), allRound: true }];
   const top = Bn[2] + p.tp;
   // stiffeners: vertical plates on the base plate, from the column face out to the plate edge
-  if (p.stiffeners && cp.kind === 'L') problems.push(t('conn.warn.stiff-angle'));   // no web to stand in line with
+  if (more) { /* the caller's */ } else if (p.stiffeners && cp.kind === 'L') problems.push(t('conn.warn.stiff-angle'));   // no web to stand in line with
   else if (p.stiffeners && ['T', 'LC', 'Z'].includes(cp.kind)) problems.push(t('conn.warn.stiff-kind', { profile: cp.name }));
   else if (p.stiffeners === 2 || p.stiffeners === 4) {
     const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2);
@@ -1277,13 +1282,20 @@ export function buildBasePlate(conn, ctx) {
   } else if (p.stiffeners) problems.push(t('conn.warn.stiff-count'));
   // shear lug: a vertical plate under the base plate, in line with the column depth
   if (p.lugD > 0) {
-    const a = add(Bn, mul(cv, -p.lugW / 2)), b = add(Bn, mul(cv, p.lugW / 2)), z = Bn[2] - p.lugD / 2;
+    const way = more?.across ? cu : cv, a = add(Bn, mul(way, -p.lugW / 2)), b = add(Bn, mul(way, p.lugW / 2)), z = Bn[2] - p.lugD / 2;
     const lug = { key: conn.id + '.lug', role: t('conn.role.lug'), profileName: plName(p.lugT, p.lugD), material: p.plateGrade || 'A36',
       start: [a[0], a[1], z], end: [b[0], b[1], z], rotation: 90, position: 'middle', attachTo: conn.column };
     plates.push(lug);
-    welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, lug.key], length: 2 * (p.lugW + p.lugT), ...whereAt('conn.weld.lug'), allRound: true });
+    welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [more ? plate.key : conn.column, lug.key], length: 2 * (p.lugW + p.lugT), ...whereAt('conn.weld.lug'), allRound: true });
     if (p.lugD <= grout + 1e-6) problems.push(t('conn.warn.lug-grout', { d: num(p.lugD), g: num(grout) }));
-    if (p.lugW > p.length || p.lugT > p.width) problems.push(t('conn.warn.lug-big'));
+    if (p.lugW > (more?.across ? p.width : p.length) || p.lugT > (more?.across ? p.length : p.width)) problems.push(t('conn.warn.lug-big'));
+    // a rod, and the leveling nut on it, beside the lug and its weld
+    const need = Math.max(p.rodD / 2, p.hole / 2, p.level === 1 ? p.rodD : 0) + p.weld, half = more?.across ? [p.lugT / 2, p.lugW / 2] : [p.lugW / 2, p.lugT / 2];
+    for (const [x, y] of rods) {
+      const g = Math.hypot(Math.max(0, Math.abs(x) - half[0]), Math.max(0, Math.abs(y) - half[1]));
+      if (g < p.rodD / 2) problems.push(t('base.warn.rod-in-lug', { x: num(x), y: num(y) }));
+      else if (g < need - 0.05) problems.push(t('base.warn.rod-lug', { x: num(x), y: num(y), g: num(g), need: num(need) }));
+    }
   }
   // plate washers (loose: shipped with the column, not welded — DG1 2.6)
   if (p.washers) {
@@ -1300,11 +1312,12 @@ export function buildBasePlate(conn, ctx) {
         holes.push({ target: w.key, world: [c0[0], c0[1], z], face: 'plate', d: p.rodD + 25.4 / 16 });
       });
       if (ws < p.hole + 1e-6) problems.push(t('conn.warn.washer-hole'));
+      if (rods.some(([x, y], i) => rods.some(([a, b], j) => j < i && Math.abs(x - a) < ws - 0.05 && Math.abs(y - b) < ws - 0.05))) problems.push(t('base.warn.washers-meet', { ws: num(ws) }));   // square, turned with the plate
       if (p.projection < wt + p.rodD) problems.push(t('conn.warn.washer-projection', { min: num(wt + p.rodD) }));
     }
   }
-  if ((p.length - p.sx) / 2 < enMin(1.2, d0) || (p.width - p.sy) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.rod-edge', { min: num(1.2 * d0) }));
-  if (p.sx / 2 - d0 / 2 < cp.depth / 2 && p.sy / 2 - d0 / 2 < cp.width / 2) problems.push(t('conn.warn.rods-inside'));
+  if (more) { /* the caller's */ } else if ((p.length - p.sx) / 2 < enMin(1.2, d0) || (p.width - p.sy) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.rod-edge', { min: num(1.2 * d0) }));
+  if (!more && p.sx / 2 - d0 / 2 < cp.depth / 2 && p.sy / 2 - d0 / 2 < cp.width / 2) problems.push(t('conn.warn.rods-inside'));
   if (p.length < cp.depth || p.width < cp.width) problems.push(t('conn.warn.plate-small'));
   return { ...(welds.bevel ? { bevels: [{ member: conn.column, end: bottomEnd, groove: welds.bevel }] } : {}), setbacks: [{ member: conn.column, end: bottomEnd, by: p.tp }], plates, holes, bolts, welds, problems: [...new Set(problems)] };
 }
@@ -1856,7 +1869,7 @@ export function buildMitre(conn, ctx) {
 const num = (v) => String(Number(Number(v).toFixed(1)));
 /** A plate's section name: its thickness as plateName gives it, its width to 0.1 mm. */
 const plName = (T, w) => plateName(T, num(w));
-export { isVertical };
+export { isVertical, ceil5, num, plName, grooveOf, grooveProblems, flangeGrooves, webFaceAt, memberOf };
 
 // ---- the kinds of this file (conn-kinds.js says what each entry means; a purlin cleat is in purlin.js) ----
 const lowEnd = (m) => (!m || m.start[2] <= m.end[2] ? 'start' : 'end');   // the foot a base plate goes under (buildBasePlate)

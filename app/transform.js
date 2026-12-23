@@ -148,6 +148,16 @@ function curveThrough(c, f, xf, nf) {
   return { rise: c.rise * ((weak ? du : dv) < 0 ? -1 : 1), axis: weak ? 'weak' : 'strong' };
 }
 
+/**
+ * How the places at a column's foot (x along the section's depth, y to its left seen from above) go to those of its mirror image, which has its own
+ * depth again: [[a, b], [c, d]] with x' = a·x + b·y, y' = c·x + d·y.
+ */
+function footImage(was, m, xf) {
+  const axes = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [[v[0] / l, v[1] / l, 0], [-v[1] / l, v[0] / l, 0]]; };
+  const A = axes(was).map((q) => applyDir(xf, q)), B = axes(frame(m.start, m.end, m.rotation).v);
+  return B.map((b) => A.map((a) => dot(a, b)));
+}
+
 /** An angle mirrored with a top/bottom position: its line moves so the steel lands where the image is. */
 function angleShift(m, prof, out, xf) {
   const f = frame(m.start, m.end, m.rotation);
@@ -252,6 +262,7 @@ export function transformRefs(tx, state, refs, xf) {
     const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
     if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p))]); } }
   }
+  const depths = new Map(xf.det < 0 ? state.members.filter((m) => memberIds.has(m.id)).map((m) => [m.id, frame(m.start, m.end, m.rotation).v]) : []);   // where each one's depth pointed
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
@@ -265,7 +276,7 @@ export function transformRefs(tx, state, refs, xf) {
     n++;
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
-  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
+  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   for (const id of loose) tx.detachMember(id);
   if (loose.length) notes.push({ key: 'xf.note.detached', n: loose.length });

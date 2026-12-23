@@ -104,6 +104,7 @@ export function fitEndPlate(state, conn, params, ctx = null) {
   // column stiffeners (flange joints): width out to the flange tip at most, clip within what leaves a land to weld
   // FX.1117: column stiffeners are made for a beam into a column flange only; on a joint to the web the template turns them off (said in the list), not a Problems message
   if (p.cstSides && onWeb) set('cstSides', 0, 'tpl.why.cst-web');
+  if (p.dblT > 0 && onWeb) set('dblT', 0, 'tpl.why.cst-web');
   if (p.cstSides && !onWeb) {
     const L = cp.d - 2 * cp.tf, full = stiffFull(cp);
     if (!(L > 1) || !(full > 1)) return { params: p, changes, skip: 'no-room-stiff' };

@@ -38,6 +38,7 @@ import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
 import { markParts, bomTables, markFootings } from './marks.js';
+import { pocketForms } from './base-footing.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
@@ -673,7 +674,8 @@ async function start(root) {
     m.made = null;
     ST.built = made.built; ST.marks = made.marks;
     ST.buildVer = ST.model.version;
-    ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks });
+    ST.marks.footingPits = pocketForms(ST.built.footings);
+    ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks, pits: ST.marks.footingPits });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;
     ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
@@ -776,10 +778,12 @@ async function start(root) {
       case 'clipangles': return addClipAngles();
       case 'splice': return addSplices();
       case 'moments': return addMoments();
+      case 'weldflanges': return weldFlanges();
       case 'purlins': return addPurlins();
       case 'gusset': return addGussets();
       case 'slots': return cutSlots();
       case 'thruplates': return addThroughPlates();
+      case 'tiefootings': return tieFootings();
       case 'mitre': return addMitres();
       case 'similar': return applySimilar();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
@@ -1088,7 +1092,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
+  const { addThroughPlates, tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });

@@ -15,7 +15,8 @@
  */
 import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
-import { kindHas, endsOf, endAt } from './conn-kinds.js';
+import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
+import { plateSize, fourRods } from './conn-base.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 
@@ -99,6 +100,8 @@ export function jointDesc(state, conn, built = null) {
       weld: { a: p.weld / Math.SQRT2, L: hw, n: 2 } } };
   }
   if (conn.type === 'baseplate') {
+    if (plateSize(allParams(conn)).round) return geom('round');
+    if (!fourRods(conn)) return geom('rods');   // the check knows two lines of two, one on each side of the column
     const C = byId(conn.column), cp = sec(state, C), g = gradeOf(state, C);
     if (!cp || cp.kind !== 'I') return geom('columnSection');
     if (!isEN(g.grade)) return need('memberGrade');

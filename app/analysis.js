@@ -145,6 +145,7 @@ export function frameOf(state, analysis) {
     const k = c.beam + ':' + c.end;
     endKind.set(k, kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }
+  for (const c of state.connections || []) if (!isBeamEnd(c) && kindHas(c, 'analysis') === 'rigid') for (const [id, end] of endsOf(c)) endKind.set(id + ':' + end, 'rigid');   // plates on the flanges, beside the web's own connection
   for (const { m } of drawn) for (const end of ['start', 'end']) {
     const k = m.id + ':' + end;
     if (m.type === 'brace') { endKind.set(k, A.braces); counts.brace++; }

@@ -114,12 +114,13 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
     const id = tx.addConnection(q); conns.set(c.id, [id, q]);
     refs.push({ kind: 'conn', id });
   }
-  for (const [id, q] of conns.values()) { const extra = mapExtra(q, { conn: (k) => conns.get(k)?.[0] }); if (extra !== undefined || q.extra) tx.setConnFields(id, { extra }); }   // one that names another of them names its copy
+  const feet = new Map();
   for (const f of clip.footings) {
     const { id: _old, ...rest } = f;
     const id = tx.addFooting({ ...rest, x: f.x + off[0], y: f.y + off[1], top: f.top + off[2] });
-    refs.push({ kind: 'footing', id });
+    feet.set(f.id, id); refs.push({ kind: 'footing', id });
   }
+  for (const [id, q] of conns.values()) { const extra = mapExtra(q, { conn: (k) => conns.get(k)?.[0], footing: (k) => feet.get(k) }); if (extra !== undefined || q.extra) tx.setConnFields(id, { extra }); }   // one that names another of them names its copy; a footing it stands on, the footing's
   for (const x of clip.stairs || []) {
     const { id: _old, ...rest } = x;
     const id = tx.addStair({ ...rest, x: x.x + off[0], y: x.y + off[1], z: x.z + off[2] });

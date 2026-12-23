@@ -40,17 +40,17 @@
  *   offer                 { icon, words: ['TYPED'] }: gives the kind a command (connect.<type>), a menu item, and a place in the assistant's connection_add, through `free`. Texts:
  *                         input.cmd.connect.<type>, app.btn.conn.<type>, app.btn.conn.<type>.title. help: an English line for the assistant
  *   drawnAs               the kind whose views its field detail has (default: itself); null: it has none
- *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); breaks: bolts in a row, for the joints "Break it" speaks of
+ *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); 'rigid' of a kind that is no beam end: it stiffens the ends it names; breaks: bolts in a row, for the joints "Break it" speaks of
  *   clear                 true: its members stay clear of each other: the clash check looks at them (default: members a connection joins are meant to meet)
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
- *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned }) → params to change in a mirror (and `extra`, whole), or null (Sets of member ids)
+ *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra`, whole), or null (Sets of member ids; image(id): transform.js footImage)
  *   nick(c)               another name for some of its connections (clip angles as a seat)
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
  *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its
  *                         params, in c.extra. clean reads it as strictly as a file (null: nothing to keep) and gives the same for what it gave. mapIds is
- *                         required when there are ids in it, as values or as keys: member(id) and conn(id) give the new id, or undefined for one that is gone (leave
+ *                         required when there are ids in it, as values or as keys: member(id), conn(id) and footing(id) give the new id, or undefined for one that is gone (leave
  *                         it out). template: what a template keeps, with no ids (default: all of it when there is no mapIds, else nothing). like: what a
  *                         connection made like c gets, `to` being the new one (default: template). Without this entry a kind has no c.extra
  *   design                { clean, template }: the check data in c.design (default: conn-design.js, for every kind)
@@ -130,7 +130,7 @@ export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) =
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
-export const connKind = (c) => (KINDS.get(c?.type)?.nick(c) || c?.type);
+export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);
 /** Connections at a beam's end (they join a beam and a column; the beam is the main member). */
 export const isBeamEnd = (c) => !!c && KINDS.get(c.type)?.beamEnd === true;
 /** The members a connection joins, main first (the one whose assembly its plates join). */
@@ -173,10 +173,10 @@ export function cleanFields(c, raw = c) {
   return out;
 }
 /** c.extra with other ids in it: member(id) and conn(id) → the new id, or undefined. Undefined when nothing is left. */
-export function mapExtra(c, { member = (id) => id, conn = (id) => id }) {
+export function mapExtra(c, { member = (id) => id, conn = (id) => id, footing = (id) => id }) {
   const how = kindHas(c, 'extra');
   if (!c.extra || !how?.mapIds) return c.extra;
-  const v = how.mapIds(structuredClone(c.extra), { member, conn });
+  const v = how.mapIds(structuredClone(c.extra), { member, conn, footing });
   return v && Object.keys(v).length ? v : undefined;
 }
 /** What a template keeps of them: { extra?, design? }. */

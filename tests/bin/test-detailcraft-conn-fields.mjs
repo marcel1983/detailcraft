@@ -39,7 +39,7 @@ K.defineKind('x-braces', {
     like: (x, c, to) => ({ ...(x.pts ? { pts: x.pts } : {}), ...(x.braces ? { braces: Object.fromEntries((to.braces || []).map((b, i) => [b.id, x.braces[c.braces[i]?.id]])) } : {}) }),
   },
 });
-K.extendKind('baseplate', { params: { xLevel: 0 }, extra: { clean: (raw) => ({ ...(Array.isArray(raw.rods) ? { rods: raw.rods.filter((r) => Number.isFinite(r?.x) && Number.isFinite(r?.y)).map(({ x, y }) => ({ x, y })) } : {}) }) } });
+K.extendKind('baseplate', { params: { xLevel: 0 } });   // its `extra` is conn-base.js's: { rods, holes, footing }
 
 const frame = (dx = 0) => (tx) => {
   const col = tx.addMember({ type: 'column', profile: 'W14x68', start: [dx, 0, 0], end: [dx, 0, 6000] });

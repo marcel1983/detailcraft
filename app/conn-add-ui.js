@@ -4,6 +4,7 @@
  * mountConnAdd(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { tieBasePlates } from './conn-base-ui.js';
 import { getProfile } from './profiles.js';
 import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
@@ -70,6 +71,16 @@ export function mountConnAdd(ctx) {
     const lean = Math.ceil(getProfile(m.profile, s.profiles).depth * Math.abs(m.start[2] - m.end[2]) / Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]) / 5) * 5, params = lean ? { eh: DEFAULTS_OF.moment.eh + lean, width: DEFAULTS_OF.moment.width + lean } : {};
     const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.moment.added', { n: fit.length })); }
+  }
+  /** The flanges of the selected beam groove welded to the column, at every end that meets a column's flange square in plan (conn-moment.js). */
+  function weldFlanges() {
+    if (ST.sel?.kind !== 'member') return;
+    const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face === 'flange' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
+    if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
+    if (!fit.length) { print(tr(free.length ? 'app.weldflanges.face' : 'app.endplate.both')); return; }
+    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1 } })));
+    if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.weldflanges.added', { n: fit.length })); }
   }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
   function addPurlins() {
@@ -145,5 +156,7 @@ export function mountConnAdd(ctx) {
       print([...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) })), tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })].join(' ')); }   // what was moved first: the bar may cut the end
   }
 
-  return { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  const tieFootings = () => tieBasePlates({ ST, print, edit, selected, refresh });
+
+  return { addThroughPlates, tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

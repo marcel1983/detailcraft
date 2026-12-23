@@ -174,7 +174,7 @@ function partSig(p, v, tol) {
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
   if (!p.endBevels) return null;
-  const [rev] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1] : 0);
+  const [rev, , fv] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1, ...(g.up ? [fv ? 'down' : 'up'] : [])] : 0);
   const e = [f(p.endBevels.start), f(p.endBevels.end)];
   return rev ? e.reverse() : e;
 }
@@ -443,14 +443,14 @@ export function bomTables(marks, bolts, dims = null, built = null) {
   return { parts, assemblies: asm, bolts: bl, totalWeight: tw, totalNet: w.net ? tn : null, numeric: { parts: from(4, parts[0].length), assemblies: from(3, asm[0].length), bolts: [1, 2, 4, 5] } };
 }
 
-/** Footing marks: footings with the same size, concrete, mat and starters share "F<n>" ("2-F1" per phase). Map(id → mark). */
-export function markFootings(footings, { perPhase = false, kept = [] } = {}) {
+/** Footing marks: footings with the same size, concrete, mat, starters and pockets (pits: base-footing.js pocketForms) share "F<n>" ("2-F1" per phase). Map(id → mark). */
+export function markFootings(footings, { perPhase = false, kept = [], pits = null } = {}) {
   const phased = perPhase && new Set(footings.map((f) => f.phase || 1)).size > 1;
   const out = new Map(), seen = new Map(), count = new Map();
   const list = phased ? [...footings].sort((a, b) => (a.phase || 1) - (b.phase || 1)) : footings;
   for (const f of list) {
-    const pre = phased ? (f.phase || 1) + '-' : '', k = pre + footingForm(f);
-    if (!seen.has(k)) seen.set(k, { pre, print: kept.length ? printOf(footingForm(f)) : '', ids: [], phase: f.phase || 1, letters: 'F' });
+    const pre = phased ? (f.phase || 1) + '-' : '', form = footingForm(f, pits?.get(f.id)), k = pre + form;
+    if (!seen.has(k)) seen.set(k, { pre, print: kept.length ? printOf(form) : '', ids: [], phase: f.phase || 1, letters: 'F' });
     seen.get(k).ids.push(f.id);
   }
   const { marks, taken } = claimKept([...seen.values()], kept, 'foot', { phased });
