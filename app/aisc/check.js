@@ -24,6 +24,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   force ||= {};
   const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
+  if (d.asides.length) C.say('aside', { text: d.asides.join(' ') });
   if (d.preferred.length) C.say('preferred', { text: d.preferred.join(' ') });
   if (idle(force)) C.R.open('joint', 'joint', '', 'no-force');
   if (!fn) C.R.open('joint', 'joint', '', 'kind');

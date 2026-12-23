@@ -189,6 +189,7 @@ export function build(state, opts = {}) {
     if (!r) r = generate(c, drafts, state.connections, state.profiles, connCode(state, c));
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
+    for (const text of r.asides || []) problems.push({ ref: c.id, text, aside: true });   // true, and for somebody else: a member's own design
     if (r.info) infos.set(c.id, r.info);
     if (!r.plates) continue;
     // these are welded to the end itself, so a cut set there by hand leaves the weld in the air; the holes of the others are measured to the cut below

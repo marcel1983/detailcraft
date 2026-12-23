@@ -6,7 +6,7 @@
  *   bracingViews(info) → { main: { R, U, N }, side: { R, U, N, near(o) } }
  *   nearJoint(part)    is it of the joint, or a filler farther along a double angle?
  *   drawBracing(S, g, v, r, n, info, kit)   on the main view; r: { X, Y, loc, left, low } of detailView; kit: drawing helpers of drawings.js
- *   bracingNotes(info) → texts
+ *   bracingNotes(info, size, markOf) → texts
  */
 import { add, sub, mul, dot, cross } from './geom.js';
 import { t } from './i18n.js';
@@ -125,9 +125,9 @@ export function bracingWeldTip(w, g, r, info) {
 }
 const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 
-export function bracingNotes(info, num) {
+export function bracingNotes(info, num, markOf = () => '') {
   const out = [t('sheet.brac.note.wp', { what: t('brac.wp.' + info.wp.mode) })];
   if (info.clip) out.push(t('sheet.brac.note.clip', { c: num(info.clip) }));
-  for (const b of info.braces) if (Math.abs(b.ecc) > 1) out.push(t('sheet.brac.note.ecc', { brace: b.name, e: num(Math.round(Math.abs(b.ecc) * 10) / 10) }));
-  return out;
+  for (const b of info.braces) if (Math.abs(b.ecc) > 1) out.push(t(info.braces.length > 1 && (info.layout === 'mid' || info.layout === 'column') ? 'sheet.brac.note.ecc-mid' : 'sheet.brac.note.ecc', { brace: markOf(b.id) || b.name, e: num(Math.round(Math.abs(b.ecc) * 10) / 10) }));
+  return [...new Set(out)];   // two braces of one mark, alike: once
 }

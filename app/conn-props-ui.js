@@ -43,7 +43,7 @@ export function mountConnProps(ctx) {
       const choices = PARAM_CHOICES[k];
       const eff = k === 'boltClass' ? effectiveBoltClass(ST.model.state, { ...c.params, boltClass: '' }) : '';
       const input = k === 'boltClass' ? selectIn([['', eff ? tr('conn.param.bolt-class-project', { cls: eff }) : tr('conn.param.bolt-class-none')], ...BOLT_CLASSES.map((n) => [n, n])], String(v || ''), set)   // FX.1101: never an empty box
-        : choices ? selectIn(choices.map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
+        : choices ? selectIn(choices.filter((n) => n === Number(v) || !kindAsk(c, 'notFor', k, n, x)).map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
         : typeof v === 'number' ? numIn(v, set, SIGNED_KEYS.has(k) ? {} : { min: 0 }) : textIn(v, set, { max: 30 });
       if (PARAM_HELP[k]) input.title = PARAM_HELP[k];
       p.append(...field(paramLabel(c.type, k), input));

@@ -11,7 +11,7 @@ Esto es lo que cambió en DetailCraft 0.7, en comparación con la 0.6. El análi
 
 ### Uniones a inglete (0.7.1)
 
-- **Dos perfiles I que se encuentran en un ángulo**, como una rodilla de pórtico o una cumbrera: designe ambos, elija {{ui:Inglete}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}, y ambos extremos se cortan en el plano que divide el ángulo a la mitad. Las placas de extremo atornilladas entre sí y los atiesadores del alma son casillas de verificación en el nuevo cuadro de diálogo Inglete, cuyos campos numerados coinciden con un dibujo de su unión que se genera mientras escribe. El inglete sigue a los miembros cuando se mueven, y se traslada a los planos, a los archivos NC (cortes oblicuos), a IFC y a la lista de materiales. Vea [Uniones a inglete](topic:mitres).
+- **Dos perfiles I que se encuentran en un ángulo**, como una rodilla de pórtico o una cumbrera: designe ambos, elija {{ui:Inglete}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}, y ambos extremos se cortan en el plano que divide el ángulo a la mitad. Las placas de extremo atornilladas entre sí y los rigidizadores del alma son casillas de verificación en el nuevo cuadro de diálogo Inglete, cuyos campos numerados coinciden con un dibujo de su unión que se genera mientras escribe. El inglete sigue a los miembros cuando se mueven, y se traslada a los planos, a los archivos NC (cortes oblicuos), a IFC y a la lista de materiales. Vea [Uniones a inglete](topic:mitres).
 
 ### Verificaciones de diseño
 

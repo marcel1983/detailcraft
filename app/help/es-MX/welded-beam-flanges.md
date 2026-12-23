@@ -1,7 +1,7 @@
 ---
-title: Patines de viga soldados, atiesadores y placas de refuerzo en la columna
-summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga atiesadores y placas de refuerzo en la columna.
-keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, atiesador de columna, placa de refuerzo del alma, zona de panel
+title: Patines de viga soldados, rigidizadores y placas de refuerzo en la columna
+summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga rigidizadores y placas de refuerzo en la columna.
+keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, rigidizador de columna, placa de refuerzo del alma, zona de panel
 from: 99e30a3b
 ---
 
@@ -37,20 +37,20 @@ En 0, DetailCraft calcula la altura y el largo con AISC 360-22 J1.6 y la barra d
 
 Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. **Todavía no se escriben en los archivos NC**: el archivo NC de la viga se rechaza con ese motivo. Córtela con el plano de la pieza.
 
-## Atiesadores y placas de refuerzo en la columna
+## Rigidizadores y placas de refuerzo en la columna
 
 Los patines soldados, las placas de patín y las [placas de extremo](topic:end-plates) comparten estos ajustes, en el patín de una columna:
 
 - {{ui:Rigidizadores de columna}}: a un lado del alma o a los dos, en línea con los patines de la viga o con las placas de patín.
 - {{ui:Rigidizadores de columna: dónde}}: en los dos patines, o solo en el superior o en el inferior.
 - {{ui:Rigidizadores de columna: largo}}: 0 cruza toda la columna. Uno más corto empieza en el patín donde llega la viga.
-- {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma de la columna, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los atiesadores; con un número sobresale de la viga y los atiesadores se apoyan en ella.
+- {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma de la columna, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los rigidizadores; con un número sobresale de la viga y los rigidizadores se apoyan en ella.
 - {{ui:Placa de refuerzo: soldadura a lo largo de la columna}}: con ranura a la columna, o con filetes todo alrededor.
 
-En un proyecto con AISC, las advertencias comparan el ancho, el espesor y el largo de un atiesador con AISC 360-22 J10.8. Si hacen falta atiesadores o placa de refuerzo lo decide el ingeniero.
+En un proyecto con AISC, las advertencias comparan el ancho, el espesor y el largo de un rigidizador con AISC 360-22 J10.8. Si hacen falta rigidizadores o placa de refuerzo lo decide el ingeniero.
 
-Dos uniones a la misma altura de una columna: active los atiesadores y la placa de refuerzo en una sola. DetailCraft avisa si las dos los tienen, y también cuando las placas de una viga en el alma de la columna quedan donde está el refuerzo: póngalo del otro lado.
+Dos uniones a la misma altura de una columna: active los rigidizadores y la placa de refuerzo en una sola. DetailCraft avisa si las dos los tienen, y también cuando las placas de una viga en el alma de la columna quedan donde está el refuerzo: póngalo del otro lado.
 
 ## En los planos
 
-El detalle de obra muestra las dos soldaduras de ranura con la bandera de soldadura de obra, el bisel, la abertura de raíz y CJP. En el ensamble de la columna están la placa del alma, los atiesadores y las placas de refuerzo; en el de la viga, las barras de respaldo.
+El detalle de obra muestra las dos soldaduras de ranura con la bandera de soldadura de obra, el bisel, la abertura de raíz y CJP. En el ensamble de la columna están la placa del alma, los rigidizadores y las placas de refuerzo; en el de la viga, las barras de respaldo.

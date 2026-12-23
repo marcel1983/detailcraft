@@ -129,7 +129,7 @@ Un rigidizador mide lo mismo que la distancia libre entre los patines de la colu
 
 Los rigidizadores son para una viga que llega al patín de una columna. En una unión al alma de una columna no se agrega ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan a la columna a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no verifica la resistencia de la columna rigidizada.
 
-Los atiesadores en un solo patín, los más cortos y las placas de refuerzo en el alma de la columna están en [Atiesadores y placas de refuerzo en la columna](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
+Los rigidizadores en un solo patín, los más cortos y las placas de refuerzo en el alma de la columna están en [Rigidizadores y placas de refuerzo en la columna](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
 
 ## Guardar la configuración de una conexión como plantilla
 

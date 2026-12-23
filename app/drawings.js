@@ -2074,7 +2074,7 @@ export function fieldSheets(state, built, marks) {
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.fieldWelds.filter((w) => w.tip).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
-      if (g.as === 'bracing') notes.push(...bracingNotes(built.infos.get(g.conn.id), sizeText));
+      if (g.as === 'bracing') notes.push(...bracingNotes(built.infos.get(g.conn.id), sizeText, (id) => marks.partMark.get(id) || ''));
       const slope = built.infos.get(g.conn.id)?.slope;
       if (slope > 0.06) notes.push(t('sheet.field.slope', { angle: String(Math.round(slope * 10) / 10), rise: fmt(Math.tan(slope * Math.PI / 180) * 1000) }));
       const pl = new Map();

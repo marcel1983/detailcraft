@@ -10,7 +10,7 @@
  *             bolts that go through the same parts in the same order
  *     welds   [{ weld, kind, size, a, b (part ids), hand, lines: [[p, q]] (world, one per side of the plate … see weldLinesOf), sides, known (false: where it runs is not worked out) }]
  *     outline(part)  a plate's loops, arcs in steps · plain(part)  is it a plain rectangle
- *     bad     texts: everything the model itself says is wrong with the connection, a warning as much as an error, and the errors of its members; preferred: what is allowed but not advised
+ *     bad     texts: everything the model itself says is wrong with the connection, a warning as much as an error, and the errors of its members; preferred: what is allowed but not advised; asides: what is for a member's own design
  *   }
  *   shapeOf(ply | part, face)      { edges, holes } of a part's face, in the holes' own plane (bolts.js clear, elements.js blockPaths)
  *   onFace(part, face, v)          a world vector in that plane, and offFace the point → [x, y]
@@ -63,7 +63,7 @@ export function describe(state, conn, built) {
     welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...weldLinesOf(w, a.part, b.part, memberOf) });
   }
   const ids = kindIds(conn); for (const id of ids) put(id);
-  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p)) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
+  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p) && !p.aside) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], asides: (built.problems || []).filter((p) => p.ref === conn.id && p.aside).map((p) => p.text), preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
 }
 const kindIds = (c) => [...(kindOfType(c.type)?.ids || []).map((k) => c[k]), ...(c.braces || []).map((b) => b.id)].filter(Boolean);
 

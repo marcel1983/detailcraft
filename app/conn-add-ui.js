@@ -16,15 +16,17 @@ export function mountConnAdd(ctx) {
   const { ST, selected, print, refresh, edit } = ctx;
 
   // ---- connections ----
+  /** An end plate and a moment connection are made on a wide flange: a tube's wall takes neither. */
+  const onWideFlange = (j) => getProfile(ST.model.member(j.column)?.profile, ST.model.state.profiles)?.kind === 'I';
   function addEndPlates() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, m = ST.model.member(id), level = Math.abs(m.start[2] - m.end[2]) < 1;
     const joints = [...findJoints(ST.model.state).filter((j) => j.beam === id), ...findBeamEnds(ST.model.state, [id]).filter((j) => j.girder && level && j.face !== 'skew')];   // at another beam's web: square and level
     const taken = takenBeamEnds(ST.model.state.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end) && onWideFlange(j));
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
-    if (!flange.length) { print(tr(free.length ? 'app.endplate.skew' : 'app.endplate.both')); return; }
+    if (!flange.length) { print(tr(!free.length && joints.some((j) => !taken.has(j.beam + ':' + j.end)) ? 'app.join.tube' : 'app.endplate.both')); return; }
     const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection(newOne(tx.s, { type: 'endplate', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.endplate.added', { n: flange.length })); }
   }
@@ -64,9 +66,9 @@ export function mountConnAdd(ctx) {
   function addMoments() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => onWideFlange(j) && j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
-    if (!fit.length) { print(tr(free.length ? 'app.moment.skew' : 'app.endplate.both')); return; }
+    if (!fit.length) { print(tr(free.length ? (free.some(onWideFlange) ? 'app.moment.skew' : 'app.join.tube') : 'app.endplate.both')); return; }
     // a sloped beam's square end leans over: the bolts of the plate on its web go that much farther out
     const lean = Math.ceil(getProfile(m.profile, s.profiles).depth * Math.abs(m.start[2] - m.end[2]) / Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]) / 5) * 5, params = lean ? { eh: DEFAULTS_OF.moment.eh + lean, width: DEFAULTS_OF.moment.width + lean } : {};
     const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params })));
@@ -76,9 +78,9 @@ export function mountConnAdd(ctx) {
   function weldFlanges() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face === 'flange' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => onWideFlange(j) && j.face === 'flange' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
-    if (!fit.length) { print(tr(free.length ? 'app.weldflanges.face' : 'app.endplate.both')); return; }
+    if (!fit.length) { print(tr(free.length ? (free.some(onWideFlange) ? 'app.weldflanges.face' : 'app.join.tube') : 'app.endplate.both')); return; }
     const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1 } })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.weldflanges.added', { n: fit.length })); }
   }
@@ -149,11 +151,12 @@ export function mountConnAdd(ctx) {
   /** Plates through tube columns: one for two beams in line, at the selected beams, columns or shear tabs. */
   function addThroughPlates() {
     const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length + plan.moves.length;
-    if (!n) { print(tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
+    idNow = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k.split(':')[0], left = () => plan.blocked.map((b) => tr('sj.thru.blocked', { id: idNow(b.key), other: idNow(b.by) }));
+    if (!n) { print(plan.blocked.length ? left().join(' ') : tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
     const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));
     if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); 
       const r1 = (v) => String(Math.round(v * 10) / 10), idOf = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k;
-      print([...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) })), tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })].join(' ')); }   // what was moved first: the bar may cut the end
+      print([...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) })), tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length }), ...left()].join(' ')); }   // what was moved first: the bar may cut the end
   }
 
   const tieFootings = () => tieBasePlates({ ST, print, edit, selected, refresh });

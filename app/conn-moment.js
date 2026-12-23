@@ -44,7 +44,7 @@ export function holeLeast(H, bp, thick, say) {
 function buildWelded(c, ctx) {
   const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), p = allParams(c), no = (k, v) => ({ problems: [t(k, v)] });
   if (!B || !C) return no('conn.err.part-missing');
-  if (B.profile.kind !== 'I' || C.profile.kind !== 'I' || C.m.type === 'beam') return no('conn.err.mo-kind');
+  if (B.profile.kind !== 'I' || C.profile.kind !== 'I' || C.m.type === 'beam') return no('conn.err.wf-kind');
   const N = B.m[c.end], O = c.end === 'start' ? B.m.end : B.m.start, dir = norm(sub(O, N)), S = supportFace({ ...c, params: {} }, B, C, dir);
   if (S.error) return no(S.error);
   if (S.onWeb) return no('moment.err.web');

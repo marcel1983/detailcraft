@@ -114,6 +114,7 @@ function beside(state, c) {
 defineParams({ tee: { label: 'sj.param.tee', help: 'sj.help.tee' } });
 beamEnd('tee', {
   defaults: TEE_DEFAULTS, build: buildTee, analysis: 'pinned', drawnAs: 'clipangle', weldsEnd: (c) => !!c.params?.webWeld,
+  notFor: (k, n, x) => k === 'colJoin' && n === 0 && ['RHS', 'CHS'].includes(x.profile(x.c.column)?.kind),
   hides: (p, k) => (k === 'gauge' && p.colJoin > 0) || (k === 'gWeb' && p.webWeld === 1) || (k === 'weld' && !p.webWeld && !p.colJoin) || (p.webWeld === 1 && p.colJoin > 0 && ['boltD', 'hole', 'grade', 'allowance', 'boltL'].includes(k)),
   starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 2, ...teeFor(state, c) } : beside(state, c)),
   texts: { undo: 'sj.undo.tee', none: 'sj.tee.none', added: 'sj.tee.added' },

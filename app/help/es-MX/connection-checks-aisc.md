@@ -60,7 +60,7 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 - La flexión de las placas de extremo de un empalme que se separan al tirar, y una placa base redonda.
 - Una placa de extremo. Se muestran todos sus estados límite, pero la placa llega a los dos patines y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
 - La zona de panel cuando llegan a la columna vigas con momento por los dos lados, y el alma del apoyo cuando dos conexiones comparten sus pernos.
-- Las cartelas de viga, los atiesadores, las placas de refuerzo del alma (el alma se revisa sin ellas), las juntas a inglete y los largueros laminados en frío.
+- Las cartelas de viga, los rigidizadores, las placas de refuerzo del alma (el alma se revisa sin ellas), las juntas a inglete y los largueros laminados en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una placa de cortante que sigue la pendiente de la viga. Ponga {{ui:Placa de alma en viga con pendiente}} a plomo para que se revise su soldadura.
 - Un acero o grado de perno que no conoce. Nunca lo cambia por otro.
 - Los miembros mismos. Use {{ui:Análisis}} › {{ui:Revisiones de diseño}}.

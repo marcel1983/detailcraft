@@ -38,8 +38,8 @@ Seleccione la placa base (haga clic en la placa o en una varilla). En {{ui:Placa
 | Tamaño de soldadura de filete | 8 | Alrededor de toda la base de la columna |
 | Material de placa | A36 | Texto |
 | Separación de mortero | 0 | Espacio entre la parte superior del concreto y la cara inferior de la placa |
-| Atiesadores | Ninguno | Elija Ninguno, 2 (alineados con el alma) o 4 (además perpendiculares a ella); vea abajo |
-| Espesor, altura de atiesador | 12, 150 | |
+| Rigidizadores | Ninguno | Elija Ninguno, 2 (alineados con el alma) o 4 (además perpendiculares a ella); vea abajo |
+| Espesor, altura de rigidizador | 12, 150 | |
 | Profundidad del dentellón de cortante | 0 | Hasta dónde baja el dentellón bajo la placa; 0 = sin dentellón |
 | Espesor, ancho del dentellón de cortante | 25, 150 | |
 | Arandelas de placa | Ninguna | En cada varilla, o ninguna |
@@ -51,12 +51,12 @@ Longitud de varilla = empotramiento + separación de mortero + espesor de placa 
 
 De forma predeterminada la columna se suelda a la placa con filetes todo alrededor. En una columna de perfil I, {{ui:Patines: soldadura}} permite soldar en cambio sus dos patines con soldadura de ranura, {{ui:Penetración completa (CJP)}} o {{ui:Penetración parcial (PJP)}}, con los mismos ajustes que una [placa de extremo](topic:end-plates). El alma conserva filetes por ambos lados, el bisel se corta en los patines de la columna y el plano de taller de la columna lo anota. Una columna de otra forma conserva sus filetes todo alrededor, con una advertencia.
 
-## Detalles de la base: mortero, atiesadores, dentellón y arandelas
+## Detalles de la base: mortero, rigidizadores, dentellón y arandelas
 
 Las cuatro opciones están desactivadas en una placa base nueva y en las placas base de modelos creados antes de DetailCraft 0.4.
 
 - **Separación de mortero.** La placa queda a esta distancia sobre la parte superior del concreto, y las varillas se alargan en la misma medida. AISC Design Guide 1 (2.10) sugiere 1 in. sobre piso terminado y de 1½ a 2 in. sobre una zapata o pedestal; más para placas grandes y placas con dentellón de cortante.
-- **Atiesadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa. {{ui:Altura del atiesador en el borde de la placa (mm)}} los hace bajar hacia el borde, y {{ui:Recorte de la esquina del atiesador (mm)}} libra la soldadura de la esquina. **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara, o dos en cada una con {{ui:Dos atiesadores por pared, separados (mm)}}; alrededor de un tubo redondo, {{ui:Atiesadores alrededor del tubo}} reparte los que quiera. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo, de te o formada en frío no se hacen.
+- **Rigidizadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa. {{ui:Altura del rigidizador en el borde de la placa (mm)}} los hace bajar hacia el borde, y {{ui:Recorte de la esquina del rigidizador (mm)}} libra la soldadura de la esquina. **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara, o dos en cada una con {{ui:Dos rigidizadores por pared, separados (mm)}}; alrededor de un tubo redondo, {{ui:Rigidizadores alrededor del tubo}} reparte los que quiera. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo, de te o formada en frío no se hacen.
 - **Dentellón de cortante.** Placa soldada en todo su perímetro bajo la placa base, a lo largo del peralte de la columna o a través de él, centrada. DetailCraft advierte si no es más profundo que la separación de mortero. {{ui:Holgura del hueco alrededor de la llave (mm)}} hace el hueco en la zapata a la que está unida la placa base. La [verificación de interferencias](topic:clash-check) deja fuera el dentellón y la zapata.
 - **Arandelas de placa.** Una arandela cuadrada de placa en cada varilla, apoyada sobre la placa base, que aparece en el ensamble de la columna como suelta (se envía con la columna: Design Guide 1, 2.6). {{ui:Soldadura de rondanas de placa (mm)}} las suelda en obra. Con medida y espesor 0, DetailCraft toma la arandela mínima de AISC Design Guide 1, 2.ª ed., Tabla 2.3, para la varilla; una varilla métrica toma la siguiente medida en pulgadas (una varilla M20 usa la fila de 7/8 in.: 2½ in. × 5/16 in.). El panel de propiedades muestra la medida usada. El agujero de la arandela es el diámetro de la varilla + 1/16 in.: esa es una decisión de DetailCraft, la tabla no la indica. DetailCraft advierte cuando las varillas podrían no sobresalir lo suficiente para la arandela y una tuerca (saliente menor que el espesor de la arandela + el diámetro de la varilla).
 
@@ -80,7 +80,7 @@ También aparecen advertencias cuando los agujeros de varilla están a menos de 
 
 Una placa de más de 600 mm de ancho o con llave de cortante que no los tenga recibe una advertencia (Design Guide 1).
 
-Un ancla que se sale de la placa, que choca con la columna, un atiesador, la llave de cortante u otra ancla, o que queda dentro de un tubo se indica con su posición. También las rondanas de placa que se enciman. No se mueve nada.
+Un ancla que se sale de la placa, que choca con la columna, un rigidizador, la llave de cortante u otra ancla, o que queda dentro de un tubo se indica con su posición. También las rondanas de placa que se enciman. No se mueve nada.
 
 El plano de anclas las traza donde realmente están. Cuando una placa base tiene algo más que las cuatro anclas de siempre, una segunda lámina, **Distribuciones de anclas**, dibuja cada distribución una vez. Acota las anclas y los agujeros de mortero, y dice la nivelación, la soldadura de obra de las rondanas de placa, y el tamaño y la profundidad del hueco de la llave de cortante.
 

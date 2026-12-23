@@ -182,12 +182,14 @@ extendKind('splice', {
     if (s.spWay !== 2 || (q.spWay || 0) === 2) return { params: q, changes: [], skip: null };
     return { params: { ...q, ...s }, changes: Object.keys(s).map((key) => ({ key, from: q[key] ?? NEW[key], to: s[key], why: 'sj.why.sp-ends' })), skip: null };
   },
+  /** Ways a splice of these two pieces cannot be made. */
+  notFor: (k, n, x) => k === 'spWay' && (n === 0 || n === 3) && ['RHS', 'CHS'].includes(x.profile(x.c.a)?.kind),
   hides(p, k, x) {
     const way = p.spWay || 0, I = x.profile(x.c.a)?.kind === 'I', tubeOff = !I && way === 1;
     if (SHARED.has(k)) return tubeOff && k !== 'spWay';
     if (way === 0) return k in NEW;
     if (way === 3) return k in NEW ? !THROUGH.has(k) : /^flange|^jointGap$/.test(k);
     if (way === 1) return k in NEW ? !WELDED.has(k) : tubeOff || /^flange|^jointGap$/.test(k);
-    return !(k in NEW) || WELDED.has(k) || (!I && (k === 'spWidth' || k === 'spPitch' || k === 'spGauge'));
+    return !(k in NEW) || WELDED.has(k) || THROUGH.has(k) || (!I && (k === 'spWidth' || k === 'spPitch' || k === 'spGauge'));
   },
 });

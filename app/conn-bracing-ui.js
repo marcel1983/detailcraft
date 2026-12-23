@@ -35,6 +35,8 @@ export function bracingBlocks(ctx, c) {
     const own = c.extra?.braces?.[b.id] || {}, kind = ctx.kindOf(b.id), all = braceSet(c, b.id), key = c.id + ':' + b.id, one = info?.braces?.find((x) => x.id === b.id);
     out.append(el('p', { className: 'dc-note' }, el('strong', {}, name(b.id)), one ? ' ' + tr('brac.p.line', { a: num(90 - one.angle), s: num(one.s0) }) : ''));
     out.append(...field(tr('brac.p.force'), box(b.id, 'P', own.P, '0', { signed: true })));
+    const cases = (c.design?.cases || []).filter((q) => q.braces?.[b.id] !== undefined && Math.abs(q.braces[b.id] - (own.P || 0)) > 5e-4);
+    if (cases.length) out.append(el('p', { className: 'dc-note', dataset: { braceCases: b.id } }, tr('brac.p.cases', { list: cases.slice(0, 4).map((q) => (q.name || tr('aisc.case')) + ' ' + num(q.braces[b.id]) + ' kN').join(', ') + (cases.length > 4 ? ' …' : '') })));
     if (one?.moves) out.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { braceMove: b.id }, title: tr('brac.p.move.title', { brace: name(b.id), e: num(Math.abs(one.miss)) }), onclick: () => edit(tr('brac.undo.move'), (tx) => tx.updateMember(b.id, { [b.end]: one.moves })) }, tr('brac.p.move'))));
     if (c.braces.length < 2) continue;   // with one brace the settings above are its own
     const keys = BRACE_KEYS.filter((k) => saysFor(kind, all, k)), grid = el('div', { className: 'dc-props' });

@@ -34,6 +34,7 @@ for (const tube of TUBES) for (const start of [true, false]) for (const rot of [
   const old = post('HSS8X8X3/8', [[0, 0, { tubeWay: 0 }]]); ok(!old.build().bolts.length && /The column is a tube/.test(said(old.build(), old.c[0]).join()), 'an older connection there is refused as before, and told what to set');
   ok(post('HSS8X8X3/8', []).m.toJSON() && JSON.parse(old.m.toJSON()).version < M.VERSION_CONN, 'and its file is of the older version'); ok(JSON.parse(post('HSS8X8X3/8', [[0]]).m.toJSON()).version === M.VERSION_CONN, 'a new one is of version 8');
   ok(!('tubeWay' in post('W12x65', [[0]]).m.state.connections[0].params), 'at an I column a new tab has nothing new');
+  { const w = K.newOne({ members: [], profiles: [] }, { type: 'sheartab', beam: 'a', end: 'start', column: 'b' }), at = K.newOne({ members: [], profiles: [] }, { type: 'sheartab', beam: 'a', end: 'start', column: 'b', params: { tp: 12 } }); same([w.params.weld, at.params.weld], [7, 8], 'a new tab is welded with five eighths of its plate or more'); }
   ok(said(post('HSS12X12X3/16', [[0]]).build(), 'c1').length + 1 > 0, 'thin'); { const t = post('HSS12X12X3/16', [[0]]); t.m.change('g', (tx) => tx.updateMember(t.col, { material: 'A500 Gr C' })); ok(said(t.build(), t.c[0]).some((s) => /slender/.test(s)), 'a slender wall is said'); t.m.change('g', (tx) => tx.updateMember(t.col, { material: 'steel' })); ok(!said(t.build(), t.c[0]).some((s) => /slender/.test(s)), 'not when its steel is not known'); }
 }
 
@@ -64,7 +65,18 @@ for (const tube of TUBES) for (const [rot, deg] of [[0, 0], [90, 0], [0, 90], [3
   ok(said(x.build(), x.c[0]).some((s) => /shim/.test(s)), 'webs of other thicknesses: a shim is asked for', said(x.build(), x.c[0]).join()); bad(x.build(), x.m, 'with a shim', { welds: 2, bolts: 6, shim: true });
   x.m.change('del', (tx) => tx.removeConnections([x.c[0]])); same(x.m.connection(x.c[1]).extra, undefined, 'the plate\'s connection deleted: the other forgets it'); { const b = x.build(); same([b.bolts.length, b.welds.length, b.parts.filter((p) => p.conn).length], [3, 2, 1], 'and has a plate of its own'); } x.m.undo();
   // free ends get their tabs
-  const f = post('HSS8X8X3/8', [[0], [180], [90]]); f.m.change('no', (tx) => tx.removeConnections(f.c)); const p = Sh.planThrough(f.m.state, new Set([f.col])); same([p.add.length, p.pairs.length], [3, 1], 'free ends: three tabs, two on one plate');
+  const f = post('HSS8X8X3/8', [[0], [180], [90]]); f.m.change('no', (tx) => tx.removeConnections(f.c)); const p = Sh.planThrough(f.m.state, new Set([f.col])); same([p.add.length, p.pairs.length, p.blocked.length], [2, 1, 1], 'free ends: two on one plate, and the one across it left alone');
+  // never two plates across each other: in line first, then who is there already; nothing it makes is refused
+  for (const order of [[0, 90, 180], [90, 0, 180], [0, 180, 90, 270]]) for (const had of [0, 1]) {
+    const y = post('HSS8X8X3/8', order.map((d) => [d])), name = 'crossing ' + order + (had ? ', tabs there' : ''); if (!had) y.m.change('no', (tx) => tx.removeConnections(y.c)); const q = Sh.planThrough(y.m.state, new Set([y.col]));
+    same([q.pairs.length, q.blocked.length], [1, order.length - 2], name + ': one plate for two, the rest told'); y.m.change('t', (tx) => Sh.makeThrough(tx, q)); const b = y.build(); ok(!b.problems.some((r) => r.hard), name + ': all that is made can be made', b.problems.map((r) => r.text).join());
+    const more = Sh.planThrough(y.m.state, new Set([y.col])); same([more.add.length, more.set.length, more.blocked.length], [0, 0, order.length - 2], name + ': asked again, nothing changes');
+  }
+  { const y = post('HSS8X8X3/8', [[0], [180], [90, -1200]]), q = Sh.planThrough(y.m.state, new Set([y.col])); if (!q.blocked.length) ok(q.pairs.length === 1, 'another height'); }
+  // a template of such a tab on every joint of the column
+  const z = post('HSS8X8X3/8', [[0], [90], [270]]), t = Tpl.templateFromConn({ ...z.m.connection(z.c[0]), params: { ...z.m.connection(z.c[0]).params, tubeWay: 2 } }, 'thru'), plan = Tpl.planUse(z.m.state, t, z.c);
+  same(plan.set.map((r) => r.params.tubeWay), [2, 1, 1], 'a template of a plate through the tube: one takes it, the others go on the wall'); same(plan.set.map((r) => r.changes.map((h) => h.why).join()), ['', 'sj.why.thru-taken', 'sj.why.thru-taken'], 'and it is said why');
+  z.m.change('t', (tx) => { for (const r of plan.set) tx.updateConnection(r.id, r.params); }); ok(!z.build().problems.some((r) => r.hard), 'all three are made');
 }
 
 // ---- columns of bolts, an extended tab ----

@@ -138,12 +138,17 @@ function workPoint(c, G, faces) {
     if (G.C && G.B) { const o = G.loc(G.B.frame.o); return crossing({ p: [0, 0], d: [0, 1] }, { p: [o[0], o[1]], d: G.beamLine.d }) || [0, 0]; }
     if (G.B && !G.C) { const b = G.braces[0], o = G.loc(G.B.frame.o); return crossing({ p: [0, o[1]], d: [1, 0] }, { p: b.p, d: b.d }) || [0, 0]; }
   }
-  if (c.layout === 'mid' || c.layout === 'column') {   // the middle of where the braces' lines cross the support's axis
+  return meeting(c, G);
+}
+/** Where the center lines meet: a beam's and a column's crossing; of braces on one member, the middle of where their lines cross its center line. */
+function meeting(c, G) {
+  if (c.layout === 'mid' || c.layout === 'column') {
     const ax = c.layout === 'mid' ? { p: [0, 0], d: [1, 0] } : { p: [0, 0], d: [0, 1] }, xs = G.braces.map((b) => crossing(ax, { p: b.pa, d: b.d })).filter(Boolean);
     if (xs.length) return [0, 1].map((i) => (Math.min(...xs.map((x) => x[i])) + Math.max(...xs.map((x) => x[i]))) / 2);
   }
   return [0, 0];
 }
+const nameOf = (b) => b.D.m.name || b.D.profile.name;
 const cornerOf = (faces) => crossing({ p: faces[0].p, d: faces[0].t }, { p: faces[1].p, d: faces[1].t });
 
 /** Where a fitting at the column has steel: { x: [0, how far out], y half, z: [z0, z1] off the gusset's middle, its bolts' heads with it }. */
@@ -169,14 +174,14 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   if (G.error) return { problems: [G.error] };
   const fs = facesOf(c, G, ctx);
   if (fs.error) return { problems: [fs.error] };
-  const faces = fs.faces, wp = workPoint(c, G, faces), key = c.id + '.gusset', out = { setbacks: [], cuts: [], plates: [], holes: [], bolts: [], welds: [] };
+  const faces = fs.faces, wp = workPoint(c, G, faces), meet = meeting(c, G), key = c.id + '.gusset', out = { setbacks: [], cuts: [], plates: [], holes: [], bolts: [], welds: [] };
   const colF = faces.find((f) => f.name === 'column'), beamF = faces.find((f) => f.name === 'beam'), to = c.layout === 'corner' ? p.brTo : 0;
   if (to && to !== 4 && colF.part.profile.kind !== 'I' && to !== 2) return { problems: [t('brac.err.hss-bolts')] };
 
   // ---- each brace's end, on its own line ----
   const lines = G.braces.map((b) => {
-    const s = dot2(sub2(wp, b.p), b.d), foot = line2(b.p, b.d, s), miss = cr2(b.d, sub2(wp, b.pa)), ecc = cr2(b.d, sub2([0, 0], b.pa));   // miss, ecc: how far the middle of its steel passes from the work point, and from where the center lines cross
-    return { ...b, key: c.id + '.b' + (b.i + 1), conn: c.id, gusset: key, foot, axis: line2(foot, b.d, 0, b.off), s0: -s, miss, ecc, len: b.D.frame.len, q: b.q3, n: G.n, d2: b.d, d: b.d3, set: braceSet({ ...c, params: p }, b.id), name: b.D.m.name || b.D.profile.name, at: (x, q, z) => { const r = line2(foot, b.d, x, q); return G.at(r[0], r[1], z); }, on: (x, q) => line2(foot, b.d, x, q) };
+    const s = dot2(sub2(wp, b.p), b.d), foot = line2(b.p, b.d, s), miss = cr2(b.d, sub2(wp, b.pa)), ecc = cr2(b.d, sub2(meet, b.pa));   // miss, ecc: how far the middle of its steel passes from the work point, and from where the center lines meet
+    return { ...b, key: c.id + '.b' + (b.i + 1), conn: c.id, gusset: key, foot, axis: line2(foot, b.d, 0, b.off), s0: -s, miss, ecc, len: b.D.frame.len, q: b.q3, n: G.n, d2: b.d, d: b.d3, set: braceSet({ ...c, params: p }, b.id), name: nameOf(b) + (G.braces.some((x) => x !== b && nameOf(x) === nameOf(b)) ? ' ' + b.id : ''), at: (x, q, z) => { const r = line2(foot, b.d, x, q); return G.at(r[0], r[1], z); }, on: (x, q) => line2(foot, b.d, x, q) };
   });
   const holds = lines.map((l) => attach(l.D, l.set, l, tp)), bad = holds.findIndex((h) => h.error);
   if (bad >= 0) return { problems: [(lines.length > 1 ? lines[bad].name + ': ' : '') + holds[bad].error] };
@@ -289,10 +294,15 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   out.welds.unshift(...joint);
 
   // ---- what it reports ----
-  const say = lines.map((l) => ({ id: l.id, name: l.name, miss: l.miss, ecc: l.ecc }));
+  const asides = [], say = lines.map((l) => ({ id: l.id, name: l.name, miss: l.miss, ecc: l.ecc }));
   for (const b of say) {
     if (Math.abs(b.miss) > TOL) problems.push(t('brac.warn.wp-miss', { brace: b.name, e: num(Math.abs(b.miss)) }));
+    if (Math.abs(b.ecc) > TOL && Math.abs(b.miss) <= TOL && lines.length > 1 && (c.layout === 'mid' || c.layout === 'column')) { const P = forceOf(c, b.id), v = { brace: b.name, e: num(Math.abs(b.ecc)), member: c.layout === 'mid' ? c.beam : c.column }; asides.push(P ? t('brac.warn.ecc-mid-moment', { ...v, m: num(Math.abs(P * b.ecc) / 1000), p: num(P) }) : t('brac.warn.ecc-mid', v)); }
     if (Math.abs(b.ecc) > TOL && c.layout === 'corner') { const P = forceOf(c, b.id); problems.push(P ? t('brac.warn.ecc-moment', { brace: b.name, e: num(Math.abs(b.ecc)), m: num(Math.abs(P * b.ecc) / 1000), p: num(P) }) : t('brac.warn.ecc', { brace: b.name, e: num(Math.abs(b.ecc)) })); }
+  }
+  if (c.layout === 'column') {   // made before the column had its base plate: it stands on the column alone, and stays so
+    const a = G.C.frame, L = a.len, up = dot(sub(G.at(...lines[0].axis, zG), a.o), a.x), low = a.x[2] > 0 ? up : L - up, plate = (ctx.conns || []).find((o) => o.type === 'baseplate' && o.column === c.column);
+    if (plate && lines[0].d[2] > 0 && Math.abs(low) <= Math.max(G.C.profile.depth, 300)) asides.push(t('brac.warn.base-later', { base: plate.id }));
   }
   const info = {
     layout: c.layout, setback: Math.max(...lines.map((l, i) => ends[i] - l.s0)), tp,
@@ -304,7 +314,7 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   if (corner && p.brClip > 0 && !O.left.length) info.clip = p.brClip;
   info.work = edgeWork(c, p, { faces, lines, edges, loop, corner, up: G.ey[2] });
   { const P = lines.map((l) => forceOf(c, l.id) * 1000); info.forces = P.some(Boolean) ? edgeForces(info.work, P) : null; }
-  return { ...out, problems: [...new Set(problems)], info };
+  return { ...out, problems: [...new Set(problems)], ...(asides.length ? { asides } : {}), info };
 }
 
 /** Where the end of a brace goes so that the middle of its steel passes through W: the nearest place on the line from its other end, which stays. */

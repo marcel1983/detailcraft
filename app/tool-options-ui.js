@@ -9,11 +9,15 @@ import { MATERIALS, pointAt, nodeName } from './model.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
+import { doubleFields, doublesOf } from './double-angle-ui.js';   // two angles back to back
 
 export function mountToolOptions(ctx) {
   const { ST, opts, print, act, placeAt, placeLine, deleteSelection, pasteClipAt, phaseField, renderProps, field, numIn, selectIn, deepAssign } = ctx;
 
-  const profileOptions = () => catalogGroups(ST.model.state.profiles).map((g) => ({ group: g.label + ' — ' + g.source, items: g.names.map((n) => [n, n]) }));
+  const profileOptions = () => {
+    const two = doublesOf(ST.model.state.members);
+    return [...catalogGroups(ST.model.state.profiles).map((g) => ({ group: g.label + ' — ' + g.source, items: g.names.map((n) => [n, n]) })), ...(two.length ? [{ group: tr('prof.group.double'), items: two.map((n) => [n, n]) }] : [])];
+  };
   const materialOptions = () => MATERIALS.map((m) => [m, m]);
   const positionOptions = [['top', tr('app.pos.top')], ['middle', tr('app.pos.middle')], ['bottom', tr('app.pos.bottom')]];
 
@@ -29,7 +33,7 @@ export function mountToolOptions(ctx) {
     const p = el('div', { className: 'dc-props' });
     if (ST.tool === 'plate') {
       p.append(...field(tr('app.f.thickness'), numIn(o.t, (v) => { o.t = v; renderProps(); }, { min: 0.1 })), ...field(tr('app.f.width'), numIn(o.w, (v) => { o.w = v; renderProps(); }, { min: 1 })));
-    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), o.profile, (v) => { o.profile = v; renderProps(); })));
+    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), o.profile, (v) => { o.profile = v; renderProps(); })), ...doubleFields({ field, numIn, selectIn }, o.profile, ST.model.state.profiles, (v) => { o.profile = v; renderProps(); }));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), o.material, (v) => { o.material = v; })));
     if (ST.tool !== 'plate') p.append(...field(tr('app.f.position'), selectIn(positionOptions, o.position, (v) => { o.position = v; })));
     p.append(...field(tr('app.f.rotation'), numIn(o.rotation, (v) => { o.rotation = v; })));
