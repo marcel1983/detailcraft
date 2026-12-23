@@ -11,7 +11,7 @@ Actualizado: 23 de diciembre de 2026.
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | En curso: partes 1 y 2 de 4 integradas |
-| 6 | Faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| 6 | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
@@ -66,16 +66,22 @@ Actualizado: 23 de diciembre de 2026.
 - Proponer los grupos 1 a 5 al proyecto original, en PR separados.
 - Otra auditoría del código completo.
 
-**Grupo 6. Faltantes de la ayuda del programa**
+**Grupo 6. Asistente de escaleras y faltantes de la ayuda del programa**
 
-Sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
+Además del asistente de escaleras, sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
 
+- **Asistente de escaleras (primero):**
+  - Forma: tramos en L y en U, con descansos intermedios; hoy solo hace tramos en línea recta.
+  - Barandales: pasamanos, larguero intermedio, balaustres, zócalo y sus uniones a la zanca, para elegir por tipo.
+  - Descansos: vigas, apoyos y arriostres, sobre postes o sujetos a la estructura.
+  - Detallado completo: uniones de la escalera con el piso, las vigas y la cimentación, y planos de taller y de montaje.
+  - Revisión estructural de zancas, peldaños, descansos, barandales y uniones según AISC 360, con sus cargas y un reporte. Debe validarla un ingeniero.
 - **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.
 - **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; piezas curvas y placas dobladas en la revisión de choques; piezas curvas en IFC.
 - **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
-- **Escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
+- **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
 - **Trabajo en equipo:** guardado en la nube, y ver qué está editando cada persona.
 
 **Después: asistente para tanques metálicos**
