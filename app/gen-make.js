@@ -56,6 +56,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const st = tx.s, rec = cleanRec(raw); if (!rec) throw new Error(tr('gen.err.record'));
   const secs = profileOf || ((n) => getProfile(n, st.profiles)), res = buildGen(rec, { profileOf: secs }), bad = res.problems.find((p) => p.hard);
   if (bad) throw new Error(tr('gen.prob.' + bad.code, bad.fills));
+  for (const p of res.profiles || []) if (!getProfile(p.name, st.profiles)) tx.addProfile({ name: p.name, kind: p.kind, D: p.D, t: p.t });   // a rod of a size the catalog does not have
   let entry = id ? (st.gens || []).find((g) => g.id === id) : null; if (id && !entry) throw new Error(tr('gen.err.gone'));
   const fresh = !entry, seen = fresh ? null : same(st, entry), out = { added: 0, updated: 0, removed: 0, notes: [] };
   if (fresh) { entry = { id: tx.nextId('z'), kind: rec.kind, rec, phase, made: { m: {}, c: {}, w: {}, b: {}, h: {} } }; tx.ensurePhase(phase); if (!Array.isArray(st.gens)) st.gens = []; st.gens.push(entry); }

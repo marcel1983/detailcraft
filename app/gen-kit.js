@@ -11,6 +11,8 @@
  *     .cut(key, end, p, n)                                                      a bar's end cut on the plane through p square to n; false when it is too sharp
  *     .conn(key, body)      '#key' in any value or name of the body stands for that member's id
  *     .weld(key, a, b, { size, type, most, field })                            welds where bar or plate a touches b, found on the made steel (gen-make.js)
+ *     .drill(key, at, axis, d)                                                  a hole in a member where the line through `at` along `axis` goes through it
+ *     .through(key, { at, axis, grip, d, hole, on })                            a bolt from its head's face `at` along `axis`, and its hole in each member of `on`
  *     .bolt(key, { ... })   a bolt put in one by one      .under(key, { ... })   holes in what the piece stands on, found in the model
  *     .say(code, fills, hard)                                                   a problem, in words of the language file: gen.prob.<code>
  *     .done(stats) → { members, conns, welds, bolts, unders, problems, stats }
@@ -55,7 +57,7 @@ export class Kit {
     const a = angle * Math.PI / 180;
     this.o = origin; this.c = Math.cos(a); this.s = Math.sin(a); this.profileOf = profileOf;
     if (Math.abs(this.c) < 1e-12) this.c = 0; if (Math.abs(this.s) < 1e-12) this.s = 0;
-    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.missing = new Set();
+    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.missing = new Set(); this.drills = [];
   }
   D(d) { return [this.c * d[0] - this.s * d[1], this.s * d[0] + this.c * d[1], d[2]]; }
   W(p) { return add(this.o, this.D(p)); }
@@ -99,7 +101,24 @@ export class Kit {
   weld(key, a, b, o = {}) { this.welds.push({ key, a, b, ...o }); }
   bolt(key, b) { this.bolts.push({ key, ...b, at: this.W(b.at).map(r3), axis: this.D(b.axis) }); }
   under(key, u) { this.unders.push({ key, ...u, at: u.at.map((p) => this.W(p).map(r3)), c: this.W(u.c) }); }
+  drill(key, at, axis, d) { this.drills.push({ key, at, axis, d }); }
+  through(key, { at, axis, grip, d, hole, on, grade = 'A325', kind = 'BOLT', length = 0 }) {
+    for (const k of on) this.drill(k, at, axis, hole);
+    this.bolt(key, { d, length: length || Math.ceil((grip + 1.2 * d + 8) / 5 - 1e-9) * 5, grade, kind, at, axis });
+  }
+  /** The holes, once every end is cut: x is from where the member starts now. */
+  drilled() {
+    for (const { key, at, axis, d } of this.drills) {
+      const m = this.by.get(key); if (!m) continue;
+      const P = this.profileOf(m.profile), f = frame(m.start, m.end, m.rotation), w = this.D(axis), q = sub(this.W(at), f.o), u = dot(q, f.u), v = dot(q, f.v), flat = m.type === 'plate', web = !flat && Math.abs(dot(w, f.u)) > 0.7;
+      const h = { face: flat ? 'plate' : web ? 'web' : v >= 0 ? 'top' : 'bottom', x: r3(dot(q, f.x)), y: r3(web ? v : u), d };
+      if (web && (P?.kind === 'RHS' || P?.kind === 'CHS') && this.oneWall?.has(key)) h.wall = u >= 0 ? 1 : -1;
+      m.holes.push(h);
+    }
+    this.drills = [];
+  }
   done(stats = {}) {
+    this.drilled();
     if (this.members.length > MOST.members || this.conns.length > MOST.conns) this.say('many', { n: Math.max(this.members.length, this.conns.length), max: MOST.members }, true);
     let kg = 0;
     for (const m of this.members) {
