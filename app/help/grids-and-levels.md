@@ -21,7 +21,7 @@ A new model starts with numbered lines 1 2 3 at 6000 6000, lettered lines A B at
 
 1. In the {{ui:Model}} panel on the left, open {{ui:Grids}} if it is folded.
 2. In {{ui:Numbered lines}}, type the labels separated by spaces, for example `1 2 3 4 5`.
-3. In the {{ui:Spacings}} field below it, type one spacing for each gap, for example `6000 6000 7500 6000`. Four gaps for five lines.
+3. In the {{ui:Spacings}} field below it, type one spacing for each gap, for example `6000 6000 7500 6000`. Four gaps for five lines. Equal ones can be typed together: `4x6000`.
 4. Do the same in {{ui:Lettered lines}} and its {{ui:Spacings}}, for example `A B C` and `8000 8000`.
 5. Choose {{ui:Apply grids}}.
 

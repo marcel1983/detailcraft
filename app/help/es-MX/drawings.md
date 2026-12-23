@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 1867b853
+from: 7db0a77f
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -42,6 +42,8 @@ Cada hoja, en la ventana {{ui:Planos}} y entre los [planos de taller](topic:shop
 - **Escala**: de 1:1 a 1:500, u {{ui:Otra…}} para escribirla, como 1:12 o como 1 1/2" = 1'. Algunas hojas tienen más de una escala; la lista anterior elige cuál: {{ui:Vistas}}, {{ui:Peralte}}, {{ui:Ancho}}, {{ui:Secciones}}, {{ui:Vistas de extremo}} o {{ui:Detalles}}.
 
 Una escala a la que el dibujo no cabe no se usa: la barra lo dice, y dice cuál se usa en su lugar. El papel y la escala se guardan con el modelo, y cambiarlos en una hoja emitida obliga a emitirla de nuevo.
+
+Cuando las marcas de una planta o una elevación se imprimen unas sobre otras, la ventana {{ui:Planos}} dice qué hojas están demasiado llenas para su papel. Deles uno más grande: la hoja nunca cambia sola.
 
 ## Cómo se escriben las cotas
 

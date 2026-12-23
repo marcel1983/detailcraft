@@ -1552,6 +1552,11 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   return { y, left, right: listRight, w: width };
 }
 
+/** A pipe seen along itself, as a ring of points: its corners are those of the box round it. Only of a form's pieces: sheets already issued of others keep the box. */
+function roundEnd(b, pts) {
+  const { D, kind } = b.part.profile; if (kind !== 'CHS') return null; const [y, z] = [1, 2].map((i) => pts.map((q) => q[i])), c = [y, z].map((l) => (Math.min(...l) + Math.max(...l)) / 2);
+  return pts.every((q) => Math.abs(Math.hypot(q[1] - c[0], q[2] - c[1]) - D / Math.SQRT2) < 0.5) ? Array.from({ length: 24 }, (_, i) => [c[0] + D / 2 * Math.cos(i * Math.PI / 12), c[1] + D / 2 * Math.sin(i * Math.PI / 12)]) : null;
+}
 export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast: a scale 1:n known to be too large
   saidOver();
   const G = assemblyGeometry(built, marks, row.ids[0]);
@@ -1837,7 +1842,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.view('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)], asmLook(G, [0, mir, 0], [0, 0, 1], [main.id, ...bx.map((b) => b.part.id)]));
     for (const loop of sec.loops) S.P(loop.map(([u, v]) => [U(mir * u), V(v)]), { ...STYLE.outline, closed: true });
     for (const b of bx) {
-      for (const q of b.legs ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
+      for (const q of b.legs ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : built.forms?.of.has(b.part.id) && roundEnd(b, atEnd(b)) ? [roundEnd(b, atEnd(b)).map(([u, v]) => [U(mir * u), V(v)])] : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
     }
     if (ST) for (const u of studRows(ST.spec)) studSide(S, ST.spec, (d) => U(mir * u + d), (h) => V(ST.side * (h2 + h)), ne);
     drawTurns(S, G, bx, (u) => U(mir * u), V, ne, mir);

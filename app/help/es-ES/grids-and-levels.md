@@ -2,7 +2,7 @@
 title: Configurar rejillas y niveles
 summary: Escriba las líneas de rejilla, sus separaciones y los niveles sobre los que se coloca cada barra.
 keywords: rejilla, rejillas, ejes, líneas de rejilla, niveles, cotas, plantas, forjados, separación, configuración
-from: ef976e28
+from: e1df1d34
 ---
 
 Las barras se colocan en intersecciones de rejilla, a una altura de nivel, o [en cualquier otro punto](topic:work-planes). Defina primero las rejillas y los niveles; puede cambiarlos después. Un modelo tiene una primera rejilla, a escuadra con X e Y, y hasta 20 más: giradas, oblicuas o radiales.
@@ -20,7 +20,7 @@ Un modelo nuevo empieza con las líneas numeradas 1 2 3 en 6000 6000, las línea
 
 1. En el panel {{ui:Modelo}} de la izquierda, abra {{ui:Rejillas}} si está plegado.
 2. En {{ui:Líneas numeradas}}, escriba las etiquetas separadas por espacios, por ejemplo `1 2 3 4 5`.
-3. En el campo {{ui:Separaciones}} de debajo, escriba una separación por cada tramo, por ejemplo `6000 6000 7500 6000`. Cuatro tramos para cinco líneas.
+3. En el campo {{ui:Separaciones}} de debajo, escriba una separación por cada tramo, por ejemplo `6000 6000 7500 6000`. Cuatro tramos para cinco líneas. Los iguales se pueden escribir juntos: `4x6000`.
 4. Haga lo mismo en {{ui:Líneas con letras}} y su {{ui:Separaciones}}, por ejemplo `A B C` y `8000 8000`.
 5. Elija {{ui:Aplicar rejillas}}.
 

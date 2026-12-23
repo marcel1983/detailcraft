@@ -4,13 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: d4ae320d
+from: 393cfea4
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
-- **Armaduras, marcos rígidos y escaleras de caracol desde un formulario.** Llénelo, vea el acero y obtenga miembros, conexiones y soldaduras comunes en un paso, con una hoja de trazo para armaduras y escaleras de caracol. Abra de nuevo el formulario para cambiarlo; pregunta antes de tocar lo que usted cambió a mano. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms).
+- **Armaduras, marcos rígidos y escaleras de caracol desde un formulario.** Llénelo, vea el acero y obtenga miembros, conexiones y soldaduras comunes en un paso, con una hoja de trazo para cada una. Abra de nuevo el formulario para cambiarlo; pregunta antes de tocar lo que usted cambió a mano. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms).
 - **Modelos 3D de otras disciplinas junto al acero** (IFC, STEP, OBJ, STL): colóquelos, ajústese a ellos, mida hasta ellos y vea qué cambió una revisión más nueva. Vea [Modelos de referencia](topic:reference-models).
 - **Revisión de interferencias por reglas**, con modelos de referencia, espacio libre, sitio para la llave y piezas repetidas; cada interferencia conserva su estado y sale a Excel y PDF. Vea [Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas).
 - **Incidencias con otras especialidades (BCF 2.1 y 3.0) y acero para otros programas.** Lea y conteste incidencias con sus vistas, hágalas a partir de las interferencias con lo que se decidió y envíelas de vuelta; escriba el acero como STEP, SDNF o CIS/2, y lea SDNF y CIS/2. Pruebe el archivo en el otro programa antes de confiar en él. Vea [Intercambiar incidencias con otras especialidades](topic:coordination-issues) y [Enviar acero a otros programas y leer el de ellos](topic:exchange-steel).

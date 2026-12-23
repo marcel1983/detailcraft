@@ -13,9 +13,9 @@ keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, po
 ## Make one
 
 1. Press {{ui:From a form}} and one of the three {{ui:New truss}}, {{ui:New portal frames}} or {{ui:New spiral stair}} buttons.
-2. Say where it goes. A truss can go from one grid crossing to another ({{ui:From crossing}}, {{ui:To crossing}}). Portal frames can stand on a grid you have, turned ones too ({{ui:On a grid}}), or make one ({{ui:Make a grid on its lines}}).
+2. Say where it goes. A truss can go from one grid crossing to another ({{ui:From crossing}}, {{ui:To crossing}}). Portal frames can stand on a grid you have, turned ones too ({{ui:On a grid}}), or make one ({{ui:Make a grid on its lines}}): if nothing uses the grid the model began with, the new lines take its place.
 3. Change the values. Lists of lengths are typed as `1500 4x1800 1500`. Lengths can be typed in feet and inches too.
-4. Look at the picture and at the lines under it. A line in red must be put right first. The others tell you what to look at.
+4. Look at the picture and at the lines under it. A line in red must be put right first. The others tell you what to look at. When pieces would run into each other, a line says which.
 5. Press {{ui:Make it}}. {{ui:Undo}} takes it all out in one step.
 
 ## Change it later
@@ -31,6 +31,8 @@ You can also change its steel by hand. The form sees it: before it makes the ste
 
 When you move, turn or copy **all** the steel of a form, the form goes with it. When you move only part of it, or mirror or lean it, that steel leaves the form and stays as ordinary steel.
 
+Pieces that left the form do not follow it. Before it makes the steel again, the form says how many would stay behind, and you can have them made again with the rest.
+
 If a grid under portal frames changes, the frames stay. The form says that the grid was changed, and {{ui:Take the grid as it is now}} brings them to it.
 
 ## Trusses
@@ -44,27 +46,35 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 - **Camber** at the middle, with the figure for each panel point. The model is drawn without it; the chords' drawings say it.
 - **Ends**: left free, joined to the columns that are there, or on bearing plates bolted to the beam or plate under them.
 
+**At columns**, each chord end is bolted to a plate welded on the column. The column is a wide flange or a square or rectangular tube, its line at the end of the span, turned square to the truss. The truss is made shorter to stand clear of it. Where a column is missing, askew or too low, the form says which one and leaves that end free. With both chords joined the columns take bending; the engineer must know it.
+
+**Bearing plates** need a wide flange right under them, with room for the bolts on both sides of its web. The form says how far off the beam is, or how far apart the bolts must be. Bolts are not put through a tube.
+
 ## Portal frames and their roof
 
 - One or more spans, bays by a list, a ridge in each span, one ridge over all of them, or a single slope.
 - Rolled or tapered members, haunches, bolted end plates or a mitered knee, a bolted ridge and base plates with anchor rods.
 - **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back) or in one length.
 - **Doors** in the side walls. Write `L2 3000x3000` for the left wall, second bay, width by height. The girts stop at the jambs.
-- **Sag rods, fly braces, eave struts**, and crossed angles in the roof and wall bays you name.
+- **Sag rods, fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
+- **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door is.
+- {{ui:Add a level at the roof, for its plan}} gives the drawings a plan of the roof when no level shows it.
+- Haunch plates are of a thickness that is sold, not less than the rafter's own. Give yours in the two haunch plate fields.
 
 ## Spiral stairs
 
 - A center post, a sleeve for each tread or treads welded to the post, treads of plate, pan or a frame for bought grating, a landing with its guard, handrail and balusters, and an outside stringer if you want one.
 - With no number of risers it takes the fewest the chosen rule allows. Riser, tread depth at the walking line, clear width, headroom, rail height and the gap between balusters are held against the rule you choose. When a limit was not read in the code itself, the form says so: check it before you rely on it.
-- The rail and the outside stringer are made in the model as short straight pieces. The form and the sheet give the radius, slope and length to have them rolled in one.
+- The model has the rails and the outside stringer as short straight pieces. Their sheets show each in one piece: a rail to be rolled, with its radius, slope and length; the stringer cut in one plate and bent at the marked lines.
 
 ## Its sheet
 
-A truss and a spiral stair each have a **setting-out sheet** at the end of the drawing set. The truss sheet has the work points, the panels, the heights, the camber and the mark of each piece. The stair sheet has the tread template with the place of every corner and baluster, and the outside stringer unfolded. These sheets show what the form says; a piece you changed by hand is right on its own drawing.
+Each form has a **setting-out sheet** at the end of the drawing set. It says which assemblies it is for, how many and where they go by the grid, and repeats the form's warnings that the shop or the site must know. The assembly sheets of trusses and stairs name it. The truss sheet has the work points, the panels, the heights, the camber and the mark of each piece. The stair sheet has the tread template with the place of every corner and baluster, and the outside stringer unfolded. The portal frame sheet has the heights of eave and ridge, the purlins along the slope, the girts, the sag rods and the doors. These sheets show what the form says; a piece you changed by hand is right on its own drawing.
 
 ## Good to know
 
 - Not made here: crane brackets, cladding, posts in end walls, nested laps of Z purlins, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
 - Haunches, tapered members, truss joints and the bracing plates have no connection check. Where a joint is one of the program's own connections, such as an end plate, its checks work as usual.
-- The nuts of sag rods are not in the lists.
+- The plates that join a truss to its columns and its bearing plates have no strength check either.
+- The nuts of sag rods are in the lists but are not drawn.
 - {{ui:Save for 0.10}} leaves the forms out. Their steel is in the copy as ordinary steel.

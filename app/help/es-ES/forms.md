@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 52fcceb6
+from: 2bf11632
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -12,9 +12,9 @@ from: 52fcceb6
 ## Crear una
 
 1. Elija {{ui:Desde un formulario}} y uno de los tres botones {{ui:Nueva celosía}}, {{ui:Nuevos pórticos}} o {{ui:Nueva escalera de caracol}}.
-2. Diga dónde va. Una celosía puede ir de un cruce de ejes a otro ({{ui:Desde el cruce}}, {{ui:Hasta el cruce}}). Los pórticos pueden ir sobre una retícula que ya tenga, también girada ({{ui:Sobre una retícula}}), o hacer una ({{ui:Crear una retícula en sus ejes}}).
+2. Diga dónde va. Una celosía puede ir de un cruce de ejes a otro ({{ui:Desde el cruce}}, {{ui:Hasta el cruce}}). Los pórticos pueden ir sobre una rejilla que ya tenga, también girada ({{ui:Sobre una rejilla}}), o crear una ({{ui:Crear una rejilla en sus ejes}}): si nada usa la rejilla con la que empezó el modelo, los ejes nuevos ocupan su lugar.
 3. Cambie los valores. Las listas de medidas se escriben como `1500 4x1800 1500`. También puede escribir pies y pulgadas.
-4. Vea la imagen y las líneas de abajo. Una línea en rojo se debe corregir primero. Las demás dicen qué mirar.
+4. Vea la imagen y las líneas de abajo. Una línea en rojo se debe corregir primero. Las demás dicen qué mirar. Cuando unas piezas chocarían con otras, una línea dice cuáles.
 5. Elija {{ui:Crearla}}. {{ui:Deshacer}} la quita toda en un paso.
 
 ## Cambiarla después
@@ -30,7 +30,9 @@ También puede cambiar su estructura a mano. El formulario lo nota: antes de cre
 
 Cuando mueve, gira o copia **toda** la estructura de un formulario, el formulario va con ella. Si mueve solo una parte, o la refleja o la inclina, esa estructura sale del formulario y queda como estructura normal.
 
-Si cambia la retícula de unos pórticos, los pórticos se quedan donde están. El formulario dice que la retícula cambió, y {{ui:Tomar la retícula como está ahora}} los lleva a ella.
+Las piezas que salieron del formulario ya no lo siguen. Antes de crear de nuevo la estructura, el formulario dice cuántas se quedarían atrás, y usted puede pedir que se creen de nuevo con lo demás.
+
+Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El formulario dice que la rejilla ha cambiado, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
 
 ## Celosías
 
@@ -41,7 +43,11 @@ Si cambia la retícula de unos pórticos, los pórticos se quedan donde están. 
 - **Puntos de trabajo**: sin excentricidad, todos los ejes llegan a un punto. Cuando las barras se tocarían, el formulario puede alejar los puntos de trabajo y dice cuánto; el ingeniero debe saberlo.
 - **Empalmes** en los paneles que usted diga: soldadura a tope en tubos, placas atornilladas en perfiles I.
 - **Contraflecha** al centro, con la medida en cada nudo. El modelo se dibuja sin ella; los planos de los cordones la dicen.
-- **Extremos**: libres, unidos a las columnas que haya ahí, o sobre placas de apoyo atornilladas a la viga o placa de abajo.
+- **Extremos**: libres, unidos a los pilares que haya ahí, o sobre placas de apoyo atornilladas a la viga o placa de abajo.
+
+**En los pilares**, cada extremo de cordón se atornilla a una chapa soldada al pilar. El pilar es un perfil I o un tubo cuadrado o rectangular, con su eje en el extremo de la luz y a escuadra con la celosía. La celosía se crea más corta para no tocarlo. Si un pilar falta, está girado o es demasiado bajo, el formulario dice cuál es y deja libre ese extremo. Con los dos cordones unidos, los pilares reciben flexión; el ingeniero debe saberlo.
+
+**Las placas de apoyo** necesitan justo debajo un perfil I con sitio para los tornillos a los dos lados del alma. El formulario dice a qué distancia está la viga, o qué separación deben tener los tornillos. No se ponen tornillos a través de un tubo.
 
 ## Pórticos y su cubierta
 
@@ -49,21 +55,25 @@ Si cambia la retícula de unos pórticos, los pórticos se quedan donde están. 
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
 - **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda) o de una sola pieza.
 - **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
-- **Tirantillas, tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga.
+- **Tirantillas, tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
+- **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
+- {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.
+- Las chapas de las cartelas son de un espesor que se vende, no menor que el del dintel. Dé el suyo en los dos campos de chapas de la cartela.
 
 ## Escaleras de caracol
 
 - Un poste central, un casquillo por peldaño o peldaños soldados al poste, peldaños de placa, de bandeja o un bastidor para rejilla comprada, una meseta con su barandilla, pasamanos y balaustres, y una zanca exterior si la quiere.
 - Si no da el número de contrahuellas, toma el menor que permite la regla elegida. La contrahuella, la huella en la línea de paso, el ancho libre, la altura libre, la altura del pasamanos y el espacio entre balaustres se comparan con la regla que usted elige. Cuando un límite no se leyó en la norma misma, el formulario lo dice: verifíquelo antes de confiar en él.
-- El pasamanos y la zanca exterior se hacen en el modelo con tramos rectos cortos. El formulario y la hoja dan el radio, la pendiente y la longitud para encargarlos curvados de una pieza.
+- El modelo tiene los pasamanos y la zanca exterior en tramos rectos cortos. Sus planos muestran cada uno de una pieza: el pasamanos para curvar, con su radio, pendiente y longitud; la zanca cortada en una sola chapa y plegada en las líneas marcadas.
 
 ## Su hoja
 
-Una celosía y una escalera de caracol tienen cada una una **hoja de replanteo** al final del conjunto de planos. La de la celosía tiene los puntos de trabajo, los paneles, las alturas, la contraflecha y la marca de cada pieza. La de la escalera tiene la plantilla del peldaño, con el lugar de cada esquina y balaustre, y la zanca exterior desarrollada. Estas hojas muestran lo que dice el formulario; una pieza que usted cambió a mano está bien en su propio plano.
+Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos. Dice para qué conjuntos es, cuántos son y dónde van según los ejes, y repite los avisos del formulario que el taller o la obra deben saber. Los planos de los conjuntos de celosías y escaleras la nombran. La de la celosía tiene los puntos de trabajo, los paneles, las alturas, la contraflecha y la marca de cada pieza. La de la escalera tiene la plantilla del peldaño, con el lugar de cada esquina y balaustre, y la zanca exterior desarrollada. La de los pórticos tiene las alturas de alero y cumbrera, las correas sobre la pendiente, las de fachada, las tirantillas y las puertas. Estas hojas muestran lo que dice el formulario; una pieza que usted cambió a mano está bien en su propio plano.
 
 ## Conviene saber
 
 - Aquí no se hacen: ménsulas de grúa, chapas de cubierta, postes en los hastiales, solapes de correas Z una dentro de otra, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
-- Las tuercas de las tirantillas no están en las listas.
+- Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
+- Las tuercas de las tirantillas están en las listas, pero no se dibujan.
 - {{ui:Guardar para 0.10}} deja fuera los formularios. Su estructura va en la copia como estructura normal.
