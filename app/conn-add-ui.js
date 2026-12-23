@@ -142,7 +142,7 @@ export function mountConnAdd(ctx) {
     const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));
     if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); 
       const r1 = (v) => String(Math.round(v * 10) / 10), idOf = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k;
-      print([tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length }), ...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) }))].join(' ')); }
+      print([...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) })), tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })].join(' ')); }   // what was moved first: the bar may cut the end
   }
 
   return { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
