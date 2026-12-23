@@ -2,9 +2,10 @@
 /**
  * conn-design.js — what a person gives for the strength check of a connection (`c.design`), read as strictly as a file. No DOM, no import.
  *
- *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic' }
+ *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2 }
  *
- * Every field may be missing: the check then says what it takes. Forces in kN and kN·m, N under 0 in compression; fexx in MPa. A connection
+ * Every field may be missing: the check then says what it takes. Forces in kN and kN·m, N under 0 in compression; fexx and fc (the concrete under a base plate) in MPa, a2 (the
+ * concrete's area that spreads the load, AISC 360-22 J8) in mm². A connection
  * without any of them has no `design`, and a model without any is written as before.
  */
 const MAX_CASES = 50, MOST = 1e6;
@@ -26,7 +27,10 @@ export function cleanDesign(raw) {
   const f = num(raw.fexx);
   if (f > 0 && f <= 2000) out.fexx = f;
   if (typeof raw.deform === 'boolean') out.deform = raw.deform;
-  if (raw.weldMethod === 'elastic' || raw.weldMethod === 'ic') out.weldMethod = raw.weldMethod;
+  for (const k of ['weldMethod', 'boltMethod']) if (raw[k] === 'elastic' || raw[k] === 'ic') out[k] = raw[k];
+  const fc = num(raw.fc), a2 = typeof raw.a2 === 'object' ? NaN : Number(raw.a2);
+  if (fc > 0 && fc <= 200) out.fc = fc;
+  if (a2 > 0 && a2 <= 1e9) out.a2 = a2;
   return Object.keys(out).length ? out : null;
 }
 /** What a template keeps of it: how it is checked, not the forces of one joint. */

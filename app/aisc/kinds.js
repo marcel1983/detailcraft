@@ -125,7 +125,8 @@ function shearTab(C, D, { concentric = false } = {}) {
   }
   // the weld: 5/8 of the plate, so that the plate yields first; and its own strength
   if (w.kind === 'fillet' && !concentric && st) { if (st.fy <= 50 * KSI + 0.5) { if (w.size > 0) C.R.limit('weldDuctile', 'weld-support', 'M 10', w.size, 0.625 * tp, { unit: 'mm', least: true, inputs: [['t_p', tp, 'mm']] }); } else C.R.open('weldDuctile', 'weld-support', 'M 10', 'st-steel'); }
-  weldRows(C, w, 'weld-support', { F, P }, m.away);
+  const along = norm(sub(w.lines[0][1], w.lines[0][0]));   // the face it is on: square to the plate, whatever the beam's slope or skew
+  weldRows(C, w, 'weld-support', { F, P }, norm(cross(along, pn(plate))));
   beamWeb(C, m, g, F, P);
   tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R: conventional || concentric ? V * (conventional ? a : 0) : V * e });
 }
@@ -136,13 +137,14 @@ function sideEdge(D, q, axis) { const sh = shapeOf(q.part, q.face, held(D, q.id)
 
 /** What a tab does to the steel it is welded to. R: the moment it brings to a tube's wall. */
 function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
+  if (D.params.pad > 0) C.R.open('support', 'support', 'J10', 'pad');
   const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return;
   const l = w.lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0), tp = plate.prof.t, c = lineMiddle(w.lines);
   if (k.kind === 'I') {
     const y = Math.abs(atFace(sup.part, 'web', c)[1]), onFlange = y > k.d / 2 - 1.5 * k.tf, t = onFlange ? k.tf : k.tw;
     if (V > TINY) C.R.add('baseShear', 'support', EL.netShear({ A: 2 * l * t, fu: st.fu }), V);
     if (Math.abs(N) > TINY) { if (onFlange) webForces(C, sup.id, 'support', { P: N, lb: l, at: P, wide: tp + 2 * w.size }); else C.R.open('webPlastic', 'support', 'M 9-45', 'support-web'); }
-    if (onFlange && Math.abs(atFace(sup.part, 'top', c)[1]) > k.tw) C.R.open('flangeBending', 'support', 'J10-1', 'off-web');
+    if (onFlange && Math.abs(N) > TINY && Math.abs(atFace(sup.part, 'top', c)[1]) > k.tw) C.R.open('flangeBending', 'support', 'J10-1', 'off-web');
     return;
   }
   if (k.kind === 'RHS' || k.kind === 'CHS') {
@@ -247,6 +249,7 @@ function endLines(m, at, what = 'all') {
 defineCheck('endplate', (C, D) => {
   const c = D.conn, p = D.params, m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column), pl = C.own('plate');
   if (!m || !sup || !pl) return C.R.open('joint', 'joint', '', 'not-built'); if (m.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
+  if (p.haunchD > 0) C.R.open('joint', 'joint', '', 'haunch');
   uses(C, ['V', 'N']);   // a moment is told as not checked: the bolts and the plate of a moment end plate are not coded
   const g = groupOf(D, pl.id, c.column)[0]; if (!g) return C.R.open('boltShear', 'bolts', 'J3-1', 'no-bolts');
   const V = Math.abs(C.F.V), N = C.F.N, down = mul(m.up, -C.F.V), hs = holesOf(g, pl.id), P = m.on(m.s(g.c)), st = steel(C, pl.id, 'plate'), tw = m.prof.tw, moment = Math.abs(C.F.M) > 1000;
@@ -423,7 +426,7 @@ defineCheck('baseplate', (C, D) => {
       const r = BP.basePlate({ P, M, N, B, d, bf, tf: k.tf || 0, hss: k.kind === 'RHS' ? 'rect' : k.kind === 'CHS' ? 'round' : null, f, fc: C.o.fc || 1e-6, A2: C.o.a2, method: C.method }); if (!C.o.a2 && C.o.fc) C.say('a2');
       if (r.why) C.R.open(r.why === 'base-size' ? 'concreteBearing' : 'boltTension', r.why === 'base-size' ? 'concrete' : 'anchors', 'DG1 4', r.why);
       else {
-        if (r.fp > 0) { const q = r.bearing, area = q.inputs.find((i) => i[0] === 'A_1')[1]; if (M < 1000) C.R.add('concreteBearing', 'concrete', q, P); else C.R.add('concreteBearing', 'concrete', S(q.eq, q.Rn / area, q.phi, q.omega, [...q.inputs, ['e', r.e, 'mm'], ['e_{crit}', r.ecrit, 'mm'], ['Y', r.Y, 'mm']]), r.fp, { unit: 'MPa' }); }
+        if (r.fp > 0) { const q = r.bearing, area = q.inputs.find((i) => i[0] === 'A_1')[1]; if (M < 1000) C.R.add('concreteBearing', 'concrete', q, P); else C.R.add('concreteBearing', 'concrete', S(q.eq, q.Rn / area, q.phi, q.omega, [...q.inputs, ['e', r.e, 'mm'], ['e_{crit}', r.ecrit, 'mm'], ['Y', r.Y, 'mm']]), r.fp, { unit: 'MPa', note: r.small ? null : 'base-full' }); }
         const strip = BP.plateStrip({ t: pl.prof.t, fy: st.fy }); if (r.mpl > 0) C.R.add('plateBending', 'plate', { ...strip, inputs: [...strip.inputs, ['m', r.m, 'mm'], ['n', r.n, 'mm'], ['l', r.l, 'mm'], ...(r.fp ? [['f_p', r.fp, 'MPa']] : [])] }, r.mpl, { unit: 'Nmm/mm' });
         if (r.T > TINY) {
           if (!nt || r.x <= 0) C.R.open('plateBending', 'plate', 'DG1 4', 'base-inside');
