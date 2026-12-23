@@ -2008,6 +2008,7 @@
   "sj.err.tee-flat": "La T necesita {w} mm de pared plana y el tubo tiene {flat} mm. Use una T más estrecha o una chapa de cortante.",
   "sj.warn.tee-stem": "La T tiene {d} mm de canto; sus tornillos en el alma de la viga necesitan unos {need} mm.",
   "sj.warn.tee-fillet": "Línea de tornillos a {g} mm del apoyo: la cabeza o la tuerca necesita unos {min} mm para librar el ala y el acuerdo de la T.",
+  "sj.warn.tee-gap": "La viga termina a {gap} mm del apoyo, dentro del ala del perfil T o del acuerdo junto a su alma. Deje al menos {min} mm.",
   "sj.warn.tee-gauge": "Gramil de {g} mm en el ala de la T: las cabezas o tuercas necesitan unos {min} mm para librar su alma.",
   "sj.warn.tee-flange": "Las líneas de tornillos se salen del ala de la T ({w} mm de ancho).",
   "sj.warn.tee-flat": "La T y sus soldaduras ocupan {w} mm de ancho; la pared del tubo es plana en {flat} mm.",

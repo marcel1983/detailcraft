@@ -13,7 +13,7 @@ import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
 
 export const TEE_DEFAULTS = Object.freeze({
-  tee: 'WT5x22.5', boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 13, gWeb: 65, gauge: 140,   // gauge: between the two bolt lines on the support
+  tee: 'WT5x22.5', boltD: 20, hole: 22, grade: 'A325', rows: 3, pitch: 75, edge: 38, ev: 0, gap: 32, gWeb: 65, gauge: 140,   // gauge: between the two bolt lines on the support; gap: the beam's web stops clear of the tee's flange and fillet, not of the support alone
   colJoin: 0, webWeld: 0, weld: 6, allowance: 30, boltL: 0, plateGrade: 'A992', flip: 0,
 });
 const tee = (name) => { try { const p = getProfile(name); return p?.kind === 'T' ? p : null; } catch { return null; } };
@@ -68,6 +68,7 @@ export function buildTee(conn, ctx) {
   if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
   if (!p.webWeld) { if (p.gWeb + d0 / 2 >= a.d) problems.push(t('sj.warn.tee-stem', { d: num(a.d), need: num(Math.ceil(p.gWeb + edgeMin(p.boltD, d0))) })); low(p.gWeb - p.gap, 'conn.warn.st-beam-edge'); }
   if (!p.webWeld && p.gWeb - 0.85 * p.boltD < a.tf + (a.r || 0)) problems.push(t('sj.warn.tee-fillet', { g: num(p.gWeb), min: num(a.tf + (a.r || 0) + 0.85 * p.boltD) }));
+  if (p.gap < a.tf + (a.r || 0) - 0.05) problems.push(t('sj.warn.tee-gap', { gap: num(p.gap), min: num(Math.ceil(a.tf + (a.r || 0))) }));   // the beam's end in the tee's own flange or fillet
   if (shopCol && p.webWeld) problems.push(t('sj.warn.ca-no-bolts'));
   if (!weldOn) {
     if (p.gauge / 2 - 0.85 * p.boltD < a.tw / 2 + (a.r || 0)) problems.push(t('sj.warn.tee-gauge', { g: num(p.gauge), min: num(a.tw + 2 * (a.r || 0) + 1.7 * p.boltD) }));

@@ -2008,6 +2008,7 @@
   "sj.err.tee-flat": "La T necesita {w} mm de pared plana y el tubo tiene {flat} mm. Use una T más angosta o una placa de cortante.",
   "sj.warn.tee-stem": "La T tiene {d} mm de peralte; sus pernos en el alma de la viga necesitan unos {need} mm.",
   "sj.warn.tee-fillet": "Línea de pernos a {g} mm del apoyo: la cabeza o la tuerca necesita unos {min} mm para librar el patín y el filete de la T.",
+  "sj.warn.tee-gap": "La viga termina a {gap} mm del apoyo, dentro del patín del perfil T o de la curva junto a su alma. Deje al menos {min} mm.",
   "sj.warn.tee-gauge": "Gramil de {g} mm en el patín de la T: las cabezas o tuercas necesitan unos {min} mm para librar su alma.",
   "sj.warn.tee-flange": "Las líneas de pernos se salen del patín de la T ({w} mm de ancho).",
   "sj.warn.tee-flat": "La T y sus soldaduras ocupan {w} mm de ancho; la pared del tubo es plana en {flat} mm.",

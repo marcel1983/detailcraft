@@ -2113,6 +2113,7 @@
   "sj.err.tee-flat": "The tee needs {w} mm of flat wall and the tube has {flat} mm. Use a narrower tee or a shear tab.",
   "sj.warn.tee-stem": "The tee is {d} mm deep; its bolts in the beam's web need about {need} mm.",
   "sj.warn.tee-fillet": "Bolt line {g} mm from the support: a head or nut needs about {min} mm to clear the tee's flange and fillet.",
+  "sj.warn.tee-gap": "The beam stops {gap} mm from the support, inside the tee's flange or the curve at its stem. Leave at least {min} mm.",
   "sj.warn.tee-gauge": "Bolt gauge {g} mm on the tee's flange: heads or nuts need about {min} mm to clear its stem.",
   "sj.warn.tee-flange": "The bolt lines run off the tee's flange ({w} mm wide).",
   "sj.warn.tee-flat": "The tee and its welds take {w} mm across; the tube's wall is flat for {flat} mm.",
