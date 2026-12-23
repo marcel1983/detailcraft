@@ -11985,5 +11985,8 @@
   "prod.prob.no-lot": "Sin lote: {list}.",
   "prod.prob.two-lots": "En más de un lote: {list}.",
   "prod.prob.load": "Carga {name}: {what}",
-  "prod.load.err.again": "Lo que no llegó está ahora en la carga {name}: quítalo de ahí primero."
+  "prod.load.err.again": "Lo que no llegó está ahora en la carga {name}: quítalo de ahí primero.",
+  "prod.sheet.layers": "Carga {name}, capa por capa",
+  "prod.view.layer1": "Capa {n}, sobre la plataforma: {kg}",
+  "prod.view.layer": "Capa {n}, desde {z} de altura: {kg}"
 }

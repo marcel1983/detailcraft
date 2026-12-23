@@ -29,6 +29,9 @@ const lay = (load, ...q) => F.settle({ ...T, ...load, items: q.map(([t, x, y, o]
   const E = box('E', 6000, 300, 350, 300), two = lay({}, [A, 0, 0], [E, 0, 1000], [D, 1000, 0]); eq([two[2].under, two[2].held, two[2].z0], [[0, 1], true, 600], 'one 50 mm lower helps to hold it'); ok(lay({}, [A, 0, 0], [box('S', 6000, 300, 100, 10), 4000, 0])[1].held === false, 'one that sticks out past its middle is not held'); eq(lay({}, [A, 0, 0], [C, 6050, 0]).map((q) => q.z0), [100, 100], 'end to end: both on the bed');
   const side = F.lying({ l: 10, w: 2, h: 5, c: [4, 1, 1] }, { t: true }); eq([side.w, side.h, side.c], [5, 2, [4, 4, 1]], 'on its side'); eq(F.lying({ l: 10, w: 2, h: 5, c: [4, 0.5, 1] }, { r: true }).c, [6, 1.5, 1], 'end for end');
 }
+{ // the layers
+  const A = box('A', 6000, 300, 400, 1), D = box('D', 6000, 700, 300, 1), two = lay({}, [A, 0, 0], [A, 0, 400], [D, 0, 0], [box('E', 2000, 300, 100, 1), 9000, 0], [box('F', 6000, 300, 100, 1), 0, 100]); eq(Sh.layersOf(two), [[0, 1, 3], [2], [4]], 'from the bed up'); eq(Sh.layersOf([]), [], 'nothing, no layers');
+}
 { // the checks, by hand: 12000 x 2400 x 2500, 5000 kg
   const P = { ...T, kg: 5000, offA: 100, offL: 10 }, run = (...q) => F.check({ ...P }, lay(P, ...q)); const A = box('A', 8000, 400, 400, 2000);
   eq(kinds(run([A, 2000, 1000])), [], 'in the middle: nothing to say'); eq(kinds(run([box('N', 13000, 2400, 400, 100), 0, 0])), ['long'], '13 m on 12 m'); eq(kinds(F.check({ ...P, over: 1500 }, lay({ ...P, over: 1500 }, [box('N', 13000, 2400, 400, 100), 0, 0]))), [], 'with 1.5 m allowed at the back'); eq(run([box('N', 12000, 2400, 2450, 100), 0, 0]).bad, [{ k: 'high', id: 'N', is: 2550, max: 2500 }], 'timber counts in the height'); eq(run([A, 2000, 2100]).bad.map((b) => [b.k, b.is]), [['side', 100], ['across', 1100]], 'over the side'); eq(run([A, -30, 1000]).bad[0], { k: 'front', id: 'A', is: 30, max: 0 }, 'over the front'); 

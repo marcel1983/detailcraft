@@ -12083,5 +12083,8 @@
   "prod.prob.no-lot": "In no lot: {list}.",
   "prod.prob.two-lots": "In more than one lot: {list}.",
   "prod.prob.load": "Load {name}: {what}",
-  "prod.load.err.again": "What did not come is on load {name} now: take it off there first."
+  "prod.load.err.again": "What did not come is on load {name} now: take it off there first.",
+  "prod.sheet.layers": "Load {name}, layer by layer",
+  "prod.view.layer1": "Layer {n}, on the bed: {kg}",
+  "prod.view.layer": "Layer {n}, from {z} up: {kg}"
 }
