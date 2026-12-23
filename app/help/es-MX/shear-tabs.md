@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: de48e535
+from: 6e281f52
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -55,6 +55,22 @@ Una viga lo bastante pequeña para pasar entre los patines ni se recorta ni se d
 
 La viga entra entre los patines de la columna, hasta la separación con el alma. Con {{ui:La viga termina antes de ellos}} en {{ui:En los patines de la columna}}, se detiene fuera de sus puntas y la placa crece para alcanzarla, como en una viga principal. La placa puede ser entonces más alta dentro de la columna que en los pernos.
 
+## En una columna tubular
+
+Una viga también llega a una columna tubular vertical, cuadrada, rectangular o redonda. Elija cómo en {{ui:En la columna tubular}}:
+
+- {{ui:Sobre la pared}}: la placa se suelda por fuera de la pared. En un tubo rectangular debe quedar en la parte plana de la pared, fuera de las esquinas redondeadas. Se avisa de una pared esbelta (AISC 360-22, Tabla B4.1a).
+- {{ui:Pasante por el tubo}}: se cortan ranuras en las dos paredes y la placa pasa por ellas, soldada en cada una. {{ui:Placa más allá de la pared opuesta}} dice cuánto sale por atrás, y {{ui:Holgura total de la ranura}} cuánto más grande es la ranura que la placa. La viga debe ir a nivel y a escuadra con el tubo. Las ranuras son cortes reales: están en los planos de la columna.
+
+Para dos vigas a nivel alineadas a los dos lados de un tubo, seleccione las dos (o la columna) y elija {{ui:Placas pasantes}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}: reciben **una** sola placa, con pernos en las dos almas. Cambie esa placa en la primera de las dos uniones. Si las almas no tienen el mismo espesor, un aviso da el suplemento que hace falta.
+
+En un tubo redondo el extremo de la placa es recto, así que queda un poco separado de la pared por un lado. Un aviso dice cuánto si pasa de 1.6 mm.
+
+## Dos columnas de pernos y placa extendida
+
+- {{ui:Columnas de pernos en el alma (cada lado)}} en 2 pone una segunda columna de pernos en la placa y en el alma de la viga. {{ui:Segunda columna de pernos}} puede ir {{ui:Al tresbolillo}}: sus pernos quedan entre las filas de la primera, uno menos. La placa crece para recibirlos.
+- {{ui:Placa extendida en}} aleja del apoyo el extremo de la viga y sus pernos, con una placa más larga. Una placa extendida trabaja a flexión: pida que la calculen.
+
 ## Sobre un refuerzo
 
 Donde hay una placa soldada al alma o al patín de la columna, dé su espesor en {{ui:Placa sobre la cara de la columna: espesor}}. La placa, y las [placas de patín](topic:flange-plates) igualmente, empiezan entonces en la cara de la placa. La viga y los pernos quedan donde estaban. El refuerzo es una parte aparte: agréguelo como una placa.
@@ -63,6 +79,6 @@ Donde hay una placa soldada al alma o al patín de la columna, dé su espesor en
 
 - La placa forma parte del ensamble de la columna (soldada en taller); el ensamble de la viga solo tiene sus agujeros.
 - Una viga oblicua o con pendiente se recorta más que una a escuadra para que su esquina más cercana conserve la separación. DetailCraft corta las vigas a escuadra: el fabricante corta el extremo según convenga. El borde de la placa en la columna también se dibuja a escuadra.
-- DetailCraft no verifica la resistencia, y la verificación EN de la conexión no se ejecuta en una viga principal. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), e indican cuándo la placa es más profunda que el alma de la viga entre sus filetes, o cuándo los pernos quedan demasiado cerca del extremo cortado de la viga.
+- DetailCraft no verifica la resistencia, y la verificación EN de la conexión no se ejecuta en una viga principal, en un tubo, con dos columnas de pernos ni con una placa extendida. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), e indican cuándo la placa es más profunda que el alma de la viga entre sus filetes, o cuándo los pernos quedan demasiado cerca del extremo cortado de la viga.
 - Con agujeros ranurados, las distancias al borde se verifican contra el mínimo mayor de una ranura: 1.5 diámetros de agujero según EN 1993-1-8 (Tabla 3.3, e3 y e4), la tabla J3.5 según AISC 360-22, se señala una ranura mayor que 2.5 diámetros de perno, y la verificación EN de la conexión no se ejecuta. No se agregan arandelas de placa sobre las ranuras: pídalas en sus notas cuando la conexión las necesite.
 - La [verificación de interferencias](topic:clash-check) excluye una placa y los miembros que une: deben encontrarse.

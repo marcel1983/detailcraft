@@ -59,7 +59,7 @@ for (const type of ['sheartab', 'clipangle']) {
   const [j] = Cn.freeSplices(m.state, [a, b]);
   ok(!!j, 'splices: equal profiles are found');
   m.change('P', (tx) => tx.updateMember(b, { profile: 'W14x132' }));
-  ok(Cn.freeSplices(m.state, [a, b]).length === 0, 'splices: two sizes are not found');
+  ok(Cn.freeSplices(m.state, [a, b]).length === 1 && Cn.freeSplices(m.state, [a]).length === 0, 'splices: two sizes are found when both pieces are picked, and not with one');
   m.change('P', (tx) => tx.updateMember(b, { profile: 'W14x90' }));
   m.change('S', (tx) => tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b }));
   const n = build(m.state).parts.length;

@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 7ac9824d
+from: 0e588a36
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -32,7 +32,7 @@ Con rotación 0, las alas de un pilar miran en la dirección numerada de la reji
 
 Si no ocurre nada, lea la barra de estado:
 
-- "Esta viga no termina sobre una línea de pilar. Las chapas de testa van donde el extremo de una viga llega a un pilar vertical."
+- "Esta viga no termina en la línea de un pilar ni a escuadra en el alma de otra viga. Las chapas de testa van ahí."
 - "Ambos extremos ya tienen uniones."
 
 ## Cambiar la placa, los tornillos y la soldadura
@@ -82,6 +82,16 @@ La unión se construye igualmente, pero estos avisos aparecen bajo ella y en la 
 - Una placa más ancha que el ala del pilar o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de tornillos demasiado cerca de un ala de la viga, por dentro o por fuera, o del ala de la cartela, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
 - Agujeros más cerca del extremo del pilar que 1.2 × el diámetro del agujero.
+
+## Una chapa de testa solo en el alma
+
+Ponga {{ui:La chapa de testa va}} en {{ui:Solo en el alma}} para una unión que solo lleva cortante: una chapa más corta, soldada a los dos lados del alma de la viga y no a sus alas. El extremo de la viga puede girar, así que el [análisis de pórticos](topic:frame-analysis) lo toma como articulado.
+
+- Funciona en el ala o en el alma de un pilar, y en el **alma de otra viga** (la jácena). Ahí es la única forma, y {{ui:Chapas de testa}} empieza con ella, con una chapa delgada y las filas que caben.
+- En una jácena, el ala que chocaría con la de ella se recorta.
+- La viga va a nivel y a escuadra con su apoyo. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
+- La comprobación EN de uniones no la cubre.
+- Dos vigas a los dos lados de un alma comparten sus tornillos, como los [ángulos de alma](topic:clip-angles#good-to-know).
 
 ## Soldaduras a tope en las alas de la viga
 

@@ -9,7 +9,7 @@
 import { add, sub, mul, dot, cross, norm, frame } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { edgeMin, enMin } from './bolt-code.js';
-import { defineParams, supportFace, copesAt, offWeb, findBeamEnds, numText as num, ceil5 } from './connections.js';
+import { defineParams, supportFace, copesAt, offWeb, numText as num, ceil5 } from './connections.js';
 import { extendKind, allParams } from './conn-kinds.js';
 import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
@@ -148,8 +148,8 @@ export function buildBentPlates(conn, ctx) {
 
 /** The beam's end in plan: { skew in degrees from square to the support, girder, C, B } or null. */
 function meets(state, c) {
-  const j = findBeamEnds(state, [c.beam]).find((q) => q.end === c.end && q.column === c.column), of = (id) => state.members.find((m) => m.id === id), C = of(c.column), B = of(c.beam);
-  if (!j || !C || !B) return null;
+  const of = (id) => state.members.find((m) => m.id === id), C = of(c.column), B = of(c.beam);
+  if (!C || !B || !B[c.end]) return null;   // whether they meet at all the builder says: looking for it here would read the whole model once for every joint
   const cp = getProfile(C.profile, state.profiles), bp = getProfile(B.profile, state.profiles), f = frame(C.start, C.end, C.rotation || 0), d = norm(sub(B[c.end === 'start' ? 'end' : 'start'], B[c.end])), flat = Math.hypot(d[0], d[1]) || 1;
   const along = (v) => Math.abs((d[0] * v[0] + d[1] * v[1]) / flat), cos = C.type === 'beam' ? along(f.u) : Math.max(along(f.u), along(f.v));
   return { skew: Math.acos(Math.min(1, cos)) / RAD, girder: C.type === 'beam', cp, bp, level: Math.abs(d[2]) < 1e-3, web: C.type === 'beam' || along(f.u) > along(f.v) };

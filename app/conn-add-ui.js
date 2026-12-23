@@ -17,8 +17,8 @@ export function mountConnAdd(ctx) {
   // ---- connections ----
   function addEndPlates() {
     if (ST.sel?.kind !== 'member') return;
-    const id = ST.sel.id;
-    const joints = findJoints(ST.model.state).filter((j) => j.beam === id);
+    const id = ST.sel.id, m = ST.model.member(id), level = Math.abs(m.start[2] - m.end[2]) < 1;
+    const joints = [...findJoints(ST.model.state).filter((j) => j.beam === id), ...findBeamEnds(ST.model.state, [id]).filter((j) => j.girder && level && j.face !== 'skew')];   // at another beam's web: square and level
     const taken = takenBeamEnds(ST.model.state.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
@@ -44,10 +44,10 @@ export function mountConnAdd(ctx) {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id);
     const joints = findBeamEnds(s, [id]), taken = takenBeamEnds(s.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), rowFor = (j) => newOne(s, { type: 'clipangle', beam: j.beam, end: j.end, column: j.column }), fit = free.filter((j) => Math.abs(m.start[2] - m.end[2]) < 1 && (j.face !== 'skew' || rowFor(j).params?.caSkew === 1));   // at an angle: bent plates
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.clipangle.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection(newOne(tx.s, { type: 'clipangle', beam: j.beam, end: j.end, column: j.column }))));
+    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection(rowFor(j))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.clipangle.added', { n: fit.length })); }
   }
   /** Bolted splices (D21) wherever a selected beam or column meets another piece of its profile end to end. */
