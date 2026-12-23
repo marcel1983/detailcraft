@@ -385,6 +385,34 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-tb-tools { align-items: center; min-height: 2.5rem; }
 .dc-input.dc-tb-num { width: 5rem; }
 .dc-tb > .dc-dlg > .dc-note { margin: .5rem 1rem; }
+/* the NC files window (nc-ui.js); its picture is ink on white in every theme */
+.dc-nc-win { width: min(76rem, calc(100vw - 2rem)); }
+.dc-nc-try { margin: .75rem 0 .5rem; padding: .35rem .6rem; border-left: .25rem solid var(--layer-yellow, #f9a825); }
+.dc-nc { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dc-nc-side .dc-select { width: 100%; }
+.dc-nc-marks { max-height: 30rem; margin-top: .4rem; overflow: auto; border: 1px solid var(--line); }
+.dc-nc-mark { display: grid; grid-template-columns: .8rem minmax(3rem, auto) minmax(0, 1fr); gap: .4rem; align-items: center; width: 100%; min-height: 2rem; padding: .2rem .5rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dc-nc-mark.is-on { background: var(--sheet-2); box-shadow: inset .25rem 0 0 var(--layer); }
+.dc-nc-mark .dc-note { margin: 0; overflow-wrap: anywhere; }
+.dc-nc-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--layer-green, #2e7d32); }
+.dc-nc-dot.is-look { background: var(--layer-yellow, #f9a825); border-radius: 0; }
+.dc-nc-dot.is-bad { background: var(--layer-red, #c62828); border-radius: 0; }
+.dc-nc-dot.is-none { background: none; border: 2px solid currentColor; }
+.dc-nc-one { min-width: 0; }
+.dc-nc-one .dc-h { margin: 0 0 .4rem; }
+.dc-nc-one [aria-pressed="true"] { box-shadow: inset 0 -.2rem 0 var(--layer); }
+.dc-nc-view { margin: .4rem 0; padding: .4rem; border: 1px solid var(--line); background: #fff; }
+.dc-nc-pic { display: block; width: 100%; max-height: 26rem; }
+.dc-nc-list { margin: .5rem 0; padding: 0; list-style: none; }
+.dc-nc-list li { padding: .1rem 0 .1rem 1.4rem; text-indent: -1.4rem; }
+.dc-nc-list li::before { content: "\2013"; display: inline-block; width: 1.4rem; text-indent: 0; }
+.dc-nc-list li.is-ok::before { content: "\2713"; font-weight: 700; }
+.dc-nc-list li.is-look { font-weight: 600; }
+.dc-nc-list li.is-look::before { content: "!"; font-weight: 700; }
+.dc-nc-text { max-height: 18rem; overflow: auto; font-size: .8rem; }
+.dc-nc-checks { display: grid; gap: .3rem; margin: .4rem 0; }
+.dc-nc-opt { margin: .4rem 0; padding: .3rem .6rem; border: 1px solid var(--line); }
+@media (max-width: 45rem) { .dc-nc { grid-template-columns: minmax(0, 1fr); } .dc-nc-marks { max-height: 12rem; } }
 /* the dimension rules and their question (dim-rules-ui.js) */
 .dc-drule { width: min(42rem, calc(100vw - 2rem)); }
 .dc-drule-body { padding: .6rem 1rem 1rem; overflow: auto; }

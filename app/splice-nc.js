@@ -51,14 +51,15 @@ export function memberSplices(res, marks, gap = 0) {
   return { gap, of };
 }
 
-export function spliceNc(res, built, marks, { order = '' } = {}) {
+export function spliceNc(res, built, marks, { order = '', write = (part, info) => (ncRefusal(part) ? null : writeNc1(part, info)) } = {}) {
   const pieces = splicePieces(res, takenMarks(marks)), files = [], skipped = [];
   const row = new Map(marks.parts.map((r) => [r.mark, r]));
   for (const p of pieces) {
     const { rolled, curve, bends, outline, ...bar } = straight(built.byId.get(row.get(p.of[0].mark).ids[0]));
     const part = { ...bar, length: p.length, holes: [], cuts: [], endCuts: null, preps: [], endBevels: null };
-    if (ncRefusal(part)) { skipped.push(p.code); continue; }
-    files.push({ name: p.code + '.nc1', data: writeNc1(part, { order, mark: p.code, count: p.count, phase: String(part.phase || 1) }) });
+    const data = write(part, { order, mark: p.code, count: p.count, phase: String(part.phase || 1) });
+    if (!data) { skipped.push(p.code); continue; }
+    files.push({ name: p.code + '.nc1', data });
   }
   return { files, pieces, skipped };
 }
