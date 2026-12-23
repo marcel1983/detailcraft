@@ -26,7 +26,7 @@ Want something to run? [EXAMPLES.md](EXAMPLES.md) has 2 examples with the file, 
 
 ## Get it
 
-CadCraft Studio carries all eight apps on the desktop. The browser edition is the same app as plain files for your own server.
+CadCraft Studio carries all eight apps on the desktop. The browser edition is the same app as plain files for your own server. To keep the models on one computer of your shop, with people and permissions, see [The shop's server](app/help/shop-server.md).
 
 | Platform | Status |
 |---|---|

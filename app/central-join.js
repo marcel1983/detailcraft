@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * central-join.js — a copy that was worked on somewhere else, brought back to the project it was taken from (server/). No DOM.
+ *
+ * `base` is the model as it was when the copy was taken, `mine` the copy as it is now, `theirs` the project as it is now. What only the copy changed goes in; what only the project changed stays;
+ * where both changed the same setting to something else, or one changed what the other deleted, a person decides.
+ *
+ *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same }
+ *        a group: what the copy did to one thing. why: 'both' the same setting · 'gone' the project deleted it · 'changed' the copy deleted it and the project changed it · 'twice' two new things
+ *        with one id. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
+ *   settle(groups, check, { limit }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
+ *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
+ */
+import { stepsBetween } from './live.js';
+
+const same = (a, b) => (a === undefined || b === undefined ? a === b : JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)));
+const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
+const idOf = (list, x) => (list === 'profiles' ? x?.name : x?.id);
+/** What is at a path ('#<id>' is the item of a list), or undefined. */
+export function valueAt(state, path) {
+  let v = state;
+  for (let i = 0; i < path.length; i++) {
+    if (v === undefined || v === null) return undefined;
+    v = path[i][0] === '#' ? (Array.isArray(v) ? v.find((x) => String(idOf(path[i - 1], x)) === path[i].slice(1)) : undefined) : Object.hasOwn(Object(v), path[i]) ? v[path[i]] : undefined;
+  }
+  return v;
+}
+const whatIs = (path, x) => { const id = path.find((s) => s[0] === '#')?.slice(1) || ''; return { list: path[0], id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
+
+export function joinPlan(base, mine, theirs) {
+  const groups = new Map(), clashes = new Map();
+  let alike = 0;
+  const into = (path, id, op) => { const own = path[1]?.[0] === '#' ? path[1] : path.length === 1 && id !== undefined ? '#' + id : '', key = path[0] + '/' + own; (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
+  const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
+  for (const op of stepsBetween(base, mine)) {
+    if (op.o === 'ord' || op.path[0] === 'uid') continue;   // the project keeps its order
+    const at = op.o === 'add' || op.o === 'del' ? [...op.path, '#' + op.id] : op.path;
+    // is it inside something the project does not have any more?
+    const cut = at.findIndex((s, i) => s[0] === '#' && (i < at.length - 1) && valueAt(base, at.slice(0, i + 1)) !== undefined && valueAt(theirs, at.slice(0, i + 1)) === undefined);
+    if (cut >= 0) { const p = at.slice(0, cut + 1), x = valueAt(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
+    const t = valueAt(theirs, at), b = valueAt(base, at), m = valueAt(mine, at);
+    if (same(t, m)) { alike++; continue; }
+    if (op.o === 'add' && t !== undefined) { clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: null }); continue; }
+    if (op.o === 'del' && !same(t, b)) { clash({ id: 'changed:' + at.join('/'), why: 'changed', what: whatIs(at, b), field: '', mine: null, theirs: null, ops: [op] }); continue; }
+    if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const item = at[1]?.[0] === '#' ? valueAt(theirs, at.slice(0, 2)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: at.slice(at[1]?.[0] === '#' ? 2 : 1).join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
+    into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
+  }
+  return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike };
+}
+
+const FIRST = ['phases', 'profiles', 'grids', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds'];
+/** What others stand on goes in first, and out last. */
+const rank = (g) => { const i = FIRST.indexOf(g.key.split('/')[0]), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
+
+export function settle(groups, check, { limit = 600 } = {}) {
+  const taken = [], refused = [];
+  let ops = [], left = limit;
+  const go = (list) => {
+    if (!list.length) return;
+    if (left-- <= 0) { refused.push(...list.map((g) => ({ key: g.key, why: 'many' }))); return; }
+    const next = [...ops, ...list.flatMap((g) => g.ops)], why = check(next);
+    if (!why) { ops = next; taken.push(...list); return; }
+    if (list.length === 1) { refused.push({ key: list[0].key, why }); return; }
+    const half = list.length >> 1;
+    go(list.slice(0, half)); go(list.slice(half));
+  };
+  go([...groups].sort((a, b) => rank(a) - rank(b)));
+  return { ops, taken, refused };
+}

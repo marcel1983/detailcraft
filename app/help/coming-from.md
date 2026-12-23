@@ -41,7 +41,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | BCF issues in a coordination program | {{ui:Issues with other trades (BCF)…}}: read, go to the view, answer, write back, versions 2.1 and 3.0 ([Exchange issues with other trades](topic:coordination-issues)) |
 | Fabrication status, lots and shipping kept in a production system | The {{ui:Production}} tab: stages by piece with history and color, lots with their own lists and NC files, truck loads with a load drawing and shipping list, and a table to send to the shop and read back ([Follow production](topic:production), [Load trucks](topic:truck-loads)) |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
-| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
+| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)), or on models kept on the shop's own server, with people, rights and versions ([The shop's server](topic:shop-server)) |
 | Undo history | {{key:Mod+Z}} and {{key:Mod+Y}}, up to 200 steps, kept until you open or start another model |
 
 ## Differences that trip people up

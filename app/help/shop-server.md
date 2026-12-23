@@ -1,0 +1,130 @@
+---
+title: The shop's server: one model for everybody, with permissions
+summary: Keep the models on one computer of the shop, give each person a name, a password and only the rights they need, work on together, go on without connection, and get back to an earlier version. How to install it, open it to the network, back it up and move it.
+section: tasks
+order: 136
+keywords: server, central model, shared model, multi-user, multiuser, permissions, rights, users, password, administrator, network, project, versions, history, backup, copies, offline, merge, join, https, certificate
+---
+
+## What you will learn
+
+How to keep the shop's models on one of your own computers, so that several people work in the same model, with a history of who changed what. Nothing goes to the internet: the server is a program on your computer, and it works for the computers of your network.
+
+Without a server nothing changes: models are files, as always, and a TeamWork session works as before ([Detail one structure together](topic:work-live)).
+
+## Install it
+
+Choose a computer that stays on during working hours. It needs:
+
+1. **Node**, version 20.19 or newer, from its own page, nodejs.org.
+2. **The DetailCraft folder**, the complete source, for example in `C:\detailcraft`.
+3. **The outside libraries**, once, with an internet connection. In that folder, type `npm run fetch-vendor`. Afterwards no internet is needed.
+
+The other computers need only a browser.
+
+## Start and stop
+
+In the folder `server`, type:
+
+`detailcraft-server start`
+
+On Windows you may also open `detailcraft-server.cmd` with two clicks. On Linux and macOS, type `./detailcraft-server start`.
+
+The first time it asks for the name and the password of the first administrator. That can only be done there, on the computer itself. Then it says the address to open in a browser, for example `http://localhost:8210/`. Leave its window open: closing it stops the server.
+
+| Type | What it does |
+|---|---|
+| `detailcraft-server stop` | Saves and stops |
+| `detailcraft-server state` | Says whether it runs, its addresses, the free disk space and the last copy |
+| `detailcraft-server open` | From the next start, other computers may open it |
+| `detailcraft-server close` | From the next start, only this computer |
+| `detailcraft-server port 8211` | Another number after the address, if 8210 is taken |
+| `detailcraft-server copies E:\copies 14` | Where the automatic copies go, and how many are kept |
+| `detailcraft-server password ana` | A new password for ana, typed there |
+| `detailcraft-server admin ana` | Makes ana an administrator |
+
+## Let the other computers in
+
+At first only the server's own computer can open it. To let in the others of your network, stop it, type `detailcraft-server open` and start it again. It writes the addresses to type on the other computers, such as `http://192.168.1.20:8210/`. If they do not get there, the firewall of the server's computer has to allow Node on your private network.
+
+If people use a name for that computer that is not in the list, say it: `detailcraft-server open shop.lan`. Any other name is refused, on purpose.
+
+### What http and https mean here
+
+- **An address that starts with http:// is not encrypted.** Whoever can listen on your network can read the passwords and the models on their way. That may be acceptable on a cable network where you know every computer. It is not on a Wi-Fi that visitors use.
+- **With a certificate the address starts with https:// and everything is encrypted.** Whoever looks after your network can make one for the server's name. Type `detailcraft-server https shop.crt shop.key`; `detailcraft-server https off` goes back.
+- **Never open the server to the internet**, by a port of the router for example. To work from outside, use your shop's private network connection (VPN), or take a copy with you.
+
+## People and rights
+
+An administrator adds each person in {{ui:People}} › {{ui:Add a person}}, with a first password. Give it by voice or on paper: at the first sign-in the person has to choose another. The server keeps no password that can be read, only the result of a slow calculation with it. After five wrong ones it makes that person wait.
+
+What each may do is set in the page of every project, under {{ui:What each may do}}:
+
+| Right | Lets a person |
+|---|---|
+| {{ui:look}} | open the project, take a copy, make PDFs and files from it |
+| {{ui:detail}} | change the model, and the notes and dimensions of its drawings |
+| {{ui:issue drawings}} | issue sheets and keep their marks |
+| {{ui:production status}} | say what is cut, painted or shipped, and the lots and truck loads |
+| {{ui:unlock members}} | take off the lock of a member |
+| {{ui:manage the project}} | set these rights, go back to a version, rename the project |
+
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and grids, levels and project settings are left to the others. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
+
+The server itself holds to the rights, whatever a window sends. A change that is not allowed is undone on the screen, with the reason, and the rest of your work stays.
+
+## Work in a project
+
+Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and choose {{ui:Open}}. Work as always. There is nothing to save: every change is written to the server's disk before the others see it. The button beside the name of the project tells you how it stands: {{ui:Saved}}, or how many changes are on their way. Choose it to see who is in, your rights, and what was taken back and why.
+
+{{key:Mod+Z}} undoes your own last change, not other people's.
+
+## When the connection is lost
+
+Go on working. The button says {{ui:No connection}} and how many changes wait. They are kept in your browser, even if you close the window. When the server is there again and you open the project, they go in.
+
+If somebody changed the same thing in the meantime, theirs stays and yours is listed with the reason. Choose {{ui:Save my version as a file}} to keep yours, and bring that file back as described next: there you choose what counts, one by one.
+
+## Work somewhere else with a copy
+
+1. In the project's page, or from the button beside its name, choose {{ui:Take a copy}}. You get a normal `.detailcraft` file.
+2. Work on it wherever you like, for days if you need to, and save it.
+3. Back in the shop choose {{ui:Bring a copy back…}} and then {{ui:See what it changes}}. Nothing is changed yet.
+4. For what was changed on both sides, choose which one counts. Unless you say otherwise, what is in the project stays. Then choose {{ui:Join it}}.
+
+The version before is kept, so a joined copy can be undone.
+
+## Versions
+
+The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first. {{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
+
+Versions with a name are always kept. Of the others the newest 100 stay, or fewer in a very large project.
+
+## Back it up
+
+The server copies everything once a day and keeps the newest 14 copies. At first they are on the same disk, which does not help if that disk fails. **Put them on another disk or on another computer**: `detailcraft-server copies E:\copies`. Look at {{ui:State}} now and then: it says when the last copy was made and how much space is left. {{ui:Make a copy now}} makes one at once.
+
+Each copy is a complete server folder: projects, versions, people and rights.
+
+## Go back to a copy, or move to another computer
+
+1. Stop the server.
+2. Install DetailCraft on the new computer, as above.
+3. Copy the server's folder there. It is `detailcraft-server` in your own user folder, and `detailcraft-server state` says where. To go back to a copy, take the folder of that copy, such as `copy-20270115-120000`, and leave the original copy where it is.
+4. Start with that folder: `detailcraft-server start --data D:\detailcraft-server`. Every other command needs the same `--data`, unless the folder is in the usual place.
+5. On a new computer the address changes: type `detailcraft-server open` there too.
+
+Never run two servers on the same folder. The program refuses to.
+
+## When something fails
+
+| What you see | What to do |
+|---|---|
+| The page does not open | Is the server's computer on, and does `detailcraft-server state` say that it is running? Then look at the firewall, and whether `detailcraft-server open` was typed |
+| It says that another program uses the port | `detailcraft-server port 8211`, and start again |
+| The power went out | Start it again. Every change that was written is there. If the last one was cut in half it is set aside, and {{ui:State}} says so |
+| The disk is full | Changes are refused with that reason and stay in the browser. Make room; the server's folder and its copies are the first place to look |
+| Nobody knows the administrator's password | On the server's computer: `detailcraft-server password` and the name |
+| A project says it is damaged | The others go on. Stop the server, and go back to the newest copy |
+| Something else | The reason is in the file `server.log` in the server's folder. It has names and addresses, no passwords |

@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 106d236e
+from: a737eb7c
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -40,7 +40,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Estado de fabricación, lotes y embarques en un sistema de producción | La pestaña {{ui:Producción}}: etapas por pieza con historial y color, lotes con sus propias listas y archivos CNC, cargas de camión con dibujo y lista de embarque, y una tabla para enviar al taller y leer de vuelta ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con armaduras |
 | Armadura en cualquier pieza de hormigón | Zapatas aisladas con emparrillado inferior y barras de arranque, y vigas, pilares, losas y muros rectangulares en la pestaña {{ui:Hormigón}} ([Detallar vigas, pilares, losas y muros de hormigón armado](topic:reinforced-concrete)) |
-| Modelo guardado en una carpeta de proyecto, con varios usuarios | Un archivo `.detailcraft` en su ordenador. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en equipo con TeamWork](topic:work-live)) |
+| Modelo guardado en una carpeta de proyecto, con varios usuarios | Un archivo `.detailcraft` en su ordenador. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en equipo con TeamWork](topic:work-live)), o en modelos guardados en el servidor del propio taller, con personas, permisos y versiones ([El servidor del taller](topic:shop-server)) |
 | Historial de deshacer | {{key:Mod+Z}} y {{key:Mod+Y}}, hasta 200 pasos, que se conservan hasta que abre o inicia otro modelo |
 
 ## Diferencias que desconciertan

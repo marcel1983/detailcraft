@@ -731,3 +731,12 @@ fieldset.dc-prod-form > legend { font-size: .8125rem; font-weight: 700; padding:
 .dc-cmp .dc-bg-acts > :is(.dc-select, .dc-input) { width: auto; flex: 0 1 13rem; }
 .dc-cmp .dc-bg-acts [aria-pressed="true"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
 .dc-cmp tr.is-at { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* a window that works on the shop's server (central-ui.js) */
+.app-bar > .dc-central .app-bar-btn-label { display: inline; }   /* where the work is, is said in words at any width */
+.dc-central[data-state="away"], .dc-central[data-state="out"] { color: var(--layer-red); border-color: currentColor; }
+.dc-central-body > * { margin: 0 0 .75rem; }
+.dc-central-body h3 { font-size: 1rem; }
+.dc-central-say { font-weight: 600; }
+.dc-central-do { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dc-central-list { max-height: 14rem; overflow: auto; padding-inline-start: 1.25rem; }

@@ -4,13 +4,14 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 201e71c9
+from: 8a6314dd
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
 - **Seguir la producción y cargar camiones.** Marque cada pieza como cortada, soldada, pintada, embarcada o montada, con etapas propias, historial y colores en 3D; se le pregunta cuando una pieza cambia después de marcarla. Lotes con sus propias listas y archivos CNC, una tabla que el taller rellena, etiquetas con código QR, y cargas de camión con medidas, peso y equilibrio revisados, con su dibujo y su lista de embarque. Consulte [Seguir la producción](topic:production) y [Cargar camiones](topic:truck-loads).
+- **El servidor del taller: un modelo para todos, con permisos.** Un programa pequeño en un ordenador de su propia red guarda los modelos. Cada persona entra con su nombre y hace solo lo que usted permite, por proyecto y por fase; cada cambio se guarda enseguida, con quién lo hizo; siga sin conexión, llévese una copia y únala después, o vuelva a una versión anterior. Consulte [El servidor del taller](topic:shop-server).
 - **Celosías, pórticos y escaleras de caracol desde un formulario.** Rellénelo, vea la estructura y obtenga barras, uniones y soldaduras normales en un paso, con una hoja de replanteo para cada una. Vuelva a abrir el formulario para cambiarla; pregunta antes de tocar lo que usted haya cambiado a mano. Véase [Crear una celosía, un pórtico o una escalera de caracol desde un formulario](topic:forms).
 - **Modelos 3D de otras disciplinas junto al acero** (IFC, STEP, OBJ, STL): colóquelos, ajústese a ellos, mida hasta ellos y vea qué cambió una revisión más nueva. Vea [Modelos de referencia](topic:reference-models).
 - **Revisión de interferencias por reglas**, con modelos de referencia, espacio libre, sitio para la llave y piezas repetidas; cada interferencia conserva su estado y sale a Excel y PDF. Vea [Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas).

@@ -2,12 +2,12 @@
 title: Detallar una estructura en equipo con TeamWork
 summary: Qué cambia en DetailCraft mientras está en una sesión TeamWork desde CadCraft Studio: los elementos, uniones y zapatas de todos en un único modelo, su propio deshacer y la unión desde un navegador de la misma red.
 keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, elementos, uniones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión
-from: a82e9fb0
+from: 29a8ca02
 ---
 
 ## Qué aprenderá
 
-Qué le ocurre a un modelo mientras varias personas lo detallan al mismo tiempo. CadCraft Studio inicia y se une a la sesión TeamWork (Compartir, Unirse); esta página trata sobre el modelo en sí.
+Qué le ocurre a un modelo mientras varias personas lo detallan al mismo tiempo. CadCraft Studio inicia y se une a la sesión TeamWork (Compartir, Unirse); esta página trata sobre el modelo en sí. En una sesión así, el modelo está en el ordenador de una persona, y termina cuando la cierra. Para tener un modelo donde todos lo puedan abrir cualquier día, cada uno con sus permisos, consulte [El servidor del taller](topic:shop-server).
 
 ## Todos trabajan a la vez
 

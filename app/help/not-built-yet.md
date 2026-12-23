@@ -110,7 +110,7 @@ DetailCraft builds these connections:
 
 | Not yet | Instead, today |
 |---|---|
-| Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file. Cloud saving is not available yet |
+| Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file, or keep the models on one computer of your own network, where everybody works in them ([The shop's server](topic:shop-server)). Cloud saving is not available yet |
 | Other people's cursors and "is editing" labels in a TeamWork session; grids, levels and phases merged item by item | Edits still merge (grids, levels and phases go whole, the later change wins); see [Detail one structure together, live](topic:work-live) |
 | Comparing two versions of a drawing line by line, or concrete bar by bar; mixing what two people changed in one piece; who made each change | The {{ui:Compare}} tab tells what changed in the steel and which drawings that touches; in a merge each piece is taken whole from one copy ([Keep versions, compare and merge](topic:versions-and-compare)) |
 

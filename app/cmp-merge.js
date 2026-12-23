@@ -23,7 +23,7 @@ import { into } from './ver-back.js';
 import { SHEET_KEYS } from './sheet-state.js';
 
 const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', ...SHEET_KEYS];
-const NOT = new Set(['format', 'version', 'seq', 'uid']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
+const NOT = new Set(['format', 'version', 'seq', 'uid', 'copyOf']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
 
 export function sameJob(mine, theirs, start = null) { return !mine.uid || mine.uid !== theirs.uid ? 'uid' : start && start.uid && start.uid !== mine.uid ? 'start' : null; }
 export function commonVersion(mine, theirs) { const has = new Set((theirs.versions || []).map((v) => v.hash)); return (mine.versions || []).filter((v) => has.has(v.hash)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).at(-1) || null; }
@@ -53,7 +53,7 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
   }
   function value(k, a, x, y, no) { if (sameThing(x, y)) { if (!sameThing(a, x)) took.both++; return x; } if (!no && sameThing(a, x)) { note('theirs', 'settings', k, y === undefined ? 'gone' : 'changed'); return y; } if (!no && sameThing(a, y)) { note('mine', 'settings', k, x === undefined ? 'gone' : 'changed'); return x; } if (no && (x === undefined || y === undefined)) { note(x === undefined ? 'theirs' : 'mine', 'settings', k, 'added'); return x === undefined ? y : x; } return ask({ key: 'settings:' + k, why: 'both', list: 'settings', id: k, a: a ?? null, m: x ?? null, t: y ?? null, options: ['mine', 'theirs'] }) === 'theirs' ? y : x; }
 
-  const S = { format: mine.format, version: mine.version, uid: mine.uid, seq: mine.seq };
+  const S = { format: mine.format, version: mine.version, uid: mine.uid, seq: mine.seq, ...(mine.copyOf ? { copyOf: mine.copyOf } : {}) };
   for (const k of new Set([...Object.keys(mine), ...Object.keys(T), ...Object.keys(B)])) {
     if (NOT.has(k) || k === 'rc') continue; const no = blank(k); if (LISTS.includes(k)) { const l = list(k, no ? [] : B[k], mine[k], T[k], no); if (l.length || Array.isArray(mine[k]) || (Array.isArray(T[k]) && ['footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases'].includes(k))) S[k] = l; if (!l.length && !['members', 'connections', 'footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases', 'levels'].includes(k)) delete S[k]; continue; }
     const v = value(k, no ? undefined : B[k], mine[k], T[k], no); if (v !== undefined) S[k] = clone(v);
