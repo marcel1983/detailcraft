@@ -5,7 +5,7 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
+import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
 import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings } from './purlin.js';
@@ -137,10 +137,12 @@ export function mountConnAdd(ctx) {
 
   /** Plates through tube columns: one for two beams in line, at the selected beams, columns or shear tabs. */
   function addThroughPlates() {
-    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length;
+    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length + plan.moves.length;
     if (!n) { print(tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
     const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));
-    if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })); }
+    if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); 
+      const r1 = (v) => String(Math.round(v * 10) / 10), idOf = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k;
+      print([tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length }), ...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) }))].join(' ')); }
   }
 
   return { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };

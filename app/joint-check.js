@@ -45,6 +45,8 @@ function gradeOf(state, m) {
 const sec = (state, m) => (m ? getProfile(m.profile, state.profiles || []) : null);
 const need = (why, extra = {}) => ({ skip: 'needsEN', why, ...extra });
 const geom = (why) => ({ skip: 'geometry', why });
+const faulty = new WeakMap();   // a build's problems → the connections with one that keeps them from being made
+const notBuilt = (built, id) => { const l = built?.problems; if (!l) return false; let s = faulty.get(l); if (!s) faulty.set(l, s = new Set(l.filter((p) => p.hard && p.ref).map((p) => p.ref))); return s.has(id); };
 
 /** The connection as the engine's plain numbers, or why it cannot be checked. */
 export function jointDesc(state, conn, built = null) {
@@ -142,7 +144,8 @@ export function jointDesc(state, conn, built = null) {
 
 /** One connection, one set of forces (kN, kN tension +, kNm). */
 export function checkOne(state, conn, built, forces, na = null) {
-  const j = jointDesc(state, conn, built);
+  let j = jointDesc(state, conn, built);
+  if (!j.skip && kindHas(conn, 'en') && notBuilt(built, conn.id)) j = geom('notBuilt');   // refused: no bolts and no plate to check
   const D = designOf(state);
   const NA = na || D.na?.steel || {};
   if (j.skip) return { ok: true, checked: false, rows: [], governing: null, notes: [j.skip === 'needsEN' ? 'needsEN' : 'geometry'], needsEN: j.skip === 'needsEN', why: j.why, skip: j.skip };

@@ -42,7 +42,7 @@ import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
 import { membersOf, connKind, offeredKinds, kindOfType } from './conn-kinds.js';
-import { PARAM_LABELS, PARAM_HELP, PARAM_CHOICES } from './connections.js';
+import { paramLabel, PARAM_HELP, PARAM_CHOICES } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
 import { nestBars, piecesFromMarks, cutListTables, plateCutTable, readStockBy } from './nest.js';
@@ -1715,7 +1715,7 @@ async function start(root) {
     // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
     connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + connKind(c)), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
     connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },
-    paramLabel: (k) => PARAM_LABELS[k] || k,
+    paramLabel: (k, id) => paramLabel(ST.model.connection(id)?.type, k),
     openConn,
   });
   ST.askChange = askChange;
@@ -1725,7 +1725,7 @@ async function start(root) {
   function openConn(id, keys = []) {
     if (ST.tool !== 'select') setTool('select');
     select({ kind: 'conn', id });
-    const names = new Set(keys.map((k) => PARAM_LABELS[k] || k));
+    const names = new Set(keys.map((k) => paramLabel(ST.model.connection(id)?.type, k)));
     setTimeout(() => {   // after the dialog's close, which gives the focus back
       const side = ui.props.closest('[data-sheet-side]')?.getAttribute('data-sheet-side');   // on a phone the properties are a sheet: open it
       if (side && window.ccShellPhone?.on?.()) window.ccShellPhone.open(side);

@@ -8,6 +8,7 @@
  *     else → EN, whose limits this program has always used
  *   connCode(state, conn) → the same for a connection: its bolts' grade, or the class it is checked with (boltClass)
  *   underCode(code, fn)   runs fn (a connection's generator) with that code in use
+ *   underEn() → is the code in use EN
  *   enMin(k, d0) → k · d0, the smallest distance EN 1993-1-8 Table 3.3 allows, for a generator's own warnings; under AISC, which bolt-limits.js
  *     looks into on the finished parts, no distance is too small for it
  *   edgeMin(d, d0) → the smallest edge distance under the code in use, for a warning that is about something else (a seat that does not fit):
@@ -47,6 +48,7 @@ export function underCode(code, fn) {
   cur = code;
   try { return fn(); } finally { cur = was; }
 }
+export const underEn = () => cur === 'en';
 export const enMin = (k, d0) => (cur === 'en' ? k * d0 : -Infinity);
 export const edgeMin = (d, d0) => (cur === 'en' ? 1.2 * d0 : minEdge(d).min);
 export const spaceMin = (k, d, d0) => (cur === 'en' ? k * d0 : 8 * d / 3);

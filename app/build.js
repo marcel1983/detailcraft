@@ -24,8 +24,8 @@
  */
 import { getProfile, missesSteel } from './profiles.js';
 import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
-import { weldPending, zeroSizes, PARAM_LABELS } from './connections.js';
-import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk } from './conn-kinds.js';   // each kind's generator
+import { weldPending, zeroSizes, paramLabel } from './connections.js';
+import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
 import { overFile } from './model.js';
@@ -53,7 +53,7 @@ function generate(c, parts, conns, profiles, code) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
   const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns }));
   if (!r.plates) return r;
-  const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: PARAM_LABELS[k] || k }));
+  const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size')] };
@@ -188,7 +188,10 @@ export function build(state, opts = {}) {
   }
 
   shareBolts(bolts, problems);
-  for (const { a, b } of sharedAll(state, bolts)) problems.push({ ref: a, text: t('sj.warn.erect', { other: b }) });
+  for (const { a, b } of sharedAll(state, bolts)) {   // what gives one bolts of its own: half a row up and one row more, or, where the group cannot be moved, two rows
+    const c = state.connections.find((q) => q.id === a), p = allParams(c), moves = 'ev' in p && p.pitch > 0 && !hidden(c, p, 'ev', { c });
+    problems.push({ ref: a, text: moves ? t('sj.warn.erect', { other: b, label: paramLabel(c.type, 'ev'), e: String(Math.round(p.pitch * 5) / 10) }) : t('sj.warn.erect-whole', { other: b }) });
+  }
 
   const parts = [];
   const byId = new Map();

@@ -83,7 +83,7 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { SIGNED_KEYS, PARAM_LABELS, zeroSizes } from './connections.js';
+import { SIGNED_KEYS, paramLabel, zeroSizes } from './connections.js';
 import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
@@ -940,7 +940,7 @@ class Tx {
     }
     for (const k of Object.keys(fresh)) if (next[k] === fresh[k]) delete next[k];   // back to what it is without it
     const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed
-    if (zero) throw new Error(t('model.err.param-zero', { name: PARAM_LABELS[zero] || zero }));
+    if (zero) throw new Error(t('model.err.param-zero', { name: paramLabel(c.type, zero) }));
     c.params = next;
   }
   /** What a connection has beside its params, whole: { extra, design } (conn-kinds.js), each only if named; null takes it away. */

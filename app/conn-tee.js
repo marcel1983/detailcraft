@@ -6,7 +6,7 @@
 import { add, sub, mul, dot, cross, norm, frame } from './geom.js';
 import { getProfile } from './profiles.js';
 import { edgeMin, enMin } from './bolt-code.js';
-import { defineParams, supportFace, copesAt, offWeb, beamEnd, numText as num, ceil5 } from './connections.js';
+import { defineParams, supportFace, copesAt, offWeb, webLap, beamEnd, numText as num, ceil5 } from './connections.js';
 import { extendKind } from './conn-kinds.js';
 import { tubeColumn } from './conn-shear.js';
 import { whereAt } from './sheet-lang.js';
@@ -46,6 +46,9 @@ export function buildTee(conn, ctx) {
   const key = conn.id + '.tee', v = mul(n, -1), x = [0, 0, 1], u = cross(v, x), c = at(face + a.d / 2, u0, ev), start = sub(c, mul(x, L / 2)), end = add(c, mul(x, L / 2)), f0 = frame(start, end, 0);
   const plate = { key, type: 'plate', ifc: 'IfcMember', role: t('sj.role.tee'), profileName: a.name, material: p.plateGrade || 'A992', start, end, rotation: Math.atan2(dot(u, f0.v), dot(u, f0.u)) * 180 / Math.PI, position: 'middle', attachTo: shopCol ? conn.column : conn.beam };
   const holes = [], bolts = [], welds = [], bolt = (head, axis, grip, more = {}) => bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head, axis, kind: 'BOLT', ...more });
+  // the beam stops clear of the face by the gap at every corner of its end; cut plumb, all of it as far out as the farthest corner
+  const plumbEnd = !level && !!B.m.cuts?.some((q) => q.kind === 'plumb' && q.end === conn.end), by = level ? [face + p.gap] : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => (face + p.gap - dot(add(mul(U, i * bp.width / 2), mul(V, j * bp.depth / 2 + B.voff)), n)) / cosA);
+  const setback = plumbEnd ? Math.min(...by) : Math.max(...by);
   for (const z of vs) {
     if (!p.webWeld) {
       holes.push({ target: key, world: at(face + p.gWeb, u0, z), face: 'web', d: p.hole }, { target: conn.beam, world: at(face + p.gWeb, 0, z), face: 'web', d: p.hole });
@@ -57,7 +60,7 @@ export function buildTee(conn, ctx) {
       bolt(at(face + a.tf, s, z), mul(n, -1), a.tf + S.wall);
     }
   }
-  if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * (a.d - p.gap), ...whereAt('sj.weld.tee-web') });
+  if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * webLap(level, setback, plumbEnd, dir, cosA, zc - N[2] + ev, face, a.d, p.gap), ...whereAt('sj.weld.tee-web') });
   if (weldOn) for (const k of [-1, 1]) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L, ...whereAt('sj.weld.tee-flange'), tip: at(face, u0 + k * a.bf / 2, ev + L / 2) });   // down both edges of the flange
   // checks
   const d0 = p.hole, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
@@ -81,11 +84,7 @@ export function buildTee(conn, ctx) {
     offWeb(cp, S.mid, a.bf, bp.bf, problems);
   }
   if (ev + L / 2 + ride > wHi / cosS + 1e-6 || ev - L / 2 - ride < wLo / cosS - 1e-6) problems.push(t('sj.warn.tee-deep', { l: num(L), clear: num((wHi - wLo) / cosS) }));
-  // the beam stops clear of the face by the gap at every corner of its end; cut plumb, all of it as far out as the farthest corner
-  let setback = face + p.gap;
   if (!level) {
-    const by = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => (face + p.gap - dot(add(mul(U, i * bp.width / 2), mul(V, j * bp.depth / 2 + B.voff)), n)) / cosA);
-    setback = B.m.cuts?.some((q) => q.kind === 'plumb' && q.end === conn.end) ? Math.min(...by) : Math.max(...by);
     if (!p.webWeld && Math.min(...vs.map((z) => dot(sub(at(face + p.gWeb, 0, z), N), dir))) - setback < edgeMin(p.boltD, d0)) problems.push(t('conn.warn.ca-slope-edge'));
   }
   return {
@@ -103,11 +102,19 @@ function teeFor(state, c) {
   return fits && fits !== TEE_DEFAULTS.tee ? { tee: fits } : {};
 }
 
+/** Across the support from another beam's tee: the stem on the same side of the two webs, so that both joints have the same bolts. A beam's own first side is another one for a beam that comes from there. */
+function beside(state, c) {
+  const of = (id) => state.members.find((m) => m.id === id), B = of(c.beam), away = (m, e) => norm(sub(m[e === 'start' ? 'end' : 'start'], m[e])), side = (m, flip) => mul(frame(m.start, m.end, m.rotation || 0).u, flip ? -1 : 1);
+  if (!B?.[c.end]) return {};
+  const o = state.connections.find((q) => { const m = q.type === 'tee' && q.column === c.column && q.beam !== c.beam ? of(q.beam) : null; if (!m) return false; const d = sub(m[q.end], B[c.end]); return Math.hypot(d[0], d[1]) < 50 && Math.abs(d[2]) < 600 && dot(away(m, q.end), away(B, c.end)) < -0.999; });
+  return o && dot(side(B, 0), side(of(o.beam), o.params.flip)) < 0 ? { flip: 1 } : {};
+}
+
 defineParams({ tee: { label: 'sj.param.tee', help: 'sj.help.tee' } });
 beamEnd('tee', {
   defaults: TEE_DEFAULTS, build: buildTee, analysis: 'pinned', drawnAs: 'clipangle', weldsEnd: (c) => !!c.params?.webWeld,
   hides: (p, k) => (k === 'gauge' && p.colJoin > 0) || (k === 'gWeb' && p.webWeld === 1) || (k === 'weld' && !p.webWeld && !p.colJoin) || (p.webWeld === 1 && p.colJoin > 0 && ['boltD', 'hole', 'grade', 'allowance', 'boltL'].includes(k)),
-  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 2, ...teeFor(state, c) } : {}),
+  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 2, ...teeFor(state, c) } : beside(state, c)),
   texts: { undo: 'sj.undo.tee', none: 'sj.tee.none', added: 'sj.tee.added' },
   offer: { icon: 'bi-distribute-vertical', words: ['TEE', 'WT'], help: 'a tee on one side of the web at every free end of the beams that meets a column or another beam\'s web; welded at rectangular tube columns.' },
 });

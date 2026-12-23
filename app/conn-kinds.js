@@ -98,6 +98,7 @@ export function defineKind(type, entry) {
  *   params    { name: value }: settings that are in a connection only once they differ from this value, so an old model stays as it is
  *   methods   [{ when(c), build(c, ctx), … }]: another way to make it. The first whose when(c) is true gives `build` and any other entry it has
  *             (weldsEnd, plated, scans, weldLines …) in place of the kind's
+ *   labels    { setting: text key }: a setting that reads otherwise on this kind (connections.js paramLabel)
  *   hides(p, k, x)   as in an entry, beside the kind's own
  *   extra, design, sizes     as in an entry (extra: one file per kind)
  */

@@ -9,7 +9,7 @@
 import { add, sub, mul, dot, cross, norm, frame } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { edgeMin, enMin } from './bolt-code.js';
-import { defineParams, supportFace, copesAt, offWeb, numText as num, ceil5 } from './connections.js';
+import { defineParams, supportFace, copesAt, offWeb, numText as num, ceil5, PARAM_LABELS } from './connections.js';
 import { extendKind, allParams } from './conn-kinds.js';
 import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
@@ -83,12 +83,16 @@ export function buildBentPlates(conn, ctx) {
   if (gd && (ev + L / 2 > gd.hi + 1e-6 || ev - L / 2 < gd.lo - 1e-6)) return no('conn.warn.gd-tab-fit', { l: num(L), clear: num(gd.hi - gd.lo) });
   const plates = [], holes = [], bolts = [], welds = [], sides = p.sides === 1 ? [p.bentSide === 1 ? -1 : 1] : [1, -1], d0 = p.hole, name = faceName(S, C), reachOut = [];
   let near = Infinity, tight = Infinity;
+  // the beam's end: square, every corner of it clear of the face by the gap; or cut along the support. endAt: how far out it is at the web's side sg
+  const back = p.bentCut === 1 ? hit + p.gap / cosA : Math.max(...[-1, 1].map((k) => (face + p.gap - dot(mul(U, k * bp.width / 2), n)) / cosA)), endAt = (sg) => (p.bentCut === 1 ? (face + p.gap - sg * w2 * dot(U, n)) / cosA : back);
   sides.forEach((sg) => {
     // the plate's two flats at mid-thickness, seen from above, meet at K: one beside the web, one on the support
     const key = conn.id + '.bent' + (sg > 0 ? 1 : 2), off = w2 + T / 2, aK = (face + T / 2 - sg * off * dot(U, n)) / cosA, K = add(add(N, mul(dir, aK)), mul(U, sg * off)), side = mul(w, sg);
     const turn = Math.acos(Math.max(-1, Math.min(1, -dot(dir, side)))) / RAD, rho = r + T / 2, tan = rho * Math.tan(turn * RAD / 2), zone = rho * turn * RAD;   // turn: how far the plate is bent from flat
     const LA = webAt[cols - 1] - aK + p.edge, LB = weldOn ? p.bentLeg - T / 2 : p.gCol - T / 2 + p.edge, run = LA - tan + zone + LB - tan;
     if (LA - tan < 5 || LB - tan < 5) { problems.push(t('sj.warn.bp-short')); return; }
+    const lap = aK + LA - Math.max(endAt(sg), aK + tan);   // how much of its flat lies on the web, which begins where the beam does
+    if (p.webWeld && lap < 5) { problems.push(t('sj.warn.bp-lap', { label: PARAM_LABELS.gWeb, need: num(Math.ceil((p.gWeb + 4 * p.weld - lap) / 5) * 5) })); return; }
     // laid flat: from its end on the web to the bend, then on
     const start = flat(add(K, mul(dir, LA))), far = flat(add(K, mul(dir, LA - run))), f0 = frame(start, far, 0), up = [0, 0, 1], rot = Math.atan2(dot(up, f0.v), dot(up, f0.u)) / RAD, F = frame(start, far, rot), sign = dot(side, F.v) > 0 ? 1 : -1;
     plates.push({ key, role: t('sj.role.bent'), profileName: plateName(T, L), material: p.plateGrade || 'A36', start, end: far, rotation: rot, position: 'middle', attachTo: shopCol ? conn.column : conn.beam, bends: [{ at: LA - tan + zone / 2, angle: sign * turn, r }] });
@@ -105,12 +109,10 @@ export function buildBentPlates(conn, ctx) {
       reachOut.push(dot(sub(c, N), w)); if (turn > 90) tight = Math.min(tight, (s - T / 2) * Math.sin((180 - turn) * RAD));   // a wrench between the two flats of the closed bend
     }
     const toe = flat(add(add(K, mul(side, LB)), mul(n, -T / 2)), L / 2);
-    if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * Math.max(0, LA - tan), ...whereAt('sj.weld.bp-web') });
+    if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * lap, ...whereAt('sj.weld.bp-web') });
     if (weldOn) { welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L + 2 * p.weld, ...whereAt('sj.weld.bp-toe'), tip: toe }); reachOut.push(dot(sub(toe, N), w)); }
   });
   if (!plates.length) return { problems };
-  // the beam's end: square, every corner of it clear of the face by the gap; or cut along the support
-  const back = p.bentCut === 1 ? hit + p.gap / cosA : Math.max(...[-1, 1].map((k) => (face + p.gap - dot(mul(U, k * bp.width / 2), n)) / cosA));
   if (!p.webWeld) for (const z of vs) for (const a of webAt) {
     const grip = bp.tw + T * sides.length, q = flat(add(N, mul(dir, a)), z);
     holes.push({ target: conn.beam, world: q, face: 'web', d: d0 });

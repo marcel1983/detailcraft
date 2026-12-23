@@ -9,7 +9,7 @@
  */
 import { add, sub, mul, dot, len, frame } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
-import { enMin } from './bolt-code.js';
+import { enMin, underEn } from './bolt-code.js';
 import { buildSplice, defineParams, SPLICE_DEFAULTS, SPLICE_DEPTH_MAX, numText as num, ceil5 } from './connections.js';
 import { extendKind, allParams } from './conn-kinds.js';
 import { whereAt } from './sheet-lang.js';
@@ -30,6 +30,8 @@ function meeting(conn, ctx) {
   return { A, B, J, out, bEnd, apart };
 }
 
+/** AISC 360-22 Table J2.3: [thickness of the thinner part up to, smallest effective throat of a partial penetration weld], mm. */
+const J23 = [[6, 3], [13, 5], [19, 6], [38, 8], [57, 10], [150, 13], [Infinity, 16]];
 /** 1: the web's plates and bolts as always, the flanges grooved from outside. */
 function buildWelded(conn, ctx) {
   const M = meeting(conn, ctx), p = allParams(conn);
@@ -39,7 +41,7 @@ function buildWelded(conn, ctx) {
   if (a.kind !== 'CHS' && Math.abs(dot(A.frame.v, B.frame.v)) < 0.9999) return no('sj.err.sp-weld-even');
   if (len(sub(mul(A.frame.v, A.voff), mul(B.frame.v, B.voff))) > EVEN) return no('sj.err.sp-weld-even');
   const more = tube ? Math.max(Math.abs(a.depth - b.depth), Math.abs(a.width - b.width)) : Math.abs(a.d - b.d);
-  if (more / 2 > EVEN) return no('sj.err.sp-weld-depth', { d: num(more) });
+  if (more / 2 > EVEN) return no(tube ? 'sj.err.sp-weld-tubes' : 'sj.err.sp-weld-depth', { d: num(more) });
   const tf = tube ? Math.min(a.t, b.t) : Math.min(a.tf, b.tf), root = Math.min(Math.max(p.spRoot, 0), 10);
   if (apart > root + TOL) return no('sj.err.sp-weld-apart', { g: num(apart), gap: num(root) });
   const made = tube ? { setbacks: [[conn.a, conn.aEnd], [conn.b, bEnd]].map(([member, end]) => ({ member, end, by: Math.max(0, (root - apart) / 2) })), plates: [], holes: [], bolts: [], problems: [] } : buildSplice({ ...conn, params: { ...SPLICE_DEFAULTS, ...conn.params, jointGap: root } }, ctx, { flanges: false });
@@ -47,6 +49,12 @@ function buildWelded(conn, ctx) {
   const problems = made.problems.filter((s) => s !== t('conn.warn.sp-turned')), bevel = Math.min(Math.max(p.spBevel, 20), 60), depth = p.spDepth > 0 && p.spDepth < tf ? p.spDepth : 0, throat = p.spThroat > 0 ? p.spThroat : 0;
   if (p.spDepth >= tf) problems.push(t(tube ? 'sj.warn.sp-weld-wall' : 'conn.warn.f-pjp-deep', { s: num(p.spDepth), t: num(tf) }));
   if (depth && throat > depth) problems.push(t('conn.warn.mo-pjp-throat', { e: num(throat), s: num(depth) }));
+  if (depth && throat && !underEn()) {
+    const min = J23.find(([most]) => tf <= most)[1];
+    if (throat < min - 1e-6) problems.push(t('sj.warn.sp-j23', { e: num(throat), min, t: num(tf) }));
+    if (bevel < 45) problems.push(t('sj.warn.sp-j21-low', { a: num(bevel) }));
+    else if (bevel < 60 && throat <= depth && throat > depth - 3 + 1e-6) problems.push(t('sj.warn.sp-j21-45', { e: num(throat), max: num(Math.max(0, depth - 3)) }));
+  }
   if (bevel !== p.spBevel) problems.push(t('conn.warn.mo-bevel', { a: 20, b: 60 }));
   if (!tube && Math.abs(a.d / 2 - a.tf - (b.d / 2 - b.tf)) > tf - (depth || tf / 2)) problems.push(t('sj.warn.sp-weld-land'));   // the flanges' inner faces are so far apart that the land does not meet
   const V = A.frame.v, mid = add(J, mul(out, apart / 2)), groove = { angle: bevel, root, depth, throat };
