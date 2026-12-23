@@ -130,7 +130,7 @@ Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y s
 |---|---|
 | No hay nada que exportar todavía. | {{ui:IFC}} con un modelo vacío |
 | Ninguna de las piezas puede ir a un archivo NC. | Todas las piezas son de un tipo que se queda sin archivo; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
-| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. Son un ángulo o un tubo redondo con despatín, un tubo redondo con agujeros, una C o Z formada en frío, un canal, ángulo, te, tubo o placa con un extremo cortado en ángulo, o rejilla, que se compra a medida; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
+| Sin archivo (piezas que un archivo NC aún no puede llevar, o que se compran a medida): … | Esas marcas se quedan sin archivo NC; el resto sí se escribió. {{ui:Revisar archivos NC…}} en {{ui:Salida}} › {{ui:Más}} dice el motivo de cada una; vea [Qué no se escribe](topic:nc-export#what-is-not-written) |
 | No hay zapatas, así que no hay varillas que programar. | {{ui:Doblado}} sin zapatas |
 | … carácter(es) fuera de la fuente del PDF se imprimieron como "?". | El nombre del modelo o un grado tiene caracteres que la fuente del PDF no tiene |
 

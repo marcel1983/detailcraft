@@ -2,7 +2,7 @@
 title: Campos del archivo NC
 summary: Lo que DetailCraft escribe en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, cabecera, caras, coordenadas, cnc, formato
-from: db41e2ee
+from: ec55c1d4
 ---
 
 Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
@@ -26,10 +26,10 @@ Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. 
 | Radio | Radio de acuerdo (0 para perfiles en U AISC) | 0 | Radio de esquina exterior | 0 | 0 |
 | Peso por metro | kg/m | kg/m | kg/m | kg/m | kg/m² |
 | Superficie de pintura por metro | Perímetro exterior, m²/m | ← | ← | ← | 2 (ambas caras, m²/m²) |
-| Ángulos de sierra (4 campos) | 0 (a escuadra); en un perfil en I con un extremo cortado en ángulo, sus ángulos en grados | 0 | 0 | 0 | 0 |
+| Ángulos de sierra (4 campos) | 0 (a escuadra); con un extremo cortado en ángulo, sus ángulos en grados | ← | ← | 0 | ← |
 | Campos de texto (4) | Notas de curvado, plegados, preparación para soldar y avellanados cuando la pieza los tiene; si no, `-` | ← | ← | ← | ← |
 
-Las placas siguen la columna de la norma «para chapas». La norma no tiene columna para tubos redondos: DetailCraft escribe el diámetro como altura y como ancho de ala, y la pared como ambos espesores.
+Las placas siguen la columna de la norma «para chapas». Una C o Z conformada en frío lleva el código SO, su canto, su ancho, su espesor y su radio interior de pliegue. La norma no tiene columna para tubos redondos: DetailCraft escribe el diámetro como altura y como ancho de ala, y la pared como ambos espesores.
 
 ## Contornos exteriores (AK)
 
@@ -37,7 +37,7 @@ Las placas siguen la columna de la norma «para chapas». La norma no tiene colu
 - **HSS rectangular:** ambas paredes laterales (v y h), con muescas para los recortes, y las paredes superior e inferior (o y u).
 - **Perfiles en T:** el alma (u) con la muesca de cada recorte, y el ala (v), acortada donde un recorte es al menos tan profundo como el ala.
 - **Cantoneras:** un rectángulo por ala (v y u). Los recortes en cantoneras no se escriben: una pieza así figura como no escrita. Una diagonal de cantonera atornillada a una [cartela de diagonal](topic:brace-gussets) tiene sus agujeros en el ala atornillada: v para el ala a lo largo de u de la pieza, y u para el ala a lo largo de v.
-- **HSS redondo:** un rectángulo sobre v, el tubo visto de frente (longitud × diámetro).
+- **HSS redondo:** un rectángulo sobre v, el tubo visto de frente (longitud × diámetro). Con algo cortado en él, el tubo va [desarrollado](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections).
 - **Placas:** un rectángulo sobre la cara v, o el contorno real de una placa con contorno propio, con sus huecos como contornos interiores (IK).
 
 Cada contorno está cerrado (el primer punto se repite al final) y va en sentido antihorario.
@@ -69,6 +69,16 @@ Cada perfil se coloca como lo dibuja la figura de posiciones de perfiles de la n
 **Agujeros alargados** son filas BO con la letra l después de la profundidad, y luego tres números: el recorrido a lo largo de x, el recorrido a lo largo de y y un ángulo, en sentido antihorario. x e y de la fila son el centro del primer extremo redondo de la ranura, no su centro, y el diámetro es su ancho. No todas las máquinas cortan ranuras: consúltelo con su taller antes de enviar el archivo.
 
 Compruebe cómo su software de máquina interpreta las caras de los perfiles en U antes de cortar: algunos programas los invierten.
+
+## Ranuras, tubos redondos y perfiles conformados en frío
+
+- **HSS rectangular con ranuras:** una ranura en un extremo es una muesca en el contorno de cada pared que corta; una ranura lejos de los extremos es una abertura (IK).
+- **Perfiles en I con agujeros de acceso para soldar:** el contorno del alma sigue el interior del ala hasta el final del agujero y vuelve por él, con sus arcos. Las alas quedan enteras.
+- **Extremos cortados en ángulo:** los contornos siguen el corte en cualquier sección, y la cabecera lleva sus dos ángulos, sobre la cara frontal y sobre la inferior. En una chapa, la inclinación en el espesor es un ángulo en el borde, como una preparación para soldar. La x empieza en el primer acero, salvo en un perfil en I que solo tiene este corte.
+- **Tubos redondos con agujeros, ranuras o extremos con forma** (código RO): un contorno en v, el exterior desarrollado: x a lo largo del tubo, y alrededor, tan ancho como el perímetro exterior, visto por fuera. La norma no dice dónde está y = 0; DetailCraft la pone donde no se corta nada y lo dice en una línea de texto, `DESARROLLADO, Y=0 A 255 GRADOS DE ARRIBA`: grados alrededor del tubo desde arriba, por el frente, como los de la plantilla de la boca de pez. Un agujero redondo en el centro del tubo es una fila BO por cada lado; uno fuera del centro, o uno alargado a través del tubo, es una abertura con su borde verdadero.
+- **C y Z conformadas en frío** (código SO): la sección como una línea cerrada (PR), con sus pliegues en tramos rectos cortos; sin contornos (AK); agujeros en v (alma), u y o (alas); un plano en cada extremo cortado (SC): un punto y la dirección hacia fuera del acero.
+- **Líneas de plegado** (KA), si se eligen: dos puntos en la chapa plana, el ángulo, positivo hacia la cara que se ve, y el radio interior.
+- **Biseles de los extremos de vigas y tubos**, si se eligen: en el borde del contorno, el ángulo, positivo si se corta desde la cara que se ve y negativo desde la otra, y la medida que queda a escuadra.
 
 ## No se escribe
 

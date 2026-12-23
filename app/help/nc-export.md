@@ -21,10 +21,38 @@ When the cut list splices pieces, the zip also has a file for each piece to saw,
 
 If the model has no parts, the status bar says so.
 
+## Check each file, and choose what a machine takes
+
+In {{ui:Output}} › {{ui:More}} choose {{ui:Check NC files…}}. It opens on the selected part. The list on the left has every part mark: a green dot has its file, a yellow square has something to look at, an empty ring has no file, and the reason is said.
+
+- **The picture** is drawn from the text of the file alone, not from the model: the outline of each face, holes, openings, marks, bevels and bend lines. {{ui:Start}} and {{ui:End}} enlarge the ends of a long piece.
+- **The list under it** says what the file has, checks its holes and its length against the part, and says what is left to the shop drawing.
+- {{ui:Save its DXF}} saves a plate at full size, and {{ui:Save the unrolled tube as DXF}} a round tube, to cut flat or to wrap round it.
+- {{ui:Look at another NC file…}} shows a file from another program the same way. Nothing in it enters the model.
+
+{{ui:What this machine takes}} has the choices for one machine. Give it a name and choose {{ui:Keep these choices}}: from then on {{ui:NC files}} writes for that machine too. They are kept on this computer, not in the model.
+
+| Choice | What it does |
+|---|---|
+| {{ui:Where welded pieces go}} | Not marked, plates on beams and columns (as usual), or every welded piece on every flat face: a column on its base plate, a gusset on a tube |
+| {{ui:Marked with}} | Punch or scribe (KO), or powder (PU) |
+| {{ui:Part mark on the piece (SI)}} | Turn it off for a machine that cannot mark |
+| {{ui:Slots, weld access holes, unrolled round tubes and slanted ends}} | Turned off, those pieces get no file and are listed |
+| {{ui:Cold-formed channels and Zs, as a special section (SO)}} | Turned off, they get no file |
+| {{ui:Bend lines of bent plates (KA)}} | Off as usual: the bends are words in the header |
+| {{ui:Bevels for welds at the ends of beams and tubes}} | Off as usual: they are only on the drawings |
+| {{ui:Plain round tubes unrolled too}} | Off as usual: a round tube with nothing cut in it is a rectangle, length by diameter |
+| {{ui:One file for}} | Each part mark with its quantity, or each piece with a quantity of 1. With one for each piece, every piece has its own welded pieces marked |
+| {{ui:File names}} | A pattern with words in braces, such as `{order}-{mark}`. Two files never get the same name |
+
+{{ui:As usual}} brings back the files DetailCraft always wrote; {{ui:Everything the format can say}} turns on all that the standard has a place for. Machines do not all read all of it.
+
 ## What each file contains
 
 - **Header (ST):** the model name as the order, the part mark as drawing and piece, the part's phase, the material grade, the quantity, the profile and its dimensions, mass per meter and paint surface per meter. Saw cuts are square, except at the ends of an I-shape cut at an angle: there the header has the angles of the cut.
-- **Outer contours (AK):** the web outline with any copes notched out, and each flange outline shortened where a cope removes it. A plate with an outline of its own has its true contour, and its cutouts as inner contours (IK).
+- **Outer contours (AK):** the web outline with any copes notched out, and each flange outline shortened where a cope removes it. A plate with an outline of its own has its true contour, and its cutouts as inner contours (IK). Slots in a rectangular tube are notches and openings of the walls they cut, a weld access hole is part of the web's outline, and an end cut at an angle is in the outlines of every section.
+- **Round tubes with holes, slots or shaped ends:** the outside of the tube unrolled, as wide as it is round, with the curve of each end and opening. A header line says where round the tube it is cut open.
+- **Cold-formed Cs and Zs:** a special section (code SO) with its shape drawn in the file (PR), its holes, and a plane for each end cut at an angle (SC).
 - **Holes (BO):** every hole with its face, position and diameter, including the holes made by connections. A slotted hole has the run and the direction of its slot.
 - **Part mark (SI):** the part mark, 10 mm high, on the front face (the web of an I-shape, the face of a plate), where it is on the steel and clear of holes and marked outlines, flagged to turn with the piece. A piece with no such place gets none, and the status bar lists it.
 - **Marked outlines (KO):** on an I-shape, where each plate welded to it sits: on the web, front or back, or on the outside of a flange. It is the footprint of a plate that stands on it, such as a stiffener, and the true outline of one that lies flat on it, cut off at the edges of the face. One closed contour each, for the machine to mark. When pieces with the same part mark do not all have their plates at the same places, the one file they share has none of these outlines, and the status bar lists the mark: set those plates from the assembly drawings.
@@ -33,14 +61,15 @@ Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-f
 
 ## What is not written
 
-- Some parts get **no NC file at all**; the status bar lists their marks. They are a tube with slots cut in its walls, a round tube with holes, an angle or a round tube with a cope, a cold-formed C or Z (the file has no place for its lips and bend radius), a part with a hole where its section has no steel (a bottom-flange hole left on a beam that became a tee), and any part other than an I-shape with an end cut at an angle or cut to sit on another tube. Grating has none either: it is bought to size.
-- Marked outlines on anything but an I-shape.
+- Some parts get **no NC file at all**; the status bar lists their marks, and {{ui:Check NC files…}} gives the reason for each. They are an angle or a round tube with a cope; a part with a hole where it has no steel (a bottom-flange hole left on a beam that became a tee, or one past the side of a round tube); a tube with a slot that runs into its rounded corners; cuts that run into each other, such as a slot into a cope; a plate with an outline of its own and an end cut besides; and a rolled round tube cut to sit on another tube. Grating has none either: it is bought to size.
+- A saddle or a slanted end has no bevel through the wall of the tube: the outline is that of the outside.
+- Marked outlines on anything but an I-shape, unless you choose {{ui:Every welded piece, on every flat face}}. Nothing is marked on round tubes, on cold-formed sections or on the round corners of a tube.
 - Edge preparations and countersinks go in part as text. A plate's weld edge preparation is written as the standard's angle and distance and as header text; a countersunk hole is a plain hole with a header text line ([Weld edge preparation](topic:weld-preparation)).
-- Bends and rolling as shapes: a bent plate is written flat and a rolled member straight, with the bends or the radius as header text.
+- Rolling as a shape: a rolled member is written straight, with its radius as header text. A bent plate is written flat, its bends as header text, and as bend lines (KA) when you choose them.
 
 ## Check before machining
 
-DetailCraft's NC files are read back by its own test suite, but they have not been run on your shop's machines.
+DetailCraft's NC files are read back by its own test suite and compared with the model, but they have not been run on your shop's machines. **Try each kind of file on the real machine before you rely on it**, above all the newer ones: unrolled tubes, access holes, special sections, bend lines and bevels.
 
 1. Open the files in your shop's NC viewer or the machine software and compare them with the shop drawings.
 2. Check one part of each kind on the machine before running a batch.

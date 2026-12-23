@@ -841,6 +841,7 @@ async function start(root) {
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
       case 'usd': return exportUsd();   // 0.7 XF.8 (session usd)
       case 'nc': return exportNc();
+      case 'nc-check': return checkNc(ST.marks.partMark.get(selectedPart()?.id));   // nc-ui.js
       case 'cutdxf': return exportCutDxf();   // FX.852
       case 'nc-send': return sendNc();
       case 'markrules': return ST.markRules.open();   // mark-rules-ui.js
@@ -883,7 +884,7 @@ async function start(root) {
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
       if (a === 'new' || a === 'close') b.disabled = !content && !ST.model.dirty;
-      else if (['save', 'ifc', 'nc', 'cutdxf', 'bom', 'xlsx', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
+      else if (['save', 'ifc', 'nc', 'nc-check', 'cutdxf', 'bom', 'xlsx', 'bending', 'drawings', 'kiss', 'fit'].includes(a)) b.disabled = !content;
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
@@ -1459,8 +1460,8 @@ async function start(root) {
     /** Keeps every mark as it is now (true), or lets all go and numbers afresh (false): one undo step. */
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
-  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
-    print, safeName, download, nestResult, ask,
+  const { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending } = mountExports({
+    print, safeName, download, nestResult, ask, fileHost: { openFile: (o) => fileHost.openFile(o) },
     get built() { return ST.built; },
     get model() { return ST.model; },
     get rcb() { return ST.rcb; },

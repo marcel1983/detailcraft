@@ -28,7 +28,7 @@ Holes made by connections (end plates, base plates) are added for you; you do no
 
 The status bar says "Hole added. x is from the cut start; y from the section center (web: up, flange/plate: across)." The hole appears in the list, and in the view as a dark plug through the face.
 
-A round tube with holes is not written to NC: where its holes go on the unrolled tube is not written yet. Its drawings, part mark, IFC and the clash check have them.
+A round tube with holes goes to NC [unrolled](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections), each hole where it is round the tube. A hole that passes the side of the tube has no NC file: move it toward the middle.
 
 A slot is written as width x overall length, for example Ø22x55. It is drawn and listed on the assembly and part drawings, counts in the part mark, and goes to the NC, DXF, IFC and KISS files.
 

@@ -2,7 +2,7 @@
 title: Catálogo de perfiles
 summary: Cada tamaño de acero integrado, cómo se escriben los nombres de perfil, de dónde vienen las dimensiones, y cómo se nombran las placas y las secciones personalizadas.
 keywords: perfiles, secciones, catálogo, tamaños, perfiles w, ala ancha, perfiles s, canal, ángulo, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, ángulo de lados desiguales, shs, rhs, chs, formado en frío, te, wt, mt, st, mc, hp, perfil z, poste, acabado en caliente, blue book, placa, aisc, en 10365, nomenclatura
-from: e6345627
+from: 51634a89
 ---
 
 DetailCraft tiene 3,137 tamaños integrados, cada uno copiado de una tabla publicada y verificado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles personalizados se construyen a partir de sus dimensiones.
@@ -98,13 +98,15 @@ Elija una herramienta de colocación y un tamaño para ver su peralte, ancho de 
 | Secciones I (W, S, M, HP, IPE, HEA, HEB, UB, UC, I personalizada) | Alma, patín superior, patín inferior | Sí | Placas de extremo: viga y columna. Placas base: sí | Sí | Sí |
 | Canales (C, MC, UPN, PFC) | Alma, patín superior, patín inferior | Sí | Solo placas base | Sí (1) | Sí |
 | HSS rectangular, SHS, RHS | Pared lateral (alma), superior, inferior | Sí | Solo placas base | Sí (1) | Sí |
-| HSS redondo, Tubería, CHS | De lado a lado (alma), superior, inferior | No | Solo placas base | Sí (1), pero no con perforaciones | Sí |
+| HSS redondo, Tubería, CHS | De lado a lado (alma), superior, inferior | No | Solo placas base | Sí (1) | Sí |
 | Ángulos (L, EA, UEA) | Cualquiera de los dos lados | No | Solo placas base | Sí (1) | Sí |
 | Tes (WT, MT, ST, te personalizada) | Alma, patín | Sí | Solo placas base | Sí (1) | Sí |
-| C, poste, canal sin labios y Z formados en frío | Alma, patín superior, patín inferior | No | Solo placas base | No | Sí |
+| C, poste, canal sin labios y Z formados en frío | Alma, patín superior, patín inferior | No | Solo placas base | Sí (2) | Sí |
 | Placas y solera personalizada | Cara de la placa | No | No | Sí (1) | Sí |
 
-(1) Una pieza con un extremo cortado en ángulo se queda sin archivo NC; solo un perfil I lo recibe.
+(1) Con perforaciones, ranuras o un extremo con forma, un tubo redondo se escribe desarrollado. Unos pocos cortes se quedan sin archivo: [Qué no se escribe](topic:nc-export#what-is-not-written).
+
+(2) Como sección especial dibujada en el archivo, para máquinas que las aceptan.
 
 En un tubo, una perforación en la cara "alma" atraviesa ambas paredes laterales. Lo que contiene cada archivo NC está en [Campos del archivo NC](topic:nc1-fields).
 

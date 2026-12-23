@@ -32,7 +32,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
-| NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. A few shapes get no file ([What is not written](topic:nc-export#what-is-not-written)) |
+| NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. {{ui:Check NC files…}} shows each one as it is read back, says which parts get none and why, and keeps the choices of each machine ([Check each file](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | IFC export | {{ui:IFC}}: IFC 4.3 or IFC4 of the whole model, with rebar |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
 | Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |

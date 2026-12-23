@@ -64,7 +64,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | Botón | Archivo | Qué contiene |
 |---|---|---|
 | {{ui:IFC}} | `<name>.ifc` | IFC 4.3 o IFC4, a su elección: niveles, ejes, cada pieza de acero como extrusión de perfil con sus agujeros y recortes, ensamblajes, pernos y varillas de anclaje, zapatas y cada varilla. Vea [Exportar IFC](topic:ifc-export). |
-| {{ui:Archivos NC}} | `<name> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza. Vea [Enviar archivos NC al taller](topic:nc-export). |
+| {{ui:Archivos NC}} | `<name> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza; {{ui:Revisar archivos NC…}} muestra cada uno y guarda las opciones de cada máquina. Vea [Enviar archivos NC al taller](topic:nc-export). |
 | {{ui:Materiales}} | `<name> BOM.csv` | Tres tablas en un solo archivo: piezas, ensamblajes, y pernos y varillas de anclaje. Vea [Marcas y lista de materiales](topic:marks-and-bom). |
 | {{ui:Todas las listas en un libro de Excel}} | `<name> listas.xlsx` | Cada lista en su hoja, con los números como números: piezas, ensambles, pernos, pesos por fase, soldaduras, lista de corte y placas. Vea [Marcas y lista de materiales](topic:marks-and-bom#download-it). |
 | {{ui:Doblado}} | `<name> bending schedule.csv` | Cada marca de varilla de las zapatas. Vea [Zapatas y varillas](topic:footings-and-rebar). |

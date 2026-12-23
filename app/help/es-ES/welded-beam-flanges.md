@@ -2,7 +2,7 @@
 title: Alas de viga soldadas, rigidizadores y placas de refuerzo en el pilar
 summary: Suelde en obra las propias alas de una viga al pilar, con agujeros de acceso y pletinas de respaldo, y ponga rigidizadores y placas de refuerzo en el pilar.
 keywords: unión de momento, ala soldado, CJP, agujero de acceso, pletina de respaldo, placa del alma, placa de continuidad, rigidizador de pilar, placa de refuerzo del alma, zona de panel
-from: 99e30a3b
+from: 17a518fd
 ---
 
 Aquí las propias alas de la viga se sueldan con ranura al ala del pilar en obra, y una placa en el alma, soldada al pilar en el taller, lleva los tornillos. El alma se recorta junto a cada ala para que pasen la soldadura y su pletina de respaldo.
@@ -35,7 +35,7 @@ En unas chapas de ala ya puestas, cambie {{ui:Alas de la viga}} a {{ui:Soldadas 
 
 En 0, DetailCraft calcula la altura y el largo con AISC 360-22 J1.6 y la pletina de respaldo. Puede escribir {{ui:Agujero de acceso: altura}}, {{ui:Agujero de acceso: largo recto}}, {{ui:Agujero de acceso: radio}} y {{ui:Agujero de acceso: pendiente hacia el ala (°)}}. En un proyecto con AISC, una advertencia dice cuándo un agujero es más bajo, más corto o más cerrado de lo que pide J1.6. Dos agujeros que no dejan alma entre ellos se rechazan.
 
-Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. **Todavía no se escriben en los archivos NC**: el archivo NC de la viga se rechaza con ese motivo. Córtela con el plano de la pieza.
+Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. También van en el [archivo NC](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) de la viga, en el contorno del alma. Los biseles de las alas van en él si [los elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes).
 
 ## Rigidizadores y placas de refuerzo en el pilar
 

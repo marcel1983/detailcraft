@@ -129,7 +129,7 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
         else { h.y = -h.y; slopeOver(h); }
       }
       cuts = cuts.map((c) => (isPartCut(c) ? turnPartCut(c, { fu: true }) : c));
-      for (const c of cuts) { if (c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
+      for (const c of cuts) { if (c.kind === 'skew' && c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }
   start = cleanPt(start); end = cleanPt(end);

@@ -27,10 +27,10 @@ Each `.nc1` file describes one part mark. Lines end with CR LF. Text fields carr
 | Radius | Fillet radius (0 for AISC channels) | 0 | Outside corner radius | 0 | 0 |
 | Weight per meter | kg/m | kg/m | kg/m | kg/m | kg/m² |
 | Paint surface per meter | Outside perimeter, m²/m | ← | ← | ← | 2 (both faces, m²/m²) |
-| Saw angles (4 fields) | 0 (square); an I-shape's end cut at an angle: its angles in degrees | 0 | 0 | 0 | 0 |
+| Saw angles (4 fields) | 0 (square); an end cut at an angle: its angles in degrees | ← | ← | 0 | ← |
 | Text fields (4) | Notes on rolling, bends, weld preparation and countersinks when the part has them, else `-` | ← | ← | ← | ← |
 
-Plates follow the standard's column "for the sheets". The standard has no column for round tubes: DetailCraft writes the diameter as both height and flange width and the wall as both thicknesses.
+Plates follow the standard's column "for the sheets". A cold-formed C or Z has code SO, its depth, its width and its thickness, and its inside bend radius. The standard has no column for round tubes: DetailCraft writes the diameter as both height and flange width and the wall as both thicknesses.
 
 ## Outer contours (AK)
 
@@ -38,7 +38,7 @@ Plates follow the standard's column "for the sheets". The standard has no column
 - **Rectangular HSS:** both side walls (v and h), notched for copes, and the top and bottom walls (o and u).
 - **Tees:** the stem (u) with the notch of each cope, and the flange (v), shortened where a cope is at least as deep as the flange.
 - **Angles:** one rectangle per leg (v and u). Copes on angles are not written: such a part is listed as not written. An angle brace bolted to a [gusset](topic:brace-gussets) has its holes on the leg that is bolted: v for the leg along the part's u, u for the leg along its v.
-- **Round HSS:** one rectangle on v, the tube seen from the front (length × diameter).
+- **Round HSS:** one rectangle on v, the tube seen from the front (length × diameter). With anything cut in it, the tube is [unrolled](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections).
 - **Plates:** one rectangle on face v, or the true contour of a plate with an outline of its own, with its cutouts as inner contours (IK).
 
 Each contour is closed (the first point is repeated at the end) and runs counter-clockwise.
@@ -70,6 +70,16 @@ Each profile is placed as the standard's figure of profile positions draws it (D
 **Slotted holes** are BO rows with the letter l after the depth, then three numbers: the run along x, the run along y and an angle, counter-clockwise. x and y of the row are the center of the slot's first round end, not its middle, and the diameter is its width. Not every machine cuts slots: check with your shop before you send the file.
 
 Check how your machine software reads channel faces before cutting: some programs turn channels the other way up.
+
+## Slots, round tubes and cold-formed sections
+
+- **Rectangular HSS with slots:** a slot at an end is a notch in the outline of each wall it cuts; a slot away from the ends is an opening (IK).
+- **I-shapes with weld access holes:** the web's outline follows the inside of the flange to the end of the hole and comes back along it, with its arcs. The flanges stay whole.
+- **Ends cut at an angle:** the outlines follow the cut on every section, and the header has its two angles, over the front face and over the bottom face. On a plate the slope through the thickness is an angle at the edge, as for a weld preparation. x starts at the first steel, except on an I-shape that has only this cut.
+- **Round tubes with holes, slots or shaped ends** (code RO): one outline on v, the outside unrolled: x along the tube, y round it, as wide as the outside perimeter, seen from outside. The standard does not say where y = 0 is; DetailCraft puts it where nothing is cut and says it in a text line, `UNROLLED, Y=0 AT 255 DEG FROM TOP BY FRONT`: degrees round the tube from its top, by the front, like those of the saddle template. A round hole in the middle of the tube is a BO row on each side; one off the middle, or a slotted one across the tube, is an opening with its true edge.
+- **Cold-formed Cs and Zs** (code SO): the section as one closed line (PR), its bends in short straight steps; no outlines (AK); holes on v (web), u and o (flanges); a plane at each cut end (SC): a point and the direction out of the steel.
+- **Bend lines** (KA), when chosen: two points on the flat plate, the angle, plus toward the face you see, and the inside radius.
+- **Bevels of beam and tube ends**, when chosen: on the edge in the outline, the angle, plus cut from the face you see and minus from the other, and the size left square.
 
 ## Not written
 

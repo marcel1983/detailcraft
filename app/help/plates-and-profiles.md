@@ -64,8 +64,8 @@ DetailCraft checks that the shape can exist. You will see messages such as "The 
 - Mass per meter from the area × 7850 kg/m³ (catalog sizes use the published weight instead).
 - Custom I-shapes take holes, copes, end plates, NC files and shop drawings like catalog I-shapes.
 - Custom flat bars behave as plates.
-- Custom tees take holes in the stem and the flange, copes, NC files and shop drawings. Cold-formed Cs and Zs take holes and shop drawings, but no copes and no NC file.
-- Custom channels, angles and tubes take holes, and channels and rectangular tubes take copes. A round tube with holes gets no NC file.
+- Custom tees take holes in the stem and the flange, copes, NC files and shop drawings. Cold-formed Cs and Zs take holes, shop drawings and NC files (as a special section, for machines that take them), but no copes.
+- Custom channels, angles and tubes take holes, and channels and rectangular tubes take copes. A round tube with holes goes to its NC file unrolled.
 
 ### Edit or remove a custom profile
 

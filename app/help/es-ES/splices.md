@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo con cubrejuntas atornilladas, soldadura de obra o chapas de testa, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: bc434c86
+from: 1c268d85
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -65,7 +65,7 @@ Las longitudes de las placas dependen de los tornillos: chapa de ala = separaci�
 - Se bisela una pieza: la de arriba en un pilar. En un pilar las dos soldaduras se hacen desde fuera, con las pletinas dentro. En una viga las dos se hacen desde arriba, y la pletina del ala inferior queda debajo de ella.
 - Con {{ui:Soldadura: separación en la raíz}} en 0 la raíz es de 6 mm, que va con un bisel de 45°. Una raíz de 10 mm va con 30°. De otro par se avisa: necesita un procedimiento de soldeo cualificado.
 - Con {{ui:Altura de la placa de alma}} en 0 las chapas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las chapas que usted dimensiona tapan un agujero.
-- Si las pletinas se dejan o se quitan después de soldar lo dice el ingeniero. Los archivos NC no llevan los agujeros de acceso: córtelos con el plano de la pieza.
+- Si las pletinas se dejan o se quitan después de soldar lo dice el ingeniero. Los agujeros de acceso van en el archivo NC de la viga, en el contorno de su alma.
 - Los empalmes con transición, y los de alma también soldada, no se hacen aquí.
 
 ### Con chapas de testa

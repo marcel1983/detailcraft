@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: bc434c86
+from: 1c268d85
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -65,7 +65,7 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 - Se bisela una pieza: la de arriba en una columna. En una columna las dos soldaduras se hacen desde afuera, con las barras adentro. En una viga las dos se hacen desde arriba, y la barra del patín inferior queda debajo de él.
 - Con {{ui:Soldadura: abertura de raíz}} en 0 la raíz es de 6 mm, que va con un bisel de 45°. Una raíz de 10 mm va con 30°. De otro par se avisa: necesita un procedimiento de soldadura probado.
 - Con {{ui:Altura de la placa de alma}} en 0 las placas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las placas que usted dimensiona tapan un agujero.
-- Si las barras se dejan o se quitan después de soldar lo dice el ingeniero. Los archivos NC no llevan los agujeros de acceso: córtelos con el plano de la pieza.
+- Si las barras se dejan o se quitan después de soldar lo dice el ingeniero. Los agujeros de acceso van en el archivo NC de la viga, en el contorno de su alma.
 - Los empalmes con transición, y los de alma también soldada, no se hacen aquí.
 
 ### Con placas de extremo

@@ -41,13 +41,13 @@ The numbers are kept on the member, so the cut stays when the other tube is move
 - The part's length is from long point to long point.
 - Warnings: a tube wider than the one it sits on, and a wall that passes beside the other tube because the two are too far apart.
 
-The cut follows the outside of the tube that is cut; the bevel for the weld through the wall is the welder's. The other tube is not cut. The NC file is not written for a round tube with a saddle cut, and the IFC file has that end square at its long point.
+The cut follows the outside of the tube that is cut; the bevel for the weld through the wall is the welder's. The other tube is not cut. The [NC file](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) has the tube unrolled with the curve of the cut, and the IFC file has that end square at its long point.
 
 ## Where it shows
 
 - **Shop drawing:** the end as it is cut, with each corner's distance from the part's end. With an angle across the flanges there is also a view from above. A note gives both angles and the corners.
 - **Assembly drawing:** the same note.
-- **NC file (DSTV):** the saw angles, on I-shapes. Other sections with a cut end are refused with the reason; send the drawing instead.
+- **NC file (DSTV):** the saw angles in the header, and outlines that follow the cut, on every section. A cold-formed C or Z has a plane for the cut instead.
 - **IFC:** goes out as a clipping, and cut ends in a file you bring in come back as these cuts.
 - The [clash check](topic:clash-check) sees the end as it is cut, and proposes a plumb cut where a sloped beam's square end runs past its end plate.
 
