@@ -142,7 +142,7 @@ export function ownSteps(X, F) {
       });
     }
     out.push(head(tr('own.ed.sides')), note(tr('own.ed.sides.note.' + (d.place === 'pair' || d.place === 'foot' || d.place === 'top' ? d.place : 'beam'))));
-    for (const p of d.pieces) out.push(card(p.key, p.name, sizeText(p), ...AX.map((a) => spanRow(p, a)), ...(p.pts ? [corners(p)] : [])));
+    for (const p of d.pieces) out.push(card(p.key, p.name, sizeText(p), ...(p.profile || p.pts ? [] : [F.row(tr('own.ed.lay'), F.choice(p.key + '-lay', AX.map((a) => [a, axisText(a)]), p.thick[1], (a) => { const r = E.layAlong(own(), X.tried(), p.key, a); if (r.why) { X.say(r.why, true); X.redraw(); } else X.set(r.own); }), X.fid(p.key + '-lay'))]), ...AX.map((a) => spanRow(p, a)), ...(p.pts ? [corners(p)] : [])));
     for (const g of d.bolts) { const [aa, ba] = AX.filter((a) => a !== g.axis); out.push(card(g.key, nameAt(d, 'bolts.' + g.key), '', rowsOf(g, 'a', aa), rowsOf(g, 'b', ba))); }
     return out;
   }

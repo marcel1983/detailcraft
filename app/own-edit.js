@@ -15,6 +15,7 @@
  *   heldAs(own, tried, key, axis, how)          the span of a piece's side held another way ('lo' | 'hi' | 'mid' | 'both') where it is now, so nothing moves
  *   follow(tried, T, plane)          the tie T held to another plane, at the distance that leaves it where it is (a formula stays as it is)
  *   setAt(own, list, key, patch)     one piece ('pieces') or group ('bolts') changed; a field given as undefined is taken out
+ *   layAlong(own, tried, key, axis)  a plain plate with its thickness along another axis: { own } or { why }
  *   readFormula(text, own)           what a person typed: { v } a number or "=formula", or { why } what to change
  *   unused(own)                      the keys of the numbers nothing uses
  *   withoutSpare(own, keys)          without those of `keys` that nothing uses
@@ -145,6 +146,12 @@ export function heldAs(own, tried, key, axis, how) {
   const [lo, hi] = got, size = p.profile && axis !== p.long[1] ? {} : { size: s.size ?? r3(hi - lo) }, tie = (k, v) => s[k] || nearestTie(own, tried, key, axis, v, k === 'mid');
   const out = how === 'both' ? { lo: tie('lo', lo), hi: tie('hi', hi) } : { [how]: tie(how, how === 'lo' ? lo : how === 'hi' ? hi : (lo + hi) / 2), ...size };
   return Object.values(out).some((x) => x === null) ? null : out;
+}
+/** A plate laid another way: its thickness along another axis, its two sizes changed about, what it follows kept. */
+export function layAlong(own, tried, key, axis) {
+  const p = own.pieces.find((x) => x.key === key), was = p.thick[1]; if (was === axis) return { own }; const holds = own.bolts.find((g) => g.axis !== axis && g.through.some((q) => q.on === key)); if (holds) return { why: t('own.ed.lay.bolts', { name: p.name, bolts: nameAt(own, 'bolts.' + holds.key) }) };
+  const span = (a) => (p[a].size !== undefined ? p[a] : heldAs(own, tried, key, a, 'mid')), a = span(was), b = span(axis); if (!a || !b) return { why: t('own.ed.how.no') };
+  return { own: setAt(own, 'pieces', key, { thick: '+' + axis, long: p.long[1] === axis ? '+' + was : p.long, [was]: { ...a, size: b.size }, [axis]: { ...b, size: a.size } }) };
 }
 export function follow(tried, T, plane) {
   if (isFormula(T[1])) return [plane, T[1]];
