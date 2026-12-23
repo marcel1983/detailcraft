@@ -342,7 +342,7 @@ export function overlapOf(A, B, tol = 1, stop = null) {
 /** The plates in a tube that has no slot in the model because its connection only says so on the drawing: "tube|plate", both ways. */
 function slotNotes(built) {
   const out = new Set();
-  for (const w of built.welds) if (w.slot && !w.between.some((id) => { const p = built.byId.get(id); return p && slotsOf(p).length; })) { out.add(w.between[0] + '|' + w.between[1]); out.add(w.between[1] + '|' + w.between[0]); }
+  for (const w of built.welds) if ((w.slot || w.whereKey === 'conn.weld.knife') && !w.between.some((id) => { const p = built.byId.get(id); return p && slotsOf(p).length; })) { out.add(w.between[0] + '|' + w.between[1]); out.add(w.between[1] + '|' + w.between[0]); }
   return out;
 }
 

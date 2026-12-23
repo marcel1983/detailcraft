@@ -42,6 +42,7 @@ Select a gusset (click the plate) to change its settings. {{ui:Apply to similar 
 - A brace that is turned the wrong way is refused with the way to turn it.
 - {{ui:Brace to the gusset}} chooses {{ui:Bolted}} or {{ui:Welded}} for the shapes that can be either.
 - With two or more braces, open {{ui:Own settings}} under {{ui:Each brace}} to give one of them its own bolts, lap or clearance. An empty box has the gusset's own value, shown in gray.
+- A weld along the edge of an angle, a tee or a flat bar larger than AISC 360-22 J2.2b allows is reported.
 - A tube's lap shorter than the tube is deep is reported, with the shear lag factor U of AISC 360-22 Table D3.1.
 
 ### Double angles
@@ -50,7 +51,7 @@ A double angle is one brace in the model with a profile such as `2L4x4x3/8x1/2`:
 
 ## The gusset at the column
 
-{{ui:Gusset to the column}} has five ways: {{ui:Welded}}, {{ui:Two angles}}, {{ui:Tab}}, {{ui:End plate}}, or {{ui:Not held: the beam takes it all}}. The braces stop clear of these parts. Bolts cannot go through the wall of a tube column: weld the gusset, or use a tab.
+{{ui:Gusset to the column}} has five ways: {{ui:Welded}}, {{ui:Two angles}}, {{ui:Tab}}, {{ui:End plate}}, or {{ui:Not held: the beam takes it all}}. The braces, with their claw angles and web plates, stop clear of these parts. On a column's web, what is wider than the flat between its flanges is reported, with the room there is. Bolts cannot go through the wall of a tube column: weld the gusset, or use a tab.
 
 The gusset is welded in the shop to the beam or to the column ({{ui:Gusset goes in the shop with}}); a weld to the other one is a field weld and is on the site detail.
 
@@ -60,6 +61,7 @@ The inner corner is clipped by {{ui:Clip at the gusset's inner corner}} (20) to 
 
 {{ui:Work point}} is the point the lines of the braces should pass through: the crossing of the {{ui:Center lines}}, the {{ui:Gusset's corner}}, or an offset you type.
 
+- The line is the middle of the brace's steel, also when the brace is drawn by its top or bottom line.
 - The braces stay where they are drawn. When a line misses the work point, DetailCraft tells you by how much.
 - {{ui:Move the end to the work point}} then moves the brace's end. Its other end stays.
 - A line that does not pass through the crossing of the center lines makes a moment. The message gives the distance and, once you type the force, the moment.

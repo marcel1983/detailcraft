@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: 3de727fb
+from: acd5a410
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -22,7 +22,7 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 | {{ui:Contravientos que se cruzan}} | Mover uno de ellos más allá del otro |
 | {{ui:Miembro contra miembro}} | Agregar la conexión que falta, donde eso lo despeje |
 | {{ui:Extremo a escuadra de una viga con pendiente}} | Cortar el extremo [a plomo](topic:end-cuts) |
-| {{ui:Pernos}}, {{ui:Placas}}, {{ui:Acero dentro de una zapata}} | Ninguna: la pestaña dice qué hacer a mano |
+| {{ui:Pernos}}, {{ui:Placas}}, {{ui:Piezas de una misma conexión}}, {{ui:Acero dentro de una zapata}} | Ninguna: la pestaña dice qué hacer a mano |
 
 - Una propuesta solo se muestra después de **probarla en una copia**: allí los dos ensamblajes quedan libres uno de otro, y lo que se cortó o movió no choca con nada con lo que antes no chocara.
 - {{ui:Aplicar}} la hace en todos los lugares parecidos; {{ui:Aplicar estas propuestas}} hace todas las de una causa. Después la revisión se ejecuta de nuevo y dice cuántas interferencias había y hay. Es un paso de deshacer.
@@ -37,13 +37,18 @@ Un perno es una interferencia cuando atraviesa acero que no tiene agujero para �
 ## Lo que no es una interferencia
 
 - Partes que solo se tocan: una placa contra un patín, una placa base sobre su zapata, dos miembros de extremo a extremo. **Tolerancia (mm)** fija cuánto pueden meterse dos partes una en otra antes de contar (1 mm al inicio; hasta 50).
-- Partes que una conexión une: una placa extrema con su viga y con el patín de columna al que está atornillada, la viga y la columna de esa unión, una placa base con su columna, las placas de un empalme con ambas piezas, un contraventeo con su placa de nudo. La conexión pretende que se encuentren. Un tubo con ranuras en ese extremo se revisa de todos modos: una placa que no cabe en su ranura es una interferencia.
+- Los miembros que une una conexión, entre sí: la viga y la columna de una placa extrema, las dos piezas de un empalme. La conexión pretende que se encuentren. En una [placa de nudo de contravientos](topic:bracing-gussets) se revisan de todos modos, porque el extremo de la viga es de otra conexión.
+- Una placa de nudo en un tubo cuya ranura es solo una nota en el plano.
 - La llave de cortante de una placa base en la zapata bajo ella (queda dentro de un hueco de mortero).
 - Un perno en sus propios agujeros, las anclas y las varillas de refuerzo.
 - Las partes de una misma escalera, escalera de mano, baranda o plataforma entre sí.
 - Partes en fases ocultas. Vea [Fases](topic:phases).
 
 Un contraventeo o viga que entra en una columna sin conexión entre ellos **sí** es una interferencia: esa unión todavía necesita una conexión. El contraventeo del marco de ejemplo lo muestra: no tiene placa de nudo. Selecciónelo y elija {{ui:Placa de nudo}} ([Placas de nudo de contraventeos](topic:brace-gussets)) y sus interferencias desaparecen.
+
+## Piezas de una misma conexión
+
+Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse entre sí, nada más. Donde se meten en ellos, como una placa extrema en la curva entre el alma y el patín de una columna, o dos ángulos más anchos que el espacio entre sus patines, la lista dice {{ui:Piezas de una misma conexión}}. Cambie las medidas de la conexión hasta que sus piezas solo se toquen.
 
 ## Bueno saber
 

@@ -128,6 +128,6 @@ const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 export function bracingNotes(info, num) {
   const out = [t('sheet.brac.note.wp', { what: t('brac.wp.' + info.wp.mode) })];
   if (info.clip) out.push(t('sheet.brac.note.clip', { c: num(info.clip) }));
-  for (const b of info.braces) if (Math.abs(b.ecc) > 1) out.push(t('sheet.brac.note.ecc', { brace: b.name, e: num(Math.abs(b.ecc)) }));
+  for (const b of info.braces) if (Math.abs(b.ecc) > 1) out.push(t('sheet.brac.note.ecc', { brace: b.name, e: num(Math.round(Math.abs(b.ecc) * 10) / 10) }));
   return out;
 }

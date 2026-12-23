@@ -2,7 +2,7 @@
 title: Placas de nudo de contravientos
 summary: Una sola placa para los contravientos que llegan a una viga y una columna, a una viga (chevrón), a una columna o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: contravientos, contraventeo, placa de nudo, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: bf3e85f8
+from: e2646c1e
 ---
 
 Una placa de nudo de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de nudo](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -41,6 +41,7 @@ Seleccione una placa (haga clic en ella) para cambiar sus ajustes. {{ui:Aplicar 
 - Un contraviento girado de otra forma se rechaza, y el mensaje dice cómo girarlo.
 - {{ui:Contraventeo a la placa}} elige {{ui:Atornillado}} o {{ui:Soldado}} en los perfiles que admiten los dos.
 - Con dos o más contravientos, abra {{ui:Ajustes propios}} en {{ui:Cada contraviento}} para dar a uno sus propios tornillos, traslape o separación. Una casilla vacía tiene el valor de la placa, en gris.
+- DetailCraft avisa si la soldadura por el borde de un ángulo, una te o una solera es mayor de lo que permite AISC 360-22 J2.2b.
 - Si el traslape de un tubo es menor que el peralte del tubo, DetailCraft lo dice, con el factor U de rezago de cortante de la Tabla D3.1 de AISC 360-22.
 
 ### Ángulos dobles
@@ -49,7 +50,7 @@ Un ángulo doble es un solo contraviento en el modelo, con un perfil como `2L4x4
 
 ## La placa en la columna
 
-{{ui:Placa a la columna}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos ángulos}}, {{ui:Placa simple}}, {{ui:Placa extrema}} o {{ui:Sin unión: todo lo toma la viga}}. Los contravientos terminan antes de estas piezas. No se pueden poner tornillos en la pared de una columna de tubo: suelde la placa o use una placa simple.
+{{ui:Placa a la columna}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos ángulos}}, {{ui:Placa simple}}, {{ui:Placa extrema}} o {{ui:Sin unión: todo lo toma la viga}}. Los contravientos, con sus ángulos de garra y las placas de su alma, terminan antes de estas piezas. En el alma de una columna, DetailCraft avisa de lo que es más ancho que la parte plana entre sus patines, y dice cuánto espacio hay. No se pueden poner tornillos en la pared de una columna de tubo: suelde la placa o use una placa simple.
 
 La placa se suelda en taller a la viga o a la columna ({{ui:En taller la placa va con}}); la soldadura al otro miembro es de campo y sale en el detalle de campo.
 
@@ -59,6 +60,7 @@ La esquina interior se recorta {{ui:Recorte de la esquina interior}} (20) para l
 
 {{ui:Punto de trabajo}} es el punto por donde deben pasar las líneas de los contravientos: el cruce de los {{ui:Ejes de los miembros}}, la {{ui:Esquina de la placa}}, o un desfase que usted escribe.
 
+- La línea es el centro del acero del contraviento, también cuando se dibujó por su línea superior o inferior.
 - Los contravientos se quedan donde están dibujados. Si una línea no pasa por el punto de trabajo, DetailCraft dice por cuánto.
 - {{ui:Mover el extremo al punto de trabajo}} mueve entonces ese extremo. El otro extremo se queda.
 - Una línea que no pasa por el cruce de los ejes produce un momento. El mensaje da la distancia y, cuando escribe la fuerza, el momento.

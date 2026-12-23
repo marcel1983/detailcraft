@@ -2,7 +2,7 @@
 title: Cartelas de arriostramiento
 summary: Una sola cartela para las diagonales que llegan a una viga y un pilar, a una viga (V invertida), a un pilar o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: arriostramiento, diagonal, cartela, gusset, cruz, v invertida, chevron, placa base, punto de trabajo, PT, angular doble, 2L, angulares espalda con espalda, te, perfil U, angulares de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: bf3e85f8
+from: e2646c1e
 ---
 
 Una cartela de arriostramiento es una sola chapa para todas las diagonales que llegan a un nudo. DetailCraft traza la cartela desde el punto de trabajo, recorta cada diagonal hasta librar las otras barras, y une la cartela a la viga, al pilar o a la placa base. La [cartela](topic:brace-gussets) anterior sujeta una diagonal a una barra; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -41,6 +41,7 @@ Seleccione una cartela (haga clic en ella) para cambiar sus ajustes. {{ui:Aplica
 - Una diagonal girada de otra forma se rechaza, y el mensaje dice cómo girarla.
 - {{ui:Diagonal a la cartela}} elige {{ui:Atornillado}} o {{ui:Soldado}} en los perfiles que admiten los dos.
 - Con dos o más diagonales, abra {{ui:Ajustes propios}} en {{ui:Cada diagonal}} para dar a una sus propios tornillos, solape u holgura. Una casilla vacía tiene el valor de la cartela, en gris.
+- DetailCraft avisa si la soldadura por el borde de un angular, una te o una pletina es mayor de lo que permite AISC 360-22 J2.2b.
 - Si el solape de un tubo es menor que el canto del tubo, DetailCraft lo dice, con el factor U de arrastre de cortante de la Tabla D3.1 de AISC 360-22.
 
 ### Angulares dobles
@@ -49,7 +50,7 @@ Un angular doble es una sola diagonal en el modelo, con un perfil como `2L4x4x3/
 
 ## La cartela en el pilar
 
-{{ui:Cartela al pilar}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos angulares}}, {{ui:Chapa simple}}, {{ui:Chapa frontal}} o {{ui:Sin unión: todo lo toma la viga}}. Las diagonales terminan antes de estas piezas. No se pueden poner tornillos en la pared de un pilar de tubo: suelde la cartela o use una chapa simple.
+{{ui:Cartela al pilar}} tiene cinco formas: {{ui:Soldada}}, {{ui:Dos angulares}}, {{ui:Chapa simple}}, {{ui:Chapa frontal}} o {{ui:Sin unión: todo lo toma la viga}}. Las diagonales, con sus angulares de garra y las chapas de su alma, terminan antes de estas piezas. En el alma de un pilar, DetailCraft avisa de lo que es más ancho que la parte plana entre sus alas, y dice cuánto espacio hay. No se pueden poner tornillos en la pared de un pilar de tubo: suelde la cartela o use una chapa simple.
 
 La cartela se suelda en taller a la viga o al pilar ({{ui:En taller la cartela va con}}); la soldadura a la otra barra es de obra y sale en el detalle de obra.
 
@@ -59,6 +60,7 @@ La esquina interior se recorta {{ui:Recorte de la esquina interior}} (20) para l
 
 {{ui:Punto de trabajo}} es el punto por donde deben pasar las líneas de las diagonales: el cruce de los {{ui:Ejes de las barras}}, la {{ui:Esquina de la cartela}}, o un desfase que usted escribe.
 
+- La línea es el centro del acero de la diagonal, también cuando se dibujó por su línea superior o inferior.
 - Las diagonales se quedan donde están dibujadas. Si una línea no pasa por el punto de trabajo, DetailCraft dice por cuánto.
 - {{ui:Mover el extremo al punto de trabajo}} mueve entonces ese extremo. El otro extremo se queda.
 - Una línea que no pasa por el cruce de los ejes produce un momento. El mensaje da la distancia y, cuando escribe la fuerza, el momento.
