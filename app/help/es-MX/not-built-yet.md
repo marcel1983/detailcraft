@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: a53ef3e9
+from: 3f245287
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -40,6 +40,7 @@ DetailCraft construye estas conexiones:
 - **Piezas en línea o en esquina:** [empalmes](topic:splices) entre dos perfiles I o dos tubos, con pernos, soldados o con placas de extremo; un [inglete](topic:mitres) entre dos perfiles I, solo cortado o con placas de extremo y pernos.
 - **Contravientos:** [una sola placa para los contravientos de un nudo](topic:bracing-gussets); una [placa para un solo contraviento](topic:brace-gussets).
 - **Pie de columna y techo:** [placas base](topic:base-plates) con cualquier arreglo de anclas, rigidizadores, agujeros para mortero y una llave de cortante en su hueco; [placas de larguero](topic:purlin-cleats).
+- **Propias:** un nudo que modela una vez y [guarda como conexión propia](topic:my-connections), con sus números.
 
 | Todavía no | En su lugar, hoy |
 |---|---|
