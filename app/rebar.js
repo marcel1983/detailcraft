@@ -254,7 +254,7 @@ export function barPolyline(group, set, seg = 6) {
 }
 
 /** Concrete volume (m³). */
-export const footingVolume = (f) => f.L * f.B * f.H * 1e-9;
+export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H - pockets.reduce((s, P) => s + P.long * P.wide * Math.min(f.H, P.top - P.bottom), 0)) * 1e-9;   // pockets: base-footing.js
 
 /**
  * Bar marks across all footings: identical bars (size, shape, dims to the mm) share a mark "<size>F<n>".

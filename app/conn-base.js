@@ -4,11 +4,13 @@
  * leveled, grout holes, washers welded on, stiffeners on a tube's walls and round a pipe, the lug the other way and its pocket. No DOM. mm.
  *
  * A base plate with none of these settings is made by buildBasePlate (connections.js) as it always was. Rod places are [x, y] from the middle of
- * the column's foot: x along the column's depth (the plate's length), y along its flanges (the plate's width).
+ * the column's foot: x along the column's depth (the plate's length), y across it (the plate's width), to the left of x seen from above: the same
+ * whichever end of the column was drawn first. Turns are counter-clockwise seen from above.
  *
  *   rodPattern  0 four rods sx × sy apart   1 rows of rodNx × rodNy, sx and sy from one to the next   2 the same, only those round the outside
  *               3 rodN on a circle rodCircle across, the first one rodTurn degrees from x   4 as typed (extra.rods)
- *   extra       { rods: [{ x, y }], holes: [{ x, y, d }] (grout holes), footing: id of the footing it stands on (base-footing.js) }
+ *   extra       { rods: [{ x, y }], holes: [{ x, y, d }] (grout holes), footing: id of the footing it stands on, footingAt: { x, y } where its
+ *                 middle was from the column's foot when they were tied (base-footing.js) }
  *
  * What the numbers rest on: AISC Design Guide 1, 3rd ed.: grout holes for a plate over 24 in. (600 mm) or with a lug (Section 2.4 and 5), one leveling
  * nut with its washer under the plate on each rod, a setting plate drilled 1/16 in. over the rods. No strength is worked out here.
@@ -72,6 +74,21 @@ export function sectionFrom(cp, x, y) {
   return { gap: on && !hollow ? 0 : best, hollow };
 }
 
+/** How far a square of half side h round (x, y), turned with the section, is from the section's steel. */
+function squareFrom(cp, x, y, h) {
+  let best = Infinity;
+  for (const l of cp.loops) l.forEach(([u, v], i) => {
+    const [u2, v2] = l[(i + 1) % l.length], a = [v - x, u - y], d = [v2 - v, u2 - u];
+    // cut by the square's sides: what is left of the side of the section inside it means they touch
+    let lo = 0, hi = 1;
+    for (const k of [0, 1]) if (Math.abs(d[k]) < 1e-9) { if (Math.abs(a[k]) >= h) hi = -1; } else { const q = [(-h - a[k]) / d[k], (h - a[k]) / d[k]]; lo = Math.max(lo, Math.min(...q)); hi = Math.min(hi, Math.max(...q)); }
+    if (lo < hi) { best = 0; return; }
+    for (const e of [a, [a[0] + d[0], a[1] + d[1]]]) best = Math.min(best, Math.hypot(Math.max(0, Math.abs(e[0]) - h), Math.max(0, Math.abs(e[1]) - h)));
+    const n = d[0] ** 2 + d[1] ** 2; if (n > 0) for (const c of [[h, h], [h, -h], [-h, h], [-h, -h]]) { const s = Math.max(0, Math.min(1, ((c[0] - a[0]) * d[0] + (c[1] - a[1]) * d[1]) / n)); best = Math.min(best, Math.hypot(c[0] - a[0] - s * d[0], c[1] - a[1] - s * d[1])); }
+  });
+  return best;
+}
+
 const circle = (D) => { const k = Math.tan(Math.PI / 8), r = D / 2; return { pts: [[0, 0, k], [r, -r, k], [D, 0, k], [r, r, k]] }; };
 
 function build(conn, ctx) {
@@ -81,25 +98,25 @@ function build(conn, ctx) {
   if (!rods.length) return { problems: [t('base.err.no-rods')] };
   const q = { ...conn, params: { ...p, width: S.width } }, made = buildBasePlate(q, ctx, { rods, across: p.lugTurn === 1, ...(S.round ? { outline: circle(p.length) } : {}) });
   if (!made.plates) return made;
-  const cp = C.profile, fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]), foot = C.m.start[2] <= C.m.end[2] ? C.m.start : C.m.end, O = add(foot, mul(cv, C.voff));
-  const at = (x, y, z) => { const w = add(O, add(mul(cv, x), mul(cu, y))); return [w[0], w[1], O[2] + z]; };
+  const cp = C.profile, fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cy = [-cv[1], cv[0], 0], hand = Math.sign(cy[0] * fc.u[0] + cy[1] * fc.u[1]) || 1, foot = C.m.start[2] <= C.m.end[2] ? C.m.start : C.m.end, O = add(foot, mul(cv, C.voff));
+  const at = (x, y, z) => { const w = add(O, add(mul(cv, x), mul(cy, y))); return [w[0], w[1], O[2] + z]; };   // hand: 1 when the section's own u points to +y, −1 when it points the other way
   const plate = made.plates[0], problems = [...made.problems], plates = [...made.plates], welds = [...made.welds], holes = [...made.holes], bolts = made.bolts;
   const say = (key, v) => problems.push(t(key, v)), spot = (x, y) => ({ x: num(x), y: num(y) });
 
   // the rods: on the plate, clear of the column
   const row = p.washers ? dg1Row(p.rodD) : null, ws = p.washers ? p.washerSize || row?.washer || 2 * p.rodD : 2 * p.rodD;   // a round washer is drawn 2 d across
   for (const [x, y] of rods) {
-    const e = insideEdge(S, x, y), g = sectionFrom(cp, x, y);
+    const e = insideEdge(S, x, y), g = sectionFrom(cp, x, y * hand);
     if (e < enMin(1.2, p.hole)) say('base.warn.rod-edge', { ...spot(x, y), e: num(Math.max(0, e)), min: num(1.2 * p.hole) });
     else if (e <= p.hole / 2) say('base.warn.rod-off', spot(x, y));
     if (g.hollow) say('base.warn.rod-in-tube', spot(x, y));
-    else if (g.gap < ws / 2 + p.weld * (p.fJoint ? 0 : 1)) say('base.warn.rod-column', { ...spot(x, y), g: num(g.gap), need: num(ws / 2 + (p.fJoint ? 0 : p.weld)) });
+    else if (g.gap < ws / 2 + p.weld * (p.fJoint ? 0 : 1) || (p.washers && squareFrom(cp, x, y * hand, ws / 2) < (p.fJoint ? 0 : p.weld) - 0.05)) say('base.warn.rod-column', { ...spot(x, y), g: num(g.gap), need: num(ws / 2 + (p.fJoint ? 0 : p.weld)) });
   }
   for (let i = 0; i < rods.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(rods[i][0] - rods[j][0], rods[i][1] - rods[j][1]) < p.hole + 1) { say('base.warn.rods-meet', spot(...rods[i])); break; }
   if (S.length < cp.depth || S.width < cp.width || (S.round && cp.loops[0].some(([u, v]) => Math.hypot(u, v) > p.length / 2))) say('conn.warn.plate-small');
 
   // stiffeners: from the column's face to the plate's edge
-  const runs = stiffRuns(p, cp, S, problems), H = p.stiffH, T = p.stiffT;
+  const runs = stiffRuns(p, cp, S, hand, problems), H = p.stiffH, T = p.stiffT;
   const tip = p.stiffTip > 0 && p.stiffTip < H ? p.stiffTip : 0;
   if (runs.length && p.stiffTip > H + 1e-6) say('base.warn.stiff-tip', { tip: num(p.stiffTip), h: num(H) });
   runs.forEach(({ way, off, from }, i) => {
@@ -123,10 +140,10 @@ function build(conn, ctx) {
   // grout holes
   for (const h of holesIn) {
     holes.push({ target: plate.key, world: at(h.x, h.y, p.tp / 2), face: 'plate', d: h.d });
-    const g = sectionFrom(cp, h.x, h.y), r = h.d / 2, lug = p.lugD > 0 ? [Math.abs(h.x) - (p.lugTurn ? p.lugT : p.lugW) / 2, Math.abs(h.y) - (p.lugTurn ? p.lugW : p.lugT) / 2] : null;
+    const g = sectionFrom(cp, h.x, h.y * hand), r = h.d / 2, lug = p.lugD > 0 ? [Math.abs(h.x) - (p.lugTurn ? p.lugT : p.lugW) / 2, Math.abs(h.y) - (p.lugTurn ? p.lugW : p.lugT) / 2] : null;
     if (insideEdge(S, h.x, h.y) < r + p.tp / 2) say('base.warn.hole-edge', spot(h.x, h.y));
     if (g.hollow || g.gap < r + (p.fJoint ? 0 : p.weld)) say(g.hollow ? 'base.warn.hole-tube' : 'base.warn.hole-column', spot(h.x, h.y));
-    if (rods.some(([x, y]) => Math.hypot(x - h.x, y - h.y) < r + Math.max(p.hole, ws) / 2)) say('base.warn.hole-rod', spot(h.x, h.y));
+    if (rods.some(([x, y]) => Math.hypot(x - h.x, y - h.y) < r + Math.max(p.hole, ws) / 2 || (p.washers && Math.hypot(Math.max(0, Math.abs(x - h.x) - ws / 2), Math.max(0, Math.abs(y - h.y) - ws / 2)) < r))) say('base.warn.hole-rod', spot(h.x, h.y));
     if (lug && Math.hypot(Math.max(0, lug[0]), Math.max(0, lug[1])) < r + p.weld) say('base.warn.hole-lug', spot(h.x, h.y));
   }
   if (p.grout > 0 && !holesIn.length && (Math.min(S.length, S.width) > 610 || p.lugD > 0)) say('base.warn.grout-holes');
@@ -164,17 +181,19 @@ function edgeAlong(S, way, o) {
   return Math.min(to(0, S.length / 2), to(1, S.width / 2));
 }
 /** The stiffeners: { way (a unit vector on the plate), off (to the side), from (the column's face along it) }. */
-function stiffRuns(p, cp, S, problems) {
+function stiffRuns(p, cp, S, hand, problems) {
   const pipe = cp.kind === 'CHS', tube = cp.kind === 'RHS';
   if (pipe && p.stiffN >= 3) return Array.from({ length: Math.min(24, Math.round(p.stiffN)) }, (_, i, l = Math.min(24, Math.round(p.stiffN))) => { const a = 2 * Math.PI * i / l; return { way: [Math.cos(a), Math.sin(a)], off: 0, from: cp.depth / 2 }; });
   if (!p.stiffeners) return [];
   if (cp.kind === 'L') { problems.push(t('conn.warn.stiff-angle')); return []; }
   if (['T', 'LC', 'Z'].includes(cp.kind)) { problems.push(t('conn.warn.stiff-kind', { profile: cp.name })); return []; }
   if (p.stiffeners !== 2 && p.stiffeners !== 4) { problems.push(t('conn.warn.stiff-count')); return []; }
-  const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2), web = cp.kind === 'C' ? (cp.tw - cp.bf) / 2 : 0;
+  const hd = cp.depth / 2, hw = (sg) => (cp.kind === 'I' || cp.kind === 'C' ? webFaceAt(cp, sg) : cp.width / 2), web = cp.kind === 'C' ? hand * (cp.tw - cp.bf) / 2 : 0;
   const runs = [{ way: [1, 0], off: web, from: hd }, { way: [-1, 0], off: -web, from: hd }];
-  if (p.stiffeners === 4) runs.push({ way: [0, 1], off: 0, from: hw(1) }, { way: [0, -1], off: 0, from: hw(-1) });
+  if (p.stiffeners === 4) runs.push({ way: [0, hand], off: 0, from: hw(1) }, { way: [0, -hand], off: 0, from: hw(-1) });
   if (!tube || !(p.stiffTwo > 0)) return runs;
+  const least = p.stiffT + 2 * p.weld;   // room for the fillets that face each other
+  if (p.stiffTwo < least - 0.05) { problems.push(t('base.warn.stiff-close', { d: num(p.stiffTwo), need: num(least) })); return []; }
   return runs.flatMap((r) => {   // two on each wall of a tube
     const flat = (r.way[0] ? cp.width : cp.depth) - 2 * (cp.ro || 2 * cp.t);
     if (p.stiffTwo + p.stiffT > flat + 1e-6) problems.push(t('base.warn.stiff-two', { d: num(p.stiffTwo), flat: num(Math.max(0, flat - p.stiffT)) }));
@@ -188,10 +207,13 @@ function clean(raw) {
   const rods = list(raw.rods, RODS_MAX, () => ({})), holes = list(raw.holes, GROUT_HOLES_MAX, (q) => { const d = r3(Number(q.d)); return d >= 10 && d <= 500 ? { d } : null; });
   if (rods.length) out.rods = rods;
   if (holes.length) out.holes = holes;
-  if (typeof raw.footing === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.footing)) out.footing = raw.footing;
+  if (typeof raw.footing === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.footing)) {
+    out.footing = raw.footing;
+    const x = r3(Number(raw.footingAt?.x)), y = r3(Number(raw.footingAt?.y)); if (raw.footingAt && inRange(x, 1e5) && inRange(y, 1e5)) out.footingAt = { x, y };
+  }
   return out;
 }
-const own = ({ footing, ...rest }) => rest;   // each column stands on its own footing
+const own = ({ footing, footingAt, ...rest }) => rest;   // each column stands on its own footing
 
 defineParams({
   rodPattern: { label: 'base.param.pattern', help: 'base.help.pattern', choices: [0, 1, 2, 3, 4] },
@@ -222,22 +244,28 @@ extendKind('baseplate', {
     return k === 'stiffeners' && kind === 'CHS' && p.stiffN >= 3;
   },
   extra: {
-    clean, mapIds: (e, { footing }) => { const f = e.footing && footing(e.footing), { footing: _f, ...rest } = e; return f ? { ...rest, footing: f } : rest; },
+    clean, mapIds: (e, { footing }) => { const f = e.footing && footing(e.footing), rest = own(e); return f ? { ...rest, footing: f, ...(e.footingAt ? { footingAt: e.footingAt } : {}) } : rest; },
     template: own, like: own,
   },
-  // the section's own axes are right-handed in a mirror too: what was on one side of the web is on the other
-  mirrored(c, { moved }) {
+  // what stood at x, y stands at its image: how x and y go there depends on the section (transform.js)
+  mirrored(c, { moved, image }) {
     if (!moved.has(c.column)) return null;
-    const out = {}, e = c.extra, y = (l) => l.map((q) => ({ ...q, y: -q.y + 0 }));
-    if (c.params.rodTurn) out.rodTurn = r3((720 - c.params.rodTurn) % 360);
-    if (e?.rods || e?.holes) out.extra = { ...e, ...(e.rods ? { rods: y(e.rods) } : {}), ...(e.holes ? { holes: y(e.holes) } : {}) };
+    const M = image(c.column), out = {}, e = c.extra, go = (q) => ({ ...q, x: r3(M[0][0] * q.x + M[0][1] * q.y), y: r3(M[1][0] * q.x + M[1][1] * q.y) });
+    if (c.params.rodPattern === 3) { const a = (c.params.rodTurn || 0) * Math.PI / 180, q = go({ x: 1000 * Math.cos(a), y: 1000 * Math.sin(a) }), turn = Math.round((Math.atan2(q.y, q.x) * 180 / Math.PI + 360) * 100) / 100 % 360; if (turn !== (c.params.rodTurn || 0)) out.rodTurn = turn; }
+    if (e?.rods || e?.holes || e?.footingAt) out.extra = { ...e, ...(e.footingAt ? { footingAt: go(e.footingAt) } : {}), ...(e.rods ? { rods: e.rods.map(go) } : {}), ...(e.holes ? { holes: e.holes.map(go) } : {}) };
+    if (Math.abs(M[0][1]) > 0.5) {   // an equal angle: its two legs change places, and with them length and width
+      const p = allParams(c), swap = (a, b) => { if (p[a] !== p[b]) { out[a] = p[b]; out[b] = p[a]; } };
+      if (p.bpRound !== 1) swap('length', 'width');
+      swap('sx', 'sy'); swap('rodNx', 'rodNy');
+      if (p.lugD > 0) out.lugTurn = p.lugTurn === 1 ? 0 : 1;
+    }
     return Object.keys(out).length ? out : null;
   },
 });
 
-/** The column's foot: { p (the section's middle at the plate's underside), v, u } from a base plate's connection. */
+/** The column's foot: { p (the section's middle at the plate's underside), v, u } from a base plate's connection: v along x, u along y of the rods' places. */
 export function footOf(state, c, voff = 0) {
   const m = memberOf(state, c.column); if (!m) return null;
   const f = frame(m.start, m.end, m.rotation), low = m.start[2] <= m.end[2] ? m.start : m.end, v = norm([f.v[0], f.v[1], 0]);
-  return { p: add(low, mul(v, voff)), v, u: norm([f.u[0], f.u[1], 0]) };
+  return { p: add(low, mul(v, voff)), v, u: [-v[1], v[0], 0] };
 }

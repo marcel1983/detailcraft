@@ -67,6 +67,7 @@ import { t } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas, allParams } from './conn-kinds.js';
 import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
+import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
 import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
@@ -338,9 +339,9 @@ function weldTail(S, [x, y], dir, text) {
 }
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
-export const weldWords = (w, marks) => (w.hand ? handWords(w, marks) : t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
+export const weldWords = (w, marks) => (w.hand ? handWords(w, marks) : (w.run ? (s) => s + ': ' + t(w.run.end > 0 ? 'beamplate.weld.run-end' : 'beamplate.weld.run', { lap: lenText(w.run.lap), end: lenText(w.run.end), l: lenText(w.length) }) : (s) => s)(t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
   ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: whereOf(w).toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
-  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) }));
+  ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) })));
 /** One put in by hand: its kind and size, the parts, its sides, its pitch, and that it is made on site. */
 const handWords = (w, marks) => [t('hweld.words', { kind: handName(w), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' ') }), ...(w.sides === 'both' || w.sides === 'stagger' ? [t('hweld.words.' + w.sides)] : []), ...(w.pitch ? [t(w.kind === 'plug' ? 'hweld.words.spacing' : 'hweld.words.pitch', { len: lenText(w.len || 0), pitch: lenText(w.pitch) })] : []), ...(w.allRound ? [t('hweld.words.round')] : []), ...(w.field ? [t('hweld.words.field')] : []), ...(w.tail ? [w.tail] : [])].join(', ');
 const handName = (w) => t('hweld.kind.' + w.kind + (w.size || w.kind === 'cjp' ? '' : '.unset'), { size: w.size ? wsz(w.size) + (w.sizeFar ? ' / ' + wsz(w.sizeFar) : '') : '', s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0) });
@@ -685,7 +686,8 @@ function gaContent(state, built, marks, view) {
     else if (Math.abs(dot([f.x, f.y, 0], view.A) - (view.lo + view.hi) / 2) > (view.hi - view.lo) / 2 + Math.max(f.L, f.B) / 2) continue;   // DC.132: half the elevation's depth
     const corners = [];
     for (const z of zs) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corners.push([f.x + c * a * f.L / 2 - s * b * f.B / 2, f.y + s * a * f.L / 2 + c * b * f.B / 2, z]);
-    prims.push({ kind: 'loop', pts: hull(corners.map(P)), style: STYLE.footing, footing: f, tag: view.kind === 'plan' ? marks.footingMark?.get(f.id) || '' : '' });
+    prims.push({ kind: 'loop', pts: hull(corners.map(P)), style: STYLE.footing, footing: f, tag: view.kind === 'plan' ? [marks.footingMark?.get(f.id) || '', ...(ft.pockets || []).map(pocketText)].filter(Boolean).join('  ') : '' });
+    for (const Q of ft.pockets || []) prims.push({ kind: 'loop', pts: hull([Q.bottom, Q.top].flatMap((z) => pocketCorners(Q).map(([x, y]) => P([x, y, z])))), style: STYLE.footing, footing: f });   // where a shear lug goes in
   }
   if (view.kind === 'plan') for (const pr of prims) if (pr.tag && pr.part) pr.more = planWords(built, pr.part);   // studs and camber beside the mark
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -738,6 +740,9 @@ function hullWidth(pts, a, b) {
   const d = pts.map(([x, y]) => (x - a[0]) * nx + (y - a[1]) * ny);
   return Math.max(...d) - Math.min(...d);
 }
+
+/** A shear lug's pocket in a footing in words: its size on plan, how deep and the level of its bottom. */
+const pocketText = (Q) => t('base.sheet.pocket-at', { w: lenText(Q.long), t: lenText(Q.wide), d: lenText(Q.top - Q.bottom), z: (Q.bottom >= 0 ? '+' : '') + lenText(Q.bottom) });
 
 /** What the label of a prim is known by: the part, or the footing. */
 const labelOf = (pr) => (pr.part ? pr.part.id : 'footing:' + pr.footing.id);
@@ -1152,8 +1157,8 @@ function studSide(S, s, at, up, n) {
 /** The bolts and rods that ship with an assembly, a line for each size. */
 function looseLines(G) {
   const by = new Map();
-  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
-  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : ''); });
+  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop, level] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : ''); });
 }
 
 /** How the members of a part mark are spliced: [] when they are not. */
@@ -1859,6 +1864,11 @@ function fieldWeld(S, tip, size, dir) {
   S.taken.push({ x0: x0 - 0.5, x1: x0 + 14.5, y0: k[1] - 3.2, y1: k[1] + 6 });
 }
 
+/** Where the site welds of moment plates start on each beam: a lap back from the plate's far end, across the view. */
+const lapEnds = (g, plates, loc) => g.fieldWelds.filter((w) => w.run).flatMap((w) => plates.filter((p) => w.between.includes(p.id)).map((p) => {
+  const x = worldCorners(p).map((c) => loc(c)[0]), beam = g.parts.find((q) => w.between.includes(q.id)), far = Math.sign(loc(mul(add(beam.start, beam.end), 0.5))[0]);
+  return (far > 0 ? Math.max(...x) : Math.min(...x)) - far * w.run.lap;
+}));
 /** One view of a connection at (cx, cy) on the sheet, at 1:n: its lines, its members' marks, and the bolts' dimensions. */
 function detailView(S, g, v, cx, cy, n, marks, main, id) {
   const mx = (v.win[0] + v.win[1]) / 2, my = (v.win[2] + v.win[3]) / 2, X = (x) => cx + (x - mx) / n, Y = (y) => cy + (y - my) / n;
@@ -1883,10 +1893,15 @@ function detailView(S, g, v, cx, cy, n, marks, main, id) {
   if ((on.length && g.as !== 'gusset') || lone) {
     const at = lone ? [[loc(g.parts[0].start)[0], loc(g.plates[0].start)[1]]] : on.map((b) => loc(b.head)), near = lone ? faced : faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
     const edge = near.flatMap((p) => worldCorners(p).map(loc));
-    const xs = uniq([...at.map((q) => q[0]), ...(edge.length ? [Math.min(...edge.map((q) => q[0])), Math.max(...edge.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
+    const laps = lone ? lapEnds(g, near, loc) : [];   // where the weld to each beam starts
+    const xs = uniq([...at.map((q) => q[0]), ...laps, ...(edge.length ? [Math.min(...edge.map((q) => q[0])), Math.max(...edge.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
     const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings
     if (rows && xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
     if (rows && ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }
+  }
+  if (main && g.as === 'beamplate' && !g.bolts.some((b) => b.conn === g.conn.id)) {   // the plates under the beams: their laps, from the girder's middle
+    const under = g.plates.filter((p) => p.conn === g.conn.id && !p.id.endsWith('.top')), q = under.flatMap((p) => worldCorners(p).map((c) => loc(c)[0]));
+    if (under.length) S.chainH(uniq([loc(g.parts[0].start)[0], ...lapEnds(g, under, loc), Math.min(...q), Math.max(...q)], 1), X, low - 4, low - 1, -5, 'field');
   }
   if (main) for (const p of g.parts) {   // each member's mark and section where the window cuts it
     const a = loc(toWorld(p.frame, 0, 0, 0, p.voff)), b = loc(toWorld(p.frame, p.length, 0, 0, p.voff)), d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d);
@@ -2048,14 +2063,24 @@ export function anchorSheet(state, built, marks, i) {
     const plate = built.byId.get(c.id + '.plate'), col = built.byId.get(c.column);
     const rods = built.bolts.filter((b) => b.conn === c.id && b.kind === 'ANCHORBOLT');
     if (!plate || !col || !rods.length) continue;
-    const p = c.params, all = allParams(c), S0 = plateSize(all), pocket = all.lugD > 0 && all.lugPocket > 0 ? all.lugPocket : 0;
-    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
+    const p = c.params, all = allParams(c), S0 = plateSize(all), pit = built.footings.flatMap((f) => f.pockets || []).find((Q) => Q.conn === c.id), pocket = pit ? all.lugPocket : 0;
+    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0, pit, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
   }
   if (!groups.length) return null;
   // marks: rods by (diameter, length, projection, embedment, grade); patterns by (sx, sy, plate size, rods)
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
   // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
-  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, g.plate.length, g.rods.length, g.p.hole]).join('|');
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, g.plate.length, g.rods.length, g.p.hole]).join('|');
+  /** What a pattern's figure does not say by itself, a line each. */
+  const wordsOf = (g) => {
+    const a = g.all, held = built.bolts.some((b) => b.conn === g.c.id && b.level > 0), set = built.byId.get(g.c.id + '.set'), weld = built.welds.find((w) => w.conn === g.c.id && w.whereKey === 'base.weld.washer'), holes = g.c.extra?.holes;
+    return [...(a.rodPattern === 3 ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(a.rodCircle), a: fmt1(a.rodTurn) })] : []),
+      ...(holes ? [t('base.sheet.holes', { n: holes.length, d: [...new Set(holes.map((h) => lenText(h.d)))].join(', ') })] : []),
+      ...(g.pit ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(g.lug[3]) })] : g.lug.length && g.more ? [t('base.sheet.lug', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(a.lugD) })] : []),
+      ...(held ? [t('base.sheet.level')] : []), ...(set ? [t('base.sheet.set', { mark: marks.partMark.get(set.id) || '', size: plateText(set.profileName) + ' x ' + lenText(set.length) })] : []), ...(weld ? [t('base.sheet.washer-weld', { size: wsz(weld.size) })] : [])];
+  };
+  /** Which way x of a pattern with its own places points on the plan, where it is not to the right. */
+  const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };
   const rodMark = new Map(), patMark = new Map();
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
   const gx = state.grids.x, gy = state.grids.y;
@@ -2068,7 +2093,7 @@ export function anchorSheet(state, built, marks, i) {
   const rodRows = [[t('dwg.anchor.col.mark'), t('dwg.anchor.col.qty'), t('dwg.anchor.col.dia'), t('dwg.anchor.col.length'), t('dwg.anchor.col.proj'), t('dwg.anchor.col.embed'), t('dwg.anchor.col.grade')]];
   for (const [k, m] of rodMark) { const [d, len, pr, em, gr] = k.split('|'); rodRows.push([m, String(groups.filter((g) => rodKey(g) === k).reduce((t, g) => t + g.rods.length, 0)), ...[d, len, pr, em].map((v) => (v === '' || !Number.isFinite(+v) ? v : sizeText(+v))), gr]); }
   const bpRows = [[t('dwg.anchor.col.grid'), t('dwg.anchor.col.column'), t('dwg.anchor.col.pattern'), t('dwg.anchor.col.plate'), t('dwg.anchor.col.rods'), t('dwg.anchor.col.top')]];
-  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', patMark.get(patKey(g)), plateText(g.plate.profileName) + ' x ' + lenText(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), (g.top >= 0 ? '+' : '') + lenText(g.top)]);
+  for (const g of [...groups].sort((a, b) => where(a).localeCompare(where(b), 'en', { numeric: true }))) bpRows.push([where(g), marks.asmMark.get(marks.asmOf.get(g.col.id)) || '', patMark.get(patKey(g)) + turnedTo(g), plateText(g.plate.profileName) + ' x ' + lenText(g.plate.length), g.rods.length + ' ' + rodMark.get(rodKey(g)), (g.top >= 0 ? '+' : '') + lenText(g.top)]);
   const colW = (rows) => rows[0].map((_, c) => Math.max(...rows.map((r) => textWidth(r[c], 2.2, true))) + 3);
   const wR = colW(rodRows), wB = colW(bpRows);
   const tableW = Math.max(wR.reduce((a, b) => a + b, 0), wB.reduce((a, b) => a + b, 0));
@@ -2092,33 +2117,46 @@ export function anchorSheet(state, built, marks, i) {
   const detW = Math.max(tableW, 70), detH = Math.min(70, (AREA.y1 - AREA.y0 - 6 - tablesH) / patMark.size - 10);
   /** One pattern's detail, its heading at (tx0, ty), in a room detW × detH. */
   const pattern = (S, k, pm, tx0, ty, detW, detH) => {
-    const g = groups.find((x) => patKey(x) === k), cx = tx0 + detW / 2, cy = ty - 6 - detH / 2;
-    const pl = plateRing(g), F = footOf(state, g.c, g.col.voff), W = (x, y) => [F.p[0] + F.v[0] * x + F.u[0] * y, F.p[1] + F.v[1] * x + F.u[1] * y];
+    const g = groups.find((x) => patKey(x) === k), says = g.more ? wordsOf(g).flatMap((s) => wrapped(s, detW, 2.1)) : [], put = g.more ? g.c.extra?.holes || [] : [];
+    const down = Math.max(0, says.length - 1) * 3; detH -= down;
+    const cx = tx0 + detW / 2, cy = ty - 6 - down - detH / 2;
+    const F = footOf(state, g.c, g.col.voff);
     const cc = [g.col.start[0], g.col.start[1]];
+    // a column turned to neither axis: its own pattern is drawn square to the sheet, so that every figure is one along the plate
+    const at = Math.atan2(F.v[1], F.v[0]), skew = g.more && Math.abs(Math.sin(2 * at)) > 1e-4 ? at : 0, [co, si] = [Math.cos(skew), Math.sin(skew)];
+    const sq = skew ? ([x, y]) => [cc[0] + (x - cc[0]) * co + (y - cc[1]) * si, cc[1] - (x - cc[0]) * si + (y - cc[1]) * co] : (w) => w;
+    const pl = plateRing(g).map(sq), W = (x, y) => sq([F.p[0] + F.v[0] * x + F.u[0] * y, F.p[1] + F.v[1] * x + F.u[1] * y]), rods = g.rods.map((r) => sq(r.head));
     const ext = Math.max(...pl.map((q) => Math.max(Math.abs(q[0] - cc[0]), Math.abs(q[1] - cc[1])))) * 2 + 60;
-    const n = sheetScale('details', pickScale(ext, Math.min(detW, detH) - 14));
+    const n = sheetScale('details', pickScale(ext, Math.min(detW, detH) - (put.length ? 34 : 14)));
     const D = ([x, y]) => [cx + (x - cc[0]) / n, cy + (y - cc[1]) / n], P0 = D([Math.min(...pl.map((q) => q[0])), Math.min(...pl.map((q) => q[1]))]), P1 = D([Math.max(...pl.map((q) => q[0])), Math.max(...pl.map((q) => q[1]))]);
     S.toView('bp:' + pm);
-    S.view('bp:' + pm, (x) => D([x, 0])[0], (y) => D([0, y])[1], [...P0, ...P1], { o: [0, 0, 0], ...VIEW_DIR.plan(), space: 'world', ids: [g.plate.id, g.col.id] });
+    S.view('bp:' + pm, skew ? (x) => cx + x / n : (x) => D([x, 0])[0], skew ? (y) => cy + y / n : (y) => D([0, y])[1], [...P0, ...P1], { o: skew ? [...cc, 0] : [0, 0, 0], ...VIEW_DIR.plan(), ...(skew ? { R: [co, si, 0], U: [-si, co, 0] } : {}), space: 'world', ids: [g.plate.id, g.col.id] });
     S.P(pl.map(D), { ...STYLE.outline, closed: true });
-    for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return D([w[0], w[1]]); }), { ...STYLE.thin, closed: true });
+    for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return D(sq([w[0], w[1]])); }), { ...STYLE.thin, closed: true });
     const half = ext / 2 / n;
     S.P([[cx - half, cy], [cx + half, cy]], STYLE.center); S.P([[cx, cy - half], [cx, cy + half]], STYLE.center);
-    const typed = g.more && g.all.rodPattern === 4, xs = uniq([...g.rods.map((r) => r.head[0]), ...(typed ? [cc[0]] : [])]), ys = uniq([...g.rods.map((r) => r.head[1]), ...(typed ? [cc[1]] : [])]);   // rods typed one by one: from the column's middle
-    for (const r of g.rods) { const q = D([r.head[0], r.head[1]]); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3 }); }
+    const typed = g.more && g.all.rodPattern === 4, xs = uniq([...rods.map((r) => r[0]), ...(typed ? [cc[0]] : [])]), ys = uniq([...rods.map((r) => r[1]), ...(typed ? [cc[1]] : [])]);   // rods typed one by one: from the column's middle
+    for (const r of rods) { const q = D(r); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3 }); }
     for (const h of g.c.extra?.holes || []) S.C(D(W(h.x, h.y)), Math.max(0.5, h.d / 2 / n), STYLE.thin);
     if (g.more && g.lug.length) { const [w, th, turned] = g.lug, [a, b] = turned ? [th / 2, w / 2] : [w / 2, th / 2]; S.P([[a, b], [-a, b], [-a, -b], [a, -b]].map(([x, y]) => D(W(x, y))), { ...STYLE.hidden, closed: true }); }
     const ring = g.all.rodPattern === 3;
-    if (ring) S.C([cx, cy], g.all.rodCircle / 2 / n, STYLE.center);
+    if (ring) { const o = D(W(0, 0)), a = g.all.rodTurn * Math.PI / 180, far = g.all.rodCircle / 2; S.C(o, far / n, STYLE.center); S.P([o, D(W(Math.cos(a) * far, Math.sin(a) * far))], STYLE.thin); }   // to the first rod
+    if (g.more) for (const [w, q] of [['x', W(1, 0)], ['y', W(0, 1)]]) {   // which way the places are counted
+      const o = D(W(0, 0)), e = D(q), l = Math.hypot(e[0] - o[0], e[1] - o[1]), r = half + 2.2; S.T(w, cx + (e[0] - o[0]) / l * r, cy + (e[1] - o[1]) / l * r - 0.8, 2.1, { align: 'center' });
+    }
     const px = pl.map((q) => q[0]), py = pl.map((q) => q[1]);
     S.chainH(uniq([Math.min(...px), ...(ring ? [] : xs), Math.max(...px)]), (v) => D([v, 0])[0], cy - half - 3, D([0, Math.min(...py)])[1] - 1, -5, 'anchor');
     S.chainV(uniq([Math.min(...py), ...(ring ? [] : ys), Math.max(...py)]), (v) => D([0, v])[1], cx - half - 3, D([Math.min(...px), 0])[0] - 1, -5, 'anchor');
+    if (put.length) {   // the grout holes from the column's middle, on a line of their own outside the rods'
+      const hs = put.map((h) => W(h.x, h.y)), o = W(0, 0);
+      S.chainH(uniq([o[0], ...hs.map((h) => h[0])]), (v) => D([v, 0])[0], cy - half - 14, D([0, Math.min(...py)])[1] - 1, -5, 'anchor');
+      S.chainV(uniq([o[1], ...hs.map((h) => h[1])]), (v) => D([0, v])[1], cx - half - 14, D([Math.min(...px), 0])[0] - 1, -5, 'anchor');
+    }
     S.T(pm + '  ' + ratio(n), tx0, ty, 2.6, { bold: true });
     S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
-    const says = [...(ring ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(g.all.rodCircle), a: fmt(g.all.rodTurn) })] : []), ...(g.c.extra?.holes ? [t('base.sheet.holes', { n: g.c.extra.holes.length, d: [...new Set(g.c.extra.holes.map((h) => lenText(h.d)))].join(', ') })] : []), ...(g.more && g.lug[3] ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]) })] : [])];
-    if (says.length) { const s = says.join('; '); S.T(s, tx0, ty - 3.4, Math.min(2.1, 2.1 * detW / textWidth(s, 2.1))); }
+    says.forEach((l, i) => S.T(l, tx0, ty - 3.4 - 3 * i, 2.1));
   };
-  const small = detH < 30, more = small && groups.some((g) => g.more);   // no room for them: patterns the tables do not say all of go on a sheet of their own
+  const small = groups.some((g) => detH - (g.more ? 3 * Math.max(0, wordsOf(g).flatMap((l) => wrapped(l, detW, 2.1)).length - 1) + (g.c.extra?.holes ? 20 : 0) : 0) < 30), more = small && groups.some((g) => g.more);   // no room for them: patterns the tables do not say all of go on a sheet of their own
   if (!small) for (const [k, pm] of patMark) { pattern(S, k, pm, tx0, ty, detW, detH); ty -= detH + 10; }
   S.toView(null);
   ty = drawTable(rodRows, wR, t('dwg.anchor.rods'), ty);
@@ -2247,7 +2285,7 @@ export function partPrints(built, marks, connections = []) {
     if (p.conn || joins.some((w) => w.hand)) fieldWeld.set('part:' + p.id, weldPrint(joins.filter((w) => moments.has(w.conn) || w.between.some((id) => marks.asmOf.get(id) !== main)), p));
     ga.set('part:' + p.id, crc([...body, ...count, marks.asmOf.get(p.id) === p.id ? marks.asmMark.get(p.id) || '' : '']));
   }
-  for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '']); detail.set('footing:' + id, v); ga.set('footing:' + id, v); approval.set('footing:' + id, v); }
+  for (const ft of built.footings || []) { const { id, ...f } = ft.f; const v = crc([f, marks.footingMark?.get(id) || '', ...(ft.pockets?.length ? [ft.pockets.map(({ conn, ...Q }) => [...Q.at, Q.long, Q.wide, Q.top, Q.bottom].map(r).concat(Q.way.map((e) => Math.round(e * 1e4))))] : [])]); detail.set('footing:' + id, v); ga.set('footing:' + id, v); approval.set('footing:' + id, v); }
   const asIn = (id, main) => {
     const p = built.byId.get(id), M = built.byId.get(main), o = toLocal(M.frame, p.frame.o);
     return crc([...made.get(id), [o.x, o.u, o.v].map((n) => at(n, 0.1)), [p.frame.x, p.frame.u].flatMap((d) => [M.frame.x, M.frame.u, M.frame.v].map((e) => at(dot(d, e), 0.001))), weld.get('part:' + id) || '']);

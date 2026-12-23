@@ -7,6 +7,7 @@
  * be there, because the plates start where that one leaves the flanges (a cope, a setback).
  *   on top     one plate for both beams, over the girder
  *   underneath plBottom 1: a plate for each beam, welded to the girder's web in the shop; 2: one plate for both, under the girder; 0: none
+ *              their bolts go in from below, or from above where the girder's bottom flange leaves no room for that
  *   plJoin     0 bolted to the flanges, 1 welded to them on site (fillets along the plate's sides and across its ends). A plate that goes over or under the
  *              girder is sent bolted to beam a, as a splice's plates are, or by itself when it is welded: the shop must not weld it on
  * The bolts and plates are named as those of flange plates at a column (fpT, fpW, …). No strength is worked out.
@@ -57,18 +58,18 @@ function build(c, ctx) {
   const ends_ = (e, side) => (bolted ? e.from[side] + p.fpFirst + (rows - 1) * p.fpPitch + p.fpEdge : e.from[side] + p.plLap);   // how far a plate reaches over beam e
   const grips = (e) => T + e.bp.tf;
   /** Plate `key` (its middle at height z, w wide) fixed to beam e's flange: sd 1 the top one, −1 the bottom one. */
-  function fix(key, e, sd, z, w) {
+  function fix(key, e, sd, z, w, above = false) {   // above: the bolts of a lower plate put in from over the flange
     const sg = e === a ? -1 : 1, side = sd > 0 ? 'top' : 'bottom', s0 = e.from[side], face = z - sd * T / 2;
     if (bolted) {
       const grip = grips(e), length = p.fpL || ceil5(grip + p.allowance), own = (dot(e.P.frame.v, [0, 0, 1]) > 0) === (sd > 0) ? 'top' : 'bottom';
       for (let i = 0; i < rows; i++) for (const q of [1, -1]) {
         const x = sg * (s0 + p.fpFirst + i * p.fpPitch), u = q * p.fpGauge / 2;
         holes.push({ target: key, world: at(x, u, z), face: 'plate', d: p.fpHole }, { target: e.id, world: at(x, u, face - sd * e.bp.tf / 2), face: own, d: p.fpHole });
-        bolts.push({ conn: c.id, d: p.fpD, length, grip, grade: p.grade, head: at(x, u, face + sd * T), axis: [0, 0, -sd], kind: 'BOLT' });
+        bolts.push({ conn: c.id, d: p.fpD, length, grip, grade: p.grade, head: at(x, u, above ? face - sd * e.bp.tf : face + sd * T), axis: [0, 0, above ? sd : -sd], kind: 'BOLT' });
       }
     } else {   // on the flange inside its edges, or round the flange on the plate
       const inside = w < e.bp.bf, slack = Math.abs(w - e.bp.bf) / 2;
-      welds.push({ conn: c.id, kind: 'fillet', size: p.plWeld, between: [e.id, key], length: 2 * p.plLap + (inside ? w : 0), ...whereAt(sd > 0 ? 'beamplate.weld.top' : 'beamplate.weld.bottom'), field: true });
+      welds.push({ conn: c.id, kind: 'fillet', size: p.plWeld, between: [e.id, key], length: 2 * p.plLap + (inside ? w : 0), run: { lap: p.plLap, end: inside ? w : 0 }, ...whereAt(sd > 0 ? 'beamplate.weld.top' : 'beamplate.weld.bottom'), field: true });
       if (slack < p.plWeld + 1.5) say('beamplate.warn.weld-room', { w: num(w), bf: num(e.bp.bf), need: num(2 * (p.plWeld + 1.5)) });
     }
   }
@@ -85,7 +86,13 @@ function build(c, ctx) {
       if (room < Math.max(gp.r || 0, p.fpWeld) - 0.05) return no('beamplate.err.low-room', { d: num(Math.max(0, room)), need: num(Math.max(gp.r || 0, p.fpWeld)) });
       const xs = [sg * e.S.off, sg * ends_(e, 'bottom')].sort((q, r) => q - r), id = plate(key, 'beamplate.role.low', ...xs, low - T / 2, W2, c.girder);
       welds.push({ conn: c.id, kind: 'fillet', size: p.fpWeld, between: [c.girder, id], length: 2 * W2, ...whereAt('beamplate.weld.web'), both: true });
-      fix(id, e, -1, low - T / 2, W2);
+      let above = false;
+      if (bolted) {   // over the girder's flange a bolt goes in from below only where its whole length clears it; else from above, where its end and nut clear it
+        const grip = grips(e), length = p.fpL || ceil5(grip + p.allowance), over = Array.from({ length: rows }, (_, k) => e.from.bottom + p.fpFirst + k * p.fpPitch).some((x) => x - p.fpD < gp.bf / 2);
+        above = over && room < length + 2;
+        if (above && room < length - grip + 2) say('beamplate.warn.bolt-room', { d: num(room), need: num(length - grip + 2), first: num(Math.ceil(gp.bf / 2 + p.fpD - e.from.bottom)) });
+      }
+      fix(id, e, -1, low - T / 2, W2, above);
     }
   }
 

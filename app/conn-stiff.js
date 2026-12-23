@@ -33,6 +33,17 @@ export function levelsFor(B, C, c, S) {
   return [{ z: mid + h * tilt, t: T, b, tag: 'top' }, { z: mid - h * tilt, t: T, b, tag: 'bottom' }];
 }
 
+/** The connections of beams at the column's web that stand where a doubler is, on a side it is on: their plates would be inside it. One that already stands on a plate as thick (pad) is right. */
+function onWeb(c, C, sides, cu, a, b, T, ctx) {
+  return (ctx.conns || []).filter((o) => {
+    if (o.id === c.id || !isBeamEnd(o) || o.column !== c.column || Math.abs((allParams(o).pad || 0) - T) < 0.1) return false;
+    const B = ctx.parts.get(o.beam); if (!B) return false;
+    const N = B.m[o.end], O = B.m[o.end === 'start' ? 'end' : 'start'], way = [O[0] - N[0], O[1] - N[1], 0]; if (Math.hypot(...way) < 1) return false;
+    const F = columnFace(C, norm(way)), z = N[2] + B.voff * B.frame.v[2], h = B.profile.depth / 2;
+    return F.onWeb && sides.includes(Math.sign(dot(F.n, cu))) && z - h < b && z + h > a;
+  }).map((o) => o.id);
+}
+
 export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
   const out = { plates: [], welds: [] }, cp = C.profile, say = (k, v) => problems.push(t(k, v));
   if (!p.cstSides && !(p.dblT > 0)) return out;
@@ -54,10 +65,10 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
   }
 
   // the doubler: flat on the web, between its fillets
-  const dbl = p.dblT > 0 ? (p.dblSides === 2 ? [1, -1] : [1]) : [], flat = Math.floor((L - 2 * (cp.r || 0)) * 10 + 1e-6) / 10;
+  const dbl = p.dblT > 0 ? (p.dblSides === 2 ? [1, -1] : [p.dblSides === 3 ? -1 : 1]) : [], flat = Math.floor((L - 2 * (cp.r || 0)) * 10 + 1e-6) / 10;
   let through = p.dblExt > 0, made = false;
   if (dbl.length) {
-    const both = p.cstSides && !p.cstAt && !(p.cstLen > 0) && (p.cstSides >= 2 || p.dblSides !== 2);
+    const both = p.cstSides && !p.cstAt && !(p.cstLen > 0) && (p.cstSides >= 2 || (dbl.length === 1 && dbl[0] === 1));
     if (!through && !both) say('stiff.warn.doubler-ends');
     else if (flat < 40) say('stiff.warn.doubler-room');
     else {
@@ -67,14 +78,16 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
         const u = sg * (cp.tw + p.dblT) / 2, st = at(0, u, a), en = at(0, u, b), f = frame(st, en, 0), key = c.id + '.db' + (i + 1);
         out.plates.push({ key, role: t('stiff.role.doubler'), profileName: plName(p.dblT, flat), material: p.plateGrade || 'A36', start: st, end: en, rotation: Math.atan2(dot(cu, f.u) * -1, dot(cu, f.v)) * 180 / Math.PI, position: 'middle', attachTo: c.column });
         const W = { conn: c.id, between: [c.column, key] };
-        if (p.dblJoint === 0) out.welds.push({ ...W, kind: 'fillet', size: p.dblWeld, length: 2 * (b - a) + 2 * flat, ...whereAt('stiff.weld.doubler'), allRound: true });
+        if (p.dblJoint === 0) out.welds.push(through ? { ...W, kind: 'fillet', size: p.dblWeld, length: 2 * (b - a) + 2 * flat, ...whereAt('stiff.weld.doubler'), allRound: true }
+          : { ...W, kind: 'fillet', size: p.dblWeld, length: 2 * (b - a), ...whereAt('stiff.weld.doubler-long') });   // its ends are welded to the stiffeners it stops at, below
         else {
           out.welds.push({ ...W, kind: 'cjp', size: 0, length: 2 * (b - a), ...whereAt('stiff.weld.doubler-side'), open: mul(cu, sg) });
           if (through) out.welds.push({ ...W, kind: 'fillet', size: p.dblWeld, length: 2 * flat, ...whereAt('stiff.weld.doubler-end') });
         }
       });
       made = true;
-      if (p.dblWeld > p.dblT + 1e-6 && (p.dblJoint === 0 || through)) say('conn.warn.cst-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
+      for (const o of onWeb(c, C, dbl, cu, a, b, p.dblT, ctx)) say('stiff.warn.doubler-web', { other: o });
+      if (p.dblWeld > p.dblT + 1e-6) say('conn.warn.cst-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
     }
   }
   if (!p.cstSides) return out;
@@ -116,12 +129,14 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
 
 defineParams({
   cstAt: { label: 'stiff.param.at', help: 'stiff.help.at', choices: [0, 1, 2] }, cstLen: { label: 'stiff.param.len', help: 'stiff.help.len' },
-  dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', choices: [1, 2] },
+  dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', help: 'stiff.help.dbl-sides', choices: [1, 3, 2] },
   dblExt: { label: 'stiff.param.dbl-ext', help: 'stiff.help.dbl-ext' }, dblJoint: { label: 'stiff.param.dbl-joint', help: 'stiff.help.dbl-joint', choices: [0, 1] }, dblWeld: { label: 'stiff.param.dbl-weld' },
 });
 const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0; };
+/** A doubler on one side of the web is on the other side of it in a mirror: a column's section keeps its own axes there (transform.js). */
+export const stiffMirrored = (c, { moved }) => { const p = allParams(c); return moved.has(c.column) && p.dblT > 0 && p.dblSides !== 2 && p.cstSides !== 1 ? { dblSides: p.dblSides === 3 ? 1 : 3 } : null; };
 extendKind('endplate', {
-  params: STIFF_MORE, hides: stiffHides,
+  params: STIFF_MORE, hides: stiffHides, mirrored: stiffMirrored,
   methods: [{
     when: newer, scans: true,
     build(c, ctx) {

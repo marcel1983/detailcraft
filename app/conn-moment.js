@@ -15,7 +15,7 @@
 import { add, sub, mul, dot, norm, frame } from './geom.js';
 import { buildMoment, buildShearTab, supportFace, columnFace, grooveOf, grooveProblems, num, ceil5, plName, defineParams } from './connections.js';
 import { extendKind, allParams } from './conn-kinds.js';
-import { STIFF_MORE, stiffHides, levelsFor, stiffen } from './conn-stiff.js';
+import { STIFF_MORE, stiffHides, levelsFor, stiffen, stiffMirrored } from './conn-stiff.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
@@ -103,6 +103,7 @@ defineParams({
 });
 const welded = (p) => p.flangeJoin === 1;
 extendKind('moment', {
+  mirrored: stiffMirrored,
   params: { flangeJoin: 0, ...WELDED, cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6, ...STIFF_MORE },
   hides: (p, k) => stiffHides(p, k) || (k.startsWith('cst') && k !== 'cstSides' && !p.cstSides) || (welded(p) ? k.startsWith('fp') || PLATED.has(k) : Object.hasOwn(WELDED, k)) ||
     (welded(p) && ((k === 'wRoot' || k === 'wBack') && !(p.wBevel > 0) || k.startsWith('bar') && !(p.wBevel > 0 && p.wBack === 1))),

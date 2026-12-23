@@ -68,7 +68,7 @@ export async function connKit(name) {
   }
   /** The sheets; no text over another on those of the given kinds. */
   function sheets(m, what, kinds = null) {
-    const built = L.build(m.state), k = marks(built); k.footingMark = L.markFootings(m.state.footings, {});
+    const built = L.build(m.state), k = marks(built); k.footingPits = L.pocketForms(built.footings); k.footingMark = L.markFootings(m.state.footings, { pits: k.footingPits });
     const set = L.drawingSet(m.state, built, k, { date: '2026-12-01' }), over = [];
     for (const sh of set.sheets.filter((x) => !kinds || kinds.includes(x.kind))) {
       const box = sh.items.filter((i) => i.k === 'text' && i.s.trim()).map((i) => { const w = L.textWidth(i.s, i.h, i.bold), x = i.align === 'center' ? -w / 2 : i.align === 'right' ? -w : 0, c = Math.cos(i.rot), s = Math.sin(i.rot), q = [[x, 0], [x + w, 0], [x + w, i.h], [x, i.h]].map(([a, b]) => [i.x + a * c - b * s, i.y + a * s + b * c]); return { s: i.s, q, x0: Math.min(...q.map((p) => p[0])) + 0.25, x1: Math.max(...q.map((p) => p[0])) - 0.25, y0: Math.min(...q.map((p) => p[1])) + 0.25, y1: Math.max(...q.map((p) => p[1])) - 0.25 }; });

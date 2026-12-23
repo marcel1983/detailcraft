@@ -6,6 +6,9 @@
  *       shear lugs need: { conn, at: [x, y], way: [x, y], long, wide, top, bottom } (a box, `long` along `way`)
  *   footingsUnder(state, c) → the footings under the column's foot, those nearest in height first
  *   settled(state, c, voff) → { x, y, top } the tied footing needs to stand under the column with its top at the grout's underside, or null
+ *   standsAt(state, c, footing, voff) → { x, y }   where the footing's middle is from the column's foot, in the foot's axes: kept with the tie
+ *       (extra.footingAt), so that one moved without the other is said
+ *   pocketForms(footings) → Map   the pockets as a footing's mark is told by them (marks.js markFootings pits)
  *   freeTies(state, ids) → [{ conn, footing }]   base plates with no footing yet and exactly one that can be theirs
  *
  * A footing is never made or moved here: what is off is said, and a button of the panel or a command does it.
@@ -60,6 +63,11 @@ export function settled(state, c, voff = 0) {
   const to = { x: Math.round(F.p[0] * 1000) / 1000, y: Math.round(F.p[1] * 1000) / 1000, top: Math.round((F.p[2] - (c.params.grout || 0)) * 1000) / 1000 };
   return Math.abs(to.x - f.x) < 0.01 && Math.abs(to.y - f.y) < 0.01 && Math.abs(to.top - f.top) < 0.01 ? null : to;
 }
+export function standsAt(state, c, footing, voff = 0) {
+  const F = footOf(state, c, voff), f = state.footings.find((x) => x.id === footing); if (!F || !f) return undefined;
+  const d = [f.x - F.p[0], f.y - F.p[1]], r = (v) => Math.round(v * 1000) / 1000 + 0;
+  return { x: r(d[0] * F.v[0] + d[1] * F.v[1]), y: r(d[0] * F.u[0] + d[1] * F.u[1]) };
+}
 export function freeTies(state, ids = null) {
   const out = [];
   for (const c of state.connections) {
@@ -82,6 +90,8 @@ export function tieFootings(state, { byId, bolts, footings }) {
     const at = (x, y) => add(F.p, add(mul(F.v, x), mul(F.u, y)));
     const gap = F.p[2] - (p.grout || 0) - f.top;
     if (within(f, F.p[0], F.p[1]) < 0) { say('base.foot.beside'); continue; }
+    const was = c.extra.footingAt, is = was && standsAt(state, c, f.id, C.voff), off = was ? Math.hypot(is.x - was.x, is.y - was.y) : 0;
+    if (off > 0.5) say('base.foot.apart', { d: num(off) });
     if (Math.abs(gap) > 0.5) say(gap > 0 ? 'base.foot.low' : 'base.foot.high', { d: num(Math.abs(gap)), g: num(p.grout || 0) });
     const rim = S.round ? Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * S.length / 2, Math.sin(i * Math.PI / 12) * S.length / 2]) : [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [a * S.length / 2, b * S.width / 2]);
     if (rim.some(([x, y]) => { const q = at(x, y); return within(f, q[0], q[1]) < -0.01; })) say('base.foot.plate-out');
@@ -123,6 +133,19 @@ export function tieFootings(state, { byId, bolts, footings }) {
         }
       }
     }
+  }
+  return out;
+}
+/** The pockets of each footing in its own axes, as text: Map(id → text), only those that have any. The same for a footing turned half round. */
+export function pocketForms(footings) {
+  const out = new Map(), r = (v) => Math.round(v * 10) / 10 + 0;
+  for (const { f, pockets } of footings) {
+    if (!pockets?.length) continue;
+    const [ax, ay] = axesOf(f), one = (sg) => JSON.stringify(pockets.map((P) => {
+      const [x, y] = inFooting(f, P.at[0], P.at[1]), a = Math.atan2(P.way[0] * ay[0] + P.way[1] * ay[1], P.way[0] * ax[0] + P.way[1] * ax[1]) * 180 / Math.PI;
+      return [r(sg * x), r(sg * y), r((a + 360) % 180) % 180, r(P.long), r(P.wide), r(P.top - P.bottom)];
+    }).sort((p, q) => { const k = p.findIndex((v, i) => v !== q[i]); return k < 0 ? 0 : p[k] - q[k]; }));
+    out.set(f.id, [one(1), one(-1)].sort()[0]);
   }
   return out;
 }

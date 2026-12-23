@@ -7,7 +7,7 @@ import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { allParams } from './conn-kinds.js';
 import { placesText, readPlaces, rodPlaces } from './conn-base.js';
-import { footingsUnder, settled, freeTies } from './base-footing.js';
+import { footingsUnder, settled, freeTies, standsAt } from './base-footing.js';
 
 /** The block's nodes for connection c, or [] when it is of another kind. */
 export function basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c) {
@@ -25,13 +25,15 @@ export function basePlateBlock({ ST, print, edit, renderProps, field, textIn, se
 
   const under = footingsUnder(ST.model.state, c, voff), tied = ST.model.state.footings.find((f) => f.id === e.footing), list = tied && !under.includes(tied) ? [tied, ...under] : under;
   const name = (f) => tr('base.ui.footing-name', { mark: ST.marks.footingMark?.get(f.id) || f.id, top: String(f.top) });
-  const pick = selectIn([['', tr(list.length ? 'base.ui.footing-none' : 'base.ui.footing-no')], ...list.map((f) => [f.id, name(f)])], e.footing || '', (v) => put({ footing: v || undefined }));
+  const pick = selectIn([['', tr(list.length ? 'base.ui.footing-none' : 'base.ui.footing-no')], ...list.map((f) => [f.id, name(f)])], e.footing || '', (v) => put({ footing: v || undefined, footingAt: v ? standsAt(ST.model.state, c, v, voff) : undefined }));
   pick.title = tr('base.help.footing');
   out.append(el('p', { className: 'dc-sub' }, tr('base.ui.concrete')), ...field(tr('base.ui.footing'), pick));
   const to = tied && settled(ST.model.state, c, voff);
   if (to) out.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', title: tr('base.ui.settle.title'), dataset: { baseSettle: '' }, onclick: () => {
-    if (edit(tr('base.undo.settle'), (tx) => tx.updateFooting(tied.id, to)) !== null) print(tr('base.ui.settled', { mark: ST.marks.footingMark?.get(tied.id) || tied.id }));
+    if (edit(tr('base.undo.settle'), (tx) => { tx.updateFooting(tied.id, to); tx.setConnFields(c.id, { extra: { ...e, footingAt: { x: 0, y: 0 } } }); }) !== null) print(tr('base.ui.settled', { mark: ST.marks.footingMark?.get(tied.id) || tied.id }));
   } }, tr('base.ui.settle'))));
+  const at = tied && e.footingAt && standsAt(ST.model.state, c, tied.id, voff);
+  if (at && Math.hypot(at.x - e.footingAt.x, at.y - e.footingAt.y) > 0.5) out.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', title: tr('base.ui.keep.title'), dataset: { baseKeep: '' }, onclick: () => put({ footingAt: at }) }, tr('base.ui.keep'))));
   if (tied) out.append(el('p', { className: 'dc-note' }, tr('base.ui.concrete-note')));
   return [out];
 }
@@ -40,5 +42,5 @@ export function basePlateBlock({ ST, print, edit, renderProps, field, textIn, se
 export function tieBasePlates({ ST, print, edit, selected, refresh }) {
   const picked = selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id), rows = freeTies(ST.model.state, picked.length ? new Set(picked) : null);
   if (!rows.length) { print(tr('base.tie.none')); return; }
-  if (edit(tr('base.undo.tie'), (tx) => { for (const { conn, footing } of rows) tx.setConnFields(conn.id, { extra: { ...(conn.extra || {}), footing } }); }) !== null) { refresh(); print(tr('base.tie.done', { n: rows.length })); }
+  if (edit(tr('base.undo.tie'), (tx) => { for (const { conn, footing } of rows) tx.setConnFields(conn.id, { extra: { ...(conn.extra || {}), footing, footingAt: standsAt(ST.model.state, conn, footing, ST.built.byId.get(conn.column)?.voff || 0) } }); }) !== null) { refresh(); print(tr('base.tie.done', { n: rows.length })); }
 }

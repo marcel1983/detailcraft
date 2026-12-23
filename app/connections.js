@@ -1146,8 +1146,9 @@ export function buildBasePlate(conn, ctx, more = null) {
   const holes = [], bolts = [];
   const grout = p.grout || 0;
   const rodLen = p.embed + grout + p.tp + p.projection;
-  for (const [x, y] of more ? more.rods : [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * p.sx / 2, b * p.sy / 2]))) {
-    const pt = add(add(Bn, mul(cv, x)), mul(cu, y));
+  const rods = more ? more.rods : [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * p.sx / 2, b * p.sy / 2])), cy = more ? [-cv[1], cv[0], 0] : cu;   // typed places: y to the left of x seen from above, whichever way the column was drawn
+  for (const [x, y] of rods) {
+    const pt = add(add(Bn, mul(cv, x)), mul(cy, y));
     holes.push({ target: plate.key, world: [pt[0], pt[1], zc], face: 'plate', d: p.hole });
     bolts.push({ conn: conn.id, d: p.rodD, length: rodLen, grip: p.tp, grade: p.grade, head: [pt[0], pt[1], Bn[2] + p.tp + p.projection], axis: [0, 0, -1], kind: 'ANCHORBOLT', proj: p.projection });   // proj: the rod's top above the plate (view3d.js: its washer and nut)
   }
@@ -1184,6 +1185,13 @@ export function buildBasePlate(conn, ctx, more = null) {
     welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [more ? plate.key : conn.column, lug.key], length: 2 * (p.lugW + p.lugT), ...whereAt('conn.weld.lug'), allRound: true });
     if (p.lugD <= grout + 1e-6) problems.push(t('conn.warn.lug-grout', { d: num(p.lugD), g: num(grout) }));
     if (p.lugW > (more?.across ? p.width : p.length) || p.lugT > (more?.across ? p.length : p.width)) problems.push(t('conn.warn.lug-big'));
+    // a rod, and the leveling nut on it, beside the lug and its weld
+    const need = Math.max(p.rodD / 2, p.hole / 2, p.level === 1 ? p.rodD : 0) + p.weld, half = more?.across ? [p.lugT / 2, p.lugW / 2] : [p.lugW / 2, p.lugT / 2];
+    for (const [x, y] of rods) {
+      const g = Math.hypot(Math.max(0, Math.abs(x) - half[0]), Math.max(0, Math.abs(y) - half[1]));
+      if (g < p.rodD / 2) problems.push(t('base.warn.rod-in-lug', { x: num(x), y: num(y) }));
+      else if (g < need - 0.05) problems.push(t('base.warn.rod-lug', { x: num(x), y: num(y), g: num(g), need: num(need) }));
+    }
   }
   // plate washers (loose: shipped with the column, not welded — DG1 2.6)
   if (p.washers) {
@@ -1200,6 +1208,7 @@ export function buildBasePlate(conn, ctx, more = null) {
         holes.push({ target: w.key, world: [c0[0], c0[1], z], face: 'plate', d: p.rodD + 25.4 / 16 });
       });
       if (ws < p.hole + 1e-6) problems.push(t('conn.warn.washer-hole'));
+      if (rods.some(([x, y], i) => rods.some(([a, b], j) => j < i && Math.abs(x - a) < ws - 0.05 && Math.abs(y - b) < ws - 0.05))) problems.push(t('base.warn.washers-meet', { ws: num(ws) }));   // square, turned with the plate
       if (p.projection < wt + p.rodD) problems.push(t('conn.warn.washer-projection', { min: num(wt + p.rodD) }));
     }
   }
