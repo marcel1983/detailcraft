@@ -24,7 +24,7 @@
  */
 import { getProfile } from './profiles.js';
 import { SHEARTAB_DEFAULTS, ENDPLATE_DEFAULTS, BASEPLATE_DEFAULTS, GUSSET_DEFAULTS, SPLICE_DEFAULTS, MITRE_DEFAULTS, findJoints, findGirderJoints, pointGrid, freeSplices, freeBraceEnds, freeMitres, dg1Row } from './connections.js';
-import { takenBeamEnds, newOne } from './conn-kinds.js';
+import { takenBeamEnds, footed, newOne } from './conn-kinds.js';
 import { boltClass as enBoltClass, boltStressArea, boltShear as enBoltShear, boltBearing as enBoltBearing, cleanJointNA } from './frame/frame-joint-en.js';   // 0.13 FX.745: the EN bolt count
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 import { dist3 as dist } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -142,7 +142,7 @@ export function propose(state, optsIn = {}) {
     }
     items.push({ conn: { type, beam: j.beam, end: j.end, column: j.column, params: size.params }, about: j.beam, rule: size.R == null ? type + '-geom' : type + '-shear', vars: { rows: size.params.rows, boltD: size.params.boltD, kn: size.R == null ? 0 : Math.round(size.R), per: Math.round(size.per * 10) / 10 } });
   }
-  const based = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
+  const based = footed(state);
   for (const c of baseColumns(state)) {
     if (based.has(c.id)) continue;
     const params = sizeBasePlate(c, custom);

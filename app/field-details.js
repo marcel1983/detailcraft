@@ -38,6 +38,7 @@ function mainView(c, parts, plates, bolts, o, info) {
   if (looks(c) === 'bracing' && info?.wp) return bracingViews(info).main;
   const as = looks(c), away = (p) => norm(sub(mul(add(p.start, p.end), 0.5), o));
   if (isBeamEnd(c)) { const R = flat(away(parts[0].type === 'column' || parts[0].id === c.column ? parts[1] : parts[0]), Z); return { R, U: Z, N: cross(R, Z) }; }
+  if (parts.length === 1) { const N = parts[0].frame.u; return { R: cross(Z, N), U: Z, N }; }   // a column's foot or top, made with a connection of the user's
   if (as === 'beamplate') { const R = flat(away(parts[2]), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the two beams, over the girder
   if (as === 'purlin') { const R = flat(mul(bolts[0].axis, -1), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the purlin, its plate to the right
   // bolts put in one by one: a brace or a splice with its bolts end on, else as a beam's end
@@ -119,7 +120,7 @@ export function fieldTypes(state, built, marks) {
     if (!bolts.length && !fieldWelds.length) continue;
     const o = middle(bolts, plates, bare.length ? bare : c.welds), main = mainView(c, parts, plates, bolts, o, built.infos?.get(c.id)), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
-    const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type, ...under.map((p) => [p.profileName, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]), parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
+    const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type + (c.extra?.own ? ' ' + c.extra.own : ''), ...under.map((p) => [p.profileName, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]), parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
       bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size)), ...(fieldWelds.concat(shopWelds).some((w) => w.hand) ? [fieldWelds.concat(shopWelds).filter((w) => w.hand).map((w) => [JSON.stringify(weldForm(w)), ...loc(handTip(w)).map((v) => round(v, 5))].join()).sort()] : [])]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
@@ -156,7 +157,7 @@ function finish(g, built) {
     side = { R: cross(y, d), U: y, N: d, near: at + 25, cut: true };
   }
   else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
-  else if (as === 'bolted' || as === 'purlin' || as === 'moment' || as === 'beamplate') {
+  else if (as === 'bolted' || as === 'ownend' || as === 'ownfoot' || as === 'purlin' || as === 'moment' || as === 'beamplate') {
     const a = bolts.length ? mostly(bolts) : Z, along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
     if (Math.abs(dot(a, R)) > 0.7) side = { R: mul(N, -1), U, N: R, near: along(R) + 25, cut: true };
     else if (as === 'moment' || as === 'beamplate') {   // square to the flange plates, so that their dimensions are true at a sloped beam

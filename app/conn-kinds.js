@@ -154,6 +154,13 @@ export const rowOf = (type, j) => ({ type, ...KINDS.get(type).place(j) });
 /** The beam ends that have a connection: a Set of 'm1:start'. */
 export const takenBeamEnds = (conns) => new Set(conns.filter(holdsEnd).map((c) => c.beam + ':' + c.end));
 
+/** The columns whose foot a base plate, or a connection of the user's, stands under: a Set of their ids. */
+export function footed(state) {
+  const own = new Map(state.connections.filter((c) => c.type === 'ownfoot').map((c) => [c.column + ':' + c.end, c])), out = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
+  if (own.size) for (const m of state.members) if (own.has(m.id + ':' + (m.start[2] <= m.end[2] ? 'start' : 'end'))) out.add(m.id);
+  return out;
+}
+
 /** The settings a connection has only once they are set, with what they are until then: { name: value }. */
 export const laterParams = (type) => ({ ...KINDS.get(type)?.extraEn, ...MORE.get(type)?.params });
 /** Of those, the ones that leave the file again when they are put back to it (a build before file version 8 does not know them). */

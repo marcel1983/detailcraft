@@ -20,7 +20,8 @@
  *             a, b: the rows along the two other axes in the order x y z: { lo | hi | mid: T, n, step } or { at: [T …] }; skip: [[i, j] …] places without one
  *             through: [{ on, wall? 0 | 1 | 2 }]: of two walls or flanges the lower one, the higher or both. over: length past the grip, rounded up to 5
  *             open: holes only. rod: { proj, embed }: an anchor rod, at a foot. slot: { run, way 'x' }
- *     welds   [{ on: [carrier, part], kind, size, field?, both?, all?, groove?, line: [[T, T, T] …] | along: true | around: true }]
+ *     welds   [{ on: [carrier, part], kind, size, field?, both?, all?, groove?, line: [[T, T, T] …] | along: true | around: true | long: N }]
+ *             along: the length of the piece, as a part welded on by hand has it. around: all round a rolled piece's section. long: so many mm of it in all, where they touch
  *
  *   cleanOwn(raw) → { own } or { error: { code, at } }: read as strictly as a file from anybody. Nothing is trimmed into something else
  *   sameOwn(a, b)   the same but for its id, uid and rev?      ownText(d)   the text that says so
@@ -165,11 +166,13 @@ function read(raw) {
       for (const k of ['bar', 'double']) if (w.groove[k] === true) g[k] = true;
       if (Object.keys(g).length) r.groove = g;
     }
-    const how = ['line', 'along', 'around'].filter((k) => w[k] !== undefined); if (how.length !== 1) bad('line', at);
+    const how = ['line', 'along', 'around', 'long'].filter((k) => w[k] !== undefined); if (how.length !== 1) bad('line', at);
     if (how[0] === 'line') { const l = list(w.line, OWN_MOST.line, at); if (l.length < 2) bad('line', at); r.line = l.map((q) => (Array.isArray(q) && q.length === 3 ? q.map((x, k) => tie(x, AX[k], at)) : bad('tie', at))); }
+    else if (how[0] === 'long') r.long = num(w.long, at);
     else { if (w[how[0]] !== true || (how[0] === 'along' && !pk.has(r.on[1]))) bad('line', at); r[how[0]] = true; }
     return r;
   });
+  if (out.bolts.filter((g) => g.rod).length > 1) bad('rod', 'bolts');
   if (!out.pieces.length && !out.bolts.length && !out.welds.length && !out.ends && !out.copes) bad('nothing', '');
   if (JSON.stringify(out).length > OWN_MOST.text) bad('long', '');
   return out;

@@ -67,6 +67,7 @@ import { t, locale } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas, allParams } from './conn-kinds.js';
 import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
+import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
@@ -2105,7 +2106,7 @@ export function fieldSheets(state, built, marks) {
       if (shown < where.length) list += ' ' + t('sheet.field.more', { n: where.length - shown });
       S.C([x0 + 6, y1 - 4.5], 4, { w: 0.35 });
       S.T(name, x0 + 6, y1 - 5.4, 2.6, { bold: true, align: 'center' });
-      S.T(t('sheet.field.' + (kindHas(g.conn, 'called') || g.type)) + '  ' + ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
+      S.T((built.infos?.get(g.conn.id)?.name || t('sheet.field.' + (kindHas(g.conn, 'called') || g.type))) + '  ' + ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
       S.T(t('sheet.field.places', { n: g.count }) + ': ' + list, x0 + 12, y1 - 8, 2.1);
       let x = x0 + 4;
       const spare = Math.max(0, cw - 8 - 18 * views.length - wide / n), names = views.length > 1 ? Math.min(spare + 9, Math.max(...g.parts.map((p) => textWidth((marks.partMark.get(p.id) || '') + ' ' + p.profileName, 2.2)))) : 0;   // room for the member's name between the views
@@ -2212,6 +2213,7 @@ export function anchorSheet(state, built, marks, i) {
     const p = c.params, all = allParams(c), S0 = plateSize(all), pit = built.footings.flatMap((f) => f.pockets || []).find((Q) => Q.conn === c.id), pocket = pit ? all.lugPocket : 0;
     groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0, pit, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
   }
+  for (const c of state.connections) { const g = footGroup(state, built, c); if (g) groups.push(g); }   // made with a connection of the user's
   if (!groups.length) return null;
   // marks: rods by (diameter, length, projection, embedment, grade); patterns by (sx, sy, plate size, rods)
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');

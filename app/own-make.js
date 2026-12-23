@@ -119,11 +119,10 @@ function steel(c, own, J, S, ctx) {
       const mids = W.slice(1).flatMap((q, k) => [0.1, 0.5, 0.9].map((f) => q.map((v, j) => W[k][j] + (v - W[k][j]) * f)));
       if (!mids.every((q) => touch(A, q) && touch(B, q))) stop('weld-off', at);
       length = L * (w.both ? 2 : 1); where = whereAt('own.weld.line'); more = { tip: W[0].map((v, j) => (v + W[1][j]) / 2) };
-    } else if (w.along) {
-      const o = outlineOf(B), at_ = B.profile.kind === 'PL' ? tessellate(o.pts, 10).flatMap(([x, y]) => [-1, 1].map((k) => [x, y, k * B.profile.t / 2])) : B.profile.loops[0].flatMap(([u, v]) => [0, 0.25, 0.5, 0.75, 1].map((k) => [k * B.length, u, v]));
-      const some = at_.concat(B.profile.kind === 'PL' ? at_.map((q, k) => { const n = at_[(k + 2) % at_.length]; return q.map((v, j) => (v + n[j]) / 2); }) : []);
-      if (!some.some((q) => touch(A, add(add(add(B.frame.o, mul(B.frame.x, q[0])), mul(B.frame.u, q[1])), mul(B.frame.v, q[2] + (B.voff || 0)))))) stop('weld-off', at);
-      length = B.length; where = whereAt(w.both ? 'build.weld.both-sides' : 'own.weld.line');
+    } else if (w.along || w.long !== undefined) {
+      if (!spotsOn(B).some((q) => touch(A, q)) && !spotsOn(A).some((q) => touch(B, q))) stop('weld-off', at);
+      length = w.along ? B.length : S.get(w.long, at); if (!(length >= 1)) stop('weld-short', at, { value: length });
+      where = whereAt(w.along && w.both ? 'build.weld.both-sides' : 'own.weld.line');
     } else {
       if (B.profile.kind === 'PL') stop('weld-around', at);
       const ends = [0, B.length].filter((x) => B.profile.loops[0].every(([u, v]) => touch(A, add(add(add(B.frame.o, mul(B.frame.x, x)), mul(B.frame.u, u)), mul(B.frame.v, v + (B.voff || 0))))));
@@ -132,6 +131,11 @@ function steel(c, own, J, S, ctx) {
     }
     welds.push({ conn: c.id, kind: w.kind, ...(size ? { size } : {}), between: [A.id, B.id], length: r3(length), ...where, ...(w.both ? { both: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.field ? { field: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...more });
   });
-  for (const p of own.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key))) say('own.warn.no-weld', { at: p.name });
+  for (const p of own.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key)) && !own.bolts.some((g) => g.through.some((q) => q.on === p.key) && g.through.some((q) => q.on === p.on))) say('own.warn.no-weld', { at: p.name });
   return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
+}
+/** Points on the outside of a part, in the model: a plate's corners and the middles of its edges on both faces, a rolled piece's outline at five places along it. */
+function spotsOn(P) {
+  const plate = P.profile.kind === 'PL', at = plate ? tessellate(outlineOf(P).pts, 10).flatMap(([x, y], i, l) => { const [a, b] = l[(i + 1) % l.length]; return [[x, y], [(x + a) / 2, (y + b) / 2]]; }).flatMap(([x, y]) => [-1, 1].map((k) => [x, y, k * P.profile.t / 2])) : P.profile.loops[0].flatMap(([u, v]) => [0, 0.25, 0.5, 0.75, 1].map((k) => [k * P.length, u, v]));
+  return at.map((q) => add(add(add(P.frame.o, mul(P.frame.x, q[0])), mul(P.frame.u, q[1])), mul(P.frame.v, q[2] + (P.voff || 0))));
 }

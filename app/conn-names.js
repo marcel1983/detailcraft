@@ -26,7 +26,7 @@ function placeWords(state, conn) {
 }
 export function connTitle(state, marks, conn) {
   const who = [...new Set(membersOf(conn))].map((id) => marks?.partMark?.get(id)).filter(Boolean).join('–');
-  return [[kindWords(conn), who].filter(Boolean).join(' '), placeWords(state, conn)].filter(Boolean).join(', ');
+  return [[state.ownConns?.find((d) => d.id === conn.extra?.own)?.name || kindWords(conn), who].filter(Boolean).join(' '), placeWords(state, conn)].filter(Boolean).join(', ');
 }
 export function byName(text, state, marks) {
   if (!marks) return text;
