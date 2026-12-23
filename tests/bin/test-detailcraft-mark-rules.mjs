@@ -149,5 +149,29 @@ const { sampleModel } = await load('sample.js'), sampleState = () => { const q =
   const pieces = cutList.piecesFromMarks(marks, built).filter((q) => q.mark === a.mark); ok(pieces.length === 2 && pieces.reduce((n, q) => n + q.count, 0) === marks.parts.find((r) => r.mark === a.mark).count && pieces.every((q) => !q.material.includes('/')), 'steel is bought by its own grade');
 }
 
+// ---- an issued sheet is the same one in another language, and says it changed when its marks do ----
+{
+  const I = await load('i18n.js'), D = await load('drawings.js'), Is = await load('issues.js'), lang = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), m = new Md.Model(sampleState());
+  m.change('f', (tx) => { const [a, b] = m.state.members; tx.updateMember(a.id, { material: 'A36', finish: 'Galvanized' }); tx.updateMember(b.id, { finish: 'Primer' }); }); rule(m, { grade: false, finish: false, pos: true, loc: true, sep: '-', pad: 3, main: 'asm' });
+  const draw = () => { const { built, marks } = look(m); return { ...D.drawingSet(m.state, built, marks, {}), built, marks }; };
+  I.init({ strings: lang('en'), locale: 'en' }); const en = draw(), ids = en.sheets.map((q) => q.id); m.change('issue', (tx) => { tx.addIssues(Is.planIssue(en.sheets, [], ids, { date: '2026-01-02', plain: en.plain() })); tx.keepMarks(K.keptFrom(en.marks, m.state.footings)); });
+  const changed = () => { const q = draw(), st = Is.sheetStatus(q.sheets, m.state.issues); return q.sheets.filter((x) => st.get(x.id).changed).map((x) => x.id); };
+  eq(changed(), [], 'nothing changed by issuing'); I.init({ strings: { ...lang('en'), ...lang('es-MX') }, locale: 'es-MX' }); ok(I.t('mrule.sheet.finish', { finish: '' }) !== lang('en')['mrule.sheet.finish'], 'the page is in Spanish'); eq(changed(), [], 'nor by reading it in Spanish'); I.init({ strings: lang('en'), locale: 'en' });
+  const l = look(m), plan = P.planNumbering(m.state, l.built, l.marks, { rules: { ...m.state.numbering.rules, base: { asm: { column: { pre: 'K', start: 1 } } } } }); eq([plan.changes.length, plan.stay > 0], [0, true], 'issued marks stay under other prefixes'); m.change('go', (tx) => P.applyPlan(tx, plan)); eq(changed(), [], 'and their sheets with them');
+}
+// ---- two people at once ----
+{
+  const { createLive } = await load('live.js'), a = new Md.Model(sampleState()), b = new Md.Model(sampleState()), wire = [], LA = createLive(() => a), LB = createLive(() => b); LA.bind({ c: 1, on() {}, localChange: (x) => wire.push(x), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false });
+  rule(a, { rows: [{ of: 'part', pre: 'T', start: 5, profile: 'W*' }], pos: true }); a.change('f', (tx) => { tx.updateMember(a.state.members[0].id, { finish: 'Galvanized' }); tx.keepMarks(K.keptFrom(look(a).marks, a.state.footings)); });
+  const ops = wire.map((x) => x.ops || x).flat(); eq(LB.validate(ops), null, 'the rules are taken'); LB.apply(ops, 'remote'); eq([b.state.numbering, b.state.keptMarks, b.state.members[0].finish], [a.state.numbering, a.state.keptMarks, 'Galvanized'], 'both have them'); eq([...look(b).marks.asmMark], [...look(a).marks.asmMark], 'and the same marks');
+  eq([{ rules: { v: 1, sep: '/' } }, { rules: { v: 1, rows: [{ of: 'part', pre: '../x' }] } }, { rules: 'x' }].map((v) => LB.validate([{ o: 'put', path: ['numbering'], v }])), Array(3).fill('invalid'), 'what is unsound is not');
+}
+// ---- the finish goes out and comes back, and two pieces of other finishes are not joined ----
+{
+  const { m, id } = make((tx, q) => { q.a = beam(tx, 0, 0, { finish: 'Galvanized' }); q.b = beam(tx, 4000, 0, { finish: 'Primer' }); }), { built, marks } = look(m), { joinMembers } = await load('edit-members.js'); let no = ''; try { m.change('j', (tx) => joinMembers(tx, [id.a, id.b])); } catch (e) { no = e.message; } ok(/finish/i.test(no), 'joining says why not: ' + no);
+  m.change('same', (tx) => tx.updateMember(id.b, { finish: 'GALVANIZED' })); eq(look(m).marks.parts.length, 1, 'capitals make no other finish');
+  const W = await load('ifc/api.js'), api = new W.IfcAPI(); await api.Init(); const back = await (await load('ifc-import.js')).importIfc(W, api, new TextEncoder().encode((await load('ifc.js')).writeIfc(m.state, built, marks))); eq(back.state.members.map((x) => x.finish), ['Galvanized', 'Primer'], 'IFC there and back');
+}
+
 console.log(`mark rules: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
