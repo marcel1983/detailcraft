@@ -1897,7 +1897,7 @@ const beamEnd = (type, more) => defineKind(type, {
   texts: { undo: 'app.undo.similar.endplate', none: 'app.similar.endplate.none', added: 'app.similar.joints' },
   ...more,
 });
-export { copesAt, offWeb, beamEnd, ceil5, num as numText };   // for the kinds in files of their own
+export { copesAt, offWeb, beamEnd, num as numText };   // for the kinds in files of their own
 const threeIfGrooved = (c) => (c.params.fJoint > 0 ? 3 : 1);
 
 beamEnd('endplate', {

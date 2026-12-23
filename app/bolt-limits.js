@@ -7,6 +7,8 @@
  *   edgeMore(d, hole, slot) → C2 of Table J3.5 / J3.5M
  *   boltedHoles(built, wanted) → every hole with the bolt that goes through it
  *   freeEdges(part, face) → [[a, b]]     the free edges a hole on that face can be near, in the hole's own x, y
+ *   onlyPreferred(problem) → it says what the Specification's User Note prefers (3 d), not what it asks for
+ *   holeFault(part, h) → null | 'off' (its middle is not on the steel) | 'cut' (an edge cuts it) | 'round' (it runs into a fillet, a flange or the round corner of a tube)
  *
  * Every hole a bolt goes through is looked at where it is in the finished part, whichever connection, stair or loose bolt it belongs to:
  *   J3.4  centers of two holes at least 2 2/3 d apart, 3 d preferred (User Note); at least d of steel between two holes or slots
@@ -59,6 +61,9 @@ export function edgeMore(d, hole, slot = 0) {
   return { round, slot: Math.max(0, 0.75 * d - Math.max(0, H.long - L) / 2) };
 }
 
+const PREFERRED = new WeakSet();
+/** Is this problem of boltLimits only what a User Note prefers, and not a limit? */
+export const onlyPreferred = (p) => PREFERRED.has(p);
 const EDGES = new WeakMap();   // a part build() keeps from one edit to the next keeps its edges
 export function freeEdges(part, face) {
   if (!EDGES.has(part)) EDGES.set(part, {});
@@ -94,6 +99,17 @@ function offSteel(part, face, h) {
   if (slotsOf(p).length && inSlot(p, h.x, face === 'web' ? (h.wall || 1) * k.width / 2.02 : holeSpot(k, h).u, face === 'web' ? h.y : (face === 'top' ? 1 : -1) * k.depth / 2.02)) return true;
   const s = holeSpot(k, h), half = face === 'web' ? k.depth / 2 : k.kind === 'PL' ? k.b / 2 : k.width / 2;
   return Math.abs(h.y) > half || h.x < endX(p, 'start', s.u, s.v) || h.x > endX(p, 'end', s.u, s.v);
+}
+/** Is a hole whole, with flat steel all round it? */
+export function holeFault(part, hole) {
+  const h = part.curve ? { ...hole, x: straight(part).holes[part.holes.indexOf(hole)].x } : hole, { face } = h, k = part.profile, r = h.d / 2;
+  if (offSteel(part, face, h)) return 'off';
+  const at = slotEnds(h), y = at.map((q) => Math.abs(q[1])), hi = Math.max(...y) + r, lo = Math.min(...y) - r;
+  if (edgesFor(freeEdges(part, face), h).some((g) => at.some((c) => toEdge(c, g).e < r - TOL))) return 'cut';
+  if (face === 'web' && (k.kind === 'I' || k.kind === 'C') && hi > k.depth / 2 - (k.tf || 0) - (k.r || 0) + TOL) return 'round';
+  if (face !== 'web' && k.kind === 'I' && (lo < k.tw / 2 + (k.r || 0) - TOL || at[0][1] * at[1][1] < 0)) return 'round';
+  if (k.kind === 'RHS' && hi > (face === 'web' ? k.depth : k.width) / 2 - 2 * k.t + TOL) return 'round';
+  return null;
 }
 /** How far point q is from the edge a → b, and the way there. */
 function toEdge(q, [a, b]) {
@@ -131,7 +147,7 @@ export function boltedHoles(built, wanted) {
         const o = Math.hypot(...sub(d, mul(b.axis, along)));
         if (o < off && o <= (h.d + (h.slot?.run || 0)) / 2 + 0.5) { off = o; best = b; deep = along; }
       }
-      if (best && !(part.loose && best.kind === 'ANCHORBOLT')) out.push({ part, h, bolt: best, along: deep, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
+      if (best && !(part.loose && best.kind === 'ANCHORBOLT')) out.push({ part, h, at, bolt: best, along: deep, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
     }
   }
   return out;
@@ -207,5 +223,5 @@ export function boltLimits(state, built) {
       }
     }
   }
-  return [...worst.values()].map((w) => ({ ref: w.ref, text: t(w.key, w.fills) }));
+  return [...worst.values()].map((w) => { const p = { ref: w.ref, text: t(w.key, w.fills) }; if (w.key === 'conn.warn.aisc-space3') PREFERRED.add(p); return p; });
 }

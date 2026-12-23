@@ -18,6 +18,8 @@ import { findJoints } from './connections.js';
 import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
 import { plateSize, fourRods } from './conn-base.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
+import { connCode } from './bolt-code.js';
+import { checkSolved } from './aisc/solved.js';
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 
 export const EN_BOLT = '8.8', EN_PLATE = 'S355';
@@ -186,9 +188,15 @@ export function endForces(sol, comboId, at) {
  */
 export function checkAll(state, built, frame, sol, na = null) {
   if (!sol?.ok) return [];
+  // US bolts and steels: AISC 360-22, with the combinations of the connection's own method; its forces have their signs
+  const aisc = (conn) => {
+    const r = checkSolved(state, conn, built, frame, sol), g = r.summary?.governing, c = g ? r.cases[g.case] : null;
+    return { conn: conn.id, type: conn.type, aisc: true, status: r.summary?.status || 'not-checked', util: r.summary?.worst ?? null, combo: '', comboName: c?.name || '', forces: c?.force || null, result: r.summary ? r : null, notes: r.why === 'not-in-analysis' ? ['notInAnalysis'] : [], why: r.why || null };
+  };
   const strength = frame.model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   const out = [];
   for (const conn of state.connections || []) {
+    if (connCode(state, conn) === 'aisc') { out.push(aisc(conn)); continue; }
     const row = { conn: conn.id, type: conn.type, status: 'not-checked', util: null, combo: '', comboName: '', forces: null, result: null, notes: [] };
     const at = endOf(state, frame, conn);
     if (!at || !strength.length) {
