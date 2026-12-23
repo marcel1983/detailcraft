@@ -54,7 +54,7 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 
 - **I-shapes** of one depth: the flanges are welded, and the web keeps its two bolted plates, which hold the piece while it is welded.
 - **Tubes** of one size, square, rectangular or round: the weld goes all round. The piece must be held by other means until it is welded.
-- Type {{ui:Weld: bevel angle (°)}}, {{ui:Weld: root opening}}, and from the engineer {{ui:Weld: bevel depth S}} and {{ui:Weld: effective throat E}}. While they are 0 the drawings say PENDING.
+- Type {{ui:Weld: bevel angle (°)}}, {{ui:Weld: root opening}}, and from the engineer {{ui:Weld: bevel depth S}} and {{ui:Weld: effective throat E}}. While they are 0 the drawings say PENDING. Unless the project's design code is EN, a warning says when the throat is under the smallest of AISC 360-22 Table J2.3, or more than Table J2.1 gives for the bevel.
 - The shop drawings note the bevel at the end of the piece, and the site detail has the weld symbol.
 - The pieces must lie on one axis, turned the same way. Complete penetration welds, which need access holes in the web, are not made here.
 

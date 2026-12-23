@@ -64,6 +64,8 @@ Where a level beam meets its support at an angle in plan, up to 45°, {{ui:Made 
 - {{ui:Bent plate, thickness}}, {{ui:Inside radius of the bend}} (0 = one and a half times the thickness) and {{ui:Leg on the support}} give the plate. With one plate, {{ui:On which side of the web}} says where it goes.
 - {{ui:The beam's end}}: {{ui:Cut square}} stops where the beam's nearest flange corner clears the support, so the web's bolts stand farther out. {{ui:Cut along the support}} lets them be nearer.
 - The part drawing shows the plate flat, with its bend line, its angle and its radius, and the bent side view. The hole places are given on the flat plate.
+- The beam's assembly drawing shows the plates bent, as they stand, and its length over all goes to their tips.
+- Welded to the beam's web, the weld runs only where the plate lies on the web, from the beam's end on. Where too little of the plate reaches the web, a problem says how far to move it.
 - A plate bent on the closed side leaves little room for a wrench. Run [Constructability](topic:constructability).
 - IFC files carry the bent plate, but the IFC import does not read it back.
 
@@ -78,7 +80,7 @@ The angles and their welds must fit on the flat of the wall. Both ways also work
 
 ## A tee instead of angles
 
-Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:Tee}}, for example WT5x22.5) has its stem on one side of the beam's web and its flange on the support: bolted at a column or a girder, welded at a rectangular tube. The beam meets its support square in plan.
+Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:Tee}}, for example WT5x22.5) has its stem on one side of the beam's web and its flange on the support: bolted at a column or a girder, welded at a rectangular tube. The beam meets its support square in plan. Across a web from another beam's tee, a new tee takes the same side of the web, so that both share their bolts.
 
 ## Good to know
 
@@ -87,4 +89,4 @@ Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:T
 - In the [frame analysis](topic:frame-analysis) the beam end is pinned, as with a shear tab.
 - DetailCraft does not check strength, and the EN connection check does not cover clip angles. Warnings use the project code's minimums for edge distances and pitch, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)), and say when a bolt line is too near the angle's heel, or the angles do not fit the beam or the column.
 - Bolts on both legs sit at the same heights. Run [Constructability](topic:constructability) to see whether a wrench reaches them, and move a bolt line if it does not.
-- Two beams on opposite sides of a web with the same bolt lines share their bolts: one longer bolt goes through both, and it is listed once. The first beam must stay safely held while the second one is set: agree with the erector how, for example with one bolt line apart from the other's. At a column's web, and over a column, a warning asks for it when the two joints share **every** bolt: give one of them a row more, or a seat (OSHA 29 CFR 1926.756(c)). Bolts that miss each other by little are a problem in the list, and so are two bolt grades or two hole sizes for the shared bolts: until you give both joints the same, the lists have the first joint's grade and the web gets one hole of the smaller size.
+- Two beams on opposite sides of a web with the same bolt lines share their bolts: one longer bolt goes through both, and it is listed once. The first beam must stay safely held while the second one is set: agree with the erector how, for example with one bolt line apart from the other's. At a column's web, and over a column, a warning asks for it when the two joints share **every** bolt: give one of them bolts of its own (OSHA 29 CFR 1926.756(c)). One row more or one row fewer does it if you also change its {{ui:Bolt group raised by}} by half the row spacing, so that the other rows still line up; two rows more need no change of height; a seat does it too. Bolts that miss each other by little are a problem in the list, and so are two bolt grades or two hole sizes for the shared bolts: until you give both joints the same, the lists have the first joint's grade and the web gets one hole of the smaller size.

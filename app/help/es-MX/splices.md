@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: 0b8a31f7
+from: 4c36eb9c
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -53,7 +53,7 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 
 - **Perfiles I** de un mismo peralte: se sueldan los patines, y el alma conserva sus dos placas con pernos, que sostienen la pieza mientras se suelda.
 - **Tubos** de un mismo tamaño, cuadrados, rectangulares o redondos: la soldadura va todo alrededor. La pieza debe sostenerse por otros medios hasta que esté soldada.
-- Escriba {{ui:Soldadura: ángulo del bisel (°)}}, {{ui:Soldadura: abertura de raíz}} y, del ingeniero, {{ui:Soldadura: profundidad del bisel S}} y {{ui:Soldadura: garganta efectiva E}}. Mientras estén en 0 los planos dicen PENDIENTE.
+- Escriba {{ui:Soldadura: ángulo del bisel (°)}}, {{ui:Soldadura: abertura de raíz}} y, del ingeniero, {{ui:Soldadura: profundidad del bisel S}} y {{ui:Soldadura: garganta efectiva E}}. Mientras estén en 0 los planos dicen PENDIENTE. Salvo que la norma de diseño del proyecto sea EN, un aviso dice cuándo la garganta es menor que la mínima de la Tabla J2.3 de AISC 360-22, o mayor que la que da la Tabla J2.1 para el bisel.
 - Los planos de taller anotan el bisel en el extremo de la pieza, y el detalle de obra lleva el símbolo de soldadura.
 - Las piezas deben estar en un mismo eje y giradas igual. Las soldaduras de penetración completa, que piden agujeros de acceso en el alma, no se hacen aquí.
 

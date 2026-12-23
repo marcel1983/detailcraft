@@ -4,7 +4,7 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 3ccfc840
+from: c49a5dec
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -65,6 +65,8 @@ Donde una viga a nivel llega a su apoyo en ángulo en planta, hasta 45°, {{ui:S
 - {{ui:Chapa plegada, espesor}}, {{ui:Radio interior del pliegue}} (0 = una vez y media el espesor) y {{ui:Ala en el apoyo}} definen la chapa. Con una sola chapa, {{ui:De qué lado del alma}} dice dónde va.
 - {{ui:Extremo de la viga}}: {{ui:A escuadra}} termina donde la esquina más cercana del ala libra el apoyo, así que los tornillos del alma quedan más lejos. {{ui:Paralelo al apoyo}} deja ponerlos más cerca.
 - El plano de la pieza muestra la chapa plana, con su línea de pliegue, su ángulo y su radio, y la vista lateral plegada. Los taladros se acotan en la chapa plana.
+- El plano de conjunto de la viga muestra las chapas plegadas, tal como quedan, y su longitud total llega a las puntas de las chapas.
+- Si se sueldan al alma de la viga, la soldadura va solo donde la chapa apoya en el alma, a partir del extremo de la viga. Si la chapa casi no llega al alma, un problema dice cuánto moverla.
 - En el lado cerrado queda poco espacio para una llave. Ejecute [Constructibilidad](topic:constructability).
 - Los archivos IFC llevan la chapa plegada, pero la importación de IFC no la vuelve a leer.
 
@@ -79,7 +81,7 @@ Los angulares y sus soldaduras deben caber en la parte plana de la pared. Las do
 
 ## Un perfil T en lugar de angulares
 
-Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un perfil T ({{ui:Perfil T}}, por ejemplo WT5x22.5) lleva el alma a un lado del alma de la viga y el ala en el apoyo: atornillado en un pilar o una jácena, soldado en un tubo rectangular. La viga llega a su apoyo a escuadra en planta.
+Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un perfil T ({{ui:Perfil T}}, por ejemplo WT5x22.5) lleva el alma a un lado del alma de la viga y el ala en el apoyo: atornillado en un pilar o una jácena, soldado en un tubo rectangular. La viga llega a su apoyo a escuadra en planta. Frente al perfil T de otra viga, al otro lado de un alma, un perfil T nuevo toma el mismo lado, para que los dos compartan sus tornillos.
 
 ## Conviene saber
 
@@ -88,4 +90,4 @@ Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un pe
 - En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga está articulado, como con una cartela de cortante.
 - DetailCraft no comprueba la resistencia, y la comprobación EN de conexiones no cubre los ángulos de alma. Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una línea de tornillos está demasiado cerca del talón del ángulo o cuándo los ángulos no encajan en la viga o en el pilar.
 - Los tornillos de las dos alas están a las mismas alturas. Ejecute [Constructibilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de tornillos si no llega.
-- Dos vigas en lados opuestos de un alma con las mismas líneas de tornillos comparten sus tornillos: un tornillo más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de tornillos distinta de la de la otra. En el alma de un pilar, y sobre un pilar, un aviso lo pide cuando las dos uniones comparten **todos** los tornillos: ponga en una de ellas una fila más, o un asiento (OSHA 29 CFR 1926.756(c)). Los tornillos que no coinciden por poco son un problema en la lista, y también dos calidades de tornillo o dos medidas de taladro para los tornillos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan la calidad de la primera y el alma lleva un solo taladro de la medida menor.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de tornillos comparten sus tornillos: un tornillo más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de tornillos distinta de la de la otra. En el alma de un pilar, y sobre un pilar, un aviso lo pide cuando las dos uniones comparten **todos** los tornillos: dé a una de ellas tornillos propios (OSHA 29 CFR 1926.756(c)). Basta una fila más o una menos si también cambia su {{ui:Grupo de tornillos elevado}} en media separación entre filas, para que las demás filas sigan coincidiendo; con dos filas más no hay que cambiar la altura; un asiento también sirve. Los tornillos que no coinciden por poco son un problema en la lista, y también dos calidades de tornillo o dos medidas de taladro para los tornillos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan la calidad de la primera y el alma lleva un solo taladro de la medida menor.
