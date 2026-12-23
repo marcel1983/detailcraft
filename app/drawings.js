@@ -32,8 +32,9 @@
  * 1:250, which building drawings also use): the largest that fits. A long thin assembly may get a
  * larger scale across its depth than along its length; the view title then says both.
  * Weld symbols (0.4 D8): AWS A2.4 fillet symbols in each assembly's front view — an arrow to the joint, a reference line,
- * the fillet triangle on the arrow side (below the line, its upright leg on the left), the size to its left and an
- * all-around circle where the weld runs all round; sheet.welds lists them ({ x, y, size, allAround }) for the tests.
+ * the fillet triangle on the arrow side (below the line, its upright leg on the left), over the line too for a fillet on both
+ * sides, the size to its left and an all-around circle where the weld runs all round; sheet.welds lists them
+ * ({ x, y, size, allAround, both? }) for the tests.
  * Not drawn: hidden-line removal (outlines overlap), bolts (listed, their holes drawn).
  */
 import { textWidth } from './pdf.js';
@@ -176,9 +177,9 @@ function sheetBuilder() {
     open: (b) => onSheet(b) && !S.taken.some((t) => overlap(t, b)),
     taken: [],
     welds: [],
-    /** An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher where that spot is taken. */
-    weldSymbol(tip, size, { allAround = false, dir: want = 1 } = {}) {
-      const box = (d, up) => ({ x0: tip[0] + Math.min(d * 5, d * 19) - 0.5, x1: tip[0] + Math.max(d * 5, d * 19) + 0.5, y0: tip[1] + up - 3.2, y1: tip[1] + up + 0.5 });
+    /** An AWS fillet weld symbol with its arrow at tip (paper mm); dir 1 = the reference line runs right, −1 left, the other way or higher where that spot is taken. both: a fillet on the other side too, over the line. */
+    weldSymbol(tip, size, { allAround = false, both = false, dir: want = 1 } = {}) {
+      const box = (d, up) => ({ x0: tip[0] + Math.min(d * 5, d * 19) - 0.5, x1: tip[0] + Math.max(d * 5, d * 19) + 0.5, y0: tip[1] + up - 3.2, y1: tip[1] + up + (both ? 3.2 : 0.5) });
       const ways = [6, 9.5, 13, 16.5, 20].flatMap((up) => [[want, up], [-want, up]]);
       const spot = (f, d, u) => ({ x0: tip[0] + d * 5 * f, x1: tip[0] + d * 5 * f, y0: tip[1] + u * f, y1: tip[1] + u * f });   // a point of the leader
       const through = (d, u) => [0.2, 0.4, 0.6, 0.8].some((f) => S.taken.some((t) => overlap(t, spot(f, d, u))));
@@ -190,12 +191,14 @@ function sheetBuilder() {
       S.P([tip, [tip[0] + ah * Math.cos(a) - aw * Math.sin(a), tip[1] + ah * Math.sin(a) + aw * Math.cos(a)], [tip[0] + ah * Math.cos(a) + aw * Math.sin(a), tip[1] + ah * Math.sin(a) - aw * Math.cos(a)]], { w: 0.18, closed: true, fill: true });
       const rx = kx + dir * 14;
       S.P([[kx, ky], [rx, ky]], { w: 0.18 });
-      const t0 = Math.min(kx, rx) + 6;                                   // fillet: upright leg on the left, below the line (arrow side)
-      S.P([[t0, ky], [t0, ky - 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
-      S.T(String(size), t0 - 0.8, ky - 2.4, 2, { align: 'right' });
+      const t0 = Math.min(kx, rx) + 6;                                   // fillet: upright leg on the left, below the line (arrow side), and over it on the other side
+      for (const sg of both ? [-1, 1] : [-1]) {
+        S.P([[t0, ky], [t0, ky + sg * 2.6], [t0 + 2.6, ky]], { w: 0.18, closed: true });
+        S.T(String(size), t0 - 0.8, sg < 0 ? ky - 2.4 : ky + 0.8, 2, { align: 'right' });
+      }
       S.taken.push(box(dir, up));
       if (allAround) S.C([kx, ky], 1.2, { w: 0.18 });
-      S.welds.push({ x: tip[0], y: tip[1], size, allAround });
+      S.welds.push({ x: tip[0], y: tip[1], size, allAround, ...(both ? { both } : {}) });
     },
   };
   return S;
@@ -740,8 +743,8 @@ export function assemblySheet(built, marks, row, i) {
       tip = [X(xc), Yf(Math.min(bv1, h2))];
     }
     // the same weld at the same spot (a plate on each side of the web) is one symbol; the notes count the places
-    if (S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound)) continue;
-    S.weldSymbol(tip, w.size, { allAround: !!w.allRound, dir: tip[0] <= xMidPaper ? 1 : -1 });
+    if (S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound && !!q.both === !!w.both)) continue;
+    S.weldSymbol(tip, w.size, { allAround: !!w.allRound, both: !!w.both, dir: tip[0] <= xMidPaper ? 1 : -1 });
   }
 
   // dimensions: stations along x (holes seen in this or the top view, plate edges), overall below
