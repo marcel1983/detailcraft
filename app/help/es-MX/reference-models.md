@@ -2,7 +2,7 @@
 title: Mostrar el modelo 3D de otra disciplina junto al acero
 summary: Abra un modelo IFC, STEP, OBJ o STL como referencia, colóquelo, vea sus piezas, ajústese a él, mida hasta él y vea qué cambió una revisión más nueva.
 keywords: modelo de referencia, ifc, step, stp, obj, stl, superponer, coordinación, ductos, tuberías, instalaciones, arquitecto, concreto, máquina, enlazar, revisión, comparar, medir, distancia, modelo federado
-from: ea294629
+from: 465b1c91
 ---
 
 Un modelo de referencia es un modelo 3D hecho por otra persona, mostrado junto a su acero: ductos, tuberías, concreto, el modelo de un arquitecto, una máquina. Solo se ve en la pantalla y se usa en la [revisión de interferencias](topic:clash-check). Nunca es acero de su proyecto: no tiene marcas ni sale en un plano, en una lista ni en un archivo exportado. Para convertir un archivo IFC en acero que se pueda cambiar, use {{ui:Importar IFC}}.
@@ -22,7 +22,7 @@ Un modelo de referencia es un modelo 3D hecho por otra persona, mostrado junto a
 | {{ui:Su cero en un cruce de ejes}} | Su cero está en un cruce de ejes que usted conoce |
 | {{ui:Su centro en un cruce de ejes y su base en un nivel}} | Solo lo necesita cerca, o sus coordenadas son topográficas |
 | {{ui:Sus propios ejes sobre los nuestros}} | El archivo IFC trae ejes: elija dos de los suyos y los dos de usted |
-| {{ui:Por un punto que se marca}}, {{ui:Por dos puntos: también se gira}}, {{ui:Por tres puntos: también se inclina}} | Puede ver un mismo punto en los dos. Marque un punto del modelo y luego su lugar, y otra vez por cada punto |
+| {{ui:Por un punto que se marca}}, {{ui:Por dos puntos: también se gira}}, {{ui:Por tres puntos: también se inclina}} | Puede ver un mismo punto en los dos. El modelo se muestra primero al lado del acero. Marque un punto del modelo y luego su lugar, y otra vez por cada punto |
 
 Con dos o tres puntos, DetailCraft dice a qué distancia quedan los últimos del lugar donde los puso. Más de unos milímetros significa una unidad o un punto equivocados.
 

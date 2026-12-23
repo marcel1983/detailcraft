@@ -23,7 +23,7 @@ A reference model is a 3D model somebody else made, shown beside your steel: duc
 | {{ui:Its zero on a grid crossing}} | Its zero is on a grid crossing that you know |
 | {{ui:Its middle on a grid crossing, its bottom on a level}} | You only need it near, or its coordinates are those of a survey |
 | {{ui:Its own grid lines on ours}} | The IFC file has grid lines: choose two of its lines and the two of yours |
-| {{ui:By one point to click}}, {{ui:By two points: it is also turned}}, {{ui:By three points: it is also tilted}} | You can see a point in both. Click a point of the model, then its place; and again for each point |
+| {{ui:By one point to click}}, {{ui:By two points: it is also turned}}, {{ui:By three points: it is also tilted}} | You can see a point in both. The model is first shown beside the steel. Click a point of the model, then its place; and again for each point |
 
 With two or three points, DetailCraft tells how far the later points are from where you put them. More than a few millimeters means a wrong unit or a wrong point.
 
