@@ -12,7 +12,7 @@
  *   TRUSS_DEFAULTS, cleanTruss(raw) → record or null, buildTruss(rec, { profileOf }) → what gen-kit.js done() gives
  *   webLayout(web, xs) → [{ k, top, bot }]   which panel points each web joins
  */
-import { Kit, add, sub, mul, dot, norm, len, r3, mm, spacings, places, middleOfArea, txt, num, pick, place, turn360 } from './gen-kit.js';
+import { realPlate, Kit, add, sub, mul, dot, norm, len, r3, mm, spacings, places, middleOfArea, txt, num, pick, place, turn360 } from './gen-kit.js';
 import { frame } from './geom.js';
 import { saddleFit } from './saddle.js';
 import { convex, roundOut, tidy } from './gusset-outline.js';
@@ -108,8 +108,8 @@ export function buildTruss(rec, { profileOf, cols = null }) {
   const rows = rec.rows ? spacings(rec.rows) : []; if (!rows) K.say('rows', {}, true); else if ((rows.length + 1) * (4 * n + 8) > 4000) K.say('many', { n: (rows.length + 1) * (4 * n + 8), max: 4000 }, true);
   if (K.problems.some((p) => p.hard)) return K.done();
 
-  const mode = how[0], tp = mode === 'lap' ? (P.B.kind === 'T' ? Math.min(P.B.tw, P.T.tw) : P.B.gap) : rec.t, tOf = (ck) => (P[ck].kind === 'T' ? P[ck].tw : P[ck].kind === '2L' ? P[ck].gap : rec.t);
-  if (mode === 'lap' && Math.abs(tOf('T') - tOf('B')) > 1) K.say('plates-differ', { a: mm(tOf('T')), b: mm(tOf('B')) }, true);
+  const mode = how[0], tp = mode === 'lap' ? (P.B.kind === 'T' ? realPlate(Math.max(P.B.tw, P.T.tw)) : P.B.gap) : rec.t, tOf = (ck) => (P[ck].kind === 'T' ? tp : P[ck].kind === '2L' ? P[ck].gap : rec.t);
+  const own = (ck) => (P[ck].kind === 'T' ? P[ck].tw : tOf(ck)); if (mode === 'lap' && Math.abs(own('T') - own('B')) > 1) K.say('plates-differ', { a: mm(own('T')), b: mm(own('B')) }, true);
   if (mode === 'lap' && !(tp >= 3)) K.say('no-gap', {}, true);
   // a web of two angles is as far apart as the plate is thick
   const webSec = (k) => {
@@ -296,7 +296,7 @@ export function buildTruss(rec, { profileOf, cols = null }) {
     }
     for (const l of laps) {
       const away = ck === 'T' && unit !== pieceAt('B', xs[l.w.bot]).unit, o = { size: webWeld(W[l.w.s].p), most: 2, ...(away ? { field: true } : {}) };
-      if (plate) K.weld(pre + l.w.k + '.' + ck, pre + l.w.k, plate.key, o);
+      if (plate) K.weld(pre + l.w.k + '.' + ck, pre + l.w.k, plate.key, tee && l.all >= rec.lap * 0.6 ? { ...o, maybe: true } : o);   // one that laps the stem almost as far as asked is held by that
       if (tee && (!plate || l.reach > 30)) K.weld(pre + l.w.k + '.' + ck + 's', pre + l.w.k, pre + pieceAt(ck, N.x, l.d[0] > 0).key, { ...o, maybe: !!plate });
     }
   }

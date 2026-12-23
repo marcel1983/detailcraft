@@ -54,6 +54,10 @@ for (const [what, rec] of [
   ['bow of tubes', { ...W8, top: 'HSS5x5x1/4', bottom: 'HSS5x5x1/4', shape: 'bow', web: 'warren', h0: 900, h1: 2300, span: 16000 }], ['row, turned, with splices', { ...W8, shape: 'pitched', h0: 1500, h1: 2500, angle: 37, rows: '3000', splitTop: '3 6', splitBottom: '3 6' }], ['bow of channels', { ...W8, top: 'C8x11.5', bottom: 'C8x11.5', diag: 'C4x5.4', vert: 'C4x5.4', post: 'C4x5.4', shape: 'bow', h0: 900, h1: 2300, span: 16000 }],
   ['bow of welded tubes, spliced', { ...T, shape: 'bow', h0: 0, h1: 3000, span: 16000, splitTop: '2', splitBottom: '3' }],
 ]) clean('truss, ' + what, rec);
+for (const p of ['WT4x9', 'WT5x11', 'WT7x24', 'WT9x30']) for (const w of ['L2x2x1/4', '2L2x2x1/4x3/8']) {
+  const x = clean(`chords ${p}, webs ${w}`, { ...T, top: p, bottom: p, vert: w, diag: w, post: w, joint: 'gusset' }); if (!x) continue; const ts = [...new Set(x.m.state.members.filter((q) => q.name === 'Gusset').map((q) => q.profile.split('x')[0]))];
+  ok(ts.length && ts.every((q) => /^PL(6|8|10|12)$/.test(q)) && !x.r.notes.length, `chords ${p}, webs ${w}: plates that are sold, every weld put in (${ts} ${x.r.notes})`);
+}
 { const x = make({ ...T, shape: 'bow', h0: 800, h1: 3000, span: 16000, splitTop: '2 7', splitBottom: '3 6' }), [a, b] = [of(x, 'T2')[0], of(x, 'T3')[0]], d = (m) => (m.end[2] - m.start[2]) / (m.end[0] - m.start[0]); ok(Math.abs(d(a) - d(b)) < 0.004, 'a bow is straight from panel point to panel point also past a splice'); }
 { const soft = (rec) => make(rec).b.problems.map((p) => p.text); ok(!soft({ ...W8, bolted: false }).some((q) => /fillet/.test(q)), 'the fillets of thin webs are no bigger than their edge takes'); ok(!soft({ ...T, shape: 'pitched', h0: 0, h1: 2500, web: 'warren', panels: '4', span: 8435, top: 'Pipe5STD', bottom: 'Pipe5STD', diag: 'Pipe2STD', vert: 'Pipe2STD', post: 'Pipe2STD' }).length, 'a tube on one of its own size is not wider than it'); }
 
