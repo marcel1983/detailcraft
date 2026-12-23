@@ -582,9 +582,10 @@ defineCheck('baseplate', (C, D) => {
   const x2 = Math.abs(dot(pl.part.frame.x, m.up)), y2 = Math.abs(dot(pl.part.frame.u, m.up)), st = steel(C, pl.id, 'plate'), g = D.groups.find((q) => q.anchor), P = -C.F.N, M = Math.abs(C.F.M), V = Math.hypot(C.F.V, C.F.H);
   C.R.open('anchorConcrete', 'anchors', '', 'aci');
   if (V > TINY) C.R.open('anchorShear', 'anchors', '', 'base-shear');
-  if ((x2 < 0.999 && y2 < 0.999) || (pl.part.outline && !D.plain(pl.part))) C.R.open('concreteBearing', 'concrete', 'J8-1', 'shape');
+  if ((x2 < 0.999 && y2 < 0.999) || (pl.part.outline && !D.plain(pl.part))) { C.R.open('concreteBearing', 'concrete', 'J8-1', 'shape'); C.R.open('plateBending', 'plate', 'DG1 4', 'shape'); if (P < -TINY || M > 1000) C.R.open('boltTension', 'anchors', 'J3-1', 'shape'); }
   else if (!st) { /* told */ } else {
     const N = x2 > 0.9 ? pl.part.length : pl.prof.b, B = x2 > 0.9 ? pl.prof.b : pl.part.length, d = k.kind === 'I' ? k.d : k.depth, bf = k.kind === 'I' ? k.bf : k.kind === 'RHS' ? k.b ?? k.width : k.depth, pos = g ? g.bolts.map((b) => dot(sub(b.at, m.on(m.s(g.c))), m.up)) : [], f = pos.length ? Math.max(...pos) : 0, nt = pos.filter((q) => Math.abs(q - f) < 1).length;
+    const wide = g ? g.bolts.map((b) => dot(sub(b.at, m.on(m.s(g.c))), m.u)) : [], total = (l) => l.reduce((q, v) => q + v, 0), uneven = [pos, wide].some((l) => l.length && (Math.abs(total(l)) > l.length || Math.abs(Math.max(...l) + Math.min(...l)) > 1));   // rods as typed may stand any way
     if (!(C.o.fc > 0)) { if (P > TINY || M > 1000) { C.R.open('concreteBearing', 'concrete', 'J8-1', 'concrete'); C.R.open('plateBending', 'plate', 'DG1 4', 'concrete'); } }
     if (C.own('st1') || D.params.stiffeners) C.say('base-stiff');
     if (C.o.fc > 0 || (P <= 0 && M < 1000)) {
@@ -592,10 +593,13 @@ defineCheck('baseplate', (C, D) => {
       if (r.why) C.R.open(r.why === 'base-size' ? 'concreteBearing' : 'boltTension', r.why === 'base-size' ? 'concrete' : 'anchors', 'DG1 4', r.why);
       else {
         if (r.fp > 0) { const q = r.bearing, area = q.inputs.find((i) => i[0] === 'A_1')[1]; if (M < 1000) C.R.add('concreteBearing', 'concrete', q, P); else C.R.add('concreteBearing', 'concrete', S(q.eq, q.Rn / area, q.phi, q.omega, [...q.inputs, ['e', r.e, 'mm'], ['e_{crit}', r.ecrit, 'mm'], ['Y', r.Y, 'mm']]), r.fp, { unit: 'MPa', note: r.small ? null : 'base-full' }); }
-        const strip = BP.plateStrip({ t: pl.prof.t, fy: st.fy }); if (r.mpl > 0) C.R.add('plateBending', 'plate', { ...strip, inputs: [...strip.inputs, ['m', r.m, 'mm'], ['n', r.n, 'mm'], ['l', r.l, 'mm'], ...(r.fp ? [['f_p', r.fp, 'MPa']] : [])] }, r.mpl, { unit: 'Nmm/mm' });
-        if (r.T > TINY) {
+        const strip = BP.plateStrip({ t: pl.prof.t, fy: st.fy }); if (r.T > TINY && uneven) C.R.open('plateBending', 'plate', 'DG1 4', 'base-uneven'); else if (r.mpl > 0) C.R.add('plateBending', 'plate', { ...strip, inputs: [...strip.inputs, ['m', r.m, 'mm'], ['n', r.n, 'mm'], ['l', r.l, 'mm'], ...(r.fp ? [['f_p', r.fp, 'MPa']] : [])] }, r.mpl, { unit: 'Nmm/mm' });
+        if (r.T > TINY && uneven) C.R.open('boltTension', 'anchors', 'J3-1', 'base-uneven');
+        else if (r.T > TINY) {
           if (!nt || r.x <= 0) C.R.open('plateBending', 'plate', 'DG1 4', 'base-inside');
-          const as = g && boltSteel(C, g); if (as && nt) C.R.add('boltTension', 'anchors', BO.boltTension({ d: g.d, stress: as }), r.T / nt, { note: 'worst-bolt' }); if (new Set(pos.map((q) => Math.round(q))).size > 2) C.say('base-rows');
+          // pulled up, every rod takes its share, and more with the moment the farther it is; else the outer row takes all of the pull
+          const as = g && boltSteel(C, g), all = r.up, one = all ? -P / pos.length + (M > 1000 ? M * f / total(pos.map((q) => q * q)) : 0) : r.T / nt;
+          if (as && nt) C.R.add('boltTension', 'anchors', BO.boltTension({ d: g.d, stress: as }), one, { note: 'worst-bolt' }); if (!all && new Set(pos.map((q) => Math.round(q))).size > 2) C.say('base-rows');
           if (V > TINY) C.R.open('boltTension', 'anchors', 'J3-3a', 'base-shear');
         }
       }

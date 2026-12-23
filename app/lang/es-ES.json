@@ -8613,6 +8613,7 @@
   "aisc.why.base-shear": "No está programado cómo llega el cortante a la cimentación (rozamiento, barras de anclaje o taco de cortante).",
   "aisc.why.concrete": "Indique la resistencia del hormigón, f'c.",
   "aisc.why.base-size": "La placa es muy pequeña para esta fuerza y este momento.",
+  "aisc.why.base-uneven": "Las barras de anclaje no están repartidas por igual alrededor del pilar: cómo se reparten un tiro no está programado.",
   "aisc.why.base-no-anchors": "No hay barras de anclaje en el lado que tira.",
   "aisc.why.base-inside": "Las barras de anclaje que tiran están dentro del contorno del pilar.",
   "aisc.why.cold-formed": "Una correa conformada en frío va por AISI S100, que no está programado.",

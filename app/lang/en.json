@@ -8711,6 +8711,7 @@
   "aisc.why.base-shear": "How the shear reaches the foundation (friction, anchors or a lug) is not coded.",
   "aisc.why.concrete": "Give the strength of the concrete, f'c.",
   "aisc.why.base-size": "The plate is too small for this force and moment.",
+  "aisc.why.base-uneven": "The anchor rods do not stand evenly about the column: how they share a pull is not coded.",
   "aisc.why.base-no-anchors": "There are no anchor rods on the pulled side.",
   "aisc.why.base-inside": "The anchor rods that pull are inside the column's outline.",
   "aisc.why.cold-formed": "A cold-formed purlin goes by AISI S100, which is not coded.",

@@ -94,6 +94,14 @@ const CORNER = (params, starts) => ({ type: 'bracing', layout: 'corner', refs: {
   const c = { ...J.c, extra: { braces: { [J.ids.l]: { P: -400 }, [J.ids.r]: { P: 400 } } } }, all = X.checkCases(J.m.state, c, J.b, []); ok(all.cases.length === 1 && Math.abs(input(all.rows.find((q) => q.id === 'plateTogether' && q.place === 'gusset-edge'), 'V_r') - 800e3 * Math.SQRT1_2) < 5, "the braces' own forces are the case when none is typed");
   const d = cleanDesign({ cases: [{ name: 'W', braces: { [J.ids.l]: '5', '__proto__': 3, 'a b': 2, x: null } }] }); ok(JSON.stringify(d.cases) === JSON.stringify([{ name: 'W', braces: { [J.ids.l]: 5 } }]) && JSON.stringify(cleanDesign(d)) === JSON.stringify(d), 'braces of a case are read strictly: ' + JSON.stringify(d)); }
 
+// ---- a base plate on any rods
+{ const at = (profile, params, F, extra) => joint({ c: { type: 'column', profile, start: [0, 0, 0], end: [0, 0, 5000] } }, { type: 'baseplate', refs: { column: 'c' }, params: { width: 600, length: 600, thickness: 30, sx: 450, sy: 450, ...params }, ...(extra ? { extra } : {}) }, { design: { fc: 28 } }).check(F), one = (r) => row(r, 'boltTension', 'anchors')?.required;
+  near(one(at('W12X65', {}, { N: 200, M: 20 })), 200e3 / 4 + 20e6 / (2 * 450), 'four rods pulled up with a moment', 1e-6);
+  near(one(at('W12X65', { rodPattern: 2, rodNx: 3, rodNy: 2, sx: 225 }, { N: 200, M: 20 })), 200e3 / 6 + 20e6 * 225 / (4 * 225 * 225), 'two rows of three: each by its place', 1e-6);
+  near(one(at('HSS8.625X0.322', { rodPattern: 3, rodN: 8, rodCircle: 450 }, { N: 200, M: 20 })), 200e3 / 8 + 20e6 * 225 / (4 * 225 * 225), 'eight on a circle', 1e-6);
+  const odd = at('W12X65', { rodPattern: 4 }, { N: 200, M: 20 }, { rods: [{ x: 200, y: 200 }, { x: 200, y: -200 }, { x: -230, y: 0 }] }); ok(open(odd, 'base-uneven') && !row(odd, 'boltTension'), 'three rods as typed: told');
+  const round = at('HSS8.625X0.322', { rodPattern: 3, rodN: 8, rodCircle: 450, bpRound: 1 }, { N: 200 }); ok(open(round, 'shape') && !row(round, 'plateBending') && row(round, 'weld', 'weld-column'), 'a round plate: told, its weld checked'); }
+
 // ---- every way to hold a brace, and every way to the column: whole, or told why not; the same turned and mirrored; more force, no lower ratio
 const same = (make, F, name) => { const list = [{}, { turn: 30 }, { turn: 90 }, { flip: true }].map((o) => { const J = make(o); return J.check(typeof F === 'function' ? F(J) : F); }), key = (r) => r.rows.map((q) => q.id + '@' + q.place + (q.status === 'not-checked' ? '?' + q.why : '')).sort().join(' ');
   for (const r of list.slice(1)) { ok(key(r) === key(list[0]), name + ': the same rows turned\n    ' + key(list[0]) + '\n    ' + key(r)); ok(Math.abs((r.summary.worst ?? 0) - (list[0].summary.worst ?? 0)) < 2e-3 * Math.max(1, list[0].summary.worst ?? 0), name + ': the same ratio turned: ' + list.map((q) => q.summary.worst)); } return list[0]; };

@@ -8606,6 +8606,7 @@
   "aisc.why.base-shear": "No está programado cómo llega el cortante al cimiento (fricción, anclas o llave de corte).",
   "aisc.why.concrete": "Indique la resistencia del concreto, f'c.",
   "aisc.why.base-size": "La placa es muy pequeña para esta fuerza y este momento.",
+  "aisc.why.base-uneven": "Las anclas no están repartidas por igual alrededor de la columna: cómo se reparten un tiro no está programado.",
   "aisc.why.base-no-anchors": "No hay anclas en el lado que tira.",
   "aisc.why.base-inside": "Las anclas que tiran están dentro del contorno de la columna.",
   "aisc.why.cold-formed": "Un larguero laminado en frío va por AISI S100, que no está programado.",
