@@ -51,7 +51,7 @@ export function mountLoads(h) {
 
   // ---- the drawing ----
   function picture(l, now) {
-    const long = Math.max(l.L + l.over, now.res.long, 1), high = Math.max(l.H, now.res.top), pad = 260, W = long + l.W + 1100, H = l.W + high + 1300, bad = new Set(now.bad.filter((b) => b.id).map((b) => b.id)), px = Math.max(1, W / 1000), g = svg('svg', { viewBox: `${-pad} ${-pad - 120} ${W + pad} ${H + pad}`, class: 'dc-prod-truck', role: 'group', 'aria-label': tr('prod.sheet.load', { name: l.name }) }), size = 13 * px;
+    const long = Math.max(l.L + l.over, now.res.long, 1), high = Math.max(l.H, now.res.top), pad = 260, W = long + l.W + 1100, H = l.W + high + 1300, bad = new Set(now.bad.filter((b) => b.id).map((b) => b.id)), px = Math.max(1, W / 1000), g = svg('svg', { viewBox: `${-pad} ${-pad - 280} ${W + pad} ${H + pad + 160}`, class: 'dc-prod-truck', role: 'group', 'aria-label': tr('prod.sheet.load', { name: l.name }) }), size = 13 * px;
     const text = (s, x, y, o = {}) => svg('text', { x, y, 'font-size': o.size || size, 'text-anchor': o.mid ? 'middle' : 'start', class: o.c || '' }, s), top = 0, floor = l.W + 480 + high, bx = long + 500;
     const views = [['top', 0, (a, b) => [a, b]], ['side', 0, (a, b) => [a, floor - b]], ['back', bx, (a, b) => [bx + a, floor - b]]];
     for (const [look, X, to] of views) {

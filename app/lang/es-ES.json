@@ -11797,7 +11797,7 @@
   "prod.i.order.hint": "Una pieza se apoya en lo que se cargó antes",
   "prod.on-side": "(costado)",
   "prod.cg": "Centro de peso",
-  "prod.fact.n": "{n} piezas o atados",
+  "prod.fact.n": "Piezas o atados: {n}",
   "prod.fact.kg": "Peso {kg} de {max}",
   "prod.fact.size": "{l} de largo y {h} de alto",
   "prod.fact.cg": "Centro de peso a {x} del frente, {y} {way}",

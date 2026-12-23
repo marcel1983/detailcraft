@@ -11895,7 +11895,7 @@
   "prod.i.order.hint": "A piece rests on what was loaded before it",
   "prod.on-side": "(side)",
   "prod.cg": "Center of weight",
-  "prod.fact.n": "{n} pieces or bundles",
+  "prod.fact.n": "Pieces or bundles: {n}",
   "prod.fact.kg": "Weight {kg} of {max}",
   "prod.fact.size": "{l} long and {h} high",
   "prod.fact.cg": "Center of weight {x} from the front, {y} {way}",
