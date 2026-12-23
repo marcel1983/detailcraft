@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-names.js — what is written in the picture of portal frames: the number of each bay, the letters of the two walls, and the grid lines the frames and walls
+ * stand on, so that a door or a brace can be told by its bay; and where each door lands, in words. No DOM.
+ *   namesOf(state, rec, made) → [{ at: [x, y, z], text, kind: 'bay' | 'wall' | 'grid' }]      made: what putGen gave (its `lines`), state: the model it was made in
+ *   doorsAt(state, rec, made) → [{ wall: 'L' | 'R', bay, from, to, line }]                    from, to: the grid lines of the bay's two frames; line: the wall's
+ */
+import { gridNames } from './gen-grid.js';
+import { readDoors } from './gen-portal.js';
+
+const world = (rec) => { const a = rec.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [ox, oy, oz] = rec.origin; return (x, y, z) => [ox + c * x - s * y, oy + s * x + c * y, oz + z]; };
+export function namesOf(state, rec, made) {
+  const l = made.lines; if (rec.kind !== 'portal' || !l) return [];
+  const W = world(rec), L = l.x[l.x.length - 1], N = l.y[l.y.length - 1], g = gridNames(state, rec, l), off = Math.max(1200, L * 0.08), out = [];
+  l.y.slice(1).forEach((y, i) => out.push({ at: W(-off, (l.y[i] + y) / 2, 0), text: String(i + 1), kind: 'bay' }));
+  out.push({ at: W(0, N + off * 0.6, 0), text: 'L' + (g?.sides[0] ? ' (' + g.sides[0] + ')' : ''), kind: 'wall' }, { at: W(L, N + off * 0.6, 0), text: 'R' + (g?.sides[1] ? ' (' + g.sides[1] + ')' : ''), kind: 'wall' });
+  if (g) l.y.forEach((y, i) => { if (g.frames[i]) out.push({ at: W(-off, y, 0), text: g.frames[i], kind: 'grid' }); });
+  return out;
+}
+export function doorsAt(state, rec, made) {
+  const l = made.lines; if (rec.kind !== 'portal' || !l || !rec.doors) return [];
+  const g = gridNames(state, rec, l), bays = l.y.slice(1).map((y, i) => y - l.y[i]);
+  return (readDoors(rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '' }));
+}

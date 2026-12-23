@@ -100,7 +100,7 @@ for (const rec of [TRUSS, { ...TRUSS, joint: 'gusset', top: 'W8x31', bottom: 'W8
   ok(g?.name === 'P' && g.x.length === 3 && g.y.length === 4 && g.turn === 20, 'a grid is made on its lines'); const rec = m.gen(r.id).rec; ok(rec.on === g.id + ':x' && !rec.grid && !gridMoved(m.state, rec), 'and the form stands on it');
   put(m, rec, { id: r.id, keep: true }); ok(m.state.moreGrids.length === 1, 'made again, there is one grid');
   m.change('g', (tx) => tx.putGrid({ ...m.state.moreGrids[0], y: m.state.moreGrids[0].y.map((l, i) => ({ ...l, at: l.at + (i === 3 ? 500 : 0) })) }, g.id)); ok(gridMoved(m.state, rec) && gridRead(m.state, rec.on).bays === '2x6000 6500', 'a line moved is told, and read');
-  const first = gridRead(m.state, ':y'), G = gridsOf(m.state)[0]; ok(first && first.angle === 90 && first.origin[0] === Math.max(...G.x.map((q) => q.at)), 'across the letters of the first grid too'); ok(gridRead(m.state, 'a9:x') === null && gridRead(m.state, 'x') === null, 'a grid that is gone is none');
+  const first = gridRead(m.state, ':y'), G = gridsOf(m.state)[0]; ok(first && first.angle === 270 && first.origin[0] === Math.min(...G.x.map((q) => q.at)) && first.origin[1] === Math.max(...G.y.map((q) => q.at)), 'across the letters of the first grid too: its bays run from the first numbered line'); ok(gridRead(m.state, 'a9:x') === null && gridRead(m.state, 'x') === null, 'a grid that is gone is none');
 }
 
 // ---- the copy for 0.10, live sharing ----

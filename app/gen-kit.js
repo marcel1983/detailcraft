@@ -25,6 +25,10 @@ export const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export const mm = (v) => String(Math.round(v * 10) / 10);
 export const MOST = Object.freeze({ members: 5000, conns: 5000 });   // what one form may make
 
+/** Plates as they are bought, mm: the next one no thinner than t. */
+const BOUGHT = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
+export const realPlate = (t) => BOUGHT.find((b) => b >= t - 0.05) || Math.ceil(t);
+
 /** The middle of a section's area, from the middle of its box: [u, v]. */
 export function middleOfArea(p) {
   let A = 0, U = 0, V = 0;
@@ -97,7 +101,7 @@ export class Kit {
       const q = toWorld(f, x0 + s * back, 0, 0); m[end] = q.map(r3);
       if (end === 'start') { F.c -= s * back; f.len -= back; f.o = m.start; } else f.len -= back;
     }
-    if (Math.hypot(F.ku, F.kv) < 1e-4) { m[end] = toWorld(f, F.c, 0, 0).map(r3); m.cuts = m.cuts.filter((q) => q.end !== end); return true; }   // square: it stops there
+    if (Math.hypot(F.ku, F.kv) < 3e-4) { m[end] = toWorld(f, F.c, 0, 0).map(r3); m.cuts = m.cuts.filter((q) => q.end !== end); return true; }   // square (to 0.02°; geom.js faceCut writes no cut under 0.01°): it stops there
     const c = faceCut(F, end, f, P.width, P.depth, end === 'start' ? 0 : f.len);
     if (c === null) return false;
     if (c) { if (c.kind === 'plumb' && Math.abs(c.back) < 0.005) c.back = 0; m.cuts = [...m.cuts.filter((q) => q.end !== end), c]; }

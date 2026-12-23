@@ -25,10 +25,10 @@ export const FORMS = Object.freeze({
     { group: 'ends', fields: [n('ext', 0, 3000), c('ends', ['free', 'auto']), c('bear', ['none', 'bottom', 'top']), ...[n('seatT', 5, 80), n('seatL', 50, 1000), n('seatW', 50, 1000), n('seatD', 6, 40), n('seatG', 20, 900), n('seatSlot', 0, 200)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.bear !== 'none' }])] },
   ],
   portal: [
-    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360), b('grid')] },
+    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360), b('grid'), b('level')] },
     { group: 'frame', open: true, fields: [l('spans'), l('bays'), c('roof', ROOFS), n('h', 1500, 40000), n('slope', 0, 57), c('build', ['rolled', 'tapered']), c('ref', ['center', 'outer'], rolled)] },
     { group: 'sections', open: true, fields: [s('col', { when: rolled }), s('raf', { when: rolled }), s('mid', { when: (r) => /[\sx*,]/i.test(String(r.spans).trim()) }), m('material'), ...[n('cd0', 100, 3000), n('cd1', 100, 3000), n('rd0', 100, 3000), n('rd1', 100, 3000), n('bf', 80, 800), n('tf', 4, 80), n('tw', 3, 60)].map(([k, t, o]) => [k, t, { ...o, when: tapered }])] },
-    { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000), n('haunchL', 200, 10000, (r) => r.haunchD > 0), n('tp', 5, 80), n('boltD', 8, 40), n('rows', 1, 12), n('gauge', 0, 500), n('weld', 3, 30), b('stiff')] },
+    { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000), n('haunchL', 200, 10000, (r) => r.haunchD > 0), n('htw', 0, 60, (r) => r.haunchD > 0), n('htf', 0, 80, (r) => r.haunchD > 0), n('tp', 5, 80), n('boltD', 8, 40), n('rows', 1, 12), n('gauge', 0, 500), n('weld', 3, 30), b('stiff')] },
     { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
     { group: 'purlins', fields: [s('purlin', { blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), n('ct', 3, 30), n('cb', 6, 24)] },
     { group: 'doors', fields: [x('doors'), s('jamb', { when: (r) => !!r.doors })] },

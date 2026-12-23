@@ -15,6 +15,8 @@ import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
 import { genLosses, putGen, dropGen } from './gen-make.js';
 import { FORMS } from './gen-form.js';
 import { trial, picture } from './gen-view.js';
+import { lookInto } from './gen-clash.js';
+import { namesOf, doorsAt } from './gen-names.js';
 import { gridChoices, gridRead, gridMoved } from './gen-grid.js';
 import { gridsOf } from './grids.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
@@ -123,6 +125,18 @@ export function mountGen(ctx) {
       let keepAt = ['', ''];
 
       const line = (cls, text) => el('li', { className: cls }, text);
+      /** Do its pieces run into each other? Asked in small bites, so that the window stays alive; what changes in the form ends the asking. */
+      function clashing(T) {
+        const it = lookInto(T), end = Date.now() + 15000, say1 = (cls, text) => { const q = line(cls, text); q.dataset.genClash = ''; msgs.querySelector('[data-gen-clash]')?.remove(); if (cls === 'is-warn') msgs.querySelector('.is-ok')?.remove(); msgs.append(q); };
+        say1('', tr('gen.clash.wait'));
+        const go = () => {
+          if (last !== T || !dlg.isConnected) return; let r;
+          try { const stop = Date.now() + 40; do r = it.next(); while (!r.done && Date.now() < stop); } catch { msgs.querySelector('[data-gen-clash]')?.remove(); return; }
+          if (!r.done) { if (Date.now() > end) say1('is-warn', tr('gen.clash.long')); else setTimeout(go, 0); return; }
+          if (r.value.n) say1('is-warn', tr('gen.clash.some', { n: r.value.n, a: r.value.first[0], b: r.value.first[1] })); else msgs.querySelector('[data-gen-clash]')?.remove();
+        };
+        setTimeout(go, 0);
+      }
       function soon() {   // what the form says at once, the steel a moment later
         clearTimeout(timer); asking.replaceChildren(); choice = null;
         const r = rec(), res = r && buildGen(r, { profileOf }), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
@@ -146,13 +160,19 @@ export function mountGen(ctx) {
         if (kind === 'spiral') { rows.push(['gen.out.risers', tr('gen.out.risers.v', { n: st.n, r: lenText(st.riser) })], ['gen.out.turn', tr('gen.out.deg', { a: String(st.turn) })], ['gen.out.going', tr('gen.out.going.v', { g: lenText(st.going), r: lenText(st.walk) })], ['gen.out.width', lenText(st.width)]); if (st.head) rows.push(['gen.out.head', lenText(st.head)]); if (st.railRoll) rows.push(['gen.out.roll', tr('gen.out.roll.v', { r: lenText(st.railRoll.R), p: lenText(st.railRoll.plan), a: String(Math.round(st.railRoll.pitch * 10) / 10), l: lenText(st.railRoll.length) })]); if (st.stringer) rows.push(['gen.out.unfold', tr('gen.out.unfold.v', { l: lenText(st.stringer.length), h: lenText(st.stringer.rise), d: lenText(st.stringer.depth) })]); }
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
         const c = kind === 'spiral' && SPIRAL_RULES[r.rule]?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, `${c.ref}: ${c.says} (${tr('plant.checked.' + c.checked)})`)] : []));
-        draw();
+        for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
+        draw(); clashing(T);
       }
       function draw() {
         if (!last?.ok) return;
         const P = picture(last.parts, view, rec().angle), [x0, y0, x1, y1] = P.box, big = Math.max(x1 - x0, (y1 - y0) * 4 / 3), pad = big * 0.09, f = big / 34; fig.replaceChildren();
-        fig.setAttribute('viewBox', [x0 - pad, y0 - pad * 0.5, x1 - x0 + 2 * pad, y1 - y0 + 1.6 * pad].map((v) => Math.round(v * 10) / 10).join(' '));
+        let box = [x0 - pad, y0 - pad * 0.5, x1 + pad, y1 + 1.1 * pad];
         for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
+        if (view !== 'front') for (const q of namesOf(last.model.state, rec(), last.made)) {   // bays, walls and grid lines, for the doors and the bracing
+          if (view === 'side' && q.kind === 'wall') continue; const [x, y] = P.at(q.at), g = svg('text', { x, y: y + (view === 'side' ? f * (q.kind === 'grid' ? 2.6 : 1.3) : f * 0.35), 'font-size': f * (q.kind === 'bay' ? 1.1 : 0.9), 'text-anchor': 'middle', class: 'dc-gen-' + q.kind, 'data-gen-name': q.kind }); g.textContent = q.text; fig.append(g);
+          const pad2 = f * 2; box = [Math.min(box[0], x - pad2), Math.min(box[1], y - pad2), Math.max(box[2], x + pad2), Math.max(box[3], y + (view === 'side' ? f * 3 : pad2))];
+        }
+        fig.setAttribute('viewBox', [box[0], box[1], box[2] - box[0], box[3] - box[1]].map((v) => Math.round(v * 10) / 10).join(' '));
         if (view !== 'iso') { const t = (x, y, text, turn) => { const q = svg('text', { x, y, 'font-size': f, 'text-anchor': 'middle', ...(turn ? { transform: `rotate(-90 ${x} ${y})` } : {}) }); q.textContent = text; fig.append(q); }; t((x0 + x1) / 2, y1 + f * 1.5, lenText(Math.round(x1 - x0))); t(x0 - f * 0.7, (y0 + y1) / 2, lenText(Math.round(y1 - y0)), true); }
         cap.textContent = tr('gen.preview.' + (view === 'iso' ? 'iso' : 'flat'));
       }
@@ -163,7 +183,7 @@ export function mountGen(ctx) {
         const res = buildGen(r, { profileOf }); if (res.problems.some((p) => p.hard)) { tell(res.problems, []); return; }
         if (had) {
           const now = ST.model.gen(gid); if (!now) { print(tr('gen.err.gone')); return; }
-          const l = genLosses(ST.model.state, now, res), rows = [...l.changed.map((x) => tr('gen.loss.changed', { what: tr('gen.what.' + x.what), name: x.name })), ...l.gone.map((x) => tr('gen.loss.gone', { what: tr('gen.what.' + x.what), name: x.name }))];
+          const l = genLosses(ST.model.state, now, res), rows = [...l.changed.map((x) => tr('gen.loss.changed', { what: tr('gen.what.' + x.what), name: x.name })), ...l.gone.map((x) => tr('gen.loss.gone', { what: tr('gen.what.' + x.what), name: x.name })), ...l.behind.map((x) => tr('gen.loss.behind', { name: x.name }))];
           if ((rows.length || l.more) && !choice) { ask(rows, l.more); return; }
         }
         make(r);
@@ -178,9 +198,9 @@ export function mountGen(ctx) {
         asking.querySelector('button')?.focus();
       }
       function make(r) {
-        const q = edit(tr(had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', profileOf, tr }));
+        const q = edit(tr(had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', back: choice === 'again', profileOf, tr }));
         if (q === null) return;
-        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + q.notes.map((x) => ' ' + x).join(''));
+        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + [...q.told, ...q.notes].map((x) => ' ' + x).join(''));
         dlg.close();
       }
 

@@ -2,10 +2,11 @@
 /**
  * gen-make.js — a generator's piece put into the model, and made again after its form changed. No DOM; every function that writes runs inside model.change.
  *
- *   genLosses(state, entry, result) → { changed, gone, out, more }   what was changed by hand since it was made, and what the new form would take away:
+ *   genLosses(state, entry, result) → { changed, gone, out, more, behind }   what was changed by hand since it was made, and what the new form would take away:
  *       rows { what: 'member'|'conn'|'weld'|'bolt', key, id?, name }; out: how many pieces were taken out of the form before; more: connections and
- *       welds of the person's on members the new form no longer has
- *   putGen(tx, { id, rec, phase, keep, profileOf, tr }) → { id, added, updated, removed, notes }   keep: what was changed by hand stays as it is and leaves the form
+ *       welds of the person's on members the new form no longer has; behind: pieces taken out of the form before whose place in it the new form changes: they stay where they are
+ *   putGen(tx, { id, rec, phase, keep, profileOf, tr }) → { id, added, updated, removed, notes (what is wrong), told (what else was done) }   keep: what was changed by hand stays as it is and leaves the form;
+ *       back: pieces that were taken out of the form before and would be left behind are made again by it; crowded: the model has other steel that is not in this copy of it (gen-view.js)
  *   dropGen(tx, id, { steel }) takes the form away, with its steel or without
  *   moveGen(tx, entry, xf, turn)    the form follows its steel, moved or turned about a plumb line (transform.js)
  *   printsOf(state, entry)          the prints as the steel is now
@@ -19,7 +20,8 @@ import { frame, voffFor, dot, sub, add, mul } from './geom.js';
 import { propose, apply as applyProposal } from './autopilot.js';
 import { cleanRec, buildGen, tagOf, MAX_GENS } from './gen-kinds.js';
 import { r3 } from './gen-kit.js';
-import { makeGrid } from './gen-grid.js';
+import { makeGrid, startingGrid, roofLevel } from './gen-grid.js';
+import { lenText } from './dim-style.js';
 
 // ---- prints ----
 function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
@@ -41,7 +43,7 @@ export function printsOf(state, entry) {
 const same = (state, entry) => { const now = printsOf(state, entry), was = entry.made, det = new Set(entry.detached || []); return { now, det, m: (k) => now.m[k] === was.m[k], other: (list, k) => now[list][k] && now[list][k][1] === was[list][k][1] }; };
 
 export function genLosses(state, entry, result = null) {
-  const s = same(state, entry), have = mine(state, entry.id), out = { changed: [], gone: [], out: s.det.size, more: 0 };
+  const s = same(state, entry), have = mine(state, entry.id), out = { changed: [], gone: [], out: s.det.size, more: 0, behind: result ? leftBehind(state, entry, result) : [] };
   for (const k of Object.keys(entry.made.m)) if (!s.det.has(k)) { const m = have.get(k); if (!m) out.gone.push({ what: 'member', key: k, name: k }); else if (!s.m(k)) out.changed.push({ what: 'member', key: k, id: m.id, name: (m.name || k) + ' ' + m.profile }); }
   for (const [k, [, , what]] of Object.entries(LISTS)) for (const [key, v] of Object.entries(entry.made[k])) if (!s.other(k, key)) (s.now[k][key] ? out.changed : out.gone).push({ what, key, id: v[0], name: v[0] });
   if (result) {   // what the person put on members the new form does not have
@@ -51,20 +53,42 @@ export function genLosses(state, entry, result = null) {
   return out;
 }
 
+/** How much of a member's start its connections take away (a base plate's thickness, the setback of a shear tab): its holes count from there, a form's places from the member's line. Map(id → mm) */
+export function startsBack(st, ids) {
+  const want = new Set(ids), own = st.connections.filter((c) => membersOf(c).some((id) => want.has(id))), out = new Map(); if (!own.length) return out;
+  const need = new Set([...want, ...own.flatMap(membersOf)]), b = build({ ...st, members: st.members.filter((m) => need.has(m.id)).map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: own.filter((c) => membersOf(c).every((id) => st.members.some((m) => m.id === id))), footings: [], stairs: [], bolts: [], plant: [], welds: [] });
+  for (const m of st.members) if (want.has(m.id)) { const p = b.byId.get(m.id); if (!p?.start) continue; const f = frame(m.start, m.end, m.rotation), d = r3(dot(sub(p.start, m.start), f.x)); if (Math.abs(d) > 0.005) out.set(m.id, d); }
+  return out;
+}
+
+/** Pieces that left the form and are still there, where the new form would put theirs somewhere else or none: [{ key, id, name }] */
+function leftBehind(state, entry, result) {
+  const loose = Object.entries(entry.loose || {}).map(([k, id]) => [k, state.members.find((m) => m.id === id)]).filter(([k, m]) => m && (entry.detached || []).includes(k)); if (!loose.length) return [];
+  const by = (r) => new Map(r.members.map((m) => [m.key, m])), was = by(buildGen(entry.rec, { profileOf: (n) => getProfile(n, state.profiles) })), now = by(result), far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) > 0.5;
+  return loose.filter(([k]) => { const a = was.get(k), b = now.get(k); return a && (!b || far(a.start, b.start) || far(a.end, b.end)); }).map(([k, m]) => ({ key: k, id: m.id, name: (m.name || k) + ' ' + m.profile }));
+}
+const refsOf = (x) => (JSON.stringify(x).match(/"#[^"]+"/g) || []).map((r) => r.slice(2, -1));
+
 const fill = (v, idOf) => (typeof v === 'string' ? (v[0] === '#' ? idOf(v.slice(1)) : v) : Array.isArray(v) ? v.map((x) => fill(x, idOf)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k[0] === '#' ? idOf(k.slice(1)) : k, fill(x, idOf)])) : v);
 
-export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profileOf = null, tr }) {
+export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profileOf = null, crowded = false, back = false, tr }) {
   const st = tx.s, rec = cleanRec(raw); if (!rec) throw new Error(tr('gen.err.record'));
   const secs = profileOf || ((n) => getProfile(n, st.profiles)), res = buildGen(rec, { profileOf: secs }), bad = res.problems.find((p) => p.hard);
   if (bad) throw new Error(tr('gen.prob.' + bad.code, bad.fills));
   for (const p of res.profiles || []) if (!getProfile(p.name, st.profiles)) tx.addProfile({ name: p.name, kind: p.kind, D: p.D, t: p.t });   // a rod of a size the catalog does not have
   let entry = id ? (st.gens || []).find((g) => g.id === id) : null; if (id && !entry) throw new Error(tr('gen.err.gone'));
-  const fresh = !entry, seen = fresh ? null : same(st, entry), out = { added: 0, updated: 0, removed: 0, notes: [] };
+  const fresh = !entry, seen = fresh ? null : same(st, entry), out = { added: 0, updated: 0, removed: 0, notes: [], told: [] };
   if (fresh) { entry = { id: tx.nextId('z'), kind: rec.kind, rec, phase, made: { m: {}, c: {}, w: {}, b: {}, h: {} } }; tx.ensurePhase(phase); if (!Array.isArray(st.gens)) st.gens = []; st.gens.push(entry); }
   const was = entry.made, det = new Set(entry.detached || []), have = mine(st, entry.id), changed = (k) => !fresh && was.m[k] !== undefined && !seen.m(k);
   const loose = Object.fromEntries(Object.entries(entry.loose || {}).filter(([, v]) => st.members.some((m) => m.id === v)));   // the pieces that left the form and are still there
   // what was changed by hand: kept as it is, out of the form; or made again
   if (keep && !fresh) for (const k of Object.keys(was.m)) if (changed(k)) { det.add(k); const m = have.get(k); if (m) { delete m.gen; have.delete(k); loose[k] = m.id; } }
+  const behind = fresh ? [] : leftBehind(st, entry, res);
+  if (behind.length && back) {
+    const ids = behind.map((b) => b.id), keys2 = new Set(behind.map((b) => b.key)); for (const m of st.members) if (m.attach && ids.includes(m.attach) && !ids.includes(m.id)) tx.setAttach([m.id], null); tx.removeMembers(ids);
+    for (const k of keys2) { det.delete(k); delete loose[k]; }
+    for (const c of res.conns) if (refsOf(c.body).some((k) => keys2.has(k))) det.delete('c--' + c.key); for (const k of [...det]) if (k.startsWith('w--') && res.welds.some((w) => (keys2.has(w.a) || keys2.has(w.b)) && (k === 'w--' + w.key || k.startsWith('w--' + w.key + '.')))) det.delete(k);
+  } else if (behind.length) out.notes.push(tr('gen.note.behind', { n: behind.length, list: [...new Set(behind.map((b) => b.name))].slice(0, 4).join(', ') }));
   const inForm = new Set([...have.values()].map((m) => m.id)), onOut = (list, x) => (list === 'c' ? membersOf(x).some((q) => !inForm.has(q)) : list === 'w' && x.on.some((q) => !inForm.has(q.split('.')[0])));   // on a piece that is out of the form
   const leaves = { c: new Set(), w: new Set(), b: new Set() };   // connections, welds and bolts that stay as they are and leave the form: changed or taken out by hand, or on a piece that is out of it
   if (!fresh) for (const [list, [name]] of Object.entries(LISTS)) { const by = new Map((st[name] || []).map((x) => [x.id, x])); for (const [k, v] of Object.entries(was[list])) { const x = by.get(v[0]); if ((keep && !seen.other(list, k)) || (x && !k.startsWith('end.') && onOut(list, x))) { leaves[list].add(k); det.add(list + '--' + k); } } }
@@ -93,7 +117,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   }
   // the connections: the same one is changed in place, so its number, its loads and what is on the drawings stay
   const made = { m: {}, c: {}, w: {}, b: {}, h: {} }, at = (k) => idOf.get(k) || '', wantC = new Map(res.conns.map((c) => [c.key, c])), byId = new Map(st.connections.map((c) => [c.id, c]));
-  const ready = new Map(); for (const [k, c] of wantC) { const refs = JSON.stringify(c.body).match(/"#[^"]+"/g) || []; if (refs.every((r) => idOf.has(r.slice(2, -1)))) ready.set(k, fill(c.body, at)); }
+  const ready = new Map(); for (const [k, c] of wantC) { if (refsOf(c.body).every((r) => idOf.has(r))) ready.set(k, fill(c.body, at)); }
   const drop = []; for (const [k, v] of Object.entries(was.c)) if (!stays('c', k) && byId.has(v[0]) && !(ready.has(k) && sameJoint(byId.get(v[0]), ready.get(k)))) drop.push(v[0]); if (drop.length) tx.removeConnections(drop);
   for (const [k, plainBody] of ready) {
     if (stays('c', k)) continue;
@@ -132,8 +156,12 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     const ends = new Set(res.ends.map((k) => idOf.get(k)).filter(Boolean)), all = new Set(idOf.values()), items = propose(st, {}).items.filter((i) => { const ids = membersOf(i.conn); return ids.some((q) => ends.has(q)) && ids.some((q) => !all.has(q)); });
     const held = applyProposal(tx, { items }); held.forEach((cid, i) => { made.c['end.' + (i + 1)] = cid; }); if (!held.length) out.notes.push(tr('gen.note.ends'));
   }
+  const drilled = order.filter((g) => g.type !== 'plate' && g.holes.length).map((g) => idOf.get(g.key));   // the form's own holes, now that its connections have cut the ends
+  if (drilled.length) for (const [mid, d] of startsBack(st, drilled)) for (const h of st.members.find((m) => m.id === mid).holes || []) h.x = r3(h.x - d);
   // the entry: prints of all of it as it is now
-  const kept = rec.grid && res.lines ? { ...rec, grid: false, on: makeGrid(tx, rec, res.lines) } : rec;   // its grid is made once
+  let kept = rec;   // its grid and its roof level are made once
+  if (rec.grid && res.lines) { const ids = new Set(idOf.values()), g = makeGrid(tx, rec, res.lines, { free: !crowded && startingGrid(st, (m) => ids.has(m.id)) }); kept = { ...kept, grid: false, on: g.on }; if (g.swapped) out.told.push(tr('gen.told.grid')); }
+  if (rec.level) { kept = { ...kept, level: false }; const l = roofLevel(tx, rec, res.stats, tr('gen.level.roof')); if (l) out.told.push(tr(l.all ? 'gen.told.level' : 'gen.told.level-part', { name: l.name, z: lenText(l.z) })); }
   const lists = { c: new Map(st.connections.map((c) => [c.id, c])), w: new Map((st.welds || []).map((c) => [c.id, c])), b: new Map((st.bolts || []).map((c) => [c.id, c])) };
   const next = { m: {}, c: {}, w: {}, b: {}, h: made.h }, byMember = new Map(st.members.map((m) => [m.id, m]));
   for (const k of keys) { const m = byMember.get(idOf.get(k)); if (m) next.m[k] = memberPrint(m); }
@@ -141,7 +169,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const left = [...det]; if (!Array.isArray(st.gens)) st.gens = [];   // taking the last of its members out may have dropped it on the way
   const i = st.gens.findIndex((g) => g.id === entry.id);
   st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}) };
-  return { id: entry.id, ...out, problems: res.problems, stats: res.stats };
+  return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null };
 }
 const nameOf = (g, tr) => (g.name ? (g.name.startsWith('gen.') ? tr(g.name) : g.name) : '').slice(0, 40);
 /** Is it the same joint: its kind, its members and which end of each? */
@@ -167,10 +195,10 @@ function placesOf(p, q, w, memberOf, found = new Map()) {
   if (list.length && !found.has(w.key)) found.set(w.key, list);
   return back(list);
 }
-/** The longest places of a list, each on a line of its own (two parts often tell the same line twice). */
+/** The longest places of a list, each on a line of its own (two parts often tell the same line twice; the two sides of a thin web are two lines). */
 function apart(found, most) {
   const out = [], mid = (s) => s.path.reduce((a, p) => add(a, mul(p, 1 / s.path.length)), [0, 0, 0]);
-  for (const s of found) { if (out.length >= most) break; if (s.whole || !out.some((q) => Math.hypot(...sub(mid(q), mid(s))) < 8)) out.push(s); }
+  for (const s of found) { if (out.length >= most) break; if (s.whole || !out.some((q) => Math.hypot(...sub(mid(q), mid(s))) < 2.5)) out.push(s); }
   return out;
 }
 
@@ -190,10 +218,10 @@ function hostUnder(state, pts, own) {
 function supports(tx, unders, idOf, made, out, tr) {
   const st = tx.s, own = new Set(idOf.values()); let none = 0;
   for (const u of unders) {
-    const h = hostUnder(st, u.at, own); if (!h) { none++; continue; }
+    const h = hostUnder(st, u.at, own); if (!h) { none++; continue; } const back = h.plate ? 0 : startsBack(st, [h.m.id]).get(h.m.id) || 0;
     u.at.forEach((p, i) => {
       const grip = u.t + h.t, key = u.key + '.' + (i + 1);
-      made.h[key] = [h.m.id, tx.addHole(h.m.id, { face: h.face, x: r3(h.at[i][0]), y: r3(h.at[i][1]), d: u.hole })];
+      made.h[key] = [h.m.id, tx.addHole(h.m.id, { face: h.face, x: r3(h.at[i][0] - back), y: r3(h.at[i][1]), d: u.hole })];
       made.b[key] = tx.addBolt({ d: u.d, length: Math.ceil((grip + 1.2 * u.d + 8) / 5) * 5, grade: 'A325', head: add(p, [0, 0, u.t]), axis: [0, 0, -1], phase: h.m.phase });
     });
   }

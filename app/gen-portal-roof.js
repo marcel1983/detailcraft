@@ -186,25 +186,30 @@ function flyBraces(B, rows) {
   });
 }
 
+const strutRows = (S) => { const rows = S.depth > 230 ? 3 : 2; return { rows, pitch: Math.max(50, Math.min(75, Math.floor((S.depth - 2 * S.tf - 60) / Math.max(1, rows - 1) / 5) * 5)) }; };
 function struts(B) {
   const { rec, K, Y, hosts, cols, pieces } = B; if (!rec.strut) return; const S = K.sec(rec.strut); if (!S) return;
   if (!['I', 'C'].includes(S.kind)) { K.say('strut', { name: S.name }, true); return; }
   for (const C of cols) {
-    const q = pieces.find((r) => r.ends.includes(C)), dep = Math.max(...q.depth), H = hosts[0].col[C.c], z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2, x = H.x;
+    const q = pieces.find((r) => r.ends.includes(C)), dep = Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
+    if (H.corner) {   // a mitred knee: its end plates come down across the column, over the strut's plate
+      const h = strutRows(S), low = H.corner(x) - rec.weld - 10 - (h.pitch * (h.rows - 1) + 2 * 40) / 2; if (low < z) { K.say('strut-low', { by: mm(z - low) }); z = low; }
+    }
     if (S.depth > dep - 80) { K.say('strut-deep', { name: S.name }, true); return; }
     for (let b = 0; b < Y.length - 1; b++) {
-      const k = 'E' + (C.c + 1) + '.' + (b + 1), rows = S.depth > 230 ? 3 : 2, pitch = Math.min(75, Math.floor((S.depth - 2 * S.tf - 60) / Math.max(1, rows - 1) / 5) * 5);
+      const k = 'E' + (C.c + 1) + '.' + (b + 1), { rows, pitch } = strutRows(S);
       if (!C.tapered) {
-        K.bar(k, { profile: rec.strut, material: 'A992', a: [x, Y[b], z], b: [x, Y[b + 1], z], v: UP, name: 'gen.name.strut' });
-        for (const [end, f] of [['start', b], ['end', b + 1]]) K.conn(k + '.' + end, { type: 'sheartab', beam: '#' + k, end, column: '#' + hosts[f].col[C.c].main, params: { rows, pitch: Math.max(50, pitch), boltD: 16, hole: 18, out: 1, tp: 10, weld: rec.weld } });
+        const ys = [Y[b], Y[b + 1]];   // on the other wall the same strut turned half round, so the tabs of both walls' columns are one piece
+        K.bar(k, { profile: rec.strut, material: 'A992', a: [x, ys[turn ? 1 : 0], z], b: [x, ys[turn ? 0 : 1], z], v: UP, name: 'gen.name.strut' });
+        for (const [end, f] of [['start', turn ? b + 1 : b], ['end', turn ? b : b + 1]]) K.conn(k + '.' + end, { type: 'sheartab', beam: '#' + k, end, column: '#' + hosts[f].col[C.c].main, params: { rows, pitch, boltD: 16, hole: 18, out: 1, tp: 10, weld: rec.weld } });
         continue;
       }
-      const g = rec.bf / 2 + 25, e = 40, xt = H.x; K.bar(k, { profile: rec.strut, material: 'A992', a: [xt, Y[b] + g, z], b: [xt, Y[b + 1] - g, z], v: UP, name: 'gen.name.strut' });
+      const g = rec.bf / 2 + 25, e = 40, xt = H.x; K.bar(k, { profile: rec.strut, material: 'A992', a: [xt, turn ? Y[b + 1] - g : Y[b] + g, z], b: [xt, turn ? Y[b] + g : Y[b + 1] - g, z], v: UP, name: 'gen.name.strut' });
       const m = K.by.get(k), lat = S.kind === 'C' ? K.D([1, 0, 0]) : null, web = S.kind === 'C' ? -S.width / 2 : 0, u = S.kind === 'C' ? dot(norm(cross(UP, norm(sub(m.end, m.start)))), lat) * web : 0;
       for (const [s, f] of [[1, b], [-1, b + 1]]) {
-        const y0 = Y[f] + s * rec.tw / 2, y1 = Y[f] + s * (g + 2 * e), xf = xt + u + (S.kind === 'C' ? Math.sign(u) * 5 : S.tw / 2 + 5), kp = k + (s > 0 ? 'a' : 'b'), h = (rows - 1) * Math.max(50, pitch) + 2 * e;
+        const y0 = Y[f] + s * rec.tw / 2, y1 = Y[f] + s * (g + 2 * e), way = S.kind === 'C' ? Math.sign(u) : turn ? -1 : 1, xf = xt + u + (S.kind === 'C' ? way * 5 : way * (S.tw / 2 + 5)), kp = k + (s > 0 ? 'a' : 'b'), h = (rows - 1) * pitch + 2 * e;
         K.rect(kp, { c: [xf, (y0 + y1) / 2, z], x: NORTH, y: UP, l: Math.abs(y1 - y0), w: h, t: 10, material: 'A36', name: 'gen.name.fin', attach: hosts[f].col[C.c].main }); K.weld(kp, kp, hosts[f].col[C.c].web, { size: rec.weld, most: 2 });
-        for (let i = 0; i < rows; i++) { const way = S.kind === 'C' ? Math.sign(u) : 1; K.through(kp + (i + 1), { at: [xf + way * 5, Y[f] + s * (g + e), z + ((rows - 1) / 2 - i) * Math.max(50, pitch)], axis: [-way, 0, 0], grip: 10 + S.tw, d: 16, hole: 18, on: [kp, k] }); }
+        for (let i = 0; i < rows; i++) { K.through(kp + (i + 1), { at: [xf + way * 5, Y[f] + s * (g + e), z + ((rows - 1) / 2 - i) * pitch], axis: [-way, 0, 0], grip: 10 + S.tw, d: 16, hole: 18, on: [kp, k] }); }
       }
     }
   }

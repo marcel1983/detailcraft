@@ -2,13 +2,14 @@
 /**
  * gen-view.js — the picture in a generator's form: the steel as it would be made, before it is. No DOM. Millimeters.
  *   trial(state, { id, rec, phase, keep, tr, profileOf }) → { ok, model, made, parts, problems: [{ text, n, hard }], error? }     made on a copy, never on the model
- *   picture(parts, view, angle) → { shapes: [{ pts: [[x, y]], kind }], box }      view: front (along the piece) | side | plan | iso; the furthest first
+ *   picture(parts, view, angle) → { shapes: [{ pts: [[x, y]], kind }], box, at(point) → [x, y] }      view: front (along the piece) | side | plan | iso; the furthest first
  */
 import { Model } from './model.js';
 import { build } from './build.js';
 import { putGen } from './gen-make.js';
 import { membersOf } from './conn-kinds.js';
 import { tagOf } from './gen-kinds.js';
+import { startingGrid } from './gen-grid.js';
 import { tessellate } from './plate.js';
 import { toWorld, dot, cross, endX } from './geom.js';
 
@@ -16,7 +17,7 @@ export function trial(state, { id = null, rec, phase = 1, keep = true, tr, profi
   const alone = rec.bear === 'none' && rec.ends !== 'auto' || (rec.kind !== 'truss'), own = new Set(state.members.filter((m) => id && m.gen && tagOf(m.gen)[0] === id).map((m) => m.id)), some = (l) => (l || []).filter((q) => !alone || (q.on ? q.on.every((p) => own.has(p.split('.')[0])) : membersOf(q).every((p) => own.has(p))));
   const { issues, issueCopies, sheetEdits, annots, userViews, backgrounds, rc, stairs, footings, plant, pictures, notes, ...rest } = state;
   const m = new Model(structuredClone({ ...rest, footings: [], members: alone ? state.members.filter((q) => own.has(q.id)) : state.members, connections: some(state.connections), welds: some(state.welds), gens: (state.gens || []).filter((g) => g.id === id) }));
-  let made; try { made = m.change('trial', (tx) => putGen(tx, { id, rec, phase, keep, tr, profileOf })); } catch (e) { return { ok: false, error: e.message, parts: [], problems: [] }; }
+  let made; try { made = m.change('trial', (tx) => putGen(tx, { id, rec, phase, keep, tr, profileOf, crowded: !startingGrid(state, (q) => own.has(q.id)), back: !keep })); } catch (e) { return { ok: false, error: e.message, parts: [], problems: [] }; }
   const mine = new Set(m.state.members.filter((q) => q.gen && tagOf(q.gen)[0] === made.id).map((q) => q.id)), b = build(m.state), conns = new Set(m.state.connections.filter((c) => membersOf(c).some((q) => mine.has(q))).map((c) => c.id)), welds = new Set((m.state.welds || []).filter((w) => w.on.some((p) => mine.has(p.split('.')[0]))).map((w) => w.id));
   const told = new Map(); for (const p of b.problems) if (mine.has(p.ref) || conns.has(p.ref) || welds.has(p.ref)) { const q = told.get(p.text) || { text: p.text, n: 0, hard: !!p.hard }; q.n++; told.set(p.text, q); }
   return { ok: true, model: m, made, built: b, parts: b.parts.filter((p) => mine.has(p.member) || conns.has(p.conn)), problems: [...told.values()].sort((x, y) => y.hard - x.hard || y.n - x.n), conns: conns.size };
@@ -35,5 +36,5 @@ export function picture(parts, view, angle = 0) {
     for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     shapes.push({ pts, kind: p.conn || plate ? 'plate' : p.type || 'beam', far: dot(at(p.length / 2, 0, 0), F) });
   }
-  return { shapes: shapes.sort((p, q) => q.far - p.far), box: parts.length ? [x0, y0, x1, y1] : [0, 0, 100, 60] };
+  return { shapes: shapes.sort((p, q) => q.far - p.far), box: parts.length ? [x0, y0, x1, y1] : [0, 0, 100, 60], at: flat };
 }

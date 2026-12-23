@@ -3,6 +3,8 @@
  * gen-portal-joints.js — the plates of a portal frame that the program's connections do not make: tapered members, haunches, their end plates, column
  * stiffeners and foot plates (gen-portal.js). Set out in the frame's own plane, points [x, z]; F.at puts them at the frame's y. No DOM. Millimeters.
  */
+import { realPlate } from './gen-kit.js';
+
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1], unit = (a) => mul(a, 1 / Math.hypot(...a));
 /** Where the line from p along d meets the line through q that n is square to. */
 export const meet = (p, d, q, n) => add(p, mul(d, dot(n, sub(q, p)) / dot(n, d)));
@@ -48,9 +50,11 @@ export function taperedRafter(F, q, key, planes) {
   return { top: key + '.t', bottom: key + '.u', tapered: true };
 }
 
+/** What a haunch is made of: the plates asked for, or those a shop buys, no thinner than the rafter's web and flange. */
+export const haunchPlates = ({ rec, tapered, P }) => ({ tw: rec.htw || (tapered ? rec.tw : realPlate(P.raf.tw)), tf: rec.htf || (tapered ? rec.tf : realPlate(P.raf.tf)) });
 /** A haunch under a rafter's end: a web and a flange plate, as deep as asked at the end plate and nothing at its length. */
 export function haunch(F, q, key, f, i, host) {
-  const { K, rec } = F, u = underside(q), way = i ? mul(u.d, -1) : u.d, t = F.tapered ? rec.tf : F.P.raf.tf, tw = F.tapered ? rec.tw : F.P.raf.tw, end = { p: f.far, n: f.n }, k = i ? '.h2' : '.h1';
+  const { K, rec } = F, u = underside(q), way = i ? mul(u.d, -1) : u.d, { tw, tf: t } = haunchPlates(F), end = { p: f.far, n: f.n }, k = i ? '.h2' : '.h1';
   const a = meet(u.p, u.d, end.p, end.n), tip = add(a, mul(way, rec.haunchL)), low = add(a, [0, -rec.haunchD]), d = unit(sub(tip, low)), out = d[0] > 0 ? [d[1], -d[0]] : [-d[1], d[0]], inA = add(low, mul(out, -t)), inner = (p, n) => meet(inA, d, p, n);
   const nose = inner(u.p, u.up), s = add(nose, mul(d, -12)), sUp = meet(s, u.up, u.p, u.up);   // the web ends 12 before it is nothing
   web(F, key + k, [a, inner(end.p, end.n), s, sUp], tw, { name: 'gen.name.haunch', attach: host.main });
@@ -78,7 +82,7 @@ export function joint(F, q, key, f, { host, h, g, to }) {
 /** Two plates between a column's flanges, level with the flange that pushes. */
 export function stiffeners(F, H, key, z) {
   const { K, rec } = F, [a, b] = H.inner(z), t = F.tapered ? rec.tf : F.P.raf.tf, w = Math.floor((H.bf - H.tw) / 2), c = H.clip;
-  const T = Math.max(6, Math.round(t));
+  const T = Math.max(6, F.tapered ? t : realPlate(t));
   for (const s of [-1, 1]) {
     const y = (v) => F.y + s * (H.tw / 2 + v), P = (x, v) => [x, y(v), z], k = key + (s > 0 ? 'b' : 'a');
     K.plate(k, { loop: c ? [P(a + c, 0), P(b - c, 0), P(b, c), P(b, w), P(a, w), P(a, c)] : [P(a, 0), P(b, 0), P(b, w), P(a, w)], n: [0, 0, 1], t: T, material: 'A36', name: 'gen.name.stiffener', attach: H.main });
