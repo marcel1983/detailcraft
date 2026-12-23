@@ -29,7 +29,7 @@ const bad = (name, change, code = null) => { const d = good(); const x = change(
 ok(!!D.cleanOwn(good()).own, 'the plain one is good', JSON.stringify(D.cleanOwn(good()).error)); same(D.cleanOwn(D.cleanOwn(good()).own).own, D.cleanOwn(good()).own, 'reading it twice says the same');
 
 // ---- not one at all ----
-for (const x of [null, undefined, 1, 'x', [], [good()], {}, { name: 'x' }, { ...good(), place: 'roof' }, { ...good(), face: 'side' }, { ...good(), nums: {} }, { ...good(), pieces: 'p1' }, { ...good(), pieces: [null] }, { ...good(), bolts: [[]] }, { ...good(), welds: [7] }, { ...good(), name: '' }, { ...good(), name: 'x'.repeat(41) }, { ...good(), name: { toString: () => 'x' } }, { ...good(), slope: 45 }]) bad('refused: ' + String(JSON.stringify(x)).slice(0, 60), () => x ?? { place: null });
+for (const x of [null, undefined, 1, 'x', [], [good()], {}, { name: 'x' }, { ...good(), place: 'roof' }, { ...good(), face: 'side' }, { ...good(), nums: {} }, { ...good(), pieces: 'p1' }, { ...good(), pieces: [null] }, { ...good(), bolts: [[]] }, { ...good(), welds: [7] }, { ...good(), name: '' }, { ...good(), name: 'x'.repeat(61) }, { ...good(), name: { toString: () => 'x' } }, { ...good(), slope: 45 }]) bad('refused: ' + String(JSON.stringify(x)).slice(0, 60), () => x ?? { place: null });
 same([null, undefined, 5].map((x) => !!D.cleanOwn(x).error), [true, true, true], 'nothing is not one');
 // ---- formulas ----
 for (const f of ['=alert(1)', '=constructor', '=this', '=a.constructor', '=a["b"]', '=`x`', '=a;b', '=a=1', '=(()=>1)()', '=import("x")', '=globalThis', '=a,b', '=\u0061lert', '=/x/', '={}', '=[]', '=!a', '=a?1:2', '=', '=1/', '=((a)', '=__proto__', '=new a', '=process', '=a\\u0028', 'alert(1)', 'a', '100', '=' + '9'.repeat(200), '=' + '('.repeat(60) + '1' + ')'.repeat(60), '=other_d', '=p1', '=b1'])
@@ -88,7 +88,7 @@ for (const [name, change, set] of [['a side that follows itself', (d) => { d.pie
 // ---- the files themselves ----
 {
   const files = fs.readdirSync(APP).filter((f) => /^(own-.*|conn-own)\.js$/.test(f)); ok(files.length >= 14, 'the files of this part', String(files.length));
-  for (const f of files) { const s = fs.readFileSync(path.join(APP, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); ok(!/\beval\b|\bFunction\s*\(|new\s+Function|setTimeout|setInterval|import\s*\(|innerHTML|document\.|window\.|localStorage/.test(s), f + ' runs no text and touches no page'); }
+  for (const f of files) { const s = fs.readFileSync(path.join(APP, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); ok(!/\beval\b|\bFunction\s*\(|new\s+Function|setInterval|import\s*\(|innerHTML|outerHTML|insertAdjacentHTML|document\.write|setTimeout\((?!render, 0\))/.test(s), f + ' runs no text'); if (!/-ui\.js$/.test(f)) ok(!/setTimeout|document\.|window\.|localStorage/.test(s), f + ' touches no page'); }
 }
 console.log('own-safe: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

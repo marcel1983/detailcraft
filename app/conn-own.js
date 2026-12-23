@@ -25,7 +25,7 @@ export { ownOf };
 
 function clean(raw) {
   const out = {};
-  if (typeof raw.own === 'string' && /^d\d{1,15}$/.test(raw.own)) out.own = raw.own; else return null;
+  if (typeof raw.own === 'string' && /^d\d{1,16}$/.test(raw.own)) out.own = raw.own; else return null;
   if (raw.set && typeof raw.set === 'object' && !Array.isArray(raw.set)) {
     const set = {};
     for (const k of Object.keys(raw.set).slice(0, 60)) if (/^[a-z][a-z0-9_]{0,23}$/.test(k) && !/^m\d+$/.test(k) && typeof raw.set[k] === 'number' && Number.isFinite(raw.set[k]) && Math.abs(raw.set[k]) <= 20000) set[k] = Math.round(raw.set[k] * 1e4) / 1e4 + 0;

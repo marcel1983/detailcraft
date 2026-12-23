@@ -32,7 +32,7 @@
 import { isNum, isFormula, formulaFault, SIZE_NAMES } from './own-num.js';
 import { namesIn } from './lencalc.js';
 
-export const OWN_MOST = Object.freeze({ list: 200, nums: 60, name: 40, pieces: 40, pts: 200, inner: 20, groups: 40, bolts: 200, holes: 400, welds: 80, line: 60, ties: 60, text: 200000 });
+export const OWN_MOST = Object.freeze({ list: 200, nums: 60, name: 60, pieces: 40, pts: 200, inner: 20, groups: 40, bolts: 200, holes: 400, welds: 80, line: 60, ties: 60, text: 200000 });
 export const PLACES = Object.freeze(['column', 'girder', 'pair', 'foot', 'top']);
 /** The members a joint of each place has, main first. */
 export const ROLES = Object.freeze({ column: ['beam', 'support'], girder: ['beam', 'support'], pair: ['a', 'b'], foot: ['column'], top: ['column'] });

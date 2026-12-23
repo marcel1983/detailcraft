@@ -92,13 +92,13 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
   R.groups.forEach((g, i) => {
     const key = 'b' + (i + 1), what = t('own.name.bolts', { n: i + 1 }), axes = AX.filter((a) => a !== g.axis), out = { key, axis: g.axis, ...(g.dir < 0 ? { dir: -1 } : {}) }, uniq = (l) => [...l].sort((p, q) => p - q).filter((v, k, s) => !k || v - s[k - 1] > 0.5), rows = [0, 1].map((k) => uniq(g.spots.map((s) => s[k])));
     const holders = g.through.map((q) => q.on).filter((k) => /^p\d/.test(k)), first = [...holders, 'joint', ...[...roles].reverse()];
-    const grow = {};
+    const grow = {}, way = (a) => { if (rows.some((l) => l.length < 2)) return ''; const s = axisText(R.place, a); return ' (' + s[0].toLowerCase() + s.slice(1) + ')'; };   // rows both ways: said which
     axes.forEach((a, k) => {
       const l = rows[k], n = l.length, step = n > 1 ? (l[n - 1] - l[0]) / (n - 1) : 0, even = l.every((v, j) => Math.abs(v - l[0] - j * step) < 0.05), mid = (l[0] + l[n - 1]) / 2, M = touching(a, mid, first, true);
       // held to the piece they go through: from its middle when they are in it, else from the side they are nearer
       const host = R.pieces.find((p) => p.key === holders[0]), from = host ? (Math.abs(l[0] - host.box[a][0]) <= Math.abs(host.box[a][1] - l[n - 1]) ? { plane: host.key + '.' + a + '0', at: host.box[a][0], lo: true } : { plane: host.key + '.' + a + '1', at: host.box[a][1] }) : null;
       const F = M ? { mid: sure(M, mid) } : from ? (from.lo ? { lo: [from.plane, far(what, l[0] - from.at)] } : { hi: [from.plane, far(what, l[n - 1] - from.at)] }) : (() => { const N = nearest(a, l[0], first); return { lo: [N.plane, far(what, l[0] - N.at)] }; })();
-      if (even) { out[k ? 'b' : 'a'] = { ...F, n: n > 1 ? number('rows', n, t('own.num.rows', { piece: what }), { whole: true, min: 1 }) : 1, step: n > 1 ? number('step', step, t('own.num.step', { piece: what })) : 0 }; if (n > 1 && M && host && M.who === host.key) grow[a] = { host, l, ...out[k ? 'b' : 'a'] }; }
+      if (even) { out[k ? 'b' : 'a'] = { ...F, n: n > 1 ? number('rows', n, t('own.num.rows', { piece: what }) + way(a), { whole: true, min: 1 }) : 1, step: n > 1 ? number('step', step, t('own.num.step', { piece: what }) + way(a)) : 0 }; if (n > 1 && M && host && M.who === host.key) grow[a] = { host, l, ...out[k ? 'b' : 'a'] }; }
       else { const [kind, T] = Object.entries(F)[0], ref = kind === 'lo' ? l[0] : kind === 'hi' ? l[n - 1] : mid, base = typeof T[1] === 'number' ? T[1] : null; out[k ? 'b' : 'a'] = { at: l.map((v) => [T[0], base === null ? (v === ref ? T[1] : T[1] + (v > ref ? '+' : '-') + r3(Math.abs(v - ref))) : r3(base + v - ref)]) }; }
     });
     const skip = rows[0].flatMap((p, x) => rows[1].map((q, y) => (g.spots.some((s) => Math.abs(s[0] - p) <= 0.5 && Math.abs(s[1] - q) <= 0.5) ? null : [x, y]))).filter(Boolean); if (skip.length) out.skip = skip;
@@ -136,6 +136,8 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
   }
 }
 /** What a size along an axis is called: at a column's foot the first axis goes up. */
+/** An axis of the joint, in words. */
+export const axisText = (place, a) => t('own.axis.' + (place === 'foot' || place === 'top' || place === 'pair' ? place : 'beam') + '.' + a);
 export const sizeKey = (place, a) => (place === 'foot' || place === 'top' ? 'own.num.foot.' + a : place === 'pair' && a === 'x' ? 'own.num.pair.x' : 'own.num.' + a);
 const txt3 = (v) => String(r3(v));
 const ownFor = (R) => ({ name: '', place: R.place, pieces: R.pieces, bolts: [], nums: [] });

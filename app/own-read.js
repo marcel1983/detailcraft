@@ -28,7 +28,7 @@ const AX = ['x', 'y', 'z'], SQ = 0.99995, REACH = 600, LINE = 1, r3 = (v) => Mat
 class No extends Error {}
 const no = (key, fills = {}) => { throw new No(t('own.read.' + key, fills)); };
 const catching = (fn) => { try { return fn(); } catch (e) { if (e instanceof No) return { error: e.message }; throw e; } };
-const called = (p) => (p.name || p.role || p.profileName) + ' (' + p.id + ')';
+const called = (p) => (p.name || p.role || '') + ' ' + p.profileName;
 
 export function sortMarked(state, ids) {
   const by = new Map(state.members.map((m) => [m.id, m])), list = [...new Set(ids)].map((id) => by.get(id)).filter(Boolean), L = (m) => len(sub(m.end, m.start));

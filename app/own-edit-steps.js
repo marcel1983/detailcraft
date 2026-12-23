@@ -10,7 +10,7 @@ import { el } from './ui-util.js';
 import { ROLES } from './own-def.js';
 import { nameAt, roleText } from './own-solve.js';
 import { isFormula } from './own-num.js';
-import { answer } from './own-propose.js';
+import { answer, axisText as axisName } from './own-propose.js';
 import { titleOf } from './own-trial.js';
 import { show } from './own-edit-fields.js';
 import * as E from './own-edit.js';
@@ -20,7 +20,7 @@ export function ownSteps(X, F) {
   const own = () => X.own(), btn = (label, onclick, more = {}) => el('button', { type: 'button', className: 'btn-line btn-sm-dc' + (more.danger ? ' btn-danger' : ''), dataset: more.data || {}, onclick }, label);
   const at = (where, key) => (patch) => X.set(E.setAt(own(), where, key, patch));
   const note = (text) => el('p', { className: 'dc-note' }, text), head = (text) => el('h3', { className: 'dc-sub' }, text);
-  const axisText = (a) => { const k = own().place === 'top' || own().place === 'foot' || own().place === 'pair' ? own().place : 'beam'; return tr('own.axis.' + k + '.' + a); };
+  const axisText = (a) => axisName(own().place, a);
   const bodyName = (k) => (/^p\d/.test(k) ? nameAt(own(), 'pieces.' + k) : roleText(k));
   const bodies = () => [...ROLES[own().place].map((r) => [r, roleText(r)]), ...own().pieces.map((p) => [p.key, p.name])];
   /** One thing in the list, closed until it is wanted; opening it shows it in the picture. */

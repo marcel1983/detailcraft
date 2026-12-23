@@ -79,5 +79,15 @@ clean(IF, 'one with a condition');
     same(M.Model.fromJSON ? M.Model.fromJSON(JSON.parse(JSON.stringify(m.toJSON ? m.toJSON() : m.state))).state.ownConns : m.state.ownConns, m.state.ownConns, 'kept in the file');
   }
 }
+// ---- in a model opened again the numbers of new things are long (history/ids.js) ----
+{
+  const m = new M.Model({ ...new M.Model().state, seq: 9007199254000000 }); let own, c; m.change('x', (tx) => { own = tx.putOwn(TAB); const a = tx.addMember({ type: 'column', profile: 'W10x49', material: 'A992', start: [0, 0, 0], end: [0, 0, 6000], rotation: 0, position: 'middle' }), b = tx.addMember({ type: 'beam', profile: 'W12x26', material: 'A992', start: [0, 0, 4000], end: [4000, 0, 4000], rotation: 0, position: 'top' }); c = tx.addConnection({ type: 'ownend', beam: b, end: 'start', column: a, extra: { own } }); });
+  ok(own.length === 17, 'a long id', own); same(m.connection(c)?.extra?.own, own, 'a joint keeps a connection whose id is long'); ok(B.build(m.state).byId.has(c + '.p1'), 'and it is built');
+}
+// ---- numbers nothing uses ----
+{ const d = { ...TAB, nums: [...TAB.nums, { key: 'spare', name: 'Spare', v: 1 }, { key: 'half', name: 'Half', v: '=spare/2' }] }; same(E.unused(d), ['spare', 'half'], 'numbers nothing uses are found'); same(E.withoutSpare(d, new Set(['half'])).nums.length, TAB.nums.length + 1, 'and only those asked for are left out'); same(E.withoutSpare(TAB, new Set(['gap'])), TAB, 'one in use stays'); }
+same([E.readFormula('12,5', TAB).why.includes('12.5'), E.readFormula('12.5', TAB).v], [true, 12.5], 'a decimal comma is said, not guessed');
+same(P.bestSide(at).yaw === 35 || P.bestSide(at).yaw === -35, true, 'the side with the pieces');
+
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
