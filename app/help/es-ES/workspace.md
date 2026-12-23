@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 0b491046
+from: 68f44957
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -45,7 +45,7 @@ La vista muestra el modelo en 3D. Encima, la barra de vista tiene tres botones y
 
 - {{ui:3D}}: gire libremente alrededor del modelo.
 - {{ui:Planta}}: mire directamente hacia abajo a un nivel. Junto a los botones aparece una lista de niveles. Todo lo que esté a más de 1,5 m por encima del nivel se oculta, para que pueda ver y seleccionar bien el nivel.
-- {{ui:Alzado}}: mire de frente a una línea de rejilla con letra (Rejilla A, Rejilla B …). Aparece una lista de rejillas con letra. Solo se muestra el acero dentro de su profundidad respecto a esa línea (1 m por cada lado salvo que la ajuste: {{ui:Profundidad}} en la barra de vista). Véase [Definir hasta dónde mira un alzado](topic:elevation-depth).
+- {{ui:Alzado}}: mire de frente a una línea de rejilla (Rejilla A, Rejilla 1 …) o a un plano con nombre. Aparece una lista de ellos. Solo se muestra el acero dentro de su profundidad respecto a esa línea (1 m por cada lado salvo que la ajuste: {{ui:Profundidad}} en la barra de vista). Véase [Definir hasta dónde mira un alzado](topic:elevation-depth).
 - El botón de ajustar en el extremo derecho de la barra de vista amplía para mostrar todo el modelo.
 
 Pequeños puntos marcan cada intersección de rejillas en cada nivel. Mientras una herramienta de colocación está activa, el punto más cercano al puntero se ilumina y la barra de estado lo nombra, por ejemplo «A/2 en Nivel 1». Los colores distinguen los tipos de elemento: pilares, vigas, diagonales y placas tienen cada uno su color; los tornillos y las barras de anclaje, otro; las zapatas son translúcidas y la armadura se dibuja como tubos. Los agujeros se ven como tapones oscuros; los recortes, cortados.

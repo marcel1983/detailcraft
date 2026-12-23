@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 0b491046
+from: 68f44957
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -45,7 +45,7 @@ La vista muestra el modelo en 3D. Encima, la barra de la vista tiene tres botone
 
 - {{ui:3D}}: gire libremente alrededor del modelo.
 - {{ui:Planta}}: mire directamente hacia abajo a un nivel. Junto a los botones aparece una lista de niveles. Todo lo que esté a más de 1.5 m por encima del nivel se recorta para que pueda ver y hacer clic en el nivel con claridad.
-- {{ui:Elevación}}: mire de frente a una línea de eje con letra (Eje A, Eje B …). Aparece una lista de ejes con letra. Solo se muestra el acero dentro de su profundidad respecto a esa línea (1 m por cada lado salvo que la ajuste: {{ui:Profundidad}} en la barra de vista). Véase [Definir hasta dónde mira una elevación](topic:elevation-depth).
+- {{ui:Elevación}}: mire de frente a un eje (Eje A, Eje 1 …) o a un plano con nombre. Aparece una lista de ellos. Solo se muestra el acero dentro de su profundidad respecto a esa línea (1 m por cada lado salvo que la ajuste: {{ui:Profundidad}} en la barra de vista). Véase [Definir hasta dónde mira una elevación](topic:elevation-depth).
 - El botón de ajuste en el extremo derecho de la barra de la vista hace zoom para mostrar todo el modelo.
 
 Pequeños puntos marcan cada intersección de ejes en cada nivel. Mientras una herramienta de colocación está activa, el punto más cercano al puntero se ilumina y la barra de estado lo nombra, por ejemplo "A/2 en Nivel 1". Los colores distinguen los tipos de miembro: columnas, vigas, contraventos y placas tienen cada uno su color; los pernos y las varillas de anclaje tienen otro; las zapatas son translúcidas y la varilla se dibuja como tubos. Los agujeros se ven como tapones oscuros; los recortes, como cortes.

@@ -18,7 +18,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 |---|---|
 | Creating grids with coordinates in a grid dialog | {{ui:Grids}} in the left panel: labels and the spacings between lines, not absolute coordinates. Numbered lines run one way, lettered lines the other |
 | Levels as grid Z coordinates | A separate {{ui:Levels}} list, name and elevation per row, applied with {{ui:Apply levels}} |
-| Picking points anywhere with snaps | The member tools snap to grid intersections only. Off-grid points are typed into a member's {{ui:Ends (x, y, z mm)}} |
+| Picking points anywhere with snaps | The placing tools catch grid crossings, ends, middles, crossings, corners, places square to a member and distances along it; type `@1500,0` or `@2000<45` from the last point ([Draw off the grid](topic:work-planes)) |
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
@@ -51,9 +51,9 @@ In the 3D view: left-drag turns, right-drag pans, the wheel zooms, and dragging 
 
 At rotation 0 a column's flanges face along the numbered-grid direction. Beams that run between lettered grid lines frame into the web: end plates and shear tabs go there too, but rotate those columns 90° where you want them on a flange.
 
-### Elevations only on lettered lines
+### One work plane at a time
 
-The {{ui:Elevation}} view looks along lettered grid lines only. The [drawing set](topic:drawings) has an elevation for every grid line, numbered ones too. There are no saved views and no work planes. Use {{ui:3D}} or {{ui:Add by grid}} for frames on numbered lines.
+The {{ui:Elevation}} view takes any straight grid line and any plane kept with a name, and the [drawing set](topic:drawings) has an elevation for every grid line. [Work planes](topic:work-planes) are set from a level, a grid line, three points or a face, and the one in use has its name in the view bar. A plane does not follow the steel it was taken from.
 
 ### Selection, copy and move
 

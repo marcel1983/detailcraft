@@ -46,7 +46,7 @@ The view shows the model in 3D. Above it, the view bar has three buttons and a l
 
 - {{ui:3D}}: turn around the model freely.
 - {{ui:Plan}}: look straight down at one level. A list of levels appears beside the buttons. Anything more than 1.5 m above the level is cut away so you can see and click the level clearly.
-- {{ui:Elevation}}: look straight at one lettered grid line (Grid A, Grid B …). A list of lettered grids appears. Only the steel within its depth of that line is shown (1 m each side unless you set it: {{ui:Depth}} in the view bar). See [Set how deep an elevation looks](topic:elevation-depth).
+- {{ui:Elevation}}: look straight at one grid line (Grid A, Grid 1 …) or a named plane. A list of them appears. Only the steel within its depth of that line is shown (1 m each side unless you set it: {{ui:Depth}} in the view bar). See [Set how deep an elevation looks](topic:elevation-depth).
 - The fit button at the right end of the view bar zooms to show the whole model.
 
 Small dots mark every grid intersection at every level. While a placing tool is on, the dot nearest the pointer lights up and the status bar names it, for example "A/2 at Level 1". Colors tell the member types apart: columns, beams, braces and plates each have their own color, bolts and rods another, footings are see-through and rebar is drawn as tubes. Holes show as dark plugs; copes are cut.

@@ -21,7 +21,7 @@ These work when the cursor is not in a text or number field.
 | {{key:P}} | {{ui:Plate}} |
 | {{key:F}} | {{ui:Footing}} |
 | {{key:S}} | {{ui:Stair}} |
-| {{key:M}} | Move the selection by picking two grid intersections ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
+| {{key:M}} | Move the selection by picking two points ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
 | {{key:Esc}} | Drop a selection window being dragged, or put dragged parts back; cancel a move, the first point of a beam, brace or plate, or a paste; press again to go back to {{ui:Select}}; in {{ui:Select}}, clear the selection. With the {{ui:More}} menu open, close it |
 | {{key:Delete}} or {{key:Backspace}} | Delete the selection (everything selected, in one undo step) |
 
@@ -120,7 +120,7 @@ Shortcuts reach DetailCraft only when the page has the keyboard. If a key does n
 
 ## Where Move lives
 
-{{ui:Move}} is in the {{ui:Edit}} group's {{ui:More}} menu, and its key is {{key:M}}: click the intersection to move from, then the one to move to. You can also drag a selected part across the level (hold {{key:Mod}} to drag up and down), or edit its {{ui:Start}} and {{ui:End}} in {{ui:Properties}}.
+{{ui:Move}} is in the {{ui:Edit}} group's {{ui:More}} menu, and its key is {{key:M}}: click the point to move from, then the one to move to. You can also drag a selected part across the level (hold {{key:Mod}} to drag up and down), or edit its {{ui:Start}} and {{ui:End}} in {{ui:Properties}}.
 
 ## When the working card is up
 

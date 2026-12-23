@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas aisladas rectangulares con una parrilla inferior y varillas de arranque, revíselas y descargue la tabla de doblado.
 keywords: zapata, zapata aislada, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 375ac60d
+from: 9a750bae
 ---
 
 Este tema trata de zapatas aisladas rectangulares. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -12,7 +12,7 @@ Este tema trata de zapatas aisladas rectangulares. Vigas, columnas, losas y muro
 1. Elija {{ui:Planta}} y seleccione el nivel del borde superior de la zapata.
 2. Elija {{ui:Zapata}} en el grupo {{ui:Colocar}}, o pulse {{key:F}}.
 3. Ajuste la zapata en el panel {{ui:Propiedades}} (vea abajo), o conserve los valores predeterminados.
-4. Haga clic en una intersección de ejes. La zapata queda centrada en ella con su borde superior en el nivel. La barra de estado indica, por ejemplo, "Zapata 2000 x 2000 x 600 bajo A/1."
+4. Haga clic en una intersección de ejes, o en [cualquier otro punto](topic:work-planes). La zapata queda centrada en ella con su borde superior en el nivel. La barra de estado indica, por ejemplo, "Zapata 2000 x 2000 x 600 bajo A/1."
 
 También puede usar el formulario {{ui:Agregar por ejes}} en la parte inferior del panel.
 

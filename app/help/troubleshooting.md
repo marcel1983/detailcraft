@@ -35,7 +35,7 @@ More in [Browsers and computers](common:browsers).
 
 ## Clicking in the view does nothing
 
-- **No intersection near the click.** Placing tools snap to grid intersections only. A click away from every dot does nothing. Move closer until the dot lights up.
+- **Nothing to catch near the click.** Placing tools take grid crossings and places of the steel, not empty space. Move closer until a dot lights up and a small sign says what it is, or tick {{ui:Any point of the plane}} under {{ui:Points}} ([Draw off the grid](topic:work-planes)).
 - **The tool is {{ui:Select}} and you clicked empty space.** That clears the selection.
 - **You dragged.** A press and release more than a few pixels apart is a drag: it turns or pans the view, draws a selection window, or moves the part you pressed on.
 - **The part is cut away.** In {{ui:Plan}} and {{ui:Elevation}}, steel outside the cut is hidden and cannot be clicked. Switch to {{ui:3D}}.

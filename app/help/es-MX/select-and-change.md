@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 24ee623e
+from: d7c31fdd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -48,7 +48,7 @@ Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Edición}} › {{ui
 
 - En {{ui:3D}} y {{ui:Planta}}, las piezas se mueven a lo largo del nivel. Mantenga presionado {{key:Mod}} al iniciar el arrastre en {{ui:3D}} para moverlas hacia arriba y hacia abajo.
 - En {{ui:Elevación}} se mueven dentro de la elevación: a lo largo de la línea de rejilla y hacia arriba y abajo.
-- La pieza que sostiene se ajusta a una intersección de rejilla cuando su extremo llega a pocos píxeles de una (la intersección se ilumina y la barra de estado la nombra). En otros casos, el desplazamiento avanza en pasos de 10 mm.
+- La pieza que sostiene se ajusta a una intersección de ejes u otro [lugar del acero](topic:work-planes) cuando su extremo llega a pocos píxeles de uno (el lugar se ilumina y la barra de estado la nombra). En otros casos, el desplazamiento avanza en pasos de 10 mm.
 - Presionar sobre una pieza que no está seleccionada sigue girando o encuadrando la vista, así que un arrastre nunca mueve algo por accidente.
 - El arrastre es un solo paso de deshacer, igual que {{ui:Desplazar}}. Las conexiones siguen a sus miembros.
 
@@ -76,7 +76,7 @@ Una longitud se puede escribir con su unidad, y se convierte a milímetros: pies
 
 Seleccione miembros y zapatas (también sirve uno solo) y luego use **Desplazar, girar, simetría** en el panel {{ui:Propiedades}}. Las conexiones no se mueven por sí solas: siguen a sus miembros. Si mueve una viga pero no su columna, la barra de estado indica cuántas conexiones unen ahora un miembro movido con uno que se quedó, y [Problemas](topic:troubleshooting) dice si ya no encajan.
 
-- **Desplazar:** escriba x, y y z en milímetros y elija {{ui:Desplazar}}. O elija {{ui:Precisar dos puntos}} (o presione {{key:M}}): haga clic en la intersección de rejilla de origen y luego en la de destino. Un contorno discontinuo sigue al puntero.
+- **Desplazar:** escriba x, y y z en milímetros y elija {{ui:Desplazar}}. O elija {{ui:Precisar dos puntos}} (o presione {{key:M}}): haga clic en el punto de origen y luego en el de destino, o [escríbalo](topic:work-planes). Un contorno discontinuo sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección o una intersección de rejilla. Las columnas giran con el marco.
 - **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un marco dibujado de pie se puede acostar con 90 o -90, y una armadura dibujada acostada se puede levantar. Las secciones giran con sus miembros. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado dice cuántas. Las conexiones siguen a sus miembros, pero la mayoría necesita una columna vertical o una viga a nivel: [Problemas](topic:troubleshooting) dice cuáles ya no ajustan.
 - **Simetría:** elija una línea de rejilla. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza.

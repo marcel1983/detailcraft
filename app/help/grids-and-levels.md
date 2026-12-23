@@ -6,7 +6,7 @@ order: 30
 keywords: grid, grids, axes, gridlines, levels, elevations, storeys, floors, spacing, setup
 ---
 
-Every member in DetailCraft is placed on a grid intersection at a level. Set the grids and levels first; you can change them later.
+Members are placed on grid intersections at a level, or [anywhere else](topic:work-planes). Set the grids and levels first; you can change them later. A model has a first grid, square to X and Y, and as many as 20 more: turned, skewed or radial.
 
 ## How grids work here
 
@@ -32,6 +32,25 @@ If something does not add up, nothing changes and the status bar says why, for e
 :::note
 Members keep their coordinates when grids move. If you change a spacing after placing steel, the steel stays where it was and is no longer on the grid. Change the grid first, or move members by editing their end coordinates.
 :::
+
+## Add a turned, skewed or radial grid
+
+A wing at 30 degrees, a skewed end bay or a round canopy gets a grid of its own.
+
+1. In {{ui:Grids}}, under {{ui:More grids}}, choose {{ui:Add a grid}}.
+2. Give it a short name (W, East …) and its {{ui:Kind}}: {{ui:Straight (turned or skewed)}} or {{ui:Radial (rays and rings)}}.
+3. Give its zero: x and y, or {{ui:Pick it in the view}} and click. The zero of a straight grid is where its first two lines meet, that of a radial one the center.
+4. For a straight grid type how far the lettered lines are turned and the angle between the lines: 90 is square, 70 is skewed. Type labels and spacings as in the first grid; `3x6000` is three of 6000. Spacings are measured along the lines, as on a drawing.
+5. For a radial grid type the angle of the first ray, the angles between the rays, and one radius for each ring.
+6. Tick the levels it stands on, and choose {{ui:Add the grid}}.
+
+Angles go counter-clockwise from the X direction.
+
+- **Names.** A line is written with its own label. When another grid has the same label already, all the lines of the new grid are written with its name: W-1, W-A. So A/1 is always one place.
+- **What follows it.** The dots in the view, {{ui:Add by grid}}, the elevations, the plans with its bubbles, spacings, angles and radii, the anchor bolt plan with its diagonals (a skewed bay has two different ones, and both are given), the places of the pieces and the IFC file.
+- **Setting out.** Each plan says under its title where the grid is set out from: how far its first crossing or its center is from the first crossing of the first grid, and its turn.
+- The first grid can also stand on some levels only: tick them under {{ui:The first grid stands on}}.
+- Changing or removing a grid leaves the steel where it is.
 
 ## Set the levels
 

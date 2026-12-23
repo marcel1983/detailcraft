@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 198b10db
+from: 45f86774
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -17,7 +17,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 |---|---|
 | Crear ejes con coordenadas en un cuadro de diálogo de ejes | {{ui:Ejes}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en una dirección, las líneas con letras en la otra |
 | Niveles como coordenadas Z de los ejes | Una lista aparte de {{ui:Niveles}}, con nombre y elevación por fila, aplicada con {{ui:Aplicar niveles}} |
-| Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de miembros se ajustan solo a intersecciones de ejes. Los puntos fuera de la malla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
+| Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de colocación toman cruces de ejes, extremos, puntos medios, cruces, esquinas, puntos a escuadra con un miembro y distancias a lo largo de él; escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de los ejes](topic:work-planes)) |
 | Los comandos de columna, viga y placa | {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Contraviento}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de diálogo de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha siempre está activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, rotación y ajustes de profundidad | {{ui:Posición}} (parte superior del acero, centrado o inferior en la línea) y {{ui:Rotación (°)}}. No hay desfases horizontales separados |
@@ -50,9 +50,9 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 Con rotación 0, los patines de una columna miran a lo largo de la dirección de los ejes numerados. Las vigas que van entre ejes con letra llegan al alma: las placas de extremo y las de cortante también van ahí, pero gire esas columnas 90° donde las quiera en un patín.
 
-### Elevaciones solo en líneas con letra
+### Un plano de trabajo a la vez
 
-La vista {{ui:Elevación}} mira solo a lo largo de las líneas de ejes con letra. El [juego de planos](topic:drawings) lleva una elevación de cada línea de eje, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Agregar por ejes}} para marcos sobre líneas numeradas.
+La vista {{ui:Elevación}} toma cualquier eje recto y cualquier plano guardado con nombre, y el [juego de planos](topic:drawings) lleva una elevación de cada eje. Los [planos de trabajo](topic:work-planes) se toman de un nivel, un eje, tres puntos o una cara, y el que está en uso tiene su nombre en la barra de vista. Un plano no sigue al acero del que se tomó.
 
 ### Selección, copia y desplazamiento
 

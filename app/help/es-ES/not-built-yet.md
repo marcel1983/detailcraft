@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 3f245287
+from: c1e57403
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -13,8 +13,8 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 |---|---|
 | Recortar, dividir o unir elementos curvados, plegados y armados y chapas con contorno propio; recortar un extremo que tiene una unión | Cambie la curva, los plegados, los tamaños o el contorno en {{ui:Propiedades}}; elimine la unión, recorte y añádala de nuevo ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)) |
 | Reflejar en un plano inclinado; matrices a lo largo de una trayectoria o en dos direcciones a la vez; elegir con el puntero la línea de un giro | Reflejar funciona en planta; girar funciona en planta o alrededor de una línea que usted escribe ([Mover, girar o reflejar](topic:select-and-change#move-rotate-or-mirror)); una matriz hace copias en línea o girando en planta ([Crear una matriz de la selección](topic:select-and-change#array-a-selection)): haga la matriz de la primera fila y luego la de toda la fila |
-| Puntos fuera de la rejilla al hacer clic | Coloque sobre la rejilla y luego escriba las coordenadas de los extremos |
-| Alzados según líneas de rejilla numeradas; vistas guardadas; planos de trabajo | Use {{ui:3D}} o {{ui:Añadir por rejilla}} |
+| Planos de trabajo que sigan a una barra cuando se mueve; un alzado desarrollado a lo largo de un anillo; líneas de rejilla curvas | Tome de nuevo el plano desde la cara; un alzado de un [plano con nombre](topic:work-planes) por cada vano de un anillo |
+| Elementos de hormigón y acero de planta escritos sobre las líneas de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Colóquelos por la primera rejilla y luego muévalos o gírelos |
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Cortes en angulares, tubos redondos y C y Z conformadas en frío, cortes en ángulo en planta, otros cortes y herrajes | Cortes en perfiles en I, en U, en T y tubos rectangulares: horizontales o inclinados en el alma, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pez en el tubo en el que asienta, su bisel a través de la pared y su forma en los archivos NC e IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
@@ -80,7 +80,7 @@ DetailCraft construye estas uniones:
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Hojas verticales de menos de 297 mm de ancho (A4, ANSI B); vistas de disposición general sobre rejillas sesgadas | A4 y ANSI B apaisadas, verticales desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Planos de conjunto y de disposición general](topic:drawings)) |
+| Hojas verticales de menos de 297 mm de ancho (A4, ANSI B) | A4 y ANSI B apaisadas, verticales desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Planos de conjunto y de disposición general](topic:drawings)) |
 | Soldaduras a tope del modelo que no sean de bisel | Los planos de conjunto llevan símbolos de soldadura en ángulo, CJP y PJP (bisel simple o doble). El plano propio de una chapa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un elemento indica la soldadura en texto, y lleva los símbolos cuando el proyecto los activa ([Símbolos de soldadura en el plano de un elemento](topic:shop-drawings#weld-symbols-on-a-members-drawing)). Cualquier otro símbolo se puede [poner a mano en una hoja](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet) |
 | Símbolos de soldadura y cotas automáticas en las secciones, detalles y vistas que usted añade; un corte que dobla en esquina | Añada en la vista las cotas que necesite ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)); las vistas principales y las secciones con letra de un plano de conjunto llevan los símbolos de soldadura; trace una sección por cada tramo del corte |
 | Desde dónde se cuentan las posiciones, cadena u ordenadas, y el espacio entre cifras en las tres vistas apiladas; cajetín, tabla de ubicaciones o empalmes de taller de una sola hoja | Esas filas siguen la altura de las cifras y las unidades; lo demás vale para todo el juego ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)) |

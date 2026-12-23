@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 6a32102e
+from: 061f5341
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -20,7 +20,7 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o numér
 | {{key:P}} | {{ui:Placa}} |
 | {{key:F}} | {{ui:Zapata}} |
 | {{key:S}} | {{ui:Escalera}} |
-| {{key:M}} | Mover la selección eligiendo dos intersecciones de rejilla ([Seleccionar con ventana, mover, girar, reflejar, cambiar varios](topic:select-and-change)) |
+| {{key:M}} | Mover la selección eligiendo dos puntos ([Seleccionar con ventana, mover, girar, reflejar, cambiar varios](topic:select-and-change)) |
 | {{key:Esc}} | Suelte una ventana de selección que se esté arrastrando, o devuelva las piezas arrastradas a su sitio; cancele un desplazamiento, el primer punto de una viga, diagonal o placa, o un pegado; pulse de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quite la selección. Con el menú {{ui:Más}} abierto, ciérrelo |
 | {{key:Delete}} o {{key:Backspace}} | Borra la selección (todo lo seleccionado, en un único paso de deshacer) |
 
@@ -119,7 +119,7 @@ Los atajos llegan a DetailCraft solo cuando la página tiene el teclado. Si una 
 
 ## Dónde está Mover
 
-{{ui:Mover}} está en el menú {{ui:Más}} del grupo {{ui:Editar}}, y su tecla es {{key:M}}: pulse la intersección desde la que mueve y después la de destino. También puede arrastrar una pieza seleccionada por el nivel (mantenga {{key:Mod}} pulsado para arrastrar hacia arriba y abajo), o editar su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
+{{ui:Mover}} está en el menú {{ui:Más}} del grupo {{ui:Editar}}, y su tecla es {{key:M}}: pulse el punto desde el que mueve y después el de destino. También puede arrastrar una pieza seleccionada por el nivel (mantenga {{key:Mod}} pulsado para arrastrar hacia arriba y abajo), o editar su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
 
 ## Cuando aparece la tarjeta de trabajo
 
