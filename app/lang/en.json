@@ -9531,6 +9531,7 @@
   "mrule.of.part": "Part",
   "mrule.of.asm": "Assembly",
   "mrule.of.foot": "Footing",
+  "mrule.bad.template": "{file} has mark rules this version of DetailCraft cannot read. Nothing was changed. Ask for the template to be saved again, or set the rules here by hand and save your own.",
   "mrule.bad.prefix": "A prefix starts with a letter and has up to 6 letters, digits, dots, dashes or underscores; or it is empty.",
   "mrule.bad.start": "The first number is a whole number from 1 to {max}.",
   "mrule.bad.phases": "Write phases as numbers: 2 or 4-6, with commas between them.",

@@ -29,7 +29,7 @@ export const SEPS = ['', '-', '.', '_'];
 export const ORDERS = ['size', 'gridx', 'gridy', 'level'];
 export const HOLE_STEPS = [1, 2, 3, 5];
 export const MAX_ROWS = 60, MAX_START = 99999, MAX_PAD = 5, FINISH_LEN = 40;
-const TEXTS = ['profile', 'material', 'name'];
+const TEXTS = ['profile', 'material', 'name'], ROOM = { phases: 120, profile: 120, material: 120, name: 120 };
 const line = (v, max = 120) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
 
 /** '2, 4-6' → [[2, 2], [4, 6]]; null when it cannot be read. */
@@ -51,7 +51,9 @@ function cleanRow(r) {
   const out = { of: r.of }, kinds = Array.isArray(r.kinds) ? KINDS.filter((k) => r.kinds.includes(k)) : [];
   if (Array.isArray(r.kinds) && r.kinds.length && !kinds.length) return null;
   if (kinds.length && kinds.length < KINDS.length) out.kinds = kinds;
-  const ph = line(r.phases, 60);
+  // a condition that cannot be read as it stands takes the row with it: without it, or cut short, the row would number other pieces
+  if (r.kinds !== undefined && !Array.isArray(r.kinds) || r.kinds?.some((k) => !KINDS.includes(k)) || ['phases', ...TEXTS].some((k) => r[k] !== undefined && (typeof r[k] !== 'string' || r[k].trim().length > ROOM[k]))) return null;
+  const ph = line(r.phases, ROOM.phases);
   if (ph) { if (!readPhases(ph)?.length) return null; out.phases = ph; }
   for (const k of TEXTS) { const v = line(r[k]); if (v) out[k] = v; }
   return { ...out, pre, start };
@@ -80,6 +82,9 @@ export function cleanRules(o) {
 export function badRules(o) {
   if (o === undefined || o === null) return false;
   const c = cleanRules(o); if (!c || (Array.isArray(o.rows) && o.rows.length !== (c.rows || []).length)) return true;
+  const odd = (k, usual) => o[k] !== undefined && o[k] !== usual && c[k] === undefined;
+  if (odd('sep', '') || odd('pad', 0) || odd('main', '') || odd('holes', 1) || odd('order', 'size') || ['grade', 'finish', 'camber'].some((k) => odd(k, true)) || odd('pos', false) || odd('loc', false)) return true;
+  if (o.base?.foot && (cleanPre(o.base.foot.pre ?? 'F') === null || cleanStart(o.base.foot.start ?? 1) === null)) return true;
   return ['part', 'asm'].some((k) => Object.entries(o.base?.[k] || {}).some(([q, x]) => !KINDS.includes(q) || cleanPre(x?.pre ?? '') === null || cleanStart(x?.start ?? 1) === null));
 }
 

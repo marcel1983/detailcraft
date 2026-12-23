@@ -38,6 +38,12 @@ eq(R.schemeOf({ v: 1, base: { part: { beam: { pre: 'v', start: 1 } } }, sep: '-'
 eq(R.schemeOf({ v: 1, base: { part: { beam: { pre: 'v', start: 5 } } } }), null, 'a start number is not');
 { const s = { v: 1, base: { part: { beam: { pre: 'v', start: 1 } } }, sep: '-', pad: 2 }; eq(R.rulesOf({ scheme: R.schemeOf(s).scheme }), s, 'and read back the same'); }
 
+{ // a condition that cannot be read takes its row away, it does not widen it; and that is said
+  const row = (o) => ({ v: 1, rows: [{ of: 'part', pre: 'Q', start: 1, ...o }] });
+  for (const o of [{ phases: [2] }, { phases: 2 }, { phases: '1, '.repeat(50) + '2' }, { profile: ['W*'] }, { name: 'x'.repeat(121) }, { kinds: 'beam' }, { kinds: ['beam', 'roof'] }]) ok(!R.cleanRules(row(o)).rows && R.badRules(row(o)), 'left out and said: ' + JSON.stringify(o).slice(0, 50));
+  for (const o of [{ sep: '/' }, { pad: 9 }, { main: 'x' }, { holes: 4 }, { order: 'x' }, { pos: 1 }, { grade: 0 }, { base: { foot: { pre: '//' } } }]) ok(R.badRules({ v: 1, ...o }), 'said: ' + JSON.stringify(o));
+  ok(!R.badRules({ v: 1, sep: '', pad: 0, main: '', holes: 1, order: 'size', grade: true, finish: true, camber: true, pos: false, loc: false, rows: [], base: { part: {}, asm: {}, foot: { pre: 'F', start: 1 } } }), 'what is usual is not odd');
+}
 // ---- the usual marks with empty rules, and series ----
 {
   const { m, id } = make((tx, id) => { id.a = beam(tx, 0, 0); id.b = beam(tx, 0, 5000); id.c = beam(tx, 0, 9000, { L: 3000 }); id.p = plate(tx, id.a, 1000, 0); id.q = plate(tx, id.b, 1000, 5000); });

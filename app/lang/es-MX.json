@@ -9426,6 +9426,7 @@
   "mrule.of.part": "Pieza",
   "mrule.of.asm": "Ensamble",
   "mrule.of.foot": "Zapata",
+  "mrule.bad.template": "{file} tiene reglas de marcas que esta versión de DetailCraft no puede leer. No se cambió nada. Pida que guarden la plantilla otra vez, o defina las reglas aquí a mano y guarde la suya.",
   "mrule.bad.prefix": "Un prefijo empieza con letra y tiene hasta 6 letras, cifras, puntos, guiones o guiones bajos; o está vacío.",
   "mrule.bad.start": "El primer número es un entero de 1 a {max}.",
   "mrule.bad.phases": "Escriba las fases con números: 2 o 4-6, separadas por comas.",

@@ -62,7 +62,7 @@ import { SETUP_KEYS, browserDims, cleanNest, hasSetup, patchFor } from './draw-s
 import { drawOptions } from './sheet-state.js';
 import { rehome } from './sheet-anchor.js';
 import { makeChange } from './dim-rules.js';
-import { markOpts, cleanRules, usesRules as usesMarkRules } from './mark-rules.js';
+import { markOpts, cleanRules, usesRules as usesMarkRules, badRules } from './mark-rules.js';
 import { planNumbering, applyPlan, withoutRules } from './mark-plan.js';
 import { mountMarkRules } from './mark-rules-ui.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
@@ -654,7 +654,7 @@ async function start(root) {
       try { files = await fileHost.openFile({ types: [{ description: 'DetailCraft project templates', extensions: ['.json'] }] }); } catch (err) { print(tr('file.open.failed', { error: err.message || String(err) })); return; }   // i18n-ignore: a file type label
       if (!files?.[0]) return;
       let tpl = null;
-      try { tpl = cleanTemplate(JSON.parse(await files[0].text())); } catch { tpl = null; }
+      try { const j = JSON.parse(await files[0].text()); if (badRules(j?.numbering?.rules)) { print(tr('mrule.bad.template', { file: files[0].name })); return; } tpl = cleanTemplate(j); } catch { tpl = null; }
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
