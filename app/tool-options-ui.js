@@ -135,7 +135,7 @@ export function mountToolOptions(ctx) {
     for (const [k, v] of rows) if (v !== '') dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, String(v)));
     const copyable = mem.length + foots.length > 0;
     const cobjs = conns.map((id) => ST.model.connection(id)).filter(Boolean);
-    const tplBlock = cobjs.length > 1 && cobjs.every((c) => c.type === cobjs[0].type) ? [ctx.templateBlock(cobjs)] : [];   // 0.14 MW.502: Use a template on every selected joint of one kind
+    const tplBlock = cobjs.length > 1 && cobjs.every((c) => c.type === cobjs[0].type) ? cobjs[0].extra?.own ? ctx.ownBlock(cobjs) : [ctx.templateBlock(cobjs)] : [];   // 0.14 MW.502: Use a template on every selected joint of one kind
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('copy'), disabled: !copyable }, tr('app.btn.copy')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('duplicate'), disabled: !copyable }, tr('app.btn.duplicate')),

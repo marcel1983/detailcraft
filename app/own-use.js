@@ -46,7 +46,7 @@ export function tryOwn(state, built, R, own, opt = {}) {
 }
 
 export function changePlan(state, id, own) {
-  const out = { change: [], same: [], cannot: [], keeps: [], welds: [] }, r = cleanOwn(own); if (r.error) return { ...out, error: ownFault(r.error) };
+  const out = { change: [], same: [], cannot: [], keeps: [], welds: [] }, r = cleanOwn(own); if (r.error) return { ...out, error: ownFault(r.error, own) };
   const next = structuredClone(state); try { putOwn(next, own, id); } catch (e) { return { ...out, error: e.message }; }
   const a = build(state), b = build(next), keys = new Set(r.own.nums.map((n) => n.key)), steel = (x, c) => JSON.stringify([x.parts.filter((p) => p.conn === c).map((p) => [p.start, p.end, p.rotation, p.profileName, p.material, p.outline, p.holes.map((h) => [h.x, h.y, h.d])]), x.bolts.filter((q) => q.conn === c), x.welds.filter((w) => w.conn === c && !w.hand), x.infos.has(c)]);
   for (const c of joinedWith(state, id)) {

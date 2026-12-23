@@ -4,6 +4,7 @@
  *
  *   kindWords(conn)                 'Welded beam flanges (moment)': the way it is made, as the site details name it
  *   connTitle(state, marks, conn)   'Shear tab b1–c1, A/2, Level 1'
+ *   jointWhere(state, marks, conn)  'b1–c1, A/2, Level 1', also for a place that has no joint yet
  *   byName(text, state, marks)      a message with the numbers in it replaced: 'm14' by the mark 'b3', 'j42' by 'j42 (Shear tab b3–c1, A/2, Level 1)'. A number that is
  *                                   no member or connection of the model, or has no mark, stays
  *   namer(state, marks, t)          t(key, vars) whose words went through byName
@@ -27,6 +28,11 @@ function placeWords(state, conn) {
 export function connTitle(state, marks, conn) {
   const who = [...new Set(membersOf(conn))].map((id) => marks?.partMark?.get(id)).filter(Boolean).join('–');
   return [[state.ownConns?.find((d) => d.id === conn.extra?.own)?.name || kindWords(conn), who].filter(Boolean).join(' '), placeWords(state, conn)].filter(Boolean).join(', ');
+}
+/** 'b1–c1, A/2, Level 1': the members of a joint and where it is; also of a place where there is no joint yet: { type, its members and ends }. */
+export function jointWhere(state, marks, conn) {
+  const who = [...new Set(membersOf(conn))].map((id) => marks?.partMark?.get(id)).filter(Boolean).join('–'), one = { params: {}, ...conn, id: 'j0' };
+  return [who, placeWords({ ...state, connections: [one] }, one)].filter(Boolean).join(', ');
 }
 export function byName(text, state, marks) {
   if (!marks) return text;

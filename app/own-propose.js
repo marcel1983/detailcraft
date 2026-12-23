@@ -48,7 +48,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
   const nearest = (a, v, first = []) => { const w = (p) => Math.abs(p.at - v) + (first.includes(p.who) ? 0 : 0.01); return [...planes[a]].filter((p) => !isMid(p)).sort((p, q) => w(p) - w(q))[0] || planes[a][0]; };
   const tied = (p, v, what) => [p.plane, Math.abs(v - p.at) <= 0.02 ? 0 : far(what, v - p.at)], sure = (p, v) => [p.plane, Math.abs(v - p.at) < 0.02 ? 0 : r3(v - p.at)];
 
-  const own = { name, place: R.place, ...(R.face ? { face: R.face } : {}), ...(R.slope ? { slope: R.slope } : {}), ...(adds && beam ? { adds: true } : {}), nums, ends: {}, copes: [], pieces: [], bolts: [], welds: [] };
+  const own = { name, place: R.place, ...(R.face ? { face: R.face } : {}), ...(R.slope ? { slope: R.slope } : {}), ...(adds && beam ? { adds: true } : {}), made: Object.fromEntries(roles.map((r) => [r, R.D.get(R.roles[r])?.profile.name]).filter((x) => x[1])), nums, ends: {}, copes: [], pieces: [], bolts: [], welds: [] };
   for (const [r, v] of Object.entries(R.ends)) {
     const line = R.J.mains[r], base = line.P.m[line.end].reduce((s, c, i) => s + (c + line.P.frame.v[i] * line.P.voff - R.J.o[i]) * R.J.axes.x[i], 0);
     if (Math.abs(v - base) > 0.02) own.ends[r] = ['joint.x', number('gap', v, t('own.num.gap', { who: roleText(r) }).slice(0, OWN_MOST.name))];
@@ -67,7 +67,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
     const la = p.long[1], ta = p.thick[1], first = [/^p/.test(p.on || '') && p.on, 'joint', p.on, ...[...roles].reverse()].filter(Boolean), out = { key: p.key, name: p.name, ...(p.on ? { on: p.on } : {}), steel: p.steel, thick: p.thick, long: p.long };
     for (const a of AX) {
       const [lo, hi] = p.box[a], size = hi - lo, at = 'pieces.' + p.key + '.' + a, what = p.name, fixed = p.profile && a !== la;
-      const sized = () => (fixed ? {} : { size: a === ta && !p.profile ? number('thick', size, t('own.num.thick', { piece: what }), { same: 'thick' }) : number('size', size, t('own.num.' + a, { piece: what })) });
+      const sized = () => (fixed ? {} : { size: a === ta && !p.profile ? number('thick', size, t('own.num.thick', { piece: what }), { same: 'thick' }) : number('size', size, t(sizeKey(R.place, a), { piece: what })) });
       const A = touching(a, lo, first), B = touching(a, hi, first), M = touching(a, (lo + hi) / 2, p.on && /^p/.test(p.on) ? [p.on, 'beam'] : ['beam', ...first], true);
       if (A && B && a !== ta && !fixed && A.plane !== B.plane) out[a] = { lo: sure(A, lo), hi: sure(B, hi) };
       else if (A && !(B && !first.includes(A.who) && first.includes(B.who))) out[a] = { lo: sure(A, lo), ...sized() };
@@ -135,6 +135,8 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
     return [{ text: t('own.ask.both', { at: what }), set: { [a]: { lo: [A.plane, r3(lo - A.at)], hi: [B.plane, r3(hi - B.at)] } } }];
   }
 }
+/** What a size along an axis is called: at a column's foot the first axis goes up. */
+export const sizeKey = (place, a) => (place === 'foot' || place === 'top' ? 'own.num.foot.' + a : place === 'pair' && a === 'x' ? 'own.num.pair.x' : 'own.num.' + a);
 const txt3 = (v) => String(r3(v));
 const ownFor = (R) => ({ name: '', place: R.place, pieces: R.pieces, bolts: [], nums: [] });
 

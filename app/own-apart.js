@@ -19,7 +19,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 const rolesOf = (c, own) => Object.fromEntries(ROLES[own.place].map((r) => [r, { beam: c.beam, support: c.column, a: c.a, b: c.b, column: c.column }[r]]));
 
 export function takeApart(tx, built, state, id) {
-  const c = state.connections.find((x) => x.id === id), own = ownOf(state, c), roles = rolesOf(c, own), mine = own.pieces.map((d) => ({ d, p: built.byId.get(id + '.' + d.key) })), now = new Map(Object.entries(roles)), out = [], lines = built.infos.get(id).lines || [];
+  const c = state.connections.find((x) => x.id === id), own = ownOf(state, c), roles = rolesOf(c, own), mine = own.pieces.map((d) => ({ d, p: built.byId.get(id + '.' + d.key) })).filter((x) => x.p), now = new Map(Object.entries(roles)), out = [], lines = built.infos.get(id).lines || [], made = built.infos.get(id).welds || own.welds.map((_, i) => i);   // made: the welds there are here (own-def.js when)
   const root = (d) => { let k = d.on; for (let n = 0; k && !roles[k] && n < 99; n++) k = own.pieces.find((q) => q.key === k)?.on; return k; };
   tx.removeConnections([id]);
   // the members stop where their steel does, with the joint's holes and cuts in them
@@ -31,21 +31,21 @@ export function takeApart(tx, built, state, id) {
     for (const h of part.holes.filter((q) => q.conn === id)) { const { conn, id: _, member, ...rest } = h; tx.addHole(m, { ...rest, x: r3(dot(sub(add(part.frame.o, mul(part.frame.x, h.x)), line.o), line.x)) }); }
     for (const q of part.cuts.filter((x) => x.conn && x.kind === 'cope' && m === c.beam && x.end === c.end)) tx.addCut(m, { kind: 'cope', end: q.end, side: q.side, length: q.length, depth: q.depth });
   }
-  const soldered = new Set();
+  const soldered = new Set(), recs = built.welds.filter((w) => w.conn === id && !w.hand), recOf = (i) => recs[made.indexOf(i)] || null;
   for (const { d, p } of mine) {
     const m = tx.addMember({ type: d.profile ? 'beam' : 'plate', profile: p.profileName, material: p.material, start: p.start, end: p.end, rotation: p.rotation, position: 'middle', name: d.name, ...(p.outline ? { outline: p.outline } : {}) });
     now.set(d.key, m); out.push(m); for (const h of p.holes) { const { conn, id: _, member, ...rest } = h; tx.addHole(m, rest); }
   }
   for (const { d } of mine) if (d.on) {
-    const i = own.welds.findIndex((w, k) => !soldered.has(k) && w.along && w.both && !w.field && !w.all && w.kind === 'fillet' && w.on[1] === d.key && w.on[0] === d.on && root(d) === d.on), rec = i >= 0 ? built.welds.filter((w) => w.conn === id)[i] : null;
+    const i = own.welds.findIndex((w, k) => made.includes(k) && !soldered.has(k) && w.along && w.both && !w.field && !w.all && w.kind === 'fillet' && w.on[1] === d.key && w.on[0] === d.on && root(d) === d.on), rec = i >= 0 ? recOf(i) : null;
     tx.setAttach([now.get(d.key)], now.get(root(d)) || null, rec?.size || 0); if (rec?.size) soldered.add(i);
   }
   for (const b of built.bolts.filter((q) => q.conn === id)) { if (b.shop) throw new Error(t('own.apart.no', { why: t('own.same.bolts') })); tx.addBolt({ d: b.d, length: b.length, grade: b.grade, kind: b.kind, head: b.head, axis: b.axis, phase: b.phase }); }
-  const loose = own.welds.map((w, i) => ({ w, i })).filter(({ i }) => !soldered.has(i));
+  const loose = own.welds.map((w, i) => ({ w, i })).filter(({ i }) => made.includes(i) && !soldered.has(i));
   if (loose.length) {
-    const b = build(tx.s), recs = built.welds.filter((w) => w.conn === id);
+    const b = build(tx.s);
     for (const { w, i } of loose) {
-      const rec = recs[i]; if (!lines[i] || !rec.size && w.kind === 'fillet') throw new Error(t('own.apart.no', { why: t('own.apart.weld') }));
+      const rec = recOf(i); if (!lines[i] || !rec.size && w.kind === 'fillet') throw new Error(t('own.apart.no', { why: t('own.apart.weld') }));
       const on = w.on.map((k) => now.get(k)), part = b.byId.get(on[1]);
       tx.addWeld({ on, at: seat(part, lines[i]), type: w.kind, ...(rec.size ? { size: rec.size } : {}), ...(w.both ? { sides: 'both' } : {}), ...(w.field ? { field: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}) });
     }

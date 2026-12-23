@@ -119,6 +119,8 @@ import { mountMemberProps } from './member-props-ui.js';
 import { mountManyProps } from './many-props-ui.js';
 import { mountToolOptions } from './tool-options-ui.js';
 import { mountConnAdd } from './conn-add-ui.js';
+import { mountOwnUi } from './own-ui.js';   // the user's own connections
+import { mountViewMenu } from './view-menu-ui.js';
 import { mountPlace } from './place-ui.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
@@ -162,7 +164,7 @@ async function start(root) {
   // Declared up here (it only names closure bindings inside the entries) so renderProps can run at any point of the start-up.
   const PROPS_BY_KIND = {
     member: (body) => { const m = ST.model.member(ST.sel.id); ui.propsH.textContent = typeName(m.type) + (ST.marks.partMark.get(m.id) ? ' ' + ST.marks.partMark.get(m.id) : ''); body.push(...memberProps(m)); },
-    conn: (body) => { const c = ST.model.connection(ST.sel.id); ui.propsH.textContent = tr('app.props.' + connKind(c)); body.push(...connProps(c)); },
+    conn: (body) => { const c = ST.model.connection(ST.sel.id); ui.propsH.textContent = ST.model.state.ownConns?.find((d) => d.id === c.extra?.own)?.name || tr('app.props.' + connKind(c)); body.push(...connProps(c)); },
     stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr('app.props.stair', { mark: (ST.marks.asmMark.get(x.id + '.stringerL') || ST.marks.asmMark.get(x.id + '.f1stringerL') || '') }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
@@ -787,6 +789,9 @@ async function start(root) {
       case 'tiefootings': return tieFootings();
       case 'mitre': return addMitres();
       case 'similar': return applySimilar();
+      case 'ownlist': return ownUi.list();   // the user's own connections (own-ui.js)
+      case 'ownsave': return ownUi.save();
+      case 'ownapart': return void ownUi.apart();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
       case 'undo': { const l = ST.model.undo(); print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
       case 'redo': { const l = ST.model.redo(); print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
@@ -874,6 +879,7 @@ async function start(root) {
     btn('splice').disabled = !picked.some((r) => r.kind === 'member' && ['beam', 'column'].includes(ST.model.member(r.id)?.type));
     btn('mitre').disabled = picked.filter((r) => r.kind === 'member').length < 2 && !(ST.sel?.kind === 'conn' && ST.model.connection(ST.sel.id)?.type === 'mitre');
     btn('similar').disabled = !(ST.sel?.kind === 'conn');
+    { const own = ownUi.can(); btn('ownsave').disabled = !own.save; btn('ownapart').disabled = !own.apart; }
     const part = selectedPart();
     btn('shop').disabled = !ST.built.parts.length;   // no selection needed: the dialog holds every part mark
     for (const b of ui.tools.querySelectorAll('[data-act^="tool:"]')) b.setAttribute('aria-pressed', String(b.dataset.act === 'tool:' + ST.tool));
@@ -1323,7 +1329,7 @@ async function start(root) {
     get footingForm() { return footingForm; },
     get stairForm() { return stairForm; },
     get ROW_START() { return ROW_START; },
-    get manyEditor() { return manyEditor; },
+    get manyEditor() { return manyEditor; }, get ownBlock() { return ownUi.props.block; },
     get templateBlock() { return templateBlock; },
     get xfBlock() { return xfBlock; },
     get mm() { return mm; },
@@ -1351,7 +1357,20 @@ async function start(root) {
     get kg() { return kg; },
   });
 
+  const ownUi = mountOwnUi({ ST, print, edit, ask: (o) => ask(o), root, restoreFocus: () => restoreFocus(), selected, setSelection, field, selectIn, materialOptions, profileOptions, download: (...a) => download(...a), fileHost: () => fileHost });
+  if (ST.view) mountViewMenu({
+    canvas: ui.canvas, root,
+    pickAt: (e) => { if (ST.tool !== 'select') return; const r = ui.canvas.getBoundingClientRect(), hit = ST.view.pickRef({ x: e.clientX - r.left, y: e.clientY - r.top })?.ref; if (hit && !selected().some((x) => refKey(x) === refKey(hit))) select(hit); },
+    items: () => {
+      if (ST.tool !== 'select') return [];
+      const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });
+      return [item('ownlist', 'page.tool.ownlist', () => ownUi.list()), ...(own.from ? [item('ownfrom', own.apart ? 'own.menu.change' : 'own.from', () => ownUi.from())] : [item('ownsave', 'page.tool.ownsave', () => ownUi.save(), !own.save)]), ...(own.apart ? [item('ownapart', 'page.tool.ownapart', () => void ownUi.apart())] : []), ...(own.from ? [item('similar', 'page.tool.similar', () => act('similar'))] : []), null,
+        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some)];
+    },
+  });
+
   const { connProps, pictureProps, templateBlock } = mountConnProps({
+    ownUi,
     ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn,
     get fileHost() { return fileHost; }, download: (...a) => download(...a), safeName: () => safeName(),
     get openShop() { return openShop; },

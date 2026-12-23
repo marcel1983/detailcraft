@@ -28,9 +28,11 @@ export function mountConnProps(ctx) {
   function connProps(c) {
     const out = [];
     const girder = isBeamEnd(c) && ST.model.member(c.column)?.type === 'beam', info0 = ST.built.infos?.get(c.id), x = { c, girder, info: info0, profile: (id) => ST.built.byId.get(id)?.profile };
+    const own = kindHas(c, 'byOwn'), O = ctx.ownUi?.props;   // made with a connection of the user's (own-props-ui.js)
     const joined = (kindAsk(c, 'rows', c, x) || []).map(([k, v]) => [tr(k), v.member !== undefined ? partLabel(v.member) : v.end !== undefined ? (hasKey('app.word.' + v.end) ? tr('app.word.' + v.end) : v.end) : v.text]);
     const dl = el('dl', { className: 'dc-props' });
     for (const [k, v] of joined) dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
+    if (own) for (const [k, v] of O?.line(c) || []) dl.prepend(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     out.push(dl);
     const p = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.conn.params')));
     const all = { ...laterParams(c.type), ...c.params };
@@ -51,7 +53,7 @@ export function mountConnProps(ctx) {
     }
     const note = kindAsk(c, 'note', c);
     if (note) p.append(el('p', { className: 'dc-note' }, note));
-    out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
+    if (own) out.push(...(O?.block([c]) || [])); else out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
     const bolts = ST.built.bolts.filter((b) => (b.conn === c.id || b.also === c.id)), welds = ST.built.welds.filter((w) => w.conn === c.id);
     const info = el('dl', { className: 'dc-props dc-block' });
     const rows = [[tr('aisc.rep.id'), c.id + ', ' + connTitle(ST.model.state, ST.marks, c)]];   // the number other messages and the report give it, and where it is
@@ -64,10 +66,10 @@ export function mountConnProps(ctx) {
     if (plate) rows.push([tr(plate.type === 'angle' ? 'app.k.angles' : 'app.k.plate'), plate.profileName + ' x ' + ctx.r1(plate.length) + ' — ' + (ST.marks.partMark.get(plate.id) || '')]);
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);
-    out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
+    if (!own) out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
     out.push(...bracingBlocks({ ST, edit, print, field, selectIn, partLabel, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
-    out.push(jointBlock({ ST, edit, field, numIn, selectIn, textIn, print, download: ctx.download, fileName: ctx.safeName }, c));
-    out.push(templateBlock([c]));
+    if (!own) out.push(jointBlock({ ST, edit, field, numIn, selectIn, textIn, print, download: ctx.download, fileName: ctx.safeName }, c));
+    if (!own) out.push(templateBlock([c]));
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment
     const probs = ST.built.problems.filter((x) => x.ref === c.id);
     if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, byName(x.text, ST.model.state, ST.marks)))));
@@ -81,6 +83,7 @@ export function mountConnProps(ctx) {
     } }, tr('app.conn.like', { n: like.length })));
     if (c.type === 'mitre') acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mitreOpen: '' }, onclick: () => openMitre({ conn: c }) }, tr('app.conn.mitre-dialog')));
     if (plate && !shopRefusal(plate)) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: ctx.openShop }, tr('app.btn.plate-drawing')));
+    if (!own && ctx.ownUi) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { ownFrom: '' }, onclick: () => ctx.ownUi.from(c.id) }, tr('own.from')));
     acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     out.push(acts);
     return out;

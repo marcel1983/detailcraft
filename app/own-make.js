@@ -110,6 +110,7 @@ function steel(c, own, J, S, ctx) {
 
   const lines = [];   // each weld's line in the model, for taking the joint apart (own-apart.js)
   own.welds.forEach((w, i) => {
+    if (!S.welds.has(i)) return;
     const at = 'welds.' + (i + 1), [A, B] = w.on.map((k) => bodies.get(k)), size = w.size === undefined ? null : S.get(w.size, at);
     if (w.kind === 'fillet' && !(size >= 0 && size <= 100)) stop('no-size', at, { value: size });
     let length, where, more = {};
@@ -133,8 +134,8 @@ function steel(c, own, J, S, ctx) {
     }
     welds.push({ conn: c.id, kind: w.kind, ...(size ? { size } : {}), between: [A.id, B.id], length: r3(length), ...where, ...(w.both ? { both: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.field ? { field: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...more });
   });
-  for (const p of own.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key)) && !own.bolts.some((g) => g.through.some((q) => q.on === p.key) && g.through.some((q) => q.on === p.on))) say('own.warn.no-weld', { at: p.name });
-  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(lines.length ? { lines } : {}), ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
+  for (const { d: p } of S.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key)) && !own.bolts.some((g) => g.through.some((q) => q.on === p.key) && g.through.some((q) => q.on === p.on))) say('own.warn.no-weld', { at: p.name });
+  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(S.welds.size < own.welds.length ? { welds: [...S.welds] } : {}), ...(lines.length ? { lines } : {}), ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
 }
 /** Points on the outside of a part, in the model: a plate's corners and the middles of its edges on both faces, a rolled piece's outline at five places along it. */
 function spotsOn(P) {

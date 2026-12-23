@@ -5,9 +5,12 @@
  * state.ownConns holds them; joints made with one name it in extra.own (conn-own.js). A definition is data, never a program: pieces are boxes in the
  * joint's axes (own-frame.js), each side tied to a plane of a member or of an earlier piece, and formulas are read by own-num.js.
  *
- *   { id 'd3', uid (16 letters, the same one wherever it goes), rev, name, place, face?, slope?, adds?, nums, ends?, copes?, pieces, bolts, welds }
+ *   { id 'd3', uid (16 letters, the same one wherever it goes), rev, name, place, face?, slope?, adds?, made?, nums, ends?, copes?, pieces, bolts, welds }
  *     place   'column' (a beam's end at a column; face 'flange' | 'web': what it was made on) | 'girder' | 'pair' | 'foot' | 'top'
  *     slope   the steepest beam it may go on, degrees; absent: level only.   adds: it only adds steel, the beam's end stays free for a connection
+ *     made    { role: section }: what it was made on, for the list and for a picture of it where no joint has it. Nothing is worked out from it
+ *     when    on a piece, a group of bolts or a weld: [N, '>' | '>=' | '<' | '<=' | '=' | '!=', N]: it is made only where that is so. What is welded to a piece that is
+ *             not made is not made either, nor a weld to it, nor bolts that would be left with one thing to hold
  *     nums    [{ key, name, v, min?, max?, whole?, hide? }]      v and every N below: a number or "=formula"
  *     T       a tie: [plane, N], N mm past the plane: ['beam.zm', 0], ['joint.x', 12], ['p1.x1', '=-edge']
  *     span    { lo: T, hi: T } | { lo: T, size: N } | { hi: T, size: N } | { mid: T, size: N }
@@ -35,10 +38,11 @@ export const PLACES = Object.freeze(['column', 'girder', 'pair', 'foot', 'top'])
 export const ROLES = Object.freeze({ column: ['beam', 'support'], girder: ['beam', 'support'], pair: ['a', 'b'], foot: ['column'], top: ['column'] });
 export const CODES = Object.freeze(['0', '1', 'm', 'i0', 'i1', 'w0', 'w1', 'f0', 'f1']);
 const AX = ['x', 'y', 'z'];
+export const COMPARE = Object.freeze(['>', '>=', '<', '<=', '=', '!=']);
 const RESERVED = new Set(['abs', 'round', 'ceil', 'floor', 'mm', 'cm', 'm', 'in', 'ft', 'inch', 'inches', 'feet', 'foot', '__proto__', 'constructor', 'prototype']);
 
-class Bad extends Error { constructor(code, at) { super(code); this.own = { code, at }; } }
-const bad = (code, at) => { throw new Bad(code, at); };
+class Bad extends Error { constructor(code, at, text) { super(code); this.own = { code, at, ...(text ? { text } : {}) }; } }
+const bad = (code, at, text = '') => { throw new Bad(code, at, text); };
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const word = (s, most, at, needed = true) => {
   if (s === undefined || s === null) s = '';
@@ -60,6 +64,7 @@ function read(raw) {
   if (place === 'column') out.face = pick(raw.face, ['flange', 'web'], 'face');
   if (beam && raw.slope !== undefined) { const s = plain(raw.slope, 0, 30, 'slope'); if (s) out.slope = s; }
   if (beam && raw.adds === true) out.adds = true;
+  if (raw.made !== undefined) { if (!isObj(raw.made)) bad('shape', 'made'); const m = {}; for (const r of roles) if (raw.made[r] !== undefined) m[r] = word(raw.made[r], 40, 'made'); if (Object.keys(m).length) out.made = m; }
 
   // the numbers first: the names a formula may use
   const keys = new Set(roles.flatMap((r) => SIZE_NAMES.map((s) => r + '_' + s))), nums = list(raw.nums, OWN_MOST.nums, 'nums'), own = new Set();
@@ -69,7 +74,8 @@ function read(raw) {
     own.add(k);
   }
   const has = (n) => keys.has(n) || own.has(n);
-  const num = (v, at) => { if (!isNum(v)) bad('number', at); const f = formulaFault(v, has); if (f) bad('formula-' + f.code, at); return v; };
+  const num = (v, at) => { if (!isNum(v)) bad('number', at); const f = formulaFault(v, has); if (f) bad('formula-' + f.code, at, f.text); return v; };
+  const when = (o, r, at) => { if (o.when === undefined) return; if (!Array.isArray(o.when) || o.when.length !== 3) bad('when', at); r.when = [num(o.when[0], at), pick(o.when[1], COMPARE, at), num(o.when[2], at)]; };
   out.nums = nums.map((n) => {
     const at = 'nums.' + n.key, r = { key: n.key, name: word(n.name, OWN_MOST.name, at), v: num(n.v, at) };
     for (const k of ['min', 'max']) if (n[k] !== undefined) r[k] = plain(n[k], -20000, 20000, at + '.' + k);
@@ -118,6 +124,7 @@ function read(raw) {
     const at = 'pieces.' + p.key, r = { key: p.key, name: word(p.name, OWN_MOST.name, at) };
     if (p.on !== undefined) { if (!before.has(p.on)) bad('on', at); r.on = p.on; }
     before.add(p.key);
+    when(p, r, at);
     r.steel = word(p.steel, 30, at); r.thick = signed(p.thick, at); r.long = signed(p.long, at);
     if (r.thick[1] === r.long[1]) bad('choice', at);
     const la = r.long[1], wa = AX.find((a) => a !== la && a !== r.thick[1]);
@@ -136,6 +143,7 @@ function read(raw) {
   out.bolts = groups.map((g) => {
     const at = 'bolts.' + g.key, r = { key: g.key, axis: pick(g.axis, AX, at) }, [aa, ba] = AX.filter((a) => a !== r.axis);
     if (g.name !== undefined) r.name = word(g.name, OWN_MOST.name, at);
+    when(g, r, at);
     if (g.dir === -1) r.dir = -1; else if (g.dir !== undefined && g.dir !== 1) bad('choice', at);
     for (const [k, axis] of [['a', aa], ['b', ba]]) {
       const x = g[k]; if (!isObj(x)) bad('span', at);
@@ -166,6 +174,7 @@ function read(raw) {
       for (const k of ['bar', 'double']) if (w.groove[k] === true) g[k] = true;
       if (Object.keys(g).length) r.groove = g;
     }
+    when(w, r, at);
     const how = ['line', 'along', 'around', 'long'].filter((k) => w[k] !== undefined); if (how.length !== 1) bad('line', at);
     if (how[0] === 'line') { const l = list(w.line, OWN_MOST.line, at); if (l.length < 2) bad('line', at); r.line = l.map((q) => (Array.isArray(q) && q.length === 3 ? q.map((x, k) => tie(x, AX[k], at)) : bad('tie', at))); }
     else if (how[0] === 'long') r.long = num(w.long, at);

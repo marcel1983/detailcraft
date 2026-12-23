@@ -8,18 +8,25 @@
  *   agree(state, list?)                         a joint says whether it only adds steel as its definition does; → the ids changed. Throws when an end would be held twice
  *   ownRow(state, row)                          refuses a new joint without a definition of its sort
  *   usesOwn(state)                              does the file need version 9?
- *   ownFault(error)                             the sentence for what cleanOwn found
+ *   ownFault(error, raw?)                       the sentence for what cleanOwn found: where it is, what is wrong and what to do. raw: the definition, for the names in it
+ *   formulaWords(fault)                         the sentence for a formula that own-num.js formulaFault refuses
  *   ownsOf(state)                               Map id → definition, for a generator
  */
 import { cleanOwn, newUid, placeType, OWN_MOST } from './own-def.js';
 import { kindAsk } from './conn-kinds.js';
+import { nameAt } from './own-solve.js';
 import { t, has } from './i18n.js';
 
 const isOwn = (c) => !!c?.type && (c.type === 'ownend' || c.type === 'ownpair' || c.type === 'ownfoot');
 export const ownsOf = (state) => new Map((state.ownConns || []).map((d) => [d.id, d]));
 export const usesOwn = (state) => !!state.ownConns?.length || (state.connections || []).some(isOwn);
 export const joinedWith = (state, id) => (state.connections || []).filter((c) => isOwn(c) && c.extra?.own === id);
-export function ownFault(e) { const k = 'own.bad.' + e.code; return t('own.bad', { why: t(has(k) ? k : e.code.startsWith('formula-') ? 'own.bad.formula' : 'own.bad.other'), at: e.at || '' }); }
+export const formulaWords = (f) => t(has('own.fix.' + f.code) ? 'own.fix.' + f.code : 'own.fix.other', { text: String(f.text || '').slice(0, 40) });
+export function ownFault(e, raw = null) {
+  const k = 'own.bad.' + e.code; let at = '';
+  try { if (raw && e.at) at = nameAt(raw, e.at); } catch { /* a list that is not one: no name */ }
+  return t(at && e.at ? 'own.bad.in' : 'own.bad', { why: e.code.startsWith('formula-') ? formulaWords({ code: e.code.slice(8), text: e.text }) : t(has(k) ? k : 'own.bad.other'), at: String(at).slice(0, 40) });
+}
 
 export function readOwns(raw, uid) {
   const list = [], names = new Set(); let dropped = 0;
@@ -32,7 +39,7 @@ export function readOwns(raw, uid) {
   return { list, dropped: dropped + Math.max(0, raw.length - OWN_MOST.list) };
 }
 export function putOwn(state, raw, id, nextId) {
-  const r = cleanOwn(raw); if (r.error) throw new Error(ownFault(r.error));
+  const r = cleanOwn(raw); if (r.error) throw new Error(ownFault(r.error, raw));
   const list = state.ownConns || [], was = id ? list.find((d) => d.id === id) : null;
   if (id && !was) throw new Error(t('own.err.gone', { id }));
   if (list.some((d) => d !== was && d.name.toLowerCase() === r.own.name.toLowerCase())) throw new Error(t('own.err.name', { name: r.own.name }));
