@@ -33,6 +33,6 @@ The list at the end of the panel shows every loose bolt or spot weld; the x besi
 
 ## What to know
 
-- A placed bolt or weld stays where it is when the model around it changes. It is not tied to a plate: if you move the plate, move the bolt.
+- A placed bolt goes with the steel whose holes it goes through: when you move, copy or delete all of that steel, the bolt goes too. When you move only one of the pieces it joins, the bolt stays. A spot weld stays where it is.
 - Bolts count in the bolt list, show in 3D and go into the IFC file.
 - Placing a fillet weld along an edge, with a length, is not part of this tool yet.

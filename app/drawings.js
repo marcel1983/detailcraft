@@ -52,7 +52,7 @@ import { cloudBase } from './issues.js';
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, listsRevs, blockScales, clearScale } from './title-block.js';
-import { rowH, rowV, spacings } from './dimrows.js';
+import { gapOf, rowH, rowV, spacings, spread } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
@@ -99,6 +99,7 @@ import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
+import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -1069,7 +1070,8 @@ const angleText = (a) => String(Math.round(a * 10) / 10) + '°';
 
 /** A row of heights beside a view and the overall height after it. */
 function sideRow(S, all, at, line, from, view) {
-  const D = dimStyle(), vals = D.heights ? all : all.length ? [all[0], all[all.length - 1]] : all;   // heights left out: the overall only
+  const D = dimStyle(), off = all.length > 30 && spread(all.map(at), gapOf()).some((y) => y < 10 || y > SHEET.h - 10);   // so many that their figures would run off the paper (a rail in fifty pieces)
+  const vals = D.heights && !off ? all : all.length ? [all[0], all[all.length - 1]] : all;   // heights left out: the overall only
   if (vals.length < 2) return;
   const sg = line < from ? -1 : 1;
   const end = vals.length > 2 ? rowV(S.row('v', view), { vals, at, line, from, ord: 'need' }) : line - sg * far(5);
@@ -2670,6 +2672,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
   for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
+  for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet({ sheetBuilder, frameOfSheet, SHEET, ratio, pickScale }, { state, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing

@@ -28,7 +28,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Escaleras de caracol o de dos tramos | Tramos rectos ([Escaleras](topic:stairs)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada |
+| Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada |
 | Cortes en el extremo de las zancas contra los pisos en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones

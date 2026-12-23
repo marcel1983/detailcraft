@@ -140,6 +140,8 @@ import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand o
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
 import { mountPlateUi } from './plate-ui.js';   // FX.852: plates by their outline, the tapered beam, welded assemblies
 import { mountReportsSplitter } from './reports-splitter.js';   // 0.15 FX.1115
+import { mountGen } from './gen-ui.js';   // Place > From a form: trusses, portal frames, spiral stairs
+import { isGenTag } from './gen-kinds.js';
 import { mountPlant } from './plant-ui.js';   // 0.13 FX.745: Place > Plant steel
 
 const root = document.querySelector('[data-detailcraft]');
@@ -816,7 +818,8 @@ async function start(root) {
       case 'ownlist': return ownUi.list();   // the user's own connections (own-ui.js)
       case 'ownsave': return ownUi.save();
       case 'ownapart': return void ownUi.apart();
-      case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
+      case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g && !isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
+      case 'gen': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openGen(g && isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // trusses, portal frames, spiral stairs: a member of one selected opens its form
       case 'undo': { const l = ST.model.undo(); print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
       case 'redo': { const l = ST.model.redo(); print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
       case 'delete': return deleteSelection();
@@ -1385,9 +1388,10 @@ async function start(root) {
 
   const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName });
 
+  const { openGen } = mountGen({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
   const { memberProps } = mountMemberProps({
-    plateUi, get openPlant() { return openPlant; }, renderProps,
+    plateUi, get openPlant() { return openPlant; }, get openGen() { return openGen; }, renderProps,
     ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock,
     get openShop() { return openShop; },
     get r1() { return r1; },
@@ -1439,15 +1443,15 @@ async function start(root) {
     for (const n of dl.querySelectorAll('dd')) n.className = 'v';
     const out = [dl, el('p', { className: 'dc-note' }, tr('app.model.note'))];
     // loose bolts from an IFC import (D11): they stay where they are; one click takes them all out
-    const nb = (s.bolts || []).length;
+    const inForm = new Set((s.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), loose = (s.bolts || []).filter((b) => !inForm.has(b.id)).map((b) => b.id), nb = loose.length;   // those of a form are its own
     if (nb) out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-note' }, tr('app.bolts.loose', { n: nb })), ...(ST.jointsLeft?.model === ST.model ? [el('p', { className: 'dc-note', dataset: { jointsLeft: '' } }, tr('rec.left', { list: ST.jointsLeft.left.map((l) => tr('rec.why.' + l.why, { n: l.count })).join('; ') }))] : []),
-      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(null))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
+      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(loose))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
     return out;
   }
 
   /** Loose plates, holes and bolts that are exactly what a connection would make become that connection (recognize.js): one undo step. */
   function makeJoints() {
-    const r = recognizeJoints(ST.model.state, ST.built, ST.marks), n = r.found.length;
+    const own = new Set((ST.model.state.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), r = recognizeJoints(own.size ? { ...ST.model.state, bolts: ST.model.state.bolts.filter((b) => !own.has(b.id)) } : ST.model.state, ST.built, ST.marks), n = r.found.length;
     ST.jointsLeft = r.left.length ? { model: ST.model, left: r.left } : null;
     if (!n) { print(tr('rec.none')); renderLeft(); return; }
     const by = new Map();
@@ -1602,7 +1606,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {

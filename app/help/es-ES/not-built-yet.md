@@ -28,7 +28,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Escaleras de caracol y de dos tramos en U | Tramos rectos ([Escaleras](topic:stairs)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada |
+| Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada |
 | Cortes de extremo de zancas contra los forjados en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones

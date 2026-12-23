@@ -1,0 +1,195 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-ui.js: Place > From a form. The window of the generators: trusses, portal frames with their roof, spiral stairs. gen-form.js has the fields, gen-kinds.js and
+ * gen-make.js decide and write, gen-view.js makes the picture on a copy. Nothing is in the model before the button is pressed; it is one undo step.
+ *
+ *   mountGen(ctx) -> { openGen({ id?, kind? }) }     no argument: the forms in the model, and a button for each new one
+ */
+import { t as tr } from './i18n.js';
+import { el } from './ui-util.js';
+import { getProfile } from './profiles.js';
+import { commitBoxes } from './num-box.js';
+import { readNum } from './numtext.js';
+import { lenText } from './dim-style.js';
+import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
+import { genLosses, putGen, dropGen } from './gen-make.js';
+import { FORMS } from './gen-form.js';
+import { trial, picture } from './gen-view.js';
+import { gridChoices, gridRead, gridMoved } from './gen-grid.js';
+import { gridsOf } from './grids.js';
+import { SPIRAL_RULES } from './gen-spiral-rules.js';
+import { nodes } from './model.js';
+
+const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso' }, WAIT = 350;
+/** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
+export function lengthsText(text) {
+  const out = [];
+  for (const w of String(text).trim().replace(/(\d)\s*[x*×]\s*(?=\d)/gi, '$1x').split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^(\d{1,3})[x*×](.+)$/i.exec(w), r = readNum(m ? m[2] : w); if (!r.ok || !(r.value > 0)) return null;
+    out.push((m ? m[1] + 'x' : '') + Math.round(r.value * 1000) / 1000);
+  }
+  return out.join(' ');
+}
+
+export function mountGen(ctx) {
+  const { ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus } = ctx;
+  const profileOf = (q) => getProfile(q, ST.model.state.profiles), gens = () => ST.model.state.gens || [], kindWord = (k) => tr('gen.kind.' + k);
+  const svg = (tag, at = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) q.setAttribute(k, String(v)); return q; };
+  const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
+  const say = (p) => tr('gen.prob.' + p.code, { ...p.fills, ...(p.fills.wall ? { wall: tr('gen.wall.' + p.fills.wall) } : {}) });
+
+  function openGen({ id = null, kind = null } = {}) {
+    ST.lastFocus = document.activeElement;
+    const body = el('div', { className: 'dc-plant-body dlg-body-cc' });
+    const dlg = el('dialog', { className: 'dc-dialog dc-plant dc-gen', 'aria-labelledby': 'dc-gen-h', dataset: { gen: '' } },
+      el('div', { className: 'dc-dlg' }, el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-gen-h' }, tr('gen.dlg.title')),
+        el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('gen.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))), body));
+    let timer = 0;
+    dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); restoreFocus(); });
+    root.append(dlg);
+    const secs = el('datalist', { id: 'dc-gen-secs' }, ...profileOptions().flatMap((o) => (o.group ? o.items : [o])).map(([v]) => el('option', { value: v }))); dlg.append(secs);
+    if (id && ST.model.gen(id)) form(id, ST.model.gen(id).kind); else if (kind) form(null, kind); else list();
+    dlg.showModal();
+    return dlg;
+
+    function list() {
+      clearTimeout(timer);
+      const sum = (g) => (g.kind === 'truss' ? tr('gen.sum.truss', { l: lenText(g.rec.span) }) : g.kind === 'portal' ? tr('gen.sum.portal', { spans: g.rec.spans, bays: g.rec.bays }) : tr('gen.sum.spiral', { h: lenText(g.rec.rise), d: lenText(2 * g.rec.R) }));
+      const act = (label, fn, done) => { if (edit(tr(label), fn) !== null) { print(done); list(); } };
+      const rows = gens().map((g) => el('li', { dataset: { genRow: g.id } }, el('span', {}, `${g.id} ${kindWord(g.kind)}: ${sum(g)}`),
+        btn('gen.btn.edit', { genOpen: g.id }, () => form(g.id, g.kind)),
+        btn('gen.btn.letgo', { genLetgo: g.id }, () => { if (window.confirm(tr('gen.letgo.ask'))) act('gen.undo.letgo', (tx) => dropGen(tx, g.id, { steel: false }), tr('gen.letgo.done')); }),
+        btn('gen.btn.delete', { genDelete: g.id }, () => { const l = genLosses(ST.model.state, g), n = l.changed.length; if (!n || window.confirm(tr('gen.delete.ask', { n }))) act('gen.undo.delete', (tx) => dropGen(tx, g.id), tr('gen.delete.done', { id: g.id })); }, 'btn-line btn-danger')));
+      body.replaceChildren(el('p', { className: 'dc-note' }, tr('gen.dlg.lede')), el('ul', { className: 'dc-list', dataset: { genList: '' } }, ...(rows.length ? rows : [el('li', { className: 'dc-muted' }, tr('gen.none'))])),
+        el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k)))), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
+    }
+
+    function form(gid, kind) {
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, draft = had ? structuredClone(had.rec) : { ...GEN_KINDS[kind].defaults };
+      const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
+      if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
+      if (kind === 'spiral') draft.hand = String(draft.hand);
+      const rec = () => cleanRec({ ...draft, origin: [draft.ox, draft.oy, draft.oz], ...(kind === 'spiral' ? { hand: Number(draft.hand) } : {}) });
+      const bad = new Map();   // what was typed that is no section or no list, by its field: [text, what to say]. Nothing is made while there is one
+      let view = FIRST[kind], last = null, choice = null; const opened = new Map();
+      const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { genMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { genAsk: '' } });
+      const fig = svg('svg', { class: 'dc-plant-svg dc-gen-svg', role: 'img', 'aria-label': tr('gen.preview') }), cap = el('figcaption', { className: 'dc-note', dataset: { genCap: '' } });
+      const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...VIEWS.map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
+      const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
+
+      const set = (k, v) => { const same = draft[k] === v; draft[k] = v; if (!same && draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
+      const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
+      function input(k, type, opt) {
+        const redraw = () => { fill(); soon(); };
+        if (type === 'n') return numIn(draft[k], (v) => { set(k, v); redraw(); }, { min: opt.min, max: opt.max });
+        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
+        if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
+        if (type === 'c') return selectIn(opt.list.map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); redraw(); });
+        const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: type === 'l' ? 200 : 400 });
+        return i;
+      }
+      function fill() {   // the fields again; the one being left keeps the focus going
+        const at = document.activeElement?.dataset?.genField, r = draft;
+        fields.replaceChildren(...placing(), ...FORMS[kind].map((g, gi) => {
+          const p = el('div', { className: 'dc-props' });
+          for (const [k, type, opt] of g.fields) {
+            if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
+            const label = tr(`gen.f.${kind}.${k}`);
+            if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
+            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
+          }
+          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
+          d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
+        }));
+        if (at) fields.querySelector(`[data-gen-field="${at}"]`)?.focus();
+      }
+      /** The place from the model's own lines: two crossings for a truss, a grid for frames. */
+      function placing() {
+        if (kind === 'portal') {
+          const list = gridChoices(s), word = (on) => { const [id, axis] = on.split(':'), g = gridsOf(s).find((q) => (q.id || '') === id); return tr('gen.on.' + axis, { grid: g?.name || tr('gen.on.main') }); };
+          if (!list.length) return [];
+          const sel = selectIn([['', tr('gen.on.none')], ...list.map((q) => [q, word(q)])], draft.on || '', (v) => take(v)); sel.dataset.genOn = '';
+          const take = (v) => { const g = gridRead(s, v); draft.on = v; if (g) Object.assign(draft, { ox: g.origin[0], oy: g.origin[1], angle: g.angle, spans: g.spans, bays: g.bays, grid: false }); fill(); soon(); };
+          const moved = draft.on && gridMoved(s, rec() || draft);
+          return [el('div', { className: 'dc-props' }, ...field(tr('gen.on.label'), sel)), ...(moved ? [el('p', { className: 'dc-note is-warn', dataset: { genMoved: '' } }, tr('gen.on.moved') + ' ', btn('gen.on.again', { genAgain: '' }, () => take(draft.on)))] : [])];
+        }
+        if (kind !== 'truss') return [];
+        const all = new Map(); for (const q of nodes(s)) { const name = [q.gx, q.gy].filter(Boolean).join('-') + (q.grid ? ' (' + (gridsOf(s).find((g) => g.id === q.grid)?.name || '') + ')' : ''); if (!all.has(name) && all.size < 2000) all.set(name, q.p); }
+        if (all.size < 2) return [];
+        const opts = [['', tr('gen.between.pick')], ...[...all.keys()].map((k) => [k, k])], go = () => { const p = all.get(from.value), q = all.get(to.value); if (!p || !q || p === q) return; const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 500) return; Object.assign(draft, { ox: p[0], oy: p[1], angle: ((Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI) % 360 + 360) % 360, span: Math.round(L * 1000) / 1000 }); draft.panels = /^\s*\d{1,2}\s*$/.test(draft.panels) ? draft.panels : String(Math.max(2, 2 * Math.round(L / 3000))); keepAt = [from.value, to.value]; fill(); soon(); };
+        const from = selectIn(opts, keepAt[0], go), to = selectIn(opts, keepAt[1], go); from.dataset.genFrom = ''; to.dataset.genTo = '';
+        return [el('div', { className: 'dc-props' }, ...field(tr('gen.between.from'), from), ...field(tr('gen.between.to'), to))];
+      }
+      let keepAt = ['', ''];
+
+      const line = (cls, text) => el('li', { className: cls }, text);
+      function soon() {   // what the form says at once, the steel a moment later
+        clearTimeout(timer); asking.replaceChildren(); choice = null;
+        const r = rec(), res = r && buildGen(r, { profileOf }), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
+        if (bad.size) { msgs.replaceChildren(...[...bad.values()].map((b) => line('is-hard', b[1]))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
+        tell(res ? res.problems : [], []);
+        if (hard) { if (!r) msgs.replaceChildren(line('is-hard', tr('gen.err.record'))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
+        cap.textContent = tr('gen.preview.wait'); timer = setTimeout(look, WAIT);
+      }
+      function tell(probs, more, notes = []) {
+        const all = [...probs.filter((p) => p.hard).map((p) => line('is-hard', say(p))), ...more.map((p) => line(p.hard ? 'is-hard' : 'is-warn', p.text + (p.n > 1 ? ' ' + tr('gen.places', { n: p.n }) : ''))), ...notes.map((q) => line('is-warn', q)), ...probs.filter((p) => !p.hard).map((p) => line('', say(p)))];
+        msgs.replaceChildren(...(all.length ? all : [line('is-ok', tr('gen.ok'))]));
+      }
+      function look() {
+        const r = rec(); if (!r || !dlg.isConnected) return;
+        const T = trial(s, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', tr, profileOf }); last = T;
+        if (!T.ok) { msgs.replaceChildren(line('is-hard', T.error)); cap.textContent = tr('gen.preview.none'); return; }
+        const m = T.made, st = m.stats; btnOk.disabled = false; tell(m.problems, T.problems.slice(0, 12), m.notes);
+        const rows = [['gen.out.members', String(T.model.state.members.filter((q) => q.gen?.startsWith(m.id + ':')).length)], ['gen.out.conns', String(T.conns)], ['gen.out.welds', String((T.model.state.welds || []).length)], ['gen.out.kg', tr('plant.out.kg.v', { kg: Math.round(T.parts.reduce((a, p) => a + p.weight, 0)) })]];
+        if (kind === 'truss') { rows.push(['gen.out.height', lenText(st.height)]); if (st.ordinates.length) rows.push(['gen.out.camber', st.ordinates.map(([x, h]) => `${lenText(x)}: ${lenText(h)}`).join('; ')]); }
+        if (kind === 'portal') rows.push(['gen.out.ridge', lenText(st.ridge)], ['gen.out.clear', lenText(st.clear)]);
+        if (kind === 'spiral') { rows.push(['gen.out.risers', tr('gen.out.risers.v', { n: st.n, r: lenText(st.riser) })], ['gen.out.turn', tr('gen.out.deg', { a: String(st.turn) })], ['gen.out.going', tr('gen.out.going.v', { g: lenText(st.going), r: lenText(st.walk) })], ['gen.out.width', lenText(st.width)]); if (st.head) rows.push(['gen.out.head', lenText(st.head)]); if (st.railRoll) rows.push(['gen.out.roll', tr('gen.out.roll.v', { r: lenText(st.railRoll.R), p: lenText(st.railRoll.plan), a: String(Math.round(st.railRoll.pitch * 10) / 10), l: lenText(st.railRoll.length) })]); if (st.stringer) rows.push(['gen.out.unfold', tr('gen.out.unfold.v', { l: lenText(st.stringer.length), h: lenText(st.stringer.rise), d: lenText(st.stringer.depth) })]); }
+        const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
+        const c = kind === 'spiral' && SPIRAL_RULES[r.rule]?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, `${c.ref}: ${c.says} (${tr('plant.checked.' + c.checked)})`)] : []));
+        draw();
+      }
+      function draw() {
+        if (!last?.ok) return;
+        const P = picture(last.parts, view, rec().angle), [x0, y0, x1, y1] = P.box, big = Math.max(x1 - x0, (y1 - y0) * 4 / 3), pad = big * 0.09, f = big / 34; fig.replaceChildren();
+        fig.setAttribute('viewBox', [x0 - pad, y0 - pad * 0.5, x1 - x0 + 2 * pad, y1 - y0 + 1.6 * pad].map((v) => Math.round(v * 10) / 10).join(' '));
+        for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
+        if (view !== 'iso') { const t = (x, y, text, turn) => { const q = svg('text', { x, y, 'font-size': f, 'text-anchor': 'middle', ...(turn ? { transform: `rotate(-90 ${x} ${y})` } : {}) }); q.textContent = text; fig.append(q); }; t((x0 + x1) / 2, y1 + f * 1.5, lenText(Math.round(x1 - x0))); t(x0 - f * 0.7, (y0 + y1) / 2, lenText(Math.round(y1 - y0)), true); }
+        cap.textContent = tr('gen.preview.' + (view === 'iso' ? 'iso' : 'flat'));
+      }
+
+      function commit() {
+        if (!commitBoxes(fields, 'input[type="text"]')) return;
+        const r = rec(); if (!r || bad.size) return;
+        const res = buildGen(r, { profileOf }); if (res.problems.some((p) => p.hard)) { tell(res.problems, []); return; }
+        if (had) {
+          const now = ST.model.gen(gid); if (!now) { print(tr('gen.err.gone')); return; }
+          const l = genLosses(ST.model.state, now, res), rows = [...l.changed.map((x) => tr('gen.loss.changed', { what: tr('gen.what.' + x.what), name: x.name })), ...l.gone.map((x) => tr('gen.loss.gone', { what: tr('gen.what.' + x.what), name: x.name }))];
+          if ((rows.length || l.more) && !choice) { ask(rows, l.more); return; }
+        }
+        make(r);
+      }
+      function ask(rows, more) {
+        const go = (c) => { choice = c; make(rec()); };
+        asking.replaceChildren(el('div', { className: 'dc-block dc-gen-ask', role: 'alertdialog', 'aria-label': tr('gen.ask.title') }, el('p', { className: 'dc-sub' }, tr(rows.length ? 'gen.ask.title' : 'gen.ask.more-only')),
+          ...(rows.length ? [el('ul', { className: 'dc-msgs' }, ...rows.slice(0, 12).map((q) => line('is-warn', q)), ...(rows.length > 12 ? [line('', tr('gen.ask.rest', { n: rows.length - 12 }))] : []))] : []),
+          ...(more ? [el('p', { className: 'dc-note is-warn' }, tr('gen.ask.more', { n: more }))] : []),
+          el('div', { className: 'dc-actions' }, ...(rows.length ? [btn('gen.ask.keep', { genKeep: '' }, () => go('keep'), 'btn-plot'), btn('gen.ask.again', { genRedo: '' }, () => go('again'))] : [btn('gen.ask.go', { genGo: '' }, () => go('keep'), 'btn-plot')]), btn('gen.ask.cancel', { genCancel: '' }, () => asking.replaceChildren())),
+          ...(rows.length ? [el('p', { className: 'dc-note' }, tr('gen.ask.note'))] : [])));
+        asking.querySelector('button')?.focus();
+      }
+      function make(r) {
+        const q = edit(tr(had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', profileOf, tr }));
+        if (q === null) return;
+        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + q.notes.map((x) => ' ' + x).join(''));
+        dlg.close();
+      }
+
+      body.replaceChildren(el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, kindWord(kind) + (gid ? ' ' + gid : '')), fields),
+        el('div', { className: 'dc-plant-right' }, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out)),
+      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr('gen.dlg.check')), btn('gen.btn.back', { genBack: '' }, list), btnOk)));
+      fill(); soon();
+    }
+  }
+  return { openGen };
+}
+const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer']);

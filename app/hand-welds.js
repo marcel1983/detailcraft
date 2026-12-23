@@ -232,7 +232,7 @@ export function seams(a, b, { tol = 3, memberOf = () => null, only = null } = {}
   const out = [];
   for (const [p, q] of [[a, b], [b, a]]) {
     if (only && p !== only) continue;
-    const off = startOff(p, memberOf(p.id)), mine = [];
+    const off = startOff(p, memberOf(p.member || p.id)), mine = [];   // the second angle of a pair is of the same member (buildHandWelds asks the same way)
     for (const c of linesOf(p)) {
       const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol, slotsOf(p).length ? p : null);
       if (c.whole) { if (runs.length === 1 && runs[0][1] - runs[0][0] > L - 0.5) mine.push({ at: c.at ? { ...c.at, from: 0, to: null } : { kind: 'line', part: p.id, pts: c.line.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path, length: L, whole: true }); continue; }

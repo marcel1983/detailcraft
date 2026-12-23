@@ -10,7 +10,7 @@ from: 488b5396
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
-
+- **Celosías, pórticos y escaleras de caracol desde un formulario.** Rellénelo, vea la estructura y obtenga barras, uniones y soldaduras normales en un paso, con una hoja de replanteo para celosías y escaleras de caracol. Vuelva a abrir el formulario para cambiarla; pregunta antes de tocar lo que usted haya cambiado a mano. Véase [Crear una celosía, un pórtico o una escalera de caracol desde un formulario](topic:forms).
 - **Modelos 3D de otras disciplinas junto al acero** (IFC, STEP, OBJ, STL): colóquelos, ajústese a ellos, mida hasta ellos y vea qué cambió una revisión más nueva. Vea [Modelos de referencia](topic:reference-models).
 - **Revisión de interferencias por reglas**, con modelos de referencia, espacio libre, sitio para la llave y piezas repetidas; cada interferencia conserva su estado y sale a Excel y PDF. Vea [Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas).
 - **Ponga un dibujo DXF, DWG o PDF debajo del modelo**, en un nivel, una línea de rejilla o un plano: ajústese a él, convierta sus líneas en rejillas y piezas, y vea qué cambió una revisión más nueva. Vea [Poner un dibujo debajo del modelo](topic:backgrounds).
