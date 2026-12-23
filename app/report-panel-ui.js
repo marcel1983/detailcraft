@@ -25,7 +25,7 @@ export function mountReportPanel(ctx) {
   function renderReport() {
     for (const t of root.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === ST.reportTab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     ui.countProblems.textContent = ST.built.problems.length ? '(' + ST.built.problems.length + ')' : '';
-    ui.countClashes.textContent = ST.clashRes && ST.clashRes.clashes.length ? '(' + ST.clashRes.clashes.length + ')' : '';
+    { const f = ST.clashFollow?.last(), n = f ? f.count.new : ST.clashRes?.clashes.length; ui.countClashes.textContent = n ? '(' + n + ')' : ''; }
     const out = [];
     if (ST.reportTab === 'problems') {
       // 0.7.1 → 0.8: with the shell's Problems panel, a line that opens it, and the problems accepted there marked here
@@ -58,6 +58,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.supply.panel());
     } else if (ST.reportTab === 'backgrounds') {
       out.push(...ST.refUi.panel());
+    } else if (ST.reportTab === 'refmodels') {
+      out.push(...ST.rmUi.panel());
     } else if (ST.reportTab === 'framing') {
       out.push(...ST.framing.panel());
     } else if (ST.reportTab === 'foundation') {

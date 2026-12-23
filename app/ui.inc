@@ -25,6 +25,7 @@ $__groupMore = [
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
         ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
         ['background', Lang::t('bg.menu'), Lang::t('bg.menu.title')],   // a drawing under the model (ref-ui.js)
+        ['refmodel', Lang::t('rm.menu'), Lang::t('rm.menu.title')],   // another trade's 3D model beside it (rmod-ui.js)
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
@@ -300,6 +301,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="framing" tabindex="-1"><?= Lang::e('frm.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>

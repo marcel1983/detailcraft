@@ -68,9 +68,28 @@ export function tidyBody(pos, idx) {
   let vol = (M[0] + M[4] + M[8]) / 3; const slack = area * size * 1e-4, sums = Math.hypot(...S) < area * 1e-3 && Math.max(Math.abs(M[0] - vol), Math.abs(M[4] - vol), Math.abs(M[8] - vol), Math.abs(M[1]), Math.abs(M[2]), Math.abs(M[3]), Math.abs(M[5]), Math.abs(M[6]), Math.abs(M[7])) < slack;
   const closed = (even || sums) && Math.abs(vol) > size * area * 1e-9;
   if (closed && vol < 0) { for (let t = 0; t < nt; t++) { const x = T[3 * t + 1]; T[3 * t + 1] = T[3 * t + 2]; T[3 * t + 2] = x; } vol = -vol; }
-  const edges = [];
-  for (const f of first.values()) { const g = nextOf[f], p = (f / 3) | 0, q = (g / 3) | 0; if (g < 0 || nextOf[g] >= 0 || Math.abs(N[3 * p] * N[3 * q] + N[3 * p + 1] * N[3 * q + 1] + N[3 * p + 2] * N[3 * q + 2]) < SHARP) edges.push(at(f), end(f)); }
+  const edges = [], loose = [];
+  for (const f of first.values()) { const g = nextOf[f], p = (f / 3) | 0, q = (g / 3) | 0; if (g < 0) loose.push(f); else if (nextOf[g] >= 0 || Math.abs(N[3 * p] * N[3 * q] + N[3 * p + 1] * N[3 * q + 1] + N[3 * p + 2] * N[3 * q + 2]) < SHARP) edges.push(at(f), end(f)); }
+  if (closed && loose.length) outer(P, loose.map((i) => ({ a: at(i), b: end(i), n: [0, 1, 2].map((k) => N[3 * ((i / 3) | 0) + k]) })), size, edges); else for (const i of loose) edges.push(at(i), end(i));
   return { pos: P, idx: T, edges, closed: closed ? 1 : 0, vol: closed ? vol : 0 };
+}
+/** Edges only one triangle has, in a closed body: a face cut in triangles whose corners do not meet (as a cut leaves them). What two triangles of one flat face have on both sides of a line is inside it and is not drawn. */
+function outer(P, list, size, edges) {
+  const tol = size * 4e-6, lines = new Map(), q = (v, s) => Math.round(v / s);
+  for (const e of list) {
+    const A = [0, 1, 2].map((k) => P[3 * e.a + k]), B = [0, 1, 2].map((k) => P[3 * e.b + k]), l = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]); let d = B.map((v, k) => (v - A[k]) / l), way = 1; const m = d.findIndex((v) => Math.abs(v) > 1e-3); if (d[m] < 0) { d = d.map((v) => -v); way = -1; }
+    const s = A[0] * d[0] + A[1] * d[1] + A[2] * d[2], near = q(e.n[0], 0.02) + ',' + q(e.n[1], 0.02) + ',' + q(e.n[2], 0.02); (lines.get(near) || lines.set(near, []).get(near)).push({ e, d, way, A, s0: way > 0 ? s : s - l, s1: way > 0 ? s + l : s, l });
+  }
+  for (const L of lines.values()) {
+    if (L.length > 4000) { for (const x of L) edges.push(x.e.a, x.e.b); continue; } const used = new Uint8Array(L.length);
+    for (let i = 0; i < L.length; i++) {
+      if (used[i]) continue; const x = L[i], on = [x]; used[i] = 1;
+      for (let j = i + 1; j < L.length; j++) { if (used[j]) continue; const y = L[j], w = y.A.map((v, k) => v - x.A[k]), t = w[0] * x.d[0] + w[1] * x.d[1] + w[2] * x.d[2]; if (Math.hypot(...w.map((v, k) => v - t * x.d[k])) > tol) continue; const c = x.d[0] * y.d[0] + x.d[1] * y.d[1] + x.d[2] * y.d[2]; if (Math.sqrt(Math.max(0, 1 - c * c)) * y.l > tol) continue; used[j] = 1; on.push(y); }
+      if (on.length === 1) { edges.push(x.e.a, x.e.b); continue; }
+      const ends = on.flatMap((y) => (y.way > 0 ? [[y.s0, y.e.a], [y.s1, y.e.b]] : [[y.s0, y.e.b], [y.s1, y.e.a]])).sort((m, n) => m[0] - n[0]);
+      for (let k = 0; k + 1 < ends.length; k++) { const [s0, a] = ends[k], [s1, b] = ends[k + 1]; if (s1 - s0 <= tol || a === b) continue; const mid = (s0 + s1) / 2; let sum = 0; for (const y of on) if (y.s0 < mid && y.s1 > mid) sum += y.way; if (sum) edges.push(a, b); }
+    }
+  }
 }
 function volumeOf(P, T, list, flip) { let v = 0; for (const t of list) { const a = 3 * T[3 * t], b = 3 * T[3 * t + 1], c = 3 * T[3 * t + 2], x = P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); v += flip[t] ? -x : x; } return v; }
 

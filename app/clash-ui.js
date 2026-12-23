@@ -64,13 +64,21 @@ export function mountClash(ctx) {
   }
   /** One side of a clash, by the part's own mark and section (a stair's or a connection's part too). */
   const refLabel = (r, id) => (r.kind === 'footing' ? (ctx.marks.footingMark.get(r.id) || '') + ' ' + tr('clash.footing') : (ctx.marks.partMark.get(id) || '') + ' ' + (ctx.built.byId.get(id)?.profileName || ''));
+  /** The two views of the tab: the causes with their proposals, and the rules with what is kept of each clash (clash-follow-ui.js). */
+  let view = '';
+  function views(follow) {
+    const b = (v, label) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String((v === 'follow') === follow), dataset: { clashView: v }, onclick: () => { view = v; renderReport(); } }, label);
+    return el('div', { className: 'dc-cl-views', role: 'group', 'aria-label': tr('clash.title') }, b('causes', tr('clash.view.causes')), b('follow', tr('clash.view.follow')));
+  }
   function clashPanel() {
+    const s = ctx.model.state;
+    if (view ? view === 'follow' : !ctx.clashRes && (s.refModels || s.clashRules || s.clashBook)) return [views(true), ...ctx.follow().panel()];
     const tol = numIn(ctx.clashTol, (v) => { ctx.clashTol = Math.max(0, Math.min(50, v)); }, { min: 0, max: 50, step: 0.5, id: 'dc-clash-tol' });
     tol.dataset.clashTol = '';
     const head = el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clash.title')),
       el('label', { for: 'dc-clash-tol', className: 'dc-muted' }, tr('clash.tol')), tol,
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { clashRun: '' }, onclick: () => { tol.dispatchEvent(new Event('change')); runClashes(); } }, tr('clash.run')));
-    const out = [head];
+    const out = [views(false), head];
     if (!ctx.clashRes) { out.push(el('p', { className: 'dc-note' }, tr('clash.intro'))); return out; }
     if (ctx.clashRes.version !== ctx.model.version) out.push(el('p', { className: 'dc-warn' }, tr('clash.stale')));
     if (!ctx.clashRes.clashes.length) out.push(el('p', { className: 'dc-note' }, tr('clash.clean', { parts: ctx.clashRes.checked })));

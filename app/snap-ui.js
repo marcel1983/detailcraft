@@ -67,14 +67,14 @@ export function mountSnaps(ctx) {
   const baseNow = () => S.base || ST.pending?.p || S.last;
 
   function snapper(px, py, touch) {
-    const v = ST.view, bg = ST.tool === 'background' ? ST.refUi?.asking() || {} : null, P = bg ? bg.plane || null : planeNow(), free = FREE.has(ST.tool);   // bg: placing a background by points (ref-ui.js): on its own plane, exact points only
+    const v = ST.view, bg = ST.tool === 'background' ? ST.refUi?.asking() || {} : ST.tool === 'refmodel' ? ST.rmUi?.asking() || {} : null, P = bg ? bg.plane || null : planeNow(), free = FREE.has(ST.tool);   // bg: placing a background by points (ref-ui.js): on its own plane, exact points only
     if (P && edgeOn(P)) return null;
     const project = v.screenFn(), cuts = v.cutPlanes(), r = v.canvas.getBoundingClientRect(), on = bg ? { line: false, edge: false } : free ? { ...S.on, line: false } : S.on, steel = catchPoint(sources(), {
       x: px, y: py, project, radius: touch ? TOUCH : RADIUS, on, plane: P, base: bg ? null : baseNow(), along: free || bg ? 0 : S.along, step: S.step,
       pxPerMm: (p) => { const c = v.camera; if (c.isOrthographicCamera) return r.height * c.zoom / ((c.top - c.bottom) * 1000); return r.height / (2 * Math.max(1, v.depthOf(p)) * Math.tan(c.fov * Math.PI / 360)); },
       seen: (p) => cuts.every((c) => dot(c.n, p) + c.d >= -1), nodes: bg ? v.activeNodes() : nodesOn(P), lines: linesOn(P),
     });
-    const kinds = refKinds(on), ref = kinds?.length ? v.refLayer?.snap(px, py, touch ? 26 : undefined, null, { plane: P, not: bg?.not, kinds }) : null, at0 = steel && ref ? project(steel.p) : null;
+    const kinds = refKinds(on), ref = kinds?.length ? v.nearerRef(v.refLayer?.snap(px, py, touch ? 26 : undefined, null, { plane: P, not: bg?.not, kinds }), v.modelLayer?.snap(px, py, touch ? 26 : undefined, { plane: P, not: bg?.not, kinds })) : null, at0 = steel && ref ? project(steel.p) : null;
     const hit = nearerCatch(steel, at0 ? Math.hypot(at0.x - px, at0.y - py) : 0, ref, ref?.d);
     if (hit) return hit;
     if (bg || !P || !(free || work() || S.any)) return null;
@@ -85,7 +85,7 @@ export function mountSnaps(ctx) {
 
   // ---- the sign beside the pointer ----
   const tag = el('div', { className: 'dc-snaptag', hidden: true, 'aria-hidden': 'true' }); ui.stage.append(tag);
-  const refSaid = (n) => tr('bg.snap.' + n.kind, { name: n.name });
+  const refSaid = (n) => tr((/^rm-/.test(n.ref) ? 'rm.snap.' : 'bg.snap.') + n.kind, { name: n.name });
   const said = (n) => (n.ref ? nodeName(ST.model.state, n.p) + refSaid(n) : !n.kind || n.kind === 'grid' ? nodeName(ST.model.state, n.p) : tr('snap.at.' + n.kind, { at: nodeName(ST.model.state, n.p), along: show(S.along) }));
   function hovered(n) {
     ui.node.value = n ? said(n) : '';
@@ -135,7 +135,7 @@ export function mountSnaps(ctx) {
         ...ctx.field(tr('shape.f.step'), ctx.numIn(S.step, (v) => { S.step = v > 0 ? v : 1; keep(); }, { id: 'dc-pt-step' }))));
     }
     const tick = (label, on, set, id, off = false) => el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id, checked: on, disabled: off, onchange: (e) => { set(e.target.checked); keep(); ST.view?.updateHover(); } }), ' ' + label);
-    box.append(el('div', { className: 'dc-ticks', role: 'group', 'aria-label': tr('snap.title') }, ...SNAP_KINDS.filter((k) => !free || k !== 'line').map((k) => tick(tr('snap.on.' + k), S.on[k] !== false, (v) => { S.on[k] = v; }, 'dc-snap-' + k)), ...(ST.model.state.backgrounds?.length ? [tick(tr('snap.on.ref'), S.on.ref !== false, (v) => { S.on.ref = v; }, 'dc-snap-ref')] : []),
+    box.append(el('div', { className: 'dc-ticks', role: 'group', 'aria-label': tr('snap.title') }, ...SNAP_KINDS.filter((k) => !free || k !== 'line').map((k) => tick(tr('snap.on.' + k), S.on[k] !== false, (v) => { S.on[k] = v; }, 'dc-snap-' + k)), ...(ST.model.state.backgrounds?.length || ST.model.state.refModels?.length ? [tick(tr('snap.on.ref'), S.on.ref !== false, (v) => { S.on.ref = v; }, 'dc-snap-ref')] : []),
       ...(free ? [] : [tick(tr('snap.on.any'), S.any || !!work(), (v) => { S.any = v; }, 'dc-snap-any', !!work())])));
     return [box];
   }
