@@ -36,13 +36,14 @@ function clockwise(pts, n) {
 
 export function writeSdnf(items, { name = '', date = new Date(), names = (s) => s, revision = 0 } = {}) {
   const L = ['Packet 00', q('SDNF Version 3.0', 80), q('DetailCraft', 80), q('', 80), q(name, 80), q(name, 80), q((date.getMonth() + 1) + '/' + date.getDate() + '/' + date.getFullYear()) + ' ' + q(String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')), revision + ' ' + q('', 80), q('', 80), '0'];
-  const members = items.filter((i) => i.kind === 'member'), plates = items.filter((i) => i.kind === 'plate'), report = { members: members.length, plates: plates.length, holes: 0, holesLeft: 0, straightened: 0 };
+  const members = items.filter((i) => i.kind === 'member'), plates = items.filter((i) => i.kind === 'plate'), report = { members: members.length, plates: plates.length, holes: 0, holesLeft: 0, straightened: 0, trimmed: 0 };
+  const own = (s, n) => { const out = q(s, n); if (out !== '"' + (s ?? '') + '"') report.trimmed++; return out; };   // a mark, section or grade the format has no room or letter for
   let id = 0;
   const fab = ['0 ' + q('') + ' 0', q('') + ' ' + q('') + ' ' + q('') + ' ' + q('') + ' 0 0'].join(' ');
   if (members.length) {
     L.push('Packet 10', q('feet') + ' ' + members.length);
     for (const m of members) {
-      L.push([++id, 5, 0, 1, q(m.type), q(m.mark), 0].join(' '), [q(names(m.section), 32), q(m.grade), 0, 0, 0].join(' '), [way(m.up), ft(m.start), ft(m.end), 0, 0].join(' '), '0 0', '0 0 0 0 0 0', '0 0 0 0 0 0 0 0 0 0 0 0', fab, '0 0 0 0 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 0', '0 0 0 0 0 0');
+      L.push([++id, 5, 0, 1, q(m.type), own(m.mark), 0].join(' '), [own(names(m.section), 32), own(m.grade), 0, 0, 0].join(' '), [way(m.up), ft(m.start), ft(m.end), 0, 0].join(' '), '0 0', '0 0 0 0 0 0', '0 0 0 0 0 0 0 0 0 0 0 0', fab, '0 0 0 0 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 0', '0 0 0 0 0 0');
       report.holesLeft += m.holes.length;
     }
   }
@@ -54,7 +55,7 @@ export function writeSdnf(items, { name = '', date = new Date(), names = (s) => 
       const bent = p.loops3.some((l) => l.some((v) => v[3])); if (bent) report.straightened++;
       const faces = (loop) => { const l = clockwise(loop, n); return [half, mul(half, -1)].flatMap((h) => [...l, l[0]].map((v, i) => ft(add(v, h)) + (i < l.length ? ' 1' : ' 0'))); };
       const outer = straightLoop(p.loops3[0], p.x, y, O);
-      L.push([me, 0, 0, 1, q(p.role), 0].join(' '), [q(p.mark), q(p.grade), n6(p.thickness / FT), outer.length + 1, 0, 0].join(' '), ...faces(outer), fab, '0 0 0', '0 0 0 0 0', '0 0 0 0 0 0');
+      L.push([me, 0, 0, 1, q(p.role), 0].join(' '), [own(p.mark), own(p.grade), n6(p.thickness / FT), outer.length + 1, 0, 0].join(' '), ...faces(outer), fab, '0 0 0', '0 0 0 0 0', '0 0 0 0 0 0');
       for (const l of p.loops3.slice(1)) { const s = straightLoop(l, p.x, y, O); drilled.push([me, 0, p.thickness, s.length + 1, faces(s)]); }
       for (const h of p.holes) {
         const c = add(h.at, mul(n, -dot(sub(h.at, O), n))), r = h.d / 2;

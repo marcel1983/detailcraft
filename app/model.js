@@ -68,6 +68,7 @@
  *           in model.pictureSrcs by hash (outside the undo snapshots, as the IDS text) and written into the file as src by toJSON()
  *   backgrounds: [{ id 'u<n>', name, kind, mark, hash, plane, … }]   (ref-rec.js) drawings somebody else made, laid under the model; optional, file version 10. A file kept in
  *           the model is once in model.refFiles by hash (outside the undo snapshots) and in the file as refFiles: [text] by toJSON()
+ *   topics: [{ id, title, status, comments, views, … }]   (bcf-rec.js) issues exchanged with other programs; optional, file version 10; their files are in model.refFiles too
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
@@ -130,6 +131,8 @@ import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a p
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
+import { readRefFiles, fileHash } from './ref-rec.js';
+import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -140,7 +143,7 @@ export const VERSION_BEAMS = 6;        // written only when a beam has camber or
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
-export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
+export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js); an issue exchanged with others (bcf-rec.js). An older build would lose them. It says it cannot read the file
 export const VERSION_LAST = VERSION_LARGE;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -165,7 +168,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', topics: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -383,7 +386,7 @@ export class Model {
   }
   /** The files of backgrounds no state and no snapshot names any more are let go. */
   pruneRefFiles() {
-    const refs = [JSON.stringify(this.state.backgrounds || null), ...this.stepStrings()];
+    const refs = [JSON.stringify([this.state.backgrounds, this.state.topics]), ...this.stepStrings()];
     this.refFiles.prune((h) => refs.some((r) => r.includes(h)));
   }
   /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
@@ -412,9 +415,9 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
-    if (!refs) delete out.backgrounds;
-    if (out.backgrounds?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
-    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;   // the highest last
+    if (!refs) { delete out.backgrounds; delete out.topics; }
+    if (out.backgrounds?.length || out.topics?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
+    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length || out.topics?.length) out.version = VERSION_LARGE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1655,10 +1658,14 @@ export function readModel(text) {
   if (refs.list.length) s.backgrounds = refs.list;
   if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
   if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));
+  const said = readTopics(j, new Set(readRefFiles(j.topics ? j.refFiles : null).map(fileHash)));   // the issues exchanged with others (bcf-rec.js); their files are kept with those of the backgrounds
+  if (said.list.length) s.topics = said.list;
+  if (said.dropped) warnings.push(t('bcf.warn.dropped', { n: said.dropped }));
+  if (said.lost) warnings.push(t('bcf.warn.lost', { n: said.lost }));
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refs.files };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: said.list.length ? readRefFiles(j.refFiles) : refs.files };
 }

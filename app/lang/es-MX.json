@@ -841,7 +841,7 @@
   "page.hint.footing": "coloca una zapata con parrilla inferior y varillas de arranque.",
   "page.hint.sample.a": "O abra",
   "page.hint.sample.b": "para ver un marco. Suelte aquí un modelo guardado o un archivo IFC para abrirlo.",
-  "page.stage.drop": "Suelte un modelo de DetailCraft, un archivo IFC o un dibujo DXF, DWG o PDF",
+  "page.stage.drop": "Suelte un modelo de DetailCraft, un archivo IFC, SDNF, CIS/2 o BCF, o un dibujo DXF, DWG o PDF",
   "page.stage.nogl": "Este navegador no pudo iniciar los gráficos 3D (WebGL). El modelo, los reportes y las exportaciones siguen funcionando.",
   "page.right.props": "Propiedades",
   "page.rep.label": "Reportes",
@@ -5688,7 +5688,7 @@
   "live.cr.someone": "Su profesor",
   "live.cr.how.title": "Cómo funciona el aula",
   "live.cr.how.body": "Los alumnos conservan sus propios archivos. Sus ediciones llegan a su ventana como una copia de solo lectura guardada en memoria. Mirar abre una copia y sigue la vista del alumno; Ayudar le permite editar con él. Mediante un enlace de invitación, un aula admite hasta 20 personas; una clase en una misma red puede ser más grande.",
-  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo.",
+  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc), acero de SDNF (.sdn, .sdnf) y CIS/2 (.stp, .step, .p21), incidencias (.bcf, .bcfzip) y dibujos DXF, DWG y PDF como fondo.",
   "page.view.depth": "Profundidad",
   "page.view.depth.title": "Distancia a cada lado de la línea de rejilla que muestra esta elevación, en mm. Si está vacío, se usa la profundidad predeterminada del proyecto.",
   "page.view.depth.unit": "mm a cada lado",
@@ -10214,5 +10214,604 @@
     "other": "{n} notas o vistas sujetas a ellos"
   },
   "grids.turn-with": "Girar con su rejilla",
-  "grids.turned": "Giro con la rejilla {name}: {a}°."
+  "grids.turned": "Giro con la rejilla {name}: {a}°.",
+  "step.tree.bolts": "Pernos",
+  "bcf.tab": "Coordinación",
+  "bcf.menu": "Incidencias con otras especialidades (BCF)…",
+  "bcf.menu.title": "Abre la pestaña Coordinación: leer, contestar y enviar archivos de incidencias (BCF 2.1 y 3.0)",
+  "bcf.title": {
+    "one": "{n} incidencia",
+    "other": "{n} incidencias"
+  },
+  "bcf.intro": "Las incidencias son observaciones ligadas a un lugar del modelo: qué dicen, quién debe actuar, una vista, las piezas y una imagen. Arquitectos, ingenieros y otras especialidades las intercambian como archivos BCF. Lea el archivo que le enviaron o haga las suyas desde la vista, las interferencias o los problemas.",
+  "bcf.new": "Nueva incidencia…",
+  "bcf.from.clash": "De las interferencias",
+  "bcf.from.clash.title": "Una incidencia por cada par de piezas que chocan, de la última revisión en la pestaña Interferencias",
+  "bcf.from.problem": "De los problemas",
+  "bcf.read": "Leer BCF…",
+  "bcf.write": "Escribir BCF…",
+  "bcf.show": "Qué incidencias mostrar",
+  "bcf.show.open": "Sin cerrar",
+  "bcf.show.closed": "Cerradas o resueltas",
+  "bcf.show.all": "Todas",
+  "bcf.show.none": "Ninguna incidencia cumple este filtro.",
+  "bcf.find": "Buscar texto o persona",
+  "bcf.name": "Su nombre",
+  "bcf.name.why": "Su nombre va en las incidencias y respuestas que escriba aquí, y en los archivos que envíe. Se guarda en este navegador.",
+  "bcf.more": {
+    "one": "Mostrar {n} más",
+    "other": "Mostrar {n} más"
+  },
+  "bcf.to": "para {who}",
+  "bcf.answers": {
+    "one": "{n} respuesta",
+    "other": "{n} respuestas"
+  },
+  "bcf.go": "Ir a la vista",
+  "bcf.pieces": {
+    "one": "{n} pieza",
+    "other": "{n} piezas"
+  },
+  "bcf.views.more": {
+    "one": "{n} vista más, guardada en el archivo",
+    "other": "{n} vistas más, guardadas en el archivo"
+  },
+  "bcf.noview": "Sin vista.",
+  "bcf.nopic": "No se pudo mostrar la imagen.",
+  "bcf.picture": "Imagen de la incidencia {title}",
+  "bcf.by": "De {who}, {day}",
+  "bcf.due": "para el {day}",
+  "bcf.stage": "etapa {stage}",
+  "bcf.came": "llegó en un archivo BCF {version}",
+  "bcf.answer": "Escriba una respuesta",
+  "bcf.answer.go": "Contestar",
+  "bcf.answer.view": "con esta vista y las piezas seleccionadas",
+  "bcf.edit": "Editar…",
+  "bcf.view.add": "Agregar esta vista",
+  "bcf.drop": "Borrar incidencia",
+  "bcf.drop.ask": "¿Borrar “{title}” de este modelo con sus respuestas e imágenes? Deshacer la recupera.",
+  "bcf.edit.title": "Editar incidencia",
+  "bcf.new.title": "Nueva incidencia",
+  "bcf.edit.save": "Guardar",
+  "bcf.new.save": "Crear incidencia",
+  "bcf.f.title": "Título",
+  "bcf.f.type": "Tipo",
+  "bcf.f.status": "Estado",
+  "bcf.f.priority": "Prioridad",
+  "bcf.f.who": "Quién debe actuar",
+  "bcf.f.due": "Fecha límite",
+  "bcf.f.text": "Descripción",
+  "bcf.f.view": {
+    "one": "Tomar esta vista, su imagen y la pieza seleccionada ({n})",
+    "other": "Tomar esta vista, su imagen y las piezas seleccionadas ({n})"
+  },
+  "bcf.status.open": "Abierta",
+  "bcf.status.in-progress": "En curso",
+  "bcf.status.resolved": "Resuelta",
+  "bcf.status.closed": "Cerrada",
+  "bcf.type.issue": "Incidencia",
+  "bcf.type.clash": "Interferencia",
+  "bcf.type.request": "Solicitud",
+  "bcf.type.remark": "Observación",
+  "bcf.type.error": "Error",
+  "bcf.undo.edit": "Editar incidencia",
+  "bcf.undo.new": "Nueva incidencia",
+  "bcf.undo.status": "Estado de incidencia",
+  "bcf.undo.answer": "Contestar incidencia",
+  "bcf.undo.view": "Agregar vista a incidencia",
+  "bcf.undo.drop": "Borrar incidencia",
+  "bcf.undo.clash": "Incidencias de interferencias",
+  "bcf.undo.problem": "Incidencias de problemas",
+  "bcf.undo.read": "Leer incidencias de {file}",
+  "bcf.edit.done": "Incidencia “{title}” guardada.",
+  "bcf.new.done": "Incidencia “{title}” creada.",
+  "bcf.status.done": "“{title}”: {status}.",
+  "bcf.answer.done": "Respuesta agregada a “{title}”.",
+  "bcf.view.done": "Vista agregada.",
+  "bcf.from.done": {
+    "one": "{n} incidencia creada.",
+    "other": "{n} incidencias creadas."
+  },
+  "bcf.from.rest": {
+    "one": "{n} ya estaba en la lista o pasa de 500 a la vez.",
+    "other": "{n} ya estaban en la lista o pasan de 500 a la vez."
+  },
+  "bcf.from.none": "Nada nuevo: las {n} encontradas ya están en la lista.",
+  "bcf.clash.first": "Primero haga la revisión en la pestaña Interferencias; después sus interferencias pueden pasar a incidencias.",
+  "bcf.clash.title": "Interferencia: {a} y {b}",
+  "bcf.clash.text": {
+    "one": "{a} choca con {b}, {depth} mm de profundidad.",
+    "other": "{a} choca con {b} en {n} lugares, hasta {depth} mm de profundidad."
+  },
+  "bcf.clash.make": "Crear incidencias (BCF)",
+  "bcf.went": "Vista de “{title}”.",
+  "bcf.went.nocam": "“{title}” no trae cámara; la vista se queda donde está.",
+  "bcf.picked": {
+    "one": "{n} pieza seleccionada.",
+    "other": "{n} piezas seleccionadas."
+  },
+  "bcf.away": {
+    "one": "{n} pieza de la vista no está en este modelo.",
+    "other": "{n} piezas de la vista no están en este modelo."
+  },
+  "bcf.reading": "Leyendo {file}…",
+  "bcf.read.look": "{file} leído: revíselo antes de ponerlo en el modelo.",
+  "bcf.read.title": "Incidencias en {file}",
+  "bcf.read.lead": {
+    "one": "Archivo BCF {version} con {n} incidencia.",
+    "other": "Archivo BCF {version} con {n} incidencias."
+  },
+  "bcf.read.project": "Proyecto en el archivo: {name}.",
+  "bcf.read.pieces": "{here} de las {n} piezas que señalan sus vistas están en este modelo.",
+  "bcf.read.nopieces": "Ninguna de las {n} piezas que señalan sus vistas está en este modelo. Las vistas igual abren en su lugar. Las piezas se encuentran por los identificadores del archivo IFC hecho de este modelo.",
+  "bcf.read.notes": "Lo que no se entendió o quedó fuera",
+  "bcf.read.keep": "Lo que esta aplicación no usa (enlaces, documentos, planos de corte, colores y lo que otros programas agregan) se guarda dentro del modelo y vuelve en el archivo que escriba.",
+  "bcf.read.go": {
+    "one": "Tomar {n} incidencia",
+    "other": "Tomar {n} incidencias"
+  },
+  "bcf.read.done": "Incidencias leídas: {added} nuevas, {changed} puestas al día.",
+  "bcf.col.take": "Tomar",
+  "bcf.col.title": "Título",
+  "bcf.col.status": "Estado",
+  "bcf.col.who": "Para",
+  "bcf.col.comments": "Respuestas",
+  "bcf.col.how": "Frente al modelo",
+  "bcf.how.new": "Nueva",
+  "bcf.how.same": "Ya está aquí, igual",
+  "bcf.how.more": "Ya está aquí; se agrega lo nuevo",
+  "bcf.how.older": "El título y el estado quedan como aquí: se cambiaron después.",
+  "bcf.write.title": "Escribir un archivo de incidencias (BCF)",
+  "bcf.write.version": "Versión",
+  "bcf.write.which": "Qué incidencias",
+  "bcf.write.all": {
+    "one": "Todas ({n})",
+    "other": "Todas ({n})"
+  },
+  "bcf.write.shown": {
+    "one": "Las de la lista ahora ({n})",
+    "other": "Las de la lista ahora ({n})"
+  },
+  "bcf.write.goes": "Qué va: título, tipo, estado, prioridad, persona, fechas, descripción, respuestas, vistas con cámara, piezas e imagen, y todo lo que venía con una incidencia leída de un archivo.",
+  "bcf.write.other": {
+    "one": "{n} incidencia llegó en la otra versión y se reescribe como {version}. Después se dice qué no tiene lugar en ella.",
+    "other": "{n} incidencias llegaron en la otra versión y se reescriben como {version}. Después se dice qué no tiene lugar en ella."
+  },
+  "bcf.write.same": "Si no sabe qué versión lee el otro programa, la 2.1 es la que más se lee.",
+  "bcf.write.ifc": "El otro programa encuentra las piezas por sus identificadores IFC: envíele también el archivo IFC de este modelo (Salida › IFC).",
+  "bcf.write.go": "Escribir archivo",
+  "bcf.write.none": "No hay incidencias por escribir.",
+  "bcf.write.done": {
+    "one": "{file}: {n} incidencia escrita.",
+    "other": "{file}: {n} incidencias escritas."
+  },
+  "bcf.write.lost": "Quedó fuera, sin lugar en esta versión: {list}.",
+  "bcf.write.failed": "No se pudo escribir el archivo de incidencias: {why}",
+  "bcf.older.left": "Las incidencias de coordinación no están en esta copia ({n}): la versión 0.10 no las conoce.",
+  "bcf.warn.dropped": "Incidencias de coordinación del archivo que no se pudieron leer y quedaron fuera: {n}.",
+  "bcf.warn.lost": "Imágenes o archivos originales de incidencias de coordinación que no están en este archivo de modelo: {n}.",
+  "bcf.err.gone": "Esta incidencia ya no está en el modelo.",
+  "bcf.err.title": "Una incidencia necesita un título.",
+  "bcf.err.empty": "Escriba primero la respuesta.",
+  "bcf.err.many": "Eso pasa del límite de {max}.",
+  "bcf.err.room": "Las imágenes y los archivos de las incidencias harían el modelo demasiado grande. Borre incidencias cerradas o tome menos del archivo.",
+  "bcf.err.read": "{file} no se leyó: {why}",
+  "bcf.err.big": "es más grande de lo que acepta esta aplicación, o al abrirse ocupa más de lo que dice.",
+  "bcf.err.zip": "no es un archivo BCF completo. Pídalo de nuevo.",
+  "bcf.err.locked": "está protegido con contraseña.",
+  "bcf.err.kind": "no trae la versión de BCF, así que no es un archivo de incidencias.",
+  "bcf.err.version": "su versión es {more}; esta aplicación lee 2.1 y 3.0. Pida una de esas.",
+  "bcf.err.xml": "una parte está dañada.",
+  "bcf.err.doctype": "trae una declaración que ningún archivo de incidencias necesita, así que no se abre.",
+  "bcf.err.other": "no se pudo entender.",
+  "bcf.note.newer": {
+    "one": "El archivo es de una versión 3 más nueva; se lee como 3.0.",
+    "other": "El archivo es de una versión 3 más nueva; se lee como 3.0."
+  },
+  "bcf.note.names": {
+    "one": "{n} archivo de adentro tiene un nombre no permitido.",
+    "other": "{n} archivos de adentro tienen nombres no permitidos."
+  },
+  "bcf.note.file": {
+    "one": "{n} archivo junto a las incidencias no se pudo leer.",
+    "other": "{n} archivos junto a las incidencias no se pudieron leer."
+  },
+  "bcf.note.large": {
+    "one": "{n} incidencia o grupo de documentos es demasiado grande para guardarse completo; lo que la aplicación no usa no se vuelve a escribir.",
+    "other": "{n} incidencias o grupos de documentos son demasiado grandes para guardarse completos; lo que la aplicación no usa no se vuelve a escribir."
+  },
+  "bcf.note.broken": {
+    "one": "{n} incidencia está dañada y quedó fuera.",
+    "other": "{n} incidencias están dañadas y quedaron fuera."
+  },
+  "bcf.note.doctype": {
+    "one": "{n} incidencia trae una declaración no permitida y quedó fuera.",
+    "other": "{n} incidencias traen una declaración no permitida y quedaron fuera."
+  },
+  "bcf.note.view": {
+    "one": "{n} vista no se pudo leer; se guarda, pero no se muestra.",
+    "other": "{n} vistas no se pudieron leer; se guardan, pero no se muestran."
+  },
+  "bcf.note.missing": {
+    "one": "{n} vista o imagen se nombra pero no está en el archivo.",
+    "other": "{n} vistas o imágenes se nombran pero no están en el archivo."
+  },
+  "bcf.note.picks": {
+    "one": "{n} pieza señalada pasa del límite de una vista: se guarda, pero no se selecciona.",
+    "other": "{n} piezas señaladas pasan del límite de una vista: se guardan, pero no se seleccionan."
+  },
+  "bcf.note.picture": {
+    "one": "{n} imagen no es PNG ni JPG; se guarda, pero no se muestra.",
+    "other": "{n} imágenes no son PNG ni JPG; se guardan, pero no se muestran."
+  },
+  "bcf.note.comments": {
+    "one": "{n} respuesta sin identificador válido se guarda, pero no se muestra.",
+    "other": "{n} respuestas sin identificador válido se guardan, pero no se muestran."
+  },
+  "bcf.note.twice": {
+    "one": "{n} incidencia está dos veces en el archivo; cuenta la primera.",
+    "other": "{n} incidencias están dos veces en el archivo; cuenta la primera."
+  },
+  "bcf.note.none": {
+    "one": "No hay ninguna incidencia en el archivo.",
+    "other": "No hay ninguna incidencia en el archivo."
+  },
+  "xch.menu": "Acero para otros programas…",
+  "xch.menu.title": "Sólidos (STEP), un archivo neutro de detallado (SDNF) o un archivo de estructura (CIS/2) del modelo, una fase o las piezas seleccionadas",
+  "xch.try": "Pruebe el archivo en el otro programa antes de confiar en él: esta aplicación no puede ver cómo lo lee ese programa.",
+  "xch.out.title": "Acero para otros programas",
+  "xch.out.format": "Formato",
+  "xch.out.scope": "Qué enviar",
+  "xch.fmt.step": "STEP: sólidos para programas mecánicos y de planta",
+  "xch.fmt.sdnf": "SDNF 3.0: vigas, columnas, contravientos y placas",
+  "xch.fmt.cis2": "CIS/2 (LPM/6): ensambles, piezas, agujeros, pernos, soldaduras",
+  "xch.scope.all": {
+    "one": "Todo el modelo ({n} pieza)",
+    "other": "Todo el modelo ({n} piezas)"
+  },
+  "xch.scope.picked": {
+    "one": "La selección ({n} pieza)",
+    "other": "La selección ({n} piezas)"
+  },
+  "xch.scope.phase": "Fase: {name}",
+  "xch.out.bolts": "Con pernos, tuercas y arandelas",
+  "xch.out.sheets": "Con las placas y ángulos de las conexiones",
+  "xch.goes": "Qué va",
+  "xch.stays": "Qué queda fuera",
+  "xch.step.goes": {
+    "one": "{n} pieza como sólido cerrado, con sus cortes, despatines y agujeros.",
+    "other": "{n} piezas como sólidos cerrados, con sus cortes, despatines y agujeros."
+  },
+  "xch.step.goes2": "Los agujeros redondos y los tubos son cilindros verdaderos. El árbol va por marca de ensamble y marca de pieza, en milímetros, con color por tipo de pieza.",
+  "xch.step.stays": "Soldaduras, concreto, refuerzo, pernos de cortante y ejes no van en el archivo STEP de aquí.",
+  "xch.out.members": {
+    "one": "{n} viga, columna, contraviento u otro perfil.",
+    "other": "{n} vigas, columnas, contravientos y otros perfiles."
+  },
+  "xch.out.plates": {
+    "one": "{n} placa plana.",
+    "other": "{n} placas planas."
+  },
+  "xch.out.holes": {
+    "one": "{n} agujero.",
+    "other": "{n} agujeros."
+  },
+  "xch.sdnf.goes": "Marcas, perfiles, grados de acero, el giro de cada pieza y los agujeros de las placas.",
+  "xch.sdnf.stays": "El formato no tiene lugar para pernos, soldaduras ni ensambles, y desde aquí tampoco va el concreto.",
+  "xch.cis2.goes": "Ensambles con sus piezas, marcas, perfiles, grados de acero, agujeros, pernos y soldaduras de filete cuyo lado se conoce.",
+  "xch.cis2.stays": "Arandelas, soldaduras de ranura, concreto, refuerzo y ejes.",
+  "xch.left.rolled": {
+    "one": "{n} pieza rolada (curva) queda fuera: el archivo solo tiene rectas. ({list})",
+    "other": "{n} piezas roladas (curvas) quedan fuera: el archivo solo tiene rectas. ({list})"
+  },
+  "xch.left.bent": {
+    "one": "{n} placa doblada queda fuera. ({list})",
+    "other": "{n} placas dobladas quedan fuera. ({list})"
+  },
+  "xch.left.cuts": {
+    "one": "{n} pieza va sin sus despatines y cortes en ángulo: hágalos en el otro programa. ({list})",
+    "other": "{n} piezas van sin sus despatines y cortes en ángulo: hágalos en el otro programa. ({list})"
+  },
+  "xch.left.access": {
+    "one": "{n} pieza va sin sus agujeros de acceso para soldar. ({list})",
+    "other": "{n} piezas van sin sus agujeros de acceso para soldar. ({list})"
+  },
+  "xch.left.bevel": {
+    "one": "{n} pieza va sin su preparación de bordes. ({list})",
+    "other": "{n} piezas van sin su preparación de bordes. ({list})"
+  },
+  "xch.left.camber": {
+    "one": "{n} pieza va recta, sin su contraflecha. ({list})",
+    "other": "{n} piezas van rectas, sin su contraflecha. ({list})"
+  },
+  "xch.left.sheets": {
+    "one": "{n} placa de conexión queda fuera, como pidió. ({list})",
+    "other": "{n} placas de conexión quedan fuera, como pidió. ({list})"
+  },
+  "xch.left.camber.step": "Las piezas con contraflecha van rectas.",
+  "xch.left.holes": {
+    "one": "{n} agujero en un perfil queda fuera: este formato solo tiene agujeros en placas.",
+    "other": "{n} agujeros en perfiles quedan fuera: este formato solo tiene agujeros en placas."
+  },
+  "xch.handed": "Canales, ángulos y otros perfiles con lado izquierdo y derecho: ningún texto publicado dice desde qué extremo los mira el otro programa. Revise en él que apunten hacia el lado correcto.",
+  "xch.out.names": "Nombres de los perfiles en el archivo",
+  "xch.out.names.lead": "Escriba el nombre que conoce el otro programa. Se recuerda en este navegador, también para leer archivos.",
+  "xch.out.as.for": "Nombre en el archivo para {name}",
+  "xch.out.same": "Dos perfiles tendrían el mismo nombre en el archivo: {list}.",
+  "xch.col.here": "En este modelo",
+  "xch.col.n": "Piezas",
+  "xch.col.as": "En el archivo",
+  "xch.col.file": "En el archivo",
+  "xch.col.how": "Coincidencia",
+  "xch.out.go": "Escribir archivo",
+  "xch.out.busy": "Todavía se está haciendo un archivo. Espere a que termine.",
+  "xch.out.changed": "El modelo cambió mientras se hacía el archivo, así que no se escribió. Empiece de nuevo.",
+  "xch.out.failed": "No se pudo escribir el archivo: {why}",
+  "xch.step.working": "Haciendo sólidos: {done} de {of}…",
+  "xch.step.none": "Ninguna pieza de aquí da un sólido; no se escribió ningún archivo.",
+  "xch.step.done": {
+    "one": "{file}: {n} pieza escrita.",
+    "other": "{file}: {n} piezas escritas."
+  },
+  "xch.step.rep": "Piezas: {n}. Ensambles: {asm}. Sólidos distintos: {shapes}; las piezas iguales se escriben una vez y se colocan varias.",
+  "xch.step.rep.bolts": {
+    "one": "{n} perno con su tuerca y arandelas.",
+    "other": "{n} pernos con sus tuercas y arandelas."
+  },
+  "xch.step.rep.flat": {
+    "one": "{n} pieza fue con caras planas donde es redonda: {list}.",
+    "other": "{n} piezas fueron con caras planas donde son redondas: {list}."
+  },
+  "xch.step.rep.failed": {
+    "one": "{n} pieza NO está en el archivo, porque no se pudo hacer de ella un sólido cerrado: {list}.",
+    "other": "{n} piezas NO están en el archivo, porque no se pudo hacer de ellas un sólido cerrado: {list}."
+  },
+  "xch.step.rep.rolled": {
+    "one": "{n} pieza rolada (curva), con caras curvas verdaderas.",
+    "other": "{n} piezas roladas (curvas), con caras curvas verdaderas."
+  },
+  "xch.step.note.edge": "Algunas preparaciones de borde quedaron fuera de los sólidos.",
+  "xch.step.note.camber": "Las piezas con contraflecha fueron rectas.",
+  "xch.step.note.bevel": "Algunos biseles de borde quedaron fuera de los sólidos.",
+  "xch.out.done": "{file} escrito: {members} perfiles, {plates} placas.",
+  "xch.cis2.rep": "Ensambles: {asm}. Pernos: {bolts}. Soldaduras: {welds}.",
+  "xch.cis2.rep.welds": {
+    "one": "{n} soldadura queda fuera: no es de filete, o el modelo no dice su lado.",
+    "other": "{n} soldaduras quedan fuera: no son de filete, o el modelo no dice su lado."
+  },
+  "xch.out.straight": {
+    "one": "{n} placa lleva sus bordes curvos como tramos rectos cortos, a menos de 0.1 mm.",
+    "other": "{n} placas llevan sus bordes curvos como tramos rectos cortos, a menos de 0.1 mm."
+  },
+  "xch.out.trimmed": {
+    "one": "{n} marca, perfil o grado se acortó o perdió acentos: el formato admite 24 letras simples (32 para un perfil).",
+    "other": "{n} marcas, perfiles o grados se acortaron o perdieron acentos: el formato admite 24 letras simples (32 para un perfil)."
+  },
+  "xch.in.reading": "Leyendo {file}…",
+  "xch.err.read": "{file} no se leyó: {why}",
+  "xch.err.other": "no se pudo entender.",
+  "xch.err.sdnf.size": "pasa de 200 MB.",
+  "xch.err.sdnf.kind": "no es un archivo SDNF: no empieza con un paquete 00.",
+  "xch.err.sdnf.units": "usa una unidad que esta aplicación no conoce.",
+  "xch.err.sdnf.many": "tiene más de 200,000 piezas.",
+  "xch.err.sdnf.record": "sus registros están cortados o dañados.",
+  "xch.err.cis2.size": "pasa de 200 MB.",
+  "xch.err.cis2.kind": "es un archivo STEP, pero no de estructura (CIS/2). Aquí no se leen sólidos; pida CIS/2, SDNF o IFC.",
+  "xch.err.cis2.broken": "está dañado o no es un archivo STEP.",
+  "xch.err.cis2.many": "tiene más de lo que acepta esta aplicación.",
+  "xch.err.cis2.empty": "no hay en él ninguna pieza ni placa que se pueda colocar.",
+  "xch.in.title": "Acero en {file}",
+  "xch.in.lead": "{format}: {members} perfiles y {plates} placas. Todavía no hay nada en el modelo. Revise los perfiles y el dibujo, y después colóquelos.",
+  "xch.in.sections": "Perfiles",
+  "xch.in.pick": "elija un perfil",
+  "xch.in.pick.for": "Perfil para {name}",
+  "xch.in.noname": "(sin nombre)",
+  "xch.in.notcat": "No hay ningún perfil {name} en el catálogo.",
+  "xch.how.same": "Mismo nombre",
+  "xch.how.alias": "Otro nombre del mismo perfil",
+  "xch.how.kept": "Usted lo eligió",
+  "xch.how.like": "Mismas medidas escritas de otra forma: confirme, o quedan fuera",
+  "xch.how.none": "No está en el catálogo: quedan fuera hasta que elija",
+  "xch.how.own": "Un perfil de este modelo, con las medidas del archivo",
+  "xch.in.yes": "Sí, {name}",
+  "xch.in.own": "Hacerlo con las medidas del archivo",
+  "xch.in.differs": "Las medidas difieren, archivo / catálogo en mm: {list}",
+  "xch.in.skip": "Dejar fuera lo que ya está en el modelo en el mismo lugar",
+  "xch.in.start": "El archivo mira los perfiles desde el inicio de la pieza (actívelo si canales y ángulos salen al revés)",
+  "xch.in.move": "Mover en X, Y, Z (mm)",
+  "xch.in.view": "Vista del dibujo",
+  "xch.view.iso": "3D",
+  "xch.view.plan": "Planta",
+  "xch.view.front": "Desde -Y",
+  "xch.view.side": "Desde +X",
+  "xch.in.pic": "Dibujo de las piezas por colocar",
+  "xch.in.nothing": "Todavía nada que dibujar.",
+  "xch.in.legend": "Gris: lo que tiene el modelo. Azul: columnas. Negro: vigas. Naranja: contravientos. Verde: placas.",
+  "xch.in.sum": "Se colocarán {n} de las {all} piezas del archivo.",
+  "xch.in.go": {
+    "one": "Colocar {n} pieza",
+    "other": "Colocar {n} piezas"
+  },
+  "xch.in.room": "Un modelo admite {max} piezas; caben {n} más. Pida el archivo por partes.",
+  "xch.in.here": {
+    "one": "{n} ya está en el modelo y queda fuera.",
+    "other": "{n} ya están en el modelo y quedan fuera."
+  },
+  "xch.why.far": {
+    "one": "{n} está a más de 10 km del origen y queda fuera ({list}). Mueva el acero con X, Y, Z.",
+    "other": "{n} están a más de 10 km del origen y quedan fuera ({list}). Mueva el acero con X, Y, Z."
+  },
+  "xch.why.short": {
+    "one": "{n} no tiene longitud y queda fuera ({list}).",
+    "other": "{n} no tienen longitud y quedan fuera ({list})."
+  },
+  "xch.why.section": {
+    "one": "{n} queda fuera hasta que elija su perfil ({list}).",
+    "other": "{n} quedan fuera hasta que elija su perfil ({list})."
+  },
+  "xch.why.like": {
+    "one": "{n} queda fuera hasta que confirme su perfil ({list}).",
+    "other": "{n} quedan fuera hasta que confirme su perfil ({list})."
+  },
+  "xch.why.thick": {
+    "one": "{n} placa tiene un espesor imposible y queda fuera ({list}).",
+    "other": "{n} placas tienen un espesor imposible y quedan fuera ({list})."
+  },
+  "xch.why.outline": {
+    "one": "{n} placa tiene un contorno que esta aplicación no puede hacer y queda fuera ({list}).",
+    "other": "{n} placas tienen un contorno que esta aplicación no puede hacer y quedan fuera ({list})."
+  },
+  "xch.in.unsure": {
+    "one": "De {n} pieza el archivo no dice el giro; se coloca derecha. Revísela.",
+    "other": "De {n} piezas el archivo no dice el giro; se colocan derechas. Revíselas."
+  },
+  "xch.in.handed": "Hay canales, ángulos o piezas dadas por un lado: ningún texto publicado dice desde qué extremo las mira el archivo. Revise después de colocar que miren al lado correcto; si no, deshaga y marque la casilla del inicio.",
+  "xch.in.notes": "Lo que no se leyó, o hay que revisar",
+  "xch.in.allread": "Se entendió todo lo que hay en el archivo.",
+  "xch.in.check": "El acero entra en el modelo que está abierto. Compare la cantidad, el peso y algunas medidas con el otro programa antes de detallar sobre él.",
+  "xch.undo.in": "Acero de {file}",
+  "xch.in.done": {
+    "one": "{n} pieza colocada de {file}.",
+    "other": "{n} piezas colocadas de {file}."
+  },
+  "xch.in.done.title": "Acero colocado",
+  "xch.in.done.holes": {
+    "one": "{n} agujero hecho.",
+    "other": "{n} agujeros hechos."
+  },
+  "xch.in.done.lost": {
+    "one": "{n} agujero no se pudo hacer en su pieza: revíselo a mano.",
+    "other": "{n} agujeros no se pudieron hacer en sus piezas: revíselos a mano."
+  },
+  "xch.in.done.failed": "{mark} no se colocó: {why}",
+  "xch.in.done.more": "Y {n} más que no se colocaron.",
+  "xch.in.done.next": "Las piezas quedan seleccionadas, en un solo paso de deshacer. Las conexiones las pone usted: el archivo no las da como esta aplicación las necesita.",
+  "xch.note.cp": {
+    "one": "{n} pieza trae un punto de referencia desconocido; se toma el centro.",
+    "other": "{n} piezas traen un punto de referencia desconocido; se toma el centro."
+  },
+  "xch.note.cutback": {
+    "one": "{n} pieza trae recortes en los extremos; no se aplican.",
+    "other": "{n} piezas traen recortes en los extremos; no se aplican."
+  },
+  "xch.note.offset": {
+    "one": "{n} pieza trae desplazamientos de su línea; se aplican.",
+    "other": "{n} piezas traen desplazamientos de su línea; se aplican."
+  },
+  "xch.note.mirror": {
+    "one": "{n} pieza está reflejada en el archivo; revise hacia dónde mira.",
+    "other": "{n} piezas están reflejadas en el archivo; revise hacia dónde miran."
+  },
+  "xch.note.up": {
+    "one": "{n} pieza no trae la dirección de su perfil.",
+    "other": "{n} piezas no traen la dirección de su perfil."
+  },
+  "xch.note.side": {
+    "one": "{n} placa se da por una cara; revise hacia qué lado va su espesor.",
+    "other": "{n} placas se dan por una cara; revise hacia qué lado va su espesor."
+  },
+  "xch.note.plateoff": {
+    "one": "{n} placa trae un desplazamiento que se aplica; revise su lugar.",
+    "other": "{n} placas traen un desplazamiento que se aplica; revise su lugar."
+  },
+  "xch.note.curved": {
+    "one": "{n} borde o pieza curva se leyó como recta.",
+    "other": "{n} bordes o piezas curvas se leyeron como rectos."
+  },
+  "xch.note.orphan": {
+    "one": "{n} agujero o detalle no pertenece a ninguna pieza leída.",
+    "other": "{n} agujeros o detalles no pertenecen a ninguna pieza leída."
+  },
+  "xch.note.blind": {
+    "one": "{n} agujero no es pasante; queda fuera.",
+    "other": "{n} agujeros no son pasantes; quedan fuera."
+  },
+  "xch.note.joints": {
+    "one": "{n} conexión, grupo de pernos o soldadura no se lee.",
+    "other": "{n} conexiones, grupos de pernos o soldaduras no se leen."
+  },
+  "xch.note.grids": {
+    "one": "{n} registro de ejes no se lee.",
+    "other": "{n} registros de ejes no se leen."
+  },
+  "xch.note.arcs": {
+    "one": "{n} pieza curva queda fuera.",
+    "other": "{n} piezas curvas quedan fuera."
+  },
+  "xch.note.loads": {
+    "one": "{n} registro de cargas no se lee.",
+    "other": "{n} registros de cargas no se leen."
+  },
+  "xch.note.packet": {
+    "one": "{n} parte del archivo es de un tipo que esta aplicación no conoce.",
+    "other": "{n} partes del archivo son de un tipo que esta aplicación no conoce."
+  },
+  "xch.note.twice": {
+    "one": "{n} número de pieza se repite en el archivo.",
+    "other": "{n} números de pieza se repiten en el archivo."
+  },
+  "xch.note.count": {
+    "one": "Una parte del archivo no tiene los registros que dice: puede faltar algo.",
+    "other": "{n} partes del archivo no tienen los registros que dicen: puede faltar algo."
+  },
+  "xch.note.broken": {
+    "one": "{n} registro está dañado; lo que sigue en su parte del archivo queda fuera.",
+    "other": "{n} registros están dañados; lo que sigue en su parte del archivo queda fuera."
+  },
+  "xch.note.units": {
+    "one": "El archivo no dice claramente su unidad; se toman milímetros. Revise una medida.",
+    "other": "El archivo no dice claramente su unidad; se toman milímetros. Revise una medida."
+  },
+  "xch.note.point": {
+    "one": "{n} punto se da de una forma que no se lee.",
+    "other": "{n} puntos se dan de una forma que no se lee."
+  },
+  "xch.note.axes": {
+    "one": "{n} juego de ejes no se pudo leer; su pieza queda fuera.",
+    "other": "{n} juegos de ejes no se pudieron leer; sus piezas quedan fuera."
+  },
+  "xch.note.partless": {
+    "one": "{n} pieza no trae perfil ni forma que se pueda leer.",
+    "other": "{n} piezas no traen perfil ni forma que se pueda leer."
+  },
+  "xch.note.sheet": {
+    "one": "{n} placa trae un contorno que no se lee.",
+    "other": "{n} placas traen un contorno que no se lee."
+  },
+  "xch.note.sheetplace": {
+    "one": "{n} placa se da solo por sus dos lados: revise su lugar.",
+    "other": "{n} placas se dan solo por sus dos lados: revise su lugar."
+  },
+  "xch.note.part": {
+    "one": "{n} pieza es de un tipo que no se lee.",
+    "other": "{n} piezas son de un tipo que no se lee."
+  },
+  "xch.note.camber": {
+    "one": "{n} pieza trae contraflecha; se coloca recta.",
+    "other": "{n} piezas traen contraflecha; se colocan rectas."
+  },
+  "xch.note.placeless": {
+    "one": "{n} pieza no tiene lugar en la estructura y queda fuera.",
+    "other": "{n} piezas no tienen lugar en la estructura y quedan fuera."
+  },
+  "xch.note.nodes": {
+    "one": "{n} elemento no tiene dos nudos y queda fuera.",
+    "other": "{n} elementos no tienen dos nudos y quedan fuera."
+  },
+  "xch.note.eccentric": {
+    "one": "{n} elemento trae una excentricidad que no se aplica.",
+    "other": "{n} elementos traen una excentricidad que no se aplica."
+  },
+  "xch.note.angle": {
+    "one": "{n} elemento da su giro como ángulo; revise hacia qué lado.",
+    "other": "{n} elementos dan su giro como ángulo; revise hacia qué lado."
+  },
+  "xch.note.analysis": {
+    "one": "El archivo es un modelo de análisis: {n} elemento se leyó de nudo a nudo, sin su longitud de corte.",
+    "other": "El archivo es un modelo de análisis: {n} elementos se leyeron de nudo a nudo, sin su longitud de corte."
+  },
+  "xch.note.feature": {
+    "one": "{n} corte u otro detalle no se lee.",
+    "other": "{n} cortes u otros detalles no se leen."
+  }
 }

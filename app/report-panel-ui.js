@@ -58,6 +58,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.supply.panel());
     } else if (ST.reportTab === 'backgrounds') {
       out.push(...ST.refUi.panel());
+    } else if (ST.reportTab === 'topics') {
+      out.push(...ST.bcfUi.panel());
     } else if (ST.reportTab === 'framing') {
       out.push(...ST.framing.panel());
     } else if (ST.reportTab === 'foundation') {

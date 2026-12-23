@@ -598,3 +598,29 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
   .dc-bg-row, .dc-bg-form .dc-bg-row, .dc-bg-acts .dc-bg-row { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
 }
 .dc-bg-list .btn-sm-dc { font-size: .8125rem; padding: .3rem .6rem; min-height: 0; }
+/* Issues with other trades and steel to and from other programs (bcf-ui.js, xch-ui.js, xch-in-ui.js) */
+.dc-bcf-state { font-weight: 600; font-size: .8125rem; border: var(--pen-1) solid currentColor; border-radius: 1rem; padding: 0 .6rem; color: var(--layer-red); }
+.dc-bcf-state.is-closed { color: var(--ink); }
+.dc-bcf-card { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 1rem; margin: .5rem 0; }
+.dc-bcf-side figure { margin: 0 0 .6rem; }
+.dc-bcf-pic { display: block; width: 100%; height: auto; max-height: 12rem; object-fit: contain; background: var(--sheet); border: var(--pen-1) solid var(--grid); cursor: pointer; margin-bottom: .3rem; }
+.dc-bcf-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .2rem 0; }
+.dc-bcf-talk { list-style: none; margin: .4rem 0; padding: 0; }
+.dc-bcf-talk li { border-left: 3px solid var(--grid); padding: .1rem 0 .1rem .7rem; margin: .4rem 0; }
+.dc-bcf-main textarea { width: 100%; }
+.dc-bcf-dlg { width: min(40rem, calc(100vw - 2rem)); }
+.dc-bcf-scroll { max-height: 17rem; overflow: auto; margin: .4rem 0; }
+.dc-bcf-scroll .dc-table { width: 100%; }
+.dc-bcf-scroll th { position: sticky; top: 0; background: var(--sheet); }
+.dc-xch-dlg { width: min(72rem, calc(100vw - 2rem)); }
+.dc-xch-dlg .dc-report-body { overflow: auto; }
+.dc-xch-sect td { vertical-align: top; }
+.dc-xch-sect tr > :nth-child(3) { min-width: 10rem; }
+.dc-xch-move { display: flex; gap: .4rem; flex-wrap: wrap; }
+.dc-xch-pic svg { width: 100%; height: 20rem; background: var(--sheet); border: var(--pen-1) solid var(--grid); margin: .4rem 0; }
+.dc-xch-pic path { fill: none; stroke: var(--ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.dc-xch-pic .dc-xch-old { stroke: #9aa3ab; stroke-width: 1; }
+.dc-xch-pic .dc-xch-column { stroke: #1f6fd0; stroke-width: 2; }
+.dc-xch-pic .dc-xch-brace { stroke: #d0761f; }
+.dc-xch-pic .dc-xch-plate { stroke: #1c8a4a; }
+@media (max-width: 52rem) { .dc-bcf-card { grid-template-columns: minmax(0, 1fr); } }

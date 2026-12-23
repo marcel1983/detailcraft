@@ -26,16 +26,17 @@ import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
 import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
 import { namedFiles } from './ref-state.js';
+import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 6;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js)
+export const SCHEMA = 6;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js), the issues exchanged with others (bcf-rec.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', ...SHEET_KEYS];
+const OPTIONAL = ['moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'topics', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -47,9 +48,9 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'topics', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', topics: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
@@ -88,7 +89,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'pictures', 'backgrounds', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'pictures', 'backgrounds', 'topics', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -106,6 +107,12 @@ function readBack(s) {
     if (list !== s.backgrounds || list.length > MAX_BACKGROUNDS) bad.add('backgrounds');
     for (const p of list.slice(0, MAX_BACKGROUNDS)) { const c = cleanBackground(p); if (!c || !/^u\d+$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('backgrounds/' + p?.id); else out.backgrounds.push({ id: p.id, ...c }); seen.add(p?.id); }
     if (!out.backgrounds.length) delete out.backgrounds;
+  }
+  if (s.topics !== undefined) {   // and the issues
+    const list = Array.isArray(s.topics) ? s.topics : [], seen = new Set(); out.topics = [];
+    if (list !== s.topics || list.length > MAX_TOPICS) bad.add('topics');
+    for (const p of list.slice(0, MAX_TOPICS)) { const c = cleanTopic(p); if (!c || seen.has(p.id) || !kept(p, c)) bad.add('topics/' + p?.id); else out.topics.push(c); seen.add(p?.id); }
+    if (!out.topics.length) delete out.topics;
   }
   if (cleanIdsRef(s.ids)) out.ids = s.ids;
   return { state: out, bad };
