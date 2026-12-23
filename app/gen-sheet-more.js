@@ -26,7 +26,7 @@ export const warnings = (r) => [...new Set(r.problems.filter((p) => !p.hard && T
 export function places(S, { state, built, marks }, g, { x, y, w, floor }) {
   const rows = [], z = (v) => (v > 0 ? '+' : '') + lenText(v);
   for (const a of marks.assemblies) {
-    const ids = a.ids.filter((id) => built.forms?.of.get(id) === g); if (!ids.length) continue;
+    const ids = a.ids.filter((id) => built.forms?.of.get(id)?.id === g.id); if (!ids.length) continue;
     if (g.kind === 'spiral') { const own = new Set(ids), zs = built.parts.filter((p) => own.has(marks.asmOf.get(p.id)) && (own.has(p.id) || built.forms.one.has(p.id))).flatMap((p) => [p.start[2], p.end[2]]); rows.push([a.mark, String(ids.length), z(Math.round(Math.min(...zs))) + ' / ' + z(Math.round(Math.max(...zs)))]); continue; }   // all round the post, whose place the sheet says
     placeRows(state, built, ids).forEach((r, i) => rows.push([i ? '' : a.mark, i ? '' : String(ids.length), r.place + (r.count > 1 ? ' x' + r.count : ''), r.from === r.to ? z(r.from) : z(r.from) + ' / ' + z(r.to)]));
   }

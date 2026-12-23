@@ -1512,7 +1512,7 @@ export function readModel(text) {
     if (r.ok && !s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) s.profiles.push(r.profile); else warnings.push(t('model.warn.profile'));
   }
   const gens = [];   // the forms of the generators; a member's tag of one that cannot be read goes with it
-  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: g.loose } : {}) }); else warnings.push(t('gen.warn.read')); }
+  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: g.loose } : {}), ...(g.sections ? { sections: g.sections } : {}) }); else warnings.push(t('gen.warn.read')); }
   const plantIds = new Set([...(Array.isArray(j.plant) ? j.plant : []), ...gens].map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
   const ids = new Set();
   let inFile = null, twice = 0;   // every number the file has, once one is needed: a new one must not be another thing's further on
