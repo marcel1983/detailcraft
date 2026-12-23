@@ -65,7 +65,9 @@ function layOne(G, n, taken, others) {
       const hits = (e, out, deep) => { let c = 0; const [p, q] = [e[0], e[e.length - 1]]; for (const k of deep) along(add(p.q, p.d, k + out), add(q.q, q.d, k + out), (s) => { if (bad(s)) c++; }, 5); return c; };
       const strip = rows ? [6, BUBBLE, ROW, ...(rows > 1 ? [ROW + STEP] : [])] : [6, BUBBLE], [A, B] = [end(first), end(-first)];
       let main = A, other = B; if (hits(A, 0, strip) > hits(B, 0, strip)) [main, other] = [B, A];
-      let out = 0; for (let k = 0; k <= 30; k += 6) { if (!hits(main, k, strip)) { out = k; break; } }
+      let out = 0, least = Infinity;   // the first free place on its better side, then on the other; when there is none, the one with the least in it
+      const sides = [main, other];
+      for (const e of sides) for (let k = 0; k <= 30 && least; k += 6) { const c = hits(e, k, strip); if (c < least) { least = c; out = k; if (e !== main) [main, other] = [other, main]; } }
       const spare = !hits(other, 0, [6, BUBBLE]) || !far(fam[0].a, fam[0].b);
       for (const e of [main, ...(spare && far(main[0].q, other[0].q) > 1 ? [other] : [])]) {
         const o = e === main ? out : 0;
