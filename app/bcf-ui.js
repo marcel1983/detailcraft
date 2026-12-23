@@ -41,7 +41,7 @@ export function mountBcf(ctx) {
     return { refs: [...refs.values()], theirs, away, near: at.length ? [0, 1, 2].map((i) => at.reduce((s, p) => s + p[i], 0) / at.length) : null };
   }
   function go(r, v) {
-    const p = piecesOf(v); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(p.refs); ST.rmUi?.markPieces(p.theirs);
+    const p = piecesOf(v); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(p.refs); ST.rmUi?.markPieces(p.theirs, partsOf(ST.built, p.refs));
     if (v.cam && ST.view) { if (ST.viewMode !== '3d') ctx.setView('3d'); lookFrom(ST.view, v.cam, p.near); }
     print([tr(v.cam ? 'bcf.went' : 'bcf.went.nocam', { title: r.title }), p.refs.length ? tr('bcf.picked', { n: p.refs.length }) : '', p.theirs.length ? tr('bcf.picked.ref', { n: p.theirs.length }) : '', p.away ? tr('bcf.away', { n: p.away }) : ''].filter(Boolean).join(' '));
   }

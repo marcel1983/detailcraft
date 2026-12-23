@@ -151,6 +151,11 @@ export function mountRmodUi(ctx) {
   const ready = () => { const yes = [], no = []; for (const r of list()) { const e = store.look(r); if (!r.hidden && e.state === 'ok') yes.push({ r, flat: e.flat }); else no.push({ name: name(r), why: r.hidden ? 'hidden' : e.state }); } return { yes, no }; };
   /** The pieces of the models that are read whose IFC GlobalId is in `ids`: Map(id → { id: the model's, i, at: its middle }). */
   function byGuid(ids) { const out = new Map(); if (ids.size) for (const { r, flat } of ready().yes) { let L = null; for (let i = 0; i < flat.n; i++) { const g = flat.keys[i]; if (!ids.has(g) || out.has(g)) continue; L ||= laid(r, flat); const b = boxOfPiece(flat, L, i); out.set(g, { id: r.id, i, at: b.lo.map((v, k) => (v + b.hi[k]) / 2) }); } } return out; }
-  const markPieces = (l) => { layer?.clash(null); layer?.mark(l); };
+  /** Marks pieces of the reference models; up to 20 with these parts of ours are also shown through what lies in front of them, as in the clash check. */
+  function markPieces(l, parts = new Set()) {
+    layer?.clash(null); layer?.mark(l); if (!layer || !l.length || l.length + parts.size > 20) return; const out = [], P = parts.size ? ourPieces(ST.model.state, ST.built) : null;
+    for (const p of P?.list || []) if (parts.has(p.part)) out.push([p.mesh(), '#d0021b']); for (const { r, flat } of ready().yes) { const its = new Set(l.filter((q) => q.id === r.id).map((q) => q.i)); if (its.size) { const R = refPieces(r, flat); for (let j = 0; j < R.n; j++) { const p = R.get(j); if (its.has(p.ref.i)) out.push([p.mesh(), '#1565d8']); } } }
+    layer.clash(out);
+  }
   return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
 }
