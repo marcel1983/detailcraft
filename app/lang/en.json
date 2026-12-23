@@ -9256,7 +9256,6 @@
   "own.put.marked.none": "At marked members (none is marked now)",
   "own.p.nums.many": "Numbers of these joints",
   "own.places.taken": {"one": "1 place already has a connection.", "other": "{n} places already have a connection."},
-  "own.try.inside": "{a} and {b} are in the same space. Move one of them.",
   "own.ed.lay": "Its thickness is measured",
   "own.ed.lay.bolts": "{name} cannot be laid another way while {bolts} go through it. Remove those bolts first and put them back after.",
   "own.undo.similar": "Copy my connection to similar places",

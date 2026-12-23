@@ -9151,7 +9151,6 @@
   "own.put.marked.none": "En piezas marcadas (ahora no hay ninguna)",
   "own.p.nums.many": "Números de estos nudos",
   "own.places.taken": {"one": "1 lugar ya tiene una conexión.", "other": "{n} lugares ya tienen una conexión."},
-  "own.try.inside": "{a} y {b} ocupan el mismo espacio. Mueva una de las dos.",
   "own.ed.lay": "Su espesor se mide",
   "own.ed.lay.bolts": "{name} no se puede poner de otra forma mientras la atraviesen: {bolts}. Quite antes esos pernos y póngalos después.",
   "own.undo.similar": "Copiar la conexión propia a lugares parecidos",
