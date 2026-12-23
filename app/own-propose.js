@@ -25,7 +25,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
   const roles = ROLES[R.place], beam = R.place === 'column' || R.place === 'girder', nums = [], asks = [], share = new Map(), count = {};
   /** A number of the connection's own for a size, or the plain figure when it is 0 or there are too many. */
   const number = (kind, v, label, { same = null, whole = false, min } = {}) => {
-    v = r3(v); const k = same && same + '|' + v; if (k && share.has(k)) return share.get(k);
+    v = r3(v); { const w = Math.round(v * 100) / 100; if (Math.abs(v - w) < 0.0015) v = w; } const k = same && same + '|' + v; if (k && share.has(k)) return share.get(k);
     if (nums.length >= OWN_MOST.nums) return v;
     const key = kind + (count[kind] = (count[kind] || 0) + 1); let n = label, i = 2; while (nums.some((q) => q.name === n)) n = label.slice(0, OWN_MOST.name - 5) + ' (' + i++ + ')';
     nums.push({ key, name: n.slice(0, OWN_MOST.name), v, ...(whole ? { whole: true } : {}), ...(min !== undefined ? { min } : {}) });

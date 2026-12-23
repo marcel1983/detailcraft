@@ -2,7 +2,7 @@
 title: Uniones propias
 summary: Modele un nudo una vez, guárdelo como una unión propia con los números que quiera cambiar, póngala en muchos nudos de otras medidas y cámbiela en todos a la vez. Sin programar.
 keywords: mis uniones, unión propia, unión personalizada, unión del usuario, guardar nudo, paramétrica, fórmula, condición, números, biblioteca, exportar, importar, desarmar, nudos similares, MYCONN, SAVECONN, TAKEAPART
-from: bb5941bb
+from: bb3def5a
 ---
 
 Cuando el programa no tiene una unión como la que necesita, modélela una vez con chapas, tornillos y soldaduras sueltas, y guárdela como **unión propia**. Después se pone en otros nudos y se ajusta a las piezas de cada uno. Cuando la cambia, cambian todos los nudos hechos con ella.
@@ -14,7 +14,7 @@ No se comprueba la resistencia de una unión propia. Sus planos y listas no dice
 ## Hacer una
 
 1. Modele el nudo a mano: las chapas, sus agujeros, los tornillos y las soldaduras.
-2. Marque las chapas y demás piezas sueltas, y elija {{ui:Conectar}} › {{ui:Guardar como unión propia…}}. Las piezas que unen se encuentran solas. La misma orden está en el menú del botón derecho en la vista, en la cinta y en la caja de herramientas; su nombre corto es `SAVECONN`.
+2. Marque las chapas y demás piezas sueltas, y elija {{ui:Conectar}} › {{ui:Guardar como unión propia…}}. Las piezas que unen se encuentran solas. La misma orden está en el menú del botón derecho en la vista, en la cinta y en la caja de herramientas. En los menús {{ui:Clásico de delineación}} puede escribir su nombre: `SAVECONN` aquí, y `MYCONN` y `TAKEAPART` para los dos de abajo.
 3. Siga los cinco pasos. El dibujo se vuelve a hacer después de cada cambio, con el mismo código que el modelo.
    - {{ui:Piezas}}: nombres, acero, espesor, tornillos y soldaduras. Añada, copie o quite una chapa, y diga cuándo una pieza se hace solo en algunos nudos.
    - {{ui:El nudo}}: dónde termina la viga, sus recortes y la mayor pendiente de viga que admite.
@@ -41,7 +41,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 
 ## Ponerla en nudos
 
-1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis uniones…}} (`MYCONN`).
+1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis uniones…}}.
 2. Pulse {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué.
 3. Quite la marca de los que no quiera, elija el lado y pulse el botón. Es un solo paso de deshacer.
 
@@ -51,7 +51,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 - **En varios nudos:** selecciónelos todos; las mismas casillas los cambian juntos.
 - **En todos:** pulse {{ui:Cambiar la unión…}}. Antes de guardar, el paso 5 dice cuántos nudos cambian, cuáles conservan un valor propio y cuáles ya no se podrían hacer.
 
-{{ui:Desarmar…}} (`TAKEAPART`) convierte un nudo otra vez en chapas, tornillos y soldaduras sueltas. Ya no sigue a la unión.
+{{ui:Desarmar…}} convierte un nudo otra vez en chapas, tornillos y soldaduras sueltas. Ya no sigue a la unión.
 
 ## Usarla en otros proyectos
 

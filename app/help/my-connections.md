@@ -15,7 +15,7 @@ The strength of a connection of your own is not checked. Its drawings and lists 
 ## Make one
 
 1. Model the joint by hand: the plates, their holes, the bolts and the welds.
-2. Mark the plates and other loose pieces, and choose {{ui:Connect}} › {{ui:Save as my connection…}}. The members they join are found by themselves. The same command is in the menu of the right button in the view, in the ribbon and in the toolbox; its short name is `SAVECONN`.
+2. Mark the plates and other loose pieces, and choose {{ui:Connect}} › {{ui:Save as my connection…}}. The members they join are found by themselves. The same command is in the menu of the right button in the view, in the ribbon and in the toolbox. In the {{ui:Drafting classic}} menus you can type its name: `SAVECONN` here, and `MYCONN` and `TAKEAPART` for the two below.
 3. Go through the five steps. The picture is made again after each change, by the same code as the model.
    - {{ui:Pieces}}: names, steel, thickness, bolts and welds. Add, copy or remove a plate, and say when a piece is made only in some joints.
    - {{ui:The joint}}: where the beam stops, its copes, and the steepest beam it may go on.
@@ -42,7 +42,7 @@ A box takes a number, or a formula that starts with `=`:
 
 ## Put it at joints
 
-1. Mark the members, or nothing for the whole project, and choose {{ui:Connect}} › {{ui:My connections…}} (`MYCONN`).
+1. Mark the members, or nothing for the whole project, and choose {{ui:Connect}} › {{ui:My connections…}}.
 2. Press {{ui:Put at joints…}}. The places are listed by section. Where it cannot go, the reason is given.
 3. Take the tick off the ones you do not want, choose the side, and press the button. It is one undo step.
 
@@ -52,7 +52,7 @@ A box takes a number, or a formula that starts with `=`:
 - **At several joints:** select them all; the same boxes change them together.
 - **Everywhere:** press {{ui:Change the connection…}}. Before you save, step 5 says how many joints change, which ones keep a value of their own, and which could no longer be made.
 
-{{ui:Take apart…}} (`TAKEAPART`) turns one joint into loose plates, bolts and welds again. It no longer follows the connection.
+{{ui:Take apart…}} turns one joint into loose plates, bolts and welds again. It no longer follows the connection.
 
 ## Use it in other projects
 

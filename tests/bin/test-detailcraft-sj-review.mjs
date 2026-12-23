@@ -21,7 +21,7 @@ const has = (l, ...figs) => figs.every((f) => words(l).includes(String(f)));
 // ---- every command of the Connect menu has a button to press ----
 {
   const ui = read('ui.inc'), cmds = [...read('input-detailcraft.js').matchAll(/M\('data-connect-menu', '([\w-]+)'\)/g)].map((q) => q[1]), offered = new Set(K.offeredKinds().map((k) => k.type)), menu = ui.slice(ui.indexOf("'connect' => ["), ui.indexOf("'output' => ["));
-  { const order = K.connectOrder(), page = [...menu.matchAll(/^ +\['([\w-]+)', Lang/gm)].map((q) => q[1]), own = [...order.filter((k) => page.includes(k)), 'similar']; same(page, own, 'the page lists its connection commands in the one order'); same([...new Set(order)].length, order.length, 'each once'); ok([...offered].every((k) => order.includes(k)) && cmds.every((k) => k === 'similar' || order.includes(k)), 'none left out', order.join()); }
+  { const order = K.connectOrder(), page = [...menu.matchAll(/^ +\['([\w-]+)', Lang/gm)].map((q) => q[1]), last = ['similar', 'ownlist', 'ownsave', 'ownapart'], own = [...order.filter((k) => page.includes(k)), ...last]; same(page, own, 'the page lists its connection commands in the one order'); same([...new Set(order)].length, order.length, 'each once'); ok([...offered].every((k) => order.includes(k)) && cmds.every((k) => last.includes(k) || order.includes(k)), 'none left out', order.join()); }
   ok(cmds.length > 8, 'the menu\'s commands'); same(cmds.filter((k) => !menu.includes(`['${k}',`) && !offered.has(k)), [], 'each has its button');
 }
 

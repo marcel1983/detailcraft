@@ -26,7 +26,7 @@ export function mountViewMenu({ canvas, root, items, pickAt }) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => { close(); down = e.button === 2 && e.pointerType !== 'touch' ? { x: e.clientX, y: e.clientY } : null; }, true);
   window.addEventListener('pointerup', (e) => { const d = down; if (e.button !== 2 || !d) return; down = null; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > STILL) return; pickAt(e); open(e.clientX, e.clientY); }, true);
-  window.addEventListener('pointerdown', (e) => { if (box && !box.contains(e.target)) close(); }, true);
-  canvas.addEventListener('keydown', (e) => { if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return; e.preventDefault(); const r = canvas.getBoundingClientRect(); open(r.left + r.width / 2, r.top + r.height / 2); });
+  for (const ev of ['pointerdown', 'focusin']) window.addEventListener(ev, (e) => { if (box && !box.contains(e.target)) close(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10') || document.activeElement !== document.body && document.activeElement !== canvas || document.querySelector('dialog[open]')) return; e.preventDefault(); const r = canvas.getBoundingClientRect(); open(r.left + r.width / 2, r.top + r.height / 2); });
   return { open, close };
 }

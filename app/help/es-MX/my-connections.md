@@ -2,7 +2,7 @@
 title: Conexiones propias
 summary: Modele un nudo una vez, guárdelo como una conexión propia con los números que quiera cambiar, póngala en muchos nudos de otras medidas y cámbiela en todos a la vez. Sin programar.
 keywords: mis conexiones, conexión propia, conexión personalizada, conexión del usuario, guardar nudo, paramétrica, fórmula, condición, números, biblioteca, exportar, importar, desarmar, nudos similares, MYCONN, SAVECONN, TAKEAPART
-from: bb5941bb
+from: bb3def5a
 ---
 
 Cuando el programa no tiene una conexión como la que necesita, modélela una vez con placas, pernos y soldaduras sueltas, y guárdela como **conexión propia**. Después se pone en otros nudos y se ajusta a las piezas de cada uno. Cuando la cambia, cambian todos los nudos hechos con ella.
@@ -14,7 +14,7 @@ No se revisa la resistencia de una conexión propia. Sus planos y listas no dice
 ## Hacer una
 
 1. Modele el nudo a mano: las placas, sus agujeros, los pernos y las soldaduras.
-2. Marque las placas y demás piezas sueltas, y elija {{ui:Conectar}} › {{ui:Guardar como conexión propia…}}. Las piezas que unen se encuentran solas. El mismo comando está en el menú del botón derecho en la vista, en la cinta y en la caja de herramientas; su nombre corto es `SAVECONN`.
+2. Marque las placas y demás piezas sueltas, y elija {{ui:Conectar}} › {{ui:Guardar como conexión propia…}}. Las piezas que unen se encuentran solas. El mismo comando está en el menú del botón derecho en la vista, en la cinta y en la caja de herramientas. En los menús {{ui:Dibujo clásico}} puede escribir su nombre: `SAVECONN` aquí, y `MYCONN` y `TAKEAPART` para los dos de abajo.
 3. Siga los cinco pasos. El dibujo se vuelve a hacer después de cada cambio, con el mismo código que el modelo.
    - {{ui:Piezas}}: nombres, acero, espesor, pernos y soldaduras. Agregue, copie o quite una placa, y diga cuándo una pieza se hace solo en algunos nudos.
    - {{ui:El nudo}}: dónde termina la viga, sus recortes y la mayor pendiente de viga que admite.
@@ -41,7 +41,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 
 ## Ponerla en nudos
 
-1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis conexiones…}} (`MYCONN`).
+1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis conexiones…}}.
 2. Presione {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué.
 3. Quite la marca de los que no quiera, elija el lado y presione el botón. Es un solo paso de deshacer.
 
@@ -51,7 +51,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 - **En varios nudos:** selecciónelos todos; las mismas casillas los cambian juntos.
 - **En todos:** presione {{ui:Cambiar la conexión…}}. Antes de guardar, el paso 5 dice cuántos nudos cambian, cuáles conservan un valor propio y cuáles ya no se podrían hacer.
 
-{{ui:Desarmar…}} (`TAKEAPART`) convierte un nudo otra vez en placas, pernos y soldaduras sueltas. Ya no sigue a la conexión.
+{{ui:Desarmar…}} convierte un nudo otra vez en placas, pernos y soldaduras sueltas. Ya no sigue a la conexión.
 
 ## Usarla en otros proyectos
 

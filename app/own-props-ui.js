@@ -31,7 +31,8 @@ export function mountOwnProps(ctx) {
     const put = (key, v) => {
       const next = conns.map((x) => { const { set, ...rest } = x.extra, s = { ...(set || {}) }; if (v === null) delete s[key]; else s[key] = v; return { x, s, extra: { ...rest, ...(Object.keys(s).length ? { set: s } : {}) } }; });
       for (const q of next) { const w = worked(q.x, own, q.s); if (w.error) return w.error; }
-      const name = own.nums.find((n) => n.key === key).name; if (edit(tr('own.undo.num', { name }), (tx) => { for (const q of next) tx.setConnFields(q.x.id, { extra: q.extra }); }) !== null) { const bad = conns.map((x) => ST.built.problems.find((p) => p.ref === x.id && p.hard)).filter(Boolean); print(bad.length ? tr('own.p.bad', { n: bad.length, why: bad[0].text }) : tr('own.p.done', { name, n: conns.length })); }
+      const name = own.nums.find((n) => n.key === key).name, done = edit(tr('own.undo.num', { name }), (tx) => { for (const q of next) tx.setConnFields(q.x.id, { extra: q.extra }); }); if (done === null) return null;   // refused, and said by edit(): the box goes back
+      { const bad = conns.map((x) => ST.built.problems.find((p) => p.ref === x.id && p.hard)).filter(Boolean); print(bad.length ? tr('own.p.bad', { n: bad.length, why: bad[0].text }) : tr('own.p.done', { name, n: conns.length })); }
       return '';
     };
     for (const n of can) {
@@ -39,6 +40,7 @@ export function mountOwnProps(ctx) {
       i.addEventListener('change', () => {
         const s = i.value.trim(); let why = '';
         if (!s) why = put(n.key, null); else { const r = readNum(s); why = r.ok ? put(n.key, Math.round(r.value * 1e4) / 1e4) : /^(char|length|extra|number)$/.test(r.code) ? tr('own.fix.length', { text: s.slice(0, 40) }) : tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }); }
+        if (why === null) { i.value = same && vals[0] !== undefined ? String(vals[0]) : ''; return; }
         if (why) { i.setAttribute('aria-invalid', 'true'); print(why); let p = i.parentElement.querySelector('.dc-own-why'); if (!p) { p = el('p', { className: 'dc-own-why span' }); i.after(p); } p.textContent = why; } else { i.removeAttribute('aria-invalid'); i.parentElement?.querySelector('.dc-own-why')?.remove(); }
       });
       box.append(...field(n.name + (vals.some((v) => v !== undefined) ? ' *' : ''), i));

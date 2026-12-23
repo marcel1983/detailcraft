@@ -29,7 +29,7 @@ export function mountOwnUi(ctx) {
   function save() {
     const c = theConn(); if (c) { from(c.id); return; }
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id), { pieces, members } = sortMarked(ST.model.state, ids);
-    start(ids.length ? readJoint(ST.model.state, ST.built, { pieces, ...(members.length ? { members } : {}) }) : { error: tr('own.read.none') }, tr('own.save-marked'));
+    start(ids.length ? readJoint(ST.model.state, ST.built, { pieces, ...(members.length ? { members } : {}) }) : { error: tr('own.read.none') }, tr('page.tool.ownsave'));
   }
   /** From a joint a connection made. One made with a connection of the user's already: that one is changed. */
   function from(id = null) {
