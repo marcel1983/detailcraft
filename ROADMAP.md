@@ -10,7 +10,7 @@ Actualizado: 23 de diciembre de 2026.
 | 2 | Planos | Integrado |
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
-| 5 | Trabajos grandes y especializados | En curso: partes 1 y 2 de 4 integradas |
+| 5 | Trabajos grandes y especializados | En curso: partes 1 a 3 de 4 integradas |
 | 6 | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
@@ -49,12 +49,12 @@ Actualizado: 23 de diciembre de 2026.
 - Modelos de otras disciplinas (IFC, STEP, OBJ, STL) y revisión de choques con holgura.
 - Intercambio en BCF, SDNF y CIS/2, y sólidos en STEP.
 
-## Pendiente
-
 **Grupo 5, parte 3**
-- Estado de producción, lotes, cargas de camión y listas de envío.
-- Comparación de versiones del modelo.
-- Modelo central con permisos.
+- Estado de producción pieza por pieza, lotes, tabla para el taller, etiquetas, cargas de camión y listas de envío.
+- Versiones del modelo, comparación con lo que ya estaba hecho en el taller, y unión de las copias de dos personas.
+- Modelo central en una computadora del taller, con usuarios, permisos por proyecto y por fase, historial y copias para trabajar sin conexión.
+
+## Pendiente
 
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358).
@@ -93,6 +93,6 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 - No se revisa el anclaje en el concreto (ACI 318).
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
 - Los planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
-- La edición en vivo no se ha probado con dos computadoras reales.
+- La edición en vivo y el servidor del taller no se han probado con dos computadoras reales; el servidor tampoco en Windows ni macOS.
 
 Lo que el programa no hace todavía, y qué usar mientras tanto, está en [What is not built yet](app/help/not-built-yet.md).

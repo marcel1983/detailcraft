@@ -14,11 +14,11 @@ const FIRST = 20, MOST = 500;
 export function mountServerVersions(ctx) {
   const { ST, print } = ctx, C = () => (ST.central?.active ? ST.central : null); let list = null, all = false, wait = false;
   const when = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }); };
-  const what = (v) => (v.now ? tr('central.v.now') : v.kept && v.kind !== 'copy' && v.label ? v.label : tr(has('central.v.' + v.kind) ? 'central.v.' + v.kind : 'central.v.auto', { q: v.label }));
-  const base = (v) => ({ kind: 'server', name: tr('cmp.server.name', { at: when(v.at), what: v.kept && v.label ? v.label : what(v) }), load: async () => { const m = new Model(); m.load(await C().read('file/' + v.q)); return m.state; } });
+  const what = (v) => (v.kept && v.kind !== 'copy' && v.label ? v.label : tr(has('central.v.' + v.kind) ? 'central.v.' + v.kind : 'central.v.auto', { q: v.label }));
+  const base = (v) => ({ kind: 'server', name: tr('cmp.server.name', { at: when(v.at), what: what(v) }), load: async () => { const m = new Model(); m.load(await C().read('file/' + v.q)); return m.state; } });
   async function fetchList() {
     if (wait) return; wait = true; ctx.again();
-    try { const r = JSON.parse(await C().read('')); list = (Array.isArray(r.versions) ? r.versions : []).filter((v) => Number.isSafeInteger(v?.q) && v.q >= 0).slice(0, MOST).map((v) => ({ q: v.q, at: String(v.at || ''), by: String(v.by || '').slice(0, 80), kind: String(v.kind || ''), label: String(v.label ?? '').slice(0, 120), kept: !!v.kept, now: !!v.now })); }
+    try { const r = JSON.parse(await C().read('')); list = (Array.isArray(r.versions) ? r.versions : []).filter((v) => Number.isSafeInteger(v?.q) && v.q >= 0).slice(0, MOST).map((v) => ({ q: v.q, at: String(v.at || ''), by: String(v.by || '').slice(0, 80), kind: String(v.kind || ''), label: String(v.label ?? '').slice(0, 120), kept: !!v.kept })); }
     catch { print(tr('cmp.server.away')); } finally { wait = false; ctx.again(); }
   }
   async function open(q) { if (!C()) return; if (!list) await fetchList(); const v = list?.find((x) => x.q === q); if (v) ctx.run(base(v)); else print(tr('cmp.server.gone')); }

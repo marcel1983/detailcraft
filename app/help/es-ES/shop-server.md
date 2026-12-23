@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: e8cc2438
+from: 415fd7b6
 ---
 
 ## Qué aprenderá
@@ -63,7 +63,7 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | Permiso | Deja a una persona |
 |---|---|
 | {{ui:ver}} | abrir el proyecto, llevarse una copia, sacar PDF y archivos |
-| {{ui:detallar}} | cambiar el modelo, y las notas y cotas de sus planos |
+| {{ui:detallar}} | cambiar el modelo, y las notas y cotas de sus planos, y guardar versiones |
 | {{ui:emitir planos}} | emitir hojas y conservar sus marcas |
 | {{ui:estado de producción}} | decir qué está cortado, pintado o enviado, y los lotes y cargas de camión |
 | {{ui:desbloquear elementos}} | quitar el bloqueo de un elemento |
@@ -96,7 +96,13 @@ La versión anterior queda guardada, así que una copia unida se puede deshacer.
 
 ## Versiones
 
-La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión. {{ui:Poner nombre a esta versión…}}, en la ventana del proyecto, guarda la actual con un nombre, por ejemplo «Enviado a aprobación».
+La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión.
+
+{{ui:Volver}} deja como está lo que pasó después: el estado en taller, los lotes y las cargas de camión, los planos emitidos y sus marcas, las versiones guardadas en la pestaña {{ui:Comparar}}, y los fondos y modelos de otros. Las piezas ya hechas que entonces son otras pasan a la lista {{ui:Por revisar}}. Marque {{ui:Volver atrás también eso}} para que todo quede como era entonces.
+
+{{ui:Comparar}} abre el modelo y muestra [qué cambió desde](topic:versions-and-compare) esa versión, con lo que ya estaba hecho.
+
+{{ui:Poner nombre a esta versión…}}, en la ventana del proyecto, guarda la actual con un nombre, por ejemplo «Enviado a aprobación».
 
 Las versiones con nombre se guardan siempre. De las demás quedan las 100 más recientes, o menos en un proyecto muy grande.
 

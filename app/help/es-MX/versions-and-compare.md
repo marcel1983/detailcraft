@@ -2,7 +2,7 @@
 title: Guardar versiones, comparar y unir
 summary: Guarde el modelo como está hoy con un nombre, vea qué cambió desde entonces y qué volver a emitir, recupere piezas y una las copias de dos personas.
 keywords: versión, versiones, comparar, comparación, diferencia, qué cambió, revisión, recuperar, restaurar, deshacer, anterior, respaldo, unir, fusionar, dos copias, colega, conflicto, volver a emitir, diferencia de peso
-from: f7eaba7f
+from: 40f5698d
 ---
 
 La pestaña {{ui:Comparar}} bajo la vista responde tres preguntas: qué no es igual que antes, qué hay que volver a emitir por eso y cómo volver atrás.
@@ -34,6 +34,19 @@ Elija {{ui:Comparar}} junto a una versión, o {{ui:Comparar con un archivo…}} 
 
 La comparación no se repite sola. Después de un cambio la pestaña lo dice: pulse {{ui:Comparar de nuevo}}.
 
+## Ver qué ya estaba hecho
+
+Cuando se lleva la [producción](topic:production) del modelo, la lista dice además, por cada ensamble que cambió, hasta dónde va en el taller y en qué camión salió:
+
+- Se hizo antes de que la pieza cambiara: hay que revisar el acero.
+- El acero está bien, pero la marca pintada es otra.
+- El acero es como está ahora en el modelo, o se revisó después del cambio.
+- La pieza ya no está en el modelo, o ahora está soldada a otra.
+
+{{ui:Ya cortado o más avanzado}}, en la primera lista, muestra solo esas. Los reportes en PDF, Excel y CSV lo llevan en su propia columna. Qué hacer con cada pieza se decide en la lista {{ui:Por revisar}} de la pestaña {{ui:Producción}}.
+
+Solo dibujada o emitida no cuenta como hecha.
+
 ## Ver qué volver a emitir
 
 {{ui:Volver a emitir}} enumera los planos, archivos NC y listas que ya no son iguales, con la revisión en que cada plano se emitió por última vez.
@@ -48,10 +61,12 @@ El informe en PDF, Excel o CSV tiene las líneas que muestran los filtros y toda
 
 ## Recuperar
 
-- **Todo:** {{ui:Recuperar…}} junto a la versión. {{ui:Guardar lo de hoy como versión y recuperar}} es la forma segura. Los registros de emisión y lo que una versión no guarda quedan como están hoy.
+- **Todo:** {{ui:Recuperar…}} junto a la versión. {{ui:Guardar lo de hoy como versión y recuperar}} es la forma segura. Los registros de emisión y lo que una versión no guarda quedan como están hoy. También el estado en taller, los lotes y las cargas de camión.
 - **Algunas piezas:** compare con la versión, marque las líneas y elija {{ui:Recuperar lo elegido}}. Una pieza agregada después se quita. Antes de hacerlo ve qué más tiene que venir, como la viga de una conexión, qué conexiones se quitan o no vienen, y los problemas nuevos.
 
 En los dos casos es un solo paso para deshacer. Las estructuras de formulario, barandas y escalas solo vuelven con la versión completa.
+
+Antes de recuperar una versión o una pieza se le dice qué piezas ya estaban hechas y son distintas de lo que tendrá el modelo, y cuáles vuelven a ser correctas. Las primeras pasan a la lista {{ui:Por revisar}}. Una pieza que vuelve tiene el estado que tenía.
 
 ## Unir las copias de dos personas
 
@@ -63,10 +78,16 @@ Dos personas tomaron el mismo archivo y cada una trabajó en él. Una abre su pr
 4. Decida cada caso. Una pieza se toma entera de una copia: no se mezclan la longitud de una y los agujeros de la otra.
 5. {{ui:Guardar lo mío como versión y unir}}; después mire los problemas y haga la [revisión de interferencias](topic:clash-check).
 
+El estado en taller de las dos copias entra. Cuando los dos cambiaron el estado de las mismas piezas y el orden importa, como un corte marcado en una y quitado en la otra, se le pregunta cuál es la última palabra. Una carga o un lote que los dos cambiaron se toma entero de una copia.
+
 Para trabajar en un modelo al mismo tiempo, vea [Detallar en vivo](topic:work-live).
+
+## Versiones en el servidor del taller
+
+En un proyecto del [servidor del taller](topic:shop-server), {{ui:Versiones en el servidor del taller}} muestra las que el servidor guardó solo. {{ui:Comparar}} junto a una compara el modelo con ella, y desde ahí puede recuperar algunas piezas. {{ui:Comparar}} en la página del proyecto hace lo mismo.
 
 ## Lo que no hace
 
 - No compara los planos línea por línea, solo el acero que muestran.
 - El concreto se indica elemento por elemento, no varilla por varilla.
-- No dice quién hizo un cambio.
+- No dice quién hizo un cambio. En el servidor del taller sí lo dice {{ui:Cambios}}, en la página del proyecto.

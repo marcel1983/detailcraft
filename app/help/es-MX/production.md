@@ -2,7 +2,7 @@
 title: Seguir la producción
 summary: Marque qué está cortado, soldado, pintado, embarcado y montado, pieza por pieza, véalo en color, haga lotes para el taller y lea la tabla que el taller llena.
 keywords: producción, estado, etapa, avance, cortado, armado, soldado, pintado, inspeccionado, embarcado, recibido, montado, seguimiento, historial, lote, orden de trabajo, tabla para el taller, csv, hoja de cálculo, etiqueta, código qr, escanear
-from: 0bf22a4f
+from: b27ff5b3
 ---
 
 La pestaña {{ui:Producción}} guarda lo que se le ha hecho a cada pieza. Una pieza es un ensamble en obra: una viga con sus placas, o una pieza suelta. Ábrala con {{ui:Producción…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -43,6 +43,10 @@ DetailCraft no pasa una etapa en silencio. Estos casos van a la lista {{ui:Por r
 :::tip
 Las marcas cambian de número cuando cambia el modelo. Emita los planos o presione {{ui:Fijar todas las marcas}} antes de que el taller empiece ([Conservar las marcas de lo emitido](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 :::
+
+## Al comparar o volver a una versión
+
+[Al comparar](topic:versions-and-compare#see-what-was-already-made) se dice qué piezas cambiadas ya estaban cortadas, pintadas o enviadas. Recuperar una versión no toca lo que se guarda aquí: lo que el taller hizo queda hecho, y las piezas que entonces son otras pasan a {{ui:Por revisar}}.
 
 ## Hacer lotes
 

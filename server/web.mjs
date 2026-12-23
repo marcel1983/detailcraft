@@ -66,7 +66,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const lang = (req) => { let c = cookies(req.headers.cookie).get('cc_lang') || ''; try { c = decodeURIComponent(c); } catch { c = ''; } return pickLang(c, req.headers['accept-language']); };
 
   function shopPage(req) {
-    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('central.') || k.startsWith('common.'))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
     const names = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((x) => [x, new Intl.DisplayNames([x], { type: 'language' }).of(x)]));
     return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
   }

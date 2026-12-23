@@ -35,6 +35,19 @@ Choose {{ui:Compare}} beside a version, or {{ui:Compare with a file…}} for ano
 
 The comparison is not run again by itself. After a change the tab says so: press {{ui:Compare again}}.
 
+## See what was already made
+
+When the [production](topic:production) of the model is kept, the list also says, for each assembly that changed, how far it is in the shop and which truck took it:
+
+- It was made before the piece changed: the steel has to be checked.
+- The steel is right, but the mark painted on it is another one.
+- The steel is as the model has it now, or was checked after the change.
+- The piece is gone from the model, or is welded to another one now.
+
+{{ui:Already cut or further}} in the first list shows only those. The PDF, Excel and CSV reports have it in a column of their own. What to do with each piece is decided in the {{ui:To check}} list of the {{ui:Production}} tab.
+
+Only drawn or issued does not count as made.
+
 ## See what to issue again
 
 {{ui:To issue again}} lists the drawings, NC files and lists that are not the same, with the revision each drawing was last issued at.
@@ -49,10 +62,12 @@ The report as PDF, Excel or CSV has the lines the filters show, and all of the o
 
 ## Bring back
 
-- **All of it:** {{ui:Bring back…}} beside the version. {{ui:Keep today as a version, then bring back}} is the safe way. The issue records and what a version does not hold stay as they are today.
+- **All of it:** {{ui:Bring back…}} beside the version. {{ui:Keep today as a version, then bring back}} is the safe way. The issue records and what a version does not hold stay as they are today. So do the shop status, the lots and the truck loads.
 - **Some pieces:** compare with the version, tick the lines, and choose {{ui:Bring back the picked}}. A piece that was added since goes away. Before it is done you see what else has to come, such as the beam of a connection, which connections go or do not come, and new problems.
 
 Either is one undo step. Structures from a form, rails and ladders only come back with the whole version.
+
+Before a version or a piece comes back, you are told which pieces were already made and are not what the model will have, and which are right again. The first go to the {{ui:To check}} list. A piece that comes back has the status it had.
 
 ## Merge the copies of two people
 
@@ -64,10 +79,16 @@ Two people took the same file and each worked on it. One opens their own copy an
 4. Decide each. A piece is taken whole from one copy: the length of one and the holes of the other are not mixed.
 5. {{ui:Keep mine as a version, then merge}}, then look at the problems and run the [clash check](topic:clash-check).
 
+The shop status of both copies goes in. When both changed the status of the same pieces and the order matters, such as cut in one and taken back in the other, you are asked whose word is the last. A truck load or a lot that both changed is taken whole from one.
+
 To work on one model at the same time, see [Detail one structure together, live](topic:work-live).
+
+## Versions on the shop's server
+
+In a project on [the shop's server](topic:shop-server), {{ui:Versions on the shop's server}} lists those the server kept by itself. {{ui:Compare}} beside one compares the model with it, and from there you can bring back some pieces. {{ui:Compare}} in the project's page does the same.
 
 ## What it does not do
 
 - It does not compare the drawings line by line, only the steel they show.
 - Concrete is told element by element, not bar by bar.
-- It does not say who made a change.
+- It does not say who made a change. On the shop's server, {{ui:Changes}} in the project's page does.

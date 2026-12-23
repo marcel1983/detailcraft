@@ -64,7 +64,7 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | Right | Lets a person |
 |---|---|
 | {{ui:look}} | open the project, take a copy, make PDFs and files from it |
-| {{ui:detail}} | change the model, and the notes and dimensions of its drawings |
+| {{ui:detail}} | change the model, and the notes and dimensions of its drawings, and keep versions |
 | {{ui:issue drawings}} | issue sheets and keep their marks |
 | {{ui:production status}} | say what is cut, painted or shipped, and the lots and truck loads |
 | {{ui:unlock members}} | take off the lock of a member |
@@ -97,7 +97,13 @@ The version before is kept, so a joined copy can be undone.
 
 ## Versions
 
-The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first. {{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
+The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first.
+
+{{ui:Go back}} leaves what happened since as it is: the shop status, lots and truck loads, the drawings issued and their marks, the versions kept in the {{ui:Compare}} tab, and backgrounds and other people's models. Pieces already made that are other ones then go to the {{ui:To check}} list. Tick {{ui:Put those back too}} for everything to be as it was then.
+
+{{ui:Compare}} opens the model and shows [what changed since](topic:versions-and-compare) that version, with what was already made of it.
+
+{{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
 
 Versions with a name are always kept. Of the others the newest 100 stay, or fewer in a very large project.
 

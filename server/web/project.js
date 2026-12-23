@@ -4,7 +4,7 @@ import { S, el, put, t, has, api, btn, field, table, dialog, status, tell, when,
 
 const RIGHTS = ['detail', 'issue', 'status', 'unlock', 'manage'];
 /** What a thing of the model is called. */
-export const thing = (w) => { const k = 'central.thing.' + w.list; return [t(has(k) ? k : 'central.thing.other'), w.name || w.title || w.profile || w.kind || w.type || w.text || (has(k) ? '' : w.list), w.id ? `(${w.id})` : ''].filter(Boolean).join(' '); };
+export const thing = (w) => { const k = 'central.thing.' + w.list; return [t(has(k) ? k : 'central.thing.other'), w.name || w.title || w.profile || w.kind || w.type || w.text || (has(k) ? '' : w.list), w.id && w.list !== 'prodLog' ? `(${w.id})` : ''].filter(Boolean).join(' '); };
 /** A value as people read it. */
 const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };
 const NAMES = new Map();   // the names the shop gave its stages

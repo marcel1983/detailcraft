@@ -45,6 +45,10 @@ DetailCraft does not carry a stage over in silence. These go to the {{ui:To chec
 Marks renumber when the model changes. Issue the drawings or press {{ui:Keep all marks}} before the shop starts ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 :::
 
+## When you compare or go back to a version
+
+[Comparing](topic:versions-and-compare#see-what-was-already-made) says which changed pieces were already cut, painted or shipped. Bringing back a version does not touch what is kept here: what the shop did stays done, and pieces that are other ones then go to {{ui:To check}}.
+
 ## Make lots
 
 A lot is a group of assemblies that the shop makes together. In {{ui:Lots}}, press {{ui:New lot}}…:
