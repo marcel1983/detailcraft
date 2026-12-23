@@ -42,14 +42,14 @@ export function rowMaker(method) {
       return put({ id, place, limitState: id, eq: s.eq, edition: editionOf(s.eq), inputs: s.inputs, Rn: s.Rn, phi: s.phi, omega: s.omega, available: a, required: need, ratio, status: ratio > 1 + EPS ? 'fail' : 'ok', note: note ?? s.note ?? null, unit, ...(vars ? { vars } : {}) });
     },
     /** A size or a sum of ratios that must not pass a limit. unit 'mm', 'MPa' or '' (a plain number). `least`: the actual must not be under it. */
-    limit(id, place, eq, actual, limit, { unit = '', inputs = [], note = null, least = false } = {}) {
+    limit(id, place, eq, actual, limit, { unit = '', inputs = [], note = null, least = false, vars } = {}) {
       if (!Number.isFinite(actual) || !Number.isFinite(limit)) return this.open(id, place, eq, 'number');
       const ratio = least ? (actual > 0 ? limit / actual : Infinity) : limit > 0 ? actual / limit : actual > 0 ? Infinity : 0;
-      return put({ id, place, limitState: id, eq, edition: editionOf(eq), inputs, Rn: null, phi: null, omega: null, available: limit, required: actual, ratio, status: ratio > 1 + EPS ? 'fail' : 'ok', note, unit, ...(least ? { least: true } : {}) });
+      return put({ id, place, limitState: id, eq, edition: editionOf(eq), inputs, Rn: null, phi: null, omega: null, available: limit, required: actual, ratio, status: ratio > 1 + EPS ? 'fail' : 'ok', note, unit, ...(vars ? { vars } : {}), ...(least ? { least: true } : {}) });
     },
     /** Not checked, and why. */
     open(id, place, eq, why, vars = {}) {
-      if (rows.some((r) => r.id === id && r.why === why && r.status === 'not-checked' && String(r.place) === String(place))) return null;
+      if (rows.some((r) => r.id === id && r.why === why && r.status === 'not-checked' && String(r.place) === String(place) && r.vars.text === vars.text)) return null;
       return put({ id, place, limitState: id, eq: eq || '', edition: eq ? editionOf(eq) : '', inputs: [], Rn: null, phi: null, omega: null, available: null, required: null, ratio: null, status: 'not-checked', note: null, why, vars, unit: '' });
     },
   };

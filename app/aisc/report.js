@@ -5,7 +5,7 @@
  *   unitSet(dims) → 'us' (kip, in., ksi) when the drawings are in feet and inches, else 'si' (kN, mm, MPa)
  *   show(v, unit, set) → '86.3'     unit one the check uses (N, Nmm, Nmm/mm, MPa, mm, mm2, mm3, ''); unitName(unit, set) → 'kip'
  *   toShown(v, kind, set), fromShown     what a person types: kind 'force' kN, 'moment' kN·m, 'stress' MPa, 'area' mm² (as c.design keeps them)
- *   lsText(row, t), placeText(row, t), whyText(row, t), noteText(row, t), refText(row), assumeText([key, vars], t)
+ *   lsText(row, t), placeText(row, t), whyText(row, t, set), noteText(row, t, set), refText(row), assumeText([key, vars], t)
  *   reportTables({ state, conn, built, res, t, set, date }) → [{ title, head, rows, numeric }]     res = checkCases' answer
  *   strengthPdf(opts) → { bytes, pages, missing }     the notice and the page number at the foot of every page
  *   strengthCsv(opts) → text
@@ -36,8 +36,10 @@ export const caseKind = (k) => (k === 'M' || k === 'Mz' || k === 'T' ? 'moment' 
 
 export const lsText = (row, t) => t('aisc.ls.' + row.id);
 export const placeText = (row, t) => t('aisc.pl.' + row.place);
-export const whyText = (row, t) => t('aisc.why.' + row.why, { grade: '', ...(row.vars || {}) });
-export const noteText = (row, t) => (row.note ? t('aisc.note.' + row.note) : '');
+/** What a text is filled with: lengths (vars.mm) in the project's units. */
+const fills = (row, set) => ({ ...(row.vars || {}), ...Object.fromEntries(Object.entries(row.vars?.mm || {}).map(([k, v]) => [k, withUnit(v, 'mm', set)])) });
+export const whyText = (row, t, set = 'si') => t('aisc.why.' + row.why, { grade: '', ...fills(row, set) });
+export const noteText = (row, t, set = 'si') => (row.note ? t('aisc.note.' + row.note, fills(row, set)) : '');
 export const refText = (row) => (row.eq ? [eqText(row.eq), row.edition].filter(Boolean).join(', ') : '');
 export const assumeText = ([key, vars], t) => t('aisc.as.' + key, key === 'st-extended' ? { why: t('aisc.st.' + vars.why) } : vars || {});
 export const availText = (row, t, set) => (row.phi === null ? t(row.least ? 'aisc.least' : 'aisc.most', { v: withUnit(row.available, row.unit, set) }) : withUnit(row.available, row.unit, set));
@@ -61,7 +63,7 @@ export function reportTables({ state, conn, built, res, t, set = 'si', date = ''
   put('aisc.rep.id', conn.id); put('aisc.rep.kind', t('frame.joint.type.' + conn.type));
   put('aisc.rep.members', members.map((m) => [m.name || m.id, m.profile, m.material].filter(Boolean).join(' ')).join('; '));
   put('aisc.rep.steel', count(own.map((p) => [p.profileName, p.material].filter(Boolean).join(' '))).map(([x, n]) => n + ' × ' + x).join('; '));
-  put('aisc.rep.bolts', count(bolts.map((b) => show(b.d, 'mm', set) + ' ' + unitName('mm', set) + ' ' + b.grade)).map(([x, n]) => n + ' × ' + x).join('; '));
+  put('aisc.rep.bolts', count(bolts.map((b) => show(b.d, 'mm', set) + ' ' + unitName('mm', set) + ' × ' + show(b.length, 'mm', set) + ' ' + b.grade)).map(([x, n]) => n + ' × ' + x).join('; '));
   put('aisc.f.method', t('aisc.f.method.' + res.method));
   put('aisc.f.thread', d.thread && t('aisc.f.thread.' + d.thread));
   put('aisc.f.slip', d.slip && t('aisc.f.slip.' + d.slip.class));
@@ -69,6 +71,7 @@ export function reportTables({ state, conn, built, res, t, set = 'si', date = ''
   if (d.deform !== undefined) put('aisc.f.deform', t('aisc.f.deform.' + (d.deform ? 1 : 0)));
   put('aisc.f.weld', t('aisc.f.m.' + (d.weldMethod || 'elastic'))); put('aisc.f.bolt', t('aisc.f.m.' + (d.boltMethod || 'ic')));
   if (d.fc) item.push([t('aisc.f.fc', { u: unitName('MPa', set) }), show(d.fc, 'MPa', set)]);
+  if (d.pr !== undefined) item.push([t('aisc.f.pr', { u: typedName('force', set) }), String(Math.round(toShown(d.pr, 'force', set) * 100) / 100)]);
   if (d.a2) item.push([t('aisc.f.a2', { u: unitName('mm2', set) }), show(d.a2, 'mm2', set)]);
   item.push([t('aisc.col.req') + ', ' + t('aisc.col.avail'), t('aisc.rep.units', { f: unitName('N', set), m: unitName('Nmm', set), s: unitName('MPa', set), l: unitName('mm', set) })]);
   put('aisc.rep.hash', modelHash(state, conn)); put('aisc.rep.date', date);
@@ -81,8 +84,8 @@ export function reportTables({ state, conn, built, res, t, set = 'si', date = ''
     rows: res.cases.map((c, i) => [c.name || t('aisc.case.new', { n: i + 1 }), ...keys.map((k) => String(Math.round(toShown(c.force?.[k] || 0, caseKind(k), set) * 100) / 100))]) });
   const many = res.cases.length > 1, name = (r) => r.caseName || t('aisc.case.new', { n: (r.case || 0) + 1 });
   if (done.length) T.push({ title: t('aisc.rep.rows'), numeric: [3, 4, 5], head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.req'), t('aisc.col.avail'), t('aisc.col.ratio'), t('aisc.col.state'), ...(many ? [t('aisc.col.case')] : []), t('aisc.col.note')],
-    rows: done.map((r) => [lsText(r, t), placeText(r, t), refText(r), needText(r, set), availText(r, t, set), ratioText(r.ratio), t('aisc.row.' + r.status), ...(many ? [name(r)] : []), noteText(r, t)]) });
-  if (open.length) T.push({ title: t('aisc.open.title'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.why')], rows: open.map((r) => [lsText(r, t), placeText(r, t), refText(r), whyText(r, t)]) });
+    rows: done.map((r) => [lsText(r, t), placeText(r, t), refText(r), needText(r, set), availText(r, t, set), ratioText(r.ratio), t('aisc.row.' + r.status), ...(many ? [name(r)] : []), noteText(r, t, set)]) });
+  if (open.length) T.push({ title: t('aisc.open.title'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.why')], rows: open.map((r) => [lsText(r, t), placeText(r, t), refText(r), whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + name(r) + ')' : '')]) });
   if (res.assume.length) T.push({ title: t('aisc.assume.title'), head: ['', t('aisc.col.note')], rows: res.assume.map((a, i) => [String(i + 1), assumeText(a, t)]) });
   if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
   return T;

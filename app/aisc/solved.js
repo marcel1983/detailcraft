@@ -14,6 +14,8 @@ import { memberAxes } from '../frame/frame-model.js';
 import { describe } from './describe.js';
 import { endOfMember } from './kinds.js';
 import { checkCases } from './check.js';
+import { idle } from './joints.js';
+import { frameHash } from './stale.js';
 
 const r4 = (v) => { const q = Math.round(v * 1e4) / 1e4; return q === 0 ? 0 : q; };
 
@@ -44,6 +46,7 @@ export function solvedCases(state, conn, built, frame, sol, method) {
     const f = forcesOf(state, frame, sol, cb, at, D); if (!f) continue; const key = JSON.stringify(f); if (seen.has(key)) continue; seen.add(key);
     cases.push({ name: cb.name || cb.id, ...Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== 0 || k === 'V')) });
   }
+  const real = cases.filter((c) => !idle(c)), h = real.length ? frameHash(frame.model) : ''; if (real.length) return { cases: real.map((c) => ({ ...c, src: { h, m: method === 'ASD' ? 'ASD' : 'LRFD' } })), of: combos.length, why: null };   // a combination that leaves the joint alone asks nothing of it
   return cases.length ? { cases, of: combos.length, why: null } : { cases, of: 0, why: 'not-in-analysis' };
 }
 
@@ -58,5 +61,5 @@ export function worstCases(state, conn, built, cases, max = 50) {
 
 export function checkSolved(state, conn, built, frame, sol) {
   const s = solvedCases(state, conn, built, frame, sol, conn.design?.method || 'LRFD');
-  return s.why ? { why: s.why } : checkCases(state, conn, built, s.cases);
+  return s.why ? { why: s.why } : checkCases(state, conn, built, s.cases.map(({ src, ...c }) => c));   // they are of this very frame
 }

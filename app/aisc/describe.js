@@ -6,11 +6,11 @@
  *   describe(state, conn, built) → {
  *     conn, type, kind, info, params, design,
  *     parts   Map part id → { id, part, own (true: the connection's), prof, name, mat (aisc/materials.js: { ok, fy, fu, … } | { ok: false, reason }) }
- *     groups  [{ ids: [part id …] in the bolts' order, plies: [{ id, t }], n, e1, e2 (axes: along the bolts and across), c (middle), pts: [[x, y]], bolts: [{ bolt, at, d, grade, plies: [{ part, h, face, t }] }], anchor }]
+ *     groups  [{ ids: [part id …] in the bolts' order, plies: [{ id, t }], n, e1, e2 (axes: along the bolts and across), c (middle), pts: [[x, y]], bolts: [{ bolt, at, d, grade, plies: [{ part, h, face, t }] }], anchor, shared (true: another connection's plate is on these bolts too; it is not among the plies) }]
  *             bolts that go through the same parts in the same order
  *     welds   [{ weld, kind, size, a, b (part ids), hand, lines: [[p, q]] (world, one per side of the plate … see weldLinesOf), sides, known (false: where it runs is not worked out) }]
  *     outline(part)  a plate's loops, arcs in steps · plain(part)  is it a plain rectangle
- *     bad     texts: what the model itself says is wrong with the connection (hard problems)
+ *     bad     texts: everything the model itself says is wrong with the connection, a warning as much as an error, and the errors of its members; preferred: what is allowed but not advised
  *   }
  *   shapeOf(ply | part, face)      { edges, holes } of a part's face, in the holes' own plane (bolts.js clear, elements.js blockPaths)
  *   onFace(part, face, v)          a world vector in that plane, and offFace the point → [x, y]
@@ -18,7 +18,7 @@
  *   loadAt(group | { c, n, e1, e2 }, { F, P, M }) → { Fx, Fy, Fz, Mz, Mx, My }   a force F at P and a moment M, at the middle of a group, in its own axes (n: +Fz)
  */
 import { add, sub, mul, dot, cross, norm, len, toWorld, toLocal } from '../geom.js';
-import { freeEdges, boltedHoles } from '../bolt-limits.js';
+import { freeEdges, boltedHoles, onlyPreferred } from '../bolt-limits.js';
 import { seams } from '../hand-welds.js';
 import { kindOfType } from '../conn-kinds.js';
 import { materialOf } from './materials.js';
@@ -36,17 +36,20 @@ export function describe(state, conn, built) {
     parts.set(id, p); return p;
   };
   for (const p of built.parts) if (p.conn === conn.id) put(p.id);
-  const mine = built.bolts.filter((b) => b.conn === conn.id), list = new Map(mine.map((b) => [b, []])), set = new Set(mine);
+  const mine = built.bolts.filter((b) => b.conn === conn.id || b.also === conn.id), list = new Map(mine.map((b) => [b, []])), set = new Set(mine);
   if (mine.length) for (const q of boltedHoles(built, (b) => set.has(b))) { const s = dot(sub(q.at, q.bolt.head), q.bolt.axis); put(q.part.id); list.get(q.bolt).push({ id: q.part.id, part: q.part, h: q.h, face: q.h.face, t: q.t, s, at: q.at }); }
   const groups = new Map();
-  for (const [bolt, plies] of list) {
+  for (const [bolt, through] of list) {
+    const plies = through.filter((q) => !q.part.conn || q.part.conn === conn.id), shared = plies.length < through.length;
     plies.sort((a, b) => a.s - b.s); const key = plies.map((q) => q.id + ':' + q.face + (q.h.wall || '')).join('|') + '/' + bolt.d + bolt.grade;
     // the same parts from the other side are the same joint
     const back = plies.slice().reverse().map((q) => q.id + ':' + q.face + (q.h.wall || '')).join('|') + '/' + bolt.d + bolt.grade, g = groups.get(key) || groups.get(back);
     const at = plies.length ? plies.reduce((s, q) => add(s, mul(q.at, 1 / plies.length)), [0, 0, 0]) : bolt.head, row = { bolt, at, d: bolt.d, grade: bolt.grade, plies: g && !groups.get(key) ? plies.slice().reverse() : plies };
-    if (g) g.bolts.push(row); else groups.set(key, { ids: plies.map((q) => q.id), bolts: [row], anchor: bolt.kind === 'ANCHORBOLT', d: bolt.d, grade: bolt.grade });
+    if (shared) (g || row).shared = true;
+    if (g) g.bolts.push(row); else groups.set(key, { ids: plies.map((q) => q.id), shared: false, bolts: [row], anchor: bolt.kind === 'ANCHORBOLT', d: bolt.d, grade: bolt.grade });
   }
   for (const g of groups.values()) {
+    g.shared ||= g.bolts.some((b) => b.shared);
     const b0 = g.bolts[0]; g.n = norm(b0.bolt.axis); if (dot(g.n, b0.plies.length > 1 ? sub(b0.plies[b0.plies.length - 1].at, b0.plies[0].at) : g.n) < 0) g.n = mul(g.n, -1);
     const q = b0.plies[0], f = q?.part.frame; g.e1 = f ? norm(sub(f.x, mul(g.n, dot(f.x, g.n)))) : norm(Math.abs(g.n[2]) < 0.9 ? cross(g.n, [0, 0, 1]) : [1, 0, 0]); g.e2 = cross(g.n, g.e1);
     g.c = mul(g.bolts.reduce((s, b) => add(s, b.at), [0, 0, 0]), 1 / g.bolts.length); g.pts = g.bolts.map((b) => { const r = sub(b.at, g.c); return [dot(r, g.e1), dot(r, g.e2)]; });
@@ -58,8 +61,8 @@ export function describe(state, conn, built) {
     const a = put(w.between[0]), b = put(w.between[1]); if (!a || !b) continue;
     welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...weldLinesOf(w, a.part, b.part, memberOf) });
   }
-  for (const id of kindIds(conn)) put(id);
-  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: (built.problems || []).filter((p) => p.hard && p.ref === conn.id).map((p) => p.text) };
+  const ids = kindIds(conn); for (const id of ids) put(id);
+  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p)) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
 }
 const kindIds = (c) => (kindOfType(c.type)?.ids || []).map((k) => c[k]).filter(Boolean);
 
