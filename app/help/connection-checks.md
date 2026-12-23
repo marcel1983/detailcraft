@@ -42,7 +42,7 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 
 ## EN values
 
-The check needs an EN bolt class and an EN plate grade. A connection with US grades (A325, A36) is never converted: it says "EN check needs an EN bolt class and plate grade". Press {{ui:Use EN values}} to set bolt class 8.8 and plate grade S355, or type them in the parameters {{ui:Bolt class (EN)}} and {{ui:Plate material}} (S235, S275, S355 or S450). An empty bolt class reads 8.8 when the project designs to EN (Analysis › Design checks).
+The check needs an EN bolt class and an EN plate grade. A connection with US grades (A325, A36) is never converted: with US bolts it is [checked to AISC 360-22](topic:connection-checks-aisc), else it says "EN check needs an EN bolt class and plate grade". Press {{ui:Use EN values}} to set bolt class 8.8 and plate grade S355, or type them in the parameters {{ui:Bolt class (EN)}} and {{ui:Plate material}} (S235, S275, S355 or S450). An empty bolt class reads 8.8 when the project designs to EN (Analysis › Design checks).
 
 The beam, column or brace grade is the member's own material when it is an EN grade, else the project's EN design grade.
 

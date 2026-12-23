@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: c1b737fb
+from: f285baf4
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -42,8 +42,8 @@ DetailCraft construye nueve conexiones: una cartela de contraviento (vea [Cartel
 | Empalmes de tamaños cuyo peralte difiere más de 50 mm; cartelas de esquina soldadas a viga y columna; cartelas biseladas | Los empalmes de una misma serie de peralte llevan rellenos ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, vea [Cartelas de contraviento](topic:brace-gussets) |
 | Atiesadores de placa base biselados o ahusados; perforaciones de lechada; el hueco de cimentación para una llave de cortante | Atiesadores rectangulares; vea [Placas base](topic:base-plates) |
 | Cartelas en vigas inclinadas o sesgadas; ingletes soldados con soldadura a tope; atiesadores en un inglete alineados con los patines del otro miembro | Una cartela en una [placa de extremo](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y atiesadores de alma, o un corte de inglete simple; agregue otras placas a mano como piezas sueltas |
-| La separación máxima de pernos para acero intemperizable sin pintar; aplastamiento, desgarre y bloque de cortante según AISC | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
-| Revisiones de resistencia según AISC; revisiones de resistencia de empalmes, ingletes y placas de extremo que resisten momento | Una primera revisión de placas de cortante, placas de extremo a cortante, placas base y placas de nudo según EN 1993-1-8, para que la revise un ingeniero ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) |
+| La separación máxima de pernos para acero intemperizable sin pintar | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
+| Revisiones de resistencia de ingletes y placas de extremo que resisten momento, de empalmes según EN, y de anclas en concreto | Una ayuda de cálculo para las demás conexiones según AISC 360-22 ([Revisar una conexión según AISC 360-22](topic:connection-checks-aisc)), y para placas de cortante, placas de extremo a cortante, placas base y placas de nudo según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)), para que la revise un ingeniero |
 | Agujeros ranurados en placas extremas, empalmes, cartelas de contraviento, placas de momento y placas base | Las placas de cortante, los ángulos de alma, las conexiones asentadas y las placas de larguero los tienen como ajuste. En las demás agréguelos a mano a miembros y placas sueltas: vea [Agujeros y despatines](topic:holes-and-copes) |
 
 ## Análisis

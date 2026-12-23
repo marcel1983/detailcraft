@@ -56,7 +56,7 @@ export function resultTable(res, attrs = {}) {
 export function jointBlock(ctx, conn) {
   const { ST, edit, field, numIn, selectIn } = ctx;
   const state = ST.model.state;
-  if (connCode(state, conn) === 'aisc') return aiscBlock(ctx, conn, { publish, useEn: kindHas(conn, 'en') ? () => edit(t('frame.joint.title'), (tx) => tx.updateConnection(conn.id, enValues(state))) : null });
+  if (connCode(state, conn) === 'aisc') return aiscBlock(ctx, conn, { publish, useEn: kindHas(conn, 'en') && state.analysis?.design?.code !== 'asce-aisc' ? () => edit(t('frame.joint.title'), (tx) => tx.updateConnection(conn.id, enValues(state))) : null });
   const box = el('div', { className: 'dc-block dc-joint', 'data-joint-check': conn.id });
   box.append(el('p', { className: 'dc-sub' }, t('frame.joint.title')), el('p', { className: 'dc-note', 'data-joint-aid': '' }, t('frame.joint.aid')));
   const set = (patch) => edit(t('frame.joint.title'), (tx) => tx.updateConnection(conn.id, patch));

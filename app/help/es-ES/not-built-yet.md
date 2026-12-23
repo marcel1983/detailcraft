@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: c1b737fb
+from: f285baf4
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -42,8 +42,8 @@ DetailCraft construye nueve conexiones: una cartela de diagonal (consulte [Carte
 | Empalmes de tamaños cuyo canto difiere más de 50 mm; cartelas de esquina soldadas a viga y pilar; cartelas achaflanadas | Los empalmes de una misma serie de canto llevan forros ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas, consulte [Cartelas de diagonal](topic:brace-gussets) |
 | Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
 | Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
-| La separación máxima de tornillos para acero autopatinable sin pintar; aplastamiento, desgarre y bloque de cortante según AISC | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
-| Comprobaciones de resistencia según AISC; comprobaciones de resistencia de empalmes, ingletes y chapas de testa que resisten momento | Una primera comprobación de cartelas de cortante, chapas de testa a cortante, placas de base y cartelas según EN 1993-1-8, para que la revise un ingeniero ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) |
+| La separación máxima de tornillos para acero autopatinable sin pintar | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
+| Comprobaciones de resistencia de ingletes y chapas de testa que resisten momento, de empalmes según EN, y de barras de anclaje en hormigón | Una ayuda de cálculo para las demás uniones según AISC 360-22 ([Comprobar una unión según AISC 360-22](topic:connection-checks-aisc)), y para cartelas de cortante, chapas de testa a cortante, placas de base y cartelas según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)), para que la revise un ingeniero |
 | Taladros rasgados en chapas de testa, empalmes, cartelas de arriostramiento, chapas de momento y placas de base | Las cartelas de cortante, los ángulos de alma, las uniones apoyadas y las chapas de correa los tienen como ajuste. En las demás añádalos a mano a elementos y placas sueltas: consulte [Taladros y cortes](topic:holes-and-copes) |
 
 ## Análisis

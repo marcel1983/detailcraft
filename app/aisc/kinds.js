@@ -426,7 +426,7 @@ defineCheck('baseplate', (C, D) => {
   if ((x2 < 0.999 && y2 < 0.999) || (pl.part.outline && !D.plain(pl.part))) C.R.open('concreteBearing', 'concrete', 'J8-1', 'shape');
   else if (!st) { /* told */ } else {
     const N = x2 > 0.9 ? pl.part.length : pl.prof.b, B = x2 > 0.9 ? pl.prof.b : pl.part.length, d = k.kind === 'I' ? k.d : k.depth, bf = k.kind === 'I' ? k.bf : k.kind === 'RHS' ? k.b ?? k.width : k.depth, pos = g ? g.bolts.map((b) => dot(sub(b.at, m.on(m.s(g.c))), m.up)) : [], f = pos.length ? Math.max(...pos) : 0, nt = pos.filter((q) => Math.abs(q - f) < 1).length;
-    if (!(C.o.fc > 0)) { if (P > TINY || M > 1000) C.R.open('concreteBearing', 'concrete', 'J8-1', 'concrete'); }
+    if (!(C.o.fc > 0)) { if (P > TINY || M > 1000) { C.R.open('concreteBearing', 'concrete', 'J8-1', 'concrete'); C.R.open('plateBending', 'plate', 'DG1 4', 'concrete'); } }
     if (C.own('st1') || D.params.stiffeners) C.say('base-stiff');
     if (C.o.fc > 0 || (P <= 0 && M < 1000)) {
       const r = BP.basePlate({ P, M, N, B, d, bf, tf: k.tf || 0, hss: k.kind === 'RHS' ? 'rect' : k.kind === 'CHS' ? 'round' : null, f, fc: C.o.fc || 1e-6, A2: C.o.a2, method: C.method }); if (!C.o.a2 && C.o.fc) C.say('a2');

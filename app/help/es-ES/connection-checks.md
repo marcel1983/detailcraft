@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: 099f6a71
+from: 1f00c731
 ---
 
 :::warning
@@ -41,7 +41,7 @@ En una cartela de cortante, la tabla empieza por la resistencia del grupo de tor
 
 ## Valores EN
 
-La comprobación necesita una clase de tornillo EN y un grado de placa EN. Una unión con grados US (A325, A36) nunca se convierte: dice "La comprobación EN necesita una clase de tornillo y un grado de placa EN". Pulse {{ui:Usar valores EN}} para fijar la clase de tornillo 8.8 y el grado de placa S355, o escríbalos en los parámetros {{ui:Clase de tornillo (EN)}} y {{ui:Material de la placa}} (S235, S275, S355 o S450). Una clase de tornillo vacía se lee como 8.8 cuando el proyecto se diseña según EN (Análisis › Comprobaciones de cálculo).
+La comprobación necesita una clase de tornillo EN y un grado de placa EN. Una unión con grados US (A325, A36) nunca se convierte: con tornillos de EE. UU. se [comprueba según AISC 360-22](topic:connection-checks-aisc); si no, dice "La comprobación EN necesita una clase de tornillo y un grado de placa EN". Pulse {{ui:Usar valores EN}} para fijar la clase de tornillo 8.8 y el grado de placa S355, o escríbalos en los parámetros {{ui:Clase de tornillo (EN)}} y {{ui:Material de la placa}} (S235, S275, S355 o S450). Una clase de tornillo vacía se lee como 8.8 cuando el proyecto se diseña según EN (Análisis › Comprobaciones de cálculo).
 
 El grado de la viga, el pilar o la diagonal es el material del propio elemento cuando es un grado EN; si no, el grado de diseño EN del proyecto.
 

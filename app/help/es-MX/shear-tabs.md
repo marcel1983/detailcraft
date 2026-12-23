@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: de48e535
+from: f4581d42
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -63,6 +63,6 @@ Donde hay una placa soldada al alma o al patín de la columna, dé su espesor en
 
 - La placa forma parte del ensamble de la columna (soldada en taller); el ensamble de la viga solo tiene sus agujeros.
 - Una viga oblicua o con pendiente se recorta más que una a escuadra para que su esquina más cercana conserve la separación. DetailCraft corta las vigas a escuadra: el fabricante corta el extremo según convenga. El borde de la placa en la columna también se dibuja a escuadra.
-- DetailCraft no verifica la resistencia, y la verificación EN de la conexión no se ejecuta en una viga principal. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), e indican cuándo la placa es más profunda que el alma de la viga entre sus filetes, o cuándo los pernos quedan demasiado cerca del extremo cortado de la viga.
+- La resistencia se revisa solo cuando usted lo pide, según [AISC 360-22](topic:connection-checks-aisc) o [EN 1993-1-8](topic:connection-checks), y la revisión EN no se ejecuta en una viga principal. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), e indican cuándo la placa es más profunda que el alma de la viga entre sus filetes, o cuándo los pernos quedan demasiado cerca del extremo cortado de la viga.
 - Con agujeros ranurados, las distancias al borde se verifican contra el mínimo mayor de una ranura: 1.5 diámetros de agujero según EN 1993-1-8 (Tabla 3.3, e3 y e4), la tabla J3.5 según AISC 360-22, se señala una ranura mayor que 2.5 diámetros de perno, y la verificación EN de la conexión no se ejecuta. No se agregan arandelas de placa sobre las ranuras: pídalas en sus notas cuando la conexión las necesite.
 - La [verificación de interferencias](topic:clash-check) excluye una placa y los miembros que une: deben encontrarse.
