@@ -77,7 +77,7 @@ function slottedSolid(part) {
   const S = shellOf(part), w = (q) => toWorld(part.frame, q[0], q[1], q[2], part.voff || 0), dir = (n, x) => norm(add(mul(part.frame.x, x), add(mul(part.frame.u, n[0]), mul(part.frame.v, n[1]))));
   const sides = S.sides.map((s) => { const l = [...s.lo, ...[...s.hi].reverse()].map(w), n = dir(s.n, 0); return { loops: [l], n, d: dot(n, l[0]) }; });
   const caps = S.caps.map((c) => face(c.loops.map((l) => l.map(w)))), of = (i) => (i < 0 ? caps[-1 - i] : sides[i]);
-  return { faces: [...sides, ...caps], edges: S.edges.map((e) => ({ a: w(e.a), b: w(e.b), f: e.side.map(of), sharp: e.sharp, hole: false })), ends: [caps[0], caps[1]], part };
+  return { faces: [...sides, ...caps], edges: S.edges.map((e) => ({ a: w(e.a), b: w(e.b), f: e.side.map(of), sharp: e.sharp, hole: false })), ends: caps, part };   // every piece of its ends: its farthest points are among them
 }
 
 /**

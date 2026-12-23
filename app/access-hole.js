@@ -51,7 +51,7 @@ defineCut('access', {
     const top = dot(c.up, part.frame.v) > 0, v = (top ? 1 : -1) * inner(part), x = endX(part, c.end, 0, v), d = c.end === 'start' ? x : part.length - x;
     return { kind: 'access', end: c.end, flange: top ? 'top' : 'bottom', h: c.h, r: c.r, slope: c.slope, length: Math.max(0, d) + c.run + runOut(c) };
   },
-  note: (c, part) => t('moment.cut.access', { end: t('shopdwg.end.' + c.end), flange: t('moment.flange.' + c.flange), h: lenText(c.h), l: lenText(c.length), a: lenText(c.length - runOut(c)), r: lenText(c.r), slope: String(Math.round(c.slope * 10) / 10) }),
+  note: (c, part) => t('moment.cut.access', { end: t('moment.end.' + c.end), flange: t('moment.flange.' + c.flange), h: lenText(c.h), l: lenText(c.length), a: lenText(c.length - runOut(c)), r: lenText(c.r), slope: String(Math.round(c.slope * 10) / 10) }),
 });
 
 /** An opening of a file ({ ext, loop } in the model's mm) as an access hole of this member, or null when it is none. */

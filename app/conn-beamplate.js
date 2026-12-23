@@ -7,7 +7,8 @@
  * be there, because the plates start where that one leaves the flanges (a cope, a setback).
  *   on top     one plate for both beams, over the girder
  *   underneath plBottom 1: a plate for each beam, welded to the girder's web in the shop; 2: one plate for both, under the girder; 0: none
- *   plJoin     0 bolted to the flanges, 1 welded to them on site (fillets along the plate's sides and across its ends)
+ *   plJoin     0 bolted to the flanges, 1 welded to them on site (fillets along the plate's sides and across its ends). A plate that goes over or under the
+ *              girder is sent bolted to beam a, as a splice's plates are, or by itself when it is welded: the shop must not weld it on
  * The bolts and plates are named as those of flange plates at a column (fpT, fpW, …). No strength is worked out.
  */
 import { add, sub, mul, dot, norm, frame, len } from './geom.js';
@@ -52,7 +53,7 @@ function build(c, ctx) {
   const problems = [], plates = [], holes = [], bolts = [], welds = [], say = (k, v) => problems.push(t(k, v));
   const X = b.dir, U = norm([-X[1], X[0], 0]), at = (x, u, z) => [a.N[0] + X[0] * x + U[0] * u, a.N[1] + X[1] * x + U[1] * u, z];   // from a, over the girder, into b
   const bolted = p.plJoin !== 1, rows = Math.max(1, Math.round(p.fpRows)), T = p.fpT, W2 = p.plW2 > 0 ? p.plW2 : p.fpW;
-  const plate = (key, role, x0, x1, z, w, on, more) => { const s = at(x0, 0, z), e = at(x1, 0, z), f = frame(s, e, 0); plates.push({ key: c.id + key, role: t(role), profileName: plName(T, w), material: p.plateGrade || 'A36', start: s, end: e, rotation: Math.atan2(-f.u[2], f.v[2]) * 180 / Math.PI, position: 'middle', attachTo: on, ...more }); return c.id + key; };
+  const plate = (key, role, x0, x1, z, w, on) => { const s = at(x0, 0, z), e = at(x1, 0, z), f = frame(s, e, 0); plates.push({ key: c.id + key, role: t(role), profileName: plName(T, w), material: p.plateGrade || 'A36', start: s, end: e, rotation: Math.atan2(-f.u[2], f.v[2]) * 180 / Math.PI, position: 'middle', attachTo: on }); return c.id + key; };
   const ends_ = (e, side) => (bolted ? e.from[side] + p.fpFirst + (rows - 1) * p.fpPitch + p.fpEdge : e.from[side] + p.plLap);   // how far a plate reaches over beam e
   const grips = (e) => T + e.bp.tf;
   /** Plate `key` (its middle at height z, w wide) fixed to beam e's flange: sd 1 the top one, −1 the bottom one. */
@@ -71,12 +72,12 @@ function build(c, ctx) {
       if (slack < p.plWeld + 1.5) say('beamplate.warn.weld-room', { w: num(w), bf: num(e.bp.bf), need: num(2 * (p.plWeld + 1.5)) });
     }
   }
-  const over = plate('.top', 'beamplate.role.top', -ends_(a, 'top'), ends_(b, 'top'), top + T / 2, p.fpW, c.a, bolted ? {} : { loose: true });
+  const over = plate('.top', 'beamplate.role.top', -ends_(a, 'top'), ends_(b, 'top'), top + T / 2, p.fpW, bolted ? c.a : null);
   fix(over, a, 1, top + T / 2, p.fpW); fix(over, b, 1, top + T / 2, p.fpW);
   if (p.plBottom === 2) {
     if (Math.abs(lows[0] - lows[1]) > TOL) return no('beamplate.err.lows', { d: num(Math.abs(lows[0] - lows[1])) });
     if (Math.min(...lows) > gLow + 0.5) return no('beamplate.err.under', { d: num(Math.min(...lows) - gLow) });
-    const z = Math.min(...lows) - T / 2, under = plate('.low', 'beamplate.role.under', -ends_(a, 'bottom'), ends_(b, 'bottom'), z, W2, c.a, bolted ? {} : { loose: true });
+    const z = Math.min(...lows) - T / 2, under = plate('.low', 'beamplate.role.under', -ends_(a, 'bottom'), ends_(b, 'bottom'), z, W2, bolted ? c.a : null);
     fix(under, a, -1, z, W2); fix(under, b, -1, z, W2);
   } else if (p.plBottom === 1) {
     for (const [i, e] of ends.entries()) {

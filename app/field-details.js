@@ -145,9 +145,9 @@ function finish(g, built) {
   else if (as === 'bolted' || as === 'purlin' || as === 'moment' || as === 'beamplate') {
     const a = bolts.length ? mostly(bolts) : Z, along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));
     if (Math.abs(dot(a, R)) > 0.7) side = { R: mul(N, -1), U, N: R, near: along(R) + 25, cut: true };
-    else if (as === 'moment') {   // square to the flange plates, so that their dimensions are true at a sloped beam
-      const V = parts.find((p) => p.id === conn.beam).frame.v, d = flat(R, V);
-      side = { R: d, U: cross(V, d), N: V, near: along(V) + 25, cut: false };
+    else if (as === 'moment' || as === 'beamplate') {   // square to the flange plates, so that their dimensions are true at a sloped beam
+      const V = parts.find((p) => p.id === (conn.beam || conn.a)).frame.v, d = flat(R, V);
+      side = { R: d, U: cross(V, d), N: V, near: bolts.length ? along(V) + 25 : Infinity, cut: false };
       const c = V[2] < 0.9999 && parts.find((p) => p.id === conn.column);
       if (c) {   // seen at a slant the column would trail away under the plate: a slice of it over the joint says enough, with the plate on this side
         const z = Math.max(...joint.map((p) => p[2])) - Math.min(c.start[2], c.end[2]), o1 = add(c.frame.o, mul(c.frame.x, c.frame.x[2] > 0 ? z : c.length - z)), e1 = add(o1, c.frame.x);
