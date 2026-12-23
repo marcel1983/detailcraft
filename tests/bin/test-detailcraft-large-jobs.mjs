@@ -94,6 +94,7 @@ const M = make((tx) => { tx.putGrid(wing); tx.putGrid(tank); tx.putPlane({ name:
 {
   const N = RS.nearerCatch, s = { kind: 'end' }, e = { kind: 'edge' }, g = { kind: 'end', ref: 'u1' }, o = { kind: 'on', ref: 'u1' };
   eq([N(s, 5, g, 4), N(s, 9, g, 4), N(e, 1, g, 12), N(s, 12, o, 0), N(null, 0, o, 3), N(s, 3, null), N(e, 6, o, 1), N({ kind: 'along' }, 9, g, 0).kind], [s, g, g, s, o, s, o, 'along'], 'a point before a place on a line; the steel and the grid first when together; a typed distance always');
+  const away = { kind: 'end', off: 900 }; eq([N(away, 1, g, 2), N(away, 1, g, 9), N(s, 1, g, 2)], [g, away, s], 'steel far behind the work plane does not take the place of a point drawn on it');
   eq([RS.refKinds({}).length, RS.refKinds({ ref: false }), RS.refKinds({ end: false, line: false })], [6, null, ['cross', 'center', 'mid']], 'what is turned off is off for a background too');
 }
 
@@ -153,7 +154,7 @@ const at = (g, s, w, z = 0) => [...G.gridPoint({ ...g, main: false }, s, w), z],
   // the marks and places on every grid
   const row1 = (k) => A.marks.assemblies.find((r) => r.ids.includes(id[k])), place = (k) => Sp.placeRows(m.state, A.built, [id[k]], A.marks)[0]; eq(['c1', 'c3', 'c4'].map((k) => place(k).place), ['P/11', 'R-A/R-R1', 'R-A/R-R2'], 'places'); eq([row1('c3').mark, row1('c4').mark], [row1('c3').mark, row1('c3').mark], 'two equal columns, turned as their rays, have one mark');
   ok(['c3', 'c4'].every((k) => /^COL-\d+\/\d$/.test(A.marks.byRule.posOf(id[k]))) && A.marks.byRule.posOf(id.c3) !== A.marks.byRule.posOf(id.c4), 'and each its own position');
-  const words = (s) => s.sheets.flatMap((q) => q.items).filter((i) => i.k === 'text').map((i) => i.s), W1 = words(A.set); ok(['11', 'P', 'R-R1', 'R-A'].every((w) => W1.includes(w)) && W1.some((w) => w.startsWith(row1('c3').mark + '/')), 'the sheets name the lines of every grid and the position of each piece');
+  const words = (s) => s.sheets.flatMap((q) => q.items).filter((i) => i.k === 'text').map((i) => i.s), W1 = words(A.set); ok(['11', 'P', 'R-R1', 'R-A'].every((w) => W1.includes(w)) && W1.some((w) => w.startsWith(row1('c3').mark + '/')) && W1.some((w) => w === 'Grid R: its center is at x −20000, y 3000 from A/1, its line R-R1 at 15° from the X direction, counter-clockwise'), 'the sheets name the lines of every grid and the position of each piece', W1.filter((w) => /^Grid/.test(w)).slice(0, 4).join(' | '));
   // sent out
   const shop = Sh.shopSet(A.built, A.marks, { state: m.state }), sheets = [...A.set.sheets, ...shop.sheets], nc = ncSet({ built: A.built, marks: A.marks, order: 'X', opt: { ...NC_DEFAULTS, each: 'piece' } }), sched = Rb.bendingSchedule(m.state.footings);
   ok(nc.files.length > 10 && new Set(nc.files.map((f) => f.name.toLowerCase())).size === nc.files.length && ['c1', 'c3', 'c4'].every((k) => nc.files.some((f) => f.name === A.marks.byRule.posOf(id[k]).replace('/', '-') + '.nc1')), 'an NC file for each piece, by its position', ['c1', 'c3', 'c4', 'b2'].map((k) => A.marks.byRule.posOf(id[k])) + ' ' + nc.files.map((f) => f.name).join().slice(0, 300));
@@ -171,6 +172,15 @@ const at = (g, s, w, z = 0) => [...G.gridPoint({ ...g, main: false }, s, w), z],
   const w8 = (s) => Math.round(build(s).parts.reduce((n, p) => n + p.weight, 0) * 100), om = new Md.Model(); om.load(shape(o)); eq(w8(om.state), w8(m.state), 'the same steel'); ok(m.state.moreGrids.length === 2 && m.state.backgrounds.length === 2 && m.state.numbering.rules, 'and this model keeps all it had');
   // hostile pieces of the same file
   const evil = JSON.parse(json); evil.moreGrids[0].turn = '<script>'; evil.moreGrids.push(...Array(500).fill(evil.moreGrids[1])); evil.workPlanes[0].n = [0, 0, 0]; evil.backgrounds[0].plane = { o: [1e99, 0, 0] }; evil.numbering.rules.sep = '/'; let e2 = null; try { e2 = Md.readModel(evil); } catch (x) { ok(false, 'a spoiled file does not stop it', x.message); } if (e2) { ok(e2.warnings.length >= 3 && e2.state.members.length === m.state.members.length && (e2.state.moreGrids || []).length < 60, 'what is unsound is left out and said', shape([e2.warnings.length, e2.state.moreGrids?.length])); ok(draw(new Md.Model(e2.state)).set.sheets.length > 5, 'and the rest is drawn'); }
+}
+
+{ // names that look like the ids of the model go through a shared session as they are, and two people who work at once end with the same model
+  const { createLive } = await load('live.js'), wire = [], a = new Md.Model(Md.starterState('Example')), b = new Md.Model(Md.starterState('Example')), LB = createLive(() => b), look2 = (m) => JSON.stringify([m.state.moreGrids, m.state.workPlanes, m.state.backgrounds, m.state.numbering, m.state.members]);
+  createLive(() => a).bind({ c: 1, on() {}, localChange: (x) => wire.push(x), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false });
+  const hash = a.refFiles.put(await C.packFile(dxf([line([0, 0], [900, 0], 'm1')])));
+  a.change('g', (tx) => tx.putGrid({ ...wing, name: 'a7', x: row(['m1', 'm2', 'p1'], [0, 6000, 13500]), y: row(['a1', 'u2'], [0, 8000]) })); a.change('p', (tx) => tx.putPlane({ name: 'm3', o: [0, 0, 100], u: [1, 0, 0], n: [0, 0, 1] })); a.change('u', (tx) => S.addBackground(tx, rec({ name: 'm1', hash, off: ['m1'] })));
+  a.change('n', (tx) => tx.setNumbering({ rules: { v: 1, rows: [{ of: 'part', name: 'm1', pre: 'a', start: 1 }] } })); a.change('m', (tx) => tx.addMember({ type: 'column', name: 'm1', profile: 'W10x49', finish: 'm2', start: [0, 0, 0], end: [0, 0, 3000] }));
+  let bad = null; for (const w of wire) { bad ||= LB.validate(w.ops); if (!bad) LB.apply(w.ops, 'remote'); } eq(bad, null, 'let through'); eq(look2(b), look2(a), 'names like ids stay names');
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

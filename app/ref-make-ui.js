@@ -48,9 +48,9 @@ export function mountRefMake(ctx) {
   function withArcs(flat, lines) { if (!now.layers.size) return lines; const have = new Set(lines), out = [...lines]; for (let i = 0; i < flat.n && out.length < 4 * MOST; i++) if (flat.flag[i] === CURVE && now.layers.has(flat.lay[i]) && !have.has(i)) out.push(i); return out; }
   function gridPart(r, flat, lines, st) {
     const arcs = withArcs(flat, lines), as = now.as || (lines.length ? gridKind(r, flat, arcs) : 'main'), to = row(tr('bg.make.as'), pick([['main', tr('bg.make.as.main')], ['rect', tr('bg.make.as.rect')], ['radial', tr('bg.make.as.radial')]], as, (v) => { now.as = v; now.not.clear(); now.label.clear(); }, { bgAs: '' }));
-    return [to, ...(as === 'main' ? firstPart(r, flat, lines, st) : furtherPart(r, flat, arcs, st, as))];
+    return [to, ...(as === 'main' ? firstPart(r, flat, lines, st) : furtherPart(r, flat, arcs, st, as, new Set(lines)))];
   }
-  function furtherPart(r, flat, lines, st, kind) {
+  function furtherPart(r, flat, lines, st, kind, own) {
     const n = now, F = furtherGrid(st, r, flat, lines, kind), rad = kind === 'radial', name = (g) => n.label.get(g.key) ?? g.label, use = F.rows.filter((g) => !n.not.has(g.key)), out = [];
     if (!n.name) { const taken = new Set((st.moreGrids || []).map((g) => g.name.toUpperCase())); let k = 2; while (taken.has('G' + k)) k++; n.name = 'G' + k; }
     const nm = el('input', { type: 'text', className: 'dc-input', maxLength: 8, value: n.name, dataset: { bgGridName: '' }, autocomplete: 'off' }); nm.addEventListener('change', () => { n.name = nm.value.trim(); ctx.again(); });
@@ -58,7 +58,7 @@ export function mountRefMake(ctx) {
     if (L && st.levels.length > 1) out.push(row(tr('grids.f.levels'), pick([['all', tr('bg.make.levels.all')], ['one', tr('bg.make.levels.one', { name: L.name })]], n.level ? 'one' : 'all', (v) => { n.level = v === 'one'; }, { bgGridLevels: '' })));
     if (F.grid) out.push(el('p', { className: 'dc-note', dataset: { bgGridAt: '' } }, tr(rad ? 'bg.make.found.radial' : 'bg.make.found.rect', { x: String(F.grid.at[0]), y: String(F.grid.at[1]), turn: String(+F.grid.turn.toFixed(3)), cross: String(+(F.grid.cross ?? 90).toFixed(3)) })));
     if (F.rows.length) out.push(table(['axis', rad ? 'from' : 'at', 'label', 'read'], F.rows.map((g) => { const i = el('input', { type: 'text', className: 'dc-input', maxLength: 8, value: name(g), 'aria-label': tr('bg.make.col.label'), dataset: { bgLabel: g.key } }); i.addEventListener('change', () => { n.label.set(g.key, i.value.replace(/[\s,]+/g, '').slice(0, 8)); ctx.again(); }); return el('tr', {}, el('td', {}, tick(g.key, name(g))), el('td', {}, tr(rad ? 'bg.make.axis.' + (g.axis === 'x' ? 'ray' : 'ring') : 'bg.make.axis.' + g.axis + '.more')), el('td', { className: 'n' }, rad && g.axis === 'x' ? +g.at.toFixed(3) + '°' : g.at + ' mm'), el('td', {}, i), el('td', {}, g.read ? tr('bg.make.read', { s: g.read }) : tr('bg.make.unread'), g.off ? ' ' + tr('bg.make.line-off', { d: g.off }) : '', g.had ? ' ' + tr('bg.make.had', { label: g.had }) : '')); })));   // i18n-ignore: numbers with their unit
-    out.push(...refusals(F.no));
+    out.push(...refusals(F.no.filter((q) => q.why !== 'grid-ring' || own.has(q.i))));   // the bubbles of a layer taken whole are no news
     const pickRows = (a) => use.filter((g) => g.axis === a).map((g) => ({ label: name(g), at: g.at })), next = F.grid && { ...F.grid, name: n.name, x: pickRows('x'), y: pickRows('y'), ...(n.level && L ? { levels: [L.name] } : {}) }, off = Math.max(0, ...use.map((g) => g.off));
     let bad = !lines.length ? '' : F.why ? tr('bg.make.no.' + F.why) : ''; if (next && !bad) { const c = cleanGrid(next, st.levels.map((l) => l.name)); if (c.why) bad = gridFault(c); else if ((st.moreGrids || []).some((g) => g.name.toLowerCase() === c.grid.name.toLowerCase())) bad = tr('grids.err.name-twice', { name: c.grid.name }); }
     if (off > 1) out.push(el('p', { className: 'dc-bg-warn', dataset: { bgLineOff: '' } }, tr('bg.make.line-off.all', { d: off })));

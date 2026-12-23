@@ -61,13 +61,13 @@ function rings(r, flat, lines, c, no) {
   const out = [], few = [], strange = [];
   for (const i of lines) {
     if (flat.flag[i] !== CURVE) continue;
-    const g = at(i); if (!g || g.R < 100) { strange.push(i); continue; }
+    const g = at(i); if (!g || g.R < 100 || out.length + few.length > 100) { strange.push(i); continue; }
     if (![...out, ...few].some((o) => Math.abs(o.R - g.R) < 5)) {
       let turn = 0; for (let j = 0; j < flat.n; j++) if (flat.flag[j] === CURVE && flat.lay[j] === flat.lay[i]) { const h = at(j); if (h && Math.abs(h.R - g.R) < 1) turn += h.turn; }
       (turn >= 10 ? out : few).push({ R: g.R, i });
     }
   }
-  if (strange.length + few.length) no.push({ i: (strange[0] ?? few[0].i), why: 'grid-ring', n: strange.length + few.length });
+  for (const i of [...strange, ...few.map((o) => o.i)]) no.push({ i, why: 'grid-ring' });
   return out.sort((a, b) => a.R - b.R).map((o) => ({ at: r2(o.R), i: o.i }));
 }
 

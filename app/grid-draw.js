@@ -159,7 +159,7 @@ export function layGrids(kit, grids, { pts }) {
     notes(S) {
       further.forEach((G, i) => {
         const first = G.kind === 'radial' ? G.at : gridPoint(G, G.x[0].at, G.y[0].at), from = main ? [main.x[0].at, main.y[0].at] : [0, 0], sg = (v) => (v < 0 ? '−' : '') + lenText(Math.abs(v));
-        const text = t(G.kind === 'radial' ? 'grids.sheet.center' : G.cross === 90 ? 'grids.sheet.zero' : 'grids.sheet.skew', { grid: G.name, node: G.kind === 'radial' ? '' : G.pre + G.y[0].label + '/' + G.pre + G.x[0].label, x: sg(first[0] - from[0]), y: sg(first[1] - from[1]), from: main ? main.y[0].label + '/' + main.x[0].label : '0, 0', a: angText(G.turn), b: angText(G.cross ?? 90) });
+        const text = t(G.kind === 'radial' ? 'grids.sheet.center' : G.cross === 90 ? 'grids.sheet.zero' : 'grids.sheet.skew', { grid: G.name, node: G.kind === 'radial' ? '' : G.pre + G.y[0].label + '/' + G.pre + G.x[0].label, x: sg(first[0] - from[0]), y: sg(first[1] - from[1]), from: main ? main.y[0].label + '/' + main.x[0].label : '0, 0', a: angText(G.kind === 'radial' ? (G.turn + G.x[0].at) % 360 : G.turn), ray: G.pre + G.x[0].label, b: angText(G.cross ?? 90) });
         S.label(text, whole.x0 + 2, whole.y1 + 0.3 - 3.2 * i, 2);
       });
     },

@@ -138,8 +138,8 @@ export class RefLayer {
     this.v.render();
   }
   focus(r, b) { const P = place(r), c = P.at([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); this.v.focusPoint(c, Math.max(1500, 1.6 * r.k * Math.max(b[2] - b[0], b[3] - b[1])));
-    if (this.v.mode === '3d') return; const o = this.v.ortho, q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(P.at), up = this.v.mode === 'plan' ? 1 : 2, size = (k) => Math.max(...q.map((p) => p[k])) - Math.min(...q.map((p) => p[k]));
-    o.zoom = Math.min((o.right - o.left) / (1.15 * MM * Math.max(1500, size(0))), (o.top - o.bottom) / (1.15 * MM * Math.max(1500, size(up)))); o.updateProjectionMatrix(); this.v.controls.update(); this.v.render(); }
+    if (this.v.mode === '3d') return; const o = this.v.ortho, q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(P.at), flat = this.v.mode === 'plan', size = (d) => { const l = q.map((p) => dot(p, d)); return Math.max(...l) - Math.min(...l); };
+    o.zoom = Math.min((o.right - o.left) / (1.15 * MM * Math.max(1500, size(flat ? [1, 0, 0] : r.plane.u))), (o.top - o.bottom) / (1.15 * MM * Math.max(1500, size(flat ? [0, 1, 0] : r.plane.v)))); o.updateProjectionMatrix(); this.v.controls.update(); this.v.render(); }
 }
 /** What a tool shows while it waits for a click: points, and lines between them. */
 RefLayer.prototype.cursor = function (points = [], line = false) {
