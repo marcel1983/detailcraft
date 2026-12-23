@@ -166,7 +166,7 @@ function stitches(r, B, p, line, from, qs, mid, targets) {
     r.plates.push(flatRow(key, t('conn.role.brac-stitch'), at(mid, 0), line.q, line.n, b.back, w, b.gap, { material: p.plateGrade || 'A36', attachTo: line.id, loose: true }));
     for (const q of qs) {
       r.holes.push({ target: key, world: at(q, 0), face: 'plate', d: p.hole }, ...S1.map((sd, k) => ({ target: targets[k], world: at(q, sd * (b.gap + b.t) / 2), face: legFace(b), d: p.hole })));
-      r.bolts.push(boltOf(line.conn, p, b.gap + 2 * b.t, at(q, b.gap / 2 + b.t), mul(line.n, -1), { shop: true }));
+      r.bolts.push(boltOf(line.conn, p, b.gap + 2 * b.t, at(q, b.gap / 2 + b.t), mul(line.n, -1), { shop: true, stitch: true }));
     }
   }
   return r;

@@ -82,12 +82,15 @@ export const stepUp = (v, step) => (step > 0 ? Math.ceil(v / step - 1e-6) * step
 
 /**
  * The sides of an outline moved out until each is a whole number of steps from `from`, measured square to it. Sides on a face of `fixed` stay.
- * A plate only grows, so all it holds stays inside. null when it cannot be done (a side would run away along its neighbor).
+ * A side within `snap` degrees of upright or level is made so. A plate only grows, so all it holds stays inside. null when it cannot be done (a side would run away along its neighbor).
  */
-export function roundOut(loop, step, { from = [0, 0], fixed = [] } = {}) {
+export function roundOut(loop, step, { from = [0, 0], fixed = [], snap = 0 } = {}) {
   if (!(step > 0) || loop.length < 3) return loop;
+  const s0 = Math.sin(snap * Math.PI / 180);
   const sides = loop.map((a, i) => {
-    const b = loop[(i + 1) % loop.length], d = unit([b[0] - a[0], b[1] - a[1]]), n = [d[1], -d[0]], c = (a[0] - from[0]) * n[0] + (a[1] - from[1]) * n[1];
+    const b = loop[(i + 1) % loop.length], d = unit([b[0] - a[0], b[1] - a[1]]), n = [d[1], -d[0]];
+    for (const k of [0, 1]) if (n[k] && Math.abs(n[k]) < s0) { n[k] = 0; n[1 - k] = Math.sign(n[1 - k]); }
+    const c = Math.max(...loop.map((q) => (q[0] - from[0]) * n[0] + (q[1] - from[1]) * n[1]));
     const held = fixed.some((f) => { const m = unit(f.n); return m && m[0] * n[0] + m[1] * n[1] < -1 + 1e-6 && Math.abs((a[0] - f.p[0]) * m[0] + (a[1] - f.p[1]) * m[1] - (f.gap || 0)) < 1e-3; });
     return { n, c: held ? c : stepUp(c, step), held };
   });
@@ -111,16 +114,16 @@ function convexBox(...lists) {
 export const roomIn = (loop, p) => Math.min(...loop.map((a, i) => { const b = loop[(i + 1) % loop.length], d = unit([b[0] - a[0], b[1] - a[1]]); return d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0]); }));
 
 /**
- * All of it: { need: [points], bolts: [{ p, edge, along? }], faces: [{ p, n, gap? }], corners: [[x, y, clip?]], clip, step } →
+ * All of it: { need: [points], bolts: [{ p, edge, along? }], faces: [{ p, n, gap? }], corners: [[x, y, clip?]], clip, step, snap } →
  * { loop, area, left, short } or { error }. error: 'few' (no outline round what is given) or 'none' (the faces leave nothing). left: corners not
  * clipped, their sides too short; short: the bolts the faces leave without their edge distance, [{ p, edge, has }], for the caller to say.
  */
-export function gussetOutline({ need = [], bolts = [], faces = [], corners = [], clip = 0, step = 0 }) {
+export function gussetOutline({ need = [], bolts = [], faces = [], corners = [], clip = 0, step = 0, snap = 0 }) {
   const raw = convex([...need, ...bolts.flatMap((b) => around(b.p, b.edge, b.along))]);
   if (!raw.length) return { error: 'few' };
   let loop = clipFaces(raw, faces);
   if (!loop.length) return { error: 'none' };
-  if (step > 0) loop = clipFaces(roundOut(loop, step, { from: corners[0] || [0, 0], fixed: faces }) || loop, faces);
+  if (step > 0) loop = clipFaces(roundOut(loop, step, { from: corners[0] || [0, 0], fixed: faces, snap }) || loop, faces);
   const cut = clipCorners(loop, corners, clip);
   loop = cut.loop;
   const short = bolts.map((b) => ({ p: b.p, edge: b.edge, has: roomIn(loop, b.p) })).filter((b) => b.has < b.edge - 0.01);

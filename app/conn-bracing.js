@@ -226,7 +226,7 @@ export function buildBracing(c, ctx, back = null, round = 0) {
     need.push(put(f, mid - l), put(f, mid + l));
   }
   lines.forEach((l, i) => { if (holds[i].square !== null) half.push({ p: l.on(ends[i] - holds[i].square, 0), n: [-l.d2[0], -l.d2[1]] }); });
-  const O = gussetOutline({ need, bolts, faces: [...faces.map((f) => ({ p: f.p, n: f.n, gap: gapOf(f) })), ...half], corners: corner ? [[corner[0] + gapOf(faces[0]), corner[1], p.brClip]] : [], clip: p.brClip, step: p.brStep });
+  const O = gussetOutline({ need, bolts, faces: [...faces.map((f) => ({ p: f.p, n: f.n, gap: gapOf(f) })), ...half], corners: corner ? [[corner[0] + gapOf(faces[0]), corner[1], p.brClip]] : [], clip: p.brClip, step: p.brStep, snap: 6 });
   if (O.error) return { problems: [...problems, t('conn.err.gu-room')] };
   if (O.left.length) problems.push(t('brac.warn.clip'));
   if (O.short.length) problems.push(t('brac.warn.cut-short', { e: num(Math.max(0, Math.min(...O.short.map((s) => s.has)))) }));
@@ -278,10 +278,11 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   const info = {
     layout: c.layout, setback: Math.max(...lines.map((l, i) => ends[i] - l.s0)), tp,
     wp: { at: wp, world: G.at(wp[0], wp[1], zG), mode: p.brWp }, axes: G.at(0, 0, zG), ex: G.ex, ey: G.ey, n: G.n,
-    braces: lines.map((l, i) => ({ id: l.id, mode: holds[i].mode, s0: ends[i], foot: G.at(l.foot[0], l.foot[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? add(l.D.m[l.end], add(mul(G.ex, wp[0] - l.foot[0]), mul(G.ey, wp[1] - l.foot[1]))) : null })),
-    edges: Object.fromEntries(Object.entries(edges).map(([k, e]) => [k, { a: e.a, b: e.b, L: e.L, mid: e.mid, from: G.at(...put(e.face, e.a), zG), to: G.at(...put(e.face, e.b), zG) }])),
+    braces: lines.map((l, i) => ({ id: l.id, name: l.name, section: l.D.profile.name, mode: holds[i].mode, width: holds[i].body[1] - holds[i].body[0], s0: ends[i], foot: G.at(l.foot[0], l.foot[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? add(l.D.m[l.end], add(mul(G.ex, wp[0] - l.foot[0]), mul(G.ey, wp[1] - l.foot[1]))) : null })),
+    edges: Object.fromEntries(Object.entries(edges).map(([k, e]) => [k, { id: e.face.id, a: e.a, b: e.b, L: e.L, mid: e.mid, from: G.at(...put(e.face, e.a), zG), to: G.at(...put(e.face, e.b), zG) }])),
     corner: corner && G.at(corner[0], corner[1], zG), box: [x0, x1, y0, y1],
   };
+  if (corner && p.brClip > 0 && !O.left.length) info.clip = p.brClip;
   info.forces = interfaceForces(c, p, { faces, lines, edges, loop, corner, up: G.ey[2] });
   return { ...out, problems: [...new Set(problems)], info };
 }
