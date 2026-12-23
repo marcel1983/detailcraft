@@ -31,7 +31,7 @@ export function solveOwn(own, J, set = {}, profiles = []) {
   const here = new Set(Object.keys(J.roles)), off = new Set(), holds = new Map();
   function sort() {
     for (const p of own.pieces) if (yes(p.when, 'pieces.' + p.key) && (p.on === undefined || here.has(p.on))) here.add(p.key);
-    for (const g of own.bolts) { const l = g.through.filter((q) => here.has(q.on)); holds.set(g.key, l); if (!yes(g.when, 'bolts.' + g.key) || !l.length || (l.length === 1 && g.through.length > 1 && !g.open && !g.rod)) off.add(g.key); }
+    for (const g of own.bolts) { const l = g.through.filter((q) => here.has(q.on)); const two = (a) => new Set(a.map((q) => q.on)).size > 1; holds.set(g.key, l); if (!yes(g.when, 'bolts.' + g.key) || !l.length || (!two(l) && two(g.through) && !g.open && !g.rod)) off.add(g.key); else if (!g.open && !g.rod && !two(l)) stop('bolt-one', 'bolts.' + g.key); }
     return new Set(own.welds.map((w, i) => (yes(w.when, 'welds.' + (i + 1)) && w.on.every((k) => here.has(k)) ? i : -1)).filter((i) => i >= 0));
   }
   /** One at a time: what asks for itself on the way is a circle. */
@@ -97,14 +97,15 @@ export function solveOwn(own, J, set = {}, profiles = []) {
       if (bolts > OWN_MOST.bolts || holes > OWN_MOST.holes) stop('many', at, { max: bolts > OWN_MOST.bolts ? OWN_MOST.bolts : OWN_MOST.holes });
       const r = { g, axis: g.axis, aa, ba, spots, d: size(g.d), hole: size(g.hole) };
       const slot = (s) => { const run = get(s.run, at); if (!(run >= 0 && run <= 500)) stop('no-size', at, { value: run }); return run > 0 ? { run, way: s.way } : null; };
-      if (!g.open && r.hole < r.d - 0.05) stop('hole-small', at, { value: r.hole, need: r.d });
       if (g.over !== undefined) r.over = get(g.over, at);
       if (g.length !== undefined) { r.length = get(g.length, at); if (!(r.length > 0)) stop('no-size', at, { value: r.length }); }
       if (g.slot) r.slot = slot(g.slot);
       if (g.rod) { r.rod = { proj: get(g.rod.proj, at), embed: get(g.rod.embed, at) }; if (!(r.rod.proj > 0 && r.rod.embed > 0)) stop('no-size', at, { value: Math.min(r.rod.proj, r.rod.embed) }); }
       r.through = holds.get(g.key).map((q) => ({ ...q, d: q.hole === undefined ? r.hole : size(q.hole), slot: q.slot ? slot(q.slot) : r.slot || null }));
+      if (!g.open) for (const q of r.through) { if (q.d < r.d - 0.05) stop('hole-small', at, { value: q.d, need: r.d }); if (!g.rod && q.d >= 2 * r.d) stop('hole-big', at, { value: q.d, need: r.d }); }
       out.groups.push(r);
     }
+    if (own.pieces.length + own.bolts.length + own.welds.length && !out.pieces.length && !out.groups.length && !out.welds.size) stop('nothing', '');
     return out;
   } catch (e) { if (e instanceof Stop) return { error: e.own }; throw e; }
 }

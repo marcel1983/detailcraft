@@ -20,7 +20,8 @@
  * no longer touch there, the weld stays in the list as a problem and no metal is counted: it is never put somewhere else.
  *
  *   cleanHandWeld(raw)                 the record without its id, or null
- *   seams(a, b, { tol, memberOf })     the places where two parts touch: [{ at, path (world), length, whole? }], longest first
+ *   seams(a, b, { tol, memberOf, only })     the places where two parts touch: [{ at, path (world), length, whole? }], longest first; only: just the lines of that one of the two
+ *   edgeLine(loop, i), touching(line, part, tol)     one edge of an outline as a line, its arc in steps; the stretches of a line (model) that lie on a part: [[from, to] …]
  *   placeOf(part, at, member)          → { near, far, length } (world lines; far null: the same line) or { lost: 'edge' | 'range' | 'line' }
  *   seat(part, path, member)           the `at` of a world line on that part: an edge when it lies on one, else a line
  *   buildHandWelds(state, built)       → { welds, problems, places } (build.js); places: Map id → { near, far, runs, weld, problem }
@@ -127,7 +128,7 @@ export function cutLine(pts, a, b) {
 }
 export const pointAt = (pts, d) => cutLine(pts, d, d)[0] || pts[0];
 /** One edge of a loop as a line, its arc in steps. */
-function edgeLine(loop, i) {
+export function edgeLine(loop, i) {
   const a = loop[i], b = loop[(i + 1) % loop.length], g = arcOf(a, b, a[2] || 0), out = [[a[0], a[1]]];
   if (g) { const n = Math.max(1, Math.ceil(Math.abs(g.sweep) / (6 * Math.PI / 180))); for (let k = 1; k < n; k++) { const w = g.a0 + g.sweep * k / n; out.push([g.c[0] + g.r * Math.cos(w), g.c[1] + g.r * Math.sin(w)]); } }
   out.push([b[0], b[1]]);
@@ -185,7 +186,7 @@ export function placeOf(part, at, member = null) {
 }
 
 /** The stretches of a line (world) that lie on a part: [[from, to] …], mm along it. own: the part the line is of, when slots may have taken some of it away. */
-function touching(line, part, tol, own = null) {
+export function touching(line, part, tol, own = null) {
   const L = lengthOf(line);
   if (L < 1) return [];
   const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d)); return g !== null && g <= tol && (!own || gapTo(own, pointAt(line, d)) < 0.5); }, out = [];
@@ -227,9 +228,10 @@ function linesOf(p) {
 export const placesToChoose = (found) => found.filter((s) => !(s.at.kind === 'edge' && s.at.v < 0 && found.some((q) => q.two && ['part', 'loop', 'edge', 'from', 'to'].every((k) => q.at[k] === s.at[k]))));
 /** The ends of those lines in the model: what a point picked for a line snaps to. */
 export const cornersOn = (p) => linesOf(p).filter((c) => !c.whole).flatMap((c) => [c.line[0], c.line.at(-1)].map((q) => world(p, q)));
-export function seams(a, b, { tol = 3, memberOf = () => null } = {}) {
+export function seams(a, b, { tol = 3, memberOf = () => null, only = null } = {}) {
   const out = [];
   for (const [p, q] of [[a, b], [b, a]]) {
+    if (only && p !== only) continue;
     const off = startOff(p, memberOf(p.id)), mine = [];
     for (const c of linesOf(p)) {
       const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol, slotsOf(p).length ? p : null);

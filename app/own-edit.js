@@ -76,8 +76,10 @@ export function addNum(own, name, v, stem = 'num', more = {}) {
   return { own: { ...structuredClone(own), nums: [...structuredClone(own.nums), one] }, key };
 }
 const swap = (v, key, to) => (isFormula(v) ? v.replace(new RegExp('(?<![\\p{L}\\p{N}_.])' + key + '(?![\\p{L}\\p{N}_])', 'gu'), to) : v);
+/** A number as a formula can hold it: never 1e-7. */
+const plain = (v) => (/e/.test(String(v)) ? v.toFixed(12).replace(/\.?0+$/, '') : String(v));
 export function dropNum(own, key) {
-  const n = own.nums.find((x) => x.key === key), bare = isFormula(n.v) ? '(' + n.v.slice(1) + ')' : n.v < 0 ? '(' + n.v + ')' : String(n.v); let used = 0, long = false;
+  const n = own.nums.find((x) => x.key === key), bare = isFormula(n.v) ? '(' + n.v.slice(1) + ')' : n.v < 0 ? '(' + plain(n.v) + ')' : plain(n.v); let used = 0, long = false;
   const d = walk({ ...own, nums: own.nums.filter((x) => x !== n) }, { num: (v) => {
     const r = swap(v, key, bare); if (r === v) return v; used++; if (r === '=' + bare) return n.v; if (r.length > 120) long = true; return r;
   } });

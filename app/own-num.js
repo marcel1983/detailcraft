@@ -24,7 +24,8 @@ function atom(s) {
 }
 export const isFormula = (v) => typeof v === 'string' && v.startsWith('=');
 export const isNum = (v) => (typeof v === 'number' ? Number.isFinite(v) && Math.abs(v) <= NUM_MOST : isFormula(v) && v.length <= TEXT_MOST && !/[\u0000-\u001f\u007f]/.test(v));
-const work = (text, name) => calc(text, atom, { maxLength: TEXT_MOST, maxDepth: DEEP, name });
+// a formula has no fractions as a tape has them (6-1/2, 3/4): each / and − is an operation, so 75/2 and a/75/2 are worked out from left to right as anywhere else
+const work = (text, name) => calc(text.length > TEXT_MOST ? text : text.replace(/[-−–/÷]/g, ' $& '), atom, { maxLength: 3 * TEXT_MOST, maxDepth: DEEP, name });
 
 export function formulaFault(text, has) {
   if (!isNum(text)) return { code: 'long', text: '' };

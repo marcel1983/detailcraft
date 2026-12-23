@@ -6,7 +6,7 @@
  *   jointSteel(built, { parts, bolts, members, welds }) → what is compared: part ids, bolts (predicate), member ids, welds (predicate)
  *   sameSteel(a, b, marks?) → [sentence]: what is not the same, [] when all is
  * The same: as many pieces, holes, bolts and welds; every corner within CORNER; every hole within CORNER and HOLE in diameter; the same section, steel, weight,
- * bolt size, length and grade; the same weld size and length between the same pieces; the members stop at the same place with the same cuts. Marks, when given, too.
+ * bolt size, length and grade; as much weld of each size between the same pieces; the members stop at the same place with the same cuts. Marks, when given, too.
  */
 import { add, sub, mul, dot, len, toWorld, endX } from './geom.js';
 import { worldLoops } from './plate.js';
@@ -38,6 +38,20 @@ function sameBolt(a, b) {
   const d = sub(b.head, a.head), along = dot(d, a.axis);
   return a.kind === b.kind && a.d === b.d && Math.abs(a.length - b.length) < 0.1 && a.grade === b.grade && !!a.shop === !!b.shop && dot(a.axis, b.axis) > 0.9999 && Math.abs(along) <= 3 && len(sub(d, mul(a.axis, along))) <= CORNER;
 }
+/**
+ * As much weld of each size between the same two, in one stretch or several. A piece welded on by hand as part of an assembly (build.js: `member`) only says its
+ * size: its length there is the piece's own, and it is named with the assembly's main piece, whichever it stands on. There the size and the piece are what counts.
+ */
+function sameWelds(a, b, pair) {
+  const sum = (l, id) => { const m = new Map(); for (const { w, on } of l) { const ids = on.map((q) => (q.member ? q.id : id(q.id))), k = [w.kind, Math.round((w.size || 0) * 100), !!w.field].join(), key = k + ':' + [...ids].sort().join('|'), g = m.get(key) || { k, ids, length: 0, loose: null }; g.length += w.length; if (w.member && !w.hand) g.loose = ids[1]; m.set(key, g); } return m; };
+  const A = sum(a, (id) => pair.get(id)), B = sum(b, (id) => id), left = new Map(B);
+  for (const [key, g] of [...A].sort((p, q) => !!p[1].loose - !!q[1].loose)) {
+    const hit = left.has(key) ? key : [...left].find(([, h]) => h.k === g.k && (g.loose ? h.ids.includes(g.loose) : h.loose && g.ids.includes(h.loose)))?.[0]; if (!hit) return false;
+    const h = left.get(hit); if (!g.loose && !h.loose && Math.abs(g.length - h.length) > Math.max(1, g.length * 0.004)) return false;
+    left.delete(hit);
+  }
+  return !left.size;
+}
 export function sameSteel(a, b, marks = null) {
   const out = [], name = (p) => (p.name || p.role || p.profileName), pair = new Map(), left = [...b.list];
   if (a.list.length !== b.list.length) out.push(t('own.same.plates', { a: a.list.length, b: b.list.length }));
@@ -53,7 +67,6 @@ export function sameSteel(a, b, marks = null) {
     if (!paired(x.holes, y.holes, sameHole)) out.push(t('own.same.holes', { part: name(x.p) }));
   }
   if (!paired(a.bolts, b.bolts, sameBolt)) out.push(t('own.same.bolts'));
-  const joins = (w, v) => paired(w.on, v.on, (p, q) => (p.member ? p.id === q.id : pair.get(p.id) === q.id));
-  if (!paired(a.welds, b.welds, (x, y) => x.w.kind === y.w.kind && Math.abs((x.w.size || 0) - (y.w.size || 0)) < 0.01 && Math.abs(x.w.length - y.w.length) <= 1 && !!x.w.both === !!y.w.both && !!x.w.field === !!y.w.field && joins(x, y))) out.push(t('own.same.welds'));
+  if (!sameWelds(a.welds, b.welds, pair)) out.push(t('own.same.welds'));
   return [...new Set(out)];
 }

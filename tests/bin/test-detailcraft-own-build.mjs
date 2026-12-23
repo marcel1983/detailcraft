@@ -55,7 +55,9 @@ for (const s of [{}, { back: true }, { beam: 'W16x36', col: 'W14x90' }, { dir: [
   same(r.bad.map((q) => q.text), [], n + ': nothing to say');
 }
 { // a slope: the plate stays plumb, the bolts on the beam's own line, the nearest corner of the beam at its gap
-  const x = base({ rise: 700 }), id = put(x), r = made(x, id), C = r.b.byId.get(x.col), P = r.b.byId.get(x.beam), k = 700 / 4000;
+  const far = { ...TAB, pieces: [{ ...TAB.pieces[0], x: { lo: ['joint.x', 0], size: 150 } }], bolts: [{ ...TAB.bolts[0], a: { at: [['joint.x', 100]] } }] };
+  ok(/cut open by an edge of the beam/.test(made(...(() => { const x = base({ rise: 700 }); return [x, put(x)]; })()).bad.map((q) => q.text).join()), 'a hole the slanted end of the beam cuts open is refused');
+  const x = base({ rise: 700 }), id = put(x, far), r = made(x, id), C = r.b.byId.get(x.col), P = r.b.byId.get(x.beam), k = 700 / 4000;
   ok(!!r.p && Math.abs(r.p.frame.x[2]) > 0.9999, 'on a slope the plate is plumb', r.bad.map((q) => q.text).join(' '));
   if (r.p) {
     const mid = r.bolts[1].head, on = G.toLocal(P.frame, mid, P.voff); near(on.v, 0, 'its middle bolt is on the beam\'s line');

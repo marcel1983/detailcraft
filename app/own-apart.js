@@ -19,7 +19,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 const rolesOf = (c, own) => Object.fromEntries(ROLES[own.place].map((r) => [r, { beam: c.beam, support: c.column, a: c.a, b: c.b, column: c.column }[r]]));
 
 export function takeApart(tx, built, state, id) {
-  const c = state.connections.find((x) => x.id === id), own = ownOf(state, c), roles = rolesOf(c, own), mine = own.pieces.map((d) => ({ d, p: built.byId.get(id + '.' + d.key) })).filter((x) => x.p), now = new Map(Object.entries(roles)), out = [], lines = built.infos.get(id).lines || [], made = built.infos.get(id).welds || own.welds.map((_, i) => i);   // made: the welds there are here (own-def.js when)
+  const c = state.connections.find((x) => x.id === id), own = ownOf(state, c), roles = rolesOf(c, own), mine = own.pieces.map((d) => ({ d, p: built.byId.get(id + '.' + d.key) })).filter((x) => x.p), now = new Map(Object.entries(roles)), out = [], runs = built.infos.get(id).runs || [], made = built.infos.get(id).welds || own.welds.map((_, i) => i);   // made: the welds there are here (own-def.js when)
   const root = (d) => { let k = d.on; for (let n = 0; k && !roles[k] && n < 99; n++) k = own.pieces.find((q) => q.key === k)?.on; return k; };
   tx.removeConnections([id]);
   // the members stop where their steel does, with the joint's holes and cuts in them
@@ -45,9 +45,9 @@ export function takeApart(tx, built, state, id) {
   if (loose.length) {
     const b = build(tx.s);
     for (const { w, i } of loose) {
-      const rec = recOf(i); if (!lines[i] || !rec.size && w.kind === 'fillet') throw new Error(t('own.apart.no', { why: t('own.apart.weld') }));
-      const on = w.on.map((k) => now.get(k)), part = b.byId.get(on[1]);
-      tx.addWeld({ on, at: seat(part, lines[i]), type: w.kind, ...(rec.size ? { size: rec.size } : {}), ...(w.both ? { sides: 'both' } : {}), ...(w.field ? { field: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}) });
+      const rec = recOf(i); if (!runs[i] || !rec.size && w.kind === 'fillet') throw new Error(t('own.apart.no', { why: t('own.apart.weld') }));
+      const on = w.on.map((k) => now.get(k)), seated = (path) => { const l = [on[1], on[0]].map((k) => seat(b.byId.get(k), path)); return l.find((s) => s.kind === 'edge') || l[0]; };
+      for (const q of runs[i]) tx.addWeld({ on, at: seated(q.path), type: w.kind, ...(rec.size ? { size: rec.size } : {}), ...(q.both ? { sides: 'both' } : {}), ...(w.field ? { field: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}) });
     }
   }
   return out;

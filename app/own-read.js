@@ -19,6 +19,7 @@ import { outlineOf, loopBox } from './plate.js';
 import { holeSpot } from './profiles.js';
 import { isVertical, findSplices } from './connections.js';
 import { seams, ownerOf } from './hand-welds.js';
+import { contactOf, meet } from './own-contact.js';
 import { jointFrame, local, wayOf } from './own-frame.js';
 import { draftsOf } from './own-drafts.js';
 import { ROLES, OWN_MOST, placeType } from './own-def.js';
@@ -106,11 +107,11 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
     ends[r] = r3(r === 'b' ? Math.max(...xs) : Math.min(...xs));
   }
   // the pieces, what they are welded to first
-  const left = [...parts], order = [], ids = new Set();
-  for (let n = -1; left.length && n !== left.length;) { n = left.length; for (const p of [...left]) if (!p.attachTo || roleOf.has(p.attachTo) || ids.has(p.attachTo)) { order.push(p); ids.add(p.id); left.splice(left.indexOf(p), 1); } }
+  const left = [...parts], order = [], ids = new Set(), held = carriers(parts, [...roleOf.keys()].map((id) => built.byId.get(id)).filter(Boolean));
+  for (let n = -1; left.length && n !== left.length;) { n = left.length; for (const p of [...left]) if (!held.get(p.id) || roleOf.has(held.get(p.id)) || ids.has(held.get(p.id))) { order.push(p); ids.add(p.id); left.splice(left.indexOf(p), 1); } }
   if (left.length) no('on', { part: called(left[0]) });
   if (order.length > OWN_MOST.pieces) no('many', { max: OWN_MOST.pieces });
-  order.sort((a, b) => !a.attachTo - !b.attachTo);
+  const apart = (p) => { let k = held.get(p.id); while (k && !roleOf.has(k)) k = held.get(k); return k ? 0 : 1; }; order.sort((a, b) => apart(a) - apart(b));   // what is on a member first, then the loose ones, each before what it carries
   const keyOf = new Map(order.map((p, i) => [p.id, 'p' + (i + 1)])), who = (id) => roleOf.get(id) || keyOf.get(id);
   let nPlate = 0, nPiece = 0;
   const pieces = order.map((p) => {
@@ -118,13 +119,14 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
     if (p.pair) no('double', { part: called(p) });
     if (p.preps?.length) no('preps', { part: called(p) });
     if (p.endCuts || p.cuts.length) no('cut', { part: called(p) });
-    const f = p.frame, long = way(f.x), thick = way(f.v); if (!long || !thick) no('turned', { part: called(p) });
-    const plate = p.profile.kind === 'PL', la = long[1], ta = thick[1], wa = AX.find((a) => a !== la && a !== ta), s = local(J, add(p.start, mul(f.v, p.voff || 0))), at = (a) => s[AX.indexOf(a)], sl = long[0] === '+' ? 1 : -1, su = Math.sign(dot(f.u, J.axes[wa]));
+    const f = p.frame, thick = way(f.v), plate = p.profile.kind === 'PL', edge = plate && p.outline && thick && !way(f.x) ? edgeWay(p, J) : null, long = edge ? '+' + edge : way(f.x); if (!long || !thick) no('turned', { part: called(p) });
+    const la = long[1], ta = thick[1], wa = AX.find((a) => a !== la && a !== ta), s = local(J, add(p.start, mul(f.v, p.voff || 0))), at = (a) => s[AX.indexOf(a)], sl = long[0] === '+' ? 1 : -1, su = Math.sign(dot(f.u, J.axes[wa]));
     const o = plate ? outlineOf(p) : null, b = plate ? loopBox(o.pts) : null, T = plate ? p.profile.t : p.profile.depth, w = plate ? [b.y0, b.y1] : [-p.profile.width / 2, p.profile.width / 2], l = plate ? [b.x0, b.x1] : [0, p.length], put = (lo, hi, sg, base) => [base + sg * lo, base + sg * hi].sort((x, y) => x - y).map(r3);
-    const box = { [la]: put(l[0], l[1], sl, at(la)), [wa]: put(w[0], w[1], su, at(wa)), [ta]: [r3(at(ta) - T / 2), r3(at(ta) + T / 2)] }, map = (loop) => loop.map((q) => [r3(at(la) + sl * q[0]), r3(at(wa) + su * q[1]), ...(q[2] ? [q[2] * sl * su] : [])]);
+    const box = { [la]: put(l[0], l[1], sl, at(la)), [wa]: put(w[0], w[1], su, at(wa)), [ta]: [r3(at(ta) - T / 2), r3(at(ta) + T / 2)] }, map = edge ? (loop) => inJoint(p, J, loop, la, wa) : (loop) => loop.map((q) => [r3(at(la) + sl * q[0]), r3(at(wa) + su * q[1]), ...(q[2] ? [q[2] * sl * su] : [])]);
+    if (edge) { const b = loopBox(map(o.pts)); box[la] = [r3(b.x0), r3(b.x1)]; box[wa] = [r3(b.y0), r3(b.y1)]; }
     if (plate) nPlate++; else nPiece++;
     const m = p.member && state.members.find((x) => x.id === p.member), name = String((m?.name || (p.conn ? p.role : '')) || (plate ? t('own.name.piece', { n: nPlate }) : t('own.name.section', { profile: p.profileName, n: nPiece }))).slice(0, OWN_MOST.name);
-    return { id: p.id, key: keyOf.get(p.id), name, on: p.attachTo ? who(p.attachTo) : undefined, steel: p.material, thick, long, box, ...(plate ? { ...(p.outline ? { pts: map(o.pts), ...(o.inner?.length ? { inner: o.inner.map(map) } : {}) } : {}) } : { profile: p.profileName }) };
+    return { id: p.id, key: keyOf.get(p.id), name, on: held.get(p.id) ? who(held.get(p.id)) : undefined, steel: p.material, thick, long, box, ...(plate ? { ...(p.outline ? { pts: map(o.pts), ...(o.inner?.length ? { inner: o.inner.map(map) } : {}) } : {}) } : { profile: p.profileName }) };
   });
 
   // the holes by the line they are on, then the bolts on those lines
@@ -162,7 +164,7 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
   // welds: the one a part has with what it is welded to, those put in by hand, and a connection's
   const welds = [], pathOf = (path) => { const l = path.filter((p, i) => !i || len(sub(p, path[i - 1])) > 0.01).map((p) => local(J, p).map(r3)); if (l.length > OWN_MOST.line) no('weld', { type: String(l.length) }); return l; };
   if (hand) {
-    for (const p of order) { const m = state.members.find((x) => x.id === p.member); if (m?.attach && m.weld > 0) welds.push({ on: [who(m.attach), who(p.id)], kind: 'fillet', size: r3(m.weld), both: true, along: true }); }
+    for (const p of order) { const m = state.members.find((x) => x.id === p.member); if (m?.attach && m.weld > 0) welds.push({ on: [who(held.get(p.id)), who(p.id)], kind: 'fillet', size: r3(m.weld), both: true, along: true }); }
     const ids = new Set(order.map((p) => p.id));
     for (const w of state.welds || []) {
       const pair = w.on.map(who), touches = w.on.some((id) => ids.has(id)) || (!order.length && pair.every(Boolean)); if (!touches) continue;
@@ -194,6 +196,32 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
   }
   const slope = J.tan ? Math.ceil(Math.atan(Math.abs(J.tan)) * 180 / Math.PI * 2) / 2 : 0;
   return { place, ...(place === 'column' ? { face: J.face } : {}), slope, conn, type: placeType(place), J, D, state: S, roles, ends, pieces, groups: [...by.values()], welds, copes, from };
+}
+/**
+ * What each piece stands on, Map(piece id → id): what it is said to be welded to, unless it does not touch that. An assembly's pieces are all said to be on its
+ * main member, whichever of them they stand on: there it is the one it touches the most, of those that are held already.
+ */
+function carriers(parts, members) {
+  const out = new Map(parts.map((p) => [p.id, p.attachTo || null])), by = new Map([...members, ...parts].map((p) => [p.id, p])), wait = parts.filter((p) => { const on = by.get(p.attachTo); return on && !meet(on, p); }), most = (a, b) => { const c = contactOf(a, b); return c ? c.runs.reduce((s, r) => s + r.length, 0) : 0; };
+  for (let again = wait.length > 0; again;) {
+    again = false;
+    for (const p of [...wait]) {
+      const best = [...by.values()].filter((q) => q !== p && !wait.includes(q) && meet(q, p)).map((q) => ({ q, l: most(q, p) })).filter((x) => x.l > 0).sort((a, b) => b.l - a.l)[0]; if (!best) continue;
+      out.set(p.id, best.q.id); wait.splice(wait.indexOf(p), 1); again = true;
+    }
+  }
+  return out;
+}
+/** The axis of the joint the longest straight edge of a plate runs along, where the plate's own line runs along none: a triangle is kept along its slanted side. */
+function edgeWay(p, J) {
+  const l = p.outline.pts.map((q, i, a) => { const n = a[(i + 1) % a.length], d = [n[0] - q[0], n[1] - q[1]]; return { d: add(mul(p.frame.x, d[0]), mul(p.frame.u, d[1])), len: q[2] ? 0 : Math.hypot(...d) }; }).filter((e) => e.len > 5).sort((a, b) => b.len - a.len);
+  for (const e of l) { const a = AX.find((k) => Math.abs(dot(e.d, J.axes[k])) > SQ * e.len); if (a) return a; }
+  return null;
+}
+/** A loop of a plate's outline in two of the joint's axes. Turned over, its arcs turn the other way. */
+function inJoint(p, J, loop, la, wa) {
+  const at = (q) => local(J, toWorld(p.frame, q[0], q[1], 0, p.voff || 0)), turn = Math.sign(dot(p.frame.x, J.axes[la]) * dot(p.frame.u, J.axes[wa]) - dot(p.frame.x, J.axes[wa]) * dot(p.frame.u, J.axes[la]));
+  return loop.map((q) => { const w = at(q); return [r3(w[AX.indexOf(la)]), r3(w[AX.indexOf(wa)]), ...(q[2] ? [q[2] * turn] : [])]; });
 }
 /** Of two walls or flanges, which one a hole is in, as own-def.js says it: 0 the lower along the axis, 1 the higher; undefined where there is only one, or where it goes through both. */
 function wallOf(p, h, J, axis) {
