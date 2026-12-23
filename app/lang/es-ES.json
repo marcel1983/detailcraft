@@ -8770,5 +8770,5 @@
   "dwg.anchor.col.grout": "Mortero",
   "dwg.anchor.col.concrete": "Cota del hormigón",
   "dwg.anchor.note1-grout": "Longitud de la barra = empotramiento + mortero + placa + vuelo.",
-  "aisc.as.brace-here": "En este nudo hay una cartela de arriostramiento ({id}). La parte de la fuerza de las diagonales que pasa por esta unión se da en el panel de la cartela y no está en las fuerzas usadas aquí: súmela."
+  "aisc.as.brace-here": "En este nudo hay una cartela de arriostramiento: {id}. Parte de la fuerza de las diagonales pasa por esta unión y no está en las fuerzas usadas aquí: súmela. Donde una viga llega a un pilar, el panel de la cartela da esa parte."
 }

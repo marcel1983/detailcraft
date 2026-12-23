@@ -8868,5 +8868,5 @@
   "dwg.anchor.col.grout": "Grout",
   "dwg.anchor.col.concrete": "Top of concrete",
   "dwg.anchor.note1-grout": "Rod length = embedment + grout + plate + projection.",
-  "aisc.as.brace-here": "A bracing gusset stands at this joint ({id}). The part of its braces' force that goes through this connection is given in the gusset's panel and is not in the forces used here: add it."
+  "aisc.as.brace-here": "A bracing gusset stands at this joint: {id}. Part of its braces' force goes through this connection and is not in the forces used here: add it. Where a beam meets a column, the gusset's panel gives that part."
 }
