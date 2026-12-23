@@ -1,0 +1,83 @@
+---
+title: Bracing gussets
+summary: One gusset for the braces that meet at a beam and a column, under a beam (chevron), on a column or on a base plate, set out from a work point, with the forces on its edges.
+section: tasks
+order: 34
+keywords: bracing, vertical bracing, gusset, corner gusset, chevron, v brace, inverted v, base plate gusset, work point, wp, double angle, 2L, back to back angles, tee brace, wt, channel brace, claw angles, slotted tube, hss brace, uniform force method, ufm, eccentric moment, bevel, slope
+---
+
+A bracing gusset is one plate for all the braces that meet at a node. DetailCraft sets the plate out from the work point, cuts each brace back until it clears the other members, and joins the plate to the beam, the column or the base plate. The older [brace gusset](topic:brace-gussets) holds one brace on one member; both kinds stay available, and models that have the older one do not change.
+
+## Where it works
+
+| Layout | The gusset stands on |
+|---|---|
+| Corner | A beam and a column, above or below the beam |
+| Chevron | A beam, with one or more braces, under or over it |
+| Column | A column, with one or more braces |
+| Base | A column and its base plate. Add the [base plate](topic:base-plates) first |
+
+- The column is a wide flange or a tube, with a flange, the web or a wall square to the bracing. The beam is a wide flange, a channel or a rectangular tube with its web in the plane of the bracing.
+- All the braces of one gusset lie in one plane.
+- What cannot be built is refused, and the message says why. Nothing is moved.
+
+## Add bracing gussets
+
+1. Select the braces. One brace of a node is enough: the others at that node come with it.
+2. Choose {{ui:Bracing gusset}} in the {{ui:Connect}} group's {{ui:More}} menu, or type BRACING on the command line.
+3. Each free end of the selected braces at a node gets a gusset. Braces that meet at one node share it.
+
+Select a gusset (click the plate) to change its settings. {{ui:Apply to similar (n)}} copies it to nodes like it, and [connection templates](topic:connection-templates) keep its settings for other models.
+
+## The ends of the braces
+
+| Brace | How it is held |
+|---|---|
+| Angle, channel, flat bar | One face on the gusset, bolted or welded |
+| Double angle | One angle on each side of the gusset, bolted or welded, with bolted fillers between them |
+| Tee | Its flange on the gusset, bolted at both sides of the stem, or welded |
+| Wide flange | Four claw angles on its flanges and two plates on its web, bolted |
+| Tube, square, rectangular or round | Slotted over the gusset and welded |
+
+- A brace that is turned the wrong way is refused with the way to turn it.
+- {{ui:Brace to the gusset}} chooses {{ui:Bolted}} or {{ui:Welded}} for the shapes that can be either.
+- With two or more braces, open {{ui:Own settings}} under {{ui:Each brace}} to give one of them its own bolts, lap or clearance. An empty box has the gusset's own value, shown in gray.
+- A tube's lap shorter than the tube is deep is reported, with the shear lag factor U of AISC 360-22 Table D3.1.
+
+### Double angles
+
+A double angle is one brace in the model with a profile such as `2L4x4x3/8x1/2`: two catalog angles back to back, the last number being the gap in inches. The gap has to be the thickness of the gusset. Each angle is a part of its own in the lists, drawings, IFC and [NC files](topic:nc-export). {{ui:Fillers in each half of the double angle}} puts bolted plates between them; how many there must be is for the engineer to say.
+
+## The gusset at the column
+
+{{ui:Gusset to the column}} has five ways: {{ui:Welded}}, {{ui:Two angles}}, {{ui:Tab}}, {{ui:End plate}}, or {{ui:Not held: the beam takes it all}}. The braces stop clear of these parts. Bolts cannot go through the wall of a tube column: weld the gusset, or use a tab.
+
+The gusset is welded in the shop to the beam or to the column ({{ui:Gusset goes in the shop with}}); a weld to the other one is a field weld and is on the site detail.
+
+The inner corner is clipped by {{ui:Clip at the gusset's inner corner}} (20) to clear the weld between the members. The outer corners are cut square to the braces, and sizes go up to whole steps of {{ui:Round sizes up to}} (5).
+
+## The work point
+
+{{ui:Work point}} is the point the lines of the braces should pass through: the crossing of the {{ui:Center lines}}, the {{ui:Gusset's corner}}, or an offset you type.
+
+- The braces stay where they are drawn. When a line misses the work point, DetailCraft tells you by how much.
+- {{ui:Move the end to the work point}} then moves the brace's end. Its other end stays.
+- A line that does not pass through the crossing of the center lines makes a moment. The message gives the distance and, once you type the force, the moment.
+
+## Forces on the edges
+
+Type each brace's {{ui:Force, kN (tension +)}} under {{ui:Each brace}}. The panel then shows the force along and across each edge of the gusset, and its moment:
+
+- At a corner, by the Uniform Force Method of the AISC Manual, Part 13. Special case 1 is used when the brace passes through the gusset's corner, special case 2 when you type {{ui:Force moved from the beam to the column, kN}}, and special case 3 when the gusset is not held at the column.
+- At a chevron, by statics, as in AISC Design Guide 29.
+- Special case 4 (bolts outside the column's flanges) is not offered.
+
+Where the method does not apply, such as two braces in one corner or a gusset on a base plate, the panel says so and shows no figures. The figures are an aid for the engineer: DetailCraft does not check the strength of the gusset, the bolts or the welds.
+
+## Drawings
+
+The site detail shows the gusset with its work point (WP), the center lines, each brace's distance from the work point to its end, its slope triangle (out of 1000, or of 12 inches when the drawings are in feet and inches), the sizes, the field bolts and welds, and a section. The gusset is on the assembly drawing of the member it is welded to in the shop, and has its own shop drawing and NC file.
+
+## Convert an older gusset
+
+Select a brace gusset and choose {{ui:Convert to a bracing gusset}}. It is replaced, with those of the other braces of its node, by one plate with the same thickness, bolts and welds. When their settings do not fit one plate, nothing changes and the message says why. One {{ui:Undo}} brings the older ones back.

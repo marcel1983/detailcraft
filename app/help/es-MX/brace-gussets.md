@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: 5ce50e41
+from: ee396dc9
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -11,7 +11,7 @@ Una placa de nudo de contraviento es una placa soldada en taller a la columna (o
 
 - El extremo del contraviento queda sobre la línea de una columna o una viga (dentro de 1 mm), y el contraviento no es casi paralelo a esa línea. Una columna es el apoyo cuando existe; si no, es la viga.
 - La placa de nudo queda en el plano del contraviento y en la línea del apoyo. Un **ángulo** debe tener un ala en ese plano, y una **solera** debe tener su cara en él: gire el contraviento (su {{ui:Rotación (°)}}) hasta lograrlo. Si las alas del ángulo están a 45° del plano, DetailCraft lo indica y no construye nada.
-- Los perfiles I y los canales como contraventeos no se conectan.
+- Los perfiles I, los canales, las tes y los ángulos dobles como contravientos llevan una [placa de nudo de contravientos](topic:bracing-gussets).
 - En un apoyo de **te**, la placa de nudo va en el exterior del patín o en el costado del alma; en una C formada en frío, solo en su espalda; en una Z formada en frío no se construye. El mensaje lo indica.
 
 ## Agregar placas de nudo
@@ -28,7 +28,7 @@ Seleccione una placa de nudo (haga clic en la placa) para cambiar sus ajustes. {
 - **Pernos (ángulos, soleras).** {{ui:Pernos}} (3) en una línea a lo largo del contraviento, el primero a {{ui:Distancia de los pernos al extremo}} (40) del extremo cortado, con un {{ui:Paso de pernos}} (75). En un ángulo atraviesan el ala en el plano de la placa de nudo, a {{ui:Gramil de pernos}} desde el talón (0 = en medio del ala); en una solera, sobre su eje central (o desplazados del eje según el gramil). Longitud de sujeción de pernos = ala o solera + placa de nudo.
 - **La placa de nudo.** Un rectángulo: desde la cara del apoyo hacia afuera, más allá del último perno la distancia al extremo, y a lo largo del apoyo lo que requieran los pernos. Queda contra la cara posterior del ala del ángulo (o contra la cara de la solera). En un tubo, corre por la parte media del tubo, bajo el {{ui:Traslape del tubo sobre la placa de nudo}} (200) del tubo, con espacio para las soldaduras. En un alma entra entre los patines hasta el alma.
 - **Juntas.** En la base de una columna, la placa de nudo baja hasta la placa base. Donde una viga cruza la junta (un contraviento que sube a una esquina viga-columna), la placa de nudo queda por debajo o por encima de la viga. Si con eso los pernos o el traslape quedan sin su distancia al extremo, DetailCraft advierte.
-- **Soldaduras.** La placa de nudo a su apoyo, por ambos lados. El tubo a la placa de nudo, con cuatro líneas a lo largo del traslape.
+- **Soldaduras.** La placa de nudo a su apoyo, por ambos lados. El tubo a la placa de nudo, con cuatro líneas a lo largo del traslape. Se avisa de un traslape menor que el peralte del tubo, o que pasa de la mitad del tubo.
 
 ## Un tubo atornillado a su placa de nudo
 
@@ -57,5 +57,5 @@ Un tubo rectangular necesita una pared a escuadra con la placa de nudo: si está
 
 - La placa de nudo pertenece al ensamble del apoyo (soldada en taller). El contraviento sale con sus agujeros perforados y va a su propio archivo NC.
 - La [verificación de interferencias](topic:clash-check) deja fuera un contraviento y su propia placa de nudo.
-- Todavía no se generan placas de nudo soldadas a la vez a viga y columna, esquinas con chaflán ni la disposición por punto de trabajo de una conexión Uniform Force Method. La placa de nudo no se suelda a una viga con la que toca.
+- Esta placa de nudo no se suelda a una viga con la que toca. Para una sola placa en la viga y la columna, para los contravientos de un chevrón o para trazarla desde un punto de trabajo, use una [placa de nudo de contravientos](topic:bracing-gussets); un botón del panel convierte esta.
 - DetailCraft no diseña la placa de nudo ni los pernos (no hay verificaciones de resistencia); las advertencias son de separación y de ajuste.

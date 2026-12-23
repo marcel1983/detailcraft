@@ -57,7 +57,7 @@ All lengths are millimeters, points `[x, y, z]` with z up, as in the model.
 | `member_add` | Edit | A beam, column, brace or plate between two points, with the camber and shear studs of a beam |
 | `connection_add` | Edit | End plates, shear tabs, base plates, splices or gussets where the given members meet, as the {{ui:Connect}} buttons do |
 | `connection_get` | Read | One connection by id: its type, the members it joins and every parameter as the panel on the right shows it (millimeters, grades); use these names with `connection_set` |
-| `connection_set` | Edit | Changes parameters of one or more connections by id, as the panel on the right does. Names it does not know for that connection are listed as ignored, and the problems found on the changed connections come back |
+| `connection_set` | Edit | Changes parameters of one or more connections by id, as the panel on the right does; on a [bracing gusset](topic:bracing-gussets) also the force and the own settings of each brace. Names it does not know for that connection are listed as ignored, and the problems found on the changed connections come back |
 | `connection_delete` | Edit | Deletes connections by id; the members stay |
 | `member_set` | Edit | Changes one member: start and end points, profile, material, rotation, position (top, middle, bottom), name, phase, camber and shear studs of a beam. Fields left out are kept |
 | `member_delete` | Edit | Deletes members by id; their connections go with them |
