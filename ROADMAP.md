@@ -11,6 +11,7 @@ Actualizado: 23 de diciembre de 2026.
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | En curso: parte 1 de 4 integrada |
+| 6 | Faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
 
@@ -62,9 +63,21 @@ Actualizado: 23 de diciembre de 2026.
 - Nubes de puntos.
 - Placas cónicas y torcidas.
 
-**Después del grupo 5**
-- Proponer los cinco grupos al proyecto original, en PR separados.
+**Al terminar el grupo 5**
+- Proponer los grupos 1 a 5 al proyecto original, en PR separados.
 - Otra auditoría del código completo.
+
+**Grupo 6. Faltantes de la ayuda del programa**
+
+Sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
+
+- **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.
+- **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; piezas curvas y placas dobladas en la revisión de choques; piezas curvas en IFC.
+- **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
+- **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
+- **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
+- **Escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
+- **Trabajo en equipo:** guardado en la nube, y ver qué está editando cada persona.
 
 ## Por confirmar antes de confiar en ello
 
