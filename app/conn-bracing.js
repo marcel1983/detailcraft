@@ -463,6 +463,16 @@ export function withOwn(c, id, patch) {
   if (Object.keys(own).length) braces[id] = own; else delete braces[id];
   return Object.keys(braces).length ? { ...c.extra, braces } : null;
 }
+/** Why own settings by brace cannot be taken as they are (plain English, for the assistant's tools), or ''. */
+export function badOwn(c, all) {
+  for (const [id, set] of Object.entries(all)) {
+    if (!c.braces.some((b) => b.id === id)) return `Member ${id} is not a brace of connection ${c.id}: ${c.braces.map((b) => b.id).join(', ')}.`;
+    if (!set || typeof set !== 'object') return `The settings of ${id} must be an object.`;
+    const given = Object.fromEntries(Object.entries(set).filter(([, v]) => v !== null)), kept = cleanOwn(given), lost = Object.keys(given).filter((k) => !Object.hasOwn(kept, k));
+    if (lost.length) return `Not a setting of a brace, or not a value it can have: ${lost.join(', ')}. Settings: P, ${BRACE_KEYS.join(', ')}.`;
+  }
+  return '';
+}
 export { num };
 const membersList = (c) => { const main = mainId(c); return [main, ...[c.column, c.beam].filter((id) => id && id !== main), ...(c.braces || []).map((b) => b.id)]; };
 const kindOf = (c, x, b) => x.profile(b.id)?.kind, CLAW = ['brClaw', 'brSplit', 'brWebT', 'brWebG'], BOLTS = ['bolts', 'bracePitch', 'braceEdge'];

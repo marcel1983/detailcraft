@@ -131,6 +131,14 @@ for (const [layout, profile, o] of [...CASES, ['corner', 'HSS5.563x0.258', { par
   if (tubes.length) ok(Nc.ncRefusal(tubes[0]), at + ': a slotted tube has none, and why is said');
   for (const p of b.parts.filter((x) => x.conn === id && x.type !== 'angle')) ok(!Shop.shopRefusal(p), at + ': ' + p.id + ' has its drawing');
 }
+// ---- the assistant's tools ----
+{
+  const Ag = await load('agents.js'), n = node('mid', 'HSS4x4x1/4'), { m, id } = n, made = () => B.build(m.state), tool = Object.fromEntries(Ag.detailTools({ model: () => m, built: made, marks: () => Mk.markParts(made()), busy: () => null }).map((x) => [x.name, x])), [a, b2] = n.ids.braces, row = () => m.state.connections.find((c) => c.id === id);
+  m.change('off', (tx) => tx.removeConnections([id])); const r = tool.connection_add.run({ type: 'bracing', members: [n.ids.beam, a, b2] }); same([r.added.length, r.problems.length], [1, 0], 'connection_add'); m.undo(); m.undo();
+  tool.connection_set.run({ ids: [id], params: { tp: 14 }, braces: { [a]: { P: 250, braceGap: 35 }, [b2]: { P: -250 } } }); same([row().params.tp, row().extra.braces], [14, { [a]: { braceGap: 35, P: 250 }, [b2]: { P: -250 } }], 'connection_set: settings by brace'); ok(made().infos.get(id).forces?.rows?.length > 0, 'and the forces follow', JSON.stringify(made().infos.get(id).forces));
+  for (const bad of [{ [a]: { P: 'x' } }, { m999: { P: 1 } }, { [a]: { tp: 3 } }, { [a]: { brJoin: 9 } }]) { let e = ''; try { tool.connection_set.run({ ids: [id], params: {}, braces: bad }); } catch (x) { e = x.message; } ok(e, 'refused: ' + JSON.stringify(bad)); }
+  tool.connection_set.run({ ids: [id], params: {}, braces: { [a]: { P: null, braceGap: null }, [b2]: { P: null } } }); ok(!row().extra, 'null takes them away');
+}
 const T = tally?.() || { pass: 0, fail: 0 }; pass += T.pass; fail += T.fail;
 console.log(`bracing-use: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

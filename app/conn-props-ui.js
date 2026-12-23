@@ -63,7 +63,7 @@ export function mountConnProps(ctx) {
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);
     out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
-    out.push(...bracingBlocks({ ST, edit, print, field, selectIn, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
+    out.push(...bracingBlocks({ ST, edit, print, field, selectIn, partLabel, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
     out.push(jointBlock({ ST, edit, field, numIn, selectIn }, c));
     out.push(templateBlock([c]));
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment

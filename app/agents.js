@@ -44,6 +44,7 @@
  *   usd_export       export  the steel model as OpenUSD (.usda, .usdc, .usdz), to a path in Studio or a download (0.7 AS.6)
  * (app.usd(format) → { data, report, name, type } and app.download(name, data, type) are the page's)
  */
+import { withOwn, badOwn } from './conn-bracing.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43
 import { panelOf, cutList as framingCutList, cleanPanelSpec, newPanelId } from './framing.js';   // 0.8 EG.6
 import { SOIL_DEFAULTS, checkFooting, pileGroup, retainingWall } from './foundation.js';   // 0.8 EG.5
@@ -478,13 +479,16 @@ export function detailTools(app) {
       inputSchema: obj({
         ids: { description: 'Connection ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 500 },
         params: { description: 'Parameter names and their new values.', type: 'object' },
+        braces: { description: 'Only for connections of type bracing: settings of one brace, by the brace\'s member id. P is its force in kN, tension positive; the other names are those of params (brJoin, braceGap, brLap, bolts, pitch, braceEdge, braceWeld…). null goes back to the connection\'s own value.', type: 'object' },
       }, ['ids', 'params']),
       run: (a) => {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
         const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(laterParams(c.type), k); })))];
-        step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) tx.updateConnection(id, a.params); });
+        const own = Object.entries(a.braces || {});
+        for (const id of own.length ? a.ids : []) { const c = s.connections.find((x) => x.id === id), no = c.type !== 'bracing' ? 'Connection ' + id + ' is not of type bracing: it has no settings by brace.' : badOwn(c, a.braces); if (no) throw new Error(no); }
+        step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) { tx.updateConnection(id, a.params); for (const [brace, set] of own) tx.setConnFields(id, { extra: withOwn(tx.s.connections.find((x) => x.id === id), brace, set) }); } });
         const st = M().state;
         const probs = app.built().problems.filter((p) => a.ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
         return { changed: a.ids, ignored, params: Object.fromEntries(a.ids.map((id) => [id, { ...st.connections.find((c) => c.id === id).params }])), problems: probs };

@@ -2,7 +2,7 @@
 /**
  * conn-bracing-ui.js — what the Details panel of a bracing gusset (conn-bracing.js) has beside its settings: each brace's force and own settings, the button
  * that moves a brace's end to the work point, and, on a present brace gusset, the button that makes it one of these.
- *   bracingBlocks(ctx, c) → elements; ctx: { ST, edit, print, field, textIn, refresh }
+ *   bracingBlocks(ctx, c) → elements; ctx: { ST, edit, print, field, selectIn, partLabel, kindOf, refresh }
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
@@ -17,7 +17,7 @@ export function bracingBlocks(ctx, c) {
   if (c.type === 'gusset') return convertBlock(ctx, c);
   if (c.type !== 'bracing') return [];
   const info = ST.built.infos.get(c.id), out = el('div', { className: 'dc-props dc-block', dataset: { braces: '' } }, el('p', { className: 'dc-sub' }, tr('brac.p.title')));
-  const name = (id) => { const m = ST.model.member(id); return [ST.marks.partMark.get(id), m?.name || m?.profile].filter(Boolean).join(' '); };
+  const name = ctx.partLabel;   // with where it starts: braces that are the same part have the same mark
   const set = (id, k, v) => edit(tr('brac.undo.own', { what: (k === 'P' ? tr('brac.p.force') : PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.setConnFields(c.id, { extra: withOwn(tx.s.connections.find((x) => x.id === c.id), id, { [k]: v }) }));
   /** A box that may stay empty: then the brace has the connection's value, shown gray. */
   const box = (id, k, value, shared, { text = false, signed = false } = {}) => {
@@ -46,6 +46,7 @@ export function bracingBlocks(ctx, c) {
       grid.append(...field(PARAM_LABELS[k] || k, input));
     }
     const d = el('details', { open: open.has(key) }, el('summary', {}, tr('brac.p.own') + (Object.keys(own).some((k) => k !== 'P') ? ' *' : '')), grid);
+    d.style.gridColumn = '1 / -1';
     d.addEventListener('toggle', () => { if (d.open) open.add(key); else open.delete(key); });
     out.append(d);
   }
