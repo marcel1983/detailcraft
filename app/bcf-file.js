@@ -137,7 +137,7 @@ export async function writeBcf(topics, { version = '2.1', texts, project, date =
       hold('Viewpoints', 'ViewPoint', el(version === '3.0' ? 'ViewPoint' : 'Viewpoints', { Guid: v.id }, [el('Viewpoint', null, nm), pic ? el('Snapshot', null, pn) : null]));
     }
     used.TopicTypes.add(T.type); used.TopicStatuses.add(T.status); if (T.priority) used.Priorities.add(T.priority); if (T.stage) used.Stages.add(T.stage); for (const l of T.labels || []) used.TopicLabels.add(l); for (const u of [T.by || '-', T.who, T.changedBy, ...T.comments.flatMap((c) => [c.by || '-', c.changedBy])]) if (u) used.Users.add(u); const sn = kid(X, 'BimSnippet')?.a?.SnippetType; if (sn) used.SnippetTypes.add(sn);
-    const dir = T.id; if (taken.has(dir)) continue; taken.add(dir);
+    const dir = X.a.Guid; if (taken.has(T.id)) continue; taken.add(T.id);   // spelled as the file it came in had it
     files.push({ name: dir + '/markup.bcf', data: writeXml(M) }); for (const [n, b] of F) files.push({ name: dir + '/' + n, data: b });
   }
   const out = [{ name: 'bcf.version', data: writeXml(version === '3.0' ? el('Version', { VersionId: '3.0' }) : el('Version', { VersionId: '2.1' }, [el('DetailedVersion', null, '2.1')])) }], beside = new Map(same?.files || []);

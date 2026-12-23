@@ -10,6 +10,7 @@
  */
 import { guidFor, guidSeed } from './ifc.js';
 import { crc32 } from './zip.js';
+import { nodeName } from './model.js';
 import { t } from './i18n.js';
 import { anchorOf } from './problems-detailcraft.js';
 
@@ -37,7 +38,7 @@ export function topicsFromClashes(clashes, { model, built, marks, by = '' }) {
   const size = (part) => { const p = built.byId.get(part); return p ? p.profileName : ''; }, guid = (part, ref) => (ref?.kind === 'footing' ? ids.idOf('footing', ref.id) : built.byId.has(part) ? ids.idOf('part', part) : null);
   return [...pairs].map(([k, { c, n }]) => {
     const a = name(c.aPart, c.a), b = name(c.bPart, c.b), depth = Math.round((c.depth || 0) * 10) / 10;
-    return { id: guidOf(guidSeed(model.state) + 'clash' + k), title: t('bcf.clash.title', { a, b }), type: 'Clash', status: 'Open', by, text: t('bcf.clash.text', { a: [a, size(c.aPart)].filter(Boolean).join(' '), b: [b, size(c.bPart)].filter(Boolean).join(' '), depth, n }),
+    return { id: guidOf(guidSeed(model.state) + 'clash' + k), title: t('bcf.clash.title', { a, b, where: c.at ? nodeName(model.state, c.at) : '' }).replace(/[\s,]+$/, ''), type: 'Clash', status: 'Open', by, text: t('bcf.clash.text', { a: [a, size(c.aPart)].filter(Boolean).join(' '), b: [b, size(c.bPart)].filter(Boolean).join(' '), depth, n }),
       views: c.at ? [{ id: guidOf(guidSeed(model.state) + 'view' + k), cam: lookingAt(c.at), pick: [guid(c.aPart, c.a), guid(c.bPart, c.b)].filter(Boolean) }] : [] };
   });
 }

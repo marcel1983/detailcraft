@@ -10,7 +10,7 @@
  *     catalog or ''. A name is never exchanged without being shown: 'like' (the same sizes written another way) waits for a yes; 'none' for a choice
  *   ready(items, table) → { go, out: [{ item, why }] }     which pieces can enter with that table
  *   planItems(items, table, custom, { fromStart }) → [{ item, member }] | throws     member = what Tx.addMember takes, with its holes; fromStart: the file's sections are seen from the start
- *   alreadyThere(plan, members) → Set of plan rows that stand in the model already
+ *   alreadyThere(plan, members, steel: xch-out.js items of the built model) → Set of plan rows that stand in the model already, by a member's line or by the steel itself (a connection's plate too)
  *   placeItems(tx, plan, { phase }) → { ids, failed: [{ ref, why }], holes, lostHoles }
  */
 import { getProfile, plateName, cleanCustom, holeFaces } from './profiles.js';
@@ -129,25 +129,32 @@ export function planItems(items, table, custom = [], { fromStart = false } = {})
     // the section stands in the file's axes with (a, b) across and up; seen from the start its left and right are the other way round
     const cp = item.cp >= 1 && item.cp <= 10 ? item.cp : 5, side = (item.flipU ? -1 : 1) * (fromStart ? -1 : 1), high = item.flipV ? -1 : 1, m = middleFrom(cp, p);
     const du = m[0] * side + (item.off?.[0] || 0) * (fromStart ? -1 : 1), dv = m[1] * high + (item.off?.[1] || 0);
-    let position = 'middle', shift = [du, dv];
+    let position = 'middle', shift = [du, dv]; const mid = [start, end].map((p) => add(p, add(mul(f.u, du), mul(f.v, dv))));
     if (Math.abs(du) < 1e-6 && Math.abs(Math.abs(dv) - p.depth / 2) < 1e-6) { position = dv * high < 0 ? 'top' : 'bottom'; shift = [0, 0]; }   // on its top or bottom line: the line stays where the file has it
     const by2 = add(mul(f.u, shift[0]), mul(f.v, shift[1]));
     start = add(start, by2); end = add(end, by2);
     let v = mul(f.v, high);
     if (side * high < 0) { const k = start; start = end; end = k; }   // a mirrored section is the same steel run the other way
     const rotation = rotationFor(start, end, v), voff = position === 'top' ? -p.depth / 2 : position === 'bottom' ? p.depth / 2 : 0, got = holesOf(item.holes, start, end, rotation, voff, p);
-    out.push({ item, member: { type: typeOf(item), profile: p.name, material: item.grade || undefined, name: item.mark, start, end, rotation, position }, holes: got.holes, lost: got.lost, unsure: !sure });
+    out.push({ item, member: { type: typeOf(item), profile: p.name, material: item.grade || undefined, name: item.mark, start, end, rotation, position }, holes: got.holes, lost: got.lost, unsure: !sure, mid });
   }
   return out;
 }
 
 const NEAR = 1;
-export function alreadyThere(plan, members) {
+/** The middle of a plate's box and its thickness, for telling whether two are the same one. */
+function boxOf(it) { const l = it.loops3[0], lo = [0, 1, 2].map((i) => Math.min(...l.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...l.map((p) => p[i]))); return { a: lo, b: hi }; }
+export function alreadyThere(plan, members, steel = []) {
   const cell = (p) => p.map((v) => Math.round(v / 10)).join(','), has = new Map(), hit = new Set();
-  for (const m of members) for (const k of new Set([cell(m.start), cell(m.end)])) { if (!has.has(k)) has.set(k, []); has.get(k).push(m); }
-  const around = (p) => { const out = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const c of [-1, 0, 1]) out.push(...(has.get([Math.round(p[0] / 10) + a, Math.round(p[1] / 10) + b, Math.round(p[2] / 10) + c].join(',')) || [])); return out; };
+  const know = (name, start, end) => { const m = { name, start, end }; for (const k of new Set([cell(start), cell(end)])) { if (!has.has(k)) has.set(k, []); has.get(k).push(m); } };
+  for (const m of members) know(m.profile, m.start, m.end);
+  for (const it of steel) if (it.kind === 'member') know(it.section, it.start, it.end); else { const q = boxOf(it); know('PL ' + Math.round(it.thickness * 10), q.a, q.b); }
   const at = (a, b) => len(sub(a, b)) <= NEAR;
-  plan.forEach((r, i) => { const m = r.member; if (m && around(m.start).some((q) => same(q.profile, m.profile) && ((at(q.start, m.start) && at(q.end, m.end)) || (at(q.start, m.end) && at(q.end, m.start))))) hit.add(i); });
+  const found = (name, s, e) => { for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const c of [-1, 0, 1]) for (const q of has.get([Math.round(s[0] / 10) + a, Math.round(s[1] / 10) + b, Math.round(s[2] / 10) + c].join(',')) || []) if (same(q.name, name) && ((at(q.start, s) && at(q.end, e)) || (at(q.start, e) && at(q.end, s)))) return true; return false; };
+  plan.forEach((r, i) => {
+    const m = r.member; if (!m) return; const q = r.item.kind === 'plate' ? boxOf(r.item) : null;
+    if (found(m.profile, m.start, m.end) || (r.mid && found(m.profile, ...r.mid)) || (q && found('PL ' + Math.round(r.item.thickness * 10), q.a, q.b))) hit.add(i);
+  });
   return hit;
 }
 

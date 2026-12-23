@@ -11,7 +11,7 @@ import { FILE_MAX } from './model.js';
 import { readSdnf } from './sdnf.js';
 import { readCis2 } from './cis2-read.js';
 import { sectionTable, sizesApart, ownFrom, ready, planItems, alreadyThere, placeItems } from './xch-in.js';
-import { handed } from './xch-out.js';
+import { handed, outItems } from './xch-out.js';
 import { xchDialog, xchRow, readMap, writeMap, some, OUT_NAMES, IN_NAMES } from './xch-ui.js';
 import { readNum } from './numtext.js';
 
@@ -35,11 +35,11 @@ export function mountXchIn(ctx) {
 
   function look(file, got) {
     const custom = ST.model.state.profiles, back = Object.fromEntries(Object.entries(readMap(OUT_NAMES)).map(([here, there]) => [there.toUpperCase(), here])), kept = { ...back, ...readMap(IN_NAMES) }, table = sectionTable(got.items, custom, kept), made = [];
-    let view = 'iso', shift = [0, 0, 0], start = false, skip = true, now = null; const listId = 'dc-xch-cat';
+    let view = 'iso', shift = [0, 0, 0], start = false, skip = true, now = null, steel = null; const listId = 'dc-xch-cat';
     const sums = el('p', { role: 'status', dataset: { xchSum: '' } }), pic = el('div', { className: 'dc-xch-pic' }), outs = el('div', {}), go = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { xchIn: 'go' }, onclick: () => place() });
     const moved = () => (shift.some((v) => v) ? got.items.map((it) => { const m = (p) => [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2], ...p.slice(3)]; return { ...it, ...(it.kind === 'member' ? { start: m(it.start), end: m(it.end) } : { loops3: it.loops3.map((l) => l.map(m)) }), holes: (it.holes || []).map((h) => ({ ...h, at: m(h.at) })) }; }) : got.items);
     function count() {
-      const r = ready(moved(), table), plan = planItems(r.go, table, [...custom, ...made], { fromStart: start }), good = plan.filter((q) => q.member), here = skip ? alreadyThere(good, ST.model.state.members) : new Set(), take = good.filter((_, i) => !here.has(i)), room = FILE_MAX.members - ST.model.state.members.length;
+      const r = ready(moved(), table), plan = planItems(r.go, table, [...custom, ...made], { fromStart: start }), good = plan.filter((q) => q.member), here = skip ? alreadyThere(good, ST.model.state.members, steel ||= outItems(ST.built, ST.marks).items) : new Set(), take = good.filter((_, i) => !here.has(i)), room = FILE_MAX.members - ST.model.state.members.length;
       const why = new Map(); for (const q of [...r.out, ...plan.filter((x) => !x.member)]) { const l = why.get(q.why) || []; l.push(q.item.mark || q.item.section || q.item.ref); why.set(q.why, l); } const unsure = take.filter((q) => q.unsure).length;
       now = { take, custom: made.filter((p) => take.some((q) => q.member.profile === p.name)) };
       go.disabled = !take.length || take.length > room; go.textContent = tr('xch.in.go', { n: take.length }); sums.textContent = tr('xch.in.sum', { n: take.length, all: got.items.length }); draw();
@@ -68,7 +68,7 @@ export function mountXchIn(ctx) {
       return el('tr', { className: r.how === 'none' || r.how === 'like' ? 'is-open' : '' }, el('td', {}, r.name || tr('xch.in.noname')), el('td', { className: 'n' }, String(r.n)), el('td', {}, input), el('td', {}, el('span', { className: r.how === 'none' || r.how === 'like' ? 'dc-bg-red' : '' }, say), r.differs.length ? el('div', { className: 'dc-bg-red' }, tr('xch.in.differs', { list: r.differs.map(([k, a, b]) => k + ' ' + Math.round(a * 10) / 10 + ' / ' + Math.round(b * 10) / 10).join('; ') })) : null, ...btns));
     }
     paint();
-    const views = el('div', { className: 'dc-seg', role: 'group', 'aria-label': tr('xch.in.view') }, ...Object.keys(VIEWS).map((k) => el('button', { type: 'button', 'aria-pressed': String(k === view), dataset: { xchView: k }, onclick: () => { view = k; for (const b of views.children) b.setAttribute('aria-pressed', String(b.dataset.xchView === k)); draw(); } }, tr('xch.view.' + k))));
+    const views = el('div', { className: 'dc-xch-views', role: 'group', 'aria-label': tr('xch.in.view') }, ...Object.keys(VIEWS).map((k) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(k === view), dataset: { xchView: k }, onclick: () => { view = k; for (const b of views.children) b.setAttribute('aria-pressed', String(b.dataset.xchView === k)); draw(); } }, tr('xch.view.' + k))));
     const box = (id, on, key, change) => { const i = el('input', { type: 'checkbox', checked: on, id: 'dc-xch-' + id, dataset: { xchIn: id }, onchange: () => { change(i.checked); count(); } }); return el('p', { className: 'dc-bg-check' }, i, ' ', el('label', { for: i.id }, tr(key))); };
     const phase = el('select', { className: 'dc-select', dataset: { xchIn: 'phase' } }, ...ST.model.state.phases.map((p) => el('option', { value: p.n, selected: p.n === ST.curPhase }, p.name || tr('phase.default', { n: p.n })))), off = ['X', 'Y', 'Z'].map((k, i) => { const q = el('input', { type: 'text', className: 'dc-input', inputMode: 'decimal', value: '0', size: 8, 'aria-label': tr('xch.in.move') + ' ' + k, dataset: { xchMove: k }, onchange: () => { const v = readNum(q.value); if (!Number.isFinite(v) || Math.abs(v) > 1e7) { q.setAttribute('aria-invalid', 'true'); return; } q.removeAttribute('aria-invalid'); shift[i] = v; count(); } }); return q; });
     const notes = got.notes.map((n) => el('li', {}, tr(hasKey('xch.note.' + n.key) ? 'xch.note.' + n.key : 'xch.note.packet', { n: n.n }) + (n.more?.filter(Boolean).length ? ' (' + n.more.filter(Boolean).slice(0, 6).join(', ') + (n.n > n.more.length ? ', …' : '') + ')' : '')));

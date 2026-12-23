@@ -20,9 +20,12 @@ export function mountBcf(ctx) {
   const { ST, print } = ctx; let open = '', only = 'open', find = '', shown = SHOWN, serial = 0; const pics = new Map(), draft = new Map();
   const list = () => ST.model.state.topics || [], texts = (h) => ST.model.refFiles.get(h), again = () => { if (ST.reportTab === 'topics') ctx.renderReport(); };
   const store = () => { try { return globalThis.localStorage; } catch { return null; } }; let mine = ''; try { mine = store()?.getItem(NAME) || ''; } catch { /* asked again */ }
+  /** An issue is no steel: a clash check stays good when one is written. */
+  const edit1 = (label, fn) => { const c = ST.clashRes, good = c && c.version === ST.model.version, r = ctx.edit(label, fn); if (good && ST.clashRes === c) c.version = ST.model.version; return r; };
   const btn = (id, text, onclick, o = {}) => el('button', { type: 'button', className: (o.link ? 'dc-linkbtn' : (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc') + (o.danger ? ' btn-danger' : ''), disabled: !!o.off, title: o.title, dataset: { bcf: id }, onclick }, text);
   const word = (kind, v) => { const k = 'bcf.' + kind + '.' + String(v).toLowerCase().replace(/[^a-z]+/g, '-'); return hasKey(k) ? tr(k) : v; };
   const day = (d) => { const t = Date.parse(d); return Number.isFinite(t) && t > 0 ? new Date(t).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
+  const dueDay = (d) => (/^\d{4}-\d\d-\d\d/.test(d) ? new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');   // the day as written, in any time zone
   const closed = (r) => /closed|resolved|done|cerrad|resuelt/i.test(r.status);
   const hits = () => list().filter((r) => (only === 'all' || (only === 'open' ? !closed(r) : only === 'closed' ? closed(r) : r.status === only.slice(2))) && (!find || [r.title, r.text, r.who, r.by, ...r.comments.map((c) => c.text)].join('\n').toLowerCase().includes(find.toLowerCase())));
   const field = (label, input, note) => { input.id ||= 'dc-bcf-' + (++serial); return el('div', { className: 'dc-bg-row' }, el('label', { for: input.id }, label), el('div', {}, input, note ? el('span', { className: 'dc-note' }, note) : null)); };
@@ -67,7 +70,7 @@ export function mountBcf(ctx) {
         const v = { title: i.title.value, type: i.type.value, status: i.status.value, priority: i.priority.value, who: i.who.value, text: i.text.value, due: i.due.value && (r?.due || '').slice(0, 10) === i.due.value ? r.due : i.due.value ? i.due.value + 'T00:00:00Z' : '' };
         if (!v.title.trim()) { msg.hidden = false; msg.textContent = tr('bcf.err.title'); i.title.focus(); return; }
         const seen = !r && see.checked ? await viewNow() : null; dlg.close(); let id = r?.id;
-        if (ctx.edit(tr(r ? 'bcf.undo.edit' : 'bcf.undo.new'), (tx) => { if (r) setTopic(tx, r.id, v, mine); else { id = addTopic(tx, { ...v, by: mine }); if (seen) addView(tx, id, seen); } return true; }) === null) return;
+        if (edit1(tr(r ? 'bcf.undo.edit' : 'bcf.undo.new'), (tx) => { if (r) setTopic(tx, r.id, v, mine); else { id = addTopic(tx, { ...v, by: mine }); if (seen) addView(tx, id, seen); } return true; }) === null) return;
         open = id; if (!r && only === 'closed') only = 'open'; print(tr(r ? 'bcf.edit.done' : 'bcf.new.done', { title: v.title })); show();
       }, { main: true })]);
     i.title.focus();
@@ -76,7 +79,7 @@ export function mountBcf(ctx) {
   function bring(made, undo) {
     const have = new Set(list().map((r) => r.id)), fresh = made.filter((r) => !have.has(r.id)).slice(0, 500);
     if (!fresh.length) { print(tr('bcf.from.none', { n: made.length })); show(); return 0; }
-    if (ctx.edit(tr(undo), (tx) => { for (const r of fresh) addTopic(tx, r); return true; }) === null) return 0;
+    if (edit1(tr(undo), (tx) => { for (const r of fresh) addTopic(tx, r); return true; }) === null) return 0;
     only = 'open'; find = ''; print(tr('bcf.from.done', { n: fresh.length }) + (made.length > fresh.length ? ' ' + tr('bcf.from.rest', { n: made.length - fresh.length }) : '')); show(); return fresh.length;
   }
   const from = () => ({ model: ST.model, built: ST.built, marks: ST.marks, by: mine });
@@ -93,7 +96,7 @@ export function mountBcf(ctx) {
       const take = rows.filter((q) => q.on).map((q) => q.r), need = new Set(topicFiles({ topics: take })), size = [...need].reduce((n, h) => n + (got.texts.get(h)?.length || 0), 0);
       if (used() + size > MAX_KEPT_ALL) { print(tr('bcf.err.room')); dlg.close(); return; }
       dlg.close(); for (const h of need) if (got.texts.has(h)) ST.model.refFiles.put(got.texts.get(h)); let n;
-      if (ctx.edit(tr('bcf.undo.read', { file: file.name }), (tx) => { n = mergeTopics(tx, take); return true; }) === null) return;
+      if (edit1(tr('bcf.undo.read', { file: file.name }), (tx) => { n = mergeTopics(tx, take); return true; }) === null) return;
       only = 'all'; find = ''; print(tr('bcf.read.done', { added: n.added, changed: n.changed })); show();
     }, { main: true }), count = () => { const n = rows.filter((q) => q.on).length; go1.disabled = !n; go1.textContent = tr('bcf.read.go', { n }); };
     const dlg = dialog(tr('bcf.read.title', { file: file.name }), [el('p', {}, tr('bcf.read.lead', { version: got.version, n: got.topics.length }) + (got.project ? ' ' + tr('bcf.read.project', { name: got.project }) : '')), all.size ? el('p', { className: here < all.size ? 'dc-warn' : 'dc-note' }, tr(here ? 'bcf.read.pieces' : 'bcf.read.nopieces', { n: all.size, here })) : null,
@@ -122,15 +125,15 @@ export function mountBcf(ctx) {
     const item = el('li', { className: 'dc-bg-item' + (on ? ' is-open' : ''), dataset: { bcfItem: r.id } }, el('div', { className: 'dc-bg-head' }, el('button', { type: 'button', className: 'dc-linkbtn', 'aria-expanded': String(on), dataset: { bcfOpen: r.id }, onclick: () => { open = on ? '' : r.id; ctx.renderReport(); } }, r.title), el('span', { className: 'dc-bcf-state' + (closed(r) ? ' is-closed' : '') }, word('status', r.status)), el('span', { className: 'dc-note' }, bits.join(' · ')), r.views[0] ? btn('go', tr('bcf.go'), () => go(r, r.views[0]), { link: true }) : null));
     if (!on) return item;
     const answer = el('textarea', { className: 'dc-input', rows: 2, maxLength: 20000, 'aria-label': tr('bcf.answer'), placeholder: tr('bcf.answer'), dataset: { bcf: 'answer' }, oninput: () => draft.set(r.id, answer.value) }), see = el('input', { type: 'checkbox', id: 'dc-bcf-ansview', disabled: !ST.view }); answer.value = draft.get(r.id) || '';
-    const status = pick('status', STATUSES, r.status, 'status', () => { const v = status.value; if (ctx.edit(tr('bcf.undo.status'), (tx) => { setTopic(tx, r.id, { status: v }, mine); return true; }) !== null) { print(tr('bcf.status.done', { title: r.title, status: word('status', v) })); again(); } });
+    const status = pick('status', STATUSES, r.status, 'status', () => { const v = status.value; if (edit1(tr('bcf.undo.status'), (tx) => { setTopic(tx, r.id, { status: v }, mine); return true; }) !== null) { print(tr('bcf.status.done', { title: r.title, status: word('status', v) })); again(); } });
     item.append(el('div', { className: 'dc-bcf-card' }, el('div', { className: 'dc-bcf-side' }, ...r.views.slice(0, 12).map((v) => el('figure', {}, picture(r, v), el('figcaption', {}, btn('go', tr('bcf.go'), () => go(r, v)), v.pick.length ? el('span', { className: 'dc-note' }, ' ' + tr('bcf.pieces', { n: v.pick.length })) : null))), r.views.length > 12 ? el('p', { className: 'dc-note' }, tr('bcf.views.more', { n: r.views.length - 12 })) : null, r.views.length ? null : el('p', { className: 'dc-note' }, tr('bcf.noview'))),
-      el('div', { className: 'dc-bcf-main' }, r.text ? el('p', { className: 'dc-bcf-text' }, r.text) : null, el('p', { className: 'dc-note' }, [r.by ? tr('bcf.by', { who: r.by, day: day(r.made) }) : day(r.made), r.due ? tr('bcf.due', { day: day(r.due) }) : '', r.stage ? tr('bcf.stage', { stage: r.stage }) : '', (r.labels || []).join(', '), r.v ? tr('bcf.came', { version: r.v }) : ''].filter(Boolean).join(' · ')),
+      el('div', { className: 'dc-bcf-main' }, r.text ? el('p', { className: 'dc-bcf-text' }, r.text) : null, el('p', { className: 'dc-note' }, [r.by ? tr('bcf.by', { who: r.by, day: day(r.made) }) : day(r.made), r.due ? tr('bcf.due', { day: dueDay(r.due) }) : '', r.stage ? tr('bcf.stage', { stage: r.stage }) : '', (r.labels || []).join(', '), r.v ? tr('bcf.came', { version: r.v }) : ''].filter(Boolean).join(' · ')),
         el('ul', { className: 'dc-bcf-talk' }, ...r.comments.map((c) => el('li', { dataset: { bcfComment: c.id } }, el('span', { className: 'dc-note' }, [c.by, day(c.date)].filter(Boolean).join(' · ')), el('p', { className: 'dc-bcf-text' }, c.text), c.view && r.views.some((v) => v.id === c.view) ? btn('go', tr('bcf.go'), () => go(r, r.views.find((v) => v.id === c.view)), { link: true }) : null))),
         answer, el('div', { className: 'dc-bg-acts' }, btn('answer-go', tr('bcf.answer.go'), async () => {
           if (!answer.value.trim()) { print(tr('bcf.err.empty')); answer.focus(); return; } const text = answer.value, v = see.checked ? await viewNow() : null;
-          if (ctx.edit(tr('bcf.undo.answer'), (tx) => { const id = v ? addView(tx, r.id, v) : undefined; comment(tx, r.id, { by: mine, text, view: id }); return true; }) === null) return; draft.delete(r.id); print(tr('bcf.answer.done', { title: r.title })); again();
-        }, { main: true }), el('span', { className: 'dc-bg-check' }, see, ' ', el('label', { for: see.id }, tr('bcf.answer.view'))), el('span', { className: 'dc-bg-check' }, el('label', { for: status.id ||= 'dc-bcf-status' }, tr('bcf.f.status')), ' ', status), btn('edit', tr('bcf.edit'), () => edit(r)), btn('view-add', tr('bcf.view.add'), async () => { const v = await viewNow(); if (v && ctx.edit(tr('bcf.undo.view'), (tx) => { addView(tx, r.id, v); return true; }) !== null) { print(tr('bcf.view.done')); again(); } }, { off: !ST.view }),
-          btn('drop', tr('bcf.drop'), async () => { if (await ctx.ask({ title: tr('bcf.drop'), text: tr('bcf.drop.ask', { title: r.title }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('bcf.drop'), 'btn-plot']] }) !== 'yes') return; if (ctx.edit(tr('bcf.undo.drop'), (tx) => { removeTopic(tx, r.id); return true; }) !== null) { open = ''; again(); } }, { danger: true })))));
+          if (edit1(tr('bcf.undo.answer'), (tx) => { const id = v ? addView(tx, r.id, v) : undefined; comment(tx, r.id, { by: mine, text, view: id }); return true; }) === null) return; draft.delete(r.id); print(tr('bcf.answer.done', { title: r.title })); again();
+        }, { main: true }), el('span', { className: 'dc-bg-check' }, see, ' ', el('label', { for: see.id }, tr('bcf.answer.view'))), el('span', { className: 'dc-bg-check' }, el('label', { for: status.id ||= 'dc-bcf-status' }, tr('bcf.f.status')), ' ', status), btn('edit', tr('bcf.edit'), () => edit(r)), btn('view-add', tr('bcf.view.add'), async () => { const v = await viewNow(); if (v && edit1(tr('bcf.undo.view'), (tx) => { addView(tx, r.id, v); return true; }) !== null) { print(tr('bcf.view.done')); again(); } }, { off: !ST.view }),
+          btn('drop', tr('bcf.drop'), async () => { if (await ctx.ask({ title: tr('bcf.drop'), text: tr('bcf.drop.ask', { title: r.title }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('bcf.drop'), 'btn-plot']] }) !== 'yes') return; if (edit1(tr('bcf.undo.drop'), (tx) => { removeTopic(tx, r.id); return true; }) !== null) { open = ''; again(); } }, { danger: true })))));
     return item;
   }
   function panel() {
@@ -139,7 +142,7 @@ export function mountBcf(ctx) {
     const q = el('input', { type: 'search', className: 'dc-input', value: find, placeholder: tr('bcf.find'), 'aria-label': tr('bcf.find'), dataset: { bcf: 'find' }, onchange: () => { find = q.value; shown = SHOWN; ctx.renderReport(); } }), name = el('input', { type: 'text', className: 'dc-input', maxLength: 120, value: mine, autocomplete: 'off', id: 'dc-bcf-name', dataset: { bcf: 'name' }, onchange: () => { mine = name.value.trim(); try { store()?.setItem(NAME, mine); } catch { /* for this visit */ } } });
     const out = [el('div', { className: 'dc-rep-head', dataset: { bcfPanel: '' } }, el('h3', {}, tr('bcf.title', { n: all.length })), btn('new', tr('bcf.new'), () => edit(), { main: true }), btn('clash', tr('bcf.from.clash'), fromClashes, { title: tr('bcf.from.clash.title') }), btn('problem', tr('bcf.from.problem'), () => bring(topicsFromProblems(ST.built.problems, from()), 'bcf.undo.problem'), { off: !ST.built.problems.length }), btn('read', tr('bcf.read'), async () => { let f; try { f = await ctx.fileHost().openFile({ types: BCF_TYPES }); } catch (e) { print(tr('file.open.failed', { error: e.message || String(e) })); return; } if (f?.[0]) await read(f[0]); }), btn('write', tr('bcf.write'), write, { off: !all.length }))];
     if (!all.length) { out.push(el('p', { className: 'dc-note' }, tr('bcf.intro'))); return out; }
-    out.push(el('div', { className: 'dc-bg-acts' }, state, q, el('label', { for: name.id }, tr('bcf.name')), name));
+    out.push(el('div', { className: 'dc-bg-acts dc-bcf-bar' }, state, q, el('label', { for: name.id }, tr('bcf.name')), name));
     if (!mine) out.push(el('p', { className: 'dc-note' }, tr('bcf.name.why')));
     out.push(L.length ? el('ul', { className: 'dc-bg-list' }, ...L.slice(0, shown).map(card)) : el('p', { className: 'dc-note' }, tr('bcf.show.none')));
     if (L.length > shown) out.push(btn('more', tr('bcf.more', { n: L.length - shown }), () => { shown += 200; ctx.renderReport(); }, { link: true }));

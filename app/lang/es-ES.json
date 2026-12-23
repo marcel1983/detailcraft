@@ -10325,7 +10325,7 @@
   },
   "bcf.from.none": "Nada nuevo: las {n} encontradas ya están en la lista.",
   "bcf.clash.first": "Primero haga la revisión en la pestaña Interferencias; después sus interferencias pueden pasar a incidencias.",
-  "bcf.clash.title": "Interferencia: {a} y {b}",
+  "bcf.clash.title": "Interferencia: {a} y {b}, {where}",
   "bcf.clash.text": {
     "one": "{a} choca con {b}, {depth} mm de profundidad.",
     "other": "{a} choca con {b} en {n} lugares, hasta {depth} mm de profundidad."
@@ -10506,7 +10506,7 @@
   "xch.sdnf.goes": "Marcas, perfiles, calidades de acero, el giro de cada pieza y los taladros de las chapas.",
   "xch.sdnf.stays": "El formato no tiene lugar para tornillos, soldaduras ni conjuntos, y desde aquí tampoco va el hormigón.",
   "xch.cis2.goes": "Conjuntos con sus piezas, marcas, perfiles, calidades de acero, taladros, tornillos y soldaduras en ángulo cuyo lado se conoce.",
-  "xch.cis2.stays": "Arandelas, soldaduras a tope, hormigón, armaduras y ejes.",
+  "xch.cis2.stays": "Arandelas, barras de anclaje, soldaduras a tope, hormigón, armaduras y ejes.",
   "xch.left.rolled": {
     "one": "{n} pieza curvada queda fuera: el archivo solo tiene rectas. ({list})",
     "other": "{n} piezas curvadas quedan fuera: el archivo solo tiene rectas. ({list})"

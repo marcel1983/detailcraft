@@ -10423,7 +10423,7 @@
   },
   "bcf.from.none": "Nothing new: every one of the {n} found is already in the list.",
   "bcf.clash.first": "Run the check in the Clashes tab first; then its clashes can become issues.",
-  "bcf.clash.title": "Clash: {a} and {b}",
+  "bcf.clash.title": "Clash: {a} and {b}, {where}",
   "bcf.clash.text": {
     "one": "{a} runs into {b}, {depth} mm deep.",
     "other": "{a} runs into {b} at {n} places, up to {depth} mm deep."
@@ -10604,7 +10604,7 @@
   "xch.sdnf.goes": "Marks, sections, grades, how each piece is turned, and the holes of the plates.",
   "xch.sdnf.stays": "The format has no place for bolts, welds or assemblies, and none here for concrete.",
   "xch.cis2.goes": "Assemblies with their pieces, marks, sections, grades, holes, bolts, and fillet welds with a known side.",
-  "xch.cis2.stays": "Washers, groove welds, concrete, reinforcement and grids.",
+  "xch.cis2.stays": "Washers, anchor rods, groove welds, concrete, reinforcement and grids.",
   "xch.left.rolled": {
     "one": "{n} rolled (curved) member is left out: the file has straight ones only. ({list})",
     "other": "{n} rolled (curved) members are left out: the file has straight ones only. ({list})"
