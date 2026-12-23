@@ -49,6 +49,13 @@ import { buildStuds, upOf } from './studs.js';   // camber and shear studs of co
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
 
+/** A connection's bolts against their holes and against what they hold: a bolt wider than its hole, or too short for its nut (about 0.8 d thick at the least). */
+function boltFit(c, bolts = []) {
+  const { boltD: d, hole } = c.params, mine = bolts.filter((b) => b.kind === 'BOLT' && b.grip > 0), out = [], short = mine.filter((b) => b.length < b.grip + 0.8 * b.d - 0.05).sort((a, b) => a.length - a.grip - b.length + b.grip)[0];
+  if (hole > 0 && d > hole + 0.05 && mine.some((b) => b.d === d)) out.push(t('conn.warn.bolt-hole', { d: mm1(d), hole: mm1(hole) }));
+  if (short) out.push(t('conn.warn.bolt-length', { l: mm1(short.length), grip: mm1(short.grip) }));
+  return out;
+}
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
 function generate(c, parts, conns, profiles, code) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
@@ -57,7 +64,7 @@ function generate(c, parts, conns, profiles, code) {
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: PARAM_LABELS[k] || k }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
-  return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size')] };
+  return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size'), ...boltFit(c, r.bolts)] };
 }
 
 /** The two parts of a double angle cut from a to b: each angle runs its own way, so a cut or a hole typed on the member is turned to it. */

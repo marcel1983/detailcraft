@@ -20,7 +20,7 @@
  * To EN 1993-1-8 Table 3.3 only the smallest distances: 1.2 d0 to an edge (1.5 d0 from a slot's axis and the middles of its round ends) and
  * 2.2 d0 between centers, its smaller spacing, since the model does not say which way the bolts are loaded (2.4 d0 across the load).
  * A diameter the metric table has no row for takes the next larger one's value; an inch bolt is one within 0.06 mm of a sixteenth in the table.
- * Anchor rods are held to J3.4 and J3.5 only; plate washers to nothing. The heel of an angle, a bend of a cold-formed shape, the back of a channel's web and the faces of
+ * Anchor rods are held to J3.4 and J3.5 only; plate washers to nothing. Parts that are only bolted on (angles, web plates, fillers: `loose`) are looked at as the rest. The heel of an angle, a bend of a cold-formed shape, the back of a channel's web and the faces of
  * flanges and tube walls are not edges.
  */
 import { t } from './i18n.js';
@@ -110,7 +110,7 @@ function between(a, b) {
 const CELL = 100, REACH = 30;   // a bolt is looked for within REACH of its line: more than any clearance, less than two bolts' spacing would confuse
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
-/** The bolts that go through each hole: [{ part, h, at (its middle in the model), bolt }], bolt null for an empty hole. */
+/** The bolts that go through each hole: [{ part, h, bolt, along (how far along the bolt, from its head), t }]. */
 export function boltedHoles(built, wanted) {
   const cells = new Map(), bolts = built.bolts;
   bolts.forEach((b, i) => {
@@ -121,17 +121,17 @@ export function boltedHoles(built, wanted) {
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
-    if (part.loose || !part.holes.length) continue;
+    if (!part.holes.length) continue;
     for (const h of part.holes) {
       const s = holeSpot(part.profile, h), f = part.frame, [bv, bx] = part.bends ? formed(part.bends, s.v, h.x) : [s.v, h.x], at = toWorld(f, bx, s.u, bv, part.voff);
-      let best = null, off = Infinity;
+      let best = null, off = Infinity, deep = 0;
       for (const i of cells.get(at.map((v) => Math.floor(v / CELL)).join(',')) || []) {
         const b = bolts[i], d = sub(at, b.head), along = dot(d, b.axis);
         if (along < -REACH || along > b.length + REACH || Math.abs(dot(b.axis, s.axis === 'u' ? f.u : part.bends ? b.axis : f.v)) < 0.7) continue;
         const o = Math.hypot(...sub(d, mul(b.axis, along)));
-        if (o < off && o <= (h.d + (h.slot?.run || 0)) / 2 + 0.5) { off = o; best = b; }
+        if (o < off && o <= (h.d + (h.slot?.run || 0)) / 2 + 0.5) { off = o; best = b; deep = along; }
       }
-      if (best) out.push({ part, h, bolt: best, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
+      if (best && !(part.loose && best.kind === 'ANCHORBOLT')) out.push({ part, h, bolt: best, along: deep, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
     }
   }
   return out;
@@ -162,7 +162,9 @@ export function boltLimits(state, built) {
     });
   }
   const thin = new Map();   // the thinnest part each bolt goes through, and which parts
-  for (const q of holes) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
+  const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return q.part.loose && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
+  for (const q of holes) { const e = ends.get(q.bolt); if (!e) ends.set(q.bolt, [q.along, q.along]); else { e[0] = Math.min(e[0], q.along); e[1] = Math.max(e[1], q.along); } }
+  for (const q of holes) if (!filler(q)) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
   const faces = byFace(holes);
 
   for (const list of faces.values()) {
@@ -181,7 +183,7 @@ export function boltLimits(state, built) {
       if (bad && bad.e < d - TOL) say(q, 'edge', 1e4 + bad.min - bad.e, 'conn.warn.aisc-edge-d', { e: r1(bad.e), d: r1(d), min: r1(bad.min), table: base.table });
       else if (bad) say(q, 'edge', bad.min - bad.e, bad.c2 ? 'conn.warn.aisc-edge-c2' : 'conn.warn.aisc-edge', { e: r1(bad.e), min: r1(bad.min), table: base.table, ...(bad.c2 ? { more: r1(bad.c2), table2: base.table.replace('J3.4', 'J3.5') } : {}) });
       const flat = part.profile.kind === 'PL' || part.profile.kind === 'L' || part.profile.kind === 'T' || (face !== 'web' && (part.profile.kind === 'I' || part.profile.kind === 'C')), cap = base.table === 'J3.4' ? 6 * IN : 150, max = Math.min(12 * q.t, cap);
-      if (!rod && flat && beside && near > max + TOL && !hs.some((x) => x.h !== h && toEdge([x.h.x, x.h.y], beside).e < near - 1)) say(q, 'edge-max', near / max, 'conn.warn.aisc-edge-max', { e: r1(near), max: r1(max), t: r1(q.t), cap: r1(cap) });
+      if (!rod && flat && !filler(q) && beside && near > max + TOL && !hs.some((x) => x.h !== h && toEdge([x.h.x, x.h.y], beside).e < near - 1)) say(q, 'edge-max', near / max, 'conn.warn.aisc-edge-max', { e: r1(near), max: r1(max), t: r1(q.t), cap: r1(cap) });
     }
     const dMax = Math.max(...hs.map((x) => x.d)), reach = Math.max(0, ...hs.map((x) => x.h.slot?.run || 0)) + 3 * dMax;
     for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length && hs[j].h.x - hs[i].h.x <= reach; j++) {   // J3.4: between two holes
@@ -192,7 +194,7 @@ export function boltLimits(state, built) {
       else if (clear < d - TOL) say(a.q, 'space', 1e3 + d - clear, 'conn.warn.aisc-clear', { s: r1(clear), min: r1(d) });
       else if (s < 3 * d - 0.5) say(a.q, 'space', 3 * d - s, 'conn.warn.aisc-space3', { s: r1(s), min: r1(3 * d) });
     }
-    if (part.profile.kind !== 'PL') continue;   // J3.6 (a): along a row, a plate on a plate or on a shape
+    if (part.profile.kind !== 'PL' || filler(list[0])) continue;   // J3.6 (a): along a row, a plate on a plate or on a shape
     const rows = new Map();
     for (const x of hs) if (!x.rod && thin.get(x.q.bolt).in.size > 1) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
     for (const group of rows.values()) {

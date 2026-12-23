@@ -12,7 +12,7 @@
  *   attach(B, set, line, tp) → { error } or
  *     { mode, z       the gusset's middle plane as this brace wants it
  *       body: [q0, q1], deep: [z0, z1]     what the brace takes across, and out of the plane
- *       ahead         { by, q: [q0, q1] } parts that reach toward the joint past the brace's end, or null
+ *       ahead         { by, q: [q0, q1], z: [z0, z1] } parts that reach toward the joint past the brace's end, or null
  *       square        how far short of the brace's end the gusset has to stop, cut square to it, or null when it goes on under the brace
  *       make(s0) → { plates, holes, bolts, welds, problems, need: [[s, q]], pts: [[s, q]], corner: { s, q0, q1 }, tail(loop) } }
  *     need, pts: what the gusset has to reach, and its bolts; corner: the far edge of that; tail(reach): what depends on the gusset's outline,
@@ -53,6 +53,11 @@ export function flatRow(key, role, c, x, n, L, w, tp, more) {
 }
 export const boltOf = (conn, p, grip, head, axis, more = {}) => ({ conn, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head, axis, kind: 'BOLT', ...more });
 
+/** A fillet along the edge of steel t thick: AISC 360-22 J2.2b, no larger than t when it is under 6 mm (1/4 in.), else 2 mm less (1/16 in.); to EN, no larger than the edge it is on. */
+export function edgeWeld(size, t0) {
+  const en = enMin(1, 1) > 0, max = en || t0 < IN / 4 - 0.01 ? t0 : t0 - IN / 16;
+  return size > max + 0.05 ? [t(en ? 'brac.warn.weld-edge' : 'brac.warn.weld-edge-aisc', { w: num(size), t: num(t0), max: num(Math.floor(max * 10 + 1e-6) / 10) })] : [];
+}
 const steps = (n, d) => Array.from({ length: n }, (_, i) => i * d);
 const count = (v, most = 40) => Math.min(most, Math.max(1, Math.round(v)));
 const empty = () => ({ plates: [], holes: [], bolts: [], welds: [], problems: [], need: [], pts: [] });
@@ -64,8 +69,8 @@ function spacing(p, rows, across, out) {
   if (across && across < enMin(2.4, d0)) out.push(t('conn.warn.pitch', { pitch: num(across), min: num(2.4 * d0) }));
 }
 
-/** What lies flat on one side of the gusset: qs the bolt lines across it, zs their steel's middle, steel its thickness, side +1 when the brace is on the +n side; edges [q0, q1] of the flat. */
-function lap(line, p, tp, z, { qs, steel, side, edges, face, body, deep, targets = [line.id], both = false }) {
+/** What lies flat on one side of the gusset: qs the bolt lines across it, zs their steel's middle, steel its thickness, side +1 when the brace is on the +n side; edges [q0, q1] of the flat; thick: of the edge its weld goes along, 0 when that is no edge (a channel's flange). */
+function lap(line, p, tp, z, { qs, steel, side, edges, face, body, deep, targets = [line.id], both = false, thick = steel }) {
   const welded = p.brJoin === 1, rows = count(p.bolts), long = welded ? p.brLap : 2 * p.braceEdge + (rows - 1) * p.bracePitch;
   return {
     mode: welded ? 'weld' : 'bolt', z, body, deep, ahead: null, square: null, long,
@@ -87,6 +92,7 @@ function lap(line, p, tp, z, { qs, steel, side, edges, face, body, deep, targets
         const m = p.brMargin;
         r.need.push([s0, body[0] - m], [s0, body[1] + m], [s0 + p.brLap, body[0] - m], [s0 + p.brLap, body[1] + m]);
         if (p.brWeld && p.brLap < 4 * p.brWeld) r.problems.push(t('brac.warn.weld-short', { l: num(p.brLap), min: num(4 * p.brWeld) }));
+        if (thick) r.problems.push(...edgeWeld(p.brWeld, thick));
         r.tail = (reach) => {
           const l = edges.map((q) => Math.max(0, reach(q) - s0));
           return { cuts: [], problems: [], welds: sides.map((sd, i) => ({ conn: line.conn, kind: 'fillet', size: p.brWeld, between: [targets[both ? i : 0], key], length: l[0] + l[1], ...whereAt('conn.weld.brac-lap') })) };
@@ -136,7 +142,7 @@ const SHAPES = {
     const b = B.profile, sN = dot(B.frame.u, line.n);
     if (Math.abs(sN) < 0.999) return { error: t('brac.err.c-turn') };
     const sg = Math.sign(sN), back = line.z - sg * b.bf / 2, mid = Math.sign(dot(B.frame.v, line.q)) * B.voff, cols = count(p.brCols, 2), g = p.braceGauge || ceil5(b.d / 2 - 2.5), w = [mid - b.d / 2, mid + b.d / 2];
-    const r = lap(line, p, tp, back - sg * tp / 2, { qs: two(cols, mid, g), steel: b.tw, side: sg, edges: w, face: 'web', body: w, deep: [back, back + sg * b.bf].sort((x, y) => x - y) });
+    const r = lap(line, p, tp, back - sg * tp / 2, { qs: two(cols, mid, g), steel: b.tw, thick: 0, side: sg, edges: w, face: 'web', body: w, deep: [back, back + sg * b.bf].sort((x, y) => x - y) });
     if (p.brJoin !== 1 && cols > 1 && g / 2 + 0.85 * p.boltD > b.d / 2 - 1.5 * b.tf) r.warn = t('brac.warn.flange', { g: num(g), max: num(b.d - 3 * b.tf - 1.7 * p.boltD) });
     return r;
   },
@@ -205,7 +211,7 @@ function claw(B, p, line, tp) {
   const V = B.frame.v, mid = dot(V, line.q) * B.voff, h = b.d / 2, rows = count(p.bolts), e = p.braceEdge, run = (rows - 1) * p.bracePitch, gap = p.brSplit, legN = a.h ?? a.b;
   const gN = legLines(legN, 1, p.braceGauge)[0], gF = legLines(a.b, 1, p.brColG)[0], wide = h + legN, L = 2 * run + 4 * e + gap, tw = p.brWebT, z = line.z;
   return {
-    mode: 'claw', z, body: [mid - h, mid + h], deep: [z - b.bf / 2, z + b.bf / 2], ahead: { by: gap + run + 2 * e, q: [mid - wide - a.t, mid + wide + a.t] }, square: gap, long: 0,
+    mode: 'claw', z, body: [mid - h, mid + h], deep: [z - b.bf / 2, z + b.bf / 2], ahead: { by: gap + run + 2 * e, q: [mid - wide - a.t, mid + wide + a.t], z: [z - tp / 2 - a.b, z + tp / 2 + a.b] }, square: gap, long: 0,
     make(s0) {
       const r = empty(), more = { material: p.plateGrade || 'A36', attachTo: line.id, loose: true }, sG = s0 - gap, name = (k) => line.key + '.' + k, at = line.at, cS = s0 - gap / 2;
       const on = steps(rows, p.bracePitch), G = on.map((s) => sG - e - s), F = on.map((s) => s0 + e + s);
@@ -231,6 +237,7 @@ function claw(B, p, line, tp) {
       if (b.bf / 2 - tp / 2 - gF < enMin(1.2, p.hole)) r.problems.push(t('conn.warn.ca-flange-edge', { e: num(b.bf / 2 - tp / 2 - gF), min: num(1.2 * p.hole) }));
       if (tp / 2 + gF + 0.6 * p.boltD > b.bf / 2) r.problems.push(t('brac.err.claw-wide', { name: a.name, bf: num(b.bf) }));
       if (tp / 2 + gF - 0.85 * p.boltD < b.tw / 2 + (b.r || 0)) r.problems.push(t('brac.warn.claw-web'));
+      if (Math.min(legN - gN, a.b - gF) < enMin(1.2, p.hole)) r.problems.push(t('conn.warn.gu-toe', { e: num(Math.min(legN - gN, a.b - gF)), min: num(1.2 * p.hole) }));
       for (const g of [gF, gN]) if (g - 0.85 * p.boltD < a.t) { r.problems.push(t('conn.warn.gu-heel')); break; }
       if (tw > 0) {
         const gw = p.brWebG, w = gw + 2 * e, fill = Math.round((tp - b.tw) / 2 * 100) / 100, thin = Math.abs(fill) >= 0.8, room = b.d - 2 * b.tf - 2 * (b.r || 0), base = Math.max(tp, b.tw) / 2;

@@ -21,7 +21,7 @@ import { defineKind, kindAsk, isBeamEnd, allParams } from './conn-kinds.js';
 import { defineParams, columnFace, PARAM_CHOICES, SIGNED_KEYS } from './connections.js';
 import { gussetOutline, stepUp } from './gusset-outline.js';
 import { reverseLoop, worldCorners } from './plate.js';
-import { attach, angleRow, flatRow, boltOf, legLines, num, HOLDS } from './conn-brace-ends.js';
+import { attach, angleRow, flatRow, boltOf, legLines, edgeWeld, num, HOLDS } from './conn-brace-ends.js';
 import { cornerForces, chevron } from './aisc/ufm.js';
 import { enMin } from './bolt-code.js';
 import { whereAt } from './sheet-lang.js';
@@ -85,23 +85,29 @@ function setOut(c, parts) {
     const d3 = ds[i], N = add(b.D.m[b.end], [0, 0, 0]), p = loc(N);
     if (Math.abs(dot(d3, n)) > 2e-3) return { error: t('brac.err.plane', { brace: b.D.m.name || b.D.profile.name, a: num(Math.asin(Math.abs(dot(d3, n))) * R2D) }) };
     const d = dir(d3), l = Math.hypot(...d);
-    braces.push({ ...b, i, d3, d: [d[0] / l, d[1] / l], q3: cross(n, d3), N, p: [p[0], p[1]], z: p[2] });
+    const u = [d[0] / l, d[1] / l], q3 = cross(n, d3), off = b.D.voff * dot(b.D.frame.v, q3);   // drawn by its top or bottom line, its steel is beside that line: pa is on the middle of the steel, where its force is
+    braces.push({ ...b, i, d3, d: u, q3, N, p: [p[0], p[1]], pa: line2(p, u, 0, off), off, z: p[2] });
   }
   return { C, B, S, braces, ex, ey, n, O, loc, dir, at: (x, y, z = 0) => add(O, add(add(mul(ex, x), mul(ey, y)), mul(n, z))), beamLine: LB ? { p: sub2(LB.p, o2), d: LB.d, z: LB.z - LS.z } : B ? { p: [0, 0], d: [1, 0], z: 0 } : null };
+}
+/** How far steel from z0 to z1 goes past the flat of a face; 0 while the fillet beside the flat is less than half a millimeter high there. */
+function pastFlat(f, z0, z1) {
+  const e = Math.max(f.z[0] - z0, z1 - f.z[1], 0), r = f.fillet || 0, k = Math.min(e, r);
+  return e > 0.01 && (e > r || r - Math.sqrt(r * r - k * k) > 0.5) ? e : 0;
 }
 const mid3 = (X) => add(X.frame.o, mul(X.frame.x, X.frame.len / 2));
 const nearest = (X, P) => add(X.frame.o, mul(X.frame.x, dot(sub(P, X.frame.o), X.frame.x)));
 
-/** The faces the gusset stands on: [{ id, name, p, n (2D), t (2D, along it), kind, wall, part, lo, hi (where its steel is along t), z: [z0, z1] (the flat it can stand on), … }] or { error }. */
+/** The faces the gusset stands on: [{ id, name, p, n (2D), t (2D, along it), kind, wall, part, lo, hi (where its steel is along t), z: [z0, z1] (the flat it can stand on), fillet (its radius beside the flat, at a column's web), room (between the column's flanges), … }] or { error }. */
 function facesOf(c, G, ctx) {
   const { C, B, ex, ey, n, loc } = G, out = [];
   if (C) {
     const cp = C.profile, f = C.frame, aligned = Math.max(Math.abs(dot(ex, f.u)), Math.abs(dot(ex, f.v)));
     if (!['I', 'RHS', 'CHS'].includes(cp.kind)) return { error: t('brac.err.column', { profile: cp.name }) };
     if (cp.kind !== 'CHS' && aligned < 0.9995) return { error: t('brac.err.column-turn') };
-    const F = columnFace(C, ex), mid = dot(add(C.frame.o, mul(F.across, F.mid)), n) - dot(G.O, n), half = F.onWeb ? cp.d / 2 - cp.tf : cp.kind === 'CHS' ? 0 : F.flat / 2, ends = [0, f.len].map((x) => loc(add(f.o, mul(f.x, x)))[1]).sort((x, y) => x - y);
+    const F = columnFace(C, ex), mid = dot(add(C.frame.o, mul(F.across, F.mid)), n) - dot(G.O, n), room = F.onWeb ? cp.d / 2 - cp.tf : cp.kind === 'CHS' ? 0 : F.flat / 2, fillet = F.onWeb ? cp.r || 0 : 0, half = room - fillet, ends = [0, f.len].map((x) => loc(add(f.o, mul(f.x, x)))[1]).sort((x, y) => x - y);
     const x0 = loc(add(f.o, mul(ex, F.off)))[0];
-    out.push({ id: c.column, name: 'column', p: [x0, 0], n: [1, 0], t: [0, 1], F, tips: F.onWeb ? x0 - F.off + cp.bf / 2 : x0, wall: F.wall, z: [mid - half, mid + half], room: [mid - half, mid + half], round: cp.kind === 'CHS', lo: ends[0], hi: ends[1], part: C });
+    out.push({ id: c.column, name: 'column', p: [x0, 0], n: [1, 0], t: [0, 1], F, tips: F.onWeb ? x0 - F.off + cp.bf / 2 : x0, wall: F.wall, z: [mid - half, mid + half], fillet, room: [mid - room, mid + room], round: cp.kind === 'CHS', lo: ends[0], hi: ends[1], part: C });
   }
   if (B) {
     const bp = B.profile, f = B.frame, L = G.beamLine, d = L.d, nb = [-d[1], d[0]], s = nb[1] < 0 || (C ? dot2(nb, [0, 1]) < 0 : false) ? -1 : 1, n2 = [nb[0] * s, nb[1] * s], n3 = add(mul(ex, n2[0]), mul(ey, n2[1])), sV = dot(f.v, n3);
@@ -127,13 +133,13 @@ function facesOf(c, G, ctx) {
 function workPoint(c, G, faces) {
   const p = c.params, [f1, f2] = faces;
   if (p.brWp === 2) return [p.brWpX, p.brWpY];
-  if (p.brWp === 1) return f2 ? cornerOf(faces) : crossing({ p: f1.p, d: f1.t }, { p: G.braces[0].p, d: G.braces[0].d }) || [0, 0];
+  if (p.brWp === 1) return f2 ? cornerOf(faces) : crossing({ p: f1.p, d: f1.t }, { p: G.braces[0].pa, d: G.braces[0].d }) || [0, 0];
   if (p.brWp === 3) {   // the members' lines as they are drawn: a beam's top of steel, not its middle
     if (G.C && G.B) { const o = G.loc(G.B.frame.o); return crossing({ p: [0, 0], d: [0, 1] }, { p: [o[0], o[1]], d: G.beamLine.d }) || [0, 0]; }
     if (G.B && !G.C) { const b = G.braces[0], o = G.loc(G.B.frame.o); return crossing({ p: [0, o[1]], d: [1, 0] }, { p: b.p, d: b.d }) || [0, 0]; }
   }
   if (c.layout === 'mid' || c.layout === 'column') {   // the middle of where the braces' lines cross the support's axis
-    const ax = c.layout === 'mid' ? { p: [0, 0], d: [1, 0] } : { p: [0, 0], d: [0, 1] }, xs = G.braces.map((b) => crossing(ax, { p: b.p, d: b.d })).filter(Boolean);
+    const ax = c.layout === 'mid' ? { p: [0, 0], d: [1, 0] } : { p: [0, 0], d: [0, 1] }, xs = G.braces.map((b) => crossing(ax, { p: b.pa, d: b.d })).filter(Boolean);
     if (xs.length) return [0, 1].map((i) => (Math.min(...xs.map((x) => x[i])) + Math.max(...xs.map((x) => x[i]))) / 2);
   }
   return [0, 0];
@@ -169,8 +175,8 @@ export function buildBracing(c, ctx, back = null, round = 0) {
 
   // ---- each brace's end, on its own line ----
   const lines = G.braces.map((b) => {
-    const s = dot2(sub2(wp, b.p), b.d), foot = line2(b.p, b.d, s), miss = cr2(b.d, sub2(wp, b.p)), ecc = cr2(b.d, sub2([0, 0], b.p));   // miss, ecc: how far the line passes from the work point, and from where the center lines cross
-    return { ...b, key: c.id + '.b' + (b.i + 1), conn: c.id, gusset: key, foot, s0: -s, miss, ecc, len: b.D.frame.len, q: b.q3, n: G.n, d2: b.d, d: b.d3, set: braceSet({ ...c, params: p }, b.id), name: b.D.m.name || b.D.profile.name, at: (x, q, z) => { const r = line2(foot, b.d, x, q); return G.at(r[0], r[1], z); }, on: (x, q) => line2(foot, b.d, x, q) };
+    const s = dot2(sub2(wp, b.p), b.d), foot = line2(b.p, b.d, s), miss = cr2(b.d, sub2(wp, b.pa)), ecc = cr2(b.d, sub2([0, 0], b.pa));   // miss, ecc: how far the middle of its steel passes from the work point, and from where the center lines cross
+    return { ...b, key: c.id + '.b' + (b.i + 1), conn: c.id, gusset: key, foot, axis: line2(foot, b.d, 0, b.off), s0: -s, miss, ecc, len: b.D.frame.len, q: b.q3, n: G.n, d2: b.d, d: b.d3, set: braceSet({ ...c, params: p }, b.id), name: b.D.m.name || b.D.profile.name, at: (x, q, z) => { const r = line2(foot, b.d, x, q); return G.at(r[0], r[1], z); }, on: (x, q) => line2(foot, b.d, x, q) };
   });
   const holds = lines.map((l) => attach(l.D, l.set, l, tp)), bad = holds.findIndex((h) => h.error);
   if (bad >= 0) return { problems: [(lines.length > 1 ? lines[bad].name + ': ' : '') + holds[bad].error] };
@@ -180,19 +186,20 @@ export function buildBracing(c, ctx, back = null, round = 0) {
     const lo = zG - tp / 2, hi = zG + tp / 2;
     if (f.round) { if (Math.abs(zG) > 1) return { problems: [t('brac.err.round-off', { e: num(Math.abs(zG)) })] }; continue; }
     if (hi <= f.z[0] || lo >= f.z[1]) return { problems: [t(f.name === 'beam' ? 'brac.err.off-beam' : f.base ? 'brac.err.off-base' : 'brac.err.off-column', { e: num(Math.max(f.z[0] - hi, lo - f.z[1])) })] };
-    if (lo < f.z[0] - 0.01 || hi > f.z[1] + 0.01) problems.push(t(f.name === 'beam' ? 'brac.warn.off-beam' : f.base ? 'brac.warn.off-base' : 'brac.warn.off-column', { e: num(Math.max(f.z[0] - lo, hi - f.z[1])) }));
+    const past = pastFlat(f, lo, hi);
+    if (past) problems.push(t(f.name === 'beam' ? 'brac.warn.off-beam' : f.base ? 'brac.warn.off-base' : 'brac.warn.off-column', { e: num(past) }));
   }
 
   // ---- how far back each brace stops: clear of the faces, of its neighbors, and of nothing else that is there ----
   const offFace = to === 0 ? 0 : to === 3 ? p.brT : p.brOff, angleN = to === 1 ? getProfile(p.brAng) : null;
   if (to === 1 && angleN?.kind !== 'L') return { problems: [t('brac.err.angle', { name: p.brAng || '?' })] };
   const ends = lines.map((l, i) => {
-    const h = holds[i], gap = l.set.braceGap;
+    const h = holds[i], gap = l.set.braceGap, zones = [{ by: 0, q: h.body, z: h.deep }, ...(h.ahead ? [h.ahead] : [])];   // the brace, and what it is held by past its end
     let s = -Infinity;
-    const clear = (pt, nr, g) => { const dn = dot2(l.d2, nr); for (const [by, q] of [[0, h.body], ...(h.ahead ? [[h.ahead.by, h.ahead.q]] : [])]) for (const x of q) { const o = dot2(sub2(l.on(0, x), pt), nr); if (dn > 0.02) s = Math.max(s, (g - o) / dn + by); else if (o < g - 0.01) s = Infinity; } };
-    for (const f of faces) {
-      const pocket = f.F?.onWeb && (h.deep[0] < f.room[0] + 0.01 || h.deep[1] > f.room[1] - 0.01);   // wider than the room between the column's flanges: it stops outside them
-      clear(pocket ? [f.tips, 0] : f.p, f.n, gap);
+    const clear = (pt, nr, g, list = zones) => { const dn = dot2(l.d2, nr); for (const { by, q } of list) for (const x of q) { const o = dot2(sub2(l.on(0, x), pt), nr); if (dn > 0.02) s = Math.max(s, (g - o) / dn + by); else if (o < g - 0.01) s = Infinity; } };
+    for (const f of faces) for (const z of zones) {
+      const wide = (r) => z.z[0] < r[0] + 0.01 || z.z[1] > r[1] - 0.01, pocket = f.F?.onWeb && (wide(f.room) || (gap < f.fillet && wide(f.z)));   // wider than the room between the column's flanges: it stops outside them
+      clear(pocket ? [f.tips, 0] : f.p, f.n, gap, [z]);
     }
     lines.forEach((m, j) => {
       if (j === i) return;
@@ -226,7 +233,7 @@ export function buildBracing(c, ctx, back = null, round = 0) {
     need.push(put(f, mid - l), put(f, mid + l));
   }
   lines.forEach((l, i) => { if (holds[i].square !== null) half.push({ p: l.on(ends[i] - holds[i].square, 0), n: [-l.d2[0], -l.d2[1]] }); });
-  const O = gussetOutline({ need, bolts, faces: [...faces.map((f) => ({ p: f.p, n: f.n, gap: gapOf(f) })), ...half], corners: corner ? [[corner[0] + gapOf(faces[0]), corner[1], p.brClip]] : [], clip: p.brClip, step: p.brStep, snap: 6 });
+  const O = gussetOutline({ need, bolts, faces: [...faces.map((f) => ({ p: f.p, n: f.n, gap: gapOf(f) })), ...half], corners: corner ? [[corner[0] + gapOf(faces[0]), corner[1], p.brClip]] : [], clip: p.brClip, step: p.brStep, snap: 6, from: corner ? null : faces[0].p });
   if (O.error) return { problems: [...problems, t('conn.err.gu-room')] };
   if (O.left.length) problems.push(t('brac.warn.clip'));
   if (O.short.length) problems.push(t('brac.warn.cut-short', { e: num(Math.max(0, Math.min(...O.short.map((s) => s.has)))) }));
@@ -254,9 +261,12 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   made.forEach((m, i) => { const r = m.tail?.(reachOn(lines[i])); if (r) { out.cuts.push(...r.cuts); out.welds.push(...r.welds); problems.push(...r.problems); } });
 
   // a fitting at the column is as high as the gusset's edge puts it: a brace that would run into it stops short of it, and the plate follows
-  if (to && to !== 4 && round < 8) {
-    const boxes = fitting(p, tp, Lj, angleN), y = edges.column.mid, next = lines.map((l, i) => Math.max(ends[i], ...boxes.filter((b) => holds[i].deep[0] < zG + b.z[1] && holds[i].deep[1] > zG + b.z[0]).map((b) => boxAhead(l, holds[i].body, [colF.p[0], colF.p[0] + b.out, y - b.half, y + b.half], 10))));
-    if (next.some((v, i) => v > ends[i] + 0.01)) return buildBracing(c, ctx, next, round + 1);
+  if (to && to !== 4) {
+    const boxes = fitting(p, tp, Lj, angleN), y = edges.column.mid, zones = (h) => [{ by: 0, q: h.body, z: h.deep }, ...(h.ahead ? [h.ahead] : [])];   // the claw angles and web plates of a wide flange go in first
+    const next = lines.map((l, i) => Math.max(ends[i], ...zones(holds[i]).flatMap((q) => boxes.filter((b) => q.z[0] < zG + b.z[1] && q.z[1] > zG + b.z[0]).map((b) => boxAhead(l, q.q, [colF.p[0], colF.p[0] + b.out, y - b.half, y + b.half], 10) + q.by))));
+    const run = next.findIndex((v, i) => v > ends[i] + 0.01);
+    if (run >= 0 && round < 12) return buildBracing(c, ctx, next, round + 1);
+    if (run >= 0) problems.push(t('brac.warn.fitting', { brace: lines[run].name }));
   }
 
   // ---- the plate ----
@@ -278,7 +288,7 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   const info = {
     layout: c.layout, setback: Math.max(...lines.map((l, i) => ends[i] - l.s0)), tp,
     wp: { at: wp, world: G.at(wp[0], wp[1], zG), mode: p.brWp }, axes: G.at(0, 0, zG), ex: G.ex, ey: G.ey, n: G.n,
-    braces: lines.map((l, i) => ({ id: l.id, name: l.name, section: l.D.profile.name, mode: holds[i].mode, width: holds[i].body[1] - holds[i].body[0], s0: ends[i], foot: G.at(l.foot[0], l.foot[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? toLine(l, G.at(wp[0], wp[1], l.z)) : null })),
+    braces: lines.map((l, i) => ({ id: l.id, name: l.name, section: l.D.profile.name, mode: holds[i].mode, width: holds[i].body[1] - holds[i].body[0], s0: ends[i], foot: G.at(l.axis[0], l.axis[1], zG), at: l.at(ends[i], 0, zG), miss: l.miss, ecc: l.ecc, d: l.d2, angle: Math.atan2(Math.abs(l.d2[0]), Math.abs(l.d2[1])) * R2D, far: made[i].corner.s, moves: Math.abs(l.miss) > TOL ? toLine(l, G.at(wp[0], wp[1], l.z)) : null })),
     edges: Object.fromEntries(Object.entries(edges).map(([k, e]) => [k, { id: e.face.id, a: e.a, b: e.b, L: e.L, mid: e.mid, from: G.at(...put(e.face, e.a), zG), to: G.at(...put(e.face, e.b), zG) }])),
     corner: corner && G.at(corner[0], corner[1], zG), box: [x0, x1, y0, y1],
   };
@@ -287,8 +297,13 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   return { ...out, problems: [...new Set(problems)], info };
 }
 
-/** Where the end of a brace goes so that its line passes through W: the nearest place on the line from its other end, which stays. */
-function toLine(l, W) { const far = l.D.m[l.end === 'start' ? 'end' : 'start'], x = norm(sub(W, far)); return add(far, mul(x, dot(sub(l.D.m[l.end], far), x))); }
+/** Where the end of a brace goes so that the middle of its steel passes through W: the nearest place on the line from its other end, which stays. */
+function toLine(l, W) {
+  const far = l.D.m[l.end === 'start' ? 'end' : 'start'];
+  let x = norm(sub(W, far));
+  for (let i = 0; l.off && i < 12; i++) x = norm(sub(add(W, mul(cross(l.n, x), l.off)), far));   // x points at the joint, against the brace's own way: its steel is off · (n × −x) from its line
+  return add(far, mul(x, dot(sub(l.D.m[l.end], far), x)));
+}
 
 /** The gusset held to the column by angles, a tab or an end plate, instead of a weld: its parts, bolts and holes in `out` → its welds. */
 function sideJoint(c, p, { G, colF, e, zG, tp, out, problems, key, main, angle: a, Lj, rows, to }) {
@@ -303,6 +318,7 @@ function sideJoint(c, p, { G, colF, e, zG, tp, out, problems, key, main, angle: 
   };
   if (rows > 1 && p.brPitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.brPitch), min: num(2.2 * d0) }));
   if (p.brEdge < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(p.brEdge), min: num(1.2 * d0) }));
+  const beyond = (z0, z1) => (F.onWeb ? pastFlat(colF, z0, z1) : Math.max(0, room[0] - z0, z1 - room[1])), flatOf = colF.z[1] - colF.z[0];
   if (to === 1) {   // two angles, the long leg on the gusset
     const onG = a.h ?? a.b, gG = legLines(onG, 1)[0], gC = legLines(a.b, 1)[0], welded = p.brAngW === 1;
     S1.forEach((sz, i) => {
@@ -314,8 +330,13 @@ function sideJoint(c, p, { G, colF, e, zG, tp, out, problems, key, main, angle: 
         if (!welded) out.holes.push({ target: k, world: at(x0 + gG, y, z0 + sz * a.t / 2), face: 'web', d: d0 });
       }
       edge(z0 + sz * gC);
+      if (welded && i === 0) problems.push(...edgeWeld(p.brWc, a.t));
       if (welded) welds.push({ conn: c.id, kind: 'fillet', size: p.brWc, between: [key, k], length: Lj + 2 * (onG - p.brOff), ...whereAt('conn.weld.brac-angle') });
     });
+    const over = F.onWeb ? beyond(zG - tp / 2 - a.b, zG + tp / 2 + a.b) : 0;   // over a flange's tip the leg is only longer than it needs to be; between the flanges it does not go in
+    if (over) problems.push(t('brac.warn.angle-wide', { e: num(over), w: num(tp + 2 * a.b), room: num(room[1] - room[0]), flat: num(flatOf) }));
+    const toe = Math.min(a.b - gC, welded ? Infinity : onG - gG);
+    if (toe < enMin(1.2, d0)) problems.push(t('conn.warn.gu-toe', { e: num(toe), min: num(1.2 * d0) }));
     if (!welded) for (const y of ys) { out.holes.push({ target: key, world: at(x0 + gG, y, zG), face: 'plate', d: d0 }); out.bolts.push(boltOf(c.id, p, tp + 2 * a.t, at(x0 + gG, y, zG + tp / 2 + a.t), mul(n, -1), { shop: true })); }
     if (!welded && gG - p.brOff < enMin(1.2, d0)) problems.push(t('conn.warn.ca-web-edge', { e: num(gG - p.brOff), min: num(1.2 * d0) }));
     if (gC - 0.85 * p.boltD < a.t || (!welded && gG - 0.85 * p.boltD < a.t)) problems.push(t('conn.warn.ca-heel', { g: num(Math.min(gC, gG)), min: num(a.t + 0.85 * p.boltD) }));
@@ -326,14 +347,16 @@ function sideJoint(c, p, { G, colF, e, zG, tp, out, problems, key, main, angle: 
       const x = x0 + first + i * g;
       out.holes.push({ target: k, world: at(x, y, z), face: 'plate', d: d0 }, { target: key, world: at(x, y, zG), face: 'plate', d: d0 }); out.bolts.push(boltOf(c.id, p, tp + p.brT, at(x, y, z + sz * p.brT / 2), mul(n, -sz)));
     }
-    if (Math.abs(z - zMid(colF)) + p.brT / 2 > (room[1] - room[0]) / 2) problems.push(t('brac.warn.off-column', { e: num(Math.abs(z - zMid(colF)) + p.brT / 2 - (room[1] - room[0]) / 2) }));
+    const over = beyond(z - p.brT / 2, z + p.brT / 2);
+    if (over) problems.push(t('brac.warn.off-column', { e: num(over) }));
     welds.push({ conn: c.id, kind: 'fillet', size: p.brWc, between: [c.column, k], length: 2 * Lj, ...whereAt('conn.weld.tab'), both: true });
   } else {   // an end plate on the gusset's edge
     const g = p.brGage, W = g + 2 * p.brEdge, k = c.id + '.endplate';
     out.plates.push(flatRow(k, t('conn.role.brac-endplate'), at(x0 + p.brT / 2, y0, zG), ey, ex, Lj, W, p.brT, { ...more, attachTo: main }));
     for (const sz of S1) { for (const y of ys) { const z = zG + sz * g / 2; out.holes.push({ target: k, world: at(x0 + p.brT / 2, y, z), face: 'plate', d: d0 }); inCol(z, y, p.brT); } edge(zG + sz * g / 2); }
     if (g / 2 - tp / 2 - (p.brWc || 0) < 0.85 * p.boltD) problems.push(t('brac.warn.gage-weld', { g: num(g) }));
-    if (W / 2 > Math.min(room[1] - zG, zG - room[0]) + 0.01) problems.push(t('brac.warn.end-wide', { w: num(W), room: num(room[1] - room[0]) }));
+    const over = beyond(zG - W / 2, zG + W / 2);
+    if (over > 0.01) problems.push(t('brac.warn.end-wide', { w: num(W), e: num(over), room: num(F.onWeb ? flatOf : room[1] - room[0]) }));
     welds.push({ conn: c.id, kind: 'fillet', size: p.brWc, between: [key, k], length: 2 * Math.min(Lj, e.L), ...whereAt('conn.weld.brac-endplate'), both: true });
   }
   return welds;
@@ -357,7 +380,7 @@ function interfaceForces(c, p, { faces, lines, edges, loop, corner, up }) {
     if (lines.length > 1) return no('many');
     const [col, beam] = faces, l = lines[0], angle = Math.atan2(l.d2[0], Math.abs(l.d2[1])) * R2D;
     if (Math.abs(beam.t[1]) > 1e-3) return no('slope');
-    const eb = beam.half, ec = col.F.onWeb ? 0 : col.p[0], atCorner = Math.abs(cr2(l.d2, sub2(corner, l.foot))) <= TOL, none = !edges.column;
+    const eb = beam.half, ec = col.F.onWeb ? 0 : col.p[0], atCorner = Math.abs(cr2(l.d2, sub2(corner, l.axis))) <= TOL, none = !edges.column;
     if (Math.abs(l.ecc) > TOL && !atCorner) return no('ecc');
     const alphaBar = edges.beam.mid - alongOf(beam, corner), betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)), one = Math.abs(l.ecc) > TOL;   // through the corner: its distances from the crossing of the center lines are what counts, at a web too
     const method = one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', q = cornerForces({ P: P[0], theta: angle, eb, ec: one ? col.p[0] : ec, alphaBar, betaBar, method, stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 });
@@ -365,10 +388,10 @@ function interfaceForces(c, p, { faces, lines, edges, loop, corner, up }) {
     return { method, rows: [{ edge: 'beam', ...kN(q.gussetBeam) }, ...(none ? [] : [{ edge: 'column', ...kN(q.gussetColumn) }]), { edge: 'joint', V: q.beamColumn.shear / 1000, N: q.beamColumn.axial / 1000, M: q.beamColumn.moment / 1e6 }], ...(q.beam.moment ? { beam: q.beam.moment / 1e6 } : {}), ...(q.column.moment ? { column: q.column.moment / 1e6 } : {}), alphaBar, betaBar, notes: q.notes };
   }
   // one edge takes it all: by statics about the middle of its weld
-  const f = faces[0], e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], sum = lines.reduce((s, l, i) => { const v = mulv(l.d2, P[i]); return { V: s.V + dot2(v, f.t), N: s.N + dot2(v, f.n), M: s.M + cr2(sub2(l.foot, c0), v) }; }, { V: 0, N: 0, M: 0 });
+  const f = faces[0], e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], sum = lines.reduce((s, l, i) => { const v = mulv(l.d2, P[i]); return { V: s.V + dot2(v, f.t), N: s.N + dot2(v, f.n), M: s.M + cr2(sub2(l.axis, c0), v) }; }, { V: 0, N: 0, M: 0 });
   const rows = [{ edge: f.name, V: sum.V / 1000, N: sum.N / 1000, M: sum.M / 1e6 }];
   if (c.layout === 'mid' && lines.length === 2) {   // a chevron: the section through the middle of the gusset too
-    const X = crossing({ p: lines[0].foot, d: lines[0].d2 }, { p: lines[1].foot, d: lines[1].d2 }), [L, R] = lines[0].d2[0] < lines[1].d2[0] ? [0, 1] : [1, 0], th = (l) => Math.atan2(Math.abs(l.d2[0]), l.d2[1]) * R2D;
+    const X = crossing({ p: lines[0].axis, d: lines[0].d2 }, { p: lines[1].axis, d: lines[1].d2 }), [L, R] = lines[0].d2[0] < lines[1].d2[0] ? [0, 1] : [1, 0], th = (l) => Math.atan2(Math.abs(l.d2[0]), l.d2[1]) * R2D;
     if (X && lines[L].d2[0] < -1e-3 && lines[R].d2[0] > 1e-3 && f.p[1] - X[1] >= 0) {
       const y = depthAt(loop, c0[0]), q = chevron({ P1: P[L], P2: P[R], theta1: th(lines[L]), theta2: th(lines[R]), e: f.p[1] - X[1], L1: X[0] - (c0[0] - e.L / 2), L2: c0[0] + e.L / 2 - X[0], h: y });
       if (q.ok) rows.push({ edge: 'middle', ...kN(q.middle) });
@@ -435,7 +458,7 @@ function starts(state, c) {
   if (G.error) return out;
   const fs = facesOf({ ...c, params: p }, G, { parts, conns: state.connections });
   if (fs.error) return out;
-  const off = (mode) => { const w = workPoint({ ...c, params: { ...p, brWp: mode } }, G, fs.faces); return w ? Math.max(...G.braces.map((b) => Math.abs(cr2(b.d, sub2(w, b.p))))) : Infinity; };
+  const off = (mode) => { const w = workPoint({ ...c, params: { ...p, brWp: mode } }, G, fs.faces); return w ? Math.max(...G.braces.map((b) => Math.abs(cr2(b.d, sub2(w, b.pa))))) : Infinity; };
   if (off(0) > TOL) { const m = [1, 3].find((k) => off(k) <= TOL); if (m) out.brWp = m; }
   return out;
 }
@@ -502,6 +525,7 @@ defineKind('bracing', {
   wrong: (c) => !c.braces.length || new Set(membersList(c)).size < membersList(c).length,
   takes: (c) => c.braces.map((b) => 'brace:' + b.id + ':' + b.end), carried: (state, c) => c.braces.flatMap((b) => NEED[c.layout].map((k) => [b.id, c[k]])),
   free: (state, ids) => findBraceNodes(state, ids), similar: (state, c) => { const k = sizesOf(state, c); return findBraceNodes(state).filter((j) => sizesOf(state, j) === k); },
+  clear: true,   // every brace stops short of the column, the beam and the others; the beam's end at the column is another connection's
   starts, turns: true, weldLines: () => 6, drawnAs: 'bracing',
   // the side of a tab, and of a flat brace, is counted from the gusset's normal, which a mirror turns round
   mirrored: (c, { moved }) => (moved.has(c.braces[0].id) ? { brTabSide: c.params.brTabSide ? 0 : 1, brSide: c.params.brSide ? 0 : 1, ...(Object.values(c.extra?.braces || {}).some((o) => o.brSide !== undefined) ? { extra: { braces: Object.fromEntries(Object.entries(c.extra.braces).map(([id, o]) => [id, o.brSide === undefined ? o : { ...o, brSide: o.brSide ? 0 : 1 }])) } } : {}) } : null),
@@ -570,6 +594,16 @@ export function convertGusset(state, c) {
   const row = { ...node, braces, params: { ...Object.fromEntries(['tp', 'plateGrade', 'boltD', 'hole', 'grade', 'allowance', 'boltL'].map((k) => [k, was[k]])), slotGap: was.slotGap, slotEnd: was.slotEnd, brWb: was.weld, brWc: was.weld, ...base } };
   braces.forEach((b, i) => { const q = set(mine[i]), o = Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== base[k])), P = olds.get(b.id + ':' + b.end).design?.cases?.[0]?.N; if (typeof P === 'number' && P) o.P = P; if (Object.keys(o).length) own[b.id] = o; });
   if (Object.keys(own).length) row.extra = { braces: own };
+  // a flat bar's side is counted from the new gusset's own normal: the plate stays on the side it was on
+  const by = new Map(state.members.map((m) => [m.id, draft(state, m)]).filter(([, d]) => d)), G = braces.some((b) => by.get(b.id)?.profile.kind === 'PL') ? setOut({ ...row, params: { ...BRACING_DEFAULTS, ...row.params } }, by) : null;
+  if (G && !G.error) {
+    const sides = braces.map((b) => {
+      const old = olds.get(b.id + ':' + b.end), D = by.get(b.id), q = D.profile.kind === 'PL' && kindAsk(old, 'build', old, { parts: by, conns: state.connections })?.plates?.find((x) => x.key === old.id + '.gusset');
+      return q ? (dot(sub(q.start, add(D.frame.o, mul(D.frame.v, D.voff))), G.n) > 0 ? 1 : 0) : null;
+    }), first = sides.find((v) => v !== null) ?? 0;
+    row.params.brSide = first;
+    sides.forEach((v, i) => { if (v !== null && v !== first) row.extra = { braces: { ...row.extra?.braces, [braces[i].id]: { ...row.extra?.braces?.[braces[i].id], brSide: v } } }; });
+  }
   const s = starts(state, row), remove = braces.map((b) => olds.get(b.id + ':' + b.end).id);
   if (s.brWp) row.params.brWp = s.brWp;
   return { row, remove, welds: (state.welds || []).filter((w) => (w.on || []).some((k) => remove.some((id) => String(k).startsWith(id + '.')))).length };

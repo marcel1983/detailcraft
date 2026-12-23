@@ -41,6 +41,7 @@
  *                         input.cmd.connect.<type>, app.btn.conn.<type>, app.btn.conn.<type>.title. help: an English line for the assistant
  *   drawnAs               the kind whose views its field detail has (default: itself); null: it has none
  *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); breaks: bolts in a row, for the joints "Break it" speaks of
+ *   clear                 true: its members stay clear of each other: the clash check looks at them (default: members a connection joins are meant to meet)
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one

@@ -105,6 +105,26 @@ export function roundOut(loop, step, { from = [0, 0], fixed = [], snap = 0 } = {
   const whole = out.every((p, i) => { const q = out[(i + out.length - 1) % out.length], n = sides[i].n; return (p[0] - q[0]) * -n[1] + (p[1] - q[1]) * n[0] > -EPS; });
   return whole ? tidy([out[out.length - 1], ...out.slice(0, -1)]) : clipFaces(convexBox(out, loop), sides.map((s) => ({ p: [from[0] + s.c * s.n[0], from[1] + s.c * s.n[1]], n: [-s.n[0], -s.n[1]], gap: 0 })));
 }
+/**
+ * The farthest corner each way of an outline moved out until the plate it is cut from is a whole number of steps too, from `from`: a plate with slanted sides has round
+ * sides and still an odd width. A corner goes on along the side that is nearest to that way, so that side keeps its line and what is held stays inside.
+ */
+export function roundBox(loop, step, { from = [0, 0] } = {}) {
+  let out = loop.map((p) => [p[0], p[1]]), moved = false;
+  for (let turn = 0; turn < 4 && step > 0 && out.length > 2; turn++) {
+    let still = true;
+    for (const [k, w] of [[1, 1], [1, -1], [0, 1], [0, -1]]) {
+      const reach = Math.max(...out.map((p) => w * (p[k] - from[k]))), more = stepUp(reach, step) - reach, far = out.map((p, i) => i).filter((i) => w * (out[i][k] - from[k]) > reach - 1e-4);
+      if (more < 1e-4 || far.length > 1) continue;   // round, or a side as a whole: that one was set by roundOut, or is on a face
+      const i = far[0], n = out.length, p = out[i], ways = [out[(i + n - 1) % n], out[(i + 1) % n]].map((q) => unit([p[0] - q[0], p[1] - q[1]])).filter((d) => d && w * d[k] > 0.2).sort((c, d) => w * d[k] - w * c[k]);
+      if (!ways.length) continue;
+      const go = more / (w * ways[0][k]);
+      out[i] = [p[0] + ways[0][0] * go, p[1] + ways[0][1] * go]; still = false; moved = true;
+    }
+    if (still) break;
+  }
+  return moved ? convex(out) : loop;
+}
 /** A box well round some points, to cut an outline from. */
 function convexBox(...lists) {
   const all = lists.flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), m = 1e3, x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m;
@@ -115,16 +135,17 @@ function convexBox(...lists) {
 export const roomIn = (loop, p) => Math.min(...loop.map((a, i) => { const b = loop[(i + 1) % loop.length], d = unit([b[0] - a[0], b[1] - a[1]]); return d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0]); }));
 
 /**
- * All of it: { need: [points], bolts: [{ p, edge, along? }], faces: [{ p, n, gap? }], corners: [[x, y, clip?]], clip, step, snap } →
+ * All of it: { need: [points], bolts: [{ p, edge, along? }], faces: [{ p, n, gap? }], corners: [[x, y, clip?]], clip, step, snap, from (where its round sizes start; the first corner) } →
  * { loop, area, left, short } or { error }. error: 'few' (no outline round what is given) or 'none' (the faces leave nothing). left: corners not
  * clipped, their sides too short; short: the bolts the faces leave without their edge distance, [{ p, edge, has }], for the caller to say.
  */
-export function gussetOutline({ need = [], bolts = [], faces = [], corners = [], clip = 0, step = 0, snap = 0 }) {
+export function gussetOutline({ need = [], bolts = [], faces = [], corners = [], clip = 0, step = 0, snap = 0, from = null }) {
   const raw = convex([...need, ...bolts.flatMap((b) => around(b.p, b.edge, b.along))]);
   if (!raw.length) return { error: 'few' };
   let loop = clipFaces(raw, faces);
   if (!loop.length) return { error: 'none' };
-  if (step > 0) loop = clipFaces(roundOut(loop, step, { from: corners[0] || [0, 0], fixed: faces, snap }) || loop, faces);
+  if (step > 0) loop = clipFaces(roundOut(loop, step, { from: from || corners[0] || [0, 0], fixed: faces, snap }) || loop, faces);
+  if (step > 0) loop = roundBox(loop, step, { from: from || corners[0] || [0, 0] });
   const cut = clipCorners(loop, corners, clip);
   loop = cut.loop;
   const short = bolts.map((b) => ({ p: b.p, edge: b.edge, has: roomIn(loop, b.p) })).filter((b) => b.has < b.edge - 0.01);

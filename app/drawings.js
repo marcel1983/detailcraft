@@ -69,6 +69,7 @@ import { kindHas } from './conn-kinds.js';
 import { fieldTypes } from './field-details.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
 import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { boltedHoles } from './bolt-limits.js';
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
 import { partSolid, viewOf } from './solidview.js';
 import { freeRoom } from './freeroom.js';
@@ -919,7 +920,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const holes = [];
   for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: on(p, loc(g.c)), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h, sizeText), ...(h.cone ? { cone: h.cone.side } : {}), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
-  const bolts = built.bolts.filter((b) => conns.has(b.conn) || conns.has(b.also));
+  const homes = boltHomes(built, marks), bolts = built.bolts.filter((b) => (homes.has(b) ? homes.get(b) === mainId : conns.has(b.conn)) || conns.has(b.also));
   const ids = new Set([mainId, ...subs.map((p) => p.id)]);
   const welds = built.welds.filter((w) => w.between.every((x) => ids.has(x)));
   const pd = face ? faceSection(main.profile.t, -main.profile.b / 2, main.profile.b / 2) : main.profile;
@@ -933,6 +934,25 @@ export function assemblyGeometry(built, marks, mainId) {
     welds.sort((p, q) => { const a = at.get(p), b = at.get(q); return !a || !b ? !!a - !!b : a[0] - b[0] || a[2] - b[2] || a[1] - b[1]; });
   }
   return { main, asBuilt, subs, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
+}
+const HOMES = new WeakMap();
+/**
+ * The assembly that lists a bolt, for the connections that have parts on more than one (a gusset on the beam and claw angles on each brace, an end plate on the beam and
+ * stiffeners in the column): Map(bolt → main part id), so that no bolt is counted twice. One put in at the shop goes with the assembly that has everything it holds;
+ * any other with the first of the connection's own parts it goes through (the gusset, the end plate).
+ */
+function boltHomes(built, marks) {
+  const had = HOMES.get(built); if (had?.marks === marks) return had.of;
+  const at = new Map(), rank = new Map(), of = new Map();
+  built.parts.forEach((p, i) => { if (!p.conn) return; rank.set(p.id, i); const a = marks.asmOf.get(p.id); if (a && a !== p.id) at.set(p.conn, (at.get(p.conn) || new Set()).add(a)); });
+  const many = (b) => at.get(b.conn)?.size > 1, held = new Map();
+  if (built.bolts.some(many)) for (const { part, bolt } of boltedHoles(built, many)) { const l = held.get(bolt); if (l) l.push(part); else held.set(bolt, [part]); }
+  for (const [b, parts] of held) {
+    const own = parts.filter((p) => p.conn === b.conn).sort((p, q) => rank.get(p.id) - rank.get(q.id)), asm = (p) => marks.asmOf.get(p.id), whole = b.shop && own.find((p) => parts.every((q) => (asm(q) || q.id) === asm(p)));
+    if (own.length) of.set(b, asm(whole || own[0]));
+  }
+  HOMES.set(built, { marks, of });
+  return of;
 }
 /** How a view of an assembly looks at it (S.view): R and U in the assembly's own [x, u, v]; ids the parts it shows (all). */
 const asmLook = (G, R, U, ids = [G.main, ...G.subs].map((p) => p.id)) => {

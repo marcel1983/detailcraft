@@ -4,13 +4,13 @@
  *
  *   clashCheck(state, built, { tol = 1, phases = null }) → { clashes: [clash], pairs, checked, ms }
  *   clash = { a, b (refs), aPart, bPart (part ids or 'footing:<id>'), depth (mm, how far one is in the other),
- *             at ([x, y, z] a point inside both), kind: 'steel' | 'concrete' }
+ *             at ([x, y, z] a point inside both), kind: 'steel' | 'concrete', own? (the connection both belong to) }
  *
  * Two solids clash when one reaches more than `tol` into the other; parts that only touch (a plate on a flange, a
  * base plate on its footing) do not. Not reported, because the model means them to meet:
- *   - the parts of one connection with each other and with the members it joins (an end plate, its beam, the column
- *     flange it is bolted to; a base plate and its column), and the members a connection joins. A tube with a slot at the connection's
- *     end is looked at all the same: the plate has to fit in the slot;
+ *   - the members a connection joins with each other (a beam's end at its column), unless its kind keeps them clear of each other, and a plate in a tube whose slot is only a note
+ *     on the drawing (an older gusset). A connection's own parts are looked at with each other and with its members like any others: they
+ *     are made to touch, so what is more than `tol` in is a size that does not fit. Such a clash has `own`, the connection's id;
  *   - bolts and anchor rods (they pass through holes) and rebar;
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
@@ -30,7 +30,7 @@ import { copeDepthAt, copeIn } from './cope.js';
 import { slotsOf, inSlot, slotGap, slotPlanes } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
-import { membersOf, endsOf } from './conn-kinds.js';
+import { membersOf, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
 
@@ -295,7 +295,7 @@ function deepestOn(P, Q, a, b, tol) {
   return best;
 }
 
-/** The pairs a connection means to meet: Set of "idA|idB" (part ids, both ways). */
+/** The pairs a connection holds together: Set of "idA|idB" (part ids, both ways). A part is not moved because of them (clash-fix.js); clashCheck leaves out only those of two members. */
 export function intended(state, built) {
   const ok = new Set();
   const pair = (a, b) => { ok.add(a + '|' + b); ok.add(b + '|' + a); };
@@ -304,7 +304,7 @@ export function intended(state, built) {
   for (const p of built.parts) if (p.conn) { const l = byConn.get(p.conn); if (l) l.push(p); else byConn.set(p.conn, [p]); }
   for (const c of state.connections) {
     const ids = membersOf(c);
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pair(ids[i], ids[j]);
+    if (!kindHas(c, 'clear')) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pair(ids[i], ids[j]);
     for (const p of byConn.get(c.id) || []) for (const id of ids) pair(p.id, id);
   }
   // FX.852: the parts of one welded assembly (a built-up member, an imported one) are meant to meet
@@ -339,10 +339,10 @@ export function overlapOf(A, B, tol = 1, stop = null) {
   return best;
 }
 
-/** The tubes with a slot at the end a connection holds, each with that connection ("tube|connection"): its plate has to fit in the slot, so the two are looked at. */
-function slottedFor(state, S) {
-  const out = new Set(), tubes = new Map(S.filter((s) => s.slot).map((s) => [s.id, slotsOf(s.slot).map((c) => c.end)]));
-  if (tubes.size) for (const c of state.connections) for (const [id, end] of endsOf(c)) if (end && tubes.get(id)?.includes(end)) out.add(id + '|' + c.id);
+/** The plates in a tube that has no slot in the model because its connection only says so on the drawing: "tube|plate", both ways. */
+function slotNotes(built) {
+  const out = new Set();
+  for (const w of built.welds) if (w.slot && !w.between.some((id) => { const p = built.byId.get(id); return p && slotsOf(p).length; })) { out.add(w.between[0] + '|' + w.between[1]); out.add(w.between[1] + '|' + w.between[0]); }
   return out;
 }
 
@@ -350,21 +350,22 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const t0 = Date.now();
   const S = solids(state, built, phases);
   const skip = intended(state, built);
-  const cutFor = slottedFor(state, S);
+  const noted = slotNotes(built), held = new Map(state.connections.map((c) => [c.id, new Set(membersOf(c))]));
   const clashes = [];
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];
     if (A.kind === 'concrete' && B.kind === 'concrete') continue;
-    if (skip.has(A.id + '|' + B.id) && !cutFor.has(A.id + '|' + B.conn) && !cutFor.has(B.id + '|' + A.conn)) continue;
-    if (A.conn && A.conn === B.conn) continue;                  // two plates of one connection
+    if (skip.has(A.id + '|' + B.id) && !(A.conn || B.conn)) continue;   // two members a connection joins, or welded together
+    if (noted.has(A.id + '|' + B.id)) continue;
     if (A.stair && A.stair === B.stair) continue;                // the stringers and treads of one stair (welded together)
     if (A.plant && A.plant === B.plant) continue;                // the rungs and stiles of one ladder, the rails and posts of one guard rail
     if ((A.kind === 'concrete' && B.lug) || (B.kind === 'concrete' && A.lug)) continue;
     if (!obbOverlap(A.box, B.box, tol)) continue;
     pairs++;
     const best = overlapOf(A, B, tol);
-    if (best) clashes.push({ a: A.ref, b: B.ref, aPart: A.id, bPart: B.id, depth: Math.round(best.depth * 10) / 10, at: best.at.map((v) => Math.round(v * 10) / 10), kind: A.kind === 'concrete' || B.kind === 'concrete' ? 'concrete' : 'steel' });
+    const own = best && (A.conn && A.conn === B.conn ? A.conn : A.conn && held.get(A.conn)?.has(B.id) ? A.conn : B.conn && held.get(B.conn)?.has(A.id) ? B.conn : null);
+    if (best) clashes.push({ a: A.ref, b: B.ref, aPart: A.id, bPart: B.id, depth: Math.round(best.depth * 10) / 10, at: best.at.map((v) => Math.round(v * 10) / 10), kind: A.kind === 'concrete' || B.kind === 'concrete' ? 'concrete' : 'steel', ...(own ? { own } : {}) });
   }
   clashes.sort((a, b) => b.depth - a.depth);
   return { clashes, pairs, checked: S.length, ms: Date.now() - t0 };
