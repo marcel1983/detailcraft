@@ -2715,7 +2715,7 @@
   "brac.p.same": "As above",
   "brac.p.move": "Move the end to the work point",
   "brac.p.move.title": "Moves the stored end of {brace} by {e} mm so that its axis passes through the work point. Its other connections move with it.",
-  "brac.p.note": "The forces on the edges are an aid for the engineer: nothing is checked here.",
+  "brac.p.note": "The forces on the edges are an aid for the engineer. The strength check below is a separate step.",
   "brac.undo.own": "Change {what} of a brace",
   "brac.undo.move": "Move brace end to the work point",
   "conn.role.brac-stitch": "Filler between the angles",

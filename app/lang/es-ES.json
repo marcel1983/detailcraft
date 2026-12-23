@@ -2619,7 +2619,7 @@
   "brac.p.same": "Como arriba",
   "brac.p.move": "Mover el extremo al punto de trabajo",
   "brac.p.move.title": "Mueve {e} mm el extremo guardado de {brace} para que su eje pase por el punto de trabajo. Sus otras uniones se mueven con él.",
-  "brac.p.note": "Las fuerzas en los bordes son una ayuda para el ingeniero: aquí no se comprueba nada.",
+  "brac.p.note": "Las fuerzas en los bordes son una ayuda para el ingeniero. La comprobación de resistencia, más abajo, es un paso aparte.",
   "brac.undo.own": "Cambiar {what} de una diagonal",
   "brac.undo.move": "Mover extremo al punto de trabajo",
   "conn.role.brac-stitch": "Forro entre los angulares",
