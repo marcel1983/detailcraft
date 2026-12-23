@@ -91,7 +91,7 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
       });
       made = true;
       for (const o of onWeb(c, C, dbl, cu, a, b, p.dblT, ctx)) say(o.pad ? 'stiff.warn.doubler-web-pad' : 'stiff.warn.doubler-web', { other: o.id });
-      if (p.dblWeld > p.dblT + 1e-6) say('conn.warn.cst-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
+      if (p.dblWeld > p.dblT + 1e-6) say('stiff.warn.dbl-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
     }
   }
   if (!p.cstSides) return out;

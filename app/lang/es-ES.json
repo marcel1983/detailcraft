@@ -8729,5 +8729,20 @@
   "aisc.as.claw-flanges": "No hay chapas de alma: las alas de la diagonal toman toda la fuerza.",
   "aisc.all.aid": "Las uniones con tornillos y aceros de EE. UU. se comprueban según AISC 360-22, hasta donde está programado, con las combinaciones del método de cada una (LRFD si no se eligió).",
   "aisc.all.code": "AISC 360-22",
-  "aisc.of": "{a} de {b}"
+  "aisc.of": "{a} de {b}",
+  "stiff.warn.dbl-weld": "La soldadura de la chapa de refuerzo del alma ({weld} mm) es mayor que el espesor de la chapa ({t} mm).",
+  "stiff.warn.doubler-bolts": "Los tornillos de {other} atraviesan el alma del pilar en el borde de su chapa de refuerzo, así que sus tuercas solo apoyan en parte sobre ella. Alargue la chapa de refuerzo o termínela lejos de ellos.",
+  "stiff.warn.bolts-doubler": "Sus tornillos atraviesan el alma del pilar en el borde de la chapa de refuerzo de {other}, así que sus tuercas solo apoyan en parte sobre ella. Mueva los tornillos o cambie la longitud de esa chapa.",
+  "conn.warn.weld-off": "Su {part} ({id}) sobresale {e} mm del extremo de {member}: en ese tramo la soldadura no tiene acero al que unirse. Alargue {member}, o haga la pieza más pequeña o muévala.",
+  "conn.warn.weld-off-beam": "La viga sobresale {e} mm del extremo de {member}: ahí su ala no tiene a qué soldarse. Alargue {member}.",
+  "conn.meet.beam": "viga {id}",
+  "stiff.warn.meet": "Su {part} y {theirs} de {other} están en el mismo sitio del pilar (se meten {d} mm uno en otro). Deje que esa viga termine fuera de las alas del pilar, sobre una chapa de cortante que salga hasta ella, cambie su altura, o quite los rigidizadores de su lado.",
+  "stiff.warn.meet-other": "El {part} de {other} y su {theirs} están en el mismo sitio del pilar (se meten {d} mm uno en otro). Deje que la viga termine fuera de las alas del pilar, sobre una chapa de cortante que salga hasta ella, cambie su altura, o quite esos rigidizadores de su lado.",
+  "sj.warn.thru-far": "Su chapa sale por la pared opuesta del tubo y choca con {theirs} de {other} ({d} mm). Ponga una de las dos al otro lado del alma de su viga, o deje esta chapa sobre la pared.",
+  "sj.warn.far-thru": "La chapa de {other} atraviesa el tubo y choca con su {theirs} ({d} mm). Ponga una de las dos al otro lado del alma de su viga, o deje esa chapa sobre la pared.",
+  "aisc.why.weld-off": "La pieza pasa del extremo de lo que la sujeta: parte de la soldadura no tiene acero ahí.",
+  "aisc.why.brace-n": "La fuerza N no dice en qué diagonal está: dé a cada diagonal su propia fuerza.",
+  "aisc.why.brace-gone": "El caso de carga tiene una fuerza para {text}, que no es una diagonal de esta unión.",
+  "aisc.as.tee-turn": "Las soldaduras en los dos bordes de la T se toman como las de un angular doble: el cortante y el giro que la separa del apoyo, en régimen elástico (Manual, Parte 8).",
+  "aisc.as.tee-tube": "Las soldaduras de una T sobre la pared de un tubo toman solo el cortante, porque la pared cede (Design Examples del AISC, K.2)."
 }

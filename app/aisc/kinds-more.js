@@ -7,7 +7,7 @@
 import { toWorld } from '../geom.js';
 import { S, IN, KSI, RUPTURE, available } from './strength.js';
 import { TINY, steel, boltsInPlane, boltsPulled, slipRow, plateShear, plateTension, blockRow, weldRows, weldSizes, held, add, sub, mul, dot, cross, norm, len, loadAt, shapeOf, onFace, atFace, chord } from './joints.js';
-import { defineCheck, endOfMember, uses, groupOf, weldsOf, holesOf, faceOf, webForces, pulledFlange, spacing, memberPull, holesOut, beamWeb, shearTab, lineMiddle, sideEdge, wallPull, tabSupport, endLines, beamFlange, spread, legCentre, tubeOnPlate, baseMetal, worstOf, legOn, toEnd, extentAlong, panel, backOf, thickAt, edgeOnSupport, edgePlate, whitmoreRows } from './kinds.js';
+import { defineCheck, endOfMember, uses, groupOf, weldsOf, holesOf, faceOf, webForces, pulledFlange, spacing, memberPull, holesOut, beamWeb, shearTab, lineMiddle, sideEdge, wallPull, tabSupport, endLines, beamFlange, spread, legCentre, tubeOnPlate, baseMetal, worstOf, legOn, toEnd, extentAlong, panel, backOf, thickAt, edgeOnSupport, edgePlate, whitmoreRows, turnedWelds, offEnd } from './kinds.js';
 import { edgeForces } from '../conn-bracing.js';
 import { TWIN } from '../double-angle.js';
 import * as EL from './elements.js';
@@ -61,9 +61,11 @@ defineCheck('tee', (C, D) => {
   } else {
     const w = weldsOf(D, tee.id, c.column)[0], ss = steel(C, c.column, 'support'), tube = sup.prof.kind === 'RHS'; if (!w) C.R.open('weld', 'weld-support', 'J2-4', 'not-built');
     else {
-      const side = norm(tee.part.frame.u), x = tee.part.frame.x, at = (u, s) => add(add(P, mul(side, u)), mul(x, s)), lines = [1, -1].map((u) => [at(u * k.bf / 2, -L / 2), at(u * k.bf / 2, L / 2)]);
-      if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n');
-      if (V > TINY) weldRows(C, { ...w, known: true, sides: 1, lines }, 'weld-support', { F: down, P: lineMiddle(lines) }, m.away, { edge: k.tf });
+            if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n');
+      const off = offEnd(D, sup, tee);   // on a flange or a web each line is half a flange from the plane of the shear, as the toe of an angle is a leg from it; on a tube's wall, which gives, the shear alone (Design Examples K.2)
+      if (V > TINY && !(w.size > 0)) C.R.open('weld', 'weld-support', 'J2-4', 'weld-size'); else if (V > TINY && off) C.R.open('weld', 'weld-support', 'J2-4', 'weld-off');
+      else if (V > TINY && tube) { const side = norm(tee.part.frame.u), x = tee.part.frame.x, at = (u, s) => add(add(P, mul(side, u)), mul(x, s)), lines = [1, -1].map((u) => [at(u * k.bf / 2, -L / 2), at(u * k.bf / 2, L / 2)]); C.say('tee-tube'); weldRows(C, { ...w, known: true, sides: 1, lines }, 'weld-support', { F: down, P: lineMiddle(lines) }, m.away, { edge: k.tf }); }
+      else if (V > TINY) { weldSizes(C, w, 'weld-support', k.tf); C.say('tee-turn'); C.R.add('weld', 'weld-support', turnedWelds(C, w.size, L, k.bf / 2), V); }
       if (V > TINY && fl) C.R.add('shearYield', 'tee-flange', EL.grossShear({ A: L * k.tf, fy: fl.fy }), V / 2);
       if (V > TINY && ss) { if (tube) { const dw = H.designWall(sup.part.material, sup.prof); if (dw.factor < 1) C.say('design-wall'); const [y, r] = H.wallShear({ t: dw.t, l: L, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); } else C.R.add('baseShear', 'support', EL.netShear({ A: 2 * L * thickAt(sup, m), fu: ss.fu }), V); }
     }
@@ -152,7 +154,8 @@ defineCheck('beamplate', (C, D) => {
 // ---------------------------------------------------------------------------------------------------------------- braces on one gusset
 
 defineCheck('bracing', (C, D) => {
-  const c = D.conn, gu = C.own('gusset'), info = D.info; if (!gu || !info.braces || !info.work) return C.R.open('joint', 'joint', '', 'not-built'); uses(C, ['N']); C.say('brace-self');
+  const c = D.conn, gu = C.own('gusset'), info = D.info; if (!gu || !info.braces || !info.work) return C.R.open('joint', 'joint', '', 'not-built'); uses(C, ['N']); if (info.braces.length > 1 && Math.abs(C.F.N) > TINY) C.R.open('forceN', 'brace', '', 'brace-n');
+  for (const id of Object.keys(C.force.braces || {})) if (Math.abs(C.force.braces[id]) > 1e-3 && !info.braces.some((b) => b.id === id)) C.R.open('forceN', 'brace', '', 'brace-gone', { text: id }); C.say('brace-self');
   // each brace's force: of the load case, else its own
   const P = info.braces.map((b, i) => { const v = C.force.braces?.[b.id] ?? (info.braces.length === 1 ? C.force.N : undefined) ?? c.extra?.braces?.[b.id]?.P; if (v === undefined) C.R.open('forceN', 'brace', '', 'brace-force', { text: b.name }); return (v || 0) * 1e3; });
   if (info.braces.length > 1) C.say('brace-worst');

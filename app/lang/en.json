@@ -8827,5 +8827,20 @@
   "aisc.as.claw-flanges": "There are no web plates: the brace's flanges take all the force.",
   "aisc.all.aid": "Connections with US bolts and steels are checked to AISC 360-22, as far as it is coded, with the combinations of the method each one has (LRFD if none was chosen).",
   "aisc.all.code": "AISC 360-22",
-  "aisc.of": "{a} of {b}"
+  "aisc.of": "{a} of {b}",
+  "stiff.warn.dbl-weld": "The weld of the doubler plate ({weld} mm) is larger than the plate is thick ({t} mm).",
+  "stiff.warn.doubler-bolts": "The bolts of {other} go through the column's web at the edge of its doubler plate, so their nuts are only partly on it. Make the doubler longer, or end it clear of them.",
+  "stiff.warn.bolts-doubler": "Its bolts go through the column's web at the edge of the doubler plate of {other}, so their nuts are only partly on it. Move the bolts, or change that doubler's length.",
+  "conn.warn.weld-off": "Its {part} ({id}) runs {e} mm past the end of {member}, so that much of the weld has no steel to go on. Lengthen {member}, or make the part smaller or move it.",
+  "conn.warn.weld-off-beam": "The beam reaches {e} mm past the end of {member}, so its flange there has nothing to be welded to. Lengthen {member}.",
+  "conn.meet.beam": "beam {id}",
+  "stiff.warn.meet": "Its {part} and the {theirs} of {other} are in the same place at the column ({d} mm into each other). Let that beam stop clear of the column's flanges, on a shear tab that reaches out to it, change its height, or leave the stiffeners out on its side.",
+  "stiff.warn.meet-other": "The {part} of {other} and its {theirs} are in the same place at the column ({d} mm into each other). Let the beam stop clear of the column's flanges, on a shear tab that reaches out to it, change its height, or leave those stiffeners out on its side.",
+  "sj.warn.thru-far": "Its plate comes out of the far wall of the tube into the {theirs} of {other} ({d} mm). Turn one of the two to the other side of its beam's web, or put this plate on the wall.",
+  "sj.warn.far-thru": "The plate of {other} comes through the tube into its {theirs} ({d} mm). Turn one of the two to the other side of its beam's web, or put that plate on the wall.",
+  "aisc.why.weld-off": "The part runs past the end of what holds it: some of the weld has no steel there.",
+  "aisc.why.brace-n": "The force N does not say which brace it is in: give each brace its own force.",
+  "aisc.why.brace-gone": "The load case has a force for {text}, which is not a brace of this joint.",
+  "aisc.as.tee-turn": "The welds down the tee's two edges are taken as those of a double angle: the shear and the turning away from the support, elastic (Manual, Part 8).",
+  "aisc.as.tee-tube": "The welds of a tee on a tube's wall take the shear alone, since the wall gives (AISC Design Examples, K.2)."
 }

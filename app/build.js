@@ -38,6 +38,7 @@ import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot, holeSize } from './slot.js';
 import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
+import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
@@ -213,6 +214,7 @@ export function build(state, opts = {}) {
     welds.push(...r.welds);
   }
 
+  drillDoublers({ plates, bolts, worldHoles, holeConn, problems });
   shareBolts(bolts, problems);
   for (const { a, b } of sharedAll(state, bolts)) {   // what gives one bolts of its own: half a row up and one row more, or, where the group cannot be moved, two rows
     const c = state.connections.find((q) => q.id === a), p = allParams(c), moves = 'ev' in p && p.pitch > 0 && !hidden(c, p, 'ev', { c });
@@ -442,7 +444,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...boltLimits(state, { parts, bolts }));
+  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}) };

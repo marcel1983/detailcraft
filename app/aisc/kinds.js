@@ -13,6 +13,7 @@ import { S, IN, KSI, RUPTURE, YIELD, available } from './strength.js';
 import { TINY, steel, boltSteel, boltsInPlane, boltsPulled, slipRow, plateShear, plateTension, blockRow, weldRows, weldSizes, thick, held, add, sub, mul, dot, cross, norm, len, loadAt, shapeOf, onFace, atFace, chord } from './joints.js';
 import { weldPlane } from './describe.js';
 import { kindAsk, kindHas } from '../conn-kinds.js';
+import { pastEnd } from '../conn-meet.js';
 import * as EL from './elements.js';
 import * as BG from './boltgroup.js';
 import * as BO from './bolts.js';
@@ -287,13 +288,18 @@ function angleWelds(C, D, { angles, sup, m, V, N, t }) {
   if (!w) return C.R.open('weld', 'weld-support', 'J2-4', 'not-built'); if (!(w.size > 0)) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-size');
   if (dw?.factor < 1) C.say('design-wall'); weldSizes(C, w, 'weld-support', t);
   if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n'); if (V < TINY) return;
+  if (angles.some((a) => offEnd(D, sup, a))) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-off');
   if (k === 1) C.R.open('weld', 'weld-support', 'J2-4', 'one-angle-weld');
-  else { const e = legOn(angles[0], m.u); C.R.add('weld', 'weld-support', S('M 8-18', 2 * 0.6 * C.o.fexx * w.size * Math.SQRT1_2 * L / Math.sqrt(1 + 12.96 * (e / L) ** 2), ...RUPTURE, [['F_{EXX}', C.o.fexx, 'MPa'], ['w', w.size, 'mm'], ['l', L, 'mm'], ['e', e, 'mm']]), V); }
+  else { const e = legOn(angles[0], m.u); C.R.add('weld', 'weld-support', turnedWelds(C, w.size, L, e), V); }
   if (st) C.R.add('shearYield', 'angle-support-leg', EL.grossShear({ A: L * t, fy: st.fy }), V / k);
   if (!ss) return;
   if (tube) { const [y, r] = H.wallShear({ t: dw.t, l: L, n: 1, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, V / k); C.R.add('wallShearRupture', 'support', r, V / k); if (k > 1) C.R.limit('baseThick', 'support', 'M 9-7', dw.t, W.matchThickness({ w: w.size, n: 1, fexx: C.o.fexx, fu: ss.fu }) * Math.min(1, worstOf(C, 'weld', 'weld-support')), { unit: 'mm', least: true, inputs: [['w', w.size, 'mm'], ['F_u', ss.fu, 'MPa']] }); }
   else C.R.add('baseShear', 'support', EL.netShear({ A: L * thickAt(sup, m), fu: ss.fu }), V / k);
 }
+/** Two lines of weld l long at the toes of a double angle or of a tee, that the lever e turns away from the support (Manual Eq. 8-18, the stress on them elastic). */
+export const turnedWelds = (C, w, l, e) => S('M 8-18', 2 * 0.6 * C.o.fexx * w * Math.SQRT1_2 * l / Math.sqrt(1 + 12.96 * (e / l) ** 2), ...RUPTURE, [['F_{EXX}', C.o.fexx, 'MPa'], ['w', w, 'mm'], ['l', l, 'mm'], ['e', e, 'mm']]);
+/** Does a part welded to the support run past its end? Then only some of the weld is there. */
+export const offEnd = (D, sup, q) => { const B = D.parts.get(D.conn.beam); return !!B && pastEnd(D.conn, sup.part, q.part, B.part).over > 0.5; };
 /** The thickness of an I section a beam comes up to: its flange, or its web from the side. */
 export const thickAt = (sup, m) => (sup.prof.kind !== 'I' ? sup.prof.t : Math.abs(dot(m.away, sup.part.frame.u)) > 0.7 ? sup.prof.tw : sup.prof.tf);
 /** The metal between the two fillets of a T is as strong as what is asked of them (Manual Eq. 9-6). */

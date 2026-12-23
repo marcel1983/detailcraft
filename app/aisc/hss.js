@@ -43,7 +43,7 @@ export function longitudinalFlat({ B, t, fy, lb, tp, Qf = 1, lend }) {
 
 export function slotLag({ round, D, t, B, H, l, tp }) {
   if (round) { const R = D / 2 - t / 2, th = Math.PI / 2 - Math.asin(Math.min(1, tp / 2 / R)), xbar = R * Math.sin(th) / th - tp / 2; return { xbar, U: (1 + (xbar / l) ** 3.2) ** -10 }; }
-  const xbar = B / 2 - (2 * (B / 2) ** 2 + tp * H - 2 * t * t) / (2 * H + 4 * (B / 2) - 4 * t);
+  const xbar = B / 2 - (2 * (B / 2) ** 2 + t * H - 2 * t * t) / (2 * H + 4 * (B / 2) - 4 * t);
   return { xbar, U: Math.max(0, 1 - xbar / l) };
 }
 /** The shear a wall takes along a weld on it, both sides of one fillet line pair: yielding and rupture of the wall (J4.2), length l, n lines. */
