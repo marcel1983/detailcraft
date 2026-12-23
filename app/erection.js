@@ -134,7 +134,7 @@ export function picks(state, built, marks) {
     // the centre of gravity of the assembly: weight-weighted centres of its parts (bolts and welds add to the rigging percentage, not here)
     const cg = [0, 1, 2].map((i) => (parts.reduce((t, q, k) => t + q.weight * mid[k][i], 0) + (st ? st.weight * st.at.reduce((t, a) => t + studPoint(main, st, a).foot[i], 0) : 0)) / (weight || 1));
     out.push({
-      id: mainId, mark: marks.asmMark?.get(mainId) || marks.partMark?.get(mainId) || mainId, type: main.type, member: main.member || null, stair: main.stair || null,
+      id: mainId, mark: marks.byRule?.posOf(mainId) || marks.asmMark?.get(mainId) || marks.partMark?.get(mainId) || mainId, type: main.type, member: main.member || null, stair: main.stair || null,
       profile: main.profileName, phase: main.phase || 1, parts: parts.map((q) => q.id), weight, cg, lo, hi, top: Math.max(...bx.map(topOf)), boxes: bx,
     });
   }

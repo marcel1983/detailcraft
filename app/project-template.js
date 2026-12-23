@@ -12,17 +12,19 @@
  *     "settings": { "paper": "A1", "dims": { "style": "both" }, "nest": { "stockBy": "W*: 12000" }, … },
  *     "sheetSetup": { "dimRules": { "beam": { "ord": "center" }, … } },
  *     "numbering": { "scheme": { "part": { "plate": "PL-" }, "asm": { "column": "C-" }, "pad": 2 } } }
+ * numbering may have "rules" in place of "scheme" (mark-rules.js); the file is version 2 then.
  * sheetSetup: what goes in the open model's own drawing setup (sheet-state.js): SETUP_PARTS of it, the dimension rules by kind of part and of sheet. A file
  * without it, from before there were rules, leaves the model's as they are; an empty one takes them out.
  * Only the keys below are read; each value is checked again where it is used (readSettings, cleanScheme). A template
  * carries no names, logos or project data: `block` only names a title block template (title-block.js), and what fills it stays in the browser.
  */
 import { cleanScheme } from './numbering.js';
+import { cleanRules, schemeOf } from './mark-rules.js';
 import { cleanSetup } from './sheet-state.js';
 import { SETUP_KEYS } from './draw-setup.js';
 
 export const TEMPLATE_FORMAT = 'detailcraft-template';
-export const TEMPLATE_VERSION = 1;
+export const TEMPLATE_VERSION = 2;   // 2: with mark rules a scheme cannot say (mark-rules.js); a template without them is written as version 1, which every build reads
 /** The settings a template may set (the rest stay as the user has them). */
 export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'below', 'layout', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceGap', 'spliceNot'];
@@ -72,9 +74,9 @@ export function cleanTemplate(j) {
     else if (k === 'approval' || k === 'places' || k === 'sections' || k === 'below') { if (typeof v === 'boolean') s[k] = v; }
     else if (typeof v === 'string' && v.length <= 40) s[k] = v;
   }
-  const scheme = cleanScheme(j.numbering?.scheme), own = j.sheetSetup && typeof j.sheetSetup === 'object' && !Array.isArray(j.sheetSetup) ? pick(cleanSetup(j.sheetSetup), SETUP_PARTS) : null;
+  const rules = cleanRules(j.numbering?.rules), said = rules && schemeOf(rules), scheme = said ? said.scheme : rules ? null : cleanScheme(j.numbering?.scheme), own = j.sheetSetup && typeof j.sheetSetup === 'object' && !Array.isArray(j.sheetSetup) ? pick(cleanSetup(j.sheetSetup), SETUP_PARTS) : null;
   const name = typeof j.name === 'string' ? j.name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60) : '';
-  return { format: TEMPLATE_FORMAT, version: TEMPLATE_VERSION, name, settings: s, ...(own ? { sheetSetup: own } : {}), numbering: { scheme } };
+  return { format: TEMPLATE_FORMAT, version: rules && !said ? TEMPLATE_VERSION : 1, name, settings: s, ...(own ? { sheetSetup: own } : {}), numbering: rules && !said ? { rules } : { scheme } };
 }
 
 /** The template of a built-in id, in the same shape as cleanTemplate gives (a deep copy: the caller may change it). */
@@ -100,5 +102,5 @@ export function setupWith(state, tpl, settings) {
 
 /** The current settings (those in force) and numbering as a template to save and share; setup: the model's own drawing setup, for its rules. */
 export function templateOf(settings, numbering, name = '', setup = null) {
-  return cleanTemplate({ format: TEMPLATE_FORMAT, version: TEMPLATE_VERSION, name, settings: pick(settings, TEMPLATE_KEYS), sheetSetup: pick(setup, SETUP_PARTS), numbering: { scheme: numbering?.scheme || null } });
+  return cleanTemplate({ format: TEMPLATE_FORMAT, version: TEMPLATE_VERSION, name, settings: pick(settings, TEMPLATE_KEYS), sheetSetup: pick(setup, SETUP_PARTS), numbering: numbering?.rules ? { rules: numbering.rules } : { scheme: numbering?.scheme || null } });
 }

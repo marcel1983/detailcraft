@@ -4,6 +4,7 @@
  * mountDrawings(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { distinctNames } from './file-names.js';
 import { localDay } from './numtext.js';
 import { drawingSet } from './drawings.js';
 import { toPdf } from './pdf.js';
@@ -168,7 +169,7 @@ export function mountDrawings(ctx) {
     if (f === 'dxf') {
       const left = new Map();   // what is left out, by kind
       const files = sheets.map((sh) => { const r = sheetDxf(sh, { title: sh.title, layers }); for (const n of r.notes) left.set(n.key, (left.get(n.key) || 0) + n.n); return { name: name(sh), data: latin1(r.text) }; });
-      return { files, notes: [...left].map(([key, n]) => tr(key, { n })) };
+      return { files: distinctNames(files).files, notes: [...left].map(([key, n]) => tr(key, { n })) };
     }
     if (!dwgWriter) {
       try { dwgWriter = await import('./dwg/write.js'); }
@@ -178,7 +179,7 @@ export function mountDrawings(ctx) {
     const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
     // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
     if (logos.size) { files.push(...logos.values()); notes.push(tr('tb.dwg.logo', { file: [...logos.values()].map((q) => q.name).join(', ') })); }
-    return { files, notes, sheets: sheets.length };
+    return { files: distinctNames(files).files, notes, sheets: sheets.length };
   }
   const latin1 = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
   async function saveCad(sheets, all) {

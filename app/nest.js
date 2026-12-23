@@ -99,6 +99,8 @@ export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, ke
   return { groups, totals: { bars: sum(groups.map((g) => g.bars.length)), splices: sum(groups.map((g) => g.splices)), bought, used, waste: bought ? 1 - used / bought : 0 } };
 }
 
+/** One row for each steel grade of a mark whose pieces are not all of one (marks-by-rule.js): steel is bought by its grade. */
+const byGrade = (marks, rows) => (marks.byRule ? rows.flatMap((r) => marks.byRule.byGrade(r)) : rows);
 /**
  * The bill of materials' part rows → nesting pieces (linear parts only: plates are cut from sheet, not bars). With `built`, each
  * also says where it may be spliced (`clear` mm from holes, copes and welded parts), and `whole` when its mark or profile is in
@@ -107,7 +109,7 @@ export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, ke
 export function piecesFromMarks(marks, built = null, { clear = 150, keep = '' } = {}) {
   const names = keep.toUpperCase().split(/[\s,;]+/).filter(Boolean);
   const whole = (p) => names.some((n) => [p.mark, p.profile].some((v) => { const u = v.toUpperCase().replace(/\s+/g, ''); return n.endsWith('*') ? u.startsWith(n.slice(0, -1)) : u === n; }));
-  return marks.parts.filter((p) => p.type !== 'plate').map((p) => ({ mark: p.mark, profile: p.profile, material: p.material, length: p.length, count: p.count, ...(built ? { zones: spliceZones(built, p.ids, clear), whole: whole(p) } : {}) }));
+  return byGrade(marks, marks.parts.filter((p) => p.type !== 'plate')).map((p) => ({ mark: p.mark, profile: p.profile, material: p.material, length: p.length, count: p.count, ...(built ? { zones: spliceZones(built, p.ids, clear), whole: whole(p) } : {}) }));
 }
 
 /** The spliced members of a nested cut list, like ones together: [{ mark, length, at: [mm from its start], count }]. */
@@ -131,7 +133,7 @@ export function plateCutTable(built, marks, dims = null) {
   const rows = marks.parts.filter((p) => { const q = p.type === 'plate' && built.byId.get(p.ids[0]); return q && q.profile.kind === 'PL' && !q.bought; });
   if (!rows.length) return [];
   let count = 0, area = 0, weight = 0;
-  const out = rows.map((r) => {
+  const out = byGrade(marks, rows).map((r) => {
     const p = built.byId.get(r.ids[0]);
     const a = (p.outline ? outlineArea(p.outline) : p.length * p.profile.b) / 1e6;
     count += r.count; area += a * r.count; weight += p.weight * r.count;

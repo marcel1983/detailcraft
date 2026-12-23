@@ -498,3 +498,27 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-own-spare { grid-column: 1 / -1; margin: 0; }
 [data-own-set]::placeholder, .dc-own ::placeholder { color: var(--ink-2); opacity: .7; }
 .dc-own-thumb .dc-own-line { stroke-width: .6; }
+/* the mark rules (mark-rules-ui.js) */
+.dc-mrule { width: min(84rem, calc(100vw - 2rem)); }
+.dc-mrule-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr); gap: 1rem; padding: .6rem 1rem 1rem; overflow: auto; }
+.dc-mrule-sec { min-width: 0; margin: 0 0 .8rem; padding: .4rem .75rem .6rem; border: var(--pen-1) solid var(--line); }
+.dc-mrule-sec > legend { font-weight: 600; }
+.dc-mrule-row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; }
+.dc-mrule-f { display: grid; gap: .15rem; font-size: .875rem; flex: 1 1 7rem; min-width: 0; }
+.dc-mrule-f > .dc-input, .dc-mrule-f > .dc-select { width: 100%; min-width: 0; }
+.dc-mrule-check { display: flex; align-items: flex-start; gap: .5rem; margin: .45rem 0; }
+.dc-mrule-check small { display: block; color: var(--ink-2); }
+.dc-mrule-series { width: 100%; }
+.dc-mrule-series th { text-align: left; font-weight: 500; }
+.dc-mrule-series .dc-input { width: 100%; min-width: 3.5rem; max-width: 7rem; }
+.dc-mrule-special { padding: .5rem 0; border-bottom: var(--pen-1) solid var(--line); }
+.dc-mrule-acts { display: inline-flex; gap: .15rem; }
+.dc-mrule-sec > .btn-sm-dc { margin-top: .5rem; }
+.dc-mrule-view { position: sticky; top: 0; align-self: start; min-width: 0; }
+.dc-mrule-view.is-old { opacity: .5; }
+.dc-mrule-view h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.dc-mrule-warn { margin: .4rem 0; padding: .35rem .6rem; border-left: .3rem solid var(--layer-yellow, #f9a825); background: var(--sheet-2); }
+.dc-mrule-scroll { max-height: 45vh; overflow: auto; border: var(--pen-1) solid var(--line); }
+.dc-mrule-scroll .dc-table { width: 100%; }
+.dc-mrule-body [aria-invalid="true"] { outline: 2px solid var(--layer-red, #c62828); }
+@media (max-width: 60rem) { .dc-mrule-body { grid-template-columns: minmax(0, 1fr); } .dc-mrule-view { position: static; } }

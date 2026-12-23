@@ -43,6 +43,7 @@ $__groupMore = [
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [
+        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js
         ['bending', Lang::t('page.tool.bending'), Lang::t('page.tool.bending.title')],
         ['rc-sheets', Lang::t('rc.menu.sheets'), Lang::t('rc.menu.sheets.title')],   // 0.9 RC.1: reinforcement shop drawings (rc-ui.js)
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV

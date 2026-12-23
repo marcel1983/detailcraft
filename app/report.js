@@ -43,7 +43,7 @@ export function phaseReport(state, built, marks, schedule) {
     const ph = of(part.phase);
     const mark = marks.partMark.get(part.id) || part.id;
     const key = ph.n + '|' + mark;
-    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: part.material, length: cutLength(part), count: 0, unitWeight: part.weight, unitNet: netWeight(part), weight: 0, net: 0, paint: 0, ...(part.camber ? { camber: part.camber.c } : {}) }; rows.set(key, r); ph.rows.push(r); }
+    if (!rows.has(key)) { const r = { mark, type: part.type, profile: part.profileName, material: marks.byRule?.asRow(part).material ?? part.material, length: cutLength(part), count: 0, unitWeight: part.weight, unitNet: netWeight(part), weight: 0, net: 0, paint: 0, ...(part.camber ? { camber: part.camber.c } : {}) }; rows.set(key, r); ph.rows.push(r); }
     const r = rows.get(key);
     r.count++; r.weight += part.weight; r.net += r.unitNet; r.paint += paintArea(part);
   }

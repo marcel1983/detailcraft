@@ -22,6 +22,7 @@
  *               version 5, so an older build refuses it rather than drawing it straight)
  *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
+ *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -54,6 +55,8 @@
  *           drawing settings (shapes and cleaners: sheet-state.js); each optional. A file with any of the first five is version 7
  *   numbering: { perPhase, scheme? } marks counted per phase ("2-b1") when more than one phase is used; scheme: prefixes and
  *                                    zero padding of the marks (numbering.js), e.g. from a project template
+ *                                    rules: the project's own mark rules (mark-rules.js) in place of a scheme; with them, or a kept mark or a finish
+ *                                    an older build does not know, the file is version 10
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
  *           optional (absent = none; an older build drops the key, same file version)
  *   ids: { name, hash }              (0.7.1 71.25) the client's IDS this model's IFC export is checked against (ids-ui.js); optional,
@@ -79,6 +82,7 @@
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
+import { cleanRules, badRules, usesRules as usesMarkRules, FINISH_LEN } from './mark-rules.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
@@ -130,7 +134,8 @@ export const VERSION_BEAMS = 6;        // written only when a beam has camber or
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
-export const VERSION_LAST = VERSION_OWN;   // the newest this build reads
+export const VERSION_MARKS = 10;       // written only when the project has mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules): an older build would number the model its own way. It says it cannot read the file
+export const VERSION_LAST = VERSION_MARKS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -391,7 +396,8 @@ export class Model {
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
-    if (usesOwn(this.state)) out.version = VERSION_OWN;   // the highest last
+    if (usesOwn(this.state)) out.version = VERSION_OWN;
+    if (usesMarkRules(this.state)) out.version = VERSION_MARKS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -467,7 +473,7 @@ function halfTurned(m, g, profiles) {
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
 const HINTED = new Set(['setLocked', 'nextId', 'ensurePhase', 'addMember', 'updateMember', 'removeMembers', 'addConnection', 'addHole', 'removeHole', 'addPrep', 'removePrep', 'setHoleCone', 'addCut', 'removeCut', 'setAttach', 'dropBuiltup']);
 /** What an edit may use and change only the drawings; `steel` of its Tx says that it used something else. */
-const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks']);
+const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks', 'setKeptMarks']);
 function hintedTx(tx) {
   return new Proxy(tx, { get(target, k) {
     const v = target[k];
@@ -645,8 +651,8 @@ class Tx {
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
   }
   setNumbering(o) {
-    const was = this._s.numbering || {}, sc = 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);
-    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}) };
+    const was = this._s.numbering || {}, rules = cleanRules('rules' in o ? o.rules : 'scheme' in o ? null : was.rules), sc = rules ? null : 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);   // one or the other
+    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) };
   }
   /** The problems accepted as intended (the shell's Problems panel; one undo step like any edit). [] removes the key. */
   setAcceptedProblems(list) { const a = cleanAcceptedDc(list); if (a.length) this._s.problems = { accepted: a }; else delete this._s.problems; }
@@ -658,6 +664,8 @@ class Tx {
     for (const x of list) { const c = cleanKept(x); if (c) by.set(c.id, c); }
     if (by.size) this._s.keptMarks = [...by.values()];
   }
+  /** The kept marks as mark-plan.js wrote them, in place of all there were. */
+  setKeptMarks(list) { const l = list.map(cleanKept).filter(Boolean); if (l.length) this._s.keptMarks = l; else delete this._s.keptMarks; }
   /** Lets every kept mark go: the model is numbered afresh. */
   releaseMarks() { delete this._s.keptMarks; }
   /** Moves or hides one dimension of a drawing ({ sheet, own?, key, hide?, shift? }, dim-adjust.js); neither = back as made. was: the id of the record it
@@ -763,6 +771,7 @@ class Tx {
     if (patch.end) next.end = vec(patch.end);
     if (patch.name !== undefined) next.name = cleanText(patch.name, 40);
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
+    if (patch.finish !== undefined) next.finish = cleanText(patch.finish ?? '', FINISH_LEN) || undefined;
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
     if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
@@ -785,7 +794,7 @@ class Tx {
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
@@ -1240,6 +1249,7 @@ function shapeFields(mem, src, custom) {
   if (src.asmAs === 'beam' || src.asmAs === 'column') mem.asmAs = src.asmAs;
   if (['web', 'top', 'bottom'].includes(src.role)) mem.role = src.role;
   if (src.noLift === true) mem.noLift = true;   // FX.1099: left out of the erection plan
+  const fin = typeof src.finish === 'string' && cleanText(src.finish, FINISH_LEN); if (fin) mem.finish = fin;
   const b = src.builtup && cleanBuiltup(src.builtup);
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
@@ -1554,7 +1564,7 @@ export function readModel(text) {
     if (n && !ph.some((x) => x.n === n)) ph.push({ n, name: cleanText(p?.name, 40) });
   }
   s.phases = withUsedPhases(ph.length ? ph : [{ n: 1, name: '' }], s);
-  { const sc = cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}) }; }
+  { const rules = cleanRules(j.numbering?.rules), sc = rules ? null : cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) }; if (badRules(j.numbering?.rules)) warnings.push(t('mrule.warn.file')); }
   const keep = new Map(first(j.keptMarks, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
   const dimEd = new Map(first(j.dimEdits, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));

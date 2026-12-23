@@ -55,6 +55,7 @@ import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
+import { markOpts } from './mark-rules.js';
 import { listedMembers, kindOfType, offeredKinds, laterParams, newOne } from './conn-kinds.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
@@ -687,7 +688,7 @@ export function detailTools(app) {
  */
 export function trialRun(app) {
   let doc = null, made = null;
-  const own = () => { if (!made || made.v !== doc.version) { const b = build(doc.state); made = { v: doc.version, b, k: markParts(b, { kept: doc.state.keptMarks, scheme: doc.state.numbering?.scheme }) }; } return made; };
+  const own = () => { if (!made || made.v !== doc.version) { const b = build(doc.state); made = { v: doc.version, b, k: markParts(b, markOpts(doc.state)) }; } return made; };
   const seen = Object.create(app, {
     model: { value: () => doc || app.model() }, built: { value: () => (doc ? own().b : app.built()) }, marks: { value: () => (doc ? own().k : app.marks()) },
     select: { value: (...a) => (doc ? undefined : app.select?.(...a)) },

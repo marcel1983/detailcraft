@@ -4,6 +4,7 @@
  * mountMemberProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { placeRows } from './site-places.js';
 import { byName } from './conn-names.js';
 import { doubleFields } from './double-angle-ui.js';
 import { el } from './ui-util.js';
@@ -51,6 +52,7 @@ export function mountMemberProps(ctx) {
       if (!m.outline) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }))), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
+    { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); p.append(...field(tr('mrule.f.finish'), f)); }
     if (m.type !== 'plate') p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));
     p.append(...field(tr('app.f.rotation'), numIn(m.rotation, (v) => upd(tr('app.undo.rotate'), { rotation: v }))));
     p.append(...phaseField([{ kind: 'member', id: m.id }], m.phase || 1));
@@ -83,7 +85,7 @@ export function mountMemberProps(ctx) {
     out.push(ends);
     if (part) {
       const info = el('dl', { className: 'dc-props dc-block' });
-      const rows = [[tr('app.k.part-mark'), ST.marks.partMark.get(m.id)], [tr('app.k.assembly'), ST.marks.asmMark.get(ST.marks.asmOf.get(m.id))], [tr('app.k.cut-length'), tr('app.unit.mm', { v: ctx.r1(part.curve ? part.curve.dev : part.length) })], [tr('app.k.weight'), tr('app.member.weight', { kg: ctx.kg(part.weight), mass: part.profile.mass.toFixed(2) })], [tr('app.k.profile-from'), part.profile.massPub !== undefined ? PROFILE_SOURCES[part.profile.source] : part.profile.massFrom]];
+      const rows = [[tr('app.k.part-mark'), ST.marks.partMark.get(m.id)], [tr('app.k.assembly'), ST.marks.byRule?.posOf(ST.marks.asmOf.get(m.id)) || ST.marks.asmMark.get(ST.marks.asmOf.get(m.id))], [tr('mrule.k.place'), ST.marks.byRule?.loc || ST.marks.byRule?.no ? placeRows(ST.model.state, ST.built, [ST.marks.asmOf.get(m.id)])[0]?.place : ''], [tr('app.k.cut-length'), tr('app.unit.mm', { v: ctx.r1(part.curve ? part.curve.dev : part.length) })], [tr('app.k.weight'), tr('app.member.weight', { kg: ctx.kg(part.weight), mass: part.profile.mass.toFixed(2) })], [tr('app.k.profile-from'), part.profile.massPub !== undefined ? PROFILE_SOURCES[part.profile.source] : part.profile.massFrom]];
       if (part.setback.start || part.setback.end) rows.push([tr('app.k.cut-back'), tr('app.member.cut-back', { start: ctx.r1(part.setback.start), end: ctx.r1(part.setback.end) })]);
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
