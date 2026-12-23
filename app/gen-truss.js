@@ -161,7 +161,7 @@ export function buildTruss(rec, { profileOf }) {
     }
     if (worst) K.say(worst.need === null ? 'gap-none' : 'gap', { gap: mm(worst.gap), want: mm(rec.gap), webs: worst.webs, e: worst.need === null ? '' : mm(Math.ceil(worst.need)) });
     if (moved > 0.5) K.say(limit ? 'ecc-far' : 'ecc', { e: mm(moved), max: mm(0.25 * P.B.depth) });
-    for (const ck of ['T', 'B']) for (const s of ['V', 'D', 'E']) if (webs.some((w) => w.s === s) && W[s].p.width > (P[ck].kind === 'CHS' ? P[ck].width : P[ck].width) + 0.1) K.say('wide', { web: W[s].p.name, chord: P[ck].name });
+    for (const ck of ['T', 'B']) for (const s of ['V', 'D', 'E']) if (webs.some((w) => w.s === s) && W[s].p.width > (P[ck].kind === 'CHS' ? P[ck].width : P[ck].width) + 0.1) K.say('wide', { web: W[s].p.name, chord: P[ck].name }, true);
   }
   for (const w of webs) { const a = Math.min(...[w.top, w.bot].map((i, j) => { const N = nodes[j ? 'B' : 'T'][i]; return Math.asin(Math.min(1, Math.abs(dot(w.d, N.n)))) * 180 / Math.PI; })); w.angle = a; }
   const flat = webs.reduce((m, w) => (w.angle < (m?.angle ?? 30) ? w : m), null); if (flat) K.say('flat-web', { web: flat.k, a: mm(flat.angle) }, flat.angle < 12);

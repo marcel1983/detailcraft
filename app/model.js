@@ -84,6 +84,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
+import { boltsWith } from './bolt-holes.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
@@ -878,7 +879,7 @@ class Tx {
     }
   }
   removeMembers(ids) {
-    const set = new Set(ids);
+    const set = new Set(ids), loose = boltsWith(this._s, set).map((b) => b.id); if (loose.length) this.removeBolts(loose);   // a bolt that only went through what goes, goes
     // FX.852: an assembly loses the parts that go; a tapered beam with a part gone is no longer one
     for (const m of this._s.members) {
       if (set.has(m.id) && m.attach && m.role && !set.has(m.attach)) this.dropBuiltup(m.attach);

@@ -14,7 +14,7 @@ import { straightLines, gridsOf } from './grids.js';
 import { arrayXfs, arrayInto, ARRAY_MAX_PARTS } from './array.js';
 
 /** Before n members leave the rack or platform that made them (moved, turned, stretched or changed without the rest of it): asked. */
-export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many', { n }));
+export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many', { n }));   // of a rack, a platform or a form
 
 /** A crossing of the grids in plan, on whatever level its grid stands. */
 const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);

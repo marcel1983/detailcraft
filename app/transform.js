@@ -35,6 +35,7 @@ import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
+import { boltsWith } from './bolt-holes.js';
 import { isGenTag } from './gen-kinds.js';
 import { genMoves, moveGen, printsOf } from './gen-make.js';   // the forms of the generators follow their steel
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
@@ -256,6 +257,7 @@ export function transformRefs(tx, state, refs, xf) {
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
   const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose, gens } = plantMoves(state, refs, xf), printed = new Map(gens.map((g) => [g.id, printsOf(state, g)]));
+  const bolts = boltsWith(state, memberIds).map((b) => b.id);   // the bolts put in one by one that go through this steel only
   let made = null;   // the steel before the edit
   if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   // a mirror image turns a part's own axes over: a weld put in by hand is found again where its line's image is
@@ -281,6 +283,7 @@ export function transformRefs(tx, state, refs, xf) {
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
   if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
+  if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }
   let unbolted = 0;
   for (const g of gens) unbolted += moveGen(tx, g, printed.get(g.id), xf, turn);
   if (unbolted) notes.push({ key: 'gen.note.unbolted', n: unbolted });

@@ -14,11 +14,12 @@
  */
 import { Kit, r3, mm, spacings, places, txt, num, pick, place } from './gen-kit.js';
 import { joint, taperedColumn, taperedRafter, haunch, stiffeners, footPlate, meet } from './gen-portal-joints.js';
+import { ON } from './gen-grid.js';
 import { roofAndWalls, readDoors, bayList, rodName } from './gen-portal-roof.js';
 
 export const ROOFS = ['duo', 'gable', 'mono'], PURLIN_RUNS = ['gap', 'lap', 'through'], GIRT_WALLS = ['both', 'left', 'right', 'none'];
 export const PORTAL_DEFAULTS = Object.freeze({
-  kind: 'portal', origin: [0, 0, 0], angle: 0, grid: false, spans: '18000', bays: '4x6000', roof: 'duo', h: 6000, slope: 10, ref: 'center', build: 'rolled',
+  kind: 'portal', origin: [0, 0, 0], angle: 0, grid: false, on: '', spans: '18000', bays: '4x6000', roof: 'duo', h: 6000, slope: 10, ref: 'center', build: 'rolled',
   col: 'W14x48', raf: 'W14x38', mid: 'W14x48', material: 'A992', cd0: 300, cd1: 600, rd0: 600, rd1: 350, bf: 200, tf: 12, tw: 8,
   eave: 'plate', haunchD: 0, haunchL: 1500, tp: 20, boltD: 20, rows: 4, gauge: 0, weld: 6, stiff: true,
   base: true, bt: 25, bl: 500, bw: 350, rod: 20, sx: 400, sy: 230, embed: 400,
@@ -32,7 +33,7 @@ export function cleanPortal(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const f = (k, lo, hi) => num(raw[k], lo, hi, D[k]), w = (k, lo, hi) => Math.round(f(k, lo, hi)), b = (k) => (raw[k] === undefined ? D[k] : raw[k] === true), s = (k, n) => txt(raw[k], typeof raw[k] === 'string' && BLANK.has(k) ? '' : D[k], n);
   return {
-    kind: 'portal', ...place(raw), grid: b('grid'), spans: s('spans', 120), bays: s('bays', 200), roof: pick(raw.roof, ROOFS, D.roof), h: f('h', 1500, 40000), slope: f('slope', 0, 57), ref: pick(raw.ref, ['center', 'outer'], D.ref), build: pick(raw.build, ['rolled', 'tapered'], D.build),
+    kind: 'portal', ...place(raw), grid: b('grid'), on: ON.test(raw.on || '') ? raw.on : '', spans: s('spans', 120), bays: s('bays', 200), roof: pick(raw.roof, ROOFS, D.roof), h: f('h', 1500, 40000), slope: f('slope', 0, 57), ref: pick(raw.ref, ['center', 'outer'], D.ref), build: pick(raw.build, ['rolled', 'tapered'], D.build),
     col: s('col'), raf: s('raf'), mid: s('mid'), material: s('material', 30), cd0: f('cd0', 100, 3000), cd1: f('cd1', 100, 3000), rd0: f('rd0', 100, 3000), rd1: f('rd1', 100, 3000), bf: f('bf', 80, 800), tf: f('tf', 4, 80), tw: f('tw', 3, 60),
     eave: pick(raw.eave, ['plate', 'mitre'], D.eave), haunchD: f('haunchD', 0, 2000), haunchL: f('haunchL', 200, 10000), tp: f('tp', 5, 80), boltD: f('boltD', 8, 40), rows: w('rows', 1, 12), gauge: f('gauge', 0, 500), weld: f('weld', 3, 30), stiff: b('stiff'),
     base: b('base'), bt: f('bt', 6, 120), bl: f('bl', 100, 3000), bw: f('bw', 80, 2000), rod: f('rod', 8, 80), sx: f('sx', 0, 2900), sy: f('sy', 0, 1900), embed: f('embed', 50, 3000),

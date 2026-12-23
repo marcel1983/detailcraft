@@ -333,6 +333,18 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-plant-svg .dc-plant-hr { stroke: var(--layer-green); }
 .dc-plant-svg .dc-plant-ld { stroke: var(--layer-red); }
 .dc-plant-svg .dc-plant-plate { stroke: var(--ink-2); }
+/* the generators' window (gen-ui.js): solids by their outlines, the furthest first */
+.dc-gen-svg polygon { fill: var(--sheet); stroke: var(--ink); stroke-width: .7px; stroke-linejoin: round; }
+.dc-gen-svg .dc-gen-column { stroke: var(--layer-blue); }
+.dc-gen-svg .dc-gen-brace { stroke: var(--layer-ochre); }
+.dc-gen-svg .dc-gen-plate { stroke: var(--layer-green); }
+.dc-gen-svg text { fill: var(--ink); }
+.dc-gen .dc-props { margin: .25rem 0 .5rem; }
+.dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.dc-gen-tick { grid-column: 1 / -1; }
+.dc-gen-ask { border-left: .25rem solid var(--layer-ochre); padding-left: .75rem; }
+.dc-gen [aria-invalid="true"] { border-color: var(--layer-red); }
+@media (min-width: 52rem) { .dc-gen .dc-plant-right { position: sticky; top: 0; align-self: start; } }
 
 /* FX.852: a plate's points */
 .dc-points { width: 100%; font-size: .8125rem; border-collapse: collapse; margin-top: .5rem; }

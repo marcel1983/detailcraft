@@ -4,6 +4,7 @@
  * mountMemberProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { isGenTag } from './gen-kinds.js';   // a member a form made may be changed by hand: its form sees it and asks
 import { placeRows } from './site-places.js';
 import { byName } from './conn-names.js';
 import { doubleFields } from './double-angle-ui.js';
@@ -30,7 +31,7 @@ export function mountMemberProps(ctx) {
     const part = ST.built.byId.get(m.id);
     // 0.13 FX.745: a member a rack or platform made follows that record; changing its size or place by hand asks to detach it first (a name or phase change does not)
     const upd = (label, patch) => {
-      if (m.gen && ['start', 'end', 'rotation', 'position', 'profile', 'material', 'bends'].some((k) => k in patch)) {
+      if (m.gen && !isGenTag(m.gen) && ['start', 'end', 'rotation', 'position', 'profile', 'material', 'bends'].some((k) => k in patch)) {
         if (!window.confirm(tr('plant.detach.ask'))) { ctx.renderProps(); return null; }
         return edit(label, (tx) => { tx.detachMember(m.id); tx.updateMember(m.id, patch); });
       }
@@ -39,6 +40,10 @@ export function mountMemberProps(ctx) {
     const out = [];
     if (m.gen) {
       const pid = m.gen.slice(0, m.gen.indexOf(':')), pl = ST.model.plant(pid);
+      const form = isGenTag(m.gen) && ST.model.gen(pid);
+      if (form) out.push(el('div', { className: 'dc-block', dataset: { genPart: pid } }, el('p', { className: 'dc-sub' }, tr('gen.props.part', { kind: tr('gen.kind.' + form.kind), id: pid })), el('p', { className: 'dc-note' }, tr('gen.props.note')),
+        el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { genEdit: '' }, onclick: () => ctx.openGen({ id: pid }) }, tr('gen.props.edit')),
+          el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { genOut: '' }, onclick: () => { if (edit(tr('gen.props.out'), (tx) => tx.detachMember(m.id)) !== null) print(tr('gen.props.outed')); } }, tr('gen.props.out')))));
       if (pl) out.push(el('div', { className: 'dc-block', dataset: { plantPart: pid } }, el('p', { className: 'dc-sub' }, tr('plant.props.part', { kind: tr('plant.kind.' + pl.kind).toLowerCase(), id: pid })),
         el('div', { className: 'dc-actions' },
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { plantEditRack: '' }, onclick: () => ctx.openPlant({ id: pid }) }, tr('plant.props.edit')),
