@@ -10,6 +10,7 @@
 import { t } from './i18n.js';
 import { placeRows } from './site-places.js';
 import { lenText, plateText, weightText, headText } from './dim-style.js';
+import { formLines } from './gen-shop.js';
 
 const PLACES_SAID = 8;
 const listOf = (l, word) => l.map(([v, n]) => t('mrule.sheet.of', { n, what: word(v) })).join(', ');
@@ -23,7 +24,7 @@ export function saysOf(marks, part, mark) {
 }
 
 export function partLines({ marks, built, state }, row, part) {
-  const out = saysOf(marks, part, row.mark);
+  const out = [...saysOf(marks, part, row.mark), ...formLines(built, [part])];
   if (marks.byRule?.loc && state) {
     const rows = placeRows(state, built, [...new Set(row.ids.map((id) => marks.asmOf.get(id)))], marks), more = rows.length - PLACES_SAID, lv = (z) => (z >= 0 ? '+' : '') + lenText(z);
     out.push(t('mrule.sheet.goes', { list: rows.slice(0, PLACES_SAID).map((r) => (r.pos ? r.pos + ' ' : '') + r.place + ' (' + (r.from === r.to ? lv(r.from) : lv(r.from) + ' / ' + lv(r.to)) + ')' + (r.count > 1 ? ' x' + r.count : '')).join(', ') }) + (more > 0 ? ' ' + t('sheet.field.more', { n: more }) : ''));

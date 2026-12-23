@@ -49,6 +49,7 @@ import { layout as bendLayout } from './bend.js';   // a plate bent on a press b
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
+import { formShop } from './gen-shop.js';   // what the shop has to know of a form's pieces
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
@@ -452,5 +453,6 @@ export function build(state, opts = {}) {
   problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
-  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}) };
+  const forms = formShop(state);
+  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}) };
 }

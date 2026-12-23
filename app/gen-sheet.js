@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-sheet.js — the setting-out sheet of a form: a spiral stair's tread template and unfolded outside stringer, a truss's work points and camber. No DOM.
- * It says what the form says; a piece changed by hand is on its own sheets as it is. Portal frames have the elevations on their grids instead.
- *   genSheet(kit, { state, marks }, entry, i) → a sheet for drawings.js, or null      kit: { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale } of drawings.js
+ * It says what the form says; a piece changed by hand is on its own sheets as it is. Portal frames: gen-frame-sheet.js. Which assemblies, where, and warnings: gen-sheet-more.js.
+ *   genSheet(kit, { state, built, marks }, entry, i) → a sheet for drawings.js, or null      kit: { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale } of drawings.js
  */
 import { t } from './i18n.js';
 import { frame, toWorld } from './geom.js';
@@ -11,8 +11,12 @@ import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { buildGen, tagOf } from './gen-kinds.js';
 import { buildOpts } from './gen-truss-ends.js';
+import { sheetNo } from './gen-shop.js';
+import { frameSheet } from './gen-frame-sheet.js';
+import { table, wrap, places, warnings } from './gen-sheet-more.js';
+import { placeOf } from './site-places.js';
 
-export const hasGenSheet = (g) => g.kind === 'spiral' || g.kind === 'truss';
+export const hasGenSheet = (g) => !!sheetNo(g);
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
 const deg = (a) => String(Math.round(a * 10) / 10) + '°';
 const DONE = new WeakMap();   // a form is worked out once for all its sheets: an entry is replaced when it changes
@@ -23,14 +27,8 @@ export function genSheet(kit, ctx, g, i) {
   if (r.problems.some((p) => p.hard)) return null;
   const S = kit.sheetBuilder(); kit.frameOfSheet(S);
   const title = t('sheet.gen.' + g.kind, { id: g.id }), H = kit.SHEET.h; S.T(title, 22, H - 18, 4.2, { bold: true });
-  const scale = g.kind === 'spiral' ? spiral(kit, S, r, g) : truss(kit, S, r, g, ctx);
-  return { id: 'gen:' + g.id, kind: 'gen', title, subtitle: t('sheet.gen.sub'), number: (g.kind === 'spiral' ? 'SP-' : 'TR-') + g.id.slice(1), scale, S, sortKey: i };
-}
-
-function table(S, x, y, heads, rows, step) {
-  heads.forEach((h, k) => S.T(h, x + step[k], y, 2.1, { bold: true, align: k ? 'right' : 'left' })); S.P([[x, y - 1.6], [x + step[step.length - 1], y - 1.6]], THIN);
-  rows.forEach((r, j) => r.forEach((v, k) => S.T(v, x + step[k], y - 5 - j * 4, 2.1, { align: k ? 'right' : 'left' })));
-  return y - 5 - rows.length * 4;
+  const scale = g.kind === 'spiral' ? spiral(kit, S, r, g, ctx) : g.kind === 'portal' ? frameSheet(kit, S, r, g, ctx) : truss(kit, S, r, g, ctx);
+  return { id: 'gen:' + g.id, kind: 'gen', title, subtitle: t('sheet.gen.sub'), number: sheetNo(g), scale, S, sortKey: i };
 }
 
 /** The outline of a tread from the center of the post, its middle line along +x, its front edge below (the side one comes from, seen from above, whichever way it climbs). */
@@ -43,9 +41,10 @@ function treadOutline(r, g) {   // → { ring, marks }: the line, and its corner
   const k = l.reduce((best, p, i) => (p[0] < T.R / 2 && (l[best][0] >= T.R / 2 || p[1] < l[best][1]) ? i : best), 0);   // the first is the inner end of the front edge
   return { ring: turn(tessellate(m.outline.pts)), marks: [...l.slice(k), ...l.slice(0, k)] };
 }
-function spiral({ SHEET, ratio, pickScale }, S, r, g) {
+function spiral({ SHEET, ratio, pickScale }, S, r, g, ctx) {
   const s = r.stats, T = s.tread, rec = g.rec, W = SHEET.w, H = SHEET.h, half = T.step / 2;
   S.T(t('sheet.gen.spiral.sub', { n: s.n, r: lenText(s.riser), turn: deg(s.turn), step: deg(T.step), way: t('gen.c.spiral.hand.' + rec.hand), rise: lenText(rec.rise) }), 22, H - 24, 2.6);
+  S.T(t('sheet.gen.spiral.at', { at: placeOf(ctx.state, rec.origin, [rec.origin[0], rec.origin[1], rec.origin[2] + 1]), z: lenText(rec.origin[2]), a: deg(rec.angle) }), 22, H - 28.5, 2.1);
   // ---- the tread ----
   const { ring, marks } = treadOutline(r, g), ys = ring.map((p) => p[1]), wide = Math.max(...ys) - Math.min(...ys), nt = sheetScale('details', Math.max(pickScale(T.R + 40, W * 0.46), pickScale(wide, H * 0.33))), ox = 40, oy = H - 62 - Math.max(...ys) / nt, X = (v) => ox + v / nt, Y = (v) => oy + v / nt;
   S.T(t('sheet.gen.tread', { s: ratio(nt), n: T.count }), 22, H - 34, 2.8, { bold: true });
@@ -65,26 +64,31 @@ function spiral({ SHEET, ratio, pickScale }, S, r, g) {
   let y = table(S, W * 0.66, H - 38, [t('sheet.gen.point'), 'x', 'y'], pts.map(([n, p]) => [n, lenText(Math.round(p[0] * 10) / 10), lenText(Math.round(p[1] * 10) / 10)]), [0, 40, 66]) - 3;
   const notes = [t('sheet.gen.tread.axes'), t('sheet.gen.tread.' + T.kind, { t: sizeText(T.t), bar: sizeText(T.bar), bt: sizeText(T.barT) }), ...(T.over > 0 && T.kind !== 'grating' ? [t('sheet.gen.tread.over', { o: sizeText(T.over) })] : []), ...(T.straight ? [t('sheet.gen.tread.straight', { c: lenText(T.chord) })] : [])];
   if (s.railRoll) notes.push(t('sheet.gen.rail', { r: lenText(s.railRoll.R), p: lenText(s.railRoll.plan), a: deg(s.railRoll.pitch), l: lenText(s.railRoll.length) }));
+  notes.push(...warnings(r));
   for (const n of notes) for (const l of wrap(n, 62)) { S.T(l, W * 0.66, y, 2.1); y -= 3.6; }
+  places(S, ctx, g, { x: W * 0.66, y: y - 3, w: 100, floor: 60 });
   // ---- the outside stringer, unfolded ----
   const o = s.stringer; let out = ratio(nt);
   if (o) {
     const tall = o.rise + o.depth, top = low - 26, room = [W - 205 - 34, top - 32 - 8], no = sheetScale('views', Math.max(pickScale(o.length, room[0]), pickScale(tall, room[1]))), bx = 34, by = top - 8 - tall / no, XX = (v) => bx + v / no, YY = (v) => by + v / no; out += ' / ' + ratio(no);
     S.T(t('sheet.gen.stringer', { s: ratio(no) }), 22, top - 2, 2.8, { bold: true });
     S.toView('stringer');
-    S.P([[0, 0], [o.length, o.rise], [o.length, tall], [0, o.depth]].map(([x, z]) => [XX(x), YY(z)]), { ...LINE, closed: true });
+    const cut = Math.min(o.rise, Math.max(0, 5 - o.low)), foot = cut ? [[0, cut], [cut * o.length / o.rise, cut]] : [[0, 0]];   // 5 mm clear of the floor
+    S.P([...foot, [o.length, o.rise], [o.length, tall], [0, o.depth]].map(([x, z]) => [XX(x), YY(z)]), { ...LINE, closed: true });
     for (let k = 1; k <= o.count; k++) { const x = o.length * k / o.count, z = o.rise * k / o.count; if (k < o.count) S.P([[XX(x), YY(z)], [XX(x), YY(z + o.depth)]], { w: 0.13, dash: [1.5, 1] }); const zt = k * o.riser - o.low - o.riser * 0; S.P([[XX(x - o.length / o.count), YY(zt)], [XX(x), YY(zt)]], THIN); }
-    S.dimH(XX(0), XX(o.length), YY(0) - 9, YY(0), o.length, 'stringer'); S.dimV(YY(0), YY(o.depth), XX(0) - 7, XX(0), o.depth, 'stringer', -1); S.dimV(YY(0), YY(o.rise), XX(o.length) + 7, XX(o.length), o.rise, 'stringer', 1);
+    S.dimH(XX(0), XX(o.length), YY(0) - 9, YY(0), o.length, 'stringer'); S.dimV(YY(cut), YY(o.depth), XX(0) - 7, XX(0), Math.round(o.depth - cut), 'stringer', -1); S.dimV(YY(o.rise), YY(tall), XX(o.length) + 14, XX(o.length), o.depth, 'stringer', 1); S.dimV(YY(0), YY(o.rise), XX(o.length) + 7, XX(o.length), o.rise, 'stringer', 1);
     S.toView(null);
-    let q = YY(0) - 18; for (const l of wrap(t('sheet.gen.stringer.note', { t: sizeText(rec.st), r: lenText(o.R), a: deg(o.angle), n: o.count, c: lenText(o.chord) }), 130)) { S.T(l, 22, q, 2.1); q -= 3.6; }
+    let q = YY(0) - 18; for (const l of wrap(t('sheet.gen.stringer.note', { t: sizeText(rec.st), r: lenText(rec.R), a: deg(o.angle), n: o.count, c: lenText(o.chord) }), 130)) { S.T(l, 22, q, 2.1); q -= 3.6; }
   }
   return out;
 }
 
-function truss({ SHEET, ratio, pickScale }, S, r, g, { state, marks }) {
+function truss({ SHEET, ratio, pickScale }, S, r, g, ctx) {
+  const { state, marks } = ctx;
   const s = r.stats, w = s.work, W = SHEET.w, H = SHEET.h, all = [...w.nodes.T, ...w.nodes.B], x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), z0 = Math.min(...all.map((p) => p[2])), z1 = Math.max(...all.map((p) => p[2]));
   const camber = s.ordinates.length, n = sheetScale('views', Math.max(pickScale(x1 - x0, W - 90), pickScale(z1 - z0, H - 150))), ox = 45, oy = H - 62 - (z1 - z0) / n, X = (v) => ox + (v - x0) / n, Y = (v) => oy + (v - z0) / n;
   S.T(t('sheet.gen.truss.sub', { l: lenText(g.rec.span), h: lenText(s.height), n: s.panels }), 22, H - 24, 2.6); S.T(t('sheet.gen.work', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
+  places(S, ctx, g, { x: W * 0.62, y: H - 16, w: W * 0.38 - 18, floor: oy + (z1 - z0) / n + 8 });
   S.toView('work');
   for (const ck of ['T', 'B']) S.P(w.nodes[ck].map((p) => [X(p[0]), Y(p[2])]), LINE);
   for (const [a, b] of w.webs) S.P([[X(a[0]), Y(a[2])], [X(b[0]), Y(b[2])]], { w: 0.25 });
@@ -104,7 +108,6 @@ function truss({ SHEET, ratio, pickScale }, S, r, g, { state, marks }) {
   S.toView(null);
   let y = bottom - 32; const tops = w.nodes.T.map((p, k) => [String(k), lenText(Math.round(p[0] - x0)), lenText(Math.round(p[2] - w.nodes.B[k][2])), ...(camber ? [lenText(s.ordinates[k][1])] : [])]), per = Math.max(4, Math.floor((y - 24) / 4)), heads = [t('sheet.gen.point'), t('sheet.gen.along'), t('sheet.gen.high'), ...(camber ? [t('sheet.gen.camber')] : [])], step = camber ? [0, 28, 48, 72] : [0, 28, 48];
   for (let c = 0; c * per < tops.length && 22 + c * 80 + step[step.length - 1] < W - 184; c++) table(S, 22 + c * 80, y, heads, tops.slice(c * per, c * per + per), step);
-  const nx = W - 178; let ny = Math.min(y, 96); for (const note of [t('sheet.gen.truss.lines'), ...(camber ? [t('sheet.gen.truss.camber', { c: lenText(g.rec.camber) })] : [])]) for (const l of wrap(note, 88)) { S.T(l, nx, ny, 2.1); ny -= 3.6; }
+  const nx = W - 178; let ny = Math.min(y, 96); for (const note of [t('sheet.gen.truss.lines'), ...(camber ? [t('sheet.gen.truss.camber', { c: lenText(g.rec.camber) })] : []), ...warnings(r)]) for (const l of wrap(note, 88)) { S.T(l, nx, ny, 2.1); ny -= 3.6; }
   return ratio(n);
 }
-const wrap = (text, most) => { const out = ['']; for (const w of text.split(' ')) { const l = out[out.length - 1]; if (l && l.length + w.length + 1 > most) out.push(w); else out[out.length - 1] = l ? l + ' ' + w : w; } return out; };

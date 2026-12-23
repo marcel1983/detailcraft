@@ -11,6 +11,7 @@ import { add, sub, mul, dot, cross, norm, len, r3, mm, spacings, places } from '
 import { convex, roundOut } from './gusset-outline.js';
 import { footPlate } from './gen-portal-joints.js';
 import { rodName } from './rod-section.js';
+import { sagTail, sagThread } from './gen-shop.js';
 
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, UP = [0, 0, 1], NORTH = [0, 1, 0], COLD = ['C', 'LC', 'Z', 'RHS'];
 export function bayList(text, n) {
@@ -28,7 +29,7 @@ export function readDoors(text, bays) {
 }
 
 export function roofAndWalls(B) {
-  const { rec, K, P, Y, hosts, tapered, pieces, cols } = B, out = { purlins: 0, girts: 0 }, nf = Y.length, bays = Y.slice(1).map((y, i) => y - Y[i]);
+  const { rec, K, P, Y, hosts, tapered, pieces, cols } = B, out = { purlins: 0, girts: 0, layout: { rows: [], sag: [], girts: { L: [], R: [] }, braced: [], doors: [] } }, nf = Y.length, bays = Y.slice(1).map((y, i) => y - Y[i]);
   const doors = readDoors(rec.doors, bays); if (!doors) { K.say('doors', { n: nf - 1 }, true); return out; }
   for (const [k, p] of [['purlin', P.purlin], ['girt', P.girt]]) if (p && !COLD.includes(p.kind)) { K.say('cold-kind', { name: p.name }, true); return out; }
   if (rec.run === 'lap') for (const p of [P.purlin, P.girt]) if (p && p.kind !== 'C' && p.kind !== 'LC') { K.say('lap-kind', { name: p.name }, true); return out; }
@@ -48,6 +49,7 @@ export function roofAndWalls(B) {
     if (at[at.length - 1] > L - Math.min(last, 60)) { K.say('pstep-long', { l: mm(at[at.length - 1]), room: mm(L) }, true); return out; }
     at.forEach((s, i) => rows.push({ key: 'P' + (qi + 1) + '.' + (i + 1), q: qi, i, s, last: i === at.length - 1, p, profile: rec.purlin, at: [foot[0] + rise[0] * s, foot[1] + rise[1] * s], out: [q.up[0], 0, q.up[1]], toes: [rise[0], 0, rise[1]], host: (f) => ({ key: hosts[f].raf[qi].top, main: hosts[f].raf[qi].main, t: tapered ? rec.tf : P.raf.tf, bar: !tapered }) }));
   }
+  out.layout.rows = rows.map((r) => ({ q: r.q, s: r3(r.s), x: r3(r.at[0]), z: r3(r.at[1]) }));
   for (const r of rows) { runRow(B, r, [Y.map((y, i) => ({ y, frame: i }))]); out.purlins++; }
 
   // ---- girts and doors ----
@@ -67,6 +69,7 @@ export function roofAndWalls(B) {
       if (here.some((o, k) => k < n && o.bay === d.bay)) { K.say('door-two', { wall: w, bay: d.bay + 1 }, true); return out; }
       if (d.h + p.width + 100 > eave) { K.say('door-high', { h: mm(d.h) }, true); return out; }
     }
+    out.layout.girts[w] = zs; out.layout.doors.push(...here.map((d) => ({ wall: w, bay: d.bay, a: r3(d.a), b: r3(d.b), h: d.h })));
     zs.forEach((z, k) => {
       const r = mk('G' + w + (k + 1), z), stops = [[{ y: Y[0], frame: 0 }]];   // a door cuts the row at its jambs; one level with the header is left out in that bay
       bays.forEach((_, b) => {
@@ -92,6 +95,8 @@ export function roofAndWalls(B) {
   for (const w of wallRows) { runRow(B, w.r, w.stops.filter((l) => l.length > 1), w.jamb); if (!w.header) out.girts++; }
 
   sagRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
+  if (rec.sag) for (const r of rows) { const nx = rows.find((o) => o.q === r.q && o.i === r.i + 1); if (nx) bays.forEach((d, b) => { for (let j = 1; j <= rec.sag; j++) out.layout.sag.push({ y: r3(Y[b] + d * j / (rec.sag + 1)), x0: r3(r.at[0]), x1: r3(nx.at[0]) }); }); }
+  if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rbn }));
   return out;
 }
 const mul2 = (a, k) => [a[0] * k, a[1] * k], add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -145,7 +150,7 @@ function sagRods(B, rows) {
   const { rec, K, P, Y, rod } = B; if (!rec.sag || !rows.length) return;
   if (P.purlin.kind === 'RHS') { K.say('sag-tube', {}, true); return; }
   if (!B.profiles.includes(rod.p)) B.profiles.push(rod.p);
-  const p = P.purlin, high = p.depth / 2, tail = 40, web = -backOf(p) + webOf(p) / 2;
+  const p = P.purlin, high = p.depth / 2, tail = sagTail(rec.sagD), web = -backOf(p) + webOf(p) / 2;
   if (rec.sagD + 60 > p.depth) { K.say('sag-big', {}, true); return; }
   for (const r of rows) {
     const nx = rows.find((o) => o.q === r.q && o.i === r.i + 1); if (!nx) continue;
@@ -155,7 +160,7 @@ function sagRods(B, rows) {
       for (const o of [r, nx]) for (const m of K.members) if (m.key.startsWith(o.key + '.') && /^\d+$/.test(m.key.slice(o.key.length + 1))) { const s = K.W(at(o)), d0 = norm(sub(m.end, m.start)), t = dot(sub(s, m.start), d0); if (t > 0 && t < len(sub(m.end, m.start))) K.drill(m.key, at(o), r.toes, rec.sagD + 2); }
     } });
   }
-  K.say('sag-nuts', {});
+  K.say('sag-nuts', { l: mm(sagTail(rec.sagD)), th: mm(sagThread(rec.sagD)) });
 }
 /** An angle with one leg flat on a plate and on a web: its line, `n` away from the plane they share. */
 const flatAngle = (K, key, sec, o) => K.bar(key, { type: 'brace', profile: sec.name, material: 'A36', a: add(o.a, mul(o.n, sec.width / 2)), b: add(o.b, mul(o.n, sec.width / 2)), u: o.n, name: o.name, ...(o.attach ? { attach: o.attach } : {}) });

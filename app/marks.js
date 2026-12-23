@@ -32,6 +32,7 @@ import { t } from './i18n.js';
 import { withUnits, withDims, dimStyle, weightCols, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
 import { netWeight, netAssemblies } from './net-weight.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
+import { looseNuts } from './gen-shop.js';
 import { slotForm, slotEnds } from './slot.js';
 import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
@@ -467,12 +468,12 @@ export const studRowsOf = (studs) => studs.map((s) => [t('studs.list.' + s.where
 
 /**
  * The bolt list of the bill and of the weight report: header, then bolts by length, their nuts and washers (fasteners.js), with an estimated
- * weight where there is a published one, and last the shear studs (studs.js studList). `words`: the i18n keys of the column headings and of the items, each list's own.
+ * weight where there is a published one, those of the sag rods (gen-shop.js looseNuts), and last the shear studs (studs.js studList). `words`: the i18n keys of the column headings and of the items, each list's own.
  */
-export function fastenerTable(bolts, words, studs = []) {
+export function fastenerTable(bolts, words, studs = [], nuts = []) {
   const { cols, bolt, rod } = words;
   return [cols.map((k) => headText(t(k))),
-    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...studRowsOf(studs)];
+    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...nuts.map((q) => [t('fast.sag.' + q.item), sizeText(q.d), '', '', String(q.count), '']), ...studRowsOf(studs)];
 }
 /** The sentences under a bolt list: where the weights come from, and what has none. */
 export function fastenerNotes(bolts, studs = []) {
@@ -498,7 +499,7 @@ export function bomTables(marks, bolts, dims = null, built = null) {
   parts.push([t('marks.total'), '', '', '', '', String(pieces), ...weightCells([null, tw], [null, tn]), ...cb(0)]);
   const asm = [['assembly-mark', 'main-part', 'parts', 'count', ...weights].map(col),
     ...marks.assemblies.map((a) => { const n = nets?.get(a.ids[0]) || 0; return [a.mark, a.main, a.members.join(' + ') + (a.studs ? ' + ' + t('studs.count', { n: a.studs }) : ''), String(a.count), ...weightCells([a.weight, a.weight * a.count], [n, n * a.count])]; })];
-  const bl = fastenerTable(bolts, { cols: ['marks.col.fastener', 'marks.col.diameter', 'marks.col.length', 'marks.col.grade', 'marks.col.count', 'fast.col.kg'], bolt: 'marks.bolt', rod: 'marks.anchor-rod' }, studs);
+  const bl = fastenerTable(bolts, { cols: ['marks.col.fastener', 'marks.col.diameter', 'marks.col.length', 'marks.col.grade', 'marks.col.count', 'fast.col.kg'], bolt: 'marks.bolt', rod: 'marks.anchor-rod' }, studs, looseNuts(built));
   const from = (a, n) => Array.from({ length: n - a }, (_, i) => a + i);
   return { parts, assemblies: asm, bolts: bl, totalWeight: tw, totalNet: w.net ? tn : null, numeric: { parts: from(4, parts[0].length), assemblies: from(3, asm[0].length), bolts: [1, 2, 4, 5] } };
 }

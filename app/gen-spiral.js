@@ -6,7 +6,7 @@
  * tread angles from the start; the landing is the last step, at the whole rise. `hand` 1 climbs counterclockwise seen from above.
  *   Treads: a flat plate, or a pan (a plate with bars standing round it, filled later), or a frame of bars for a grating that is bought.
  *   The handrail is made of straight pieces, one to a baluster, mitred; the sheet tells the radius for one that is rolled. The outside stringer is flat panels,
- *   one to a tread, with the outline of all of it unfolded on the sheet.
+ *   one to a tread, one assembly joined in the shop, with the outline of all of it unfolded on the sheet: the shop makes both in one piece (gen-one-sheet.js).
  * No size is worked out here: they are the user's or the engineer's. The steps are held against gen-spiral-rules.js.
  *
  *   SPIRAL_DEFAULTS, cleanSpiral(raw) → record or null, buildSpiral(rec, { profileOf }) → what gen-kit.js done() gives; stats.tread is what the sheet is made from
@@ -116,8 +116,8 @@ export function buildSpiral(rec, { profileOf }) {
   if (rec.stringer) for (let i = 1; i <= n - 1; i++) {
     const a = at(R, ang(i)), b = at(R, ang(i + 1)), out = norm(at(1, ang(i) + s * T / 2)), z = zt(i), hi = z + rec.su, lo = hi - rec.sd, w = Math.tan(T / 2) * rec.st, d = norm(sub(b, a)), g = 1, P = (p, k, h) => [p[0] + out[0] * rec.st / 2 + d[0] * k, p[1] + out[1] * rec.st / 2 + d[1] * k, h], zb = Math.max(lo, 5), k = 'O' + i;
     const loop = lo < 5 ? [P(a, g, 5), ...(lo + r > 5 ? [P(a, g + (5 - lo) / r * (chord - 2 * g), 5)] : []), P(b, -g, Math.max(5, lo + r)), P(b, -g, hi + r), P(a, g, hi)] : [P(a, g, zb), P(b, -g, lo + r), P(b, -g, hi + r), P(a, g, hi)];
-    K.plate(k, { loop, n: out, t: rec.st, material: 'A36', name: 'gen.name.ostringer' });
-    K.weld(k + 't', rec.tread === 'grating' ? 'T' + i + 'e3' : 'T' + i, k, { size: rec.weld, most: 2, field: true }); if (i > 1) K.weld(k + 'j', k, 'O' + (i - 1), { type: 'cjp', most: 1, field: true, tol: Math.min(5, w + 3), maybe: true });
+    K.plate(k, { loop, n: out, t: rec.st, material: 'A36', name: 'gen.name.ostringer', ...(i > 1 ? { attach: 'O1' } : {}) });
+    K.weld(k + 't', rec.tread === 'grating' ? 'T' + i + 'e3' : 'T' + i, k, { size: rec.weld, most: 2, field: true }); if (i > 1) K.weld(k + 'j', k, 'O' + (i - 1), { type: 'cjp', most: 1, tol: Math.min(5, w + 3), maybe: true });
   }
 
   // ---- balusters and rails ----
@@ -161,7 +161,7 @@ export function buildSpiral(rec, { profileOf }) {
     if (bal && gap > rule.opening + 0.1) K.say('sp-gap', { v: mm(gap), lim: mm(rule.opening), n: Math.ceil(Rb * T / (rule.opening + bal.width)) });
     K.say('sp-unverified', { ref: rule.cite.ref });
   }
-  const pitch = Math.atan2(r, Rb * T), dev = (n - 1) * chord;
+  const pitch = Math.atan2(r, Rb * T), dev = (n - 1) * chord - 2;   // a millimeter free at each end, as its panels have
   return K.done({ n, riser: r3(r), turn: r3((n - 1) * rec.step), going, walk: r3(walk), width: wide, head: head === Infinity ? null : r3(head), gap,
     tread: { count: n - 1, kind: rec.tread, ri: r3(ri), R, step: rec.step, over: ov, straight, t: rec.t, bar, barT: rec.barT, Rb: r3(Rb * Math.cos(perA / 2)), balAt: bal ? Array.from({ length: rec.per }, (_, j) => r3((j + 0.5) * rec.step / rec.per)) : [], balD: bal ? bal.width : 0, chord: r3(chord), hand: s },
     railRoll: rail ? { R: r3(Rb / Math.cos(pitch) ** 2), plan: r3(Rb), pitch: r3(pitch * 180 / Math.PI), length: r3((n - 1) * T * Rb / Math.cos(pitch)) } : null,
