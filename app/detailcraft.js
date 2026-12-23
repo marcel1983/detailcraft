@@ -120,6 +120,8 @@ import { mountManyProps } from './many-props-ui.js';
 import { mountToolOptions } from './tool-options-ui.js';
 import { mountConnAdd } from './conn-add-ui.js';
 import { mountOwnUi } from './own-ui.js';   // the user's own connections
+import { isOwn } from './conn-own.js';
+import { withoutOwn } from './own-older.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountPlace } from './place-ui.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
@@ -1552,11 +1554,13 @@ async function start(root) {
     if (lookingIn()) return false;
     ST.shellMount?.beforeSave();
     let data;
-    try { data = olderCopy(ST.model.toJSON()); } catch { print(tr('file.older.full')); return false; }
+    let own = null;
+    if (ST.model.state.ownConns?.length || ST.model.state.connections.some((c) => isOwn(c))) { own = withoutOwn(ST.model.state); if (own.why) { print(own.why); void ask({ title: tr('input.cmd.file.save-older'), text: own.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; } }   // 0.10 has none: their joints go as loose pieces, or no copy is saved
+    try { data = olderCopy((own?.model || ST.model).toJSON()); } catch { print(tr('file.older.full')); return false; }
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : ''));
     return true;
   }
   async function pickAndOpen(types) {

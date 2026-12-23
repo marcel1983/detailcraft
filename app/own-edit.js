@@ -12,6 +12,7 @@
  *   renameNum(own, key, to)          { own } or { why }; only for one that no joint has a value of its own for
  *   copyPiece(own, key, name)        { own, key }: beside nothing: it lies where the first one does until its sides are changed
  *   addPlate(own, has), addBolts(own, piece, other), addWeld(own, piece, other)     { own, key? }; has(plane): is there such a face at the joint it is tried on?
+ *   putOn(own, key, to), weldGoes(own, i, 'along' | 'around')       what a piece is welded to; where a weld goes: { own } or { why }
  *   heldAs(own, tried, key, axis, how)          the span of a piece's side held another way ('lo' | 'hi' | 'mid' | 'both') where it is now, so nothing moves
  *   follow(tried, T, plane)          the tie T held to another plane, at the distance that leaves it where it is (a formula stays as it is)
  *   setAt(own, list, key, patch)     one piece ('pieces') or group ('bolts') changed; a field given as undefined is taken out
@@ -117,6 +118,19 @@ export function addBolts(own, piece, other) {
   const rows = num('rows', 'own.num.rows', 2, { whole: true, min: 1 }), step = num('step', 'own.num.step', 75, { min: 1 }), long = p.long[1] === b, one = { n: 1, step: 0 }, many = { n: rows, step };
   const g = { key, axis, a: { mid: [piece + '.' + a + 'm', 0], ...(long ? one : many) }, b: { mid: [piece + '.' + b + 'm', 0], ...(long ? many : one) }, d: like?.d ?? 20, hole: like?.hole ?? 22, grade: like?.grade || 'A325', over: 30, through: [{ on: piece }, { on: other }] };
   d = structuredClone(d); d.bolts.push(g); return { own: d, key };
+}
+/** Piece `key` welded to `to` (a role, another piece, or nothing): what it is on is put before it, wherever that was in the list. */
+export function putOn(own, key, to) {
+  const d = structuredClone(own), by = new Map(d.pieces.map((p) => [p.key, p])), p = by.get(key); if (to) p.on = to; else delete p.on;
+  for (let k = to, n = 0; k && by.has(k) && n < 99; n++) { if (k === key) return { why: t('own.ed.on.circle', { a: p.name, b: by.get(to).name }) }; k = by.get(k).on; }
+  const had = new Set(), out = []; for (let n = -1; out.length !== n;) { n = out.length; for (const q of d.pieces) if (!had.has(q.key) && (!q.on || !by.has(q.on) || had.has(q.on))) { had.add(q.key); out.push(q); } }
+  return { own: { ...d, pieces: out } };
+}
+/** Where a weld goes: 'along' where its two pieces touch, or 'around': all round the one that stands on the other. */
+export function weldGoes(own, i, how) {
+  const d = structuredClone(own), { line, along, around, long, both, all, ...w } = d.welds[i]; if (how === 'along' && w.on.every((k) => ROLES[own.place].includes(k))) return { why: t('own.ed.weld.along.no') };
+  if (how === 'along' && !d.pieces.some((p) => p.key === w.on[1])) w.on.reverse();
+  d.welds[i] = { ...w, ...(how === 'around' ? { around: true } : { ...(both || around ? { both: true } : {}), along: true }) }; return { own: d };
 }
 export function addWeld(own, piece, other) {
   const d = structuredClone(own); d.welds.push({ on: [other, piece], kind: 'fillet', size: own.welds.find((w) => w.size)?.size ?? 6, both: true, along: true }); return { own: d };

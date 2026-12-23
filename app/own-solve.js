@@ -124,7 +124,7 @@ export const roleText = (r) => t('own.role.' + r);
 export function planeText(own, name) {
   const [who, rest] = name.split('.'), code = rest.slice(1), a = rest[0];
   if (who === 'joint') return t(own.place === 'column' || own.place === 'girder' ? 'own.plane.face' : own.place === 'pair' ? 'own.plane.end' : 'own.plane.end.' + own.place);
-  const role = !/\d$/.test(who), tail = (role ? 'm.' : 'p.') + a + (code || ''), k = [own.place, own.place === 'top' ? 'foot' : ''].map((q) => q && 'own.plane.' + q + '.' + tail).find((q) => q && has(q)) || 'own.plane.' + tail;   // at a column's foot up is another way
+  const role = !/\d$/.test(who), tube = role && ['RHS', 'CHS'].includes(getProfile(own.made?.[who] || '', [])?.kind), tail = (role ? 'm.' : 'p.') + a + (code || ''), k = [tube && own.place === 'top' ? 'tube.foot' : '', tube ? 'tube.' + own.place : '', tube ? 'tube' : '', own.place, own.place === 'top' ? 'foot' : ''].map((q) => q && 'own.plane.' + q + '.' + tail).find((q) => q && has(q)) || 'own.plane.' + tail;   // at a column's foot up is another way
   const what = has(k) ? t(k) : t('own.plane.any', { p: a + code });
   return t('own.plane.of', { plane: what, who: role ? roleText(who) : nameAt(own, (who[0] === 'p' ? 'pieces.' : 'bolts.') + who) });
 }

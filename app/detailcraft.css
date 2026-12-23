@@ -434,6 +434,7 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-own-mark { stroke: var(--layer-red); stroke-width: 1.6; stroke-dasharray: 7 4; }
 .dc-own-svg .dc-own-glow { fill: var(--layer-ochre); fill-opacity: .28; stroke: var(--layer-ochre); stroke-width: 1.5; }
 .dc-own-views { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
+.dc-own-fold { display: none; }
 .dc-own-views [aria-pressed="true"] { outline: var(--pen-2, 2px) solid var(--layer); }
 .dc-own-row { display: grid; grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr); gap: .3rem .6rem; align-items: center; margin: .3rem 0; }
 .dc-own-row > label, .dc-own-lab { color: var(--ink-2); font-weight: 500; margin: 0; }
@@ -488,6 +489,8 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
   .dc-own-cols { display: block; overflow: auto; padding: .5rem; }
   .dc-own-left, .dc-own-page { overflow: visible; }
   .dc-own-svg { max-height: 32vh; }
+  .dc-own .dc-own-fold { display: inline-flex; }
+  .dc-own.is-nopic :is(.dc-own-svg, .dc-own-where, .dc-own-views > :not(.dc-own-fold)) { display: none; }
   .dc-own-tab span:last-child { max-width: 9rem; }
   .dc-own-item { grid-template-columns: 4.5rem minmax(0, 1fr); }
   .dc-own .dc-dlg-foot { flex-wrap: wrap; }

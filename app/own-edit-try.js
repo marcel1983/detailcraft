@@ -11,14 +11,18 @@ import { ROLES, placeType } from './own-def.js';
 import { roleText, nameAt } from './own-solve.js';
 import { tryOwn, changePlan } from './own-use.js';
 import { joinedWith } from './own-state.js';
-import { baseOf, withSizes, placesFor, memberIds, sampleBase } from './own-trial.js';
+import { baseOf, withSizes, placesFor, saysAt, memberIds, sampleBase } from './own-trial.js';
 import { freeName } from './own-carry.js';
 
 const MOST = 200;
-export function groupPlaces(state, list) {
+/** Places with the same sections and the same thing to say, together: what can be done first, then with a warning, then what cannot. told: saysAt's answers */
+export function groupPlaces(state, list, told = null) {
   const by = new Map(), sec = (id) => state.members.find((m) => m.id === id)?.profile || '';
-  for (const p of list) { const j = p.place, text = [j.beam || j.a, j.beam ? j.column : j.b].filter(Boolean).map(sec).join(' – ') || sec(j.column), k = JSON.stringify([text, p.where, p.why]); if (!by.has(k)) by.set(k, { text, where: p.where, why: p.why, list: [] }); by.get(k).list.push(p.place); }
-  return [...by.values()].sort((a, b) => !!a.why - !!b.why || b.list.length - a.list.length);
+  for (const p of list) {
+    const j = p.place, s = (!p.why && told?.get(JSON.stringify(j))) || { says: [], mixed: false }, text = [j.beam || j.a, j.beam ? j.column : j.b].filter(Boolean).map(sec).join(' – ') || sec(j.column), k = JSON.stringify([text, p.where, p.why, s.says]);
+    if (!by.has(k)) by.set(k, { text, where: p.where, why: p.why, says: s.says, mixed: s.mixed, list: [] }); by.get(k).list.push(p.place);
+  }
+  return [...by.values()].sort((a, b) => !!a.why - !!b.why || !!a.says.length - !!b.says.length || b.list.length - a.list.length);
 }
 export function trySteps(X, F) {
   const { ctx, id, reading } = X, options = { place: !!reading, keep: false }; let sizes = {}, spot = 'first';
@@ -51,7 +55,7 @@ export function trySteps(X, F) {
     }
     // everywhere else
     out.push(head('own.try.places')); if (!all.length) out.push(note(tr('own.try.places.none')));
-    out.push(el('ul', { className: 'dc-msgs', dataset: { ownPlaces: '' } }, ...groupPlaces(state, all.filter((p) => p.where !== 'taken')).slice(0, 40).map((g) => el('li', { className: g.why ? '' : 'is-ok' }, g.text + ': ' + tr('own.places.n', { n: g.list.length }) + '. ' + (g.why || tr('own.places.ok')))), ...(taken ? [el('li', {}, tr('own.places.taken', { n: taken }))] : [])));
+    out.push(el('ul', { className: 'dc-msgs', dataset: { ownPlaces: '' } }, ...groupPlaces(state, all.filter((p) => p.where !== 'taken'), saysAt(state, { ...own, id: own.id || 'd1' }, free.filter((p) => !p.why).map((p) => p.place))).slice(0, 40).map((g) => el('li', { className: g.why || g.says.length ? '' : 'is-ok' }, g.text + ': ' + tr('own.places.n', { n: g.list.length }) + '. ' + (g.why || (g.says.length ? tr('own.places.warn', { why: g.says.join(' ') }) : tr('own.places.ok'))))), ...(taken ? [el('li', {}, tr('own.places.taken', { n: taken }))] : [])));
     if (all.length === MOST) out.push(note(tr('own.try.places.most', { n: MOST })));
     out.push(F.tick('keep', tr('own.ed.keep'), options.keep, (v) => { options.keep = v; }), note(tr('own.strength')));
     return out;

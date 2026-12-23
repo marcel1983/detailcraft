@@ -6,20 +6,21 @@
  *   baseOf(state, conn)            { state, conn }: the members of the joint `conn` ({ type, members and ends, extra }) and that joint alone
  *   sampleBase(state, own, profiles?)      made-up members for it: of the sections it was made on (own.made) when the model has them. { state, conn } or null
  *   withSizes(base, own, { role: section }, face?)     the same joint with other sections
- *   tryAt(base, own)               { ok, why?, says: [warnings, with the pieces that are in the same space], built, id, J, names: Map(name → value here), planes: { x: [name], y, z }, value(v) → number | null,
+ *   tryAt(base, own)               { ok, why?: it cannot be made here, or cannot be kept as a connection at all, says: [warnings], built, id, J, names: Map(name → value here), planes: { x: [name], y, z }, value(v) → number | null,
  *                                  sol: what own-solve.js worked out, or null, spot(plane) → where that plane is, or null }
  *   placesFor(state, own, ids?)    [{ place, where: 'free' | 'taken' | 'other', why }]: every place of its sort, or those at members `ids`
+ *   saysAt(state, own, places, side?)      what would be said at each of them once it is there
  *   titleOf(own)                   'W12x26 at W10x49, flange': what it was made on, '' when that is not known
  */
 import { build } from './build.js';
 import { getProfile } from './profiles.js';
-import { ROLES, placeType } from './own-def.js';
+import { ROLES, placeType, cleanOwn } from './own-def.js';
 import { numbers, sizesOf } from './own-num.js';
-import { solveOwn, nameAt, roleText } from './own-solve.js';
+import { solveOwn } from './own-solve.js';
+import { ownFault } from './own-state.js';
 import { jointFrame, memberPlanes } from './own-frame.js';
 import { draftsOf } from './own-drafts.js';
 import { allPlaces, freePlaces, whyNot } from './own-places.js';
-import { clashCheck } from './clash.js';
 import { t } from './i18n.js';
 
 const MEMBER = { beam: 'beam', support: 'column', a: 'a', b: 'b', column: 'column' };
@@ -50,10 +51,9 @@ export function withSizes(base, own, sizes) {
 export function tryAt(base, own) {
   const c = structuredClone(base.state.connections[0]); c.extra = { ...c.extra, own: 'd1', ...(own.adds ? { adds: 1 } : {}) }; if (!own.adds) delete c.extra.adds; if (c.extra.set) { const has = new Set(own.nums.map((n) => n.key)); c.extra.set = Object.fromEntries(Object.entries(c.extra.set).filter(([k]) => has.has(k))); }
   c.type = placeType(own.place);
-  const state = { ...base.state, connections: [c], ownConns: [{ ...own, id: 'd1' }] }, built = build(state), bad = built.problems.filter((p) => p.ref === c.id), hard = bad.find((p) => p.hard), ok = built.infos.has(c.id) && !hard;
-  const parts = draftsOf(state), J = jointFrame(own.place, c, parts, own), out = { ok, why: hard?.text || (ok ? '' : bad[0]?.text || t('own.try.none')), says: bad.filter((p) => p !== hard).map((p) => p.text), built, state, id: c.id, J: J.error ? null : J, names: new Map(), planes: { x: ['joint.x'], y: [], z: [] }, value: () => null };
+  const state = { ...base.state, connections: [c], ownConns: [{ ...own, id: 'd1' }] }, built = build(state), bad = built.problems.filter((p) => p.ref === c.id), hard = bad.find((p) => p.hard), fault = cleanOwn({ ...own, name: own.name || 'x' }).error, ok = built.infos.has(c.id) && !hard && !fault;
+  const parts = draftsOf(state), J = jointFrame(own.place, c, parts, own), out = { ok, why: (fault && ownFault(fault, own)) || hard?.text || (ok ? '' : bad[0]?.text || t('own.try.none')), says: bad.filter((p) => p !== hard).map((p) => p.text), built, state, id: c.id, J: J.error ? null : J, names: new Map(), planes: { x: ['joint.x'], y: [], z: [] }, value: () => null };
   if (J.error) return { ...out, sol: null, spot: () => null };
-  if (ok) out.says.push(...inside(own, state, built, c));
   const S = solveOwn(own, J, c.extra.set || {}, state.profiles || []); out.sol = S.error ? null : S;
   out.spot = (plane) => { try { return out.sol ? out.sol.plane([plane, 0], '') : null; } catch { return null; } };   // a face that is not there has no place
   const sizes = Object.entries(J.roles).flatMap(([r, P]) => sizesOf(r, P)), N = numbers(own.nums, c.extra.set || {}, sizes);
@@ -63,10 +63,15 @@ export function tryAt(base, own) {
   return out;
 }
 
-/** Its pieces that are in the same space as another piece or a member, in words: they can be drawn, and cannot be put together. */
-function inside(own, state, built, c) {
-  const name = (id) => (id.startsWith(c.id + '.') ? nameAt(own, 'pieces.' + id.slice(c.id.length + 1)) : roleText(ROLES[own.place].find((r) => memberIds(own, c)[r] === id) || ROLES[own.place][0]));
-  try { return clashCheck(state, built).clashes.filter((q) => q.own === c.id || [q.aPart, q.bPart].some((p) => p.startsWith(c.id + '.'))).slice(0, 10).map((q) => t('own.try.inside', { a: name(q.aPart), b: name(q.bPart) })); } catch { return []; }
+/**
+ * What would be said of `own` at each of `places`, side as in conn-own.js: Map(JSON of the place → { says, mixed: things of it are in the same space }). All of them are
+ * put in a copy with the members they touch only, built once by the same code as the model. A place where it cannot be made is told by whyNot.
+ */
+export function saysAt(state, own, places, side = 0) {
+  const ids = new Set(places.flatMap((p) => [p.beam, p.a, p.b, p.column].filter(Boolean))), rows = places.map((p, i) => ({ id: 'j' + (i + 1), type: placeType(own.place), params: {}, ...structuredClone(p), extra: { own: own.id, ...(side ? { side } : {}), ...(own.adds ? { adds: 1 } : {}) } }));
+  const members = state.members.filter((m) => ids.has(m.id)).map((m) => { const { attach, weld, gen, locked, ...x } = m; return x; }), built = build({ ...state, members, connections: rows, footings: [], stairs: [], bolts: [], welds: [], pictures: [], ownConns: [own], rc: undefined, keptMarks: undefined }), out = new Map();
+  places.forEach((p, i) => { const id = rows[i].id; out.set(JSON.stringify(p), { says: [...new Set(built.problems.filter((q) => q.ref === id).map((q) => q.text))], mixed: !!built.infos.get(id)?.mixed }); });
+  return out;
 }
 
 /** Those of a sort that has a face carry it, so the face it was not made for is told apart from a place that is taken. */

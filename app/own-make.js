@@ -8,7 +8,7 @@
  * (own-contact.js). A hole that an edge or a flange cuts, a bolt that runs into steel it does not hold, the same hole or weld twice, a weld that
  * does not lie on both of its pieces, or a piece whose outline does not fill its sides stops the joint. What can be made but wants a look is said:
  * two things in the same space, no room for a nut, a hole or a weld larger than is usual (own-check.js).
- * info.runs: each weld's lines in the model, { path, both? }, for taking the joint apart and for the drawings.
+ * info.mixed: two things of it are in the same space. info.runs: each weld's lines in the model, { path, both? }, for taking the joint apart and for the drawings.
  */
 import { add, sub, mul, dot, cross, len, frame } from './geom.js';
 import { rotationFor, cleanOutline, fitOutline, isRectangle } from './plate.js';
@@ -168,6 +168,6 @@ function steel(c, own, J, S, ctx) {
   for (const { d: p } of S.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key)) && !own.bolts.some((g) => g.through.some((q) => q.on === p.key) && g.through.some((q) => q.on === p.on))) say('own.warn.no-weld', { at: p.name });
   // in the same space: each piece with the others and with the members, and the two members, unless the end is another connection's to hold
   const keys = S.pieces.map((p) => p.d.key), roles = Object.keys(J.roles), pairs = keys.flatMap((k, i) => [...roles, ...keys.slice(0, i)].map((q) => [q, k])); if (roles.length > 1 && !own.adds) pairs.push(roles);
-  for (const [a, b] of inside(solid, pairs)) say('own.warn.inside', { a: nameOf(a), b: nameOf(b) });
-  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(S.welds.size < own.welds.length ? { welds: [...S.welds] } : {}), ...(runs.length ? { runs } : {}), ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
+  const mixed = inside(solid, pairs); for (const [a, b] of mixed) say('own.warn.inside', { a: nameOf(a), b: nameOf(b) });
+  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(mixed.length ? { mixed: true } : {}), ...(S.welds.size < own.welds.length ? { welds: [...S.welds] } : {}), ...(runs.length ? { runs } : {}), ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
 }

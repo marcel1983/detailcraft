@@ -32,7 +32,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
     nums.push({ key, name: n.slice(0, OWN_MOST.name), v, ...(whole ? { whole: true } : {}), ...(min !== undefined ? { min } : {}) });
     const text = '=' + key; if (k) share.set(k, text); return text;
   };
-  const offs = {}, far = (what, v) => (Math.abs(v) < 0.02 ? 0 : number('dist', v, t('own.num.off', { piece: what, n: (offs[what] = (offs[what] || 0) + 1) })));
+  const far = (what, v, plane) => (Math.abs(v) < 0.02 ? 0 : number('dist', v, t('own.num.from', { piece: what, plane: planeText(ownFor(R), plane) })));
 
   // the planes there are: the joint's, the members' (a beam that climbs has only its middle, where its bolts are), and those of the pieces before
   const planes = { x: [], y: [], z: [] }, put = (a, plane, at, who) => planes[a].push({ plane, at, who });
@@ -47,7 +47,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
   /** The face at `v`, the ones of `first` before the others; mids only when nothing else is there. */
   const touching = (a, v, first = [], mids = false) => { const l = planes[a].filter((p) => isMid(p) === mids && Math.abs(p.at - v) <= TOUCH), rank = (p) => { const i = first.indexOf(p.who); return i < 0 ? 99 : i; }; return l.sort((p, q) => rank(p) - rank(q) || Math.abs(p.at - v) - Math.abs(q.at - v))[0] || null; };
   const nearest = (a, v, first = []) => { const w = (p) => Math.abs(p.at - v) + (first.includes(p.who) ? 0 : 0.01); return [...planes[a]].filter((p) => !isMid(p)).sort((p, q) => w(p) - w(q))[0] || planes[a][0]; };
-  const tied = (p, v, what) => [p.plane, Math.abs(v - p.at) <= 0.02 ? 0 : far(what, v - p.at)], sure = (p, v) => [p.plane, Math.abs(v - p.at) < 0.02 ? 0 : r3(v - p.at)];
+  const tied = (p, v, what) => [p.plane, Math.abs(v - p.at) <= 0.02 ? 0 : far(what, v - p.at, p.plane)], sure = (p, v) => [p.plane, Math.abs(v - p.at) < 0.02 ? 0 : r3(v - p.at)];
 
   const own = { name, place: R.place, ...(R.face ? { face: R.face } : {}), ...(R.slope ? { slope: R.slope } : {}), ...((adds || R.adds) && R.place !== 'pair' ? { adds: true } : {}), made: Object.fromEntries(roles.map((r) => [r, R.D.get(R.roles[r])?.profile.name]).filter((x) => x[1])), nums, ends: {}, copes: [], pieces: [], bolts: [], welds: [] };
   for (const [r, v] of Object.entries(R.ends)) {
@@ -103,7 +103,7 @@ export function proposeOwn(R, { name = '', adds = false } = {}) {
       const l = rows[k], n = l.length, step = n > 1 ? (l[n - 1] - l[0]) / (n - 1) : 0, even = l.every((v, j) => Math.abs(v - l[0] - j * step) < 0.05), mid = (l[0] + l[n - 1]) / 2, M = touching(a, mid, first, true);
       // held to the piece they go through: from its middle when they are in it, else from the side they are nearer
       const host = R.pieces.find((p) => p.key === holders[0]), from = host ? (Math.abs(l[0] - host.box[a][0]) <= Math.abs(host.box[a][1] - l[n - 1]) ? { plane: host.key + '.' + a + '0', at: host.box[a][0], lo: true } : { plane: host.key + '.' + a + '1', at: host.box[a][1] }) : null;
-      const F = M ? { mid: sure(M, mid) } : from ? (from.lo ? { lo: [from.plane, far(what, l[0] - from.at)] } : { hi: [from.plane, far(what, l[n - 1] - from.at)] }) : (() => { const N = nearest(a, l[0], first); return { lo: [N.plane, far(what, l[0] - N.at)] }; })();
+      const F = M ? { mid: sure(M, mid) } : from ? (from.lo ? { lo: [from.plane, far(what, l[0] - from.at, from.plane)] } : { hi: [from.plane, far(what, l[n - 1] - from.at, from.plane)] }) : (() => { const N = nearest(a, l[0], first); return { lo: [N.plane, far(what, l[0] - N.at, N.plane)] }; })();
       if (even) { out[k ? 'b' : 'a'] = { ...F, n: n > 1 ? number('rows', n, t('own.num.rows', { piece: what }) + way(a), { whole: true, min: 1 }) : 1, step: n > 1 ? number('step', step, t('own.num.step', { piece: what }) + way(a)) : 0 }; if (n > 1 && M && host && M.who === host.key) grow[a] = { host, l, ...out[k ? 'b' : 'a'] }; }
       else { const [kind, T] = Object.entries(F)[0], ref = kind === 'lo' ? l[0] : kind === 'hi' ? l[n - 1] : mid, base = typeof T[1] === 'number' ? T[1] : null; out[k ? 'b' : 'a'] = { at: l.map((v) => [T[0], base === null ? (v === ref ? T[1] : T[1] + (v > ref ? '+' : '-') + r3(Math.abs(v - ref))) : r3(base + v - ref)]) }; }
     });
@@ -171,7 +171,7 @@ export const axisText = (place, a) => t('own.axis.' + (place === 'foot' || place
 /** What a size along an axis is called: at a column's foot the first axis goes up. */
 export const sizeKey = (place, a) => (place === 'foot' || place === 'top' ? 'own.num.foot.' + a : place === 'pair' && a === 'x' ? 'own.num.pair.x' : 'own.num.' + a);
 const txt3 = (v) => String(r3(v));
-const ownFor = (R) => ({ name: '', place: R.place, pieces: R.pieces, bolts: [], nums: [] });
+const ownFor = (R) => ({ name: '', place: R.place, made: Object.fromEntries(ROLES[R.place].map((r) => [r, R.D.get(R.roles[r])?.profile.name])), pieces: R.pieces, bolts: [], nums: [] });
 
 /** The same definition with another answer for one side of a piece: `option` of the ask at `at`. */
 export function answer(own, at, option) {

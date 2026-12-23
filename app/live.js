@@ -19,6 +19,7 @@ import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
 import { ownerOf } from './hand-welds.js';
+import { kindAsk } from './conn-kinds.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
@@ -219,7 +220,12 @@ export function createLive(getModel) {
         if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
       }
       if (s.connections?.some((c) => c.extra?.own)) {   // a joint made with a connection of the user's that has just gone
-        const lost = (x) => { const has = new Set((x.ownConns || []).map((d) => d.id)); return (x.connections || []).filter((c) => c.extra?.own && !has.has(c.extra.own)).map((c) => c.id); }, l = lost(s);
+        // or whose definition holds the end where the joint does not say so (its own edit was on the way); or two that hold one end
+        const lost = (x) => {
+          const owns = new Map((x.ownConns || []).map((d) => [d.id, d])), held = new Map();
+          for (const c of x.connections || []) for (const k of kindAsk(c, 'takes', c) || []) held.set(k, [...(held.get(k) || []), c]);
+          return [...(x.connections || []).filter((c) => c.extra?.own && (!owns.has(c.extra.own) || !!owns.get(c.extra.own).adds !== !!c.extra.adds)).map((c) => c.id), ...[...held].filter(([, l]) => l.length > 1 && l.some((c) => c.extra?.own)).map(([k]) => k)];
+        }, l = lost(s);
         if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
       }
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)

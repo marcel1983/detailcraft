@@ -11,7 +11,7 @@ import { el } from './ui-util.js';
 import { placeType, sameOwn } from './own-def.js';
 import { useCount } from './own-use.js';
 import { fromModel, libraryText, readLibrary, readKept, keep, forget, compareOwn, takeIn } from './own-library.js';
-import { sampleBase, tryAt, placesFor, titleOf } from './own-trial.js';
+import { sampleBase, tryAt, placesFor, saysAt, titleOf } from './own-trial.js';
 import { jointPicture, bestSide } from './own-picture.js';
 import { drawJoint } from './own-picture-ui.js';
 import { groupPlaces } from './own-edit-try.js';
@@ -26,7 +26,7 @@ export function mountOwnList(ctx) {
     drawJoint(svg, pics.get(k)); return svg;
   }
   function open(placing = null) {
-    let page = placing ? { id: placing } : null, ids = null, off = new Set(), side = 0;
+    let page = placing ? { id: placing } : null, ids = null, off = new Set(), side = 0, told = { key: '', map: null }, seen = new Set();   // seen: places whose tick was set once from what is said there
     const msg = el('p', { className: 'dc-own-msg', role: 'status', dataset: { ownListMsg: '' } }), body = el('div', { className: 'dc-own-listbody dlg-body-cc' }), h = el('h2', { className: 'dc-h', id: 'dc-ownl-h' }), foot = el('div', { className: 'dc-dlg-foot dlg-foot-cc' });
     const dlg = el('dialog', { className: 'dc-dialog dc-own-list', 'aria-labelledby': 'dc-ownl-h', dataset: { ownList: '' } }, el('div', { className: 'dc-dlg' }, el('div', { className: 'dc-dlg-head dlg-head-cc' }, h, el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('own.ed.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))), body, msg, foot));
     const say = (s, bad = false) => { msg.textContent = s; msg.classList.toggle('is-bad', bad); };
@@ -46,7 +46,7 @@ export function mountOwnList(ctx) {
       h.textContent = tr('own.list'); const mine = projects(), L = lib(), st = ST.model.state, out = [el('p', { className: 'dc-note' }, tr('own.list.note') + ' ' + tr('own.strength')), el('h3', { className: 'dc-sub' }, tr('own.list.project'))];
       if (!mine.length) out.push(el('p', { className: 'dc-note' }, tr('own.list.project.none')));
       out.push(el('ul', { className: 'dc-own-items' }, ...mine.map((d) => { const n = useCount(st, d.id), k = L.list.find((x) => x.uid === d.uid); return card(d, st.profiles, tr('own.list.used', { n }) + (k ? ' ' + tr(sameOwn(k, d) ? 'own.list.kept' : 'own.list.kept-other') : ''),
-        btn(tr('own.put'), () => { page = { id: d.id }; ids = null; off.clear(); side = 0; say(''); draw(); }, { main: true, data: { ownPut: d.id } }), btn(tr('own.change'), () => { dlg.close(); ctx.openEditor({ own: d, id: d.id }); }, { data: { ownChange: d.id } }),
+        btn(tr('own.put'), () => { page = { id: d.id }; ids = null; off.clear(); seen.clear(); side = 0; say(''); draw(); }, { main: true, data: { ownPut: d.id } }), btn(tr('own.change'), () => { dlg.close(); ctx.openEditor({ own: d, id: d.id }); }, { data: { ownChange: d.id } }),
         btn(tr('own.copy'), () => { dlg.close(); const { id: _, uid, rev, ...x } = structuredClone(d); ctx.openEditor({ own: { ...x, name: x.name }, dirty: true }); }, { data: { ownDup: d.id } }), btn(tr('own.keep'), () => { let r; if (store(() => { r = keep(ctx.storage(), ST.model.state, d.id); })) { draw(); say(tr('own.keep.' + r, { name: d.name })); } }, { off: !!k && sameOwn(k, d), data: { ownKeep: d.id } }),
         btn(tr('own.export'), () => void save(fromModel(ST.model.state, [d.id]), d.name), { data: { ownExport: d.id } }), btn(tr('own.ed.remove'), () => { if (change(tr('own.undo.remove', { name: d.name }), (tx) => { tx.removeOwn(d.id); return true; })) { draw(); say(tr('own.removed', { name: d.name })); } }, { danger: true, off: n > 0, title: n ? tr('own.err.used', { name: d.name, n }) : undefined, data: { ownRemove: d.id } })); })));
       out.push(el('h3', { className: 'dc-sub' }, tr('own.list.computer'))); if (L.newer) out.push(el('p', { className: 'dc-note' }, tr('own.lib.store'))); else if (!L.list.length) out.push(el('p', { className: 'dc-note' }, tr('own.list.computer.none')));
@@ -58,18 +58,24 @@ export function mountOwnList(ctx) {
     }
     function put() {
       const own = projects().find((d) => d.id === page.id); if (!own) { page = null; return list(); }
-      const st = ST.model.state, marked = ctx.selected().filter((r) => r.kind === 'member').map((r) => r.id), some = marked.some((id) => ST.model.member(id)); if (ids === null) ids = some; const all = placesFor(st, own, ids ? marked : null).filter((p) => p.where !== 'other' || ids), can = all.filter((p) => !p.why), key = (j) => JSON.stringify(j), n = can.filter((p) => !off.has(key(p.place))).length;
+      const st = ST.model.state, marked = ctx.selected().filter((r) => r.kind === 'member').map((r) => r.id), some = marked.some((id) => ST.model.member(id)); if (ids === null) ids = some; const all = placesFor(st, own, ids ? marked : null).filter((p) => p.where !== 'other' || ids), can = all.filter((p) => !p.why), key = (j) => JSON.stringify(j);
+      const at = own.id + ':' + own.rev + ':' + side + ':' + can.map((p) => key(p.place)).join(); if (told.key !== at) told = { key: at, map: can.length ? saysAt(st, own, can.map((p) => p.place), side) : new Map() };
+      for (const p of can) { const k = side + key(p.place); if (seen.has(k)) continue; seen.add(k); if (told.map.get(key(p.place))?.mixed) off.add(key(p.place)); }
+      const n = can.filter((p) => !off.has(key(p.place))).length;
       h.textContent = tr('own.put.title', { name: own.name }); const out = [el('p', { className: 'dc-note' }, tr('own.place.' + own.place) + ' ' + tr('own.strength'))];
       const radio = (v, label, dis) => { const r = el('input', { type: 'radio', name: 'dc-own-scope', id: 'dc-own-scope-' + v, checked: ids === !!v, disabled: dis }); r.addEventListener('change', () => { ids = !!v; draw(); }); return el('label', { className: 'dc-own-tick', for: r.id }, r, ' ', label); };
       out.push(radio(1, some ? tr('own.put.marked', { n: marked.length }) : tr('own.put.marked.none'), !some), radio(0, tr('own.put.all')));
-      const sides = own.place === 'foot' || own.place === 'top' ? [0, 1, 2, 3] : [0, 1], s = el('select', { id: 'dc-own-side', className: 'dc-select' }, ...sides.map((q) => el('option', { value: String(q) }, tr('own.side.' + q)))); s.value = String(side); s.addEventListener('change', () => { side = Number(s.value); });
+      const sides = own.place === 'foot' || own.place === 'top' ? [0, 1, 2, 3] : [0, 1], s = el('select', { id: 'dc-own-side', className: 'dc-select' }, ...sides.map((q) => el('option', { value: String(q) }, tr('own.side.' + q)))); s.value = String(side); s.addEventListener('change', () => { side = Number(s.value); draw(); });
       out.push(el('div', { className: 'dc-own-row' }, el('label', { for: 'dc-own-side' }, tr('own.side')), el('div', { className: 'dc-own-in' }, s)));
       if (!all.length) out.push(el('p', { className: 'dc-note', dataset: { ownNoPlace: '' } }, tr(ids ? 'own.put.none.marked' : 'own.put.none')));
-      for (const g of groupPlaces(st, all)) {
-        const box = el('fieldset', { className: 'dc-own-places' + (g.why ? ' is-no' : ''), dataset: { ownPlaces: g.why ? 'no' : 'yes' } }, el('legend', {}, g.text + ' (' + g.list.length + ')'));
+      const names = new Map(), spot = (j) => { const m = ST.model.member(j.beam || j.a || j.column), q = m[j.end || j.aEnd]; return { joint: ctx.joint({ type: placeType(own.place), ...j, extra: {} }), x: String(Math.round(q[0])), y: String(Math.round(q[1])) }; }; for (const p of all) { const l = spot(p.place).joint; names.set(l, (names.get(l) || 0) + 1); }
+      const named = (j) => { const s = spot(j); return names.get(s.joint) > 1 ? tr('own.put.spot', s) : s.joint; };   // two joints of one name: where each is
+      for (const g of groupPlaces(st, all, told.map)) {
+        const box = el('fieldset', { className: 'dc-own-places' + (g.why ? ' is-no' : ''), dataset: { ownPlaces: g.why ? 'no' : g.says.length ? 'warn' : 'yes' } }, el('legend', {}, g.text + ' (' + g.list.length + ')'));
         if (g.why) box.append(el('p', { className: 'dc-note' }, g.why));
-        else if (g.list.length > 1) box.append(el('div', { className: 'dc-actions' }, btn(tr('own.put.group.all'), () => { for (const j of g.list) off.delete(key(j)); draw(); }), btn(tr('own.put.group.none'), () => { for (const j of g.list) off.add(key(j)); draw(); })));
-        for (const j of g.list.slice(0, 300)) { const label = ctx.joint({ type: placeType(own.place), ...j, extra: {} }); if (g.why) { box.append(el('p', { className: 'dc-own-lab' }, label)); continue; } const c = el('input', { type: 'checkbox', checked: !off.has(key(j)), dataset: { ownSpot: '' } }); c.addEventListener('change', () => { if (c.checked) off.delete(key(j)); else off.add(key(j)); draw(); }); box.append(el('label', { className: 'dc-own-tick' }, c, ' ', label)); }
+        else if (g.says.length) box.append(el('ul', { className: 'dc-msgs' }, ...g.says.map((s) => el('li', {}, s)), ...(g.mixed ? [el('li', {}, tr('own.put.mixed'))] : [])));
+        if (!g.why && g.list.length > 1) box.append(el('div', { className: 'dc-actions' }, btn(tr('own.put.group.all'), () => { for (const j of g.list) off.delete(key(j)); draw(); }), btn(tr('own.put.group.none'), () => { for (const j of g.list) off.add(key(j)); draw(); })));
+        for (const j of g.list.slice(0, 300)) { const label = named(j); if (g.why) { box.append(el('p', { className: 'dc-own-lab' }, label)); continue; } const c = el('input', { type: 'checkbox', checked: !off.has(key(j)), dataset: { ownSpot: '' } }); c.addEventListener('change', () => { if (c.checked) off.delete(key(j)); else off.add(key(j)); draw(); }); box.append(el('label', { className: 'dc-own-tick' }, c, ' ', label)); }
         if (g.list.length > 300) box.append(el('p', { className: 'dc-note' }, tr('own.plan.more', { n: g.list.length - 300 }))); out.push(box);
       }
       foot.replaceChildren(btn(tr('own.put.back'), () => { page = null; say(''); draw(); }, { data: { ownBackList: '' } }), el('span', { className: 'dc-own-gap' }), btn(tr('own.put.do', { n }), () => {

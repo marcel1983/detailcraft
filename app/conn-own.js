@@ -51,7 +51,7 @@ function mirrored(c, { moved, image }, who, upright) {
   return c.extra ? { extra: { ...rest, ...(now ? { side: now } : {}) } } : null;
 }
 const SHARED = {
-  defaults: Object.freeze({}), extra: { clean, like: (x) => x, template: () => null }, build, similar, byOwn: true,
+  defaults: Object.freeze({}), extra: { clean, like: (x) => x, template: () => null }, build, similar, byOwn: true, weldLines: () => 99,
   texts: { undo: 'own.undo.similar', none: 'own.similar.none', added: 'own.similar.added' },
 };
 beamEnd('ownend', {

@@ -36,13 +36,13 @@ export function ownSteps(X, F) {
     const d = own(), out = [];
     out.push(F.row(tr('own.ed.name'), F.text('name', X.name(), (v) => X.name(v)), X.fid('name')), note(tr('own.place.' + d.place) + (titleOf(d) ? ' ' + tr('own.ed.made', { on: titleOf(d) }) : '')), head(tr('own.ed.pieces')));
     if (!d.pieces.length) out.push(note(tr('own.ed.no-pieces')));
-    d.pieces.forEach((p, i) => {
+    d.pieces.forEach((p) => {
       const set = at('pieces', p.key), k = p.key;
       out.push(card(k, p.name, sizeText(p),
         F.row(tr('own.ed.piece.name'), F.text(k + '-name', p.name, (v) => set({ name: v })), X.fid(k + '-name')),
         F.row(tr('own.ed.steel'), F.choice(k + '-steel', X.materials(), p.steel, (v) => set({ steel: v })), X.fid(k + '-steel')),
         ...(p.profile ? [F.row(tr('own.ed.section'), F.choice(k + '-prof', X.profiles(), p.profile, (v) => set({ profile: v })), X.fid(k + '-prof'))] : p[p.thick[1]].size !== undefined ? [F.row(tr('own.ed.thick'), F.num(k + '-thick', p[p.thick[1]].size, (v) => set({ [p.thick[1]]: { ...p[p.thick[1]], size: v } })), X.fid(k + '-thick'))] : []),
-        F.row(tr('own.ed.on'), F.choice(k + '-on', [['', tr('own.ed.on.none')], ...ROLES[d.place].map((r) => [r, roleText(r)]), ...d.pieces.slice(0, i).map((q) => [q.key, q.name])], p.on || '', (v) => set({ on: v || undefined })), X.fid(k + '-on')),
+        F.row(tr('own.ed.on'), F.choice(k + '-on', [['', tr('own.ed.on.none')], ...ROLES[d.place].map((r) => [r, roleText(r)]), ...d.pieces.filter((q) => q !== p).map((q) => [q.key, q.name])], p.on || '', (v) => { const r = E.putOn(own(), k, v || undefined); if (r.why) { X.say(r.why, true); X.redraw(); } else X.set(r.own); }), X.fid(k + '-on')),
         F.when(k, p.when, (w) => set({ when: w })),
         el('div', { className: 'dc-actions' }, btn(tr('own.ed.copy'), () => { const r = E.copyPiece(own(), k); X.open.add(r.key); X.open.delete(k); if (X.set(r.own) !== false) { X.show(r.key); X.say(tr('own.ed.copied')); } }, { data: { ownCopy: k } }), btn(tr('own.ed.remove'), () => drop(E.dropPiece(own(), k)), { danger: true, data: { ownDrop: k } }))));
     });
@@ -83,7 +83,8 @@ export function ownSteps(X, F) {
     const k = 'w' + i, set = at('welds', i), size = w.size === undefined ? '' : show(X.tried()?.value(w.size));
     return card(k, nameAt(own(), 'welds.' + (i + 1)), (size ? size + ' mm, ' : '') + tr('own.ed.weld.between', { a: bodyName(w.on[0]), b: bodyName(w.on[1]) }),
       ...(w.size === undefined ? [] : [F.row(tr('own.num.weld'), F.num(k + '-size', w.size, (v) => set({ size: v })), X.fid(k + '-size'))]),
-      ...(w.long !== undefined ? [F.row(tr('own.ed.weld.long'), F.num(k + '-long', w.long, (v) => set({ long: v })), X.fid(k + '-long'))] : [note(tr(w.around ? 'own.weld.around' : w.along ? 'own.ed.weld.along' : 'own.weld.line'))]),
+      ...(w.long !== undefined ? [F.row(tr('own.ed.weld.long'), F.num(k + '-long', w.long, (v) => set({ long: v })), X.fid(k + '-long'))] : []),
+      F.row(tr('own.ed.weld.goes'), F.choice(k + '-goes', [...(w.long !== undefined ? [['long', tr('own.ed.weld.long')]] : w.line ? [['line', tr('own.ed.weld.line')]] : []), ['along', tr('own.weld.line')], ['around', tr('own.weld.around')]], w.line ? 'line' : w.long !== undefined ? 'long' : w.around ? 'around' : 'along', (v) => { if (v === 'line' || v === 'long') return; const r = E.weldGoes(own(), i, v); if (r.why) { X.say(r.why, true); X.redraw(); } else X.set(r.own); }), X.fid(k + '-goes')),
       ...(w.kind === 'fillet' && !w.around ? [F.tick(k + '-both', tr('own.ed.weld.both'), w.both, (v) => set({ both: v || undefined }))] : []), F.tick(k + '-field', tr('own.ed.weld.field'), w.field, (v) => set({ field: v || undefined })),
       F.when(k, w.when, (c) => set({ when: c })), el('div', { className: 'dc-actions' }, btn(tr('own.ed.remove'), () => drop(E.dropWeld(own(), i)), { danger: true, data: { ownDrop: k } })));
   }
@@ -92,6 +93,7 @@ export function ownSteps(X, F) {
     const d = own(), beam = d.place === 'column' || d.place === 'girder', out = [note(tr('own.place.' + d.place))], put = (patch) => { const n = { ...structuredClone(own()), ...patch }; for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; return X.set(n); };
     if (d.place === 'column') out.push(F.row(tr('own.ed.face'), F.choice('face', [['flange', tr('own.face.flange')], ['web', tr('own.face.web')]], d.face, (v) => put({ face: v })), X.fid('face')));
     if (beam) out.push(F.row(tr('own.ed.slope'), F.num('slope', d.slope || 0, (v) => { if (typeof v !== 'number' || v < 0 || v > 30) { X.say(tr('own.ed.slope.bad'), true); return false; } return put({ slope: v || undefined }); }), X.fid('slope')), F.tick('adds', tr('own.ed.adds'), d.adds, (v) => put({ adds: v || undefined })), note(tr('own.ed.adds.note')));
+    if (d.place === 'foot' || d.place === 'top') out.push(F.tick('adds', tr('own.ed.adds.foot'), d.adds, (v) => put({ adds: v || undefined })), note(tr('own.ed.adds.note.foot')));
     out.push(head(tr('own.ed.ends')), note(tr('own.ed.ends.note')));
     for (const r of d.place === 'pair' ? ['a', 'b'] : [ROLES[d.place][0]]) {
       const T = d.ends?.[r], ends = (v) => { const e = { ...(own().ends || {}) }; if (v) e[r] = v; else delete e[r]; return put({ ends: Object.keys(e).length ? e : undefined }); };
