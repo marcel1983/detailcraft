@@ -96,7 +96,7 @@ DetailCraft builds these connections:
 | Bringing connections, footings, rectangular holes, bent plates and holes in only one side wall of a round tube in from an IFC file | {{ui:Import IFC}} brings in beams, columns, members, plates, grids, levels, round and slotted holes, copes, bolts and reinforcing bars, and its report lists what it left out |
 | Weights of metric bolts, anchor rods and grades other than A325 and A490; nuts and washers on bolts placed on their own | The bolt list counts them and says how many have no weight ([Marks and the bill of materials](topic:marks-and-bom)) |
 | Shear studs from another program's IFC file as studs of their beam | They come in as loose bolts, each in its place. Studs in an IFC file that DetailCraft wrote come back on their beam |
-| Bolts, welds, copes, grids, loads and curved members read from SDNF and CIS/2; solids read from STEP; a live connection to an issue (BCF) server | Members, plates and holes are read, the rest is counted ([Send steel to other programs, and read theirs](topic:exchange-steel)); issues go by file ([Exchange issues with other trades](topic:coordination-issues)) |
+| Bolts, welds, copes, grids, loads and curved members read from SDNF and CIS/2; solids from STEP made into steel; a live connection to an issue (BCF) server | Members, plates and holes are read, the rest is counted ([Send steel to other programs, and read theirs](topic:exchange-steel)); issues go by file ([Exchange issues with other trades](topic:coordination-issues)) |
 | Custom report layouts | The CSV files and one Excel workbook with every list ([Open, save and export files](topic:files#exports)) |
 
 ## Panels

@@ -91,6 +91,10 @@ A connection's plates and angles may touch its members and each other, no more. 
 
 {{ui:Make issues (BCF)}} beside {{ui:Check now}} makes one issue for each pair of pieces, with its view, to send as a BCF file: [Exchange issues with other trades](topic:coordination-issues).
 
+When the clashes were found [by rules](topic:clash-check#check-by-rules-with-other-trades), the button takes the ones you marked, or those in the list, and the issue carries what was decided: {{ui:New}} is {{ui:Open}}, {{ui:Reviewed}} is {{ui:In progress}}, {{ui:Accepted}} is {{ui:Closed}} and {{ui:Solved}} is {{ui:Resolved}}, with the note, the name and the date as an answer. Two clashes of the same two pieces are one issue, with the state of the less settled one. Each line of the list then has a link to its issue. Press the button again after another check: the issues already made are brought up to date, those of solved clashes too.
+
+If somebody sends you a BCF file with clashes reviewed or accepted in another copy of the model, {{ui:Take their states}} appears above the list. It only takes the state of a clash whose two pieces are as they were when it was decided.
+
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.

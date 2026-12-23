@@ -29,7 +29,7 @@ Type your name once above the list: it goes on what you write.
 ## Make your own
 
 - {{ui:New issue…}}: from the view as you see it, with the selected pieces and a picture.
-- {{ui:From the clashes}}: one for each pair of pieces that the last [clash check](topic:clash-check) found. The {{ui:Clashes}} tab has the same as {{ui:Make issues (BCF)}}. Made again, a clash that is in the list already is not put in twice.
+- {{ui:From the clashes}}: one for each pair of pieces that the last [clash check](topic:clash-check) found. The {{ui:Clashes}} tab has the same as {{ui:Make issues (BCF)}}. After a [check by rules](topic:clash-check#send-clashes-to-other-trades) the pieces of other trades are in it too, and the state of each clash. Made again, a clash that is in the list already is not put in twice.
 - {{ui:From the problems}}: one for each line of the {{ui:Problems}} tab.
 
 ## Send a file

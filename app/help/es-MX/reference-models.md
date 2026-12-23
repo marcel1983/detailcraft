@@ -2,14 +2,14 @@
 title: Mostrar el modelo 3D de otra disciplina junto al acero
 summary: Abra un modelo IFC, STEP, OBJ o STL como referencia, colóquelo, vea sus piezas, ajústese a él, mida hasta él y vea qué cambió una revisión más nueva.
 keywords: modelo de referencia, ifc, step, stp, obj, stl, superponer, coordinación, ductos, tuberías, instalaciones, arquitecto, concreto, máquina, enlazar, revisión, comparar, medir, distancia, modelo federado
-from: 465b1c91
+from: 5304115d
 ---
 
 Un modelo de referencia es un modelo 3D hecho por otra persona, mostrado junto a su acero: ductos, tuberías, concreto, el modelo de un arquitecto, una máquina. Solo se ve en la pantalla y se usa en la [revisión de interferencias](topic:clash-check). Nunca es acero de su proyecto: no tiene marcas ni sale en un plano, en una lista ni en un archivo exportado. Para convertir un archivo IFC en acero que se pueda cambiar, use {{ui:Importar IFC}}.
 
 ## Agregar un modelo
 
-1. Elija {{ui:Modelo 3D de otra disciplina…}} en el menú {{ui:Más}} del grupo {{ui:Colocar}}, o {{ui:Agregar un modelo 3D…}} en la pestaña {{ui:Modelos de referencia}}. También puede soltar un archivo STEP, OBJ o STL sobre la vista. Un archivo IFC que se suelta sobre la vista se abre como un modelo nuevo.
+1. Elija {{ui:Modelo 3D de otra disciplina…}} en el menú {{ui:Más}} del grupo {{ui:Colocar}}, o {{ui:Agregar un modelo 3D…}} en la pestaña {{ui:Modelos de referencia}}. También puede soltar un archivo STEP, OBJ o STL sobre la vista. Un archivo `.stp` que trae miembros y placas (CIS/2) y no sólidos se reconoce por sus primeras líneas y se [lee como acero](topic:exchange-steel). Un archivo IFC que se suelta sobre la vista se abre como un modelo nuevo.
 2. Compruebe la medida que se muestra. Los archivos IFC y STEP dicen su unidad. Los OBJ y STL no: elíjala y compare la medida con algo que conozca.
 3. Diga qué eje va hacia arriba. En muchos archivos OBJ es Y.
 4. Elija {{ui:Dónde va}}.

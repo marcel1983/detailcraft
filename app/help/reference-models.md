@@ -10,7 +10,7 @@ A reference model is a 3D model somebody else made, shown beside your steel: duc
 
 ## Add a model
 
-1. Choose {{ui:3D model of another trade…}} in the {{ui:Place}} group's {{ui:More}} menu, or {{ui:Add a 3D model…}} in the {{ui:Reference models}} tab. A STEP, OBJ or STL file can also be dropped on the view. An IFC file dropped on the view opens as a new model.
+1. Choose {{ui:3D model of another trade…}} in the {{ui:Place}} group's {{ui:More}} menu, or {{ui:Add a 3D model…}} in the {{ui:Reference models}} tab. A STEP, OBJ or STL file can also be dropped on the view. A `.stp` file that holds members and plates (CIS/2) and not solids is told by its first lines and is [read as steel](topic:exchange-steel). An IFC file dropped on the view opens as a new model.
 2. Check the size shown. IFC and STEP files say their unit. OBJ and STL files do not: choose it, and compare the size with something you know.
 3. Say which way is up. Many OBJ files have Y up.
 4. Choose {{ui:Where it goes}}.

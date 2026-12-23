@@ -2,7 +2,7 @@
 title: Intercambiar incidencias con otras especialidades (BCF)
 summary: Lea los archivos de incidencias de arquitectos, ingenieros y otras especialidades, vaya al lugar, conteste y envíe las suyas desde la vista, las interferencias o los problemas, como BCF 2.1 o 3.0.
 keywords: bcf, bcfzip, incidencia, tema, coordinación, interferencia, comentario, punto de vista, imagen, rfi, arquitecto, ingeniero, instalaciones, buildingsmart
-from: a228fddf
+from: f85b7ab1
 ---
 
 Una incidencia es una observación ligada a un lugar del modelo: un título, quién debe actuar, un estado, respuestas, y vistas con cámara, las piezas de las que trata y una imagen. Los programas de coordinación intercambian incidencias como archivos BCF. DetailCraft lee y escribe las versiones 2.1 y 3.0, y guarda las incidencias dentro del archivo del modelo.
@@ -28,7 +28,7 @@ Escriba su nombre una vez arriba de la lista: va en lo que usted escriba.
 ## Hacer las suyas
 
 - {{ui:Nueva incidencia…}}: de la vista como la ve, con las piezas seleccionadas y una imagen.
-- {{ui:De las interferencias}}: una por cada par de piezas que encontró la última [revisión de interferencias](topic:clash-check). La pestaña {{ui:Interferencias}} tiene lo mismo como {{ui:Crear incidencias (BCF)}}. Si lo repite, una interferencia que ya está en la lista no se pone dos veces.
+- {{ui:De las interferencias}}: una por cada par de piezas que encontró la última [revisión de interferencias](topic:clash-check). La pestaña {{ui:Interferencias}} tiene lo mismo como {{ui:Crear incidencias (BCF)}}. Después de una [revisión por reglas](topic:clash-check#enviar-interferencias-a-otras-especialidades) también están las piezas de otras especialidades y el estado de cada interferencia. Si lo repite, una interferencia que ya está en la lista no se pone dos veces.
 - {{ui:De los problemas}}: una por cada línea de la pestaña {{ui:Problemas}}.
 
 ## Enviar un archivo
