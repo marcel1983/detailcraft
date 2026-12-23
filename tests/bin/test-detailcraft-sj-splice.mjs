@@ -20,7 +20,7 @@ const gap = (b, x) => { const p = b.byId.get(x.a), q = b.byId.get(x.b), ends = (
 
 // ---- welded ----
 for (const [along, a, b, rot] of ways) for (const [p1, p2] of [['W14x90', 'W14x90'], ['W14x90', 'W14x90']].slice(0, 1).concat([['W12x65', 'W12x65']])) for (const root of [0, 6]) {
-  const o = { along, a, b, rot }, x = pieces(p1, p2, { spWay: 1, spRoot: root, spDepth: 10, spThroat: 8 }, o), r = x.build(), name = ['welded', p1, along, a, b, root].join(' ');
+  const o = { along, a, b, rot }, x = pieces(p1, p2, { spWay: 1, spRoot: root, spDepth: 10, spThroat: 7 }, o), r = x.build(), name = ['welded', p1, along, a, b, root].join(' ');
   bad(r, x.m, name, { welds: 2, bolts: 12 }); near(gap(r, x), root, 1e-6, name + ': the pieces stand the root opening apart');
   ok(r.welds.every((w) => w.kind === 'pjp' && w.groove.root === root), name + ': two groove welds'); ok(['a', 'b'].every((k) => r.byId.get(x[k]).endBevels), name + ': both ends are beveled');
   same(r.parts.filter((q) => q.conn).length, 2, name + ': the web plates only'); ok(!r.problems.length, name + ': nothing to say', said(r, x.c[0]).join());

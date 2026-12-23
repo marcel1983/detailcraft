@@ -547,7 +547,7 @@ function boxCorners(part, t0 = 0, t1 = part.length) {
 }
 
 /** The corners (world) of a bent plate as it stands: a list for each leg and each bend, in turn. */
-function bentLegs(part) {
+export function bentLegs(part) {
   const B = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2, cuts = [0, ...B.bends.flatMap((q) => [q.s0, q.s1]), part.length];
   return cuts.slice(1).map((end, i) => {   // leg, bend, leg …
     const n = i % 2 ? 8 : 1, pts = [];
