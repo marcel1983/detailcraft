@@ -2,7 +2,7 @@
 title: Colocar placas y añadir perfiles a medida
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, T, C o Z conformada en frío, tubo o pletina.
 keywords: placa, plana, perfil a medida, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: faf39d1c
+from: cd2f6c42
 ---
 
 ## Colocar una placa
@@ -27,7 +27,7 @@ Una chapa rectangular se puede plegar en plegadora, en todo su ancho. Seleccione
 - La línea de la chapa es la chapa plana tal como se corta: su longitud es la longitud en plano, medida a medio espesor. El primer tramo queda sobre la línea; cada plegado gira lo que viene después.
 - {{ui:Hacia arriba}} es hacia la cara superior de la chapa, la que muestra su plano de taller.
 - Cada plegado ocupa (radio interior + medio espesor) × su ángulo de chapa plana. Un plegado que no cabe entre los extremos y el plegado siguiente se rechaza. Una chapa admite hasta 8 plegados.
-- La vista 3D, las plantas, los alzados y los archivos IFC y USD muestran la chapa plegada; su plano de taller la muestra plana, con cada línea de plegado nombrada (B1, B2 …), su posición, una nota por plegado y una vista lateral con sus medidas exteriores. El archivo NC es la chapa plana, con sus plegados en una nota. El plano de conjunto la dibuja plana, como se corta, y lo dice; su vista 3D la muestra plegada.
+- La vista 3D, las plantas, los alzados y los archivos IFC y USD muestran la chapa plegada; su plano de taller la muestra plana, con cada línea de plegado nombrada (B1, B2 …), su posición, una nota por plegado y una vista lateral con sus medidas exteriores. El archivo NC es la chapa plana, con sus plegados en una nota. El plano de conjunto de la propia chapa la dibuja plana, como se corta, y lo dice; su vista 3D la muestra plegada. Si va soldada o atornillada a otra pieza, el plano de conjunto de esa pieza la dibuja plegada.
 - Las comprobaciones de colisiones y de constructibilidad, el plan de {{ui:Montaje}} y las soldaduras puntuales leídas de un archivo ven la chapa plana. Las chapas con contorno propio todavía no se pueden plegar.
 
 ## Añadir un perfil a medida

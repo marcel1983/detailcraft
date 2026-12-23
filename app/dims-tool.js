@@ -75,7 +75,7 @@ export function dimsTool(host) {
     q('conns').replaceChildren(...cs.map((c, i) => {
       const keys = ctx.connParams(c, space ? [space.len] : g.figs || []), name = names[i] + (twice(names[i]) ? ' (' + (names.slice(0, i + 1).filter((x) => x === names[i]).length) + ')' : '');
       const b = el('button', { type: 'button', className: 'btn-line btn-sm-dc' }, tr('dwg.adj.conn', { name }));
-      b.title = keys.length ? tr('dwg.adj.conn.params', { list: keys.map((k) => ctx.paramLabel(k)).join(', ') }) : tr('dwg.adj.conn.title');
+      b.title = keys.length ? tr('dwg.adj.conn.params', { list: keys.map((k) => ctx.paramLabel(k, c)).join(', ') }) : tr('dwg.adj.conn.title');
       b.addEventListener('click', () => { bar.closest('dialog')?.close(); ctx.openConn(c, keys); });
       return b;
     }));

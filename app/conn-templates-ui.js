@@ -28,7 +28,7 @@ export function mountConnTemplates(ctx) {
     const plan = planUse(ST.model.state, tpl, ids);
     if (plan.set.length) edit(tr('tpl.undo.use', { name: tpl.name }), (tx) => { for (const s of plan.set) { tx.updateConnection(s.id, s.params); if (s.fields) tx.setConnFields(s.id, s.fields); } });
     const lines = [];
-    for (const s of plan.set) for (const c of s.changes) lines.push(tr('tpl.changed', { joint: jointName(s.id), what: (ctx.label(c.key) || c.key).toLowerCase(), from: ctx.r1(c.from), to: ctx.r1(c.to), why: tr(c.why) }));
+    for (const s of plan.set) for (const c of s.changes) lines.push(tr('tpl.changed', { joint: jointName(s.id), what: ctx.label(c.key, ST.model.connection(s.id)?.type).toLowerCase(), from: ctx.r1(c.from), to: ctx.r1(c.to), why: tr(c.why) }));
     for (const s of plan.skipped) lines.push(tr('tpl.skipped', { joint: jointName(s.id), why: tr('tpl.skip.' + s.reason) }));
     report = { ids, lines };
     print(tr('tpl.used', { name: tpl.name, n: plan.set.length, skipped: plan.skipped.length }));

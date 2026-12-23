@@ -42,7 +42,7 @@ import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
 import { membersOf, connKind, offeredKinds, kindOfType } from './conn-kinds.js';
-import { PARAM_LABELS, PARAM_HELP, PARAM_CHOICES } from './connections.js';
+import { paramLabel, PARAM_HELP, PARAM_CHOICES } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
 import { nestBars, piecesFromMarks, cutListTables, plateCutTable, readStockBy } from './nest.js';
@@ -779,6 +779,7 @@ async function start(root) {
       case 'purlins': return addPurlins();
       case 'gusset': return addGussets();
       case 'slots': return cutSlots();
+      case 'thruplates': return addThroughPlates();
       case 'mitre': return addMitres();
       case 'similar': return applySimilar();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
@@ -1087,7 +1088,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
+  const { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });
@@ -1714,7 +1715,7 @@ async function start(root) {
     // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
     connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + connKind(c)), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
     connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },
-    paramLabel: (k) => PARAM_LABELS[k] || k,
+    paramLabel: (k, id) => paramLabel(ST.model.connection(id)?.type, k),
     openConn,
   });
   ST.askChange = askChange;
@@ -1724,7 +1725,7 @@ async function start(root) {
   function openConn(id, keys = []) {
     if (ST.tool !== 'select') setTool('select');
     select({ kind: 'conn', id });
-    const names = new Set(keys.map((k) => PARAM_LABELS[k] || k));
+    const names = new Set(keys.map((k) => paramLabel(ST.model.connection(id)?.type, k)));
     setTimeout(() => {   // after the dialog's close, which gives the focus back
       const side = ui.props.closest('[data-sheet-side]')?.getAttribute('data-sheet-side');   // on a phone the properties are a sheet: open it
       if (side && window.ccShellPhone?.on?.()) window.ccShellPhone.open(side);

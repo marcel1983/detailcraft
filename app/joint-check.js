@@ -45,6 +45,8 @@ function gradeOf(state, m) {
 const sec = (state, m) => (m ? getProfile(m.profile, state.profiles || []) : null);
 const need = (why, extra = {}) => ({ skip: 'needsEN', why, ...extra });
 const geom = (why) => ({ skip: 'geometry', why });
+const faulty = new WeakMap();   // a build's problems → the connections with one that keeps them from being made
+const notBuilt = (built, id) => { const l = built?.problems; if (!l) return false; let s = faulty.get(l); if (!s) faulty.set(l, s = new Set(l.filter((p) => p.hard && p.ref).map((p) => p.ref))); return s.has(id); };
 
 /** The connection as the engine's plain numbers, or why it cannot be checked. */
 export function jointDesc(state, conn, built = null) {
@@ -65,6 +67,7 @@ export function jointDesc(state, conn, built = null) {
     if (g.from !== 'member') note.push('memberGradeFromProject');
     if (byId(conn.column)?.type === 'beam') return geom('girder');   // the cope and the longer plate are not in the check
     if (p.slot > p.hole) return geom('slots');   // the check is for round holes
+    if (p.tubeWay > 0 || p.webCols > 1 || p.tabExt > 0) return geom('more');   // at a tube, two columns of bolts, extended: not in the check
     const n = Math.max(1, Math.round(p.rows)), h = (n - 1) * p.pitch + 2 * p.edge;
     const clearHalf = bp.d / 2 - bp.tf;
     const e1w = clearHalf - (Math.abs(p.ev) + (n - 1) * p.pitch / 2);
@@ -141,7 +144,8 @@ export function jointDesc(state, conn, built = null) {
 
 /** One connection, one set of forces (kN, kN tension +, kNm). */
 export function checkOne(state, conn, built, forces, na = null) {
-  const j = jointDesc(state, conn, built);
+  let j = jointDesc(state, conn, built);
+  if (!j.skip && kindHas(conn, 'en') && notBuilt(built, conn.id)) j = geom('notBuilt');   // refused: no bolts and no plate to check
   const D = designOf(state);
   const NA = na || D.na?.steel || {};
   if (j.skip) return { ok: true, checked: false, rows: [], governing: null, notes: [j.skip === 'needsEN' ? 'needsEN' : 'geometry'], needsEN: j.skip === 'needsEN', why: j.why, skip: j.skip };

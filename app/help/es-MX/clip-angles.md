@@ -4,7 +4,7 @@ summary: Conecte el alma de una viga a una columna o al alma de otra viga con un
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: 325a0356
+from: c49a5dec
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
@@ -14,7 +14,8 @@ Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya
 - Una viga de perfil en I que está **derecha y a escuadra en planta** con una columna vertical de perfil en I, en su **patín** o en su **alma**.
 - La misma viga en el alma de **otra viga** (la viga principal), entre sus extremos. Donde su patín chocaría con el de la viga principal se le hace un despatín, como con una [placa de cortante](topic:shear-tabs#at-a-girder), y los ángulos se centran en el alma que queda.
 - La viga puede tener **pendiente**. Los ángulos quedan entonces a plomo sobre la columna y las filas de pernos van a plomo, a las mismas alturas en la columna y en el alma. Corte el extremo de la viga a plomo ([cortes de extremo](topic:holes-and-copes)): cortado a escuadra, los pernos del alma quedan muy cerca del extremo, y una advertencia lo dice. Una viga con pendiente contra una viga principal que necesitaría despatín se rechaza.
-- Una viga en ángulo en planta se rechaza: use una [placa de cortante](topic:shear-tabs).
+- Una viga a nivel **en ángulo en planta**, hasta 45°: [placas dobladas](topic:clip-angles#a-beam-at-an-angle-in-plan-bent-plates) toman el lugar de los ángulos. Más allá, use una [placa de cortante](topic:shear-tabs).
+- Una **columna tubular** rectangular, con los ángulos soldados a ella.
 
 ## Agregar ángulos de alma
 
@@ -53,9 +54,34 @@ Ponga {{ui:Ángulos}} en {{ui:Asiento y ángulo superior (asentada)}} para apoya
 - Para un **asiento rigidizado**, ponga {{ui:Rigidizador del asiento}} en {{ui:Placa bajo el asiento (rigidizado)}}: una placa de {{ui:Espesor del rigidizador del asiento}} (10 para empezar) se ajusta dentro del ángulo de asiento, bajo el alma de la viga, con la esquina del talón recortada. Se suelda a las dos alas, por ambos lados ({{ui:Tamaño de soldadura del rigidizador del asiento}}, 6), en el taller, y se embarca con la columna. Una advertencia avisa cuando las tuercas junto a ella tienen poco espacio.
 - {{ui:Pernos desde el talón de los ángulos}} fija la distancia de cada perno al talón de su ángulo, en las dos alas de ambos ángulos. Los pernos en los patines de la viga quedan igual de separados que en la columna, o menos en un patín angosto.
 - La viga conserva su holgura a la columna. Los ángulos se embarcan con la columna, y la viga lleva dos agujeros en cada patín.
-- Funciona en el patín o en el alma de una columna, no en una trabe. Advertencias: una distancia al borde muy pequeña en cualquiera de los ángulos, un gramil que no cabe en el patín de la viga o de la columna, y ángulos demasiado largos entre los patines en el alma de una columna.
+- Funciona en el patín o en el alma de una columna, y en una viga principal donde la viga entera cabe entre los patines y no se recorta. Advertencias: una distancia al borde muy pequeña en cualquiera de los ángulos, un gramil que no cabe en el patín de la viga o de la columna, y ángulos demasiado largos entre los patines en el alma de una columna.
 - {{ui:Agujeros ranurados en las alas de la viga, largo}} ranura los agujeros del asiento y del ángulo superior a lo largo de la viga, para absorber su longitud en obra. 0 = redondos; los agujeros de la viga quedan redondos.
 - Los detalles de campo la llaman conexión asentada. DetailCraft no dimensiona el asiento ni su rigidizador (no revisa la flexión del asiento, el rigidizador ni el alma de la viga).
+
+## Una viga en ángulo en planta: placas dobladas
+
+Donde una viga a nivel llega a su apoyo en ángulo en planta, hasta 45°, {{ui:Se hace con}} empieza en {{ui:Placas dobladas}}: se doblan placas a la medida en lugar de usar ángulos laminados.
+
+- {{ui:Placa doblada, espesor}}, {{ui:Radio interior del doblez}} (0 = una vez y media el espesor) y {{ui:Ala en el apoyo}} definen la placa. Con una sola placa, {{ui:De qué lado del alma}} dice dónde va.
+- {{ui:Extremo de la viga}}: {{ui:A escuadra}} termina donde la esquina más cercana del patín libra el apoyo, así que los pernos del alma quedan más lejos. {{ui:Paralelo al apoyo}} deja ponerlos más cerca.
+- El plano de la pieza muestra la placa plana, con su línea de doblez, su ángulo y su radio, y la vista lateral doblada. Los agujeros se acotan en la placa plana.
+- El plano de ensamble de la viga muestra las placas dobladas, tal como quedan, y su largo total llega a las puntas de las placas.
+- Si se sueldan al alma de la viga, la soldadura va solo donde la placa apoya en el alma, a partir del extremo de la viga. Si la placa casi no llega al alma, un problema dice cuánto moverla.
+- Del lado cerrado queda poco espacio para una llave. Ejecute [Constructibilidad](topic:constructability).
+- Los archivos IFC llevan la placa doblada, pero la importación de IFC no la vuelve a leer.
+
+## En una columna tubular rectangular
+
+Un tubo cerrado no deja entrar las tuercas. En {{ui:Al apoyo}} elija:
+
+- {{ui:Con soldadura, en obra}}: los ángulos van con pernos o soldadura a la viga en taller, y se sueldan a la columna en obra.
+- {{ui:Con soldadura en taller, el alma con pernos en obra}}: los ángulos se sueldan a la columna y la viga se une a ellos con pernos en obra. Con dos ángulos la viga baja entre ellos, así que hay que recortar su patín inferior, o usar un solo ángulo.
+
+Los ángulos y sus soldaduras deben caber en la parte plana de la pared. Las dos formas sirven también en perfiles I. Un tubo redondo se rechaza.
+
+## Un perfil T en lugar de ángulos
+
+Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un perfil T ({{ui:Perfil T}}, por ejemplo WT5x22.5) lleva el alma a un lado del alma de la viga y el patín en el apoyo: con pernos en una columna o una viga principal, soldado en un tubo rectangular. La viga llega a su apoyo a escuadra en planta. Frente al perfil T de otra viga, al otro lado de un alma, un perfil T nuevo toma el mismo lado, para que los dos compartan sus pernos.
 
 ## Conviene saber
 
@@ -64,4 +90,4 @@ Ponga {{ui:Ángulos}} en {{ui:Asiento y ángulo superior (asentada)}} para apoya
 - En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es articulado, como con una placa de cortante.
 - DetailCraft no revisa la resistencia, y la revisión EN de conexiones no cubre los ángulos de alma. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una línea de pernos está demasiado cerca del talón del ángulo o cuándo los ángulos no caben en la viga o en la columna.
 - Los pernos de las dos alas están a las mismas alturas. Ejecute [Constructabilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de pernos si no llega.
-- Dos vigas en lados opuestos de un alma con las mismas líneas de pernos comparten sus pernos: un perno más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de pernos distinta de la de la otra. Los pernos que no coinciden por poco son un problema en la lista, y también dos grados de perno o dos medidas de agujero para los pernos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan el grado de la primera y el alma lleva un solo agujero de la medida menor.
+- Dos vigas en lados opuestos de un alma con las mismas líneas de pernos comparten sus pernos: un perno más largo atraviesa ambas, y se lista una vez. La primera viga debe permanecer sujeta con seguridad mientras se coloca la segunda: acuerde con el montador cómo, por ejemplo con una línea de pernos distinta de la de la otra. En el alma de una columna, y sobre una columna, un aviso lo pide cuando las dos uniones comparten **todos** los pernos: dé a una de ellas pernos propios (OSHA 29 CFR 1926.756(c)). Basta una fila más o una menos si también cambia su {{ui:Grupo de pernos elevado}} en media separación entre filas, para que las demás filas sigan coincidiendo; con dos filas más no hay que cambiar la altura; un asiento también sirve. Los pernos que no coinciden por poco son un problema en la lista, y también dos grados de perno o dos medidas de agujero para los pernos compartidos: mientras no ponga lo mismo en las dos uniones, las listas llevan el grado de la primera y el alma lleva un solo agujero de la medida menor.

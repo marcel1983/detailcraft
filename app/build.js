@@ -25,8 +25,8 @@
  */
 import { getProfile, missesSteel } from './profiles.js';
 import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
-import { weldPending, zeroSizes, PARAM_LABELS } from './connections.js';
-import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk } from './conn-kinds.js';   // each kind's generator
+import { weldPending, zeroSizes, paramLabel } from './connections.js';
+import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
 import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry } from './stair.js';
 import { overFile } from './model.js';
@@ -41,6 +41,7 @@ import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distan
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
+import { sharedAll } from './erect-share.js';
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
@@ -61,7 +62,7 @@ function generate(c, parts, conns, profiles, code) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
   const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns }));
   if (!r.plates) return r;
-  const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: PARAM_LABELS[k] || k }));
+  const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size'), ...boltFit(c, r.bolts)] };
@@ -212,6 +213,10 @@ export function build(state, opts = {}) {
   }
 
   shareBolts(bolts, problems);
+  for (const { a, b } of sharedAll(state, bolts)) {   // what gives one bolts of its own: half a row up and one row more, or, where the group cannot be moved, two rows
+    const c = state.connections.find((q) => q.id === a), p = allParams(c), moves = 'ev' in p && p.pitch > 0 && !hidden(c, p, 'ev', { c });
+    problems.push({ ref: a, text: moves ? t('sj.warn.erect', { other: b, label: paramLabel(c.type, 'ev'), e: String(Math.round(p.pitch * 5) / 10) }) : t('sj.warn.erect-whole', { other: b }) });
+  }
 
   const parts = [];
   const byId = new Map();
@@ -309,7 +314,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.attachTo)?.m.phase || 1,
     };
     finish(madeP);

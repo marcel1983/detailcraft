@@ -5,8 +5,9 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
+import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
+import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings } from './purlin.js';
 import { t as tr } from './i18n.js';
 
@@ -16,14 +17,14 @@ export function mountConnAdd(ctx) {
   // ---- connections ----
   function addEndPlates() {
     if (ST.sel?.kind !== 'member') return;
-    const id = ST.sel.id;
-    const joints = findJoints(ST.model.state).filter((j) => j.beam === id);
+    const id = ST.sel.id, m = ST.model.member(id), level = Math.abs(m.start[2] - m.end[2]) < 1;
+    const joints = [...findJoints(ST.model.state).filter((j) => j.beam === id), ...findBeamEnds(ST.model.state, [id]).filter((j) => j.girder && level && j.face !== 'skew')];   // at another beam's web: square and level
     const taken = takenBeamEnds(ST.model.state.connections);
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!flange.length) { print(tr(free.length ? 'app.endplate.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection({ type: 'endplate', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.endplates'), (tx) => flange.map((j) => tx.addConnection(newOne(tx.s, { type: 'endplate', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.endplate.added', { n: flange.length })); }
   }
   /** Shear tabs (D5, D7) at every end of the selected beam that meets a column or a girder, square or not. */
@@ -35,7 +36,7 @@ export function mountConnAdd(ctx) {
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end));
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!free.length) { print(tr('app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.sheartabs'), (tx) => free.map((j) => tx.addConnection({ type: 'sheartab', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.sheartabs'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'sheartab', beam: j.beam, end: j.end, column: j.column }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.sheartab.added', { n: free.length })); }
   }
   /** Clip angles at every end of the selected beam that meets a column or a girder square and level. */
@@ -43,10 +44,10 @@ export function mountConnAdd(ctx) {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id);
     const joints = findBeamEnds(s, [id]), taken = takenBeamEnds(s.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 1);
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), rowFor = (j) => newOne(s, { type: 'clipangle', beam: j.beam, end: j.end, column: j.column }), fit = free.filter((j) => Math.abs(m.start[2] - m.end[2]) < 1 && (j.face !== 'skew' || rowFor(j).params?.caSkew === 1));   // at an angle: bent plates
     if (!joints.length) { print(tr('app.beamend.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? 'app.clipangle.skew' : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection({ type: 'clipangle', beam: j.beam, end: j.end, column: j.column })));
+    const ids = edit(tr('app.undo.clipangles'), (tx) => fit.map((j) => tx.addConnection(rowFor(j))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.clipangle.added', { n: fit.length })); }
   }
   /** Bolted splices (D21) wherever a selected beam or column meets another piece of its profile end to end. */
@@ -55,7 +56,7 @@ export function mountConnAdd(ctx) {
     if (!ids.length) return;
     const free = freeSplices(ST.model.state, ids);
     if (!free.length) { print(tr('app.splice.none')); return; }
-    const cids = edit(tr('app.undo.splice'), (tx) => free.map((j) => tx.addConnection({ type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b })));
+    const cids = edit(tr('app.undo.splice'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b }))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.splice.added2', { n: free.length })); }
   }
   /** Flange plates (a moment connection) at every end of the selected beam that meets a column square in plan, level or sloped. */
@@ -134,5 +135,15 @@ export function mountConnAdd(ctx) {
     if (edit(tr('app.undo.slots'), (tx) => { for (const c of rows) tx.updateConnection(c.id, { slotCut: 1 }); }) !== null) { refresh(); print(tr('app.slots.done', { n: rows.length })); }
   }
 
-  return { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  /** Plates through tube columns: one for two beams in line, at the selected beams, columns or shear tabs. */
+  function addThroughPlates() {
+    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length + plan.moves.length;
+    if (!n) { print(tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
+    const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));
+    if (ids?.length) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); 
+      const r1 = (v) => String(Math.round(v * 10) / 10), idOf = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k;
+      print([...plan.moves.map((m) => tr('sj.thru.moved', { id: idOf(m.key), label: paramLabel('sheartab', 'ev'), from: r1(m.from), to: r1(m.to) })), ...plan.tall.map(([a, b]) => tr('sj.thru.tall', { id: idOf(a), other: idOf(b) })), tr('sj.thru.done', { n: ids.length, pairs: plan.pairs.length })].join(' ')); }   // what was moved first: the bar may cut the end
+  }
+
+  return { addThroughPlates, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

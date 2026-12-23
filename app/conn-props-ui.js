@@ -8,7 +8,7 @@ import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
-import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP } from './connections.js';
+import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, paramLabel, PARAM_CHOICES, PARAM_HELP } from './connections.js';
 import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
 import { el, fillDl } from './ui-util.js';
 import { getProfile } from './profiles.js';
@@ -21,7 +21,7 @@ import { pictureSizeMm, OPACITY_MIN } from './picture.js';
 export function mountConnProps(ctx) {
   const { ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn } = ctx;
 
-  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, label: (k) => PARAM_LABELS[k], get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
+  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, label: (k, type) => paramLabel(type, k), get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
 
   function connProps(c) {
     const out = [];
@@ -38,14 +38,14 @@ export function mountConnProps(ctx) {
       if (k === 'pad' && girder) continue;
       if (hidden(c, all, k, x)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
-      const set = (val) => edit(tr('app.undo.change', { what: (PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
+      const set = (val) => edit(tr('app.undo.change', { what: paramLabel(c.type, k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
       const choices = PARAM_CHOICES[k];
       const eff = k === 'boltClass' ? effectiveBoltClass(ST.model.state, { ...c.params, boltClass: '' }) : '';
       const input = k === 'boltClass' ? selectIn([['', eff ? tr('conn.param.bolt-class-project', { cls: eff }) : tr('conn.param.bolt-class-none')], ...BOLT_CLASSES.map((n) => [n, n])], String(v || ''), set)   // FX.1101: never an empty box
         : choices ? selectIn(choices.map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
         : typeof v === 'number' ? numIn(v, set, SIGNED_KEYS.has(k) ? {} : { min: 0 }) : textIn(v, set, { max: 30 });
       if (PARAM_HELP[k]) input.title = PARAM_HELP[k];
-      p.append(...field(PARAM_LABELS[k] || k, input));
+      p.append(...field(paramLabel(c.type, k), input));
     }
     const note = kindAsk(c, 'note', c);
     if (note) p.append(el('p', { className: 'dc-note' }, note));

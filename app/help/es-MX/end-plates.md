@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 7ac9824d
+from: 0e588a36
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -32,7 +32,7 @@ Con rotación 0, las alas de una columna miran en la dirección de los ejes nume
 
 Si no pasa nada, lea la barra de estado:
 
-- "Esta viga no termina en una línea de columna. Las placas de extremo van donde el extremo de una viga llega a una columna vertical."
+- "Esta viga no termina en la línea de una columna ni a escuadra en el alma de otra viga. Las placas de extremo van ahí."
 - "Ambos extremos ya tienen conexiones."
 
 ## Cambiar la placa, los pernos y la soldadura
@@ -82,6 +82,16 @@ La conexión se construye igual, pero estas aparecen debajo de ella y en la pest
 - Una placa más ancha que el ala de la columna, o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de pernos demasiado cerca de un patín de la viga, por dentro o por fuera, o del patín de la cartela, o un gramil demasiado cerrado para el alma de la viga y su soldadura.
 - Agujeros más cerca del extremo de la columna que 1.2 × el diámetro del agujero.
+
+## Una placa de extremo solo en el alma
+
+Ponga {{ui:La placa de extremo va}} en {{ui:Solo en el alma}} para una unión que solo lleva cortante: una placa más corta, soldada a los dos lados del alma de la viga y no a sus patines. El extremo de la viga puede girar, así que el [análisis de marcos](topic:frame-analysis) lo toma como articulado.
+
+- Funciona en el patín o en el alma de una columna, y en el **alma de otra viga** (la principal). Ahí es la única forma, y {{ui:Placas de extremo}} empieza con ella, con una placa delgada y las filas que caben.
+- En una viga principal, el patín que chocaría con el de ella se recorta.
+- La viga va a nivel y a escuadra con su apoyo. La placa debe caber entre los filetes de la viga; si no, se rechaza y se dice el largo que hay.
+- La revisión EN de conexiones no la cubre.
+- Dos vigas a los dos lados de un alma comparten sus pernos, como los [ángulos de alma](topic:clip-angles#good-to-know).
 
 ## Soldaduras de ranura en los patines de la viga
 

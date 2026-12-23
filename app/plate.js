@@ -11,6 +11,7 @@
  * is not stored as an outline: it is an ordinary plate.
  */
 import { frame, dot, add, mul, sub, cross, norm, toWorld } from './geom.js';
+import { sideLoop } from './bend.js';
 import { slotEnds } from './slot.js';
 
 export const MAX_POINTS = 2000, MAX_INNER = 100;
@@ -321,7 +322,12 @@ export function worldLoops(part, v = 0, maxDeg = 7.5) {
   return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, maxDeg).map(([x, y]) => toWorld(part.frame, x, y, v, part.voff || 0)));
 }
 /** Every corner of the plate's solid, both faces (for views and extents). */
-export const worldCorners = (part) => [-part.profile.t / 2, part.profile.t / 2].flatMap((v) => worldLoops(part, v)[0]);
+export const worldCorners = (part) => {
+  const p = part.profile;
+  if (p.t === undefined && !part.outline) return [-p.depth / 2, p.depth / 2].flatMap((v) => [[0, -1], [part.length, -1], [part.length, 1], [0, 1]].map(([x, k]) => toWorld(part.frame, x, k * p.width / 2, v, part.voff || 0)));   // a rolled piece without one thickness (a tee): the box it fits in
+  if (part.bends) return sideLoop(part.bends, p.t, part.length).flatMap(([x, v]) => [-p.b / 2, p.b / 2].map((u) => toWorld(part.frame, x, u, v, part.voff || 0)));   // where the bends put it
+  return [-p.t / 2, p.t / 2].flatMap((v) => worldLoops(part, v)[0]);
+};
 
 /** Centroid of the face in plate coordinates [x, y] (cutouts taken off). */
 export function centroid(o) {
