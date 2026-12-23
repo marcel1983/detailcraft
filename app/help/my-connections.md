@@ -43,7 +43,7 @@ A box takes a number, or a formula that starts with `=`:
 ## Put it at joints
 
 1. Mark the members, or nothing for the whole project, and choose {{ui:Connect}} › {{ui:My connections…}}.
-2. Press {{ui:Put at joints…}}. The places are listed by section. Where it cannot go, the reason is given.
+2. Press {{ui:Put at joints…}}. The places are listed by section. Where it cannot go, the reason is given. Where it can go with a warning, the warning is there before you put it, and a place where two things would be in the same space is not ticked.
 3. Take the tick off the ones you do not want, choose the side, and press the button. It is one undo step.
 
 ## Change it
@@ -54,6 +54,8 @@ A box takes a number, or a formula that starts with `=`:
 
 {{ui:Take apart…}} turns one joint into loose plates, bolts and welds again. It no longer follows the connection.
 
+Build 0.10 has no connections of your own. {{ui:Save for 0.10}} writes their joints as loose plates, bolts and welds. If one joint cannot be written so, no copy is saved and the message says which one.
+
 ## Use it in other projects
 
 In {{ui:My connections…}}, {{ui:Keep on this computer}} keeps it in this browser. {{ui:Save as a file}} makes a file you can send, and {{ui:Open a file…}} brings one in. A project file always carries the connections it uses.
@@ -62,6 +64,8 @@ A file from somebody else is only read as numbers and names. Nothing in it is ru
 
 ## Limits
 
+- What cannot be made is refused with the reason: a hole cut open by an edge or a cope, a bolt that runs into steel, a formula that goes round in a circle. What can be made but is doubtful is a warning.
+- A weld goes where its two pieces touch, along one line or all round, or along a line of its own when it was modeled so.
 - For the end of a beam at a column or at another beam's web, two pieces end to end, and the foot or top of a column. Not yet for braces, skewed beams or more than two members.
 - Bent plates, beveled edges and slots cut in tubes are not kept yet. The message names the piece.
 - Clearances to other steel near the joint are not looked at: run the [clash check](topic:clash-check).

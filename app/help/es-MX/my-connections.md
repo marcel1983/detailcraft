@@ -2,7 +2,7 @@
 title: Conexiones propias
 summary: Modele un nudo una vez, guárdelo como una conexión propia con los números que quiera cambiar, póngala en muchos nudos de otras medidas y cámbiela en todos a la vez. Sin programar.
 keywords: mis conexiones, conexión propia, conexión personalizada, conexión del usuario, guardar nudo, paramétrica, fórmula, condición, números, biblioteca, exportar, importar, desarmar, nudos similares, MYCONN, SAVECONN, TAKEAPART
-from: bb3def5a
+from: f38d6d33
 ---
 
 Cuando el programa no tiene una conexión como la que necesita, modélela una vez con placas, pernos y soldaduras sueltas, y guárdela como **conexión propia**. Después se pone en otros nudos y se ajusta a las piezas de cada uno. Cuando la cambia, cambian todos los nudos hechos con ella.
@@ -42,7 +42,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 ## Ponerla en nudos
 
 1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis conexiones…}}.
-2. Presione {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué.
+2. Presione {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué. Donde se puede poner con un aviso, el aviso está ahí antes de ponerla, y un lugar donde dos cosas quedarían en el mismo espacio sale sin marcar.
 3. Quite la marca de los que no quiera, elija el lado y presione el botón. Es un solo paso de deshacer.
 
 ## Cambiarla
@@ -53,6 +53,8 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 
 {{ui:Desarmar…}} convierte un nudo otra vez en placas, pernos y soldaduras sueltas. Ya no sigue a la conexión.
 
+La versión 0.10 no tiene conexiones propias. {{ui:Guardar para 0.10}} escribe sus nudos como placas, pernos y soldaduras sueltas. Si un nudo no se puede escribir así, no se guarda la copia y el mensaje dice cuál es.
+
 ## Usarla en otros proyectos
 
 En {{ui:Mis conexiones…}}, {{ui:Guardar en esta computadora}} la guarda en este navegador. {{ui:Guardar en un archivo}} hace un archivo que puede enviar, y {{ui:Abrir un archivo…}} trae uno. El archivo de un proyecto siempre lleva las conexiones que usa.
@@ -61,6 +63,8 @@ De un archivo de otra persona solo se leen números y nombres. Nada de lo que tr
 
 ## Límites
 
+- Lo que no se puede hacer se rechaza y se dice por qué: un agujero abierto por un borde o un recorte, un perno que choca con acero, una fórmula que da vueltas en círculo. Lo que se puede hacer pero es dudoso sale como aviso.
+- Una soldadura va donde se tocan sus dos piezas, a lo largo de una línea o todo alrededor, o por una línea propia si se modeló así.
 - Para el extremo de una viga en una columna o en el alma de otra viga, dos piezas extremo con extremo, y el pie o la parte de arriba de una columna. Todavía no para contravientos, vigas sesgadas ni más de dos piezas.
 - Todavía no se guardan placas dobladas, bordes biselados ni ranuras en tubos. El mensaje nombra la pieza.
 - No se mira la distancia a otro acero cerca del nudo: use la [revisión de choques](topic:clash-check).

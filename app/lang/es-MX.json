@@ -8867,7 +8867,7 @@
   "own.ed.add-plate": "Agregar una placa",
   "own.ed.added-plate": "Se agregó una placa. Diga en el paso 3 qué siguen sus lados, y suéldela o empérnela.",
   "own.ed.bolts": "Pernos y agujeros",
-  "own.ed.bolts.n": {"one": "{n} tornillo de {d} mm", "other": "{n} tornillos de {d} mm"},
+  "own.ed.bolts.n": {"one": "{n} perno de {d} mm", "other": "{n} pernos de {d} mm"},
   "own.ed.holes.n": {"one": "{n} agujero de {d} mm", "other": "{n} agujeros de {d} mm"},
   "own.ed.rods.n": {"one": "{n} ancla de {d} mm", "other": "{n} anclas de {d} mm"},
   "own.ed.grade": "Grado",

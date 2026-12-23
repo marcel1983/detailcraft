@@ -2,7 +2,7 @@
 title: Uniones propias
 summary: Modele un nudo una vez, guárdelo como una unión propia con los números que quiera cambiar, póngala en muchos nudos de otras medidas y cámbiela en todos a la vez. Sin programar.
 keywords: mis uniones, unión propia, unión personalizada, unión del usuario, guardar nudo, paramétrica, fórmula, condición, números, biblioteca, exportar, importar, desarmar, nudos similares, MYCONN, SAVECONN, TAKEAPART
-from: bb3def5a
+from: f38d6d33
 ---
 
 Cuando el programa no tiene una unión como la que necesita, modélela una vez con chapas, tornillos y soldaduras sueltas, y guárdela como **unión propia**. Después se pone en otros nudos y se ajusta a las piezas de cada uno. Cuando la cambia, cambian todos los nudos hechos con ella.
@@ -42,7 +42,7 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 ## Ponerla en nudos
 
 1. Marque las piezas, o ninguna para todo el proyecto, y elija {{ui:Conectar}} › {{ui:Mis uniones…}}.
-2. Pulse {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué.
+2. Pulse {{ui:Poner en nudos…}}. Los lugares salen agrupados por perfil. Donde no se puede poner, se dice por qué. Donde se puede poner con un aviso, el aviso está ahí antes de ponerla, y un lugar donde dos cosas quedarían en el mismo espacio sale sin marcar.
 3. Quite la marca de los que no quiera, elija el lado y pulse el botón. Es un solo paso de deshacer.
 
 ## Cambiarla
@@ -53,6 +53,8 @@ Una casilla acepta un número, o una fórmula que empieza con `=`:
 
 {{ui:Desarmar…}} convierte un nudo otra vez en chapas, tornillos y soldaduras sueltas. Ya no sigue a la unión.
 
+La versión 0.10 no tiene uniones propias. {{ui:Guardar para 0.10}} escribe sus nudos como chapas, tornillos y soldaduras sueltas. Si un nudo no se puede escribir así, no se guarda la copia y el mensaje dice cuál es.
+
 ## Usarla en otros proyectos
 
 En {{ui:Mis uniones…}}, {{ui:Guardar en este ordenador}} la guarda en este navegador. {{ui:Guardar en un archivo}} hace un archivo que puede enviar, y {{ui:Abrir un archivo…}} trae uno. El archivo de un proyecto siempre lleva las uniones que usa.
@@ -61,6 +63,8 @@ De un archivo de otra persona solo se leen números y nombres. Nada de lo que tr
 
 ## Límites
 
+- Lo que no se puede hacer se rechaza y se dice por qué: un agujero abierto por un borde o un recorte, un tornillo que choca con acero, una fórmula que da vueltas en círculo. Lo que se puede hacer pero es dudoso sale como aviso.
+- Una soldadura va donde se tocan sus dos piezas, a lo largo de una línea o todo alrededor, o por una línea propia si se modeló así.
 - Para el extremo de una viga en un pilar o en el alma de otra viga, dos piezas extremo con extremo, y el pie o la cabeza de un pilar. Todavía no para arriostramientos, vigas oblicuas ni más de dos piezas.
 - Todavía no se guardan chapas plegadas, bordes biselados ni ranuras en tubos. El mensaje nombra la pieza.
 - No se mira la distancia a otro acero cerca del nudo: use la [comprobación de choques](topic:clash-check).
