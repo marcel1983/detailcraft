@@ -2,7 +2,7 @@
 title: Revisar una conexión según AISC 360-22
 summary: Dé a una conexión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus pernos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin revisar y por qué, y un informe para entregar al ingeniero.
 keywords: revisión de conexión, AISC 360-22, LRFD, ASD, cortante de pernos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, razón, informe, ingeniero
-from: a898a195
+from: 95f7f3d0
 ---
 
 :::warning
@@ -22,6 +22,20 @@ Una conexión con pernos y aceros de EE. UU., o de un proyecto que diseña con A
 
 V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la parte superior. Las fuerzas van en kN y kN·m, o en kip y kip-in. cuando los planos están en pies y pulgadas.
 
+## Cuándo la respuesta es "todos dentro de 1"
+
+Solo cuando se cumple todo esto. Si no, una línea en {{ui:Sin revisar}} dice qué falta.
+
+- Hay una fuerza. Un caso sin fuerza no responde nada.
+- {{ui:Problemas}} no muestra nada de la conexión. Lo que una nota de la Especificación solo prefiere, como 3 d entre pernos, aparece en {{ui:Suposiciones}}.
+- Cada perno pasa por todas sus piezas, en agujeros enteros, y es bastante largo para el acero y su tuerca.
+- Se calculó cada estado límite que corresponde.
+- Las fuerzas son del pórtico tal como está ahora. Si cambian el modelo o sus cargas, las fuerzas tomadas del pórtico son viejas: ejecute el análisis y tómelas de nuevo. Las que usted escribió las mantiene usted.
+
+Una columna con una conexión de momento por placas de patín puede pedir su fuerza axial, Pr, porque debilita la zona de panel. Dé la mayor, de cualquier combinación.
+
+La soldadura de una placa de cortante debe medir al menos cinco octavos de la placa, para que la placa fluya antes de que se rompa la soldadura. Si no llega, la línea dice qué soldadura o qué placa serviría.
+
 ## Qué se revisa
 
 | Conexión | Se revisa |
@@ -38,7 +52,9 @@ V baja sobre el apoyo, N mayor que 0 tira de él y M mayor que 0 tracciona la pa
 ## Qué no se revisa
 
 - El concreto alrededor de las anclas (ACI 318), ni cómo llega el cortante al cimiento.
-- Una placa de extremo que resiste momento, las cartelas de viga, los atiesadores, las placas de refuerzo del alma, las juntas a inglete y los largueros laminados en frío.
+- Una placa de extremo. Se muestran todos sus estados límite, pero la placa llega a los dos patines y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
+- La zona de panel cuando llegan a la columna vigas con momento por los dos lados, y el alma del apoyo cuando dos conexiones comparten sus pernos.
+- Las cartelas de viga, los atiesadores, las placas de refuerzo del alma, las juntas a inglete y los largueros laminados en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una placa de cortante que sigue la pendiente de la viga. Ponga {{ui:Placa de alma en viga con pendiente}} a plomo para que se revise su soldadura.
 - Un acero o grado de perno que no conoce. Nunca lo cambia por otro.
 - Los miembros mismos. Use {{ui:Análisis}} › {{ui:Revisiones de diseño}}.

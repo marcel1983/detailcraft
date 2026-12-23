@@ -23,6 +23,20 @@ A connection with US bolts and steels, or in a project that designs to AISC, is 
 
 V bears down on the support, N over 0 pulls away from it, and M over 0 pulls the top. Forces are in kN and kN·m, or in kip and kip-in. when the drawings are in feet and inches.
 
+## When the answer is "all within 1"
+
+Only when every one of these holds. Otherwise a line under {{ui:Not checked}} says which one does not.
+
+- There is a force. A case with no force answers nothing.
+- {{ui:Problems}} lists nothing on the connection. A User Note's preference, such as 3 d between bolts, is told under {{ui:Assumptions}} instead.
+- Every bolt goes through all its parts, in whole holes, and is long enough for the steel and its nut.
+- Every limit state that applies was worked out.
+- The forces are of the frame as it is now. When the model or its loads change, forces taken from the frame are old: run the analysis and take them again. Forces you typed are yours to keep up.
+
+A column with a flange-plate moment connection may ask for its axial force, Pr, because it weakens the panel zone. Give the greatest one, from any combination.
+
+A shear tab's weld must be at least five eighths of its plate, so that the plate yields before the weld breaks. When it is not, the line says which weld or which plate would do.
+
 ## What is checked
 
 | Connection | Checked |
@@ -39,7 +53,9 @@ V bears down on the support, N over 0 pulls away from it, and M over 0 pulls the
 ## What is not checked
 
 - The concrete around the anchor rods (ACI 318), and how the shear reaches the foundation.
-- An end plate that carries a moment, haunches, stiffeners, web doublers, mitered joints and cold-formed purlins.
+- An end plate. All its limit states are shown, but the plate reaches both flanges and holds the beam's end, so a moment comes with the shear, and that is not coded.
+- The panel zone when beams with moments meet the column from both sides, and the support's web when two connections share its bolts.
+- Haunches, stiffeners, web doublers, mitered joints and cold-formed purlins.
 - A plate or weld the program cannot place exactly, such as a tab that follows a sloped beam. Set {{ui:Web plate at a sloped beam}} to plumb to have its weld checked.
 - A steel or bolt grade it does not know. It is never replaced by another.
 - The members themselves. Use {{ui:Analysis}} › {{ui:Design checks}}.
