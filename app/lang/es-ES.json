@@ -12790,7 +12790,7 @@
   "cmp.server.gone": "El servidor ya no guarda esa versión.",
   "ver.made.lost": "Ya hechas y distintas de lo que tendrá el modelo ({n}): {names}. En la lista Por revisar de la pestaña Producción se dice qué vale.",
   "ver.made.good": "Ya hechas, y otra vez correctas ({n}): {names}.",
-  "mrg.why.order": "Los dos dijeron algo de las mismas piezas, y no es lo mismo. ¿Qué vale al final?",
+  "mrg.why.order": "Los dos dijeron algo de las mismas piezas, y lo que queda hecho depende de quién lo dijo al último. Abajo está lo que deja hecho cada opción.",
   "mrg.order.title": "Estado en taller, piezas: {n}",
   "mrg.o.order.mine": "Vale lo suyo",
   "mrg.o.order.theirs": "Vale lo de la otra copia",

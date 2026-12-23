@@ -7,7 +7,7 @@
  *       k: 'old' made before the change · 'mark' the steel is right, the mark on it is another · 'same' as it is now · 'ok' looked at after the change, still good · 'gone' the piece is not there · 'on' it is welded to another
  *   sayMade(q, state) → words      isOff(q) → is the steel there not what the model has now
  *   undoes(now, next) → { lost: [mark], good: [mark] }     pieces already made that are other ones in `next` and were right, and the other way round
- *   disagree(shared, a, b) → [{ id, m, mine: [stages], theirs: [stages] }]     pieces that come out otherwise when b's entries of the log count after a's than the other way round
+ *   disagree(shared, a, b) → [{ id, m, mine: [stages], theirs: [stages], ends: { mine, theirs } }]     pieces that come out otherwise when b's entries of the log count after a's than the other way round; ends: what is done of it when that one's come last
  *   renamed(T, as) → T with the pieces of its production under other ids      withStages(S, ...others) puts back a stage somebody deleted and somebody else used
  */
 import { t } from './i18n.js';
@@ -50,7 +50,7 @@ const sort = (e) => (e ? [...e.st].map(([s, v]) => [s, v.ref.m, v.ref.s]).sort((
 export function disagree(shared, a, b) {
   const tb = touched(b), both = [...touched(a)].filter((id) => tb.has(id)); if (!both.length) return [];
   const bLast = replay([...shared, ...a, ...b]), aLast = replay([...shared, ...b, ...a]), mine = replay([...shared, ...a]), theirs = replay([...shared, ...b]), st = (m, id) => [...(m.get(id)?.st.keys() || [])];
-  return both.filter((id) => JSON.stringify(sort(aLast.get(id))) !== JSON.stringify(sort(bLast.get(id)))).map((id) => ({ id, m: a.findLast((e) => e.ids.includes(id) || e.to?.includes(id)).m, mine: st(mine, id), theirs: st(theirs, id) }));
+  return both.filter((id) => JSON.stringify(sort(aLast.get(id))) !== JSON.stringify(sort(bLast.get(id)))).map((id) => ({ id, m: a.findLast((e) => e.ids.includes(id) || e.to?.includes(id)).m, mine: st(mine, id), theirs: st(theirs, id), ends: { mine: st(aLast, id), theirs: st(bLast, id) } }));
 }
 export function renamed(T, as) {
   const ids = (l) => [...new Set(l.map(as))], out = { ...T }; if (!usesProduction(T)) return T;

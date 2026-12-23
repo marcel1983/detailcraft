@@ -12888,7 +12888,7 @@
   "cmp.server.gone": "The server no longer keeps that version.",
   "ver.made.lost": "Already made, and not what the model will have ({n}): {names}. On the To check list of the Production tab you say what holds.",
   "ver.made.good": "Already made, and right again ({n}): {names}.",
-  "mrg.why.order": "Both of you said something of the same pieces, and it is not the same. Whose word is the last?",
+  "mrg.why.order": "Both of you said something of the same pieces, and what is done of them depends on who said it last. Below is what each choice leaves as done.",
   "mrg.order.title": "Shop status, pieces: {n}",
   "mrg.o.order.mine": "Yours is the last word",
   "mrg.o.order.theirs": "Theirs is the last word",
