@@ -117,7 +117,7 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 
 | Message | Cause |
 |---|---|
-| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), and DXF, DWG and PDF drawings as a background. | The file is of another kind, for example the model of another program |
+| DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), DXF, DWG and PDF drawings as a background, and STEP, OBJ and STL as a reference model. | The file is of another kind, for example the model of another program |
 | This is not a DetailCraft model (not JSON). | The file is damaged or is some other JSON |
 | This is not a DetailCraft model. | A JSON file from another program |
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |

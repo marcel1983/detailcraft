@@ -5688,7 +5688,7 @@
   "live.cr.someone": "Su profesor",
   "live.cr.how.title": "Cómo funciona el aula",
   "live.cr.how.body": "Los alumnos conservan sus propios archivos. Sus ediciones llegan a su ventana como una copia de solo lectura guardada en memoria. Mirar abre una copia y sigue la vista del alumno; Ayudar le permite editar con él. Mediante un enlace de invitación, un aula admite hasta 20 personas; una clase en una misma red puede ser más grande.",
-  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo.",
+  "app.file.wrong-type.native": "DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc), dibujos DXF, DWG y PDF como fondo, y STEP, OBJ y STL como modelo de referencia.",
   "page.view.depth": "Profundidad",
   "page.view.depth.title": "Distancia a cada lado de la línea de rejilla que muestra esta elevación, en mm. Si está vacío, se usa la profundidad predeterminada del proyecto.",
   "page.view.depth.unit": "mm a cada lado",
@@ -10543,5 +10543,6 @@
   "clash.rep.page": "{n} de {all}",
   "rm.cmp.list": "Lista de cambios en Excel",
   "clash.near": "{grid}, a {d} m, z {z}",
-  "clash.not.pairs": "Ninguna regla en uso compara: {list}."
+  "clash.not.pairs": "Ninguna regla en uso compara: {list}.",
+  "clash.not.curved": "El arco de los miembros rolados y los dobleces de las placas dobladas ({n}) contra el acero, los pernos y las zapatas del propio proyecto: ahí se toman como rectos y planas. Contra los modelos de referencia y el demás concreto se revisan como son."
 }

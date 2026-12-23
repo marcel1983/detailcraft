@@ -3,7 +3,7 @@ title: Check for clashes
 summary: Find members, plates and footings that reach into each other, leaving out the parts a connection means to meet, and go to each clash.
 section: tasks
 order: 48
-keywords: clash, clash check, collision, interference, overlap, intersect, hard clash, coordination, check model
+keywords: clearance, clash rules, wrench clearance, accepted clash, clash report, duplicates, clash, clash check, collision, interference, overlap, intersect, hard clash, coordination, check model
 ---
 
 Open the {{ui:Clashes}} tab under the view and choose {{ui:Check now}}. DetailCraft looks at every pair of parts in the phases shown: steel into steel, steel into a footing, and bolts. What it finds is put together **assembly by assembly** and by cause, the gravest first. Like places are one line, with how many there are. Each line has:
@@ -31,9 +31,45 @@ The tab's title shows how many clashes the last check found. The check does not 
 - Nothing is changed until you apply it, and a member with a connection, a plate or a hole at that end, or one welded to another member, is never cut back or moved. For a member that a pipe rack or platform made, DetailCraft first asks whether to detach it ([Plant steel](topic:plant-steel)).
 - A proposal clears the steel, no more. **Strength is not looked at.** An end that was cut back still needs its connection, and a new connection starts with sizes that are not a design. Have the engineer approve them.
 
+## Check by rules, with other trades
+
+{{ui:Rules and follow-up}}, at the top of the tab, checks by rules and keeps track of each clash. It is the view for a [reference model](topic:reference-models): ducts, pipes, an architect's concrete.
+
+1. Open {{ui:Rules}} to see what is compared with what. Each rule can be turned on or off, changed, deleted or added.
+2. Press {{ui:Check now}}. A long check shows how far it is and can be stopped.
+3. {{ui:Show}} goes to a clash, with its two pieces in red and blue.
+4. Select some and choose {{ui:Reviewed}}, or {{ui:Accept…}} with a reason and a name.
+
+| Rule | Finds |
+|---|---|
+| {{ui:Must not touch}} | Two pieces that run into each other by more than the millimeters given |
+| {{ui:Clear space}} | Two pieces nearer than the distance given, for example 50 mm from steel to a duct |
+| {{ui:Room for a wrench}} | A bolt with less free length than the number given behind its head or its nut |
+| {{ui:There twice}} | The same piece twice in one place |
+
+A rule can be for all the steel or only its members, plates or stairs; for bolts, anchor rods, footings, concrete and rebar; and for all reference models, one of them, or one type, layer or system of it. To start, 15 rules are on. Clear space to reference models is there and off: turn it on and give your distance. Footings are checked against each other here.
+
+Distances are measured between the solids, not between boxes around them. A pipe that passes between the flanges of a beam is not a clash.
+
+### The state of a clash
+
+A clash is {{ui:New}}, {{ui:Reviewed}}, {{ui:Accepted}} or {{ui:Solved}}. States are saved in the model. An accepted clash does not come back as new unless one of its pieces was changed or moved; then it is new again, says so, and keeps the reason it was accepted for. A clash that is no longer found becomes solved. One whose rule is off, or whose reference model is hidden or was not given, keeps its state and is counted apart: it was not checked.
+
+### Give it to others
+
+- **Excel**: a row for each clash, with its state, distance, grid place, coordinates and the ids of its two pieces in their IFC files; and a sheet with what was checked.
+- **PDF**: the rules, what was not checked, and each clash with a picture (the first 200).
+- {{ui:Picture}}: one clash as a JPEG.
+
+They hold the clashes you selected, or else all that are shown.
+
+### What was not checked
+
+The end of the list says what each rule compared and what no rule in use compares. Read it before you say that a job has no clashes. Always left out: anchor rods and rebar against the concrete they are in, welds, shear studs, and room for a wrench at bolts put in one by one.
+
 ## Bolts
 
-A bolt is a clash when it goes through steel that has no hole for it, when its hole is smaller than the bolt, or when its head or nut is in the steel: an end plate's nuts against a plate between the column's flanges, for example. Bolts put in one by one, or read from an IFC file, are checked the same way: their nut is taken to sit where the steel around their holes ends. A bolt that stands out less than half its diameter past that steel is taken as threaded in, with no nut. Anchor rods are not checked. Room for the wrench is under [Constructability](topic:constructability).
+A bolt is a clash when it goes through steel that has no hole for it, when its hole is smaller than the bolt, or when its head or nut is in the steel: an end plate's nuts against a plate between the column's flanges, for example. Bolts put in one by one, or read from an IFC file, are checked the same way: their nut is taken to sit where the steel around their holes ends. A bolt that stands out less than half its diameter past that steel is taken as threaded in, with no nut. Anchor rods are not checked in this view. Room for the wrench is under [Constructability](topic:constructability).
 
 ## What is not a clash
 
@@ -54,4 +90,4 @@ A connection's plates and angles may touch its members and each other, no more. 
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
-- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not. A rolled member is checked as if it were straight, on the line between its ends, and a bent plate as if it were flat: check those by eye.
+- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not. A rolled member is checked as if it were straight, on the line between its ends, and a bent plate as if it were flat: check those by eye. Against [reference models](topic:reference-models) they are checked as they are.

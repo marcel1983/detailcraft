@@ -5874,7 +5874,7 @@
   "live.cr.someone": "Your teacher",
   "live.cr.how.title": "How the class room works",
   "live.cr.how.body": "Students keep their own files. Their edits come to your window as a read-only copy kept in memory. Look in opens a copy and follows the student's view; Help lets you edit with them. Over an invite link a room holds up to 20 people; a class on one network can be larger.",
-  "app.file.wrong-type.native": "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), and DXF, DWG and PDF drawings as a background.",
+  "app.file.wrong-type.native": "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), DXF, DWG and PDF drawings as a background, and STEP, OBJ and STL as a reference model.",
   "page.view.depth": "Depth",
   "page.view.depth.title": "How far each side of the grid line this elevation shows, in mm. Empty uses the project default.",
   "page.view.depth.unit": "mm each side",
@@ -10648,5 +10648,6 @@
   "clash.rep.page": "{n} of {all}",
   "rm.cmp.list": "List of changes in Excel",
   "clash.near": "{grid}, {d} m from it, z {z}",
-  "clash.not.pairs": "No rule in use compares: {list}."
+  "clash.not.pairs": "No rule in use compares: {list}.",
+  "clash.not.curved": "The arc of rolled members and the folds of bent plates ({n}) against the project's own steel, bolts and footings: there they are taken as straight and flat. Against reference models and other concrete they are checked as they are."
 }

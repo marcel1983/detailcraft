@@ -1510,7 +1510,7 @@ async function start(root) {
   const IFC_TYPES = [{ description: 'IFC', extensions: ['.ifc'] }];             // i18n-ignore
   /** Open's file types, plus what add-on importers read (window.ccAddons.importers()). */
   const openTypes = () => { const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))]; return ext.length ? [...OPEN_TYPES, { description: 'Add-on files', extensions: ext }] : OPEN_TYPES; };   // i18n-ignore
-  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
+  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip', '.step', '.stp', '.obj', '.stl'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
   ST.saveTarget = null;               // the HostFile the open model came from, when it can be written in place
   /** Every export and download: a copy (the browser downloads it; the desktop asks where). Resolves true when it was saved: only then say so. */
   let downloads = 0;   // how many were saved: an assistant's export is told so only then

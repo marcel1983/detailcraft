@@ -4,13 +4,15 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9da08dd0
+from: 488b5396
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
 
+- **Modelos 3D de otras disciplinas junto al acero** (IFC, STEP, OBJ, STL): colóquelos, ajústese a ellos, mida hasta ellos y vea qué cambió una revisión más nueva. Vea [Modelos de referencia](topic:reference-models).
+- **Revisión de interferencias por reglas**, con modelos de referencia, espacio libre, sitio para la llave y piezas repetidas; cada interferencia conserva su estado y sale a Excel y PDF. Vea [Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas).
 - **Ponga un dibujo DXF, DWG o PDF debajo del modelo**, en un nivel, una línea de rejilla o un plano: ajústese a él, convierta sus líneas en rejillas y piezas, y vea qué cambió una revisión más nueva. Vea [Poner un dibujo debajo del modelo](topic:backgrounds).
 - **Rejillas giradas, oblicuas y radiales, y planos de trabajo.** Hasta 20 rejillas además de la primera, con sus globos en las plantas, los alzados y la planta de anclajes; tome extremos, puntos medios y caras del acero, y dibuje en cualquier plano. Vea [Configurar rejillas y niveles](topic:grids-and-levels) y [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes).
 - **Sus propias reglas de marcas.** Prefijos, primeros números, qué hace iguales a dos piezas, el orden, un número de posición y un acabado para cada pieza, con las marcas antiguas y nuevas lado a lado antes de aplicar. Vea [Definir sus propias reglas de marcas](topic:set-mark-rules).

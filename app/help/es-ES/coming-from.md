@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 4d222046
+from: acbaa581
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -19,6 +19,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Niveles como coordenadas Z de la rejilla | Una lista aparte, {{ui:Niveles}}, con nombre y cota por fila, que se aplica con {{ui:Aplicar niveles}} |
 | Elegir puntos en cualquier lugar con ajustes a objetos | Las herramientas de colocación toman cruces de rejilla, extremos, puntos medios, cruces, esquinas, puntos a escuadra con una barra y distancias a lo largo de ella, y las líneas de un [dibujo de fondo](topic:backgrounds); escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de la rejilla](topic:work-planes)) |
 | Dibujos de referencia debajo del modelo | {{ui:Dibujo como fondo…}}: DXF, DWG y PDF, con capas, escala, comparación de revisiones y líneas convertidas en rejillas de cualquier tipo y piezas ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
+| Modelos de referencia de otras disciplinas y un gestor de interferencias | {{ui:Modelo 3D de otra disciplina…}}: IFC, STEP, OBJ y STL, con comparación de revisiones ([Modelos de referencia](topic:reference-models)); la pestaña {{ui:Interferencias}} revisa por reglas y guarda el estado de cada interferencia ([Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas)) |
 | Los comandos de pilar, viga y placa | {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Diagonal}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha está siempre activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, giro y ajustes de profundidad | {{ui:Posición}} (cara superior del acero, centrado o inferior en la línea) y {{ui:Giro (°)}}. No hay desplazamientos horizontales aparte |
