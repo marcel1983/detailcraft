@@ -826,8 +826,8 @@ async function start(root) {
       case 'ownapart': return void ownUi.apart();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g && !isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
       case 'gen': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openGen(g && isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // trusses, portal frames, spiral stairs: a member of one selected opens its form
-      case 'undo': { const l = ST.model.undo(); print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
-      case 'redo': { const l = ST.model.redo(); print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
+      case 'undo': { const l = ST.model.undo(); if (l || !ST.model.stepSaid) print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
+      case 'redo': { const l = ST.model.redo(); if (l || !ST.model.stepSaid) print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
       case 'delete': return deleteSelection();
       case 'copy': return void copySelection();
       case 'cut': return cutSelection();

@@ -311,6 +311,7 @@ export function createLive(getModel) {
         return l;
       };
       m.change = function (label, fn) {
+        if (client?.role === 'viewer' && !own()) throw new Error(client.lookText?.(label) || t('live.refused.role'));   // before it is made: who called must not go on as if it were
         const n = m.undoStack.length, top0 = m.undoStack[n - 1];
         const r = orig.change.call(m, label, fn);
         const top = m.undoStack[m.undoStack.length - 1];
@@ -321,11 +322,11 @@ export function createLive(getModel) {
         return r;
       };
       const topLabel = (st) => (st.length ? st[st.length - 1].label || '' : '');
-      m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); if (!client.undo()) return null; m.emit('undo'); return l; };
-      m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); if (!client.redo()) return null; m.emit('redo'); return l; };
+      m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); m.stepSaid = !!client.undoClient?.().undoStack.length; if (!client.undo()) return null; m.emit('undo'); return l; };
+      m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); m.stepSaid = !!client.undoClient?.().redoStack.length; if (!client.redo()) return null; m.emit('redo'); return l; };
       Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? !!m.undoStack.at(-1)?.own : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
       Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? !!m.redoStack.at(-1)?.own : !!client && client.canRedo()) });
-      live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo']) delete m[k]; };
+      live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo', 'stepSaid']) delete m[k]; };
       return live;
     },
     unbind() { live.restore?.(); releaseIds(); const m = M(); m.undoStack = []; m.redoStack = []; client = null; },

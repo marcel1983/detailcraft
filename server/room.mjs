@@ -27,7 +27,7 @@ import { prodWhy } from '../app/load-twice.js';
 import { planWhole } from '../app/ver-back.js';
 import { sum, room as diskRoom } from './disk.mjs';
 
-export const LIMITS = Object.freeze({ ops: 100000, nodes: 3e6, depth: 40, away: 8e3, log: 2000, rollEdits: 200, rollBytes: 20e6, rollAge: 1800e3, presence: 8192, text: 48e6, freeDisk: 30e6 });
+export const LIMITS = Object.freeze({ ops: 100000, nodes: 3e6, depth: 40, away: 0, log: 2000, rollEdits: 200, rollBytes: 20e6, rollAge: 1800e3, presence: 8192, text: 48e6, freeDisk: 30e6 });
 const CLOSED = new Set(['format', 'version', 'formatVersion', 'seq', 'copyOf']);
 const BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
 const token = () => crypto.randomBytes(24).toString('base64url');
@@ -140,7 +140,7 @@ export class Room {
     let secret = r?.token;
     if (!seat) { secret = token(); seat = { c: ++this.lastC, h: sum(secret), u: who.id, n: 0, at: this.now() }; this.seats.set(seat.c, seat); }
     const gap = r && Number.isSafeInteger(r.q) ? (away?.closed ? Infinity : this.now() - (seat.at || 0)) : 0;
-    const x = { c: seat.c, who, seat, refused: seat.refused || (seat.refused = new Map()), away: gap > this.L.away && Number.isSafeInteger(away?.q) && Number.isSafeInteger(away?.n) ? { q: Math.min(away.q, this.q), n: away.n } : null };
+    const x = { c: seat.c, who, seat, refused: seat.refused || (seat.refused = new Map()), away: r && gap >= this.L.away && Number.isSafeInteger(away?.q) && Number.isSafeInteger(away?.n) ? { q: Math.min(away.q, this.q), n: away.n } : null };
     this.conns.set(conn, x); seat.at = this.now(); this._saveSeats();
     const log = r && !away?.closed && Number.isSafeInteger(r.q) && r.q <= this.q && (r.q === this.q || (this.log.length && this.log[0].q <= r.q + 1)) ? this.log.filter((e) => e.q > r.q) : null;
     this.send(conn, { t: 'welcome', q: this.q, b: { c: seat.c, role: this._role(who), prefix: 'c' + seat.c, token: secret, session: this.session, peers: this._peers().filter((p) => p.c !== seat.c), saved: { q: this.q, hash: '' }, holds: {}, locks: [], catchup: log ? 'log' : 'snapshot', done: !log && r && Number.isSafeInteger(r.n) ? [...this._done(seat)].filter((n) => n >= r.n) : [] } });
@@ -225,7 +225,7 @@ export class Room {
       for (const t of this.live.touched(ops)) {
         if (t.m === 'r' && !made.has(t.k) && this.gone.has(t.k)) return { code: 'deleted', by: this.gone.get(t.k).by };
         if (t.m !== 'p') continue;
-        const f = t.k + '\0' + (t.f || ''), r = base.get(f), w = r !== undefined ? this._writtenSince(f, r, null) : away ? this._writtenSince(f, away.q, x.c) : null;
+        const f = t.k + '\0' + (t.f || ''), r = base.get(f), w = r !== undefined ? this._writtenSince(f, r, x.c) : away ? this._writtenSince(f, away.q, x.c) : null;
         if (w && !(r !== undefined && w.q === r)) return w.lost ? { code: 'old' } : { code: 'changed', by: w.by };
       }
     }

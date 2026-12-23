@@ -152,7 +152,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       app.print(text);
       if (b.code !== 'look') { C.refused = [{ label: r.label, text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
     }),
-    c.on('undo-skipped', (r) => { if (r.reason !== 'changed') return; app.print(t('live.undo_skipped', { what: r.label || '', name: r.byName || t('live.someone') })); }),
+    c.on('undo-skipped', (r) => { if (r.reason !== 'changed' && r.reason !== 'apply') return; app.print(t('live.undo_skipped', { what: r.label || '', name: r.byName || t('live.someone') })); }),
     c.on('warn', (b) => {
       if (!b || typeof b !== 'object') return;
       if (b.dc === 'why') why.set(b.n, b);
@@ -201,6 +201,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   const adapter = createLiveAdapter({ host: fileHost });
   if (leftover) proof.away = { q: leftover.q, n: leftover.n, closed: true };
   client = await fileHost.live.join({ adapter, name: me.user.shown, url: `${win.location.protocol === 'https:' ? 'wss' : 'ws'}://${win.location.host}/ws/${meta.project}`, proof });
+  client.lookText = (label) => whyText({ code: 'look' }, label);
   if (leftover) {   // the window that was closed goes on here: its number in the session, and its edits
     client.c = leftover.c; client.token = leftover.token; client.everWelcomed = true; client.n = leftover.n; client.q = 0;
     client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...p, applied: false, sent: false, of: null }));
