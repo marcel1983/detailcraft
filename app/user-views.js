@@ -468,7 +468,7 @@ function drawView(S, v, n, at, id, ctx) {
       for (const { part, p } of tips) {
         const main = marks.asmOf.get(part.id) === part.id;
         if (world && !main && n > 20) continue;
-        const text = world && main ? (marks.asmMark.get(part.id) || '') + ' ' + part.profileName : marks.partMark.get(part.id) || '', c0 = M(p);
+        const text = world && main ? (marks.byRule?.posOf(part.id) || marks.asmMark.get(part.id) || '') + ' ' + part.profileName : marks.partMark.get(part.id) || '', c0 = M(p);
         if (!text.trim() || !isIn(shape, c0)) continue;
         if (!(world && main) && said.has(text)) continue;
         if (S.labels.length - l0 >= 60) { left++; continue; }

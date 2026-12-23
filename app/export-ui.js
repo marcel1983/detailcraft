@@ -4,6 +4,7 @@
  * mountExports(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { distinctNames } from './file-names.js';
 import { localDay } from './numtext.js';
 import { t as tr } from './i18n.js';
 import { writeIfc, gridsLeftOut } from './ifc.js';
@@ -81,6 +82,7 @@ export function mountExports(ctx) {
    * do not all have their plates at the same places, so no outline of a plate is in their file], unsigned: [marks with no room for the
    * part mark] }. With shop splices in the cut list, also one for each piece to saw (splice-nc.js), and `pieces`, what they are.
    */
+  const named = (made) => { const d = distinctNames(made.files); return { ...made, files: d.files, renamed: d.changed }; };   // Windows takes b1.nc1 and B1.nc1 for one file
   function ncFiles() {
     const files = [], skipped = [], unmarked = [];
     for (const row of ctx.marks.parts) {
@@ -89,18 +91,18 @@ export function mountExports(ctx) {
       if (why) { skipped.push(row.mark); continue; }
       const ko = markOutlines(row.ids, ctx.built);
       if (ko.differ) unmarked.push(row.mark);
-      files.push({ name: row.mark + '.nc1', data: writeNc1(part, { order: ctx.model.state.name, mark: row.mark, count: row.count, phase: String(part.phase || 1), outlines: ko.outlines, under: ko.under }) });
+      files.push({ name: row.mark + '.nc1', data: writeNc1(ctx.marks.byRule?.asRow(part) ?? part, { order: ctx.model.state.name, mark: row.mark, count: row.count, phase: String(part.phase || 1), outlines: ko.outlines, under: ko.under }) });
     }
     const unsigned = (list) => list.filter((f) => !hasSign(f.data)).map((f) => f.name.replace(/\.nc1$/, ''));
-    if (!ctx.settings.nest.splice) return { files, skipped, unmarked, unsigned: unsigned(files), pieces: [] };
+    if (!ctx.settings.nest.splice) return named({ files, skipped, unmarked, unsigned: unsigned(files), pieces: [] });
     const s = spliceNc(nestResult(), ctx.built, ctx.marks, { order: ctx.model.state.name });
-    return { files: [...files, ...s.files], skipped: [...skipped, ...s.skipped], unmarked, unsigned: unsigned([...files, ...s.files]), pieces: s.pieces };
+    return named({ files: [...files, ...s.files], skipped: [...skipped, ...s.skipped], unmarked, unsigned: unsigned([...files, ...s.files]), pieces: s.pieces });
   }
   // 0.8 round 3 (EG.40): "Send NC to a machine…". Studio's desktop shell offers `window.ccSendToMachine({ app, kind, files: [{ name, bytes }], note }) → Promise<{ ok, sent, error? }>`
   // (the dialog that picks the machine, studio_PART_3) and the bridge `cadcraftDesktop.machines`; without both the button stays hidden. Files are uploaded, never started from here.
   const machinesReady = () => !!(window.ccSendToMachine && window.cadcraftDesktop && window.cadcraftDesktop.machines);
   /** What the person is told about the marks with no file, with no plate outlines and with no part mark in it. */
-  const ncNotes = (made) => [['skipped2', made.skipped], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('');
+  const ncNotes = (made) => [['skipped2', made.skipped], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
   async function sendNc() {
     if (!machinesReady()) { print(tr('ncsend.none')); return; }
     const made = ncFiles(), { files } = made;

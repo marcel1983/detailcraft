@@ -25,7 +25,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Catálogo de materiales | Ocho grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
-| Numeración con series y números iniciales | Sin comando: las marcas se actualizan solas después de cada cambio, con los prefijos c, b, br, p y C, B, BR, P ([Reglas de marcas](topic:mark-rules)) |
+| Numeración con series y números iniciales | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar después de un cambio: las marcas se actualizan solas |
 | Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
 | Herramientas de corte, ajuste y corte por polígono | Recortes (superior o inferior, en cualquiera de los extremos) en perfiles I, canales, tes y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de conexión son automáticos |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas CSV. Su diseño es fijo |
@@ -40,7 +40,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 
 ### Las marcas cambian solas
 
-No hay paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
+No hay que ejecutar ningún paso de numeración. Las marcas se recalculan después de cada cambio, así que siempre están al día, pero también pueden renumerarse: si agrega una columna, la c3 de ayer puede ser ahora c4. Emitir un plano conserva las marcas que muestra, y {{ui:Fijar todas las marcas}} en la pestaña {{ui:Lista de materiales}} las conserva todas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Haga una cosa o la otra antes de que la lista de materiales, los archivos NC o los planos de taller salgan de su oficina.
 
 ### El botón central del ratón hace zoom; no hace encuadre
 

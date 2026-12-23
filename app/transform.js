@@ -390,7 +390,7 @@ export function snapOffset(raw, points, nodes, project, { mask = [1, 1, 1], px =
 
 // ---- one property on many members ----
 
-export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation', 'camber', 'studs'];   // studs: a whole layout (studs.js), or null to take them off
+export const MANY_FIELDS = ['profile', 'plateT', 'plateW', 'material', 'position', 'rotation', 'camber', 'studs', 'finish'];   // studs: a whole layout (studs.js), or null to take them off
 
 /**
  * For each field: { value (shared) | varies: true, applies (members it can change), skipped (members it can't) }.
@@ -410,6 +410,7 @@ export function manyPatchable(state, ids) {
   gather('plateT', (m) => m.type === 'plate', (m) => plateDim(m, 't'));
   gather('plateW', (m) => m.type === 'plate' && !m.outline, (m) => plateDim(m, 'b'));   // a shaped plate's width is its outline's
   gather('material', () => true, (m) => m.material);
+  gather('finish', () => true, (m) => m.finish || '');
   gather('position', (m) => m.type !== 'plate', (m) => m.position);
   gather('rotation', () => true, (m) => m.rotation);
   gather('camber', (m) => m.type === 'beam' && !m.curve, (m) => m.camber || 0);   // a rolled beam has none (studs.js)
@@ -431,12 +432,12 @@ export function applyToMany(tx, state, ids, field, value) {
       const t = field === 'plateT' ? Number(value) : p?.t ?? 20, w = field === 'plateW' ? Number(value) : p?.b ?? 200;
       if (!(t > 0 && w > 0)) throw new Error('bad-plate');
       patch = { profile: plateName(t, w) };
-    } else if (field === 'material') patch = { material: value };
+    } else if (field === 'material' || field === 'finish') patch = { [field]: value };
     else if (field === 'position' && m.type !== 'plate') patch = { position: value };
     else if (field === 'rotation') patch = { rotation: Number(value) };
     else if ((field === 'camber' || field === 'studs') && m.type === 'beam' && !m.curve) patch = { [field]: value || null };
     if (!patch) { skipped++; continue; }
-    if (m.gen && field !== 'camber' && field !== 'studs') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
+    if (m.gen && field !== 'camber' && field !== 'studs' && field !== 'finish') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)
     tx.updateMember(m.id, patch);
     changed++;
   }

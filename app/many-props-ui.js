@@ -31,7 +31,7 @@ export function mountManyProps(ctx) {
     const st = manyPatchable(ST.model.state, ids);
     const box = el('div', { className: 'dc-props dc-block', dataset: { manyEdit: '' } }, el('p', { className: 'dc-sub' }, tr('many.sub')));
     const set = (key, value) => {
-      if (key !== 'camber' && !askDetach(ST.model.state.members.filter((m) => m.gen && ids.includes(m.id)).length)) { ctx.renderProps?.(); return; }
+      if (key !== 'camber' && key !== 'finish' && !askDetach(ST.model.state.members.filter((m) => m.gen && ids.includes(m.id)).length)) { ctx.renderProps?.(); return; }
       const r = edit(tr('many.undo', { field: tr(manyKey(key)) }), (tx) => applyToMany(tx, ST.model.state, ids, key, value));
       if (r) print(tr('many.done', { field: tr(manyKey(key)), n: r.changed }) + (r.skipped ? ' ' + tr('many.skipped', { n: r.skipped }) : ''));
     };
@@ -52,8 +52,9 @@ export function mountManyProps(ctx) {
       i.dataset.many = key;
       return field(tr(manyKey(key)), i);
     };
+    const finish = () => { const f = st.finish, i = ctx.textIn(f.value || '', (v) => set('finish', v), { id: 'dc-many-finish' }); if (f.varies) i.placeholder = tr('many.varies'); i.maxLength = 40; i.dataset.many = 'finish'; return field(tr('many.finish'), i); };
     box.append(...choice('profile', profileOptions()), ...number('plateT', { min: 0.1 }), ...number('plateW', { min: 1 }),
-      ...choice('material', materialOptions()), ...choice('position', positionOptions), ...number('rotation'), ...number('camber', { min: 0, max: CAMBER_MAX }), ...studsRow(ids),
+      ...choice('material', materialOptions()), ...finish(), ...choice('position', positionOptions), ...number('rotation'), ...number('camber', { min: 0, max: CAMBER_MAX }), ...studsRow(ids),
       el('p', { className: 'span dc-note' }, tr('many.note')));
     return [box];
   }

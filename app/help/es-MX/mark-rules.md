@@ -2,10 +2,12 @@
 title: Reglas de marcas
 summary: Cuándo exactamente dos piezas o dos ensamblajes comparten una marca, cómo se numeran las marcas y cómo funcionan las marcas de zapatas y de varillas.
 keywords: marcas, numeración, marca de pieza, marca de ensamblaje, prefijo, tolerancia, piezas idénticas, marcas de varillas, marcas de zapatas
-from: bc74c72e
+from: 2ec9502d
 ---
 
 DetailCraft recalcula cada marca después de cada cambio, así que las marcas siempre describen el modelo tal como está ahora. Solo se guardan las marcas que usted fija. Vea [Revisar marcas y la lista de materiales](topic:marks-and-bom) para saber cómo usarlas.
+
+Estas son las reglas habituales. Un proyecto puede tener sus propios prefijos, primeros números, series e idea de qué hace iguales a dos piezas: vea [Definir sus propias reglas de marcas](topic:set-mark-rules).
 
 ## Marcas de pieza
 
@@ -22,6 +24,7 @@ Dos piezas comparten una marca de pieza cuando coinciden todos estos puntos:
 9. En una placa: su contorno y sus huecos, sus dobleces (lugar, ángulo, radio) y la preparación para soldar de sus bordes.
 10. Los biseles para soldadura de ranura que una conexión hace en los extremos de los patines de un miembro.
 11. En una viga con contraflecha: cuánta, y qué lado de la sección queda arriba. Una diferencia de hasta 0.1 mm cuenta como igual.
+12. El {{ui:Acabado}} escrito para un miembro, por ejemplo galvanizado (no distingue mayúsculas).
 
 El {{ui:Nombre}} del miembro no cuenta. Tampoco su posición en el modelo, su rotación ni la forma en que se dibujó, siempre que la pieza sea la misma.
 
@@ -56,7 +59,7 @@ Así, una viga con un agujero cerca de su extremo izquierdo coincide con una vig
 
 Las marcas se numeran desde 1 dentro de cada prefijo. El orden es: columnas, luego vigas, contravientos, zancas de escalera, placas, barandales, escaleras marinas y ángulos de alma; dentro de cada tipo, por nombre de perfil en orden natural (W8x10 antes que W12x26); después, las piezas más largas primero.
 
-Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar los números de otras. Las marcas que se conservan porque se emitió un plano con ellas no se mueven: las demás se numeran alrededor de ellas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
+Como la numeración sigue ese orden, agregar o cambiar una pieza puede desplazar los números de otras. Sus propias reglas también pueden numerar por ejes o por niveles. Las marcas que se conservan porque se emitió un plano con ellas no se mueven: las demás se numeran alrededor de ellas ([Fijar las marcas de lo que emitió](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 
 ## Marcas de ensamblaje
 

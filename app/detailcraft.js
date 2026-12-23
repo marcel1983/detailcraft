@@ -62,6 +62,9 @@ import { SETUP_KEYS, browserDims, cleanNest, hasSetup, patchFor } from './draw-s
 import { drawOptions } from './sheet-state.js';
 import { rehome } from './sheet-anchor.js';
 import { makeChange } from './dim-rules.js';
+import { markOpts, cleanRules, badRules } from './mark-rules.js';
+import { planNumbering, applyPlan } from './mark-plan.js';
+import { mountMarkRules } from './mark-rules-ui.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
 import { getHost } from "./host.js";
@@ -125,8 +128,7 @@ import { mountToolOptions } from './tool-options-ui.js';
 import { mountConnAdd } from './conn-add-ui.js';
 import { mountOwnUi } from './own-ui.js';   // the user's own connections
 import { isOwn } from './conn-own.js';
-import { withoutOwn } from './own-older.js';
-import { withoutGrids } from './grids-older.js';
+import { olderModel } from './older-copy.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountPlace } from './place-ui.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
@@ -477,7 +479,7 @@ async function start(root) {
         if (v.nest && typeof v.nest === 'object') out.nest = cleanNest(v.nest);
         if (['imperial', 'metric'].includes(v.barNames)) out.barNames = v.barNames;
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
-        { const sc = cleanScheme(v.scheme); if (sc) out.scheme = sc; }   // the numbering of the last project template: models made here start with it
+        { const sc = cleanScheme(v.scheme); if (sc) out.scheme = sc; const ru = cleanRules(v.rules); if (ru) out.rules = ru; }   // the numbering of the last project template: models made here start with it
       }
     } catch { /* private window or a damaged value: the defaults */ }
     return out;
@@ -642,7 +644,7 @@ async function start(root) {
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
     const applyTemplate = async (tpl, name) => {
-      const prev = ST.settings, next = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null }), m = ST.model, at = m.version;
+      const prev = ST.settings, next = readSettings({ ...settingsWith(ST.settings, tpl), scheme: tpl.numbering?.scheme || null, rules: tpl.numbering?.rules || null }), m = ST.model, at = m.version;
       const own = await ST.askChange({ setup: setupWith(m.state, tpl, next) }, { nextSettings: next });   // issued sheets that would change: all, or only the others
       if (!own) return;
       if (ST.model !== m || m.version !== at) { print(tr('drule.moved')); return; }   // a colleague's edit came in while it was asked
@@ -650,9 +652,10 @@ async function start(root) {
       if (ST.tool !== 'select') renderProps();
       syncSettingsForm();
       listsFollow(prev);
-      edit(tr('ptpl.undo', { name }), (tx) => { tx.setNumbering({ scheme: tpl.numbering?.scheme || null }); makeChange(tx, own); });
+      const plan = planNumbering(m.state, ST.built, ST.marks, tpl.numbering?.rules ? { rules: tpl.numbering.rules } : { scheme: tpl.numbering?.scheme || null });   // kept marks stay as they are (mark-plan.js)
+      edit(tr('ptpl.undo', { name }), (tx) => { applyPlan(tx, plan); makeChange(tx, own); });
       syncSettingsForm();
-      print(tr('ptpl.applied', { name }));
+      print(tr('ptpl.applied', { name }) + (plan.stay ? ' ' + tr('mrule.stay', { n: plan.stay }) : ''));
     };
     settingsDlg.addEventListener('click', async (e) => {
       const b = e.target.closest?.('[data-ptpl-apply], [data-ptpl-import], [data-ptpl-export]');
@@ -663,7 +666,7 @@ async function start(root) {
       try { files = await fileHost.openFile({ types: [{ description: 'DetailCraft project templates', extensions: ['.json'] }] }); } catch (err) { print(tr('file.open.failed', { error: err.message || String(err) })); return; }   // i18n-ignore: a file type label
       if (!files?.[0]) return;
       let tpl = null;
-      try { tpl = cleanTemplate(JSON.parse(await files[0].text())); } catch { tpl = null; }
+      try { const j = JSON.parse(await files[0].text()); if (badRules(j?.numbering?.rules)) { print(tr('mrule.bad.template', { file: files[0].name })); return; } tpl = cleanTemplate(j); } catch { tpl = null; }
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
@@ -684,16 +687,16 @@ async function start(root) {
   ST.buildVer = -1;
   function madeOf(state, dirty) {
     const built = build(state, { cache: buildCache, dirty });
-    return { built, marks: markParts(built, { perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme }) };
+    return { built, marks: markParts(built, markOpts(state)) };
   }
   function recompute() {
     // 0.11 PERF.36: an edit runs only the connections it touched; the model says which chunks changed since the last build
-    const m = ST.model, made = m.made && m.made.v === m.version ? m.made : madeOf(m.state, m.dirtySince?.(ST.buildVer) ?? null), perPhase = m.state.numbering?.perPhase !== false;
+    const m = ST.model, made = m.made && m.made.v === m.version ? m.made : madeOf(m.state, m.dirtySince?.(ST.buildVer) ?? null);
     m.made = null;
     ST.built = made.built; ST.marks = made.marks;
     ST.buildVer = ST.model.version;
     ST.marks.footingPits = pocketForms(ST.built.footings);
-    ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks, pits: ST.marks.footingPits });
+    ST.marks.footingMark = markFootings(ST.model.state.footings, { ...markOpts(ST.model.state), pits: ST.marks.footingPits });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;
     ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
@@ -738,8 +741,8 @@ async function start(root) {
 
   /** A model made in this browser (new, the sample, an import) starts with the numbering of the last project template. */
   function withTemplateNumbering(m) {
-    const sc = ST.settings.scheme;
-    if (sc && !m.state.numbering?.scheme) m.state = { ...m.state, numbering: { ...(m.state.numbering || { perPhase: true }), scheme: sc } };
+    const sc = ST.settings.scheme, rules = ST.settings.rules, n = m.state.numbering;
+    if ((sc || rules) && !n?.scheme && !n?.rules) m.state = { ...m.state, numbering: { ...(n || { perPhase: true }), ...(rules ? { rules } : { scheme: sc }) } };
     return m;
   }
   function setModel(m) {
@@ -836,6 +839,7 @@ async function start(root) {
       case 'nc': return exportNc();
       case 'cutdxf': return exportCutDxf();   // FX.852
       case 'nc-send': return sendNc();
+      case 'markrules': return ST.markRules.open();   // mark-rules-ui.js
       case 'bom': return exportBom();
       case 'xlsx': return exportXlsx();
       case 'bending': return exportBending();
@@ -1357,7 +1361,7 @@ async function start(root) {
   });
 
   const { ROW_START, manyEditor } = mountManyProps({
-    ST, print, edit, field, numIn, selectIn, profileOptions, materialOptions, positionOptions, renderProps: () => renderProps(),
+    ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, renderProps: () => renderProps(),
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
@@ -1460,6 +1464,7 @@ async function start(root) {
     get settings() { return ST.inForce; },
   });
   // ---- reports ----
+  ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus });
   ST.welds = mountWelds({ ST, handUi, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), describe: (r) => describeRef(r) });   // MW.659, MW.705
   ST.prep = mountPrepUi({ ST, print, edit, field, numIn, selectIn, download, safeName, renderProps: () => renderProps() });   // FX.1153 / FX.1154
   ST.erection = mountErection({ getModel: () => ST.model, view: () => ST.view, built: () => ST.built, marks: () => ST.marks, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => { ST.extraProblems = list; ST.extraSet?.(list); } });
@@ -1572,10 +1577,10 @@ async function start(root) {
     if (lookingIn()) return false;
     ST.shellMount?.beforeSave();
     let data;
-    let own = null;
-    if (ST.model.state.ownConns?.length || ST.model.state.connections.some((c) => isOwn(c))) { own = withoutOwn(ST.model.state); if (own.why) { print(own.why); void ask({ title: tr('input.cmd.file.save-older'), text: own.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; } }   // 0.10 has none: their joints go as loose pieces, or no copy is saved
-    const bare = withoutGrids((own?.model || ST.model).state);   // 0.10 has one grid
-    try { data = olderCopy((bare?.model || own?.model || ST.model).toJSON()); } catch { print(tr('file.older.full')); return false; }
+    const old = olderModel(ST.model, { built: ST.built, marks: ST.marks }), { own, bare } = old, title = tr('input.cmd.file.save-older');   // what 0.10 does not know is taken out, or no copy is saved
+    if (old.why) { print(old.why); void ask({ title, text: old.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; }
+    if (old.marks && await ask({ title, text: tr('mrule.older', { n: old.marks.n }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('mrule.older.yes'), 'btn-plot']] }) !== 'yes') return false;   // said first, as marks will differ in the copy
+    try { data = olderCopy(old.model.toJSON()); } catch { print(tr('file.older.full')); return false; }
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }

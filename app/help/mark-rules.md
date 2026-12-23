@@ -8,6 +8,8 @@ keywords: marks, numbering, part mark, assembly mark, piece mark, prefix, tolera
 
 DetailCraft recalculates every mark after every change, so the marks always describe the model as it is now. Only the marks you keep are stored. See [Check marks and the bill of materials](topic:marks-and-bom) for how to use them.
 
+These are the usual rules. A project can have its own prefixes, first numbers, series and idea of what makes two pieces equal: see [Set your own mark rules](topic:set-mark-rules).
+
 ## Part marks
 
 Two parts share a part mark when all of these match:
@@ -23,6 +25,7 @@ Two parts share a part mark when all of these match:
 9. For a plate: its outline and cutouts, its bends (place, angle, radius) and the weld preparation of its edges.
 10. The groove-weld bevels a connection makes at the ends of a member's flanges.
 11. For a beam with camber: how much, and which side of the section is up. Camber within 0.1 mm is the same.
+12. The {{ui:Finish}} typed for a member, such as galvanized (not case-sensitive).
 
 The member's {{ui:Name}} does not count. Neither do its position in the model, its rotation, nor which way it was drawn, as long as the part itself is the same.
 
@@ -57,7 +60,7 @@ So a beam with a hole near its left end matches a beam with the same hole near i
 
 Marks are numbered from 1 within each prefix. The order is: columns, then beams, braces, stair stringers, plates, guard rails, ladders and clip angles; within a type, by profile name in natural order (W8x10 before W12x26); then longer parts first.
 
-Because numbering follows that order, adding or changing one part can shift the numbers of others. Marks that are kept, because a drawing with them was issued, do not move: the others are numbered round them ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
+Because numbering follows that order, adding or changing one part can shift the numbers of others. Your own rules can also number by grid line or level. Marks that are kept, because a drawing with them was issued, do not move: the others are numbered round them ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 
 ## Assembly marks
 

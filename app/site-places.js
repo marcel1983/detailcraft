@@ -5,8 +5,9 @@
  *   placeName(a, b, grids)          a member from a to b (model mm) named by the grids, letters first as on the anchor plan:
  *                                   a column 'A/1'; a beam along grid A 'A/1–2'; off a grid 'B+1500/1–2'; askew 'A/1 – B/3'
  *   placeOf(state, a, b)            the same by the grid of the model it stands in: the first one, or a further one (grids.js) when it is inside that
- *   placeRows(state, built, ids)    [{ place, count, from, to }] of the assemblies with those main parts: like ones together,
- *                                   by place; from and to are the levels of the member's two ends (a column's foot first)
+ *   placeRows(state, built, ids, marks) [{ pos?, place, count, from, to }] of the assemblies with those main parts: like ones together,
+ *                                   by place; from and to are the levels of the member's two ends (a column's foot first).
+ *                                   With marks whose rules number each one (marks-by-rule.js): a row each, with its own mark in `pos`
  *
  * A place is measured on the member's own line, not on the cut steel. Along its length the end of a member is named by the grid it
  * reaches (REACH, as a beam stops short of the column's axis); across it, any distance off the grid is said.
@@ -70,7 +71,7 @@ export function placeOf(state, a, b) {
   return pair(ring(ra) + '/' + ray(sa, ra), ring(rb) + '/' + ray(sb, rb), ' – ');
 }
 
-export function placeRows(state, built, ids) {
+export function placeRows(state, built, ids, marks = null) {
   const members = new Map((state.members || []).map((m) => [m.id, m])), out = new Map();
   for (const id of ids) {
     const p = built.byId.get(id);
@@ -78,8 +79,8 @@ export function placeRows(state, built, ids) {
     let { start: a, end: b } = members.get(p.member ?? p.id) || p;
     const steep = Math.abs(b[2] - a[2]) > Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (steep && a[2] > b[2]) [a, b] = [b, a];
-    const row = { place: placeOf(state, a, b), from: Math.round(a[2]), to: Math.round(b[2]) }, k = [row.place, row.from, row.to].join('|');
-    if (out.has(k)) out.get(k).count++; else out.set(k, { ...row, count: 1 });
+    const row = { place: placeOf(state, a, b), from: Math.round(a[2]), to: Math.round(b[2]) }, pos = marks?.byRule?.no ? marks.byRule.posOf(id) : '', k = [pos, row.place, row.from, row.to].join('|');
+    if (out.has(k)) out.get(k).count++; else out.set(k, { ...(pos ? { pos } : {}), ...row, count: 1 });
   }
-  return [...out.values()].sort((p, q) => p.place.localeCompare(q.place, 'en', { numeric: true }) || p.from - q.from || p.to - q.to);
+  return [...out.values()].sort((p, q) => (p.pos ? p.pos.localeCompare(q.pos, 'en', { numeric: true }) : 0) || p.place.localeCompare(q.place, 'en', { numeric: true }) || p.from - q.from || p.to - q.to);
 }

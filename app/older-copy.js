@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * older-copy.js — the copy of a model for 0.10 (File, Save for 0.10): what that version does not know is taken out, one thing after the other. No DOM.
+ *
+ *   olderModel(model, { built, marks }) → { why } when no copy can be made, or { model, marks, own, bare }: the model to write (this one itself
+ *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js)
+ *
+ * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
+ * sheets are kept beside the state (model.js), so the copy is given the same ones.
+ */
+import { Model } from './model.js';
+import { isOwn } from './conn-own.js';
+import { withoutOwn } from './own-older.js';
+import { withoutGrids } from './grids-older.js';
+import { withoutRules } from './mark-plan.js';
+
+export function olderModel(model, { built, marks }) {
+  let out = model;
+  const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
+  let own = null;
+  if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }
+  const bare = withoutGrids(out.state); if (bare) out = bare.model;
+  if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
+  return { model: out, marks: plain, own, bare };
+}

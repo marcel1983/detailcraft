@@ -432,7 +432,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -697,7 +697,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, finish: ownProps.get(m.src)?.Finish, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }

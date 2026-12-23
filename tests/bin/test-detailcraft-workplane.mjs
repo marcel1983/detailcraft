@@ -56,7 +56,7 @@ section('kept with a name');
   const m = sampleModel(), before = m.toJSON(), roof = W.throughPoints([0, 0, 3000], [6000, 0, 3000], [0, 4000, 5000]);
   const id = m.change('p', (tx) => tx.putPlane({ name: ' Roof ', ...roof, sheet: true, depth: 500 })) , r = m.state.workPlanes[0];
   ok(/^p\d+$/.test(r.id) && r.name === 'Roof' && r.sheet === true && r.depth === 500 && !('v' in r), 'its name, depth and sheet');
-  ok(JSON.parse(m.toJSON()).version === Md.VERSION_GRIDS, 'the file says the version that knows it');
+  ok(JSON.parse(m.toJSON()).version === Md.VERSION_LARGE, 'the file says the version that knows it');
   const b = new Md.Model(); b.load(m.toJSON());
   ok(JSON.stringify(b.state.workPlanes) === JSON.stringify(m.state.workPlanes) && near(W.planeAt(b.state, r.id).v, roof.v, 1e-6), 'and keeps it');
   ok(throws(() => m.change('p', (tx) => tx.putPlane({ name: 'roof', ...roof })), /already a plane called roof/) && throws(() => m.change('p', (tx) => tx.putPlane({ name: 'x', o: [0, 0, 0], u: [0, 0, 1], n: [0, 0, 1] })), /do not make a plane/), 'a name twice, and axes that say nothing');

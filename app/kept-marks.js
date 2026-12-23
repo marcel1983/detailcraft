@@ -5,11 +5,13 @@
  * The model stores them: state.keptMarks = [{ id, m, p, s, ids }]
  *   id   'part:b1' | 'asm:B1' | 'foot:F1' (what the mark names, and the mark);  m the mark;  p the phase it was kept in
  *   s    a fingerprint of the piece's form (marks.js), so the same piece gets the same mark wherever it stands
+ *   f    the kind of piece (mark-rules.js KINDS), n: the position numbers of ids, B5/1 …, o: the other forms the mark was given to: only where the project has mark rules
  *   ids  the parts (an assembly's main parts, the footings) that had the mark
  *
  *   claimKept(groups, kept, kind, { phased }) → { marks: Map(group → mark), taken: Set(marks) }
  *     groups  [{ print, old, ids, phase, letters }], each a kind of piece that needs one mark; old: the print of an assembly's form without
  *             its welds, which a mark was kept by before they counted (null = the same)
+ *             prints: every form in the group, where the rules count several as one; kind: what it is, for a kept mark that says it (f)
  *     1. A group with the form a mark was kept for has that mark.
  *     2. A mark whose form is gone from the model stays with the parts that had it, when they were all changed: that is a
  *        revision of the same drawing. When they became different pieces, the largest group keeps it.
@@ -17,26 +19,29 @@
  *   keptFrom(marks, footings, sheets) → the records for what these sheets show (drawings.js sheets; null = the whole model)
  */
 import { crc32 } from './zip.js';
-import { MARK_RE } from './numbering.js';
+import { RULE_MARK_RE } from './numbering.js';
+import { KINDS } from './mark-rules.js';
 
 const hex = (s) => crc32(new TextEncoder().encode(s)).toString(16).toUpperCase().padStart(8, '0');
 /** 16 hex digits for a form: short in the file, and two forms by chance alike are as good as impossible. */
 export const printOf = (form) => hex(form) + hex('mark ' + [...form].reverse().join(''));
 /** Is this a mark with these letters? The letters may end in a digit themselves (a scheme's prefix), so they are not read off the mark. */
-const hasLetters = (mark, letters) => { const m = mark.replace(/^\d+-/, ''); return m.startsWith(letters) && /^\d+$/.test(m.slice(letters.length)); };
+const hasLetters = (mark, letters) => { const m = mark.replace(/^\d+-/, ''); return (Array.isArray(letters) ? letters : [letters]).some((l) => m.startsWith(l) && /^\d+$/.test(m.slice(l.length))); };
+/** May a piece of this group have the mark: is it still the same kind of piece? */
+const fits = (k, g) => (k.f && g.kind ? k.f === g.kind : hasLetters(k.m, g.letters));
 
 export function claimKept(groups, kept, kind, { phased = false } = {}) {
   const marks = new Map(), list = (kept || []).filter((k) => k.id === kind + ':' + k.m), taken = new Set(list.map((k) => k.m));
   if (!list.length) return { marks, taken };
   const of = new Map();   // part id → its group
   for (const g of groups) for (const id of g.ids) of.set(id, g);
-  const shared = (k) => { const n = new Map(); for (const id of k.ids) { const g = of.get(id); if (g && hasLetters(k.m, g.letters)) n.set(g, (n.get(g) || 0) + 1); } return n; };
+  const shared = (k) => { const n = new Map(); for (const id of k.ids) { const g = of.get(id); if (g && fits(k, g)) n.set(g, (n.get(g) || 0) + 1); } return n; };
   const by = new Map();
-  for (const g of groups) for (const s of g.old ? [g.print, g.old] : [g.print]) (by.get(s) || by.set(s, []).get(s)).push(g);
+  for (const g of groups) for (const s of [...(g.prints || [g.print]), ...(g.old ? [g.old] : [])]) (by.get(s) || by.set(s, []).get(s)).push(g);
   let left = list.map((k) => [k, shared(k)]);
   const drawn = (k, g) => (of.get(k.ids[0]) === g ? 1 : 0);   // the piece its sheet was drawn from, where as many went each way
   for (const old of [false, true]) left = left.filter(([k, n]) => {   // the whole form first, then the one of a mark kept before welds counted
-    const g = (by.get(k.s) || []).filter((x) => (x.print === k.s) !== old && !marks.has(x) && hasLetters(k.m, x.letters) && (!phased || x.phase === k.p || n.has(x)))
+    const g = (by.get(k.s) || []).filter((x) => (x.prints ? x.prints.includes(k.s) : x.print === k.s) !== old && !marks.has(x) && fits(k, x) && (!phased || x.phase === k.p || n.has(x)))
       .sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0) || drawn(k, b) - drawn(k, a) || a.phase - b.phase)[0];
     if (g) marks.set(g, k.m);
     return !g;
@@ -64,7 +69,7 @@ export function keptFrom(marks, footings, sheets = null) {
     for (const m of asm) if (byMark.has(m)) for (const q of byMark.get(m).members) parts.add(q);
     parts.asm = asm;
   }
-  const rec = (kind, m, p, form, ids) => ({ id: kind + ':' + m, m, p, s: printOf(form), ids: [...ids] });
+  const by = marks.byRule, rec = (kind, m, p, form, ids) => ({ id: kind + ':' + m, m, p, s: printOf(form), ids: [...ids], ...(by && kind !== 'foot' ? { f: by.kindOf(kind, ids[0]) } : {}), ...(by?.no && kind === 'asm' ? { n: ids.map((id) => by.no.get(id)) } : {}), ...(by?.others(kind, m).length ? { o: by.others(kind, m) } : {}) });
   const out = [];
   for (const r of marks.parts) if (!parts || parts.has(r.mark)) out.push(rec('part', r.mark, r.phase || 1, marks.forms.get('part:' + r.mark), r.ids));
   for (const r of marks.assemblies) if (!parts || parts.asm.has(r.mark)) out.push(rec('asm', r.mark, r.phase || 1, marks.forms.get('asm:' + r.mark), r.ids));
@@ -81,7 +86,8 @@ export const footingForm = (f, pits = '') => JSON.stringify([f.L, f.B, f.H, f.co
 export function cleanKept(x) {
   if (!x || typeof x !== 'object') return null;
   const m = String(x.m || ''), id = String(x.id || '');
-  if (!MARK_RE.test(m) || !['part:', 'asm:', 'foot:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
-  const p = Number(x.p);
-  return { id, m, p: Number.isInteger(p) && p >= 1 && p <= 999 ? p : 1, s: x.s, ids: (Array.isArray(x.ids) ? x.ids : []).slice(0, 20000).map(String).filter((i) => /^[\w.:-]{1,80}$/.test(i)) };
+  if (!RULE_MARK_RE.test(m) || !['part:', 'asm:', 'foot:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
+  const p = Number(x.p), o = (Array.isArray(x.o) ? x.o : []).slice(0, 500).filter((q) => typeof q === 'string' && /^[0-9A-F]{16}$/.test(q));
+  const no = Array.isArray(x.n) ? x.n : null, ids = (Array.isArray(x.ids) ? x.ids : []).slice(0, 20000).map((i, k) => [String(i), no && Number(no[k])]).filter(([i]) => /^[\w.:-]{1,80}$/.test(i)), numbered = no && no.length === x.ids?.length && ids.every(([, n]) => Number.isInteger(n) && n >= 1 && n <= 99999);
+  return { id, m, p: Number.isInteger(p) && p >= 1 && p <= 999 ? p : 1, s: x.s, ids: ids.map(([i]) => i), ...(KINDS.includes(x.f) ? { f: x.f } : {}), ...(numbered ? { n: ids.map(([, n]) => n) } : {}), ...(o.length ? { o } : {}) };
 }

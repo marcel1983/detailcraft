@@ -12,6 +12,7 @@
 import { outlineOf } from './plate.js';
 import { dxfNotes } from './prep.js';   // FX.1153/FX.1154: edge preparation and cone notes
 import { slotLoop } from './slot.js';
+import { distinctNames } from './file-names.js';
 import { elevationOutline, endCutNotes } from './end-cut.js';
 
 const num = (v) => { const n = Math.round(v * 1e6) / 1e6 + 0; return Number.isInteger(n) ? n.toFixed(1) : String(n); };
@@ -57,10 +58,10 @@ const safe = (s) => String(s).replace(/[^\w.+-]+/g, '-').replace(/^-+|-+$/g, '')
 export function cutFiles(built, marks) {
   const files = [];
   for (const row of marks.parts) {
-    const part = built.byId.get(row.ids[0]);
+    const first = built.byId.get(row.ids[0]), part = first && (marks.byRule?.asRow(first) ?? first);
     if (!part || part.profile.kind !== 'PL' || part.type !== 'plate' || part.bought) continue;
     const name = [safe(row.mark), 't' + safe(part.profile.t), safe(part.material), 'x' + row.count].filter(Boolean).join(' ') + '.dxf';
     files.push({ name, data: plateDxf(part, row.mark) });
   }
-  return files;
+  return distinctNames(files).files;
 }

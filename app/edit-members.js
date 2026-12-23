@@ -487,6 +487,7 @@ function joinTwo(tx, aId, bId) {
   const built = builtAround(state, [aId, bId]), A = look(state, built, A0), B = look(state, built, B0), a = A.m, b = B.m;
   if (a.type !== b.type || a.profile.toUpperCase() !== b.profile.toUpperCase()) throw no('join-profile');
   if (a.material.toUpperCase() !== b.material.toUpperCase()) throw no('join-material');
+  if ((a.finish || '').toUpperCase() !== (b.finish || '').toUpperCase()) throw no('join-finish');
   if ((a.phase || 1) !== (b.phase || 1)) throw no('join-phase');
   const sx = Math.sign(dot(A.f.x, B.f.x)), along = (p) => dot(sub(p, a.start), A.f.x), off = (p) => len(sub(sub(p, a.start), mul(A.f.x, along(p))));
   if (Math.abs(dot(A.f.x, B.f.x)) < 0.9999 || off(b.start) > TOL || off(b.end) > TOL) throw no('join-line');

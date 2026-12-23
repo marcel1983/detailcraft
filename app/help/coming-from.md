@@ -26,7 +26,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Material catalog | Eight grades in a list: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Applying a connection component and its dialog | Select the beam, choose {{ui:End plates}}. The settings appear in the {{ui:Properties}} panel. There are nine: end plates, shear tabs, clip angles, flange plates, purlin cleats, splices, gussets, miters and base plates |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
-| Numbering with series and start numbers | No command: marks update by themselves after every change, with the prefixes c, b, br, p and C, B, BR, P ([Mark rules](topic:mark-rules)) |
+| Numbering with series and start numbers | {{ui:Mark rules…}} in the {{ui:Bill of materials}} tab: prefix and first number by kind of piece, phase, profile, material or name, digits, and what makes two pieces equal, with the old and new marks side by side before you apply ([Set your own mark rules](topic:set-mark-rules)). There is no command to run after a change: marks update by themselves |
 | Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
 | Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. Their layout is fixed |
@@ -41,7 +41,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 
 ### Marks change on their own
 
-There is no numbering step. Marks are recalculated after every change, so they are always current, but they can also renumber: add a column and yesterday's c3 may now be c4. Issuing a drawing keeps the marks it shows, and {{ui:Keep all marks}} in the {{ui:Bill of materials}} tab keeps them all ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Do one or the other before the BOM, NC files or shop drawings leave your office.
+There is no numbering step to run. Marks are recalculated after every change, so they are always current, but they can also renumber: add a column and yesterday's c3 may now be c4. Issuing a drawing keeps the marks it shows, and {{ui:Keep all marks}} in the {{ui:Bill of materials}} tab keeps them all ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)). Do one or the other before the BOM, NC files or shop drawings leave your office.
 
 ### Middle mouse button zooms; it does not pan
 

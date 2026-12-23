@@ -18,6 +18,8 @@
  * A numbering scheme (`scheme`, state.numbering.scheme, cleanScheme) can change the prefix of each family and pad the
  * number with zeros: { part: { plate: 'PL-' }, asm: { column: 'C-' }, pad: 2 } gives PL-01, C-01. Identical pieces still share
  * one mark and different pieces never do; only the text of the mark changes. Without a scheme the marks are as before.
+ * The project's own mark rules (`rules`, state.numbering.rules, mark-rules.js) go further: a start number, series of their own, what makes two pieces equal,
+ * the order of the numbers, a main part's mark as its assembly's, a number for each placed assembly. Without them all is as it was.
  * Marks kept since a drawing with them was issued (`kept`, kept-marks.js) stay as they were; every other mark is numbered round them.
  * Phases (0.4 D13): with perPhase and parts in more than one phase, each phase is numbered on its own and its marks
  * carry the phase: "2-b1", "2-B1", footings "2-F1". Identical pieces in different phases then have different marks
@@ -30,9 +32,11 @@ import { t } from './i18n.js';
 import { withUnits, withDims, dimStyle, weightCols, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
 import { netWeight, netAssemblies } from './net-weight.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
-import { slotForm } from './slot.js';
+import { slotForm, slotEnds } from './slot.js';
 import { edgesOf, isDouble } from './prep.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
+import { ruleSet } from './mark-rules.js';
+import { markByRules } from './marks-by-rule.js';
 import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
 import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // slots in tubes
@@ -162,15 +166,17 @@ function shapeOf(p, tol) {
 const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle || slotsOf(p).length);
 /** The part's own signature in variant v. */
 function partSig(p, v, tol) {
-  if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : [])]);
-  if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig]);
+  if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : []), ...finishForm(p)]);
+  if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig, ...finishForm(p)]);
   const q = straight(p), L = q.length;   // a rolled part as it is cut and drilled: two with one developed length can have their arcs' middles at different places
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : [])]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
 }
+/** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
+const finishForm = (p) => (p.finish ? [{ finish: p.finish.toUpperCase().replace(/\s+/g, ' ') }] : []);
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
   if (!p.endBevels) return null;
@@ -191,6 +197,45 @@ function waysToLie(p, tol, own) {
   if (p.outline) return shapeOf(p, tol).maps.map((m) => (c) => { const [x, u] = m.at(c.x, c.u); return { x, u, v: m.flip ? -c.v : c.v }; });
   if (isTubeForm(p)) return tubeForm(p, tol).maps;
   return variantsFor(p.profile).filter((v) => partSig(p, v, tol) === own).map((v) => (c) => turnPoint(c, v, straight(p).length));   // only turns that give the part's own canonical form
+}
+/**
+ * Pieces that are alike but for holes no more than `near` mm from each other's places (mark-rules.js holes): Map(part → itself with the holes of the first of them),
+ * only those that differ. A rolled part and a tube cut to sit on another are taken as they are.
+ */
+export function settleHoles(parts, near, tol = 1) {
+  const firsts = new Map(), out = new Map(), n4 = (v) => Number(v.toFixed(4)), rest = (h) => JSON.stringify([h.face, r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]);
+  for (const p of parts) {
+    if (!p.holes.length || p.curve || isTubeForm(p)) continue;
+    const body = { ...p, holes: [] }, ways = [];   // each way: a hole as it is on the piece as it lies, and back
+    let key;
+    if (p.outline) {
+      key = partSig(body, variantsFor(p.profile)[0], tol);
+      for (const m of shapeOf(body, tol).maps) {
+        const o = m.at(0, 0), a = m.at(1, 0).map((v, i) => v - o[i]), b = m.at(0, 1).map((v, i) => v - o[i]);
+        ways.push({ to: (h) => { const [x, y] = m.at(h.x, h.y); return { x, y, rest: JSON.stringify([rest({ ...h, slot: undefined, cone: undefined }), slotEnds(h).map((e) => m.at(e[0], e[1]).map((v, i) => r(v - [x, y][i], tol))).sort(cmpArr), h.cone ? [r(h.cone.D, 0.1), r(h.cone.angle, 0.1), (h.cone.side === 'far') !== m.flip] : 0]) }; }, back: (q) => { const x = q.x - o[0], y = q.y - o[1]; return { x: n4(a[0] * x + a[1] * y), y: n4(b[0] * x + b[1] * y) }; } });
+      }
+    } else {
+      const L = p.length, all = variantsFor(p.profile).map((v) => [v, partSig(body, v, tol)]); key = all.map((q) => q[1]).sort()[0];
+      for (const [v, s] of all) if (s === key) ways.push({ to: (h) => { const q = turnHole(h, v, L); return { x: q.x, y: q.y, face: q.face, rest: rest(q) }; }, back: (q) => { const h = turnHole({ face: q.face, x: q.x, y: q.y, d: 1 }, v, L); return { x: n4(h.x), y: n4(h.y) }; } });
+    }
+    key += '#' + p.holes.length;
+    const list = firsts.get(key) || firsts.set(key, []).get(key); let got = null;
+    for (const f of list) {
+      for (const w of ways) {
+        const left = [...f], holes = [];
+        for (const h of p.holes) {
+          const q = w.to(h); let best = -1, d = near + 1e-6;
+          left.forEach((g, i) => { const e = Math.hypot(g.x - q.x, g.y - q.y); if (g.rest === q.rest && e <= d) { best = i; d = e; } });
+          if (best < 0) break;
+          holes.push({ ...h, ...w.back(left.splice(best, 1)[0]) });
+        }
+        if (holes.length === p.holes.length) { got = holes; break; }
+      }
+      if (got) break;
+    }
+    if (got) { if (got.some((h, i) => h.x !== p.holes[i].x || h.y !== p.holes[i].y)) out.set(p, { ...p, holes: got }); } else list.push(p.holes.map(ways[0].to));
+  }
+  return out;
 }
 /**
  * The turns (named as turnHole, turnCut and turnPoint take them) that lay part p on part q, a piece with the same mark. Both go by way of the
@@ -244,22 +289,24 @@ const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> it
  *   parts: [{ mark, type, profile, material, length, count, unitWeight, ids }],
  *   assemblies: [{ mark, main, count, weight, ids, members: [part marks], studs? (shear studs welded on in the shop) }]
  *   forms: Map('part:<mark>' | 'asm:<mark>' → what the pieces with that mark have in common)
+ *   byRule: only with mark rules, what else is known then (marks-by-rule.js)
  *   piece(id), print(kind, id), markOf(kind, print, mark): what tells a piece on a drawing from another one that has its mark later (sheet-anchor.js)
  * }
  */
 export { cleanScheme };
-export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null } = {}) {
-  const SCH = cleanScheme(scheme), PP = { ...PART_PREFIX, ...SCH?.part }, AP = { ...ASM_PREFIX, ...SCH?.asm }, pad = SCH?.pad || 0, num = (n) => String(n).padStart(pad, '0');
-  const { parts } = built;
+export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null } = {}) {
+  const R = ruleSet(rules, where), SCH = R ? null : cleanScheme(scheme), PP = { ...PART_PREFIX, ...SCH?.part }, AP = { ...ASM_PREFIX, ...SCH?.asm }, pad = SCH?.pad || 0, num = R ? R.num : (n) => String(n).padStart(pad, '0');
+  const { parts } = built, alike = R ? R.alike(R.rules.holes ? settleHoles(parts, R.rules.holes, tol) : new Map()) : (p) => p;
+  kept = kept || [];
   const phased = perPhase && new Set(parts.map((p) => p.phase || 1)).size > 1;
   const ph = (p) => (phased ? p.phase || 1 : 0);
   const pre0 = (p) => (phased ? (p.phase || 1) + '-' : '');
-  const sigOf = new Map(), ownSig = new Map();          // ownSig: the part's own canonical form, without the phase
-  for (const p of parts) {
+  /** The part's own canonical form, without the phase. */
+  const formOfPart = (p) => {
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
-    if (had && had.tol === tol) { ownSig.set(p.id, had.best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + had.best : had.best); continue; }
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : [])]);
+    if (had && had.tol === tol) return had.best;
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;
@@ -268,34 +315,10 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       SIG_CACHE.set(fp, best);
     }
     PART_SIG.set(p, { tol, best });
-    ownSig.set(p.id, best);
-    sigOf.set(p.id, phased ? (p.phase || 1) + '|' + best : best);
-  }
-  // number groups in a stable, readable order
-  const groups = new Map();
-  for (const p of parts) {
-    const s = sigOf.get(p.id);
-    if (!groups.has(s)) groups.set(s, { sig: s, type: p.type, mtype: mt(p), profile: p.profileName, material: p.material, length: p.curve ? p.curve.dev : p.length, ids: [], weight: p.weight, first: p, camber: p.camber?.c || 0, phase: p.phase || 1 });
-    groups.get(s).ids.push(p.id);
-  }
-  const ordered = [...groups.values()].sort((a, b) => ph(a.first) - ph(b.first) || TYPE_ORDER[a.mtype] - TYPE_ORDER[b.mtype] || a.profile.localeCompare(b.profile, 'en', { numeric: true }) || b.length - a.length || (a.sig < b.sig ? -1 : 1));
-  const counters = {}, forms = new Map();
-  const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre]))); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
-  const claim = (list, kind, form, letters) => {
-    if (!kept.length) return { marks: new Map(), taken: new Set() };
-    const as = new Map(list.map((g) => [{ print: printOf(form(g)), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
-    return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
+    return best;
   };
-  const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype]);
-  const partMark = new Map();
-  const partRows = [];
-  for (const g of ordered) {
-    const pre = pre0(g.first) + PP[g.mtype];
-    g.mark = partKept.marks.get(g) || next(counters, pre, partKept.taken);
-    forms.set('part:' + g.mark, ownSig.get(g.ids[0]));
-    for (const id of g.ids) partMark.set(id, g.mark);
-    partRows.push({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}) });
-  }
+  const sigOf = new Map(), ownSig = new Map();          // ownSig: the part's own canonical form, without the phase
+  for (const p of parts) { const best = formOfPart(p); ownSig.set(p.id, best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + best : best); }
 
   // assemblies: every part that is not attached to another is a main part; what is welded to a welded-on part goes with it, down to the main part
   const asmOf = new Map();
@@ -319,17 +342,17 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const on = asmOf.get(w.between[0]);
     if (on && w.between.every((id) => asmOf.get(id) === on)) (weldsOf.get(on) || weldsOf.set(on, []).get(on)).push(w);
   }
-  /** An assembly's form: { best, plain (without its welds, which marks were kept by before they counted) }, its parts called by `name`: their marks, or what they are. */
-  const formOfAsm = (p, name) => {
-    const subs = attached.get(p.id) || [];
+  /** An assembly's form: { best, plain (without its welds, which marks were kept by before they counted) }, its parts called by `name`: their marks, or what they are. `as`: how its parts are looked at (mark-rules.js alike). */
+  const formOfAsm = (p0, name, as = (q) => q) => {
+    const p = as(p0), subs = (attached.get(p.id) || []).map(as);
     let best = null, plain = null;
-    const turns = waysToLie(p, tol, ownSig.get(p.id)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame), st = shopStuds(built, p.id);
+    const turns = waysToLie(p, tol, formOfPart(p)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame), st = shopStuds(built, p.id);
     for (const turn of turns) {
       const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
       const at = subs.map((s, i) => {
         const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
         const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
-        const spot = [name(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, ownSig.get(s.id), dir)];
+        const spot = [name(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, formOfPart(s), dir)];
         const up = upOfTube(s);
         if (up) spot.push(dir(up).map((n) => r(n, 0.01)).join());
         spots.set(s.id, spot.join());
@@ -350,29 +373,64 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     }
     return { best, plain };
   };
-  const asmSig = new Map(), oldSig = new Map();
-  for (const p of parts) if (asmOf.get(p.id) === p.id) { const { best, plain } = formOfAsm(p, (id) => partMark.get(id)); asmSig.set(p.id, best); oldSig.set(p.id, plain); }
-  const agroups = new Map();
-  for (const [id, s] of asmSig) {
-    if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
-    agroups.get(s).ids.push(id);
-  }
-  const fam = (p) => (p.asmAs && attached.has(p.id) && Object.hasOwn(ASM_PREFIX, p.asmAs) ? p.asmAs : mt(p));
-  const aordered = [...agroups.values()].sort((a, b) => ph(a.main) - ph(b.main) || TYPE_ORDER[fam(a.main)] - TYPE_ORDER[fam(b.main)] || partMark.get(a.main.id).localeCompare(partMark.get(b.main.id), 'en', { numeric: true }) || (a.sig < b.sig ? -1 : 1));
-  const acount = {}, asmKept = claim(aordered, 'asm', (g) => g.sig, (g) => AP[fam(g.main)]);
-  const asmMark = new Map();
-  const asmRows = [];
-  for (const g of aordered) {
-    const pre = pre0(g.main) + AP[fam(g.main)];
-    g.mark = asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
-    forms.set('asm:' + g.mark, g.sig);
-    for (const id of g.ids) asmMark.set(id, g.mark);
+  const isMain = (p) => asmOf.get(p.id) === p.id, fam = (p) => (p.asmAs && attached.has(p.id) && Object.hasOwn(ASM_PREFIX, p.asmAs) ? p.asmAs : mt(p));
+  /** What an assembly is, its parts named by what they are and not by their marks. */
+  const formByParts = (p) => formOfAsm(p, (q) => printOf(ownSig.get(q))).best;
+
+  // number groups in a stable, readable order
+  const newRow = (p, sig) => ({ sig, type: p.type, mtype: mt(p), profile: p.profileName, material: p.material, length: p.curve ? p.curve.dev : p.length, ids: [], weight: p.weight, first: p, camber: p.camber?.c || 0, phase: p.phase || 1 });
+  const bySize = (a, b) => TYPE_ORDER[a.mtype] - TYPE_ORDER[b.mtype] || a.profile.localeCompare(b.profile, 'en', { numeric: true }) || b.length - a.length || (a.sig < b.sig ? -1 : 1);
+  const partRow = (g) => ({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}) });
+  const asmRow = (g, main) => {
     const subs = attached.get(g.main.id) || [], st = shopStuds(built, g.main.id), n = st ? st.at.length : 0;
-    asmRows.push({ mark: g.mark, main: partMark.get(g.main.id), count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [partMark.get(g.main.id), ...subs.map((s) => partMark.get(s.id))], phase: g.main.phase || 1 });
-  }
-  if (kept.length) {   // kept marks break the order of the numbers: list by mark within each phase and family
-    const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || a.mark.localeCompare(b.mark, 'en', { numeric: true });
-    partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
+    return { mark: g.mark, main, count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [main, ...subs.map((s) => partMark.get(s.id))], phase: g.main.phase || 1 };
+  };
+  const forms = new Map(), partMark = new Map(), asmMark = new Map(), partRows = [], asmRows = [];
+  let byRule = null;
+  if (R) byRule = markByRules({ R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows });
+  else {
+    const groups = new Map();
+    for (const p of parts) {
+      const s = sigOf.get(p.id);
+      if (!groups.has(s)) groups.set(s, newRow(p, s));
+      groups.get(s).ids.push(p.id);
+    }
+    const ordered = [...groups.values()].sort((a, b) => ph(a.first) - ph(b.first) || bySize(a, b));
+    const counters = {};
+    const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre]))); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
+    const claim = (list, kind, form, letters, kindOf) => {
+      if (!kept.length) return { marks: new Map(), taken: new Set() };
+      const as = new Map(list.map((g) => [{ print: printOf(form(g)), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
+      return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
+    };
+    const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype], (g) => g.mtype);
+    for (const g of ordered) {
+      const pre = pre0(g.first) + PP[g.mtype];
+      g.mark = partKept.marks.get(g) || next(counters, pre, partKept.taken);
+      forms.set('part:' + g.mark, ownSig.get(g.ids[0]));
+      for (const id of g.ids) partMark.set(id, g.mark);
+      partRows.push(partRow(g));
+    }
+    const asmSig = new Map(), oldSig = new Map();
+    for (const p of parts) if (isMain(p)) { const { best, plain } = formOfAsm(p, (id) => partMark.get(id)); asmSig.set(p.id, best); oldSig.set(p.id, plain); }
+    const agroups = new Map();
+    for (const [id, s] of asmSig) {
+      if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
+      agroups.get(s).ids.push(id);
+    }
+    const aordered = [...agroups.values()].sort((a, b) => ph(a.main) - ph(b.main) || TYPE_ORDER[fam(a.main)] - TYPE_ORDER[fam(b.main)] || partMark.get(a.main.id).localeCompare(partMark.get(b.main.id), 'en', { numeric: true }) || (a.sig < b.sig ? -1 : 1));
+    const acount = {}, asmKept = claim(aordered, 'asm', (g) => g.sig, (g) => AP[fam(g.main)], (g) => fam(g.main));
+    for (const g of aordered) {
+      const pre = pre0(g.main) + AP[fam(g.main)];
+      g.mark = asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
+      forms.set('asm:' + g.mark, g.sig);
+      for (const id of g.ids) asmMark.set(id, g.mark);
+      asmRows.push(asmRow(g, partMark.get(g.main.id)));
+    }
+    if (kept.length) {   // kept marks break the order of the numbers: list by mark within each phase and family
+      const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || a.mark.localeCompare(b.mark, 'en', { numeric: true });
+      partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
+    }
   }
   /** What a piece is, for a note on it to be put on the one that stands in its place: profile and length. */
   const piece = (id) => { const p = built.byId.get(id); return p ? p.profileName + ' x ' + Math.round(p.length) : ''; };
@@ -380,15 +438,17 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   /** What the piece of a drawing is ('shop': the part, 'assembly': the main part with all that is welded to it), whatever its marks are now; '' when it is not such a piece. */
   const print = (kind, id) => {
     const key = kind + '|' + id;
-    if (!prints.has(key)) prints.set(key, kind === 'shop' ? (ownSig.has(id) ? printOf(ownSig.get(id)) : '') : asmOf.get(id) === id ? printOf(formOfAsm(built.byId.get(id), (q) => printOf(ownSig.get(q))).best) : '');
+    if (!prints.has(key)) prints.set(key, kind === 'shop' ? (ownSig.has(id) ? printOf(ownSig.get(id)) : '') : asmOf.get(id) === id ? printOf(formByParts(built.byId.get(id))) : '');
     return prints.get(key);
   };
   /** The mark of the pieces that are what `is` says: `name` when it is one of them, else the only one; null when there is none, or several (a phase each). */
   const markOf = (kind, is, name) => {
-    const by = homes[kind] ||= (kind === 'shop' ? partRows : asmRows).reduce((m, q) => { const k = print(kind, q.ids[0]); (m.get(k) || m.set(k, []).get(k)).push(q.mark); return m; }, new Map()), l = by.get(is) || [];
+    const by = homes[kind] ||= (kind === 'shop' ? partRows : asmRows).reduce((m, q) => { for (const id of R ? q.ids : [q.ids[0]]) { const k = print(kind, id), l = m.get(k) || m.set(k, []).get(k); if (!l.includes(q.mark)) l.push(q.mark); } return m; }, new Map()), l = by.get(is) || [];
     return l.includes(name) ? name : l.length === 1 ? l[0] : null;
   };
-  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf };
+  /** What kind of piece it is, 'part' or 'asm' by its main part: mark-rules.js KINDS. */
+  const kindOf = (of, id) => (of === 'part' ? mt : fam)(built.byId.get(id));
+  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf, kindOf, ...(byRule ? { byRule } : {}) };
 }
 
 /** Bolts grouped by kind, diameter, length and grade. */
@@ -444,19 +504,22 @@ export function bomTables(marks, bolts, dims = null, built = null) {
 }
 
 /** Footing marks: footings with the same size, concrete, mat, starters and pockets (pits: base-footing.js pocketForms) share "F<n>" ("2-F1" per phase). Map(id → mark). */
-export function markFootings(footings, { perPhase = false, kept = [], pits = null } = {}) {
+export function markFootings(footings, { perPhase = false, kept = [], pits = null, rules = null, where = null } = {}) {
+  kept = kept || [];
+  const R = ruleSet(rules, where), F = R?.foot.pre ?? 'F', from = (R?.foot.start || 1) - 1;
   const phased = perPhase && new Set(footings.map((f) => f.phase || 1)).size > 1;
   const out = new Map(), seen = new Map(), count = new Map();
   const list = phased ? [...footings].sort((a, b) => (a.phase || 1) - (b.phase || 1)) : footings;
-  for (const f of list) {
+  const asPart = (f) => ({ start: [f.x, f.y, f.top], end: [f.x, f.y, f.top] }), walk = R?.order ? [...list].sort((a, b) => (phased ? (a.phase || 1) - (b.phase || 1) : 0) || R.bySpot(asPart(a), asPart(b))) : list;
+  for (const f of walk) {
     const pre = phased ? (f.phase || 1) + '-' : '', form = footingForm(f, pits?.get(f.id)), k = pre + form;
-    if (!seen.has(k)) seen.set(k, { pre, print: kept.length ? printOf(form) : '', ids: [], phase: f.phase || 1, letters: 'F' });
+    if (!seen.has(k)) seen.set(k, { pre, print: kept.length ? printOf(form) : '', ids: [], phase: f.phase || 1, letters: R ? ['F', F] : 'F' });
     seen.get(k).ids.push(f.id);
   }
   const { marks, taken } = claimKept([...seen.values()], kept, 'foot', { phased });
   for (const g of seen.values()) {
     let m = marks.get(g);
-    while (!m || (!marks.has(g) && taken.has(m))) { count.set(g.pre, (count.get(g.pre) || 0) + 1); m = g.pre + 'F' + count.get(g.pre); }
+    while (!m || (!marks.has(g) && taken.has(m))) { count.set(g.pre, (count.get(g.pre) || from) + 1); m = g.pre + F + count.get(g.pre); }
     for (const id of g.ids) out.set(id, m);
   }
   return new Map(list.map((f) => [f.id, out.get(f.id)]));

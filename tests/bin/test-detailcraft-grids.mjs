@@ -40,7 +40,7 @@ section('a turned and a skewed grid');
   ok(Md.nodes(s).length === n0 + 3 * 2 * s.levels.length && Md.nodes(s).filter((n) => n.grid).length === 6 * s.levels.length, 'its crossings are places on every level');
   const p = Md.pointAt(s, 'Q', '12', s.levels[1].name);
   ok(p && near(p.slice(0, 2), G.gridPoint(W, 6000, 8000)) && /^Q\/12 /.test(Md.nodeName(s, p)), 'and are found and named by their labels', JSON.stringify(p) + Md.nodeName(s, p));
-  ok(JSON.parse(m.toJSON()).version === Md.VERSION_GRIDS, 'the file says the version that knows them');
+  ok(JSON.parse(m.toJSON()).version === Md.VERSION_LARGE, 'the file says the version that knows them');
   const back = new Md.Model(); back.load(m.toJSON());
   ok(JSON.stringify(back.state.moreGrids) === JSON.stringify(s.moreGrids), 'and keeps them');
   ok(m.undo() && m.toJSON() === before && !('moreGrids' in m.state), 'one undo step takes it out, and the file is the one it was');

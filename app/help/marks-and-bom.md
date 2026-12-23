@@ -6,7 +6,7 @@ order: 100
 keywords: marks, numbering, part mark, assembly mark, piece mark, bom, bill of materials, material list, weights, bolt list, csv, numbering
 ---
 
-DetailCraft marks the model by itself. There is no numbering command and nothing to run: after every change it works out which parts are the same piece of steel and gives them one mark.
+DetailCraft marks the model by itself. There is nothing to run: after every change it works out which parts are the same piece of steel and gives them one mark. For other prefixes, numbers or series, [set your own mark rules](topic:set-mark-rules).
 
 ## Where marks show
 
@@ -72,7 +72,7 @@ Weights are gross at the start: holes and copes are not taken off. A line over t
 
 Choose {{ui:Download CSV}} in the tab, or {{ui:BOM}} in the {{ui:Output}} group. The file `<name> BOM.csv` holds the three tables one after another, each under its title, with a blank line between, and notes that say what the weights are. It opens in any spreadsheet program.
 
-{{ui:Excel, every list}}, beside it, saves one workbook, `<name> lists.xlsx`, with every list on its own sheet: parts, assemblies, bolts, the weight report by phase, welds, the cut list and the plates to cut, with the numbers as numbers and notes on the last sheet. In feet and inches, lengths go in as decimal inches.
+{{ui:Excel, every list}}, beside it, saves one workbook, `<name> lists.xlsx`, with every list on its own sheet: parts, assemblies, bolts, the weight report by phase, welds, the cut list, the plates to cut and, when your mark rules ask for it, every piece on site, with the numbers as numbers and notes on the last sheet. In feet and inches, lengths go in as decimal inches.
 
 ## Check before you send
 
