@@ -27,11 +27,11 @@ export function aiscProblems(conn, res, label = conn.id, combo = '') {
 }
 
 function rowsTable(res, set, many) {
-  const cols = ['ls', 'ref', 'req', 'avail', 'ratio'], done = res.rows.filter((r) => r.status !== 'not-checked').sort((a, b) => b.ratio - a.ratio);
-  return el('table', { className: 'dc-table fa-table dc-joint-table', 'data-aisc-table': '' }, el('thead', {}, el('tr', {}, ...cols.map((k) => el('th', { scope: 'col', className: k === 'ref' ? 'dc-joint-wide' : '' }, t('aisc.col.' + k))))),
+  const wide = ['ref', 'req', 'avail'], cols = ['ls', 'ratio', ...wide], done = res.rows.filter((r) => r.status !== 'not-checked').sort((a, b) => b.ratio - a.ratio);
+  return el('table', { className: 'dc-table fa-table dc-joint-table', 'data-aisc-table': '' }, el('thead', {}, el('tr', {}, ...cols.map((k) => el('th', { scope: 'col', className: wide.includes(k) ? 'dc-joint-wide' : '' }, t('aisc.col.' + k))))),
     el('tbody', {}, ...done.map((r) => el('tr', { className: r.status === 'fail' ? 'is-hard' : '', 'data-aisc-row': r.id, 'data-place': r.place, 'data-ratio': r.ratio.toFixed(4), title: R.inputsText(r, res.method, set) },
-      el('td', {}, R.lsText(r, t) + ', ' + R.placeText(r, t), el('small', { className: 'dc-joint-clause' }, R.refText(r)), ...(r.note || (many && r.caseName) ? [el('small', { className: 'dc-aisc-note' }, [R.noteText(r, t), many ? r.caseName : ''].filter(Boolean).join('; '))] : [])),
-      el('td', { className: 'dc-joint-wide' }, R.refText(r)), el('td', { className: 'dc-num-cell' }, R.needText(r, set)), el('td', { className: 'dc-num-cell' }, R.availText(r, t, set)), el('td', { className: 'dc-num-cell' }, R.ratioText(r.ratio))))));
+      el('td', {}, R.lsText(r, t) + ', ' + R.placeText(r, t), el('small', { className: 'dc-joint-clause' }, r.phi === null ? R.needText(r, set) + ', ' + R.availText(r, t, set) : t('aisc.of', { a: R.needText(r, set), b: R.availText(r, t, set) })), el('small', { className: 'dc-joint-clause' }, R.refText(r)), ...(r.note || (many && r.caseName) ? [el('small', { className: 'dc-aisc-note' }, [R.noteText(r, t), many ? r.caseName : ''].filter(Boolean).join('; '))] : [])),
+      el('td', { className: 'dc-num-cell' }, R.ratioText(r.ratio)), el('td', { className: 'dc-joint-wide' }, R.refText(r)), el('td', { className: 'dc-num-cell dc-joint-wide' }, R.needText(r, set)), el('td', { className: 'dc-num-cell dc-joint-wide' }, R.availText(r, t, set))))));
 }
 
 export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {

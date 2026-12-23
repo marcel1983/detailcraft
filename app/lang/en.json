@@ -7731,7 +7731,7 @@
   "aisc.f.m.ic": "Instantaneous center",
   "aisc.f.fc": "Concrete f'c ({u})",
   "aisc.f.a2": "Concrete area A2 ({u}), 0 = same as the plate",
-  "aisc.f.default": "(not chosen: {v})",
+  "aisc.f.default": "{v}, by default",
   "aisc.case": "Load case",
   "aisc.case.name": "Name",
   "aisc.case.V": "Shear V ({u})",
@@ -7854,6 +7854,7 @@
   "aisc.ls.seatBending": "Bending of the seat",
   "aisc.ls.whitmore": "Gusset yielding at Whitmore's width",
   "aisc.ls.buckling": "Gusset buckling",
+  "aisc.ls.anchorShear": "Shear at the foundation",
   "aisc.ls.anchorConcrete": "Anchor breakout and pullout in the concrete",
   "aisc.ls.concreteBearing": "Bearing on the concrete",
   "aisc.ls.plateBending": "Bending of the plate",
@@ -7971,7 +7972,7 @@
   "aisc.as.cjp": "Complete joint penetration welds with matching filler: the metal beside them governs.",
   "aisc.as.tab-lap": "The force runs in the plate's own plane. The small offset between plate and web is left out.",
   "aisc.as.st-conventional": "Single plate, conventional configuration of the Manual, Part 10.",
-  "aisc.as.st-extended": "Single plate, extended configuration of the Manual, Part 10, because {why}. Its stability with an unbraced beam is not checked.",
+  "aisc.as.st-extended": "Single plate, extended configuration of the Manual, Part 10, because {why}. The beam is taken as braced against twisting, as its own design needs.",
   "aisc.st.st-lines": "there is more than one line of bolts",
   "aisc.st.st-count": "the number of bolts is not 2 to 12",
   "aisc.st.st-pitch": "the bolts are not 3 in. (76 mm) apart",
@@ -8004,5 +8005,6 @@
   "aisc.as.base-rows": "There are more than two rows of anchor rods: only the outer row is counted.",
   "aisc.as.base-contact": "Compression goes from the column to the plate by contact.",
   "aisc.all.aid": "Connections with US bolts and steels are checked to AISC 360-22, as far as it is coded, with the combinations of the method each one has (LRFD if none was chosen).",
-  "aisc.all.code": "AISC 360-22"
+  "aisc.all.code": "AISC 360-22",
+  "aisc.of": "{a} of {b}"
 }

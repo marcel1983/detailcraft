@@ -90,10 +90,10 @@ function shearTab(C, D, { concentric = false } = {}) {
   if (!plate || !m || !sup) return C.R.open('joint', 'joint', '', 'not-built');
   if (!['I', 'C'].includes(m.prof.kind)) return C.R.open('joint', 'joint', '', 'shape');
   if (!concentric) uses(C, ['V', 'N', 'H']);
-  const g = groupOf(D, plate.id, c.beam)[0], w = weldsOf(D, plate.id, c.column).find((x) => !x.hand) || weldsOf(D, plate.id, c.column)[0];
+  const g = groupOf(D, plate.id, c.beam)[0]; let w = weldsOf(D, plate.id, c.column).find((x) => !x.hand) || weldsOf(D, plate.id, c.column)[0];
   if (!g) return C.R.open('boltShear', 'bolts', 'J3-1', 'no-bolts');
   if (Math.abs(C.F.H) > TINY) C.R.open('plateWeak', 'plate', '', 'force-h');
-  if (!w || !w.lines.length) { C.R.open('weld', 'weld-support', 'J2-4', 'weld-lines'); return; }
+  if (!w || !w.lines.length) { C.R.open('weld', 'weld-support', 'J2-4', 'weld-lines'); w = { ...(w || { kind: 'none', size: 0 }), lines: [nearEdge(plate.part, m.away)], lost: true }; }   // the plate, its bolts and the beam still have their rows
   const wc = lineMiddle(w.lines), P0 = m.on(m.s(wc)), P = add(P0, mul(pn(plate), dot(sub(wc, P0), pn(plate)))), F = add(mul(m.away, concentric ? 0 : C.F.N), mul(m.up, -C.F.V)), V = Math.abs(C.F.V), N = concentric ? 0 : C.F.N;
   const pl = plate.part, st = steel(C, plate.id, 'plate'), tp = plate.prof.t, holes = holesOf(g, plate.id), up2 = onFace(pl, 'plate', m.up), A = EL.across({ edges: [], holes: [] }, holes, up2), nl = A.lines.length, d = g.d;
   // a: from the weld to the first bolt line; e: to the group's middle; l: the plate's depth at its bolts
@@ -125,10 +125,16 @@ function shearTab(C, D, { concentric = false } = {}) {
   }
   // the weld: 5/8 of the plate, so that the plate yields first; and its own strength
   if (w.kind === 'fillet' && !concentric && st) { if (st.fy <= 50 * KSI + 0.5) { if (w.size > 0) C.R.limit('weldDuctile', 'weld-support', 'M 10', w.size, 0.625 * tp, { unit: 'mm', least: true, inputs: [['t_p', tp, 'mm']] }); } else C.R.open('weldDuctile', 'weld-support', 'M 10', 'st-steel'); }
+  if (w.lost) { C.R.open('support', 'support', '', 'weld-lines'); return beamWeb(C, m, g, F, P); }
   const along = norm(sub(w.lines[0][1], w.lines[0][0]));   // the face it is on: square to the plate, whatever the beam's slope or skew
   weldRows(C, w, 'weld-support', { F, P }, norm(cross(along, pn(plate))));
   beamWeb(C, m, g, F, P);
   tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R: conventional || concentric ? V * (conventional ? a : 0) : V * e });
+}
+/** The edge of a flat plate that is farthest against `away`: where it would meet its support. */
+function nearEdge(p, away) {
+  const h = p.profile.b / 2, q = [[0, -h], [p.length, -h], [p.length, h], [0, h]].map(([s, u]) => toWorld(p.frame, s, u, 0, 0)), side = q.map((a, i) => [a, q[(i + 1) % 4]]);
+  return side.reduce((b, e) => (dot(add(...e), away) < dot(add(...b), away) ? e : b));
 }
 const onAxes = (g, F) => [dot(F, g.e1), dot(F, g.e2)];
 const lineMiddle = (lines) => { const L = lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0); return mul(lines.reduce((s, [p, q]) => add(s, mul(add(p, q), len(sub(q, p)) / 2)), [0, 0, 0]), 1 / L); };
@@ -416,7 +422,7 @@ defineCheck('baseplate', (C, D) => {
   if (!['I', 'RHS', 'CHS'].includes(k.kind)) return C.R.open('joint', 'joint', '', 'shape');
   const x2 = Math.abs(dot(pl.part.frame.x, m.up)), y2 = Math.abs(dot(pl.part.frame.u, m.up)), st = steel(C, pl.id, 'plate'), g = D.groups.find((q) => q.anchor), P = -C.F.N, M = Math.abs(C.F.M), V = Math.hypot(C.F.V, C.F.H);
   C.R.open('anchorConcrete', 'anchors', '', 'aci');
-  if (V > TINY) C.R.open('baseShear', 'anchors', '', 'base-shear');
+  if (V > TINY) C.R.open('anchorShear', 'anchors', '', 'base-shear');
   if ((x2 < 0.999 && y2 < 0.999) || (pl.part.outline && !D.plain(pl.part))) C.R.open('concreteBearing', 'concrete', 'J8-1', 'shape');
   else if (!st) { /* told */ } else {
     const N = x2 > 0.9 ? pl.part.length : pl.prof.b, B = x2 > 0.9 ? pl.prof.b : pl.part.length, d = k.kind === 'I' ? k.d : k.depth, bf = k.kind === 'I' ? k.bf : k.kind === 'RHS' ? k.b ?? k.width : k.depth, pos = g ? g.bolts.map((b) => dot(sub(b.at, m.on(m.s(g.c))), m.up)) : [], f = pos.length ? Math.max(...pos) : 0, nt = pos.filter((q) => Math.abs(q - f) < 1).length;

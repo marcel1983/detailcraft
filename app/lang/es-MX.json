@@ -7626,7 +7626,7 @@
   "aisc.f.m.ic": "Centro instantáneo",
   "aisc.f.fc": "Concreto f'c ({u})",
   "aisc.f.a2": "Área de concreto A2 ({u}), 0 = igual a la placa",
-  "aisc.f.default": "(sin elegir: {v})",
+  "aisc.f.default": "{v}, por defecto",
   "aisc.case": "Caso de carga",
   "aisc.case.name": "Nombre",
   "aisc.case.V": "Cortante V ({u})",
@@ -7749,6 +7749,7 @@
   "aisc.ls.seatBending": "Flexión del asiento",
   "aisc.ls.whitmore": "Fluencia de la placa de unión en el ancho de Whitmore",
   "aisc.ls.buckling": "Pandeo de la placa de unión",
+  "aisc.ls.anchorShear": "Cortante en el cimiento",
   "aisc.ls.anchorConcrete": "Arrancamiento y extracción de anclas en el concreto",
   "aisc.ls.concreteBearing": "Aplastamiento del concreto",
   "aisc.ls.plateBending": "Flexión de la placa",
@@ -7866,7 +7867,7 @@
   "aisc.as.cjp": "Soldaduras de penetración completa con metal compatible: rige el metal base.",
   "aisc.as.tab-lap": "La fuerza corre en el plano de la placa. Se omite el pequeño desfase entre placa y alma.",
   "aisc.as.st-conventional": "Placa simple, configuración convencional del Manual, Parte 10.",
-  "aisc.as.st-extended": "Placa simple, configuración extendida del Manual, Parte 10, porque {why}. No se revisa su estabilidad con una viga sin arriostrar.",
+  "aisc.as.st-extended": "Placa simple, configuración extendida del Manual, Parte 10, porque {why}. La viga se toma arriostrada contra el giro, como lo pide su propio diseño.",
   "aisc.st.st-lines": "hay más de una línea de pernos",
   "aisc.st.st-count": "el número de pernos no es de 2 a 12",
   "aisc.st.st-pitch": "los pernos no están a 3 in. (76 mm)",
@@ -7899,5 +7900,6 @@
   "aisc.as.base-rows": "Hay más de dos filas de anclas: solo se cuenta la fila exterior.",
   "aisc.as.base-contact": "La compresión pasa de la columna a la placa por contacto.",
   "aisc.all.aid": "Las conexiones con pernos y aceros de EE. UU. se revisan según AISC 360-22, hasta donde está programado, con las combinaciones del método de cada una (LRFD si no se eligió).",
-  "aisc.all.code": "AISC 360-22"
+  "aisc.all.code": "AISC 360-22",
+  "aisc.of": "{a} de {b}"
 }

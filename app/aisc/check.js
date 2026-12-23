@@ -44,10 +44,12 @@ export function checkCases(state, conn, built, cases, { method = null } = {}) {
   const s = summary(rows); return { method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
 }
 
+/** The same content written the same way: keys in order, so that a file saved and opened again keeps its hash. */
+const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, plain(v[k])])) : v);
 /** FNV-1a, twice, over the text of what is checked: the connection, its members and their sections, the holes and cuts they have. */
 export function modelHash(state, conn) {
   const ids = new Set(membersOf(conn)), names = new Set(), members = state.members.filter((m) => ids.has(m.id)); for (const m of members) names.add(m.profile);
-  const text = JSON.stringify([conn, members, (state.profiles || []).filter((p) => names.has(p.name)), (state.connections || []).filter((c) => c !== conn && membersOf(c).some((id) => ids.has(id))), (state.welds || []).filter((w) => w.on.some((id) => id.startsWith(conn.id + '.')))]);
+  const text = JSON.stringify(plain([conn, members, (state.profiles || []).filter((p) => names.has(p.name)), (state.connections || []).filter((c) => c !== conn && membersOf(c).some((id) => ids.has(id))), (state.welds || []).filter((w) => w.on.some((id) => id.startsWith(conn.id + '.')))]));
   let a = 0x811c9dc5, b = 0x01000193; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ (c + (i & 255)), 0x85ebca6b) >>> 0; }
   return ((a ^ (b >>> 7)) >>> 0).toString(16).padStart(8, '0');
 }

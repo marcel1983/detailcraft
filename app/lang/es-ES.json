@@ -7633,7 +7633,7 @@
   "aisc.f.m.ic": "Centro instantáneo",
   "aisc.f.fc": "Hormigón f'c ({u})",
   "aisc.f.a2": "Área de hormigón A2 ({u}), 0 = igual a la placa",
-  "aisc.f.default": "(sin elegir: {v})",
+  "aisc.f.default": "{v}, por defecto",
   "aisc.case": "Caso de carga",
   "aisc.case.name": "Nombre",
   "aisc.case.V": "Cortante V ({u})",
@@ -7756,6 +7756,7 @@
   "aisc.ls.seatBending": "Flexión del asiento",
   "aisc.ls.whitmore": "Fluencia de la cartela en el ancho de Whitmore",
   "aisc.ls.buckling": "Pandeo de la cartela",
+  "aisc.ls.anchorShear": "Cortante en la cimentación",
   "aisc.ls.anchorConcrete": "Arrancamiento y extracción de barras de anclaje en el hormigón",
   "aisc.ls.concreteBearing": "Aplastamiento del hormigón",
   "aisc.ls.plateBending": "Flexión de la placa",
@@ -7873,7 +7874,7 @@
   "aisc.as.cjp": "Soldaduras de penetración completa con metal compatible: rige el metal base.",
   "aisc.as.tab-lap": "La fuerza corre en el plano de la placa. Se omite el pequeño desfase entre placa y alma.",
   "aisc.as.st-conventional": "Placa simple, configuración convencional del Manual, Parte 10.",
-  "aisc.as.st-extended": "Placa simple, configuración extendida del Manual, Parte 10, porque {why}. No se comprueba su estabilidad con una viga sin arriostrar.",
+  "aisc.as.st-extended": "Placa simple, configuración extendida del Manual, Parte 10, porque {why}. La viga se toma arriostrada contra el giro, como lo pide su propio diseño.",
   "aisc.st.st-lines": "hay más de una línea de tornillos",
   "aisc.st.st-count": "el número de tornillos no es de 2 a 12",
   "aisc.st.st-pitch": "los tornillos no están a 3 in. (76 mm)",
@@ -7906,5 +7907,6 @@
   "aisc.as.base-rows": "Hay más de dos filas de barras de anclaje: solo se cuenta la fila exterior.",
   "aisc.as.base-contact": "La compresión pasa del pilar a la placa por contacto.",
   "aisc.all.aid": "Las uniones con tornillos y aceros de EE. UU. se comprueban según AISC 360-22, hasta donde está programado, con las combinaciones del método de cada una (LRFD si no se eligió).",
-  "aisc.all.code": "AISC 360-22"
+  "aisc.all.code": "AISC 360-22",
+  "aisc.of": "{a} de {b}"
 }

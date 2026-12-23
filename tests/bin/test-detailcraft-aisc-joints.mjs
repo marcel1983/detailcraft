@@ -17,6 +17,7 @@ const X = await load('aisc/check.js'), { kindTypes } = await load('conn-kinds.js
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
 const near = (a, b, m, tol = 0.01) => ok(Number.isFinite(a) && Math.abs(a - b) <= tol * Math.abs(b), m + ': ' + a + ' for ' + b);
+const near2 = (a, b) => Math.abs(a - b) < 1e-9;
 const KIN = KIP * IN, kNm = (kipin) => kipin * KIN / 1e6, kN = (k) => k * KIP / 1e3;
 /** A model from members and one connection; turn: about the vertical, degrees; flip: mirrored across the xz plane. */
 function joint(members, conn, { turn = 0, flip = false, design = {} } = {}) {
@@ -79,6 +80,33 @@ for (const [name, [ms, conn]] of Object.entries(KINDS)) {
   for (const f of [{ V: 1e5 }, { N: 1e5 }, { N: -1e5 }, { M: 1e5 }, { M: -1e5 }, { H: 1e5 }]) for (const method of ['LRFD', 'ASD']) { const s = J.check(f, { method }).summary.status; ok(s !== 'ok', name + ' lets ' + JSON.stringify(f) + ' pass (' + method + ')'); }
   const r = J.check(F[0]); ok(r.rows.every((q) => q.status !== 'not-checked' || (q.why && q.ratio === null && q.available === null)), name + ': what is not checked says why and has no ratio'); ok(r.rows.every((q) => q.status === 'not-checked' || (q.eq !== undefined && Number.isFinite(q.available) && Array.isArray(q.inputs))), name + ': every row has its equation and numbers');
 }
+// ---- no applicable limit state may go missing without a word: what each kind must have a row for (worked out or told as not checked) under each force
+const has = (r, list, m) => { const got = new Set(r.rows.map((q) => q.id)); const gone = list.split(' ').filter((k) => !got.has(k)); ok(!gone.length, m + ' lacks ' + gone.join(', ') + ' of ' + [...got].join()); };
+const go = (name, F, design = {}) => { const [ms, conn] = KINDS[name]; return joint(ms, conn, { design: { ...FC, ...design } }).check(F); };
+has(go('sheartab', { V: 60 }), 'boltShear boltBearing shearYield shearRupture blockShear weld weldMin weldDuctile baseShear', 'a tab with shear');
+has(go('sheartab', { V: 60, N: 30 }), 'tensionYield tensionRupture webYielding plateTogether flexRupture', 'a pulled tab on a flange');
+has(go('sheartab', { V: 60, N: -30 }), 'webYielding webCrippling plateTogether', 'a pushed tab on a flange');
+has(go('endplate', { V: 60 }), 'boltShear boltBearing shearYield shearRupture blockShear weld baseShear', 'an end plate with shear');
+has(go('endplate', { N: 60 }), 'boltTension prying weld', 'a pulled end plate'); has(go('endplate', { V: 60, M: 40 }), 'forceM', 'an end plate with a moment');
+has(go('clipangle', { V: 60 }), 'boltShear boltBearing shearYield shearRupture blockShear angleThickMax', 'clip angles'); has(go('clipangle', { N: 60 }), 'boltTension prying', 'pulled clip angles');
+has(go('moment', { V: 60, M: 80 }), 'boltShear boltBearing tensionYield tensionRupture blockShear compression flangeHoles flangeBending webYielding webCrippling webBuckling panelZone weld', 'flange plates');
+has(go('splice', { V: 60, M: 80 }), 'boltShear boltBearing tensionYield tensionRupture blockShear compression flangeHoles shearYield shearRupture flexYield flexRupture', 'a splice');
+has(go('gusset', { N: 80 }), 'boltShear boltBearing tensionYield tensionRupture blockShear whitmore weld', 'a pulled brace'); has(go('gusset', { N: -80 }), 'boltShear boltBearing buckling weld', 'a pushed brace');
+has(go('gusset of a tube', { N: 80 }), 'weld baseShear tensionYield tensionRupture whitmore blockShear', 'a pulled tube'); has(go('baseplate', { N: -600 }), 'concreteBearing plateBending weldMin anchorConcrete', 'a pressed base');
+has(go('baseplate', { N: -300, M: 150, V: 10 }), 'concreteBearing plateBending boltTension anchorConcrete anchorShear weld', 'a base with a moment'); has(go('baseplate', { N: 60 }), 'boltTension plateBending anchorConcrete weld', 'a lifted base');
+has(go('purlin', { V: 8 }), 'boltShear plateBending weld support', 'a purlin'); ok(go('baseplate', { N: -600 }, { fc: undefined }).rows.some((q) => q.why === 'concrete'), 'no f\'c: the concrete is not checked');
+{ const slip = go('sheartab', { V: 60 }, { slip: { class: 'A', ns: 1 } }); has(slip, 'boltSlip', 'a slip-critical tab'); near(row(slip, 'boltSlip').phi, 1, 'J3.9a: φ 1.00 with standard holes', 1e-9);
+  const [ms, conn] = KINDS.sheartab, big = { ...conn, params: { ...conn.params, hole: 24 } }, over = joint(ms, big).check({ V: 60 }); ok(over.summary.status !== 'ok' && over.rows.some((q) => ['hole-size', 'hole-slip'].includes(q.why)), 'an oversized hole without slip is told');
+  const held = joint(ms, big, { design: { slip: { class: 'A', ns: 1 } } }).check({ V: 60 }); ok(!held.rows.some((q) => q.why === 'hole-slip') && near2(row(held, 'boltSlip')?.phi, 0.85), 'with slip: J3.9a φ 0.85 for oversized holes');
+  const no = joint({ ...ms, b: { ...ms.b, material: 'Mystery' } }, conn).check({ V: 60 }); ok(no.summary.status === 'not-checked' && no.rows.some((q) => q.why === 'grade' && q.vars.grade === 'Mystery'), 'a steel nobody knows is not checked');
+  const bolt = joint(ms, { ...conn, params: { ...conn.params, grade: 'X99' } }).check({ V: 60 }); ok(!bolt.summary.ok && bolt.rows.some((q) => q.why === 'bolt-grade'), 'nor a bolt'); }
+// a tab on a beam with a slope, and on a girder with the beam coped
+{ const J0 = joint({ c: COL, b: beam('W16X50', { end: [7000, 0, 4500] }) }, { ...TAB, params: { ...TAB.params, eh: 60, width: 130 } }), s = J0.check({ V: 60 }); has(s, 'boltShear shearYield weld', 'a tab on a sloped beam'); ok(s.summary.status === 'not-checked' && s.rows.some((q) => q.why === 'weld-lines'), 'the tab turned with the beam does not lie on the column: its weld is told');
+  const q = joint({ c: COL, b: beam('W16X50', { end: [7000, 0, 4500] }) }, { ...TAB, params: { ...TAB.params, plumb: 1 } }).check({ V: 60 }); ok(row(q, 'weld'), 'the weld of a plumb tab on a sloped beam is worked out');
+  const G0 = joint({ c: beam('W18X50', { start: [0, -3000, 3000], end: [0, 3000, 3000] }), b: beam('W16X50') }, { ...TAB, params: { ...TAB.params, girder: 1 } }), g = G0.check({ V: 60 }); has(g, 'boltShear shearYield copedBending blockShear', 'a coped beam on a girder');
+  const h = joint({ c: { ...COL, profile: 'HSS8X8X1/4', material: 'A500 Gr C' }, b: beam('W16X50') }, TAB).check({ V: 60, N: 20 }); ok(h.summary.status === 'not-checked' && h.rows.some((q) => q.why === 'problem'), 'a tab on a tube, which this version does not build, is not checked'); }
+// the twist and the weak-axis moment of a solved frame are never lost
+ok(go('sheartab', { V: 60, Mz: 2 }).rows.some((q) => q.id === 'forceMz') && go('sheartab', { V: 60, T: 2 }).rows.some((q) => q.id === 'forceT'), 'Mz and T are told');
 for (const t of kindTypes()) ok(checkOf(t) || X.checkJoint({ members: [], connections: [], profiles: [] }, { id: 'x', type: t, params: {} }, { parts: [], bolts: [], welds: [], byId: new Map(), problems: [] }, { V: 1 }).summary.status === 'not-checked', t + ' answers, or says it is not coded');
 
 console.log(`test-detailcraft-aisc-joints: ${pass} passed, ${fail} failed`);

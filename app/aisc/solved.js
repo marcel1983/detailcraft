@@ -47,11 +47,13 @@ export function solvedCases(state, conn, built, frame, sol, method) {
   return cases.length ? { cases, of: combos.length, why: null } : { cases, of: 0, why: 'not-in-analysis' };
 }
 
-/** The cases a connection keeps of them: at most `max`, the ones that use the joint most first when there are more. */
+/** The cases a connection keeps of them: at most `max`. When there are more: the worst one of every limit state, then the ones that use the joint most. */
 export function worstCases(state, conn, built, cases, max = 50) {
   if (cases.length <= max) return cases;
-  const r = checkCases(state, conn, built, cases), worst = r.cases.map((c, i) => [i, c.summary.worst ?? Infinity]).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, max).map(([i]) => i).sort((a, b) => a - b);
-  return worst.map((i) => cases[i]);
+  const r = checkCases(state, conn, built, cases), keep = new Set(r.rows.filter((q) => q.ratio !== null).sort((a, b) => b.ratio - a.ratio).map((q) => q.case));
+  const use = r.cases.map((c, i) => [i, c.rows.reduce((s, q) => s + (q.ratio === null ? 0 : Math.min(q.ratio, 1e3)), 0)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  for (const [i] of use) keep.add(i);
+  return [...keep].slice(0, max).sort((a, b) => a - b).map((i) => cases[i]);
 }
 
 export function checkSolved(state, conn, built, frame, sol) {
