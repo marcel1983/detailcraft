@@ -158,8 +158,9 @@ function build(conn, ctx) {
     if (!(T2 > 0)) say('base.warn.set-none');
     else if (p.lugD > 0) say('base.warn.set-lug');
     else {
+      // it is set and grouted before the column comes: a piece of its own, not one of the column's assembly
       const a = at(-S.length / 2, 0, -T2 / 2), b = at(S.length / 2, 0, -T2 / 2), key = conn.id + '.set';
-      plates.push({ key, role: t('base.role.set'), profileName: plName(T2, S.width), material: p.plateGrade || 'A36', start: a, end: b, rotation: 0, position: 'middle', attachTo: conn.column, loose: true, ...(S.round ? { outline: circle(p.length) } : {}) });
+      plates.push({ key, role: t('base.role.set'), profileName: plName(T2, S.width), material: p.plateGrade || 'A36', start: a, end: b, rotation: 0, position: 'middle', attachTo: null, phaseOf: conn.column, loose: true, ...(S.round ? { outline: circle(p.length) } : {}) });
       for (const [x, y] of rods) holes.push({ target: key, world: at(x, y, -T2 / 2), face: 'plate', d: p.rodD + 25.4 / 16 });
       if (p.grout < T2) say('base.warn.set-grout', { t: num(T2), g: num(p.grout) });
     }
@@ -169,7 +170,7 @@ function build(conn, ctx) {
     const on = plates.filter((w) => w.loose && w.key !== conn.id + '.set');
     if (!on.length) say('base.warn.washer-weld');
     else for (const w of on) welds.push({ conn: conn.id, kind: 'fillet', size: p.washerWeld, between: [plate.key, w.key], length: 4 * ws, ...whereAt('base.weld.washer'), allRound: true, field: true });
-    if (on.length && p.washerWeld > (p.washerT || row?.washerT || 0) + 1e-6) say('conn.warn.cst-weld', { weld: num(p.washerWeld), t: num(p.washerT || row?.washerT || 0) });
+    if (on.length && p.washerWeld > (p.washerT || row?.washerT || 0) + 1e-6) say('base.warn.washer-thick', { weld: num(p.washerWeld), t: num(p.washerT || row?.washerT || 0) });
   }
   return { ...made, plates, holes, bolts, welds, problems: [...new Set(problems)] };
 }
@@ -227,6 +228,7 @@ defineParams({
   stiffTwo: { label: 'base.param.stiff-two', help: 'base.help.stiff-two' }, stiffN: { label: 'base.param.stiff-n', help: 'base.help.stiff-n' },
 });
 extendKind('baseplate', {
+  carried: (state, c) => (allParams(c).level === 2 ? [[c.column, c.id + '.set']] : []),   // the column stands on its setting plate
   params: MORE,
   methods: [{ when: (c) => !!c.extra?.holes || Object.keys(MORE).some((k) => c.params?.[k] !== undefined && !TALKS.has(k)), build }],
   hides(p, k, x) {

@@ -31,7 +31,7 @@ import { sideBlock } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './title-block.js';
 import { t } from './i18n.js';
 import { edgeLines, isBent } from './profiles.js';
-import { rowH, rowV } from './dimrows.js';
+import { rowH, rowV, twoEnds } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
@@ -219,17 +219,21 @@ function drawPart(part0, info) {
   // dimensions: the stations of the holes seen in this view along the bottom (a flange's under the flange plan), overall length below that
   const DS = dimStyle(), seenHoles = DS.holes ? faceHoles : [];   // the set's dimension style: which groups are dimensioned
   const endsX = { lo: ex(0) - 8, hi: ex(L) + 8 };
-  const stations = uniq([0, ...seenHoles.map((h) => h.x), ...(slotted && DS.holes ? slotStations(part, 'front') : []), L]);
+  const rows = isPlate ? twoEnds(seenHoles, 'y', 'x', H, uniq) : null;   // the upper row's stations over the plate, the lower one's under it
+  const stations = uniq([0, ...(rows ? rows[0] : seenHoles.map((h) => h.x)), ...(slotted && DS.holes ? slotStations(part, 'front') : []), L]);
   track.using(holeConns(seenHoles, 'x'));
   const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
   track.using(own);
+  if (rows) { track.using(own); rowH(draw('h'), { vals: uniq([0, ...rows[1], L]), at: ex, line: ey(h2) + far(8), from: ey(h2) + 1, ord: 'never', ...endsX }); }
   if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
   const ys = DS.heights ? uniq([...seenHoles.map((h) => h.y), ...(slotted && DS.holes ? slotsSeen(part, 'front').flatMap((q) => [q.y0, q.y1]) : [])]) : [];
   let right = ex(L) + far(18), after = ex(L) + 1;
+  const ends = isPlate && ys.length ? twoEnds(seenHoles, 'x', 'y', L, uniq) : null;
+  if (ends) { track.using(own); rowV(draw('v'), { vals: [-h2, ...ends[0], h2], at: ey, line: ex(0) - far(8), from: ex(0) - 1, ord: 'need' }); }
   if (ys.length && !part.outline) {
     track.using(holeConns(seenHoles, 'y'));
-    const end = rowV(draw('v'), { vals: [-h2, ...ys, h2], at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
+    const end = rowV(draw('v'), { vals: [-h2, ...(ends ? ends[1] : ys), h2], at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' });
     right = Math.max(right, end + far(4)); after = end + 0.5;
     track.using(own);
   }
@@ -522,16 +526,22 @@ function shapedDrawing(part, info, g) {
   const thinOut = (all, room) => { const vals = spaced(all); return vals.length > 2 && vals.length <= room ? vals : [vals[0], vals[vals.length - 1]]; };
   // the set's dimension style: which groups; any style but 'auto' draws them as the other drawings' rows
   const DS = dimStyle(), corners = DS.edges ? pts : [], holesAt = DS.holes ? part.holes : [], rowsOf = DS.style !== 'auto';
-  const xs = thinOut(uniq([0, L, ...corners.map((p) => p[0]), ...holesAt.map((h) => h.x)]), 24);
-  const ys = DS.heights ? thinOut(uniq([-w / 2, w / 2, ...corners.map((p) => p[1]), ...holesAt.map((h) => h.y)]), 16) : [-w / 2, w / 2];
+  const upLow = twoEnds(holesAt, 'y', 'x', w, uniq), along = (l) => thinOut(uniq([0, L, ...corners.map((p) => p[0]), ...l]), 24);
+  const xs = along(upLow ? upLow[0] : holesAt.map((h) => h.x)), xsUp = upLow ? along(upLow[1]) : [];
+  const ends = DS.heights ? twoEnds(holesAt, 'x', 'y', L, uniq) : null, heights = (l) => thinOut(uniq([-w / 2, w / 2, ...corners.map((p) => p[1]), ...l]), 16);
+  const ys = DS.heights ? heights(ends ? ends[1] : holesAt.map((h) => h.y)) : [-w / 2, w / 2], ysLeft = ends ? heights(ends[0]) : [];
   let yChain = ey(-w / 2) - far(9), xEnd = ex(L) + far(ys.length > 2 ? 19 : 10);
   const rec = (dir) => ({ P, T, dimId: S.dimId, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });
   // along, then its overall; up the side, then its overall (in this order: the sheet's content hash is made from it)
   if (xs.length > 2 && rowsOf) yChain = rowH(rec('h'), { vals: xs, at: ex, line: ey(-w / 2) - far(8), from: ey(-w / 2) - 1, ord: 'always', lo: ex(0) - 8, hi: ex(L) + 8 }) + far(8) - 0.5;
   else if (xs.length > 2) for (let i = 1; i < xs.length; i++) dimH(ex(xs[i - 1]), ex(xs[i]), yChain, ey(-w / 2) - 1, xs[i] - xs[i - 1]);
+  if (xsUp.length > 2 && rowsOf) rowH(rec('h'), { vals: xsUp, at: ex, line: ey(w / 2) + far(8), from: ey(w / 2) + 1, ord: 'never', lo: ex(0) - 8, hi: ex(L) + 8 });
+  else for (let i = 1; i < xsUp.length; i++) dimH(ex(xsUp[i - 1]), ex(xsUp[i]), ey(w / 2) + far(8), ey(w / 2) + 1, xsUp[i] - xsUp[i - 1]);
   if (DS.overall) dimH(ex(0), ex(L), yChain - far(8), ey(-w / 2) - 1, L);
   if (ys.length > 2 && rowsOf) xEnd = rowV(rec('v'), { vals: ys, at: ey, line: ex(L) + far(10), from: ex(L) + 1, ord: 'need' }) + far(5);
   else if (ys.length > 2) for (let i = 1; i < ys.length; i++) dimV(ey(ys[i - 1]), ey(ys[i]), ex(L) + far(10), ex(L) + 1, ys[i] - ys[i - 1]);
+  if (ysLeft.length > 2 && rowsOf) rowV(rec('v'), { vals: ysLeft, at: ey, line: ex(0) - far(8), from: ex(0) - 1, ord: 'need' });
+  else for (let i = 1; i < ysLeft.length; i++) dimV(ey(ysLeft[i - 1]), ey(ysLeft[i]), ex(0) - far(8), ex(0) - 1, ysLeft[i] - ysLeft[i - 1]);
   if (DS.overall) dimV(ey(-w / 2), ey(w / 2), xEnd, ex(L) + 1, w);
   // the height of the left end too when it differs from the width (a tapered web: its two depths)
   const left = uniq(pts.filter((p) => p[0] < 0.5).map((p) => p[1]));
@@ -612,12 +622,14 @@ export function weldSpot(part, other, w = null) {
     if (x > 0 && x < L && y > -w2 && y < w2) return { x, y, face: true };
   }
   const pts = part.outline ? part.outline.pts.map(([x, y]) => [x, y]) : [[0, -w2], [L, -w2], [L, w2], [0, w2]];
+  // a doubler lies all along the column's line: which of its edges a weld is on is known by the weld
+  const way = { 'stiff.weld.doubler-side': 0, 'stiff.weld.doubler-end': 1 }[w?.whereKey], on = (p, q) => way === undefined || (Math.abs((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) > 0.7 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1])) === (way === 0);
   const d = [0, 1, 2].map((i) => b[i] - a[i]), dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
   let best = null;
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
     const k = Math.max(0, Math.min(1, ((m[0] - a[0]) * d[0] + (m[1] - a[1]) * d[1] + (m[2] - a[2]) * d[2]) / dd)), dist = Math.hypot(m[0] - a[0] - d[0] * k, m[1] - a[1] - d[1] * k, m[2] - a[2] - d[2] * k);
-    if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1 && (!best || dist < best.dist - 1e-6)) best = { x: m[0], y: m[1], face: false, dist };
+    if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1 && on(p, q) && (!best || dist < best.dist - 1e-6)) best = { x: m[0], y: m[1], face: false, dist };
   });
   return best;
 }

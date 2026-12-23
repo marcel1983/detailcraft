@@ -8172,7 +8172,7 @@
     "one": "{n} agujero de mortero diám. {d}, desde el centro del pilar (cotas exteriores)",
     "other": "{n} agujeros de mortero diám. {d}, desde el centro del pilar (cotas exteriores)"
   },
-  "base.sheet.pocket": "hueco para el tope de cortante {w} x {t}, {d} de profundidad desde la cara superior de la zapata, a trazos",
+  "base.sheet.pocket": "hueco para el tope de cortante {w} x {t}, {d} de profundidad desde la cara superior de la zapata, a trazos, con su centro en el centro del pilar",
   "frame.joint.geo.round": "su placa de base es redonda",
   "frame.joint.geo.rods": "sus barras no son dos a cada lado del pilar",
   "base.warn.rod-in-lug": "La barra en {x}, {y} atraviesa el tope de cortante.",
@@ -8765,5 +8765,9 @@
   "brac.warn.base-later": "El pilar tiene aquí una placa base ({base}), y esta cartela está solo sobre el pilar. Para soldarla también a la placa base, bórrela y use otra vez Cartela de arriostramiento.",
   "brac.p.cases": "La comprobación de resistencia tiene sus propios casos de carga, con otras fuerzas para esta diagonal: {list}. La fuerza de arriba es para las cifras de aquí.",
   "aisc.case.brace-other": "En Cada diagonal hay otra fuerza escrita: {list}. Este caso se comprueba con las suyas.",
-  "aisc.case.brace-take": "Usar las fuerzas de Cada diagonal"
+  "aisc.case.brace-take": "Usar las fuerzas de Cada diagonal",
+  "base.warn.washer-thick": "La soldadura de las arandelas de chapa ({weld} mm) es mayor que su espesor ({t} mm).",
+  "dwg.anchor.col.grout": "Mortero",
+  "dwg.anchor.col.concrete": "Cota del hormigón",
+  "dwg.anchor.note1-grout": "Longitud de la barra = empotramiento + mortero + placa + vuelo."
 }

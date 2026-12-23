@@ -79,5 +79,5 @@ export async function connKit(name) {
   }
   const done = () => { console.log(`${name}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); };
   const refused = (fn, what) => { let e = null; try { fn(); } catch (x) { e = x; } ok(!!e, what); return e?.message || ''; };
-  return { L, S, ok, same, near, model, marks, problems, sound, steel, everywhere, kept, ifc, sheets, lang, refused, done };
+  return { load, L, S, ok, same, near, model, marks, problems, sound, steel, everywhere, kept, ifc, sheets, lang, refused, done };
 }

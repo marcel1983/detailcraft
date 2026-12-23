@@ -79,7 +79,7 @@ function anglesMade(id, d, faces, a, b, problems, drafts) {
     const face = (e) => { const s = F[e]; return s && !slanted(s) ? { x0: i ? b - s.c : s.c - a, ku: 0, kv: 0, [P.slbb ? 'ku' : 'kv']: i ? -s.kv : s.kv } : null; }, s = face('start'), e = face('end');
     return {
       id: id + q.suffix, member: id, conn: null, type: m.type, role: ROLE[m.type] && t(ROLE[m.type]), ifc: IFC_CLASS[m.type], name: m.name,
-      profile: P.leg, profileName: P.leg.name, material: m.material, frame: q.frame, voff: 0, length: q.frame.len, start: q.start, end: q.end, position: 'middle', rotation: q.rotation, phase: m.phase || 1,
+      profile: P.leg, profileName: P.leg.name, pair: P.name, material: m.material, frame: q.frame, voff: 0, length: q.frame.len, start: q.start, end: q.end, position: 'middle', rotation: q.rotation, phase: m.phase || 1,
       holes: [], cuts: [], setback: i ? { start: d.setback.end, end: d.setback.start } : { ...d.setback }, endCuts: s || e ? (i ? { start: e, end: s } : { start: s, end: e }) : null,
       attachTo: i ? id : m.attach && drafts.has(m.attach) ? m.attach : null, ...(i ? { loose: true } : {}), ...(m.asmAs && !i ? { asmAs: m.asmAs } : {}), ...(m.noLift ? { noLift: true } : {}),
     };
@@ -309,7 +309,7 @@ export function build(state, opts = {}) {
   for (const p of plates) {
     let plk = null;
     if (cache && p.r && !p.r.nokeep) {   // a plate part of a kept generator result: found again when its main member's phase and the holes drilled in it are the same
-      plk = (drafts.get(p.attachTo)?.m.phase || 1) + '|' + (holeSrc.has(p.key) ? holeSrc.get(p.key).join('|') : '');
+      plk = (drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1) + '|' + (holeSrc.has(p.key) ? holeSrc.get(p.key).join('|') : '');
       const row = cache.pl && cache.pl.get(p.r), had = row && row[p.i];
       if (had && had.plk === plk) { keep(had.part); if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = had; continue; }
     }
@@ -319,7 +319,7 @@ export function build(state, opts = {}) {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
       position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
-      phase: drafts.get(p.attachTo)?.m.phase || 1,
+      phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
     if (plk !== null) { if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = { plk, part: madeP }; }

@@ -20,7 +20,7 @@ import { t } from './i18n.js';
 import { endX } from './geom.js';
 import { edgeLines, isBent } from './profiles.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
-import { rowH, rowV } from './dimrows.js';
+import { rowH, rowV, twoEnds } from './dimrows.js';
 import { dimStyle, offNotes, spread as far, lenText, plateText, sizeText, weightText, weightUnit, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
@@ -150,14 +150,17 @@ function face(S, part, info, n, x0, y0) {
   });
   // the places along: the holes seen here and the corners of an outline, then the overall; up the right side the heights
   const pts = o && DS.edges ? [o.pts, ...(o.inner || [])].flat() : [], seen = DS.holes ? holes : [], own = part.conn ? [part.conn] : null;
-  const xs = uniq([0, ...pts.map((q) => q[0]), ...seen.map((h) => h.x), ...(slotted && DS.holes ? slotStations(part, 'front') : []), L]), low0 = Math.min(ey(-h2), since(S, i0).y0);
+  const upLow = flat ? twoEnds(seen, 'y', 'x', H, uniq) : null, ends = flat ? twoEnds(seen, 'x', 'y', L, uniq) : null;
+  const xs = uniq([0, ...pts.map((q) => q[0]), ...(upLow ? upLow[0] : seen.map((h) => h.x)), ...(slotted && DS.holes ? slotStations(part, 'front') : []), L]), low0 = Math.min(ey(-h2), since(S, i0).y0);
   S.track.using(conns(part, seen, 'x'));
   let y = Math.min(ey(-h2) - far(8), low0 - far(4.2));
   if (xs.length > 2) y = rowH(S.row('h', V), { vals: xs, at: ex, line: y, from: ey(-h2) - 1, ord: o ? 'always' : 'need', lo: ex(0) - 8, hi: ex(L) + 8 }) - far(3.5);
   S.track.using(own);
+  if (upLow) rowH(S.row('h', V), { vals: uniq([0, ...pts.map((q) => q[0]), ...upLow[1], L]), at: ex, line: ey(h2) + far(8), from: ey(h2) + 1, ord: 'never', lo: ex(0) - 8, hi: ex(L) + 8 });
+  if (ends && DS.heights) rowV(S.row('v', V), { vals: uniq([-h2, ...pts.map((q) => q[1]), ...ends[0], h2]), at: ey, line: ex(0) - far(8), from: ex(0) - 1, ord: 'never', lo: ey(-h2) - 6, hi: ey(h2) + 6 });
   if (part.endCuts && !o) y = Math.min(y, low0 - far(13));
   if (DS.overall) S.dimH(ex(0), ex(L), y, xs.length > 2 ? y + far(3.5) - 0.5 : ey(-h2) - 1, L, V);
-  const ys = DS.heights ? uniq([-h2, ...pts.map((q) => q[1]), ...seen.map((h) => h.y), ...(slotted && DS.holes ? slotsSeen(part, 'front').flatMap((q) => [q.y0, q.y1]) : []), h2]) : [-h2, h2];
+  const ys = DS.heights ? uniq([-h2, ...pts.map((q) => q[1]), ...(ends ? ends[1] : seen.map((h) => h.y)), ...(slotted && DS.holes ? slotsSeen(part, 'front').flatMap((q) => [q.y0, q.y1]) : []), h2]) : [-h2, h2];
   let x = ex(L) + far(ys.length > 2 ? 10 : 7), from = ex(L) + 1;
   if (ys.length > 2) { S.track.using(conns(part, seen, 'y')); from = rowV(S.row('v', V), { vals: ys, at: ey, line: x, from, ord: o ? 'always' : 'need', lo: ey(-h2) - 6, hi: ey(h2) + 6 }) + 0.5; x = from + far(4.5); S.track.using(own); }
   if (DS.overall) S.dimV(ey(-h2), ey(h2), x, from, H, V);

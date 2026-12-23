@@ -8270,7 +8270,7 @@
     "one": "{n} grout hole {d} dia., from the column center (outer dimensions)",
     "other": "{n} grout holes {d} dia., from the column center (outer dimensions)"
   },
-  "base.sheet.pocket": "shear lug pocket {w} x {t}, {d} deep from the top of the footing, dashed",
+  "base.sheet.pocket": "shear lug pocket {w} x {t}, {d} deep from the top of the footing, dashed, its middle on the middle of the column",
   "frame.joint.geo.round": "its base plate is round",
   "frame.joint.geo.rods": "its anchor rods are not two on each side of the column",
   "base.warn.rod-in-lug": "The rod at {x}, {y} runs through the shear lug.",
@@ -8863,5 +8863,9 @@
   "brac.warn.base-later": "The column has a base plate here ({base}), and this gusset stands on the column alone. To weld it to the base plate too, delete it and use Bracing gusset again.",
   "brac.p.cases": "The strength check has load cases of its own, with other forces for this brace: {list}. The force above is for the figures here.",
   "aisc.case.brace-other": "Another force is typed under Each brace: {list}. This case is checked with its own.",
-  "aisc.case.brace-take": "Use the forces under Each brace"
+  "aisc.case.brace-take": "Use the forces under Each brace",
+  "base.warn.washer-thick": "The weld of the plate washers ({weld} mm) is larger than the washers are thick ({t} mm).",
+  "dwg.anchor.col.grout": "Grout",
+  "dwg.anchor.col.concrete": "Top of concrete",
+  "dwg.anchor.note1-grout": "Rod length = embedment + grout + plate + projection."
 }

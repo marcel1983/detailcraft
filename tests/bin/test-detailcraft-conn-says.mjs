@@ -4,9 +4,8 @@
  * panels, a joint named by its marks.
  * Run: node bin/test-detailcraft-conn-says.mjs. Exit 0 = pass.
  */
-import { pathToFileURL } from 'node:url';
 import { connKit } from '../lib/conn-kit.mjs';
-const K = await connKit('says'), { L, ok, same, near, model, marks } = K, load = (f) => import(pathToFileURL((process.env.DETAILCRAFT_APP || '/work/app') + '/' + f).href), X = await load('aisc/check.js'), Br = await load('conn-bracing.js');
+const K = await connKit('says'), { L, ok, same, near, model, marks } = K, { load } = K, X = await load('aisc/check.js'), Br = await load('conn-bracing.js');
 const texts = (set) => set.sheets.flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s));
 
 // ---- two braces under a beam drawn at its top of steel: each passes the middle of the beam by its own distance, the same for both ----

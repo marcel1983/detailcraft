@@ -8165,7 +8165,7 @@
     "one": "{n} agujero de mortero diám. {d}, desde el centro de la columna (cotas exteriores)",
     "other": "{n} agujeros de mortero diám. {d}, desde el centro de la columna (cotas exteriores)"
   },
-  "base.sheet.pocket": "hueco para la llave de cortante {w} x {t}, {d} de profundidad desde arriba de la zapata, a trazos",
+  "base.sheet.pocket": "hueco para la llave de cortante {w} x {t}, {d} de profundidad desde arriba de la zapata, a trazos, con su centro en el centro de la columna",
   "frame.joint.geo.round": "su placa base es redonda",
   "frame.joint.geo.rods": "sus anclas no son dos a cada lado de la columna",
   "base.warn.rod-in-lug": "El ancla en {x}, {y} atraviesa la llave de cortante.",
@@ -8758,5 +8758,9 @@
   "brac.warn.base-later": "La columna tiene aquí una placa base ({base}), y esta placa de unión está solo sobre la columna. Para soldarla también a la placa base, bórrela y use otra vez Placa de unión de contravientos.",
   "brac.p.cases": "La revisión de resistencia tiene sus propios casos de carga, con otras fuerzas para este contraviento: {list}. La fuerza de arriba es para las cifras de aquí.",
   "aisc.case.brace-other": "En Cada contraviento hay otra fuerza escrita: {list}. Este caso se revisa con las suyas.",
-  "aisc.case.brace-take": "Usar las fuerzas de Cada contraviento"
+  "aisc.case.brace-take": "Usar las fuerzas de Cada contraviento",
+  "base.warn.washer-thick": "La soldadura de las rondanas de placa ({weld} mm) es mayor que su espesor ({t} mm).",
+  "dwg.anchor.col.grout": "Mortero",
+  "dwg.anchor.col.concrete": "Nivel del concreto",
+  "dwg.anchor.note1-grout": "Longitud del ancla = empotramiento + mortero + placa + proyección."
 }
