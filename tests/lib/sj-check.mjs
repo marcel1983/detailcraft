@@ -24,11 +24,11 @@ export async function joints(load) {
       const plies = b.parts.filter((p) => (p.holes || []).some((h) => { const w = X.Drw.holeGeom(p, h); return line(q, w.c) < 0.06 && Math.abs(dot(w.axis, q.axis)) > 0.9999 && Math.abs(dot(sub(w.c, q.head), q.axis)) < Math.max(400, p.profile.depth); }));
       ok(plies.length >= 2, name + ': every bolt has a hole in each ply', plies.map((p) => p.id).join() || 'none');
     }
-    for (const w of b.welds.filter((w) => !w.hand)) { const [p, q] = w.between.map((k) => b.byId.get(k)); ok(p && q, name + ': a weld names two parts', w.between.join()); if (p && q) ok(H.seams(p, q, { memberOf: (id) => m.member(id) }).length > 0 || touch(p, q), name + ': a weld touches both parts', w.whereKey); ok(w.length > 0 && w.size > 0 && w.whereKey, name + ': a weld has its size, length and place'); }
+    for (const w of b.welds.filter((w) => !w.hand)) { const [p, q] = w.between.map((k) => b.byId.get(k)); ok(p && q, name + ': a weld names two parts', w.between.join()); if (p && q) ok(H.seams(p, q, { memberOf: (id) => m.member(id) }).length > 0 || touch(p, q, 3 + (w.groove?.root || 0)), name + ': a weld touches both parts', w.whereKey); ok(w.length > 0 && (w.size > 0 || w.groove) && w.whereKey, name + ': a weld has its size, length and place'); }
     const c = X.Clash.clashCheck(m.state, b).clashes; ok(!c.length, name + ': nothing overlaps', JSON.stringify(c.slice(0, 2)).slice(0, 300));
     ok(!/NaN|undefined/.test(JSON.stringify([b.bolts, b.welds])), name + ': every number is there');
   }
-  const touch = (p, q) => { for (const [a, b] of [[p, q], [q, p]]) for (const s of samples(a)) if (H.gapTo(b, s) < 3) return true; return false; };
+  const touch = (p, q, most = 3) => { for (const [a, b] of [[p, q], [q, p]]) for (const s of samples(a)) if (H.gapTo(b, s) < most) return true; return false; };
   const samples = (p) => { const out = [], L = p.length, pr = p.profile, w = (pr.width || pr.b || 0) / 2, d = (pr.depth || pr.t || 0) / 2; for (let i = 0; i <= 12; i++) for (const u of [-w, -w / 2, 0, w / 2, w]) for (const v of [-d, 0, d]) out.push(G.toWorld(p.frame, L * i / 12, u, v, p.voff || 0)); return out; };
   const marked = (b) => Object.assign(X.Mk.markParts(b), { footingMark: new Map() });
   const sets = (m, o = {}) => { const b = X.B.build(m.state), k = marked(b); return [X.Drw.drawingSet(m.state, b, k, { date: '2026-01-05', ...o }), X.Shop.shopSet(b, k, { state: m.state, issues: m.state.issues })]; }, sheets = (m, o) => sets(m, o).flatMap((s) => s.sheets);
@@ -46,7 +46,7 @@ export async function joints(load) {
   async function rounds(name, make, want = {}) {
     const x = make(), { m } = x, first = X.B.build(m.state), n = { bolts: first.bolts.length, welds: first.welds.length, parts: first.parts.length, ...want }, text = m.toJSON(), refs = m.state.members.map((q) => ({ kind: 'member', id: q.id }));
     bad(first, m, name, n); const count = (b, k, what) => same([b.bolts.length, b.welds.length, b.parts.length], [n.bolts, n.welds, n.parts].map((v) => v * k), name + ': ' + what);
-    { const re = X.M.readModel(text), flat = (l) => l.map((c) => JSON.stringify(Object.entries(c).sort())); same([flat(re.state.connections), re.warnings], [flat(m.state.connections), []], name + ': the file'); }
+    { const re = X.M.readModel(text), flat = (l) => l.map((c) => JSON.stringify(Object.entries({ ...c, params: Object.entries(c.params).sort() }).sort())); same([flat(re.state.connections), re.warnings], [flat(m.state.connections), []], name + ': the file'); }
     // copied 10 m away: a joint of its own
     { const clip = X.Clip.readClip(JSON.stringify(X.Clip.copyClip(m.state, refs).clip)); m.change('paste', (tx) => X.Clip.pasteInto(tx, clip, [0, 10000, 0])); const b = X.B.build(m.state); count(b, 2, 'copied'); bad(b, m, name + ', copied');
       for (const c of m.state.connections) if (c.extra?.shareWith) ok(m.state.connections.some((q) => q.id === c.extra.shareWith && q.column === c.column), name + ': a copied pair is a pair of its own'); m.undo(); same(m.toJSON(), text, name + ': undo of the copy'); }
@@ -68,7 +68,7 @@ export async function joints(load) {
       for (const s of l.filter((q) => q.kind === 'field' || q.kind === 'assembly' || /detail|part/.test(q.id))) { const o = labels(s); ok(!o.length, name + ': no label on another, ' + s.id, o.slice(0, 3).join(' | ')); }
       for (const s of sets(m)) { const list = X.Is.planIssue(s.sheets, m.state.issues, s.sheets.map((q) => q.id), { date: '2026-01-05', plain: s.plain() }); m.change('issue', (tx) => tx.addIssues(list)); } const saved = m.toJSON(), changed = () => sets(m).flatMap((s) => { const st = X.Is.sheetStatus(s.sheets, m.state.issues); return s.sheets.filter((q) => st.get(q.id).changed || q.clouds?.length).map((q) => q.id); });
       for (const q of ['en', 'es-MX', 'es-ES', 'ar']) { lang(q); m.load(saved); same(changed(), [], name + ': opened in ' + q + ', as issued'); } lang('en');
-      const c = m.state.connections[0], size = ['boltD', 'tp', 'weld'].find((k) => c.params[k] > 0); m.change('size', (tx) => tx.updateConnection(c.id, { [size]: c.params[size] + 3 })); ok(changed().length > 0, name + ': another size is seen in the sheets'); }
+      const c = m.state.connections[0], size = ['boltD', 'tp', 'weld'].find((k) => c.params[k] > 0); m.change('size', (tx) => tx.updateConnection(c.id, x.other || { [size]: c.params[size] + 3 })); ok(changed().length > 0, name + ': another size is seen in the sheets'); }
   }
   X.rounds = rounds;
   /** A column at the origin with beams out of it: dirs [[degrees, rise, params, profile]]. */
@@ -98,5 +98,15 @@ export async function joints(load) {
     x.build = () => X.B.build(m.state);
     return x;
   }
-  return Object.assign(X, { post, girder, ok, near, same, said, bad, sheets, labels, end() { console.log((fail ? 'FAILED: ' : 'ok: ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); } });
+  /** Two pieces end to end: along ('column', 'beam' or degrees in plan with a slope), each end 'start' or 'end' where they meet, `apart` mm between them. */
+  function pieces(p1, p2, params = {}, { along = 'column', a = 'end', b = 'start', apart = 0, rot = 0, rotB = rot } = {}) {
+    const m = new X.M.Model(), x = { m, c: [], beams: [] }, d = along === 'column' ? [0, 0, 1] : along === 'beam' ? [1, 0, 0] : [Math.cos(along * Math.PI / 180) * 0.96, Math.sin(along * Math.PI / 180) * 0.96, 0.28], O = [0, 0, 3000], at = (s) => G.add(O, mul(d, s)), type = along === 'column' ? 'column' : 'beam';
+    m.change('x', (tx) => {
+      const one = tx.addMember({ type, profile: p1, rotation: rot, position: 'middle', ...(a === 'end' ? { start: at(-2800), end: O } : { start: O, end: at(-2800) }) }), two = tx.addMember({ type, profile: p2, rotation: rotB, position: 'middle', ...(b === 'start' ? { start: at(apart), end: at(2800) } : { start: at(2800), end: at(apart) }) });
+      x.a = one; x.b = two; x.split = [one]; x.c.push(tx.addConnection(X.K.newOne(tx.s, { type: 'splice', a: one, aEnd: a, b: two, params })));
+    });
+    x.build = () => X.B.build(m.state);
+    return x;
+  }
+  return Object.assign(X, { post, girder, pieces, ok, near, same, said, bad, sheets, labels, end() { console.log((fail ? 'FAILED: ' : 'ok: ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); } });
 }

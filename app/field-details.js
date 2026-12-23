@@ -27,7 +27,7 @@ const flat = (v, n) => norm(sub(v, mul(n, dot(v, n))));   // v made square to n
 
 /** Where a connection's bolts are (their middle), else its plates. */
 function middle(bolts, plates, welds = []) {
-  const pts = !bolts.length && welds.length ? welds.map(handTip) : bolts.length ? bolts.map((b) => add(b.head, mul(b.axis, b.grip / 2))) : plates.map((p) => mul(add(p.start, p.end), 0.5));
+  const pts = !bolts.length && welds.length ? welds.map((w) => w.tip || handTip(w)) : bolts.length ? bolts.map((b) => add(b.head, mul(b.axis, b.grip / 2))) : plates.map((p) => mul(add(p.start, p.end), 0.5));
   return mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length);
 }
 
@@ -105,12 +105,13 @@ export function fieldTypes(state, built, marks) {
     // the doubler the connection's plates stand on
     if (c.params?.pad > 0 && isBeamEnd(c)) { const mine = plates.flatMap(worldCorners); plates = [...plates, ...built.parts.filter((p) => p.attachTo === c.column && p.profile.kind === 'PL' && p.conn !== c.id && Math.abs(p.profile.t - c.params.pad) < 0.1 && mine.some((w) => { const q = sub(w, p.frame.o), n = dot(q, p.frame.v), x = dot(q, p.frame.x), y = dot(q, p.frame.u); return Math.abs(Math.abs(n) - p.profile.t / 2) < 0.5 && x > -1 && x < p.length + 1 && Math.abs(y) < p.profile.b / 2 + 1; }))]; }
     const bolts = c.bolts || built.bolts.filter((b) => (b.conn === c.id || b.also === c.id));
-    if (parts.some((p) => !p) || (!bolts.length && !plates.length && !c.welds)) continue;
+    const bare = !c.welds && !bolts.length && !plates.length ? built.welds.filter((w) => w.conn === c.id && w.tip) : [];   // two pieces welded to each other and nothing else
+    if (parts.some((p) => !p) || (!bolts.length && !plates.length && !c.welds && !bare.length)) continue;
     // a weld between two assemblies is made on site
     const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1);
     const shopWelds = as === 'moment' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w)) : [];   // a moment connection hangs on them: they are shown with it
     if (!bolts.length && !fieldWelds.length) continue;
-    const o = middle(bolts, plates, c.welds), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
+    const o = middle(bolts, plates, bare.length ? bare : c.welds), main = mainView(c, parts, plates, bolts, o), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type, parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
@@ -141,6 +142,10 @@ function finish(g, built) {
     if (as === 'endplate') side = { R: mul(N, -1), U, N: R, near: out + 25, cut: true };
   } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
   else if (as === 'welded' && plates.length) side = { R, U: mul(N, -1), N: U, near: 10, cut: true };   // just over the weld
+  else if (as === 'splice' && kindHas(conn, 'plated')) {   // two end plates: along the pieces, just outside the plates
+    const d = Math.abs(dot(parts[0].frame.x, R)) > 0.7 ? R : U, y = Math.abs(d[2]) > 0.7 ? mul(N, d === R ? -1 : 1) : d === R ? U : N, at = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), d), dot(sub(add(b.head, mul(b.axis, b.length)), o), d)]));
+    side = { R: cross(y, d), U: y, N: d, near: at + 25, cut: true };
+  }
   else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
   else if (as === 'bolted' || as === 'purlin' || as === 'moment') {
     const a = mostly(bolts), along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));

@@ -485,7 +485,7 @@ export function freeSplices(state, ids = null) {
   return findSplices(state).filter((j) => {
     if (ids && !ids.includes(j.a) && !ids.includes(j.b)) return false;
     const a = byId.get(j.a), b = byId.get(j.b);
-    if (a.profile.toUpperCase() !== b.profile.toUpperCase() || taken.has(j.a + '|' + j.b)) return false;
+    if ((a.profile.toUpperCase() !== b.profile.toUpperCase() && !(ids?.length === 2 && ids.includes(a.id) && ids.includes(b.id))) || taken.has(j.a + '|' + j.b)) return false;
     const k = [j.a, j.b].sort().join('|');
     if (seen.has(k)) return false;
     seen.add(k);
@@ -1305,7 +1305,7 @@ export function buildBasePlate(conn, ctx) {
 }
 
 /** Bolted splice with flange and web cover plates (0.4 D21). */
-export function buildSplice(conn, ctx) {
+export function buildSplice(conn, ctx, { flanges = true } = {}) {
   const A = ctx.parts.get(conn.a), B = ctx.parts.get(conn.b);
   const p = conn.params;
   if (!A || !B) return { problems: [t('conn.err.part-missing')] };
@@ -1347,7 +1347,7 @@ export function buildSplice(conn, ctx) {
   const LF = gap + 2 * (2 * p.flangeEdge + (nF - 1) * p.flangePitch);
   const gF = p.flangeGauge || bfMin - 80;
   const sideOf = (side) => (side < 0 ? { id: conn.a, part: A, q: ap } : { id: conn.b, part: B, q: bpf });
-  for (const sg of [1, -1]) {
+  for (const sg of flanges ? [1, -1] : []) {   // conn-splice.js welds them
     const pl = plateAlong(sg > 0 ? 'ft' : 'fb', t(sg > 0 ? 'conn.role.sp-flange-top' : 'conn.role.sp-flange-bottom'), p.flangeT, bfMin, LF, 0, sg * (d2 + p.flangeT / 2), U);
     for (const side of [-1, 1]) {
       const { id, part, q } = sideOf(side), f = fillF(q);
@@ -1384,15 +1384,15 @@ export function buildSplice(conn, ctx) {
   }
   // checks (warnings): EN 1993-1-8 Table 3.3 minimums, plates within the member
   const d0 = p.hole;
-  for (const [e, name] of [[p.flangeEdge, 'flangeEdge'], [p.webEdge, 'webEdge']]) if (e < enMin(1.2, d0)) problems.push(t('conn.warn.sp-edge', { name: t(PARAM_LABEL_KEYS[name]), e: num(e), min: num(1.2 * d0) }));
-  if (nF > 1 && p.flangePitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.flangePitch), min: num(2.2 * d0) }));
+  for (const [e, name] of [...(flanges ? [[p.flangeEdge, 'flangeEdge']] : []), [p.webEdge, 'webEdge']]) if (e < enMin(1.2, d0)) problems.push(t('conn.warn.sp-edge', { name: t(PARAM_LABEL_KEYS[name]), e: num(e), min: num(1.2 * d0) }));
+  if (flanges && nF > 1 && p.flangePitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.flangePitch), min: num(2.2 * d0) }));
   if (nW > 1 && p.webPitch < enMin(2.4, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitch), min: num(2.4 * d0) }));
   if (cW > 1 && p.webPitchX < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.webPitchX), min: num(2.2 * d0) }));
-  if (gF < enMin(2.4, d0)) problems.push(t('conn.warn.sp-gauge', { g: num(gF), min: num(2.4 * d0) }));
-  if ((bfMin - gF) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.sp-gauge-edge', { e: num((bfMin - gF) / 2), min: num(1.2 * d0) }));
-  if (gF / 2 - d0 / 2 < Math.max(ap.tw / 2 + (ap.r || 0), bpf.tw / 2 + (bpf.r || 0))) problems.push(t('conn.warn.sp-gauge-web'));
+  if (flanges && gF < enMin(2.4, d0)) problems.push(t('conn.warn.sp-gauge', { g: num(gF), min: num(2.4 * d0) }));
+  if (flanges && (bfMin - gF) / 2 < enMin(1.2, d0)) problems.push(t('conn.warn.sp-gauge-edge', { e: num((bfMin - gF) / 2), min: num(1.2 * d0) }));
+  if (flanges && gF / 2 - d0 / 2 < Math.max(ap.tw / 2 + (ap.r || 0), bpf.tw / 2 + (bpf.r || 0))) problems.push(t('conn.warn.sp-gauge-web'));
   // AISC 360 J5.2: a filler over 6 mm (1/4 in.) under bolts lowers their shear strength unless it is developed; the engineer decides
-  const thick = Math.max(fillF(ap), fillF(bpf), fillW(ap), fillW(bpf));
+  const thick = Math.max(...(flanges ? [fillF(ap), fillF(bpf)] : []), fillW(ap), fillW(bpf));
   if (thick > FILLER_THICK) problems.push(t('conn.warn.sp-filler', { t: num(thick) }));
   if (HW > clear + 1e-6) problems.push(t('conn.warn.sp-web-deep', { h: num(HW), clear: num(clear) }));
   if ((nW - 1) * p.webPitch + 2 * edgeMin(p.boltD, d0) > HW + 1e-6) problems.push(t('conn.warn.sp-web-rows'));

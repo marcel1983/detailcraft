@@ -1898,6 +1898,7 @@ function detailView(S, g, v, cx, cy, n, marks, main, id) {
     // beyond the cut: over it at the top, beside it on the right; on the left, over the member, clear of the dimensions
     const text = (marks.partMark.get(p.id) || '') + ' ' + p.profileName, [x1, y1] = [X(v.win[1]), Y(v.win[3])];
     const ends = ks.map(M), top = ends.find((q) => q[1] > y1 - 1), right = ends.find((q) => q[0] > x1 - 1), q = right && Math.abs(d[0]) > Math.abs(d[1]) ? right : top || right || ends[0];
+    if (q !== right && q[1] < y1 - 1 && ends.length === 1 && Math.abs(d[0]) < 1 && kindHas(g.conn, 'called')) { S.mark('mark', p.id, q, () => S.labelFree(text, [[q[0] + Math.max(...g.parts.map((o) => (Math.abs(dot(o.frame.u, v.R)) * o.profile.width + Math.abs(dot(o.frame.v, v.R)) * o.profile.depth) / 2)) / n + 3, q[1] + 1, {}]])); continue; }   // the lower piece of a splice: beside it, its bolts are dimensioned below
     S.mark('mark', p.id, q, () => S.labelFree(text, q === right ? [[q[0] + 2, q[1] - 0.8, {}], [q[0] + 2, q[1] + 3, {}], [q[0] + 2, q[1] - 4.6, {}]] : q === top ? [[q[0], q[1] + 2.2, { align: 'center' }]] : [[q[0], Math.min(y1 + 2, q[1] + p.profile.depth / 2 / n + 4.5 + 18 * Math.abs(d[1] / d[0])), {}], [q[0], Y(v.win[2]) - 4, {}]]));
   }
   return { X, Y, loc, left, low };
@@ -1909,13 +1910,14 @@ function handMark(S, r, w, v) {
   S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { ...weldLook(w), dir, reach: 7, below: q[1] < (v.win[2] + v.win[3]) / 2 }));
 }
 
-/** The symbols of site welds whose generator says where they are (`tip`, a point on the line): one for those that are alike and lie behind each other, marked typical. */
+/** The symbols of site welds whose generator says where they are (`tip`, a point on the line): one for those that are alike and lie behind each other (or have the same `typ`), marked typical. */
 function tipMarks(S, r, list, v) {
   const by = new Map();
-  for (const w of list) { const q = r.loc(w.tip), k = [Math.round(r.X(q[0])), Math.round(r.Y(q[1])), w.kind, w.size].join('|'); (by.get(k) || by.set(k, []).get(k)).push([w, q]); }
+  for (const w of list) { const q = r.loc(w.tip), k = w.typ || [Math.round(r.X(q[0])), Math.round(r.Y(q[1])), w.kind, w.size].join('|'); (by.get(k) || by.set(k, []).get(k)).push([w, q]); }
   for (const l of by.values()) {
+    if (l[0][0].typ) l.sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]);   // welds alike of one joint: one symbol, on the right or on top
     const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = q[1] >= (v.win[2] + v.win[3]) / 2;
-    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
+    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
   }
 }
 
@@ -1956,7 +1958,7 @@ export function fieldSheets(state, built, marks) {
       if (shown < where.length) list += ' ' + t('sheet.field.more', { n: where.length - shown });
       S.C([x0 + 6, y1 - 4.5], 4, { w: 0.35 });
       S.T(name, x0 + 6, y1 - 5.4, 2.6, { bold: true, align: 'center' });
-      S.T(t('sheet.field.' + g.type) + '  ' + ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
+      S.T(t('sheet.field.' + (kindHas(g.conn, 'called') || g.type)) + '  ' + ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
       S.T(t('sheet.field.places', { n: g.count }) + ': ' + list, x0 + 12, y1 - 8, 2.1);
       let x = x0 + 4;
       const spare = Math.max(0, cw - 8 - 18 * views.length - wide / n), names = views.length > 1 ? Math.min(spare + 9, Math.max(...g.parts.map((p) => textWidth((marks.partMark.get(p.id) || '') + ' ' + p.profileName, 2.2)))) : 0;   // room for the member's name between the views
