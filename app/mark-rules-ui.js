@@ -8,7 +8,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { PREFIX_RE, PART_PREFIX, ASM_PREFIX } from './numbering.js';
-import { KINDS, SEPS, ORDERS, HOLE_STEPS, MAX_ROWS, MAX_START, MAX_PAD, cleanRules, readPhases, rulesOf } from './mark-rules.js';
+import { KINDS, SEPS, ORDERS, HOLE_STEPS, MAX_ROWS, MAX_START, MAX_PAD, cleanRules, filledRows, readPhases, rulesOf } from './mark-rules.js';
 import { planNumbering, applyPlan } from './mark-plan.js';
 
 const SHOWN = 300, WAIT = 250;
@@ -32,7 +32,7 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus }) {
     const r = rulesOf(numbering), own = (of, k) => ({ ...(r.base?.[of]?.[k] || { pre: (of === 'part' ? PART_PREFIX : ASM_PREFIX)[k], start: 1 }) });
     return { base: { part: Object.fromEntries(KINDS.map((k) => [k, own('part', k)])), asm: Object.fromEntries(KINDS.map((k) => [k, own('asm', k)])), foot: { ...(r.base?.foot || { pre: 'F', start: 1 }) } }, rows: (r.rows || []).map((q) => ({ ...q })), sep: r.sep || '', pad: r.pad || 0, main: r.main || '', grade: r.grade !== false, finish: r.finish !== false, camber: r.camber !== false, holes: r.holes || 1, order: r.order || 'size', pos: !!r.pos, loc: !!r.loc };
   }
-  const said = (d) => cleanRules({ v: 1, ...d, rows: d.rows.map((q) => ({ ...q, kinds: q.kinds?.length ? q.kinds : undefined })) });
+  const said = (d) => cleanRules({ v: 1, ...d, rows: filledRows(d.rows).rows.map((q) => ({ ...q, kinds: q.kinds?.length ? q.kinds : undefined })) });
 
   function open() {
     if (dlg) return;
@@ -60,7 +60,7 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus }) {
       sec('series', hint('series.hint'), el('table', { className: 'dc-table dc-mrule-series' }, el('thead', {}, el('tr', {}, th('kind'), th('part-pre'), th('part-start'), th('asm-pre'), th('asm-start'))),
         el('tbody', {}, ...KINDS.map((k) => el('tr', {}, el('th', { scope: 'row' }, kindWord(k)), ...two(d.base.part[k], 'part', k, kindWord(k)), ...two(d.base.asm[k], 'asm', k, kindWord(k)))),
           el('tr', {}, el('th', { scope: 'row' }, tr('mrule.foot')), ...two(d.base.foot, 'part', 'foot', tr('mrule.foot')), el('td', { colSpan: 2, className: 'dc-note' }, tr('mrule.foot.hint')))))),
-      sec('rows', hint('rows.hint'), ...d.rows.map(rowForm), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mrule: 'row-add' }, disabled: d.rows.length >= MAX_ROWS, onclick: () => { d.rows.push({ of: 'part', pre: '', start: 1 }); fill(); later(); F.form.querySelector('.dc-mrule-special:last-of-type select')?.focus(); } }, tr('mrule.row.add'))));
+      sec('rows', hint('rows.hint'), ...d.rows.map(rowForm), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mrule: 'row-add' }, disabled: d.rows.length >= MAX_ROWS, onclick: () => { d.rows.push({ of: 'part', pre: '', start: 1, added: true }); fill(); later(); F.form.querySelector('.dc-mrule-special:last-of-type select')?.focus(); } }, tr('mrule.row.add'))));
   }
   function rowForm(r, i) {
     const d = F.d, n = i + 1, label = (key) => tr('mrule.row.n', { n }) + ': ' + tr('mrule.row.' + key), move = (by) => () => { const [x] = d.rows.splice(i, 1); d.rows.splice(i + by, 0, x); F.bad.clear(); fill(); later(); };
@@ -81,12 +81,13 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus }) {
     if (F.bad.size) { F.say.textContent = [...F.bad.values()][0]; F.view.classList.add('is-old'); return; }
     at = { m: ST.model, v: ST.model.version }; plan = planNumbering(ST.model.state, ST.built, ST.marks, { rules: said(F.d) }, { release: F.release });
     F.view.classList.remove('is-old'); F.say.textContent = ''; F.go.disabled = false;
-    const c = plan.changes, n = c.reduce((s, q) => s + q.n, 0), kept = count(), old = document.activeElement?.dataset?.mrule === 'release';
+    const rows = filledRows(F.d.rows), c = plan.changes, n = c.reduce((s, q) => s + q.n, 0), kept = count(), old = document.activeElement?.dataset?.mrule === 'release';
     const rel = check(tr('mrule.release', { n: kept }), F.release, (v) => { F.release = v; }, tr('mrule.release.hint')); rel.querySelector('input').dataset.mrule = 'release';
     F.view.replaceChildren(el('h3', {}, tr('mrule.view')), ...(kept ? [rel] : []),
       ...(plan.stay && !F.release ? [el('p', { className: 'dc-note' }, tr('mrule.stay', { n: plan.stay }))] : []),
       ...plan.issued.length ? [el('p', { className: 'dc-mrule-warn' }, issuedText(plan))] : [],
-      ...plan.notes.map((q) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.' + q.key, q))),
+      ...rows.blank.map((k) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.blank', { n: k }))),
+      ...plan.notes.map((q) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.' + q.key, q.key === 'unused' ? { n: rows.at[q.n - 1] } : q))),
       el('p', { dataset: { mruleCount: String(c.length) } }, c.length ? tr('mrule.changes', { n: c.length, pieces: n }) : tr('mrule.nochange')),
       ...(c.length ? [el('div', { className: 'dc-mrule-scroll', tabIndex: 0, role: 'region', 'aria-label': tr('mrule.view') }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['of', 'old', 'new', 'n', 'what'].map((k) => el('th', { scope: 'col' }, tr('mrule.vcol.' + k))))),
         el('tbody', {}, ...c.slice(0, SHOWN).map((q) => el('tr', {}, el('td', {}, tr('mrule.of.' + q.of)), el('td', {}, q.from), el('td', {}, el('b', {}, q.to)), el('td', { className: 'n' }, String(q.n)), el('td', {}, q.what)))))),

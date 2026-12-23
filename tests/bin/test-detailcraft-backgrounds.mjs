@@ -171,6 +171,22 @@ eq(['AC1032xx', 'AC1009', '%PDF-1.7', '\ufeff0\nSECTION\n', '  0\r\nSECTION\r\n'
   }
 }
 
+{ // a page that would hold the app while it is painted is known before: many pieces of one path right across the paper; not many short ones, nor many paths
+  const { pdfLines } = await load('ref-pdf-lines.js'), OPS = { constructPath: 4, stroke: 5, fill: 11 }; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const heavy = (paths, how = 5) => pdfLines({ fnArray: paths.map(() => 4), argsArray: paths.map((d) => [how, [Float32Array.from(d)]]) }, OPS, [1, 0, 0, 1, 0, 0], { tall: 300 }), across = (n) => [0, 0, 0, ...Array.from({ length: n }, () => [1, rnd() * 200, rnd() * 300]).flat()];
+  ok(heavy([across(40000)]).heavy && heavy([across(40000)], 11).heavy, 'one path of 40,000 lines across the page, drawn or filled'); ok(!heavy([across(3000)]).heavy, '3,000 are painted'); ok(!heavy(Array.from({ length: 40000 }, () => across(1))).heavy, 'and so are 40,000 separate lines');
+  ok(heavy([[0, 0, 0, ...Array.from({ length: 50000 }, () => [2, ...Array.from({ length: 6 }, () => rnd() * 300)]).flat()]]).heavy, '50,000 curves in one'); let x = 100, y = 100; ok(!heavy([[0, x, y, ...Array.from({ length: 300000 }, () => [1, x += rnd() - 0.5, y += rnd() - 0.5]).flat()]]).heavy, 'a long contour of short steps is painted');
+}
+{ // impossible angles, and blocks put a million times
+  const t0 = Date.now(), ends = (a, b) => read({ header: mm, ents: [[0, 'ARC'], [8, '0'], [10, 0], [20, 0], [40, 50], [50, a], [51, b], ...line(0, 0, 100, 100)] });
+  const good = ends(0, 90), odd = ends(0, '1e300'), far = ends('1e18', 90), turns = ends(720, 810); ok(good.n > 5 && !good.notes.length, 'an arc'); eq([turns.n, turns.notes.length], [good.n, 0], 'an arc that begins two turns on is the same');
+  for (const f of [odd, far]) ok(f.n >= 1 && f.n < 100, 'the rest is read with an impossible arc in it', f.n); ok(far.notes.some((n) => n.key === 'broken'), 'and it is said');
+  const ent = (e) => ({ tables: {}, blocks: [{ name: '*Model_Space', record: 'r', entities: [{ layer: '0', ...e }] }] }), O = { x: 0, y: 0, z: 0 };
+  for (const s of [1e300, 1e10, -1e300]) { const f = F.flatten(ent({ type: 'ELLIPSE', center: O, majorAxis: { x: 10, y: 0, z: 0 }, ratio: 0.5, startParam: s, endParam: 1 })); ok(f.n < 100, 'an ellipse from ' + s, f.n); const h = F.flatten(ent({ type: 'HATCH', loops: [{ edges: [{ type: 'ellipse', center: O, majorAxis: { x: 10, y: 0 }, ratio: 0.5, startAngle: 0, endAngle: s }] }] })); ok(h.n < 100, 'one round a hatch', h.n); }
+  const many = { tables: {}, blocks: [{ name: '*Model_Space', record: 'r', entities: [{ layer: '0', type: 'INSERT', block: 'B', insert: O, cols: 600, rows: 600 }] }, { name: 'B', record: 'b', entities: Array.from({ length: 3000 }, () => ({ layer: '0', type: 'POINT', position: O })) }] };
+  eq(refused(() => F.flatten(many)), 'pieces', 'a block of points put 360,000 times is refused'); ok(Date.now() - t0 < 15000, 'all of it in a moment', Date.now() - t0);
+}
+
 { // the words the screens use are there, in the three languages; the store reads a file once and tells one that is missing or is another
   const files = fs.readdirSync(APP).filter((f) => /^ref-.*\.js$/.test(f)), used = new Set(files.flatMap((f) => [...fs.readFileSync(path.join(APP, f), 'utf8').matchAll(/'(bg\.[\w.-]*[\w])'(?! \+)/g)].map((m) => m[1]))), langs = ['en', 'es-MX', 'es-ES'].map((l) => [l, strings(l)]);
   ok(used.size > 60, 'the words were found', used.size); for (const [l, w] of langs) eq([...used].filter((k) => !(k in w) && !(k + '0' in w && k + '1' in w)), [], 'every word is in ' + l);

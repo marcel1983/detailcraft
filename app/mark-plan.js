@@ -15,6 +15,7 @@
  */
 import { markParts, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
+import { saysOf } from './mark-notes.js';
 import { cleanRules, schemeOf, markOpts, newKept, usesRules, KINDS } from './mark-rules.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX, PREFIX_RE, MARK_RE } from './numbering.js';
 
@@ -77,6 +78,12 @@ export function planNumbering(state, built, marks, next, { release = false } = {
     (R.rows || []).forEach((r, i) => { if (!used.has(r.of + '|' + i)) notes.push({ key: 'unused', n: i + 1 }); });
     const list = [...used], over = new Set();
     for (const [k, u] of list) for (const [q, v] of list) if (k !== q && k.split('|')[0] === q.split('|')[0] && u.ser.pre.toLowerCase() === v.ser.pre.toLowerCase() && u.ser.start < v.ser.start && u.last >= v.ser.start) { const pre = u.ser.pre + v.ser.start; if (!over.has(pre)) { over.add(pre); notes.push({ key: 'over', from: u.ser.pre + u.ser.start, to: pre }); } }
+  }
+  // a mark given before, when less counted, stays on all its pieces: what now tells them apart is said here, as it is on the drawings and in the lists
+  for (const [key, m] of now.byRule?.mixed || []) {
+    const counts = Object.keys(m).filter((k) => R?.[k] !== false); if (!key.startsWith('part:') || !counts.length) continue;
+    if (notes.filter((q) => q.key === 'mixed').length >= 8) { notes.push({ key: 'mixed-more' }); break; }
+    const mark = key.slice(5), only = { byRule: { mixed: new Map([[key, Object.fromEntries(counts.map((k) => [k, m[k]]))]]) } }; notes.push({ key: 'mixed', mark, list: saysOf(only, {}, mark).join('. ') });
   }
   return { numbering, kept: keep, marks: now, changes, stay: release ? (state.keptMarks || []).length : keep.length, issued, used, notes };
 }

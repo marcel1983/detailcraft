@@ -179,5 +179,27 @@ const { sampleModel } = await load('sample.js'), sampleState = () => { const q =
   const W = await load('ifc/api.js'), api = new W.IfcAPI(); await api.Init(); const back = await (await load('ifc-import.js')).importIfc(W, api, new TextEncoder().encode((await load('ifc.js')).writeIfc(m.state, built, marks))); eq(back.state.members.map((x) => x.finish), ['Galvanized', 'Primer'], 'IFC there and back');
 }
 
+{ // marks given while grade, finish or camber did not count stay when it counts again: every output still tells the pieces apart, and issuing again moves nobody
+  const N = await load('nc-set.js'), { NC_DEFAULTS } = await load('nc-machine.js'), Ns = await load('nest.js'), W = await load('mark-notes.js'), { kissFile } = await load('kiss.js');
+  const odd = { grade: { material: 'A36' }, finish: { finish: 'Galvanized' }, camber: { camber: 20 } }, issue = (m) => m.change('issue', (tx) => tx.keepMarks(K.keptFrom(look(m).marks, [])));
+  for (const what of Object.keys(odd)) for (const next of [{ rules: { v: 1 } }, { rules: { v: 1, sep: '-' } }, { rules: { v: 1, main: 'asm' } }, { rules: { v: 1, [what === 'grade' ? 'finish' : 'grade']: false } }, { scheme: null }]) {
+    const { m, id } = make((tx, id) => { id.a = beam(tx, 0, 0, { material: 'A992' }); id.b = beam(tx, 0, 5000, { material: 'A992' }); id.c = beam(tx, 0, 9000, { material: 'A992', ...odd[what] }); }), say = what + ' ' + JSON.stringify(next);
+    const go = (n) => { const l = look(m), p = P.planNumbering(m.state, l.built, l.marks, n); m.change('rules', (tx) => P.applyPlan(tx, p)); return p; }, marksNow = () => JSON.stringify([[...look(m).marks.partMark], [...look(m).marks.asmMark]]);
+    go({ rules: { v: 1, [what]: false } }); eq([...new Set(look(m).marks.partMark.values())], ['b1'], say + ': one mark while it does not count'); issue(m); const was = marksNow();
+    const p = go(next); eq(marksNow(), was, say + ': the marks stay'); ok(p.notes.some((n) => n.key === 'mixed' && n.mark === 'b1'), say + ': the preview says the mark is on unlike pieces');
+    const { built, marks } = look(m), said = W.saysOf(marks, built.byId.get(id.a), 'b1').join(); ok({ grade: /A992.*A36/, finish: /Galvanized/, camber: /20/ }[what].test(said), say + ': the drawing says it: ' + said);
+    if (what === 'grade') {
+      eq(marks.parts[0].material, 'A992 / A36', say + ': the list'); ok(/A992 \/ A36/.test(N.ncSet({ built, marks, order: 'X', opt: NC_DEFAULTS }).files[0].data), say + ': the machine file');
+      eq(Ns.piecesFromMarks(marks, built).map((q) => [q.material, q.count]), [['A992', 2], ['A36', 1]], say + ': the cut list'); ok(/A36/.test(JSON.stringify(kissFile(m.state, built, marks, { metric: true }))), say + ': KISS');
+    }
+    issue(m); eq(marksNow(), was, say + ': issued again, nobody moves'); issue(m); eq(marksNow(), was, say + ': nor a third time'); ok(m.state.keptMarks.every((k) => k.o?.length === 1), say + ': the other form stays with the mark');
+  }
+  const { m } = make((tx) => { beam(tx, 0, 0, { material: 'A992' }); beam(tx, 0, 5000, { material: 'a992' }); }), { marks } = rule(m, {}); ok(!marks.byRule.mixed.size && marks.parts.length === 1, 'the same grade in small letters is no other grade');
+}
+{ // a special series just added and still empty takes nothing
+  const { m, id } = make((tx, id) => { id.a = beam(tx, 0, 0); }), row = { of: 'part', pre: '', start: 1, added: true };
+  eq(R.filledRows([row, { ...row, pre: 'X' }, { ...row, kinds: ['beam'] }, { ...row, start: 7 }, { of: 'part', pre: '', start: 1 }]), { rows: [{ ...row, pre: 'X' }, { ...row, kinds: ['beam'] }, { ...row, start: 7 }, { of: 'part', pre: '', start: 1 }], at: [2, 3, 4, 5], blank: [1] }, 'only the untouched one is left out');
+  eq(rule(m, { rows: R.filledRows([row]).rows }).marks.partMark.get(id.a), 'b1', 'and the marks stay');
+}
 console.log(`mark rules: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

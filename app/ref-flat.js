@@ -19,7 +19,7 @@ import { advance } from './font.js';
 import { unescapeText } from './dxfread/dxf-decode.js';
 import { fitSplineControl } from './dwg/spline-fit.js';
 
-export const LIMITS = Object.freeze({ lines: 1000000, texts: 60000, depth: 20, inserts: 400000, layers: 5000 });
+export const LIMITS = Object.freeze({ lines: 1000000, steps: 6000000, texts: 60000, depth: 20, inserts: 400000, layers: 5000 });
 export const CURVE = 1, CENTER = 1, POINT = 2;
 export class RefError extends Error { constructor(key, fills = {}) { super(key); this.key = key; this.fills = fills; } }
 
@@ -126,20 +126,26 @@ export function flatten(model, { layout = '' } = {}) {
   const space = layout ? paperOf(sheets.find((l) => l.name === layout) || {}) : byBlock.get('*MODEL_SPACE');
   if (layout && !space) throw new RefError('layout', { name: layout });
 
-  let inserts = 0;
+  let inserts = 0, steps = 0;
+  /** Every piece looked at, also one that leaves nothing on the paper: a block of many points put a million times ends too. */
+  const step = () => { if (++steps > LIMITS.steps) throw new RefError('pieces', { max: LIMITS.steps }); };
   const line = (M, x1, y1, z1, x2, y2, z2, st, curve = 0) => {
+    step();
     const a = at(M, x1, y1, z1), b = at(M, x2, y2, z2);
     if (!Number.isFinite(a[0] + a[1] + b[0] + b[1]) || Math.abs(a[0]) > 1e13 || Math.abs(a[1]) > 1e13 || Math.abs(b[0]) > 1e13 || Math.abs(b[1]) > 1e13) { note('broken'); return; }
     if (a[0] === b[0] && a[1] === b[1]) { if (!curve && Math.abs(zOf(M, x1, y1, z1) - zOf(M, x2, y2, z2)) > 0) note('upright'); return; }
     if (lay.n >= LIMITS.lines) throw new RefError('lines', { max: LIMITS.lines });
     xy.push(a[0]); xy.push(a[1]); xy.push(b[0]); xy.push(b[1]); lay.push(st.lay); rgb.push(st.rgb); flag.push(curve); dash.push(st.dash);
   };
-  const point = (M, x, y, z, st, kind) => { const p = at(M, x, y, z); if (!Number.isFinite(p[0] + p[1]) || pts.n > 2 * LIMITS.lines) return; pts.push(p[0]); pts.push(p[1]); ptLay.push(st.lay); ptKind.push(kind); };
+  const point = (M, x, y, z, st, kind) => { step(); const p = at(M, x, y, z); if (!Number.isFinite(p[0] + p[1]) || pts.n > 2 * LIMITS.lines) return; pts.push(p[0]); pts.push(p[1]); ptLay.push(st.lay); ptKind.push(kind); };
+  const near = (d) => (Math.abs(d) > 100 ? d % WHOLE : d);   // a few turns at most, whatever the file says; NaN and Infinity end as NaN, which ellipse() leaves out
   const arc = (M, cx, cy, z, r, a0, a1, st) => {
-    let sweep = a1 - a0; while (sweep <= 1e-12) sweep += WHOLE; while (sweep > WHOLE + 1e-9) sweep -= WHOLE;
+    let sweep = near(a1 - a0); while (sweep <= 1e-12) sweep += WHOLE; while (sweep > WHOLE + 1e-9) sweep -= WHOLE;
     ellipse(M, [cx, cy, z], [r, 0, 0], [0, r, 0], a0, sweep, st);
   };
   const ellipse = (M, c, u, v, t0, sweep, st) => {
+    if (!(Math.abs(t0) < 1e6) || !Number.isFinite(sweep)) { note('broken'); return; }   // no angle anybody drew
+    if (Math.abs(sweep) > WHOLE + 1e-6) sweep = WHOLE * Math.sign(sweep);
     const n = Math.max(3, Math.ceil(Math.abs(sweep) / (Math.PI / 24) - 1e-6));
     let px = null;
     for (let i = 0; i <= n; i++) {
@@ -197,10 +203,10 @@ export function flatten(model, { layout = '' } = {}) {
     if (P.length <= p || K.length < P.length + p + 1 || p > 12) { note('spline'); return; }
     const t0 = K[p], t1 = K[P.length], n = Math.min(2000, Math.max(8, (P.length - p) * 8));
     if (!(t1 > t0)) { note('spline'); return; }
-    let was = null;
+    let was = null, k = p;
     for (let i = 0; i <= n; i++) {
       const u = i === n ? t1 : t0 + (t1 - t0) * i / n;
-      let k = p; while (k < P.length - 1 && u >= K[k + 1]) k++;
+      while (k < P.length - 1 && u >= K[k + 1]) k++;
       const d = []; for (let j = 0; j <= p; j++) { const c = P[j + k - p], q = w?.[j + k - p] ?? 1; d.push([c.x * q, c.y * q, (c.z || 0) * q, q]); }
       for (let r = 1; r <= p; r++) for (let j = p; j >= r; j--) { const den = K[j + 1 + k - r] - K[j + k - p], a = den ? (u - K[j + k - p]) / den : 0; for (let c = 0; c < 4; c++) d[j][c] = (1 - a) * d[j - 1][c] + a * d[j][c]; }
       const q = [d[p][0] / d[p][3], d[p][1] / d[p][3], d[p][2] / d[p][3]];
@@ -235,6 +241,7 @@ export function flatten(model, { layout = '' } = {}) {
     for (const e of b.entities) entity(M, e, st, depth);
   }
   function entity(M, e, up, depth) {
+    step();
     if (e.invisible) return;
     if (e.damaged) { note('damaged', e.type); return; }
     const st = style(e, up), xyz = (p) => [p.x, p.y, p.z || 0];
@@ -247,7 +254,7 @@ export function flatten(model, { layout = '' } = {}) {
       case 'ELLIPSE': {
         const n = e.extrusion && (e.extrusion.x || e.extrusion.y || e.extrusion.z) ? e.extrusion : { x: 0, y: 0, z: 1 }, a = xyz(e.majorAxis), r = e.ratio;
         const b = [(n.y * a[2] - n.z * a[1]) * r, (n.z * a[0] - n.x * a[2]) * r, (n.x * a[1] - n.y * a[0]) * r];
-        let sw = e.endParam - e.startParam; while (sw <= 1e-12) sw += WHOLE;
+        let sw = near(e.endParam - e.startParam); while (sw <= 1e-12) sw += WHOLE;
         return ellipse(M, xyz(e.center), a, b, e.startParam, Math.min(sw, WHOLE), st);
       }
       case 'LWPOLYLINE': if (e.vertices.some((v) => v.startWidth > 0 || v.endWidth > 0) || e.constantWidth > 0) note('wide'); return poly(inOcs(), e.vertices, e.elevation || 0, e.closed, st);

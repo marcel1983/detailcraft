@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * ref-load.js — bytes → drawing (ref-flat.js), whatever they are: a DXF or DWG in a worker with a time limit, a PDF through pdf.js. What was read is kept for the session.
+ * ref-load.js — bytes → drawing (ref-flat.js), whatever they are: a DXF or DWG in a worker with a time limit, a PDF through pdf.js with the same limit. What was read is kept for the session.
  *
  *   loadDrawing(bytes, { sheet, page }) → Promise<flat>     throws RefError; bg.err.<key>
  *   refWords(e) → the sentence for a RefError (or for any other failure)
@@ -25,7 +25,7 @@ export async function loadDrawing(bytes, { sheet = '', page = 1 } = {}) {
   if (bytes.length > MAX_BYTES) throw new RefError('big', { max: MAX_BYTES / 1e6 });
   const kind = kindOf(bytes);
   if (!kind) throw new RefError('kind');
-  if (kind === 'pdf') return (await import('./ref-pdf.js')).readPdf(bytes, { page });
+  if (kind === 'pdf') return (await import('./ref-pdf.js')).readPdf(bytes, { page, limit: TIME_LIMIT });
   try { return await inWorker(bytes, sheet); } catch (e) { if (e) throw e; return readDrawing(bytes, { layout: sheet }); }
 }
 export const refWords = (e) => { const k = 'bg.err.' + (e instanceof RefError ? e.key : 'any'); return t(has(k) ? k : 'bg.err.any', e?.fills || {}); };

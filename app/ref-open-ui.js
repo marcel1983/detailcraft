@@ -25,7 +25,7 @@ export function drawPreview(c, flat, picture, off = () => false) {
   if (picture) { const k = Math.min(W / picture.width, H / picture.height); g.drawImage(picture, (W - picture.width * k) / 2, (H - picture.height * k) / 2, picture.width * k, picture.height * k); return; }
   let B = flat.main || flat.box; if (!B) return; { const m = 0.4 * Math.max(B[2] - B[0], B[3] - B[1]), near = flat.texts.filter((t) => t.x > B[0] - m && t.x < B[2] + m && t.y > B[1] - m && t.y < B[3] + m); B = near.reduce((b, t) => [Math.min(b[0], t.x), Math.min(b[1], t.y), Math.max(b[2], t.x), Math.max(b[3], t.y + Math.hypot(t.vx, t.vy) * 1.2)], [...B]); }   // a title just outside the lines too
   const w = Math.max(B[2] - B[0], 1e-9), h = Math.max(B[3] - B[1], 1e-9), k = Math.min((W - 12) / w, (H - 12) / h), x = (v) => (v - B[0]) * k + (W - w * k) / 2, y = (v) => H - ((v - B[1]) * k + (H - h * k) / 2);
-  g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = 0.8; g.beginPath(); for (let i = 0; i < flat.n; i++) { if (off(flat.lay[i])) continue; const q = flat.xy; g.moveTo(x(q[4 * i]), y(q[4 * i + 1])); g.lineTo(x(q[4 * i + 2]), y(q[4 * i + 3])); if (i % 20000 === 19999) { g.stroke(); g.beginPath(); } } g.stroke();
+  g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = 0.8; g.beginPath(); for (let i = 0; i < flat.n; i++) { if (off(flat.lay[i])) continue; const q = flat.xy; g.moveTo(x(q[4 * i]), y(q[4 * i + 1])); g.lineTo(x(q[4 * i + 2]), y(q[4 * i + 3])); if (i % 500 === 499) { g.stroke(); g.beginPath(); } } g.stroke();
   g.fillStyle = ink; for (const t of flat.texts.slice(0, 4000)) { const s = Math.hypot(t.vx, t.vy) * k; if (s < 3 || off(t.lay)) continue; g.save(); g.translate(x(t.x), y(t.y)); g.rotate(-Math.atan2(t.uy, t.ux)); g.font = `${s / 0.718}px Arial, sans-serif`; g.fillText(t.s, 0, 0); g.restore(); }
   g.globalAlpha = 1;
 }
@@ -51,7 +51,7 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
       try {
         const f = await ctx.load(bytes, { page, sheet }); if (no !== busy) return; flat = f; unit ||= f.unitMm || 0; if (!ratio && !isPdf()) ratio = 1;
         if (!f.n && !f.texts.length && !f.pts.length && !f.raster) { say(tr(f.layouts.length && !sheet ? 'bg.open.empty.sheets' : 'bg.open.empty') + ' ' + f.notes.map(noteText).join(' '), true); draw(true); return; }
-        let p = null; if (f.raster) { const { paintPdf } = await import('./ref-pdf.js'); p = await paintPdf(bytes, { page, long: 840, paper: true }); if (no !== busy) return; }
+        let p = null; if (f.raster) { const { paintOrLines } = await import('./ref-pdf.js'); p = await paintOrLines(bytes, f, { page, long: 840, paper: true }); if (no !== busy) return; }
         drawPreview(pic, f, p, (l) => f.layers[l].off); at ||= f.raster || !f.main || Math.hypot(f.main[0], f.main[1]) > 3 * Math.hypot(f.main[2] - f.main[0], f.main[3] - f.main[1]) ? 'middle' : 'zero'; say(''); draw();
       } catch (e) { if (no !== busy) return; say(ctx.words(e), true); if (e?.key === 'pdf-page') { page = 1; void read(); } }
     }

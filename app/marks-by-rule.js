@@ -110,12 +110,13 @@ export function markByRules(C) {
   }
 
   // ---- the lists ----
-  const mixed = new Map(), rowOf = new Map(), tally = (ids, of) => { const m = new Map(); for (const id of ids) { const v = of(byId.get(id)); m.set(v, (m.get(v) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || natural(String(a[0]), String(b[0]))); };
-  const unlike = (g) => { const out = {}; for (const [k, of] of [['grade', (p) => p.material], ['camber', (p) => p.camber?.c || 0], ['finish', (p) => p.finish || '']]) { const t = tally(g.ids, of); if (t.length > 1) out[k] = t; } return Object.keys(out).length ? out : null; };
+  // a mark kept from rules that were looser can hold unlike pieces under any rules, also where everything counts now: they are always looked at. Said alike: as marks.js partSig compares them
+  const mixed = new Map(), rowOf = new Map(), alikeSaid = (v) => (typeof v === 'string' ? v.toUpperCase().replace(/\s+/g, ' ') : v), tally = (ids, of) => { const m = new Map(); for (const id of ids) { const v = of(byId.get(id)), k = alikeSaid(v), had = m.get(k); if (had) had[1]++; else m.set(k, [v, 1]); } return [...m.values()].sort((a, b) => b[1] - a[1] || natural(String(a[0]), String(b[0]))); };
+  const unlike = (g) => { const out = {}; for (const [k, of] of [['grade', (p) => p.material], ['camber', (p) => Math.round((p.camber?.c || 0) * 10) / 10], ['finish', (p) => p.finish || '']]) { const t = tally(g.ids, of); if (t.length > 1) out[k] = t; } return Object.keys(out).length ? out : null; };
   const inBuild = (g) => { g.ids.sort((a, b) => at.get(a) - at.get(b)); g.first = byId.get(g.ids[0]); };
   for (const g of listed(all)) {
     inBuild(g);
-    const p = g.first, m = R.plain ? null : unlike(g);
+    const p = g.first, m = unlike(g);
     Object.assign(g, { weight: p.weight, material: m?.grade ? m.grade.map((q) => q[0]).join(' / ') : p.material, camber: p.camber?.c || 0 });
     if (m) mixed.set('part:' + g.mark, m);
     forms.set('part:' + g.mark, ownSig.get(p.id));
@@ -126,14 +127,15 @@ export function markByRules(C) {
   for (const g of listed(arows)) {
     inBuild(g); g.main = g.first;
     forms.set('asm:' + g.mark, formByParts(g.main));
-    const m = R.plain ? null : unlike(g); if (m) mixed.set('asm:' + g.mark, m);
+    const m = unlike(g); if (m) mixed.set('asm:' + g.mark, m);
     asmRows.push(asmRow(g, partMark.get(g.main.id))); count('asm', g);
     if (!no) continue;
     const k = mine.asm.find((q) => q.m === g.mark && q.n), had = new Map(k ? k.ids.map((id, i) => [id, k.n[i]]) : []), here = g.ids.filter((id) => had.has(id)); let n = Math.max(0, ...had.values());
     for (const id of here) no.set(id, had.get(id));
     for (const id of g.ids.filter((q) => !had.has(q)).sort((a, b) => R.bySpot(byId.get(a), byId.get(b)) || at.get(a) - at.get(b))) no.set(id, ++n);
   }
-  const others = (of, mark) => { const row = (of === 'part' ? partRows : of === 'asm' ? asmRows : []).find((r) => r.mark === mark); if (!row || (R.plain && of === 'part')) return []; const is = (id) => printOf(of === 'part' ? ownSig.get(id) : formByParts(byId.get(id))), first = is(row.ids[0]); return [...new Set(row.ids.map(is))].filter((s) => s !== first); };
+  const rowAt = { part: new Map(partRows.map((r) => [r.mark, r])), asm: new Map(asmRows.map((r) => [r.mark, r])) };
+  const others = (of, mark) => { const row = rowAt[of]?.get(mark); if (!row) return []; const [, ...more] = new Set(row.ids.map((id) => (of === 'part' ? ownSig.get(id) : formByParts(byId.get(id))))); return more.map(printOf); };
   const posOf = (id) => { const m = asmMark.get(id); return m && no?.has(id) ? m + '/' + no.get(id) : m; };
-  return { kindOf, others, no, posOf, loc: R.loc, mixed, used, byGrade: (row) => { const m = mixed.get('part:' + row.mark)?.grade; return m ? m.map(([material, count]) => ({ ...row, material, count, ids: row.ids.filter((id) => byId.get(id).material === material) })) : [row]; }, asRow: (p) => { const r = rowOf.get(p.id); return r ? { ...p, material: r.material } : p; } };
+  return { kindOf, others, no, posOf, loc: R.loc, mixed, used, byGrade: (row) => { const m = mixed.get('part:' + row.mark)?.grade; return m ? m.map(([material, count]) => ({ ...row, material, count, ids: row.ids.filter((id) => alikeSaid(byId.get(id).material) === alikeSaid(material)) })) : [row]; }, asRow: (p) => { const r = rowOf.get(p.id); return r ? { ...p, material: r.material } : p; } };
 }

@@ -20,6 +20,7 @@
  *   markOpts(state) → what marks.js markParts and markFootings take, all from the model
  *   ruleSet(rules, where) → what marks.js asks while it numbers, or null · schemeOf(rules) → the same as a plain scheme, or undefined when it cannot say it
  *   rulesOf(numbering) → the rules a numbering has, or the ones that say the same as its scheme
+ *   filledRows(rows) → { rows, at, blank }   the window's special series without those just added and still empty (which would take every piece); at, blank: their numbers there
  *   rowFits(row, p, kind) · readPhases(text) · usesRules(state): does the file need version 10?
  */
 import { gridLocal } from './grids.js';
@@ -101,6 +102,11 @@ export function wild(list, text) {
     for (const b of bits.slice(1, -1)) { const i = s.indexOf(b, at); if (i < 0 || i + b.length > end) return false; at = i + b.length; }
     return true;
   });
+}
+export function filledRows(rows) {
+  const out = { rows: [], at: [], blank: [] }, empty = (r) => r.added && !r.kinds?.length && !r.pre && r.start === 1 && ['phases', ...TEXTS].every((k) => !r[k]);
+  rows.forEach((r, i) => { if (empty(r)) out.blank.push(i + 1); else { out.rows.push(r); out.at.push(i + 1); } });
+  return out;
 }
 export const rowFits = (r, p, kind) => (!r.kinds || r.kinds.includes(kind)) && (!r.phases || (readPhases(r.phases) || []).some(([a, b]) => (p.phase || 1) >= a && (p.phase || 1) <= b))
   && (!r.profile || wild(r.profile, p.profileName) || (!!p.pair && wild(r.profile, p.pair))) && (!r.material || wild(r.material, p.material)) && (!r.name || wild(r.name, p.name || ''));

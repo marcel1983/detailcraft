@@ -13,6 +13,7 @@
  *       onPlane(r, l) → [x, y, z]      for the tools
  *     mark(r, lines | null)                    draws lines in the color of what is picked
  *     focus(r, box)                            zooms to a box of the drawing
+ *     changed()                                called when a page turned out too heavy to paint and its lines are shown instead
  *     compare = id | ''                        the background shown against the revision before it
  */
 import * as THREE from 'three';
@@ -101,9 +102,10 @@ export class RefLayer {
   /** The page of a PDF: painted away from the frame, put in when it is there. */
   async paint(r, e, it, dim, dark, shown) {
     try {
-      const { paintPdf } = await import('./ref-pdf.js'), flat = e.flat, ink = rgbOf(r.gray ? this.v.colors.grid : this.v.colors.ink).convertLinearToSRGB(), on = (n) => { const i = flat.layers.findIndex((l) => l.name === n); return i < 0 || !!shown[i]; };
-      const small = Math.min(this.v.renderer.capabilities.maxTextureSize, matchMedia('(pointer: coarse)').matches ? 3072 : 6000), c = await paintPdf(e.bytes, { page: r.page || 1, on, long: small, ink: [ink.r, ink.g, ink.b].map((x) => Math.round(x * 255)), gray: !!r.gray });
+      const { paintOrLines } = await import('./ref-pdf.js'), flat = e.flat, ink = rgbOf(r.gray ? this.v.colors.grid : this.v.colors.ink).convertLinearToSRGB(), on = (n) => { const i = flat.layers.findIndex((l) => l.name === n); return i < 0 || !!shown[i]; };
+      const small = Math.min(this.v.renderer.capabilities.maxTextureSize, matchMedia('(pointer: coarse)').matches ? 3072 : 6000), c = await paintOrLines(e.bytes, flat, { page: r.page || 1, on, long: small, ink: [ink.r, ink.g, ink.b].map((x) => Math.round(x * 255)), gray: !!r.gray });
       if (it.dead) return;
+      if (!c) { this.drop(r.id); this.sync(); this.changed?.(); return; }   // too heavy to paint: its lines, and the panel says so
       const [w, h] = flat.paper, map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.minFilter = THREE.LinearMipmapLinearFilter;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.position.set(w / 2 - r.bx, h / 2 - r.by, 0); m.userData.dim = dim; it.g.add(m);
       const E = [[0, 0], [w, 0], [w, h], [0, h]].flatMap(([a, b]) => [a - r.bx, b - r.by, 0]), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(E, 3)); it.g.add(new THREE.LineLoop(q, new THREE.LineBasicMaterial({ color: this.v.colors.grid, transparent: true, depthWrite: false })));

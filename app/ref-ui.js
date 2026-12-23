@@ -25,7 +25,7 @@ export const REF_TYPES = () => [{ description: tr('bg.types'), extensions: ['.dx
 export function mountRefUi(ctx) {
   const { ST, print } = ctx, store = createRefStore({ model: () => ST.model, changed: () => { layer?.sync(); if (ST.reportTab === 'backgrounds') ctx.renderReport(); } });
   let layer = null, job = null, openId = '', serial = 0, filter = '';
-  if (ST.view) { layer = ST.view.refLayer = new RefLayer(ST.view, store); }
+  if (ST.view) { layer = ST.view.refLayer = new RefLayer(ST.view, store); layer.changed = () => again(); }
   const list = () => ST.model.state.backgrounds || [], rec = (id) => list().find((r) => r.id === id) || null, name = (r) => r.name || tr('bg.unnamed');
   const btn = (label, onclick, o = {}) => el('button', { type: 'button', className: (o.link ? 'dc-linkbtn' : (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc') + (o.danger ? ' btn-danger' : ''), disabled: !!o.off, title: o.title, 'aria-pressed': o.on === undefined ? undefined : String(!!o.on), dataset: o.data || {}, onclick }, label);
   const change = (label, r, patch) => ctx.edit(tr(label, { name: name(r) }), (tx) => { setBackground(tx, r.id, patch); return true; });
