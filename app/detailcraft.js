@@ -1527,8 +1527,9 @@ async function start(root) {
     const r = await writeModel(fileHost, m, { target: was, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
     const lost = (m.state.pictures || []).filter((p) => !m.pictureSrcs.has(p.hash)).length;   // too large for a live session: this window never got them
+    const lostRefs = notHere(m).length;   // the same with the files of the backgrounds
     const over = overFile(m.state);   // it is in the file, but would not come back from it
-    const told = () => { print((r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })) + (lost ? ' ' + tr('pic.warn.not-saved', { n: lost }) : '') + (over ? ' ' + tr('file.save.over', { n: over }) : '')); return true; };
+    const told = () => { print((r.how === 'written' ? tr('file.save.written', { file: r.path || r.name || name }) : tr('app.file.saved', { file: name })) + (lost ? ' ' + tr('pic.warn.not-saved', { n: lost }) : '') + (lostRefs ? ' ' + tr('bg.warn.not-saved', { n: lostRefs }) : '') + (over ? ' ' + tr('file.save.over', { n: over }) : '')); return true; };
     if (ST.model !== m) return told();   // another model was opened while this one was written: the file is not that one's
     if (r.target?.writable) ST.saveTarget = r.target;
     // 2026-12-09: a NEW file the person named in the Save dialog (Studio, or a browser that saves in place) names the model: the title bar and the tab follow it.
@@ -1556,11 +1557,11 @@ async function start(root) {
     let data;
     let own = null;
     if (ST.model.state.ownConns?.length || ST.model.state.connections.some((c) => isOwn(c))) { own = withoutOwn(ST.model.state); if (own.why) { print(own.why); void ask({ title: tr('input.cmd.file.save-older'), text: own.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; } }   // 0.10 has none: their joints go as loose pieces, or no copy is saved
-    try { data = olderCopy((own?.model || ST.model).toJSON()); } catch { print(tr('file.older.full')); return false; }
+    try { data = olderCopy((own?.model || ST.model).toJSON({ refs: false })); } catch { print(tr('file.older.full')); return false; }
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
