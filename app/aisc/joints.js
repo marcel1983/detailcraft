@@ -42,6 +42,9 @@ export function boltSteel(C, g) {
   return s.fnv ? s : { ...s, fnv: C.o.thread === 'X' ? s.fnvX : s.fnvN };
 }
 
+/** The lines a part is welded along, where they are known: an edge there is not free. */
+export const held = (D, id) => D.welds.filter((w) => w.known && (w.a === id || w.b === id)).flatMap((w) => w.lines);
+
 /** The plies that carry, without the fillers; how much of the load each takes. */
 function carrying(g, from) {
   const plies = g.bolts[0].plies.map((q, i) => ({ i, id: q.id, t: q.t, from: from.has(q.id) })), real = plies.filter((q) => !FILL.test(q.id)), fill = plies.filter((q) => FILL.test(q.id)), n = real.length;
@@ -86,7 +89,7 @@ export function boltsInPlane(C, g, load, { from, conventional = null, place = 'b
     let sum = 0, worst = null;
     g.bolts.forEach((b, i) => {
       const y = b.plies[q.i], F = Math.hypot(...sh.v[i]); if (F < 1e-9) { eff[i] = Math.min(eff[i], Infinity); return; }
-      const key = y.id + y.face; if (!shapes.has(key)) shapes.set(key, shapeOf(y.part, y.face, C.D.welds.filter((w) => w.a === y.id || w.b === y.id).flatMap((w) => w.lines)));
+      const key = y.id + y.face; if (!shapes.has(key)) shapes.set(key, shapeOf(y.part, y.face, held(C.D, y.id)));
       const shape = shapes.get(key), dir = onFace(y.part, y.face, mul(W3(sh.v[i]), q.from ? -1 : 1)), h = { ...y.h, slot: y.h.slot && { run: y.h.slot.run, angle: y.h.slot.a || 0 } }, long90 = B.holeKind(d, y.h) === 'long' && slotTurn(y.h, dir) >= 80;
       const be = B.bearing({ d, t: y.t, fu: mat.fu, deform: C.o.deform, across: long90 }), c = B.clear(shape, h, dir, d), te = c.to ? B.tearout({ lc: c.lc, t: y.t, fu: mat.fu, deform: C.o.deform, across: long90 }) : null, s = te && te.Rn < be.Rn ? te : be;
       const cap = s.Rn / q.share; eff[i] = Math.min(eff[i], cap); sum += cap; const ratio = F / cap; if (!worst || ratio > worst.ratio) worst = { ratio, s, F: F * q.share, cap };
@@ -114,9 +117,16 @@ function extent(g, F) { const L = Math.hypot(...F); if (!(L > 0)) return 0; cons
  */
 export function boltsPulled(C, g, L, r, plates = [], place = 'bolts') {
   const st = r?.stress || boltSteel(C, g); if (!st) return null;
-  const n = g.bolts.length, Ix = g.pts.reduce((s, p) => s + p[1] ** 2, 0), Iy = g.pts.reduce((s, p) => s + p[0] ** 2, 0);
-  if ((Math.abs(L.Mx) > 1000 && Ix < 1) || (Math.abs(L.My) > 1000 && Iy < 1)) { C.R.open('boltTension', place, 'J3-1', 'bolt-moment'); return null; }
-  const T = g.pts.map((p) => L.Fz / n + (Ix > 1 ? L.Mx * p[1] / Ix : 0) - (Iy > 1 ? L.My * p[0] / Iy : 0)), i = T.reduce((w, v, k) => (v > T[w] ? k : w), 0), most = T[i]; if (most < TINY) return { T, most: 0 };
+  // the pull is shared as a plane over the bolts, through their middle: any pattern, turned any way
+  const n = g.bolts.length, sum = (f) => g.pts.reduce((q, p) => q + f(p), 0), X = sum((p) => p[0] ** 2), Y = sum((p) => p[1] ** 2), XY = sum((p) => p[0] * p[1]), det = X * Y - XY * XY, bends = Math.abs(L.Mx) + Math.abs(L.My) > 1000;
+  let bx = 0, by = 0;
+  if (bends && det > 1e-6 * (X + Y) ** 2) { bx = (-L.My * Y - L.Mx * XY) / det; by = (L.Mx * X + L.My * XY) / det; }
+  else if (bends) {   // one line of bolts bends along itself only
+    const a = Math.atan2(2 * XY, X - Y) / 2, c = Math.cos(a), s = Math.sin(a), I = X + Y, about = L.Mx * s - L.My * c, other = L.Mx * c + L.My * s;
+    if (!(I > 1) || Math.abs(other) > 1000 + 1e-3 * Math.abs(about)) { C.R.open('boltTension', place, 'J3-1', 'bolt-moment'); return null; }
+    bx = about * c / I; by = about * s / I;
+  }
+  const way = Math.sign(L.Fz) || 1, T = g.pts.map((p) => way * (L.Fz / n + bx * p[0] + by * p[1])), i = T.reduce((w, v, k) => (v > T[w] ? k : w), 0), most = T[i]; if (most < TINY) return { T, most: 0 };
   const planes = r?.planes || 1, frv = r?.v ? Math.hypot(...r.v[i]) / planes / B.area(g.d) : 0, Fnv = r?.one?.Fnv ?? st.fnv, alone = B.boltTension({ d: g.d, stress: st }), av = (C.method === 'ASD' ? 0.5 : 0.75) * Fnv;
   const s = frv > 0.3 * av && most / B.area(g.d) > 0.3 * (C.method === 'ASD' ? 0.5 : 0.75) * st.fnt ? B.boltBoth({ d: g.d, stress: st, frv, method: C.method, Fnv }) : alone;
   C.R.add('boltTension', place, s, most, { note: 'worst-bolt' });
@@ -127,13 +137,13 @@ export function boltsPulled(C, g, L, r, plates = [], place = 'bolts') {
     if (y.why) { C.R.open('prying', q.place, 'M 9-26', y.why); continue; }
     C.R.add('prying', q.place, S('M 9-26 to 9-30', C.method === 'ASD' ? y.T * 2 : y.T / 0.75, ...RUPTURE, y.inputs), most, { note: 'worst-bolt' });
   }
-  return { T, most, tension: Math.max(0, L.Fz) };
+  return { T, most, tension: Math.abs(L.Fz) };
 }
 
 /** Gross and net shear of a plate, a leg or a web along its bolt lines, and the block shear that takes the bolts out. u: the force on the part (world). holes: those of the joint. */
 export function plateShear(C, { id, place, face, holes, u, force, share: k = 1, width = null, nonuniform = false, block = true, net = true, gross = true }) {
   const mat = steel(C, id, place), part = C.D.parts.get(id)?.part; if (!mat || !holes.length || force < TINY) return;
-  const t = thick(part, face), d2 = onFace(part, face, u), F = force * k, sh = shapeOf(part, face, C.D.welds.filter((w) => w.a === id || w.b === id).flatMap((w) => w.lines)), A = E.across(sh, holes.map(asHole), d2);
+  const t = thick(part, face), d2 = onFace(part, face, u), F = force * k, sh = shapeOf(part, face, held(C.D, id)), A = E.across(sh, holes.map(asHole), d2);
   let worst = null;
   for (const l of A.lines) { const c = width === null ? chord(part, face, [l.back.h.x, l.back.h.y], d2)?.width : width; if (!c) continue; const Lnet = c - l.q.reduce((s, q) => s + holeAlong(q.h, A.d), 0); if (!worst || Lnet < worst.net) worst = { gross: c, net: Lnet }; }
   if (!worst) { C.R.open('plateShear', place, 'J4-3', 'shape'); return; }
@@ -149,7 +159,7 @@ export function thick(part, face) { const k = part.profile; return k.kind === 'P
 /** A plate pulled or pushed along u through its bolts. force > 0 pulls. Lc: the free length when it is pushed, K with it. whole: the plate's own width (else no more than Whitmore's). */
 export function plateTension(C, { id, place, face, holes, u, force, share: k = 1, Lc = 0, limitWidth = Infinity, U = 1, area = null }) {
   const mat = steel(C, id, place), part = C.D.parts.get(id)?.part; if (!mat || Math.abs(force) < TINY) return;
-  const t = thick(part, face), d2 = onFace(part, face, u), F = Math.abs(force) * k, sh = shapeOf(part, face, C.D.welds.filter((w) => w.a === id || w.b === id).flatMap((w) => w.lines)), A = E.across(sh, holes.map(asHole), d2), c = chord(part, face, [A.lines[0].back.h.x, A.lines[0].back.h.y], A.n);
+  const t = thick(part, face), d2 = onFace(part, face, u), F = Math.abs(force) * k, sh = shapeOf(part, face, held(C.D, id)), A = E.across(sh, holes.map(asHole), d2), c = chord(part, face, [A.lines[0].back.h.x, A.lines[0].back.h.y], A.n);
   if (!c) { C.R.open('tensionYield', place, 'J4-1', 'shape'); return; }
   const w = Math.min(c.width, limitWidth);
   if (force > 0) {
@@ -158,8 +168,9 @@ export function plateTension(C, { id, place, face, holes, u, force, share: k = 1
   } else C.R.add('compression', place, E.compression({ A: w * t, r: t / Math.sqrt(12), Lc, fy: mat.fy }), F);
 }
 
+/** ductile: 1.25 for a gusset's edge (Manual, Part 13): the greater of the peak and 1.25 times the average, so that the stress can even out. */
 /** A weld with a force F at P and a moment M (world), and its least size (Table J2.4) and greatest (J2.2b). load n: square to the plane its lines are in. */
-export function weldRows(C, w, place, { F, P, M = [0, 0, 0] }, n, { sizes = true, vertical = null } = {}) {
+export function weldRows(C, w, place, { F, P, M = [0, 0, 0] }, n, { sizes = true, ductile = 1 } = {}) {
   const { R } = C, any = len(F) > TINY || len(M) > 1000;
   if (w.kind === 'cjp') { C.say('cjp'); return null; }   // with matching filler metal the base metal governs (Table J2.5), and it has its own rows
   const throat = w.kind === 'pjp' ? w.size : 0;
@@ -174,7 +185,7 @@ export function weldRows(C, w, place, { F, P, M = [0, 0, 0] }, n, { sizes = true
   const dirs = segs.map((q) => { const l = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); return [(q.b[0] - q.a[0]) / l, (q.b[1] - q.a[1]) / l, l]; });
   if (!throat && still && len(F) > TINY && dirs.every((d) => Math.abs(d[0] * dirs[0][1] - d[1] * dirs[0][0]) < 0.01)) {
     const a = Math.acos(Math.min(1, Math.abs(dirs[0][0] * L.Fx + dirs[0][1] * L.Fy) / len(F))) * 180 / Math.PI, most = Math.max(...dirs.map((d) => d[2])), all = dirs.reduce((s, d) => s + d[2], 0), one = W.line({ length: most, w: w.size, n: w.sides, fexx: C.o.fexx, angle: a });
-    R.add('weld', place, { ...one, Rn: one.Rn * all / most, inputs: one.inputs.map((i) => (i[0] === 'l' ? ['l', all, 'mm'] : i)) }, len(F)); return { q, L, segs };
+    R.add('weld', place, { ...one, Rn: one.Rn * all / most, inputs: one.inputs.map((i) => (i[0] === 'l' ? ['l', all, 'mm'] : i)) }, len(F) * ductile, { note: ductile > 1 ? 'ductile' : null }); return { q, L, segs };
   }
   if (!throat && inPlane && C.o.weldMethod === 'ic') {
     const r = W.instant(segs, [L.Fx, L.Fy], L.Mz, C.o.fexx); if (!r) { R.open('weld', place, 'J2-4', 'weld-ic'); return null; }
@@ -182,8 +193,8 @@ export function weldRows(C, w, place, { F, P, M = [0, 0, 0] }, n, { sizes = true
     return { q, L, segs };
   }
   const e = W.elastic(segs, L); if (!e) { R.open('weld', place, 'J2-4', 'weld-moment'); return null; }
-  const s = W.elasticLimit(C.o.fexx), tens = throat && Math.abs(L.Fz) > TINY;   // a partial penetration weld that is pulled: Table J2.5, 0.80 / 1.88
-  R.add('weld', place, S(s.eq, s.Rn, ...(tens ? [0.8, 1.88] : RUPTURE), [[throat ? 'E' : 'w', w.size, 'mm'], ['l', e.length, 'mm'], ...s.inputs]), e.most, { unit: 'MPa', note: 'elastic' });
+  const most = Math.max(e.most, ductile > 1 ? ductile * (e.most + e.least) / 2 : 0), s = W.elasticLimit(C.o.fexx), tens = throat && Math.abs(L.Fz) > TINY;   // a partial penetration weld that is pulled: Table J2.5, 0.80 / 1.88
+  R.add('weld', place, S(s.eq, s.Rn, ...(tens ? [0.8, 1.88] : RUPTURE), [[throat ? 'E' : 'w', w.size, 'mm'], ['l', e.length, 'mm'], ...s.inputs]), most, { unit: 'MPa', note: most > e.most ? 'ductile' : 'elastic' });
   return { q, L, segs, most: e.most };
 }
 export function weldSizes(C, w, place) {

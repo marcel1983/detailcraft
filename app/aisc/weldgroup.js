@@ -3,7 +3,7 @@
  * aisc/weldgroup.js — fillet and partial penetration welds to ANSI/AISC 360-22 J2, one line or a group of lines with any force. No DOM. N, mm, MPa.
  *
  *   segments [{ a: [x, y], b: [x, y], w, n, throat? }]    a line of weld in its plane: leg w, n of them side by side (2: both sides of a plate); throat: of a PJP
- *   elastic(segments, { Fx, Fy, Fz, Mx, My, Mz }) → { most, at, length, props }        most: the greatest force per mm of throat area, MPa (all of it taken as shear on the
+ *   elastic(segments, { Fx, Fy, Fz, Mx, My, Mz }) → { most, least, at, length, props }        least: at the end with the least; most: the greatest force per mm of throat area, MPa (all of it taken as shear on the
  *       throat), forces at the group's middle. No directional increase: it needs strain compatibility, which this method does not look at (J2.4(b)(3))
  *   instant(segments, [Fx, Fy], M, fexx) → { Rn, center }     the most the group carries along that force and moment, by the instantaneous center of
  *       rotation (the Manual's Part 8), every piece with its own direction and slip
@@ -46,7 +46,7 @@ export function elastic(segs, { Fx = 0, Fy = 0, Fz = 0, Mx = 0, My = 0, Mz = 0 }
     const ang = Math.atan2(segs[0].b[1] - segs[0].a[1], segs[0].b[0] - segs[0].a[0]), about = -Mx * Math.sin(ang) + My * Math.cos(ang), across = Mx * Math.cos(ang) + My * Math.sin(ang);
     if (Math.abs(across) > 1e-6 * (Math.abs(about) + 1)) return null;
   }
-  let most = -1, at = null;
+  let most = -1, least = Infinity, at = null;
   for (const s of segs) for (const q of [s.a, s.b]) {
     const x = q[0] - p.c[0], y = q[1] - p.c[1];
     // σz = Fz/A + Mx·y/Ix − My·x/Iy, with the lines' own axes when they are turned (Ixy)
@@ -57,8 +57,9 @@ export function elastic(segs, { Fx = 0, Fy = 0, Fz = 0, Mx = 0, My = 0, Mz = 0 }
     }
     const f = Math.hypot(Fx / p.A - Mz * y / p.Ip, Fy / p.A + Mz * x / p.Ip, z);
     if (f > most) { most = f; at = q; }
+    least = Math.min(least, f);
   }
-  return { most, at, length: p.L, props: p };
+  return { most, least, at, length: p.L, props: p };
 }
 /** The elastic method's strength as a stress on the throat. */
 export const elasticLimit = (fexx) => S('J2-4', 0.6 * fexx, ...RUPTURE, [['F_{EXX}', fexx, 'MPa'], ['k_{ds}', 1, '']]);

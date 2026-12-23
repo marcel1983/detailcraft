@@ -18,7 +18,6 @@
  *   loadAt(group | { c, n, e1, e2 }, { F, P, M }) → { Fx, Fy, Fz, Mz, Mx, My }   a force F at P and a moment M, at the middle of a group, in its own axes (n: +Fz)
  */
 import { add, sub, mul, dot, cross, norm, len, toWorld, toLocal } from '../geom.js';
-import { getProfile, holeFaces } from '../profiles.js';
 import { freeEdges, boltedHoles } from '../bolt-limits.js';
 import { seams } from '../hand-welds.js';
 import { kindOfType } from '../conn-kinds.js';
@@ -107,4 +106,3 @@ export function weldPlane(lines, n) {
   if (lines.some((l) => l.some((p) => Math.abs(dot(sub(p, c), N)) > 3))) return null;
   return { n: N, c, e1, e2, flat: lines.map((l) => l.map((p) => { const r = sub(p, c); return [dot(r, e1), dot(r, e2)]; })) };
 }
-export { toWorld, holeFaces, getProfile };

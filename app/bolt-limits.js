@@ -131,7 +131,7 @@ export function boltedHoles(built, wanted) {
         const o = Math.hypot(...sub(d, mul(b.axis, along)));
         if (o < off && o <= (h.d + (h.slot?.run || 0)) / 2 + 0.5) { off = o; best = b; }
       }
-      if (best) out.push({ part, h, bolt: best, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
+      if (best) out.push({ part, h, at, bolt: best, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
     }
   }
   return out;
