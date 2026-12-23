@@ -11,7 +11,7 @@ const APP = path.join(REPO, 'public_html/assets/apps/detailcraft/dev'), HERE = f
 // the server's files read the app beside them, so the tests take both from the checkout: one copy of every module
 const app = (f) => import(pathToFileURL(path.join(HERE, 'app', f)).href), srv = (f) => import(pathToFileURL(path.join(HERE, 'server', f)).href);
 const I18n = await app('i18n.js'); I18n.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
-const { Model, starterState } = await app('model.js'), { createLive } = await app('live.js'), { LiveClient, pack, unpack } = await app('live-client.js');
+const { Model, starterState, readModel } = await app('model.js'), { createLive } = await app('live.js'), { LiveClient, pack, unpack } = await app('live-client.js');
 const { Room } = await srv('room.mjs'), { Store } = await srv('store.mjs'), { stemOf, logOf, copyProject, readJournal } = await srv('disk.mjs');
 const { rightsNeeded, cleanRights, cleanCopyOf } = await app('central-rights.js');
 let pass = 0, fail = 0;
@@ -211,4 +211,15 @@ const why = (p) => p.says.filter((x) => x.dc === 'why').at(-1);
   a.end();
 }
 fs.rmSync(TMP, { recursive: true, force: true });
+// the production: what each may, by right and by phase (its lists, prod-rec.js, are cleaned by the model)
+{
+  const { rightsNeeded, phaseWhy } = await import(pathToFileURL(path.join(HERE, 'app/central-rights.js')).href);
+  const S = { members: [{ id: 'm1', phase: 1 }, { id: 'm2', phase: 2 }], bundles: [{ id: 'bn-1', ids: ['m1'] }] }, put = (k, x) => [[{ o: 'add', path: [k], id: x.id, v: x }], S, { ...S, [k]: [...(S[k] || []), x] }], why = (k, x) => phaseWhy([2], ...put(k, x))?.code || null;
+  ok(['prodStages', 'prodLog', 'lots', 'bundles', 'loads'].every((k) => [...rightsNeeded([{ o: 'put', path: [k], v: [] }])].join() === 'status'), 'the production needs its own right');
+  ok(why('prodLog', { id: 'pe-1', ids: ['m2'] }) === null && why('prodLog', { id: 'pe-1', ids: ['m2', 'm1'] }) === 'phase' && why('prodLog', { id: 'pe-1', ids: ['m2'], to: ['m1'] }) === 'phase', 'a piece marked, by its phase');
+  ok(why('loads', { id: 'ld-1', items: [] }) === null && why('loads', { id: 'ld-1', items: [{ id: 'm2' }] }) === null && why('loads', { id: 'ld-1', items: [{ id: 'bn-1' }] }) === 'phase', 'a truck: empty, with a piece, with a bundle of another phase');
+  ok(why('lots', { id: 'lot-1', ids: ['m2'] }) === null && why('lots', { id: 'lot-1', ids: [], rule: { phases: [2] } }) === 'whole' && phaseWhy([2], [{ o: 'put', path: ['prodStages'], v: [] }], S, S).code === 'whole', 'a lot by a rule and the stages are of the whole job');
+  const big = { members: Array.from({ length: 20000 }, (_, i) => ({ id: 'm' + i, phase: 2 })) }, x = { id: 'pe-1', ids: big.members.map((m) => m.id) }, t0 = Date.now(); ok(phaseWhy([2], [{ o: 'add', path: ['prodLog'], id: 'pe-1', v: x }], big, { ...big, prodLog: [x] }) === null && Date.now() - t0 < 1500, 'many pieces at once', Date.now() - t0);
+}
+{ const { modelRef } = await app('drawings.js'), m = new Model(starterState('x')), a = modelRef(m.state), text = m.toJSON(); m.state.copyOf = { project: 'a'.repeat(16), q: 5 }; ok(modelRef(m.state) === a && JSON.parse(m.toJSON()).copyOf.q === 5 && !text.includes('copyOf') && readModel(JSON.stringify({ ...JSON.parse(text), copyOf: { project: '../x', q: 1 } })).state?.copyOf === undefined && JSON.stringify(readModel(m.toJSON())).includes('copyOf'), 'a copy knows its project, its sheets say the same model, and a model that is none saves what it did'); }
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

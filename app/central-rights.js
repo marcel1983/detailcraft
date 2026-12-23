@@ -18,11 +18,11 @@ import { lockGuard } from './lock.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
 /** The parts of the state that need something else than `detail`. */
-export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue' });
+export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status' });
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
 const ADD_ONLY = new Set(['profiles', 'ownConns']);
-const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks']);
+const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads']);
 
 export function cleanRights(x) {
   const has = new Set(Array.isArray(x?.rights) ? x.rights : []), rights = RIGHTS.filter((r) => has.has(r));
@@ -37,7 +37,12 @@ export function rightsNeeded(ops) {
   return out;
 }
 
-const byId = (state, list, id) => (Array.isArray(state[list]) ? state[list].find((x) => x?.id === id) : null) || null;
+let index = null;   // Map: list → Map of its things by id, while phaseWhy looks at one edit (it can name many thousand pieces)
+function byId(state, list, id) {
+  const l = state[list]; if (!Array.isArray(l)) return null;
+  let m = index?.get(l); if (!m) { m = new Map(); for (const x of l) if (x && !m.has(x.id)) m.set(x.id, x); index?.set(l, m); }
+  return m.get(id) || null;
+}
 /** The phases a thing is in; a part of a connection, a stair or plant steel by who makes it. */
 function phasesOf(state, list, x, seen = 0) {
   if (!x || seen > 3) return [];
@@ -49,11 +54,19 @@ function phasesOf(state, list, x, seen = 0) {
   if (list === 'spotWelds') return x.on ? owner(x.on) : [];
   if (list === 'keptMarks') return (Array.isArray(x.ids) ? x.ids : []).flatMap(owner);
   if (list === 'issues') return Object.keys(x.parts || {}).filter((k) => /^(part|footing):/.test(k)).flatMap((k) => owner(k.slice(k.indexOf(':') + 1)));
+  if (list === 'prodLog') return [...x.ids || [], ...x.to || []].flatMap(owner);
+  if (list === 'lots') return x.rule ? [] : (x.ids || []).flatMap(owner);   // with a rule it takes in what comes later too: the whole job
+  if (list === 'bundles') return (x.ids || []).flatMap(owner);
+  if (list === 'loads') return (x.items || []).flatMap((q) => (/^bn-/.test(q.id) ? (byId(state, 'bundles', q.id)?.ids || []).flatMap(owner) : owner(q.id)));
   return [x.phase || 1];
 }
+const nothingIn = (list, x) => !x || list === 'loads' && !x.items?.length || (list === 'lots' && !x.rule || list === 'bundles') && !x.ids?.length;   // an empty truck is of no phase
 
 export function phaseWhy(phases, ops, now, after) {
   if (!phases) return null;
+  index = new Map(); try { return phaseOf(phases, ops, now, after); } finally { index = null; }
+}
+function phaseOf(phases, ops, now, after) {
   const may = new Set(phases);
   for (const op of ops) {
     if (op.o === 'g') continue;
@@ -64,7 +77,7 @@ export function phaseWhy(phases, ops, now, after) {
     const id = typeof op.path[1] === 'string' && op.path[1][0] === '#' ? op.path[1].slice(1) : op.path.length === 1 && (op.o === 'add' || op.o === 'del') ? String(op.id) : null;
     if (id === null) return whole;   // the list itself, all at once
     const was = byId(now, list, id), is = byId(after, list, id), all = [...phasesOf(now, list, was), ...phasesOf(after, list, is)];
-    if (!all.length && (was || is)) return whole;   // nothing says where it belongs
+    if (!all.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole;   // nothing says where it belongs
     const other = all.find((p) => !may.has(p));
     if (other !== undefined) return { code: 'phase', phase: other };
   }

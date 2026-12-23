@@ -44,7 +44,7 @@ export function goodHost(header, c) {
 }
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-export function running(dir) { const r = readJson(path.join(dir, 'run.json')); return r && Number.isInteger(r.pid) && alive(r.pid) && Date.now() - r.beat < 60e3 ? r : null; }
+export function running(dir) { const r = readJson(path.join(dir, 'run.json')); return r && Number.isInteger(r.pid) && r.pid !== process.pid && alive(r.pid) && Date.now() - r.beat < 60e3 ? r : null; }
 export function takeLock(dir, more = {}) {
   const file = path.join(dir, 'run.json'), r = running(dir);
   if (r && r.pid !== process.pid) throw Object.assign(new Error('running'), { code: 'running', pid: r.pid });

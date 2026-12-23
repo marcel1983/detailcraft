@@ -63,6 +63,7 @@ export function translate(html, en, to, order = []) {
     if (keys) { const k = near(keys); return typeof to[k] === 'string' && to[k] !== s ? m[1] + escape(to[k]) + m[3] : raw; }
     if (pieces.has(s)) return m[1] + escape(pieces.get(s)) + m[3];
     for (const f of fills) { const g = f.re.exec(s); if (g && typeof to[f.k] === 'string') return m[1] + escape(to[f.k].replace(FILL, (x) => (x === '{{' ? '{' : x === '}}' ? '}' : inner(g[1 + f.names.indexOf(x.slice(1, -1))] ?? x)))) + m[3]; }
+    const g = /^([.,;:)\u2013\s]+)(\S[^]*)$/.exec(m[2]); if (g) { const w = word(g[2]); if (w !== g[2]) return m[1] + g[1] + w + m[3]; }   // what goes on after a key or a button
     return raw;
   };
   let key = false;   // inside <kbd>: the name of a key stays
