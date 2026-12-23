@@ -2,7 +2,7 @@
 title: Guardar versiones, comparar y unir
 summary: Guarde el modelo como está hoy con un nombre, vea qué cambió desde entonces y qué volver a emitir, recupere piezas y una las copias de dos personas.
 keywords: versión, versiones, comparar, comparación, diferencia, qué cambió, revisión, recuperar, restaurar, deshacer, anterior, respaldo, unir, fusionar, dos copias, colega, conflicto, volver a emitir, diferencia de peso
-from: 40f5698d
+from: 29cf04ca
 ---
 
 La pestaña {{ui:Comparar}} bajo la vista responde tres preguntas: qué no es igual que antes, qué hay que volver a emitir por eso y cómo volver atrás.
@@ -55,7 +55,7 @@ Solo dibujada o emitida no cuenta como hecha.
 
 Un plano de pieza o de conjunto aparece cuando cambió su propia pieza, sus marcas o su cantidad. Las plantas, elevaciones, planta de anclajes y detalles de obra aparecen cuando cambió acero que muestran: mírelos antes de emitir.
 
-{{ui:Qué cambió desde que se emitió}} no necesita una versión. Toma cada plano emitido y dice si sus piezas están como en su última emisión. Las piezas añadidas después no están en esa lista.
+{{ui:Qué cambió desde que se emitió}} no necesita una versión. Toma cada plano emitido y dice si sus piezas están como en su última emisión. La tabla da las marcas que cambiaron. Las piezas añadidas después no están en esa lista.
 
 El informe en PDF, Excel o CSV tiene las líneas que muestran los filtros y todas las demás tablas.
 
@@ -78,7 +78,7 @@ Dos personas tomaron el mismo archivo y cada una trabajó en él. Una abre su pr
 4. Decida cada caso. Una pieza se toma entera de una copia: no se mezclan la longitud de una y los taladros de la otra.
 5. {{ui:Guardar lo mío como versión y unir}}; después mire los problemas y haga la [revisión de interferencias](topic:clash-check).
 
-El estado en taller de las dos copias entra. Cuando los dos cambiaron el estado de las mismas piezas y el orden importa, como un corte marcado en una y quitado en la otra, se le pregunta cuál es la última palabra. Una carga o un lote que los dos cambiaron se toma entero de una copia.
+El estado en taller de las dos copias entra. Cuando los dos cambiaron el estado de las mismas piezas y el orden importa, como un corte marcado en una y quitado en la otra, se le pregunta cuál es la última palabra. Una carga o un lote que los dos cambiaron se toma entero de una copia. Si después una pieza está en dos camiones, se le pregunta en cuál se fue.
 
 Para trabajar en un modelo al mismo tiempo, vea [Detallar en vivo](topic:work-live).
 

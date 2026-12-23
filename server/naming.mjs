@@ -4,7 +4,7 @@
  * language: the page puts the words.
  *
  *   const N = new Names(state)       marks and places as they are in this state; what it does not have any more is said by its profile and place
- *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
+ *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
  *   describe(ops, before, N, { most }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all
  *   between(a, b) → [{ field, from, to }]      what is other in one thing
  */
@@ -37,7 +37,7 @@ export class Names {
       const ids = [...new Set(membersOf(x))].filter(Boolean), e = endsOf(x)[0], m = this.by.get(e ? e[0] : mainOf(x)), p = m && (e ? m[e[1]] : x.type === 'baseplate' && m.start[2] > m.end[2] ? m.end : m.start);
       return put({ name: this.state.ownConns?.find((d) => d.id === x.extra?.own)?.name, word: kindHas(x, 'called') || connKind(x), mark: ids.map((k) => this.marks.get(k)).filter(Boolean).join('–'), place: p && this._place(p, p) });
     }
-    if (['prodLog', 'lots', 'bundles'].includes(list)) { const M = this._marks([...x.ids || [], ...x.to || []]); return put({ name: x.name, mark: M.slice(0, 4).join(', ') + (M.length > 4 ? ' …' : ''), n: (x.ids || x.to || []).length }); }
+    if (['prodLog', 'lots', 'bundles'].includes(list)) { const M = this._marks([...x.ids || [], ...x.to || []]); return put({ name: x.name, mark: M.slice(0, 4).join(', ') + (M.length > 4 ? ' …' : '') || String(x.m || ''), n: (x.ids || x.to || []).length, ...(list === 'prodLog' && Array.isArray(x.st) ? { stages: x.st.slice(0, 10).map((s) => ({ id: String(s).slice(0, 40), name: String(this.state.prodStages?.find((q) => q.id === s)?.name || '').slice(0, 40) })) } : {}) }); }
     if (list === 'loads') return put({ name: x.name, n: (x.items || []).length });
     if (list === 'issues') return put({ name: [x.number || x.sheet, x.rev].filter(Boolean).join(' · ') });
     const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = list === 'welds' && Array.isArray(x.on) ? this._marks(x.on.map((k) => String(k).split('.')[0])).join('–') : '';
@@ -53,6 +53,7 @@ export function describe(ops, before, N, { most = 12 } = {}) {
     let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: op.path[0], id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
     if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, [op.path[0], '#' + op.id]); continue; }
     if (e.fields.length >= FIELDS) continue;
+    if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
     const field = op.path.slice(id ? 2 : 1).filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
     e.fields.push(op.o === 'put' ? fieldOf(field, valueAt(before, op.path), op.v) : { field });
   }

@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 415fd7b6
+from: 81a54064
 ---
 
 ## Qué aprenderá
@@ -69,7 +69,7 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:desbloquear elementos}} | quitar el bloqueo de un elemento |
 | {{ui:administrar el proyecto}} | fijar estos permisos, volver a una versión, cambiar el nombre del proyecto |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y los ejes, niveles y ajustes del proyecto quedan para los demás. No hay permisos por tipo de pieza: una unión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y los ejes, niveles y ajustes del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. No hay permisos por tipo de pieza: una unión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
 
 Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana. Un cambio que no está permitido se deshace en la pantalla, con el motivo, y el resto de su trabajo se queda.
 
@@ -77,7 +77,7 @@ Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana
 
 Haga un proyecto con {{ui:Proyecto nuevo}}, vacío o a partir de un archivo `.detailcraft`, y elija {{ui:Abrir}}. Trabaje como siempre. No hay nada que guardar: cada cambio se escribe en el disco del servidor antes de que los demás lo vean. El botón junto al nombre del proyecto dice cómo está: {{ui:Guardado}}, o cuántos cambios van en camino. Elíjalo para ver quién está dentro, sus permisos, y qué se deshizo y por qué.
 
-{{key:Mod+Z}} deshace su último cambio, no el de los demás.
+{{key:Mod+Z}} deshace su último cambio, no el de los demás. Si otra persona cambió lo mismo después, se queda como está y se lo dice.
 
 ## Cuando se pierde la conexión
 
@@ -96,7 +96,7 @@ La versión anterior queda guardada, así que una copia unida se puede deshacer.
 
 ## Versiones
 
-La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión.
+La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, pieza por pieza hasta ahora, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión.
 
 {{ui:Volver}} deja como está lo que pasó después: el estado en taller, los lotes y las cargas de camión, los planos emitidos y sus marcas, las versiones guardadas en la pestaña {{ui:Comparar}}, y los fondos y modelos de otros. Las piezas ya hechas que entonces son otras pasan a la lista {{ui:Por revisar}}. Marque {{ui:Volver atrás también eso}} para que todo quede como era entonces.
 
@@ -104,7 +104,7 @@ La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambio
 
 {{ui:Poner nombre a esta versión…}}, en la ventana del proyecto, guarda la actual con un nombre, por ejemplo «Enviado a aprobación».
 
-Las versiones con nombre se guardan siempre. De las demás quedan las 100 más recientes, o menos en un proyecto muy grande.
+Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. De las demás quedan las 100 más recientes, o menos en un proyecto muy grande.
 
 ## Respaldarlo
 
@@ -129,7 +129,7 @@ Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se nieg
 | La página no abre | ¿Está encendido el ordenador del servidor, y dice `detailcraft-server state` que está en marcha? Después mire el cortafuegos, y si se escribió `detailcraft-server open` |
 | Dice que otro programa usa el puerto | `detailcraft-server port 8211`, y arranque de nuevo |
 | Se fue la luz | Arránquelo de nuevo. Todo cambio escrito está ahí. Si el último quedó cortado a la mitad, se aparta y {{ui:Estado}} lo dice |
-| El disco está lleno | Los cambios se rechazan con ese motivo y se quedan en el navegador. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
+| El disco está lleno | Los cambios se rechazan con ese motivo y se quedan en el navegador. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
 | Nadie sabe la contraseña del administrador | En el ordenador del servidor: `detailcraft-server password` y el nombre |
 | Un proyecto dice que está dañado | Los demás siguen. Pare el servidor y vuelva a la copia más reciente |
 | Otra cosa | El motivo está en el archivo `server.log` de la carpeta del servidor. Tiene nombres y direcciones, no contraseñas |

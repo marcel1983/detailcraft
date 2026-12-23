@@ -70,7 +70,7 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | {{ui:unlock members}} | take off the lock of a member |
 | {{ui:manage the project}} | set these rights, go back to a version, rename the project |
 
-**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and grids, levels and project settings are left to the others. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and grids, levels and project settings are left to the others. Who manages only some phases gives rights only in those. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
 
 The server itself holds to the rights, whatever a window sends. A change that is not allowed is undone on the screen, with the reason, and the rest of your work stays.
 
@@ -78,7 +78,7 @@ The server itself holds to the rights, whatever a window sends. A change that is
 
 Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and choose {{ui:Open}}. Work as always. There is nothing to save: every change is written to the server's disk before the others see it. The button beside the name of the project tells you how it stands: {{ui:Saved}}, or how many changes are on their way. Choose it to see who is in, your rights, and what was taken back and why.
 
-{{key:Mod+Z}} undoes your own last change, not other people's.
+{{key:Mod+Z}} undoes your own last change, not other people's. When somebody else has changed the same thing since, it is left as it is and you are told.
 
 ## When the connection is lost
 
@@ -97,7 +97,7 @@ The version before is kept, so a joined copy can be undone.
 
 ## Versions
 
-The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first.
+The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, piece by piece up to now, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first.
 
 {{ui:Go back}} leaves what happened since as it is: the shop status, lots and truck loads, the drawings issued and their marks, the versions kept in the {{ui:Compare}} tab, and backgrounds and other people's models. Pieces already made that are other ones then go to the {{ui:To check}} list. Tick {{ui:Put those back too}} for everything to be as it was then.
 
@@ -105,7 +105,7 @@ The project's page lists its versions, with who and when. {{ui:Changes}} shows w
 
 {{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
 
-Versions with a name are always kept. Of the others the newest 100 stay, or fewer in a very large project.
+Versions with a name are always kept. A project can have 500; {{ui:Need not stay}} lets one go. The version a copy was taken from is kept too, for the newest 300 copies. Of the others the newest 100 stay, or fewer in a very large project.
 
 ## Back it up
 
@@ -130,7 +130,7 @@ Never run two servers on the same folder. The program refuses to.
 | The page does not open | Is the server's computer on, and does `detailcraft-server state` say that it is running? Then look at the firewall, and whether `detailcraft-server open` was typed |
 | It says that another program uses the port | `detailcraft-server port 8211`, and start again |
 | The power went out | Start it again. Every change that was written is there. If the last one was cut in half it is set aside, and {{ui:State}} says so |
-| The disk is full | Changes are refused with that reason and stay in the browser. Make room; the server's folder and its copies are the first place to look |
+| The disk is full | Changes are refused with that reason and stay in the browser. People can still sign in and look. Make room; the server's folder and its copies are the first place to look |
 | Nobody knows the administrator's password | On the server's computer: `detailcraft-server password` and the name |
 | A project says it is damaged | The others go on. Stop the server, and go back to the newest copy |
 | Something else | The reason is in the file `server.log` in the server's folder. It has names and addresses, no passwords |

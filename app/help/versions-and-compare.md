@@ -56,7 +56,7 @@ Only drawn or issued does not count as made.
 
 A part or an assembly drawing is listed when its own piece, its marks or its quantity changed. Plans, elevations, the anchor plan and site details are listed when steel on them changed: look at them before you issue.
 
-{{ui:What changed since it was issued}} needs no version. It takes every issued drawing, and says if its pieces are as they were at its last issue. Pieces that were added since are not on that list.
+{{ui:What changed since it was issued}} needs no version. It takes every issued drawing, and says if its pieces are as they were at its last issue. The table names the marks that changed. Pieces that were added since are not on that list.
 
 The report as PDF, Excel or CSV has the lines the filters show, and all of the other tables.
 
@@ -79,7 +79,7 @@ Two people took the same file and each worked on it. One opens their own copy an
 4. Decide each. A piece is taken whole from one copy: the length of one and the holes of the other are not mixed.
 5. {{ui:Keep mine as a version, then merge}}, then look at the problems and run the [clash check](topic:clash-check).
 
-The shop status of both copies goes in. When both changed the status of the same pieces and the order matters, such as cut in one and taken back in the other, you are asked whose word is the last. A truck load or a lot that both changed is taken whole from one.
+The shop status of both copies goes in. When both changed the status of the same pieces and the order matters, such as cut in one and taken back in the other, you are asked whose word is the last. A truck load or a lot that both changed is taken whole from one. If one piece is then on two trucks, you are asked on which it went.
 
 To work on one model at the same time, see [Detail one structure together, live](topic:work-live).
 

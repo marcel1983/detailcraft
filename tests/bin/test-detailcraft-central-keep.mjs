@@ -107,4 +107,8 @@ const add = (p, x) => p.m.change('Add', (tx) => tx.addMember(M({ end: [x, 0, 400
   const all = ['detail', 'issue', 'status', 'unlock', 'manage'], me = { rights: ['manage', 'detail'], phases: [2] }, R = (rights, phases = null) => ({ rights, phases });
   ok(!mayGive(me, null, R(['detail'])) && !mayGive(me, R(['detail'], [2]), R(['detail'])) && !mayGive(me, R(['detail'], [2]), R(['detail'], [2, 3])) && !mayGive(me, R(all), null) && !mayGive(me, R(['detail'], [3]), R([], [3])), 'not in others, and not in all'); ok(mayGive(me, null, R(['detail'], [2])) && mayGive(me, null, R([])) && mayGive(me, R(['detail'], [2, 3]), R(['detail'], [3])) && mayGive(me, R([]), null) && mayGive({ ...me, phases: null }, null, R(all)), 'in his own he does');
 }
+{ // a mark of the shop says its step and its piece, also of a piece that is gone; a load that is sent is one thing
+  const { Names, describe } = await srv('naming.mjs'), st = base().state, N = new Names(st), w = describe([{ o: 'add', path: ['prodLog'], id: 'pe-1', v: { id: 'pe-1', k: 'on', st: ['cut'], ids: ['gone'], m: 'B9' } }], {}, N).list[0]; ok(w.what.mark === 'B9' && w.what.stages[0].id === 'cut', 'its own mark and the step', w);
+  const l = describe([{ o: 'put', path: ['loads', '#ld-1', 'sent'], v: { d: '2026-05-01' } }, { o: 'put', path: ['loads', '#ld-1', 'snap'], v: { rows: [] } }], { loads: [{ id: 'ld-1', name: 'T-01', items: [] }] }, N).list[0]; ok(l.fields.length === 1 && l.fields[0].field === 'sent', 'sent, and not its list too', l);
+}
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
