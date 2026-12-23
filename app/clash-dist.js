@@ -11,7 +11,7 @@
  *   insideOf(S, p) → bool      surfaceNear(S, p, far) → { d, p }
  *
  * How: the two trees of triangles are gone down together, leaving pairs of boxes farther apart than what was found. When two triangles cross, every edge of each that enters the other
- * is cut where it goes in and out, and the middle of each stretch inside is measured to the nearest face. A thing wholly inside another is found by one of its points.
+ * is cut where it goes in and out, and the deepest point of each stretch inside is looked for, to 0.02 mm. A thing wholly inside another is found by one of its points.
  */
 import { triTree, inBox, alongRay, nearestTo, rayTri } from './rmod-tree.js';
 
@@ -66,16 +66,19 @@ export function insideOf(S, p) {
 }
 export function surfaceNear(S, p, far = Infinity) { let q = null; const d = nearestTo(S.tree, p, (t, f) => { const w = onTri(p, P(S, 3 * t), P(S, 3 * t + 1), P(S, 3 * t + 2)), e = len(sub(p, w)); if (e < f) { q = w; return e; } return f; }, far); return q && { d, p: q }; }
 
+const FINE = 0.02;
 /** The deepest of the points of A's edges that are inside B: { d, at } or null. */
 function deepest(A, B, budget) {
   let best = null; const seen = new Set(), list = [], lo = B.lo.map((v) => v - 1e-6), hi = B.hi.map((v) => v + 1e-6); inBox(A.tree, lo, hi, (t) => { list.push(t); return list.length > budget; });
-  const measure = (p) => { if (!insideOf(B, p)) return; const s = surfaceNear(B, p); if (s && (!best || s.d > best.d)) best = { d: s.d, at: p, p: s.p }; };
+  const measure = (p, sure) => { if (!sure && !insideOf(B, p)) return 0; const s = surfaceNear(B, p); if (s && (!best || s.d > best.d)) best = { d: s.d, at: p, p: s.p }; return s ? s.d : 0; };
+  // how deep a stretch goes changes by no more than one goes along it: halved as long as a part of it could be deeper than what was found
+  const along = (p, d, a, b) => { const m = measure(at(p, d, (a + b) / 2)); if (!m) return; const todo = [[a, b, m]]; for (let n = 0; todo.length && n < 200; n++) { const [s, e, v] = todo.shift(), h = (e - s) / 2, c = (s + e) / 2; if (v + h <= best.d + FINE || h < FINE) continue; for (const [x, y] of [[s, c], [c, e]]) { const w = measure(at(p, d, (x + y) / 2), true); if (w + h / 2 > best.d + FINE) todo.push([x, y, w]); } } };
   for (const t of list) for (let j = 0; j < 3; j++) {
     const a = A.idx[3 * t + j], b = A.idx[3 * t + (j + 1) % 3], k = a < b ? a * 4294967 + b : b * 4294967 + a; if (seen.has(k)) continue; seen.add(k);
     const p = P(A, 3 * t + j), q = P(A, 3 * t + (j + 1) % 3), u = sub(q, p), L = len(u); if (!(L > 0)) continue; const d = u.map((v) => v / L), cuts = [0, L]; let out = false;
     for (let i = 0; i < 3; i++) if (Math.max(p[i], q[i]) < B.lo[i] || Math.min(p[i], q[i]) > B.hi[i]) out = true; if (out) continue;
     alongRay(B.tree, p, d, (x, far) => { const h = rayTri(p, d, B.pos, B.idx[3 * x], B.idx[3 * x + 1], B.idx[3 * x + 2]); if (h && h[0] < L) cuts.push(h[0]); return far; }, L);
-    cuts.sort((x, y) => x - y); for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > 1e-6 && (!best || (cuts[i] - cuts[i - 1]) > 1e-3)) measure(at(p, d, (cuts[i] + cuts[i - 1]) / 2)); if (B.closed) { measure(p); measure(q); }
+    cuts.sort((x, y) => x - y); for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > 1e-6 && (!best || (cuts[i] - cuts[i - 1]) > 1e-3)) along(p, d, cuts[i - 1], cuts[i]); if (B.closed) { measure(p); measure(q); }
   }
   return best;
 }

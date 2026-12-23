@@ -10,11 +10,13 @@ import { readIfc } from './rmod-ifc.js';
 import { readStepModel } from './rmod-step.js';
 import { readObj, readStl, binaryStl } from './rmod-mesh.js';
 
+/** Past the blanks and comments a STEP file may begin with; one comment after the other, never back again. */
+function past(s) { let i = 0; for (;;) { while (i < s.length && s.charCodeAt(i) <= 32) i++; if (!s.startsWith('/*', i)) return s.slice(i); const e = s.indexOf('*/', i + 2); if (e < 0) return ''; i = e + 2; } }
 const ascii = (b, n) => { let s = ''; for (let i = 0, e = Math.min(n, b.length); i < e; i++) s += String.fromCharCode(b[i]); return s; };
 export function modelKind(bytes) {
   const head = ascii(bytes, 65536), s = head.replace(/^\u00ef\u00bb\u00bf/, '').trimStart();
   if (/^PK(\u0003\u0004|\u0005\u0006)/.test(head) || /^\u001f\u008b/.test(head)) return 'zip';
-  if (/^(\/\*[\s\S]*?\*\/\s*)*ISO-10303-21\s*;/i.test(s)) return /FILE_SCHEMA\s*\(\s*\(\s*'\s*IFC/i.test(s) ? 'ifc' : /FILE_SCHEMA\s*\(\s*\(\s*'\s*STRUCTURAL_FRAME_SCHEMA/i.test(s) ? 'cis2' : 'step';
+  if (/^ISO-10303-21\s*;/i.test(past(s))) return /FILE_SCHEMA\s*\(\s*\(\s*'\s*IFC/i.test(s) ? 'ifc' : /FILE_SCHEMA\s*\(\s*\(\s*'\s*STRUCTURAL_FRAME_SCHEMA/i.test(s) ? 'cis2' : 'step';
   if (/^<\?xml|^<[\w:]*ifcXML/i.test(s)) return 'xml';
   if (bytes.length >= 84 && binaryStl(bytes)) return 'stl';
   if (/^solid\b/i.test(s) && /\bfacet\b/i.test(s)) return 'stl';

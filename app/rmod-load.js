@@ -17,8 +17,8 @@ export function loadRefModel(bytes) {
     const here = () => { try { end(resolve, readRefModel(bytes)); } catch (e) { end(reject, e); } };   // no worker to be had: on the page
     const clock = setTimeout(() => end(reject, new RmError('slow', { s: LIMITS.seconds })), LIMITS.seconds * 1000 + 5000);
     try { w = new Worker(new URL('./rmod-worker.js', import.meta.url), { type: 'module', name: 'model' }); } catch { here(); return; }
-    let began = false; w.onmessage = (ev) => { began = true; const m = ev.data || {}; if (m.flat) end(resolve, m.flat); else end(reject, new RmError(m.err || 'any', m.fills)); };
-    w.onerror = (ev) => { ev.preventDefault?.(); if (began || bytes.length > 20e6) end(reject, new RmError('any')); else here(); };   // out of memory in the worker would be out of memory here
+    let began = false; w.onmessage = (ev) => { began = true; const m = ev.data || {}; if (m.ready) return; if (m.flat) end(resolve, m.flat); else end(reject, new RmError(m.err || 'any', m.fills)); };
+    w.onerror = (ev) => { ev.preventDefault?.(); if (began || bytes.length > 20e6) end(reject, new RmError('any')); else here(); };   // only a worker that never ran: one that was stopped by the file (no memory left) would take the page with it here
     w.postMessage({ bytes });
   });
 }

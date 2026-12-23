@@ -13,6 +13,8 @@
  * Units are the file's own (`unitMm` in `more`: how many mm one is; null when the file does not say).
  */
 export class RmError extends Error { constructor(key, fills = {}) { super(key); this.key = key; this.fills = fills; } }
+/** No building is farther than this from the zero of its file (mm; the globe's own coordinates in mm are under it): a larger number is a damaged one. */
+export const FARTHEST = 1e11;
 export const LIMITS = Object.freeze({ bytes: 200e6, pieces: 200000, tris: 4e6, rows: 1.5e6, seconds: 120 });
 export const GROUPS = Object.freeze(['type', 'layer', 'level', 'system']);
 export const cleanWord = (v, n = 200) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
@@ -104,11 +106,14 @@ export function flatBuilder({ limits = LIMITS, until = Infinity } = {}) {
     /** A set of properties, once however many pieces have it. */
     set(name, list) { const r = list.slice(0, 300).map(([k, v]) => [cleanWord(k, 120), cleanWord(v, 300)]).filter(([k, v]) => k && v !== ''); if (!r.length) return -1; const k = name + '\u0001' + JSON.stringify(r), had = seen.get(k); if (had !== undefined) return had; rows += r.length; if (rows > limits.rows) { if (!notes.has('props|')) B.note('props'); return -1; } sets.push({ name: cleanWord(name, 120), rows: r }); seen.set(k, sets.length - 1); return sets.length - 1; },
     note(key, name = '', n = 1) { const k = key + '|' + name, had = notes.get(k); if (had) had.n += n; else if (notes.size < 400) notes.set(k, { key, name: cleanWord(name, 120), n }); },
+    /** Whether a body was left out for numbers no building has. */
+    odd() { return [...notes.values()].some((n) => n.key === 'numbers'); },
     piece(info) { if (names.length >= limits.pieces) throw new RmError('pieces', { max: limits.pieces }); cur = { info, v0: pos.n / 3, t0: idx.n / 3, closed: 1, vol: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], bodies: 0 }; if (!(++serial % 64)) B.tick(); },
     /** One body of the piece begun. Returns false when it has no faces. */
     part(p, i, { m = null, rgb: c = null } = {}) {
       if (i.length / 3 > limits.tris || idx.n / 3 + i.length / 3 > limits.tris) throw new RmError('tris', { max: limits.tris });
       let q = p; if (m) { q = new Float64Array(p.length); const w = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]); for (let k = 0; k + 2 < p.length; k += 3) { const x = p[k], y = p[k + 1], z = p[k + 2]; q[k] = m[0] * x + m[4] * y + m[8] * z + m[12]; q[k + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; q[k + 2] = m[2] * x + m[6] * y + m[10] * z + m[14]; } if (w < 0) { i = Array.from(i); for (let k = 0; k + 2 < i.length; k += 3) { const x = i[k + 1]; i[k + 1] = i[k + 2]; i[k + 2] = x; } } }
+      for (let k = 0; k < q.length; k++) if (!(Math.abs(q[k]) < FARTHEST)) { B.note('numbers', cur.info.name || cur.info.type || ''); return false; }
       const b = tidyBody(q, i); if (!b) return false; const v0 = pos.n / 3, C = c || [150, 156, 164];
       pos.room(b.pos.length); rgb.room(b.pos.length); for (let k = 0; k < b.pos.length; k++) { const v = b.pos[k], a = k % 3; pos.a[pos.n++] = v; rgb.a[rgb.n++] = C[a]; if (v < cur.box[a]) cur.box[a] = v; if (v > cur.box[a + 3]) cur.box[a + 3] = v; }
       idx.room(b.idx.length); for (const k of b.idx) idx.a[idx.n++] = v0 + k; edges.room(b.edges.length); for (const k of b.edges) edges.a[edges.n++] = v0 + k;
@@ -122,7 +127,7 @@ export function flatBuilder({ limits = LIMITS, until = Infinity } = {}) {
       for (const g of GROUPS) of[g].push(B.group(g, f[g] ?? '')); return true;
     },
     finish(more = {}) {
-      const n = names.length; if (!n) throw new RmError('none');
+      const n = names.length; if (!n) throw new RmError(B.odd() ? 'numbers' : 'none');
       const main = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < box.length; i++) { const a = i % 6; if (a < 3 ? box[i] < main[a] : box[i] > main[a]) main[a] = box[i]; }
       const origin = [0, 1, 2].map((a) => (main[a] + main[a + 3]) / 2), P = new Float32Array(pos.n); for (let i = 0; i < pos.n; i++) P[i] = pos.a[i] - origin[i % 3];
       return { n, tris: idx.n / 3, origin, pos: P, idx: idx.done(), vs: Uint32Array.from(vs), ts: Uint32Array.from(ts), es: Uint32Array.from(es), edges: edges.done(), rgb: rgb.done(), box: Float32Array.from(box, (v, i) => v - origin[i % 3]), vol: Float32Array.from(vol), closed: Uint8Array.from(closed), bad: Uint8Array.from(bad), names, keys, groups, of: Object.fromEntries(GROUPS.map((g) => [g, Uint16Array.from(of[g])])), sets, setsOf, notes: [...notes.values()], main, ...more };

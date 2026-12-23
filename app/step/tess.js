@@ -19,6 +19,7 @@ import { V3, wrapNear } from './geom.js';
 const { sub, add, mul, dot, cross, len } = V3;
 const TAU = 2 * Math.PI;
 export const MAX_ANGLE = Math.PI / 24;   // 7.5° a segment on round curves and surfaces
+export const MAX_ROUND = 8192;           // segments of one round edge: a radius of kilometres asks for a million
 
 // ---- edges ------------------------------------------------------------------------------------------------------------
 
@@ -53,7 +54,7 @@ function adaptive(curve, t0, t1, tol) {
   if (curve.kind === 'circle' || curve.kind === 'ellipse') {
     const r = curve.r || len(sub(curve.at(0), curve.at(Math.PI))) / 2;
     const step = Math.min(MAX_ANGLE, r > tol ? 2 * Math.acos(Math.max(-1, 1 - tol / r)) : MAX_ANGLE);
-    const n = Math.max(1, Math.ceil(Math.abs(t1 - t0) / step));
+    const n = Math.min(MAX_ROUND, Math.max(1, Math.ceil(Math.abs(t1 - t0) / step)));
     return Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * i / n);
   }
   // first a few even samples (so wiggles are seen), then halve where the middle strays from the chord or the turn is large
@@ -581,6 +582,7 @@ function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxP
   if (nu < 2 && nv < 2) return tris;
   const gap = 0.35 * Math.min(st.du * su, st.dv * sv);   // in the scaled plane
   const cell = Math.max(gap, 1e-12), hash = new Map();
+  { let all = 0; for (const r of rings) for (let k = 0; k < r.length; k++) { const a = M[r[k]], b = M[r[(k + 1) % r.length]]; all += Math.hypot(b[0] - a[0], b[1] - a[1]) / cell + 1; } if (!(all < 8 * maxPoints)) { notes.push('step.face_points_cap'); return tris; } }   // a radius far too small for its bounds
   const hk = (x, y) => Math.floor(x / cell) * 73856093 ^ Math.floor(y / cell) * 19349663;
   for (const r of rings) for (let k = 0; k < r.length; k++) {
     const a = M[r[k]], b = M[r[(k + 1) % r.length]];
@@ -658,7 +660,7 @@ function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxP
     // the row's own length in 3D sets how many points it gets (a row near a pole or a cone's apex gets few or none)
     let rowLen = 0;
     { let prev = S.at(...SW([lo[0], v])); for (let k = 1; k <= 16; k++) { const q = S.at(...SW([lo[0] + (hi[0] - lo[0]) * k / 16, v])); rowLen += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]); prev = q; } }
-    const n = Math.round(rowLen / Math.max(st.du * su, 1e-12));
+    const n = Math.min(maxPoints, Math.round(rowLen / Math.max(st.du * su, 1e-12)));
     if (n < 2) continue;
     for (let i = 1; i < n; i++) {
       const u = lo[0] + (hi[0] - lo[0]) * i / n;

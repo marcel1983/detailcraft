@@ -10,6 +10,8 @@
 import { tidyBody } from './rmod-flat.js';
 
 export const MOST = 6000;
+/** Until when cuts may be made; after it a solid stays as it is and is counted in `left`. */
+export const clock = { until: Infinity, left: 0 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** A flat convex face: its corners and its plane n · p = d. */
@@ -57,6 +59,18 @@ function both(a, b, eps) { const A = new Tree(a, eps), B = new Tree(b, eps); A.c
 function common(a, b, eps) { const A = new Tree(a, eps).invert(), B = new Tree(b, eps); B.clip(A).invert(); A.clip(B); B.clip(A); A.add(B.all()); return A.invert().all(); }
 
 const boxOf = (faces) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const f of faces) for (const q of f.v) for (let k = 0; k < 3; k++) { if (q[k] < lo[k]) lo[k] = q[k]; if (q[k] > hi[k]) hi[k] = q[k]; } return { lo, hi }; };
+/** The faces cut at the box: what of each is in it, and the rest. */
+function atBox(faces, { lo, hi }, eps) {
+  let near = []; const far = [];
+  for (const f of faces) { let out = false; for (let k = 0; k < 3; k++) { let a = Infinity, b = -Infinity; for (const q of f.v) { if (q[k] < a) a = q[k]; if (q[k] > b) b = q[k]; } if (a > hi[k] || b < lo[k]) out = true; } (out ? far : near).push(f); }
+  for (let k = 0; k < 3; k++) for (const s of [1, -1]) { const n = [0, 0, 0]; n[k] = s; const p = { n, d: s > 0 ? hi[k] : -lo[k] }, keep = []; for (const f of near) split(p, f, eps, keep, keep, far, keep); near = keep; }
+  return { near, far };
+}
+/** a less b, only the faces of a around b gone through: a slab with hundreds of holes costs each hole its own, not the slab again. */
+function lessNear(a, b, eps) {
+  const box = boxOf(b), m = 0.01 * Math.max(...box.hi.map((v, k) => v - box.lo[k])) + 4 * eps; for (let k = 0; k < 3; k++) { box.lo[k] -= m; box.hi[k] += m; }
+  const { near, far } = atBox(a, box, eps); return near.length ? [...far, ...less(near, b, eps)] : less(a, b, eps);   // no face near it: all in or all out, which the whole tells
+}
 class Solid {
   constructor(mesh, faces = null) {
     this.why = 'NoError'; if (faces) { this.f = faces; return; }
@@ -66,12 +80,12 @@ class Solid {
   }
   status() { return this.why; }
   with(o, how) {
-    if (!this.f.length) return new Solid(null, how === both ? o.f : []); if (!o.f.length) return new Solid(null, how === common ? [] : this.f); if (this.f.length + o.f.length > 2 * MOST) throw new Error('too many');
+    if (!this.f.length) return new Solid(null, how === both ? o.f : []); if (!o.f.length) return new Solid(null, how === common ? [] : this.f); if (this.f.length + o.f.length > (how === lessNear ? 31 : 2) * MOST) throw new Error('too many');
     const a = boxOf(this.f), b = boxOf(o.f), size = Math.max(...[0, 1, 2].map((k) => Math.max(a.hi[k], b.hi[k]) - Math.min(a.lo[k], b.lo[k]))), eps = size * 1e-6;
-    if ([0, 1, 2].some((k) => a.lo[k] >= b.hi[k] - eps || b.lo[k] >= a.hi[k] - eps)) return new Solid(null, how === less ? this.f : how === both ? [...this.f, ...o.f] : []);
+    if ([0, 1, 2].some((k) => a.lo[k] >= b.hi[k] - eps || b.lo[k] >= a.hi[k] - eps)) return new Solid(null, how === lessNear ? this.f : how === both ? [...this.f, ...o.f] : []);
     return new Solid(null, how(this.f, o.f, eps));
   }
-  subtract(o) { return this.with(o, less); }
+  subtract(o) { if (Date.now() > clock.until || this.f.length > 30 * MOST) { clock.left++; return new Solid(null, this.f); } return this.with(o, lessNear); }
   add(o) { return this.with(o, both); }
   intersect(o) { return this.with(o, common); }
   getMesh() { const p = [], t = []; for (const f of this.f) { const n = p.length / 3; for (const q of f.v) p.push(q[0], q[1], q[2]); for (let k = 1; k + 1 < f.v.length; k++) t.push(n, n + k, n + k + 1); } return { vertProperties: p, triVerts: t }; }

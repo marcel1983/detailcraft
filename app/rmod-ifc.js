@@ -11,7 +11,7 @@ import { Geometry } from './ifc/geometry.js';
 import { setManifold } from './ifc/geo-bool.js';
 import { apply } from './ifc/geo-math.js';
 import { flatBuilder, RmError, LIMITS } from './rmod-flat.js';
-import { solids } from './rmod-bool.js';
+import { solids, clock } from './rmod-bool.js';
 
 const SKIP = ['IFCOPENINGELEMENT', 'IFCSPACE', 'IFCGRID', 'IFCANNOTATION', 'IFCVIRTUALELEMENT'];
 /** What the geometry reader says it could not do (its own English), as keys of rm.note.*. */
@@ -21,14 +21,14 @@ const show = (v) => (typeof v === 'number' ? String(+v.toPrecision(8)) : v === t
 export function readIfc(bytes, { limits = LIMITS, until = Infinity } = {}) {
   let f; try { f = IfcFile.open(bytes); } catch { throw new RmError('ifc'); }
   if (!/^IFC(2X|4)/i.test(f.fileSchema || '')) throw new RmError('ifc-version', { version: String(f.fileSchema || '?').slice(0, 40) });
-  setManifold(solids);
+  setManifold(solids); clock.left = 0;
   const geo = new Geometry(f), g = geo.g, B = flatBuilder({ limits, until }), mm = g.lengthUnit * 1000; geo.tracking = true;
   if (!(mm > 0) || !Number.isFinite(mm)) throw new RmError('ifc');
   if (f.errors?.length) B.note('lines', '', f.errors.length);
   const list = geo.products({ exclude: SKIP }); if (list.length > limits.pieces) throw new RmError('pieces', { max: limits.pieces });
   const W = words(f, g, B);
   for (const id of list) {
-    const cls = f.schema.pretty(f.type(id)) || f.type(id); let ps = null; B.tick();
+    const cls = f.schema.pretty(f.type(id)) || f.type(id); let ps = null; B.tick(); clock.until = Math.min(until - 2000, Date.now() + 1000 * limits.seconds / 6);   // one slab with thousands of openings does not cost the whole model
     try { ps = geo.pieces(id); } catch (e) { if (e instanceof RmError) throw e; B.note('shape', cls); }
     if (ps?.length) {
       B.piece(W.of(id, cls));
@@ -38,8 +38,9 @@ export function readIfc(bytes, { limits = LIMITS, until = Infinity } = {}) {
     geo.sweep();
   }
   for (const [text, n] of geo.notes) { const h = NOTES.find(([re]) => re.test(text)); B.note(h ? h[1] : 'other', h ? h[0].exec(text)[1] || '' : '', n); }
+  if (clock.left) B.note('opening', '', clock.left);
   const spaces = f.ofType('IFCSPACE', true).length; if (spaces) B.note('spaces', '', spaces);
-  if (!B.pieces) throw new RmError('none');
+  if (!B.pieces) throw new RmError(B.odd() ? 'numbers' : 'none');
   let where = false; try { where = !!g.georef(); } catch { /* it says nothing that can be read */ }
   return B.finish({ kind: 'ifc', version: String(f.fileSchema), unitMm: 1, unitName: mm === 1 ? 'mm' : mm === 1000 ? 'm' : mm === 10 ? 'cm' : Math.abs(mm - 25.4) < 1e-6 ? 'in' : Math.abs(mm - 304.8) < 1e-3 ? 'ft' : '', axes: gridAxes(f, g, mm), geo: where });
 }

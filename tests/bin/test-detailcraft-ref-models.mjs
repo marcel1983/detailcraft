@@ -8,12 +8,12 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mepIfc, gearObj } from '../lib/made-up-models.mjs';
+import { mepIfc, gearObj, hollowStep } from '../lib/made-up-models.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), bi = process.argv.indexOf('--build');
 const APP = path.join(ROOT, 'public_html/assets/apps/detailcraft', bi >= 0 ? process.argv[bi + 1] : 'dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 const strings = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
 (await load('i18n.js')).init({ strings: strings('en') });
-const R = await load('rmod-read.js'), F = await load('rmod-flat.js'), C = await load('rmod-rec.js'), G = await load('rmod-geo.js'), S = await load('rmod-state.js'), { compareModels } = await load('rmod-diff.js'), Md = await load('model.js'), { packFile, refMark } = await load('ref-rec.js');
+const R = await load('rmod-read.js'), F = await load('rmod-flat.js'), C = await load('rmod-rec.js'), G = await load('rmod-geo.js'), S = await load('rmod-state.js'), C2 = await load('clash-dist.js'), { compareModels } = await load('rmod-diff.js'), Md = await load('model.js'), { packFile, refMark } = await load('ref-rec.js');
 let pass = 0, fail = 0;
 const ok = (c, m, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (extra !== '' ? ' — ' + extra : '')); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, `${JSON.stringify(a)?.slice(0, 300)} vs ${JSON.stringify(b)?.slice(0, 300)}`), near = (a, b, m, tol = 1e-6) => ok(Math.abs(a - b) <= tol, m, `${a} vs ${b}`), vnear = (a, b, m, tol = 1e-6) => ok(a.every((v, i) => Math.abs(v - b[i]) <= tol), m, `${a} vs ${b}`);
@@ -51,6 +51,19 @@ if (FIX) { // STEP against the facts of the samples
   let odd = 0; for (let q = 0; q < 40; q++) { const b = enc(good); for (let k = 0; k < 30; k++) b[(q * 7919 + k * 104729) % b.length] = 33 + (q * 31 + k * 17) % 90; const t = Date.now(), r = refused(() => read(b)); if (r.startsWith('thrown') || Date.now() - t > 5000) odd++; } eq(odd, 0, 'damaged bytes are read or refused, quickly, never thrown');
   const loop = good.replace(/#(\d+)=IFCLOCALPLACEMENT\(\$/, '#$1=IFCLOCALPLACEMENT(#$1'), t = Date.now(); refused(() => read(loop)); ok(Date.now() - t < 5000, 'a placement that refers to itself does not hang'); ok(n0 > 0, 'the good one is read');
   const names = read(gearObj(6).replace('Gear', 'a\u202eb<script>')); ok(!/[\u0000-\u001f\u202e]/.test(names.names[0]) && names.names[0].includes('<script>'), 'odd letters go, the rest is plain text');
+}
+{ // files made to be slow or to be damaged
+  const timed = (m, f, ms) => { const t = Date.now(), r = f(); ok(Date.now() - t < ms, m, Date.now() - t); return r; };
+  eq(timed('many comments are passed over at once', () => refused(() => read('/**/'.repeat(24) + 'x')), 500), 'kind', 'and what follows is told'); eq(R.modelKind(enc('/* a */ /* b */\n' + hollowStep())), 'step', 'a STEP after comments is one');
+  const boss = FIX && fs.readFileSync(path.join(FIX, 'step/boss.step'), 'utf8');
+  if (boss) for (const r of ['1.E-9', '1.E-3', '1000.', '1.E9']) for (const [what, re] of [['every radius', /(CIRCLE|CYLINDRICAL_SURFACE)\('',(#\d+),12\.\)/g], ['the wall', /(CYLINDRICAL_SURFACE)\('',(#\d+),12\.\)/g], ['one edge', /(CIRCLE)\('',(#270),12\.\)/g]]) { const f = timed('a radius of ' + r, () => read(boss.replace(re, `$1('',$2,${r})`)), 1500); ok(f.bad[0] === 1 && f.tris < 5000 && f.box.every((v) => Math.abs(v) < 60), `${what} of ${r}: shown without that face, and said`, f.tris); }
+  for (const inward of [false, true]) { const f = read(hollowStep({ inward })), { solid, between } = C2, S0 = solid(Float64Array.from(f.pos, (v, i) => v + f.origin[i % 3]), f.idx, { closed: true, signed: true }); near(f.vol[0], 400 ** 3 - 200 ** 3, 'a solid with a cavity, its shell ' + (inward ? 'inward' : 'turned by its flag'), 10);
+    const cube = (h, x) => { const p = [], F = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]; for (let i = 0; i < 8; i++) p.push(x + (i & 1 ? h : -h), i & 2 ? h : -h, i & 4 ? h : -h); return solid(p, F.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])); };
+    ok(!(between(S0, cube(30, 0), { near: 10 })?.d < 0), 'what lies in the cavity is not in the steel'); near(between(S0, cube(30, 150))?.d, -50 + 0, 'what lies in the wall is', 21); }
+  for (const v of ['1e40', '1e308', '1e20']) eq(refused(() => read(`v 0 0 0\nv ${v} 0 0\nv 0 1 0\nv 0 0 1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n`)), 'numbers', 'a coordinate of ' + v + ' is refused as such');
+  const some = read(mepIfc({ nx: 1, ny: 1, floors: 1 }).replace('600.,300.', '1.E40,300.')); ok(some.notes.some((n) => n.key === 'numbers') && some.box.every((v) => Math.abs(v) < 1e5), 'one piece with such a number is left out and named');
+  const q = timed('a slab with 700 openings', () => read(mepIfc({ nx: 3, ny: 3, floors: 1, holes: 700 })), 15000), s = q.names.indexOf('Slab 1'); ok(q.closed[s] === 1, 'closed'); near(q.vol[s] / 1e9, (81e6 - 28e4 - Math.PI * 150 ** 2 - 700 * 2500) * 200 / 1e9, 'every one is cut', 0.001);
+  const late = read(mepIfc({ nx: 3, ny: 3, floors: 1, holes: 700 }), { limits: { ...F.LIMITS, seconds: 2 } }); ok(late.n === q.n && late.notes.some((n) => n.key === 'opening' && n.n > 0), 'without time for them all, the model is shown and those left are counted');
 }
 const box0 = { b: [0, 0, 0], p: [0, 0, 0], q: [0, 0, 0, 1], k: 1, up: 'z' };
 { // where it goes
