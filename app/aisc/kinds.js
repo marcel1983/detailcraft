@@ -28,7 +28,7 @@ export const checkOf = (type) => CHECKS.get(type) || null;
 // ---------------------------------------------------------------------------------------------------------------- a member's end
 
 /** A member's end in the model: out of the joint along it (`away`), down against its v axis, across along u, and the points of its line. */
-function endOfMember(D, id, end) {
+export function endOfMember(D, id, end) {
   const p = D.parts.get(id); if (!p) return null; const f = p.part.frame, v0 = p.part.voff || 0;
   return { p, prof: p.prof, f, away: end === 'end' ? mul(f.x, -1) : f.x, up: f.v, u: f.u, on: (s) => toWorld(f, s, 0, 0, v0), s: (q) => dot(sub(q, toWorld(f, 0, 0, 0, v0)), f.x) };
 }

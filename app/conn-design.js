@@ -2,7 +2,7 @@
 /**
  * conn-design.js — what a person gives for the strength check of a connection (`c.design`), read as strictly as a file. No DOM, no import.
  *
- *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2 }
+ *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H, Mz, T }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2 }
  *
  * Every field may be missing: the check then says what it takes. Forces in kN and kN·m, N under 0 in compression; fexx and fc (the concrete under a base plate) in MPa, a2 (the
  * concrete's area that spreads the load, AISC 360-22 J8) in mm². A connection
@@ -11,7 +11,7 @@
 const MAX_CASES = 50, MOST = 1e6;
 const text = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 const num = (v) => { const n = v === null || v === '' || typeof v === 'object' ? NaN : Number(v); return Number.isFinite(n) && Math.abs(n) <= MOST ? n + 0 : null; };
-const FORCES = ['V', 'N', 'M', 'H'];
+const FORCES = ['V', 'N', 'M', 'H', 'Mz', 'T'];   // Mz (about the weak axis) and T (twist) come from a solved frame only: no kind is checked for them, and a check says so
 
 /** The check data (untrusted), or null when there is none. Reading what it gives back gives the same. */
 export function cleanDesign(raw) {

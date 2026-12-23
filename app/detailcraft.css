@@ -351,10 +351,16 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-joint-clause { display: block; color: var(--ink-2); font-size: .75rem; }
 .dc-joint-table td, .dc-joint-table th { padding-right: .4rem; }
 @container (min-width: 34rem) { .dc-joint-wide { display: table-cell; } .dc-joint-clause { display: none; } }
+.dc-aisc-note { display: block; color: var(--ink-2); font-size: .75rem; }
+.dc-aisc-case { border: 1px solid var(--line, #ccc); border-radius: .25rem; margin: .5rem 0; padding: .35rem .5rem; min-width: 0; }
+.dc-aisc-case legend { float: none; width: auto; font-size: .8rem; font-weight: 600; margin: 0; padding: 0 .25rem; }
+.dc-aisc-assume { margin: .5rem 0; }
 .dc-joint-verdict { clear: both; display: block; margin: .5rem 0 .6rem; padding: .35rem .6rem; border-left: .25rem solid var(--layer-green, #2e7d32); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .dc-joint-verdict::before { content: "\2713  "; font-weight: 700; }
 .dc-joint-verdict.is-fail { border-left-width: .5rem; border-left-color: var(--layer-red, #c62828); background: var(--sheet); }
 .dc-joint-verdict.is-fail::before { content: "\2715  "; font-weight: 700; }
+.dc-joint-verdict.is-open { border-left-color: var(--layer-yellow, #f9a825); }
+.dc-joint-verdict.is-open::before { content: "?  "; }
 .dc-dimbar-conns:not([hidden]) { display: contents; }
 /* sections, details and saved views asked for on a sheet (user-views-ui.js) */
 .dc-uview { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }

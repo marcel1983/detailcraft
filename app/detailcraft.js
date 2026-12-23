@@ -1347,7 +1347,7 @@ async function start(root) {
 
   const { connProps, pictureProps, templateBlock } = mountConnProps({
     ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn,
-    get fileHost() { return fileHost; }, download: (...a) => download(...a),
+    get fileHost() { return fileHost; }, download: (...a) => download(...a), safeName: () => safeName(),
     get openShop() { return openShop; },
     get r1() { return r1; },
     get mm() { return mm; },

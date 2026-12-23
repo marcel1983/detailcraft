@@ -25,6 +25,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
     // welds put in by hand on the connection's plates are not in the recipes
     if (d.welds.some((w) => w.hand)) C.R.open('weld', 'weld-hand', 'J2-4', 'hand-weld');
     if ([...d.parts.values()].some((p) => p.formed)) C.R.open('joint', 'joint', '', 'formed');
+    for (const k of ['Mz', 'T']) if (Math.abs(force?.[k] || 0) > 1e-3) C.R.open('force' + k, 'joint', '', 'force-' + k.toLowerCase());   // no kind takes them
     if (!C.R.rows.length) C.R.open('joint', 'joint', '', 'no-force');
   }
   // the same limit state at the same place from two groups (the two sides of a splice): the worse one
