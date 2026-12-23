@@ -106,17 +106,34 @@ export function freeSpot(T, laid, q) {
 const less = (a, b) => { for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return a[i] < b[i]; return false; };
 
 export function propose(T, things, { most = 40 } = {}) {
-  const loads = [], out = [], left = [...things].sort((a, b) => (same(a.l, b.l) ? 0 : b.l - a.l) || b.kg - a.kg || (a.id < b.id ? -1 : 1));
+  const loads = [], out = [], no = new Map(), shape = (q) => [q.l, q.w, q.h, q.kg, ...q.c].join(), left = [...things].sort((a, b) => (same(a.l, b.l) ? 0 : b.l - a.l) || b.kg - a.kg || (a.id < b.id ? -1 : 1));
   for (const q of left) {
     const why = tooLarge(T, q); if (why.length) { out.push({ thing: q, why }); continue; } let done = false;
-    for (const l of loads) { const s = l.laid.length < 400 && freeSpot(T, l.laid, q); if (s) { const item = { id: q.id, ...s }; l.items.push(item); l.laid.push(lay(item, q, l.laid, T.wood)); done = true; break; } }
+    const like = shape(q); let full = no.get(like); if (!full) no.set(like, full = new Map());   // one just like it found no room on that load, and nothing was put on it since
+    for (const l of loads) { if (full.get(l) === l.laid.length) continue; const s = l.laid.length < 400 && freeSpot(T, l.laid, q); if (!s) full.set(l, l.laid.length); if (s) { const item = { id: q.id, ...s }; l.items.push(item); l.laid.push(lay(item, q, l.laid, T.wood)); done = true; break; } }
     if (done) continue; if (loads.length >= most) { out.push({ thing: q, why: [{ k: 'loads', max: most }] }); continue; }
     const l = { items: [], laid: [] }, s = freeSpot(T, l.laid, q); if (!s) { out.push({ thing: q, why: [{ k: 'held' }] }); continue; } const item = { id: q.id, ...s }; l.items.push(item); l.laid.push(lay(item, q, l.laid, T.wood)); loads.push(l);
   }
   return { loads: loads.map((l) => centered(T, l)), out };
 }
-/** The whole load moved, as far as there is room: to one side for its weight to be in the middle of the bed, and back only as much as the limit along it asks. */
+/** Groups of things that lie one behind the other without touching in plan: each can go to another place along the truck with all that rests on it. */
+function groupsOf(laid, gap) {
+  const out = []; for (const i of laid.map((_, k) => k).sort((a, b) => laid[a].x0 - laid[b].x0)) { const q = laid[i], g = out.at(-1); if (g && q.x0 < g.x1 - EPS) { g.at.push(i); g.x1 = Math.max(g.x1, q.x1); } else out.push({ at: [i], x0: q.x0, x1: q.x1 }); }
+  for (const g of out) { g.kg = g.at.reduce((s, i) => s + laid[i].thing.kg, 0); g.m = g.at.reduce((s, i) => s + laid[i].thing.kg * (laid[i].c[0] - g.x0), 0); g.l = g.x1 - g.x0; } return { groups: out, gap: Math.max(gap, 0) };
+}
+function* orders(list) { if (list.length < 2) { yield list; return; } for (let i = 0; i < list.length; i++) for (const rest of orders([...list.slice(0, i), ...list.slice(i + 1)])) yield [list[i], ...rest]; }
+/** The whole load moved, as far as there is room: to one side for its weight to be in the middle of the bed, and back only as much as the limit along it asks. When that is not enough, what lies one behind the
+ *  other changes places. */
 function centered(T, { items, laid }) {
-  const kg = laid.reduce((s, q) => s + q.thing.kg, 0) || 1, at = (k) => laid.reduce((s, q) => s + q.thing.kg * q.c[k], 0) / kg, side = T.W / 2 - at(1), lo = Math.min(...laid.map((q) => q.y0)), hi = Math.max(...laid.map((q) => q.y1)), end = Math.max(...laid.map((q) => q.x1));
-  const dy = Math.max(-lo, Math.min(T.W - hi, side)), dx = Math.ceil(Math.max(0, Math.min(Math.max(T.L, end) - end, T.L / 2 - T.L * T.offL / 100 - at(0)))); return items.map((q) => ({ ...q, x: r1(q.x + dx) + 0, y: r1(q.y + dy) + 0 }));
+  const kg = laid.reduce((s, q) => s + q.thing.kg, 0) || 1, at = (k) => laid.reduce((s, q) => s + q.thing.kg * q.c[k], 0) / kg, side = T.W / 2 - at(1), lo = Math.min(...laid.map((q) => q.y0)), hi = Math.max(...laid.map((q) => q.y1)), end = Math.max(...laid.map((q) => q.x1)), most = T.L * T.offL / 100;
+  const dy = Math.max(-lo, Math.min(T.W - hi, side)), back = (x, last) => Math.max(0, Math.min(Math.floor(Math.max(T.L, last) - last + 1e-6), Math.ceil(T.L / 2 - most - x))), past = (x) => Math.max(0, Math.abs(x - T.L / 2) - most);   // never past the end of the bed: only whole millimeters that are there
+  let dx = back(at(0), end), move = laid.map(() => dx);
+  if (past(at(0) + dx) > EPS) {
+    const { groups, gap } = groupsOf(laid, T.gap); let best = past(at(0) + dx);
+    if (groups.length > 1 && groups.length <= 6) for (const list of orders(groups)) {
+      let x = 0, m = 0; const from = list.map((g, i) => { if (i) x += gap; const v = x; m += g.m + g.kg * v; x += g.l; return v; }); if (x > Math.max(T.L, end) + EPS) continue; const d = back(m / kg, x), off = past(m / kg + d);
+      if (off < best - EPS) { best = off; list.forEach((g, i) => { for (const k of g.at) move[k] = from[i] + d - g.x0; }); }
+    }
+  }
+  return items.map((q, i) => ({ ...q, x: r1(q.x + move[i]) + 0, y: r1(q.y + dy) + 0 }));
 }

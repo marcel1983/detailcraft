@@ -98,7 +98,7 @@ function holdSize(client, tell) {
 
 export async function startCentral(app, fileHost, meta, { win = globalThis, box = null, get = (...a) => win.fetch(...a) } = {}) {
   const fns = new Set(), why = new Map(), base = '/api/p/' + meta.project;
-  let client = null, token = '', leftover = null, mine = null, tried = 0, kept = null, undoer = null, more = 0;
+  let client = null, token = '', leftover = null, mine = null, tried = 0, kept = null, undoer = null, more = 0, last = null;
   const C = {
     ...meta, status: 'joining', reason: '', rights: null, phases: null, refused: [], out: false,
     get active() { return !!client && !client.final; }, get client() { return client; },
@@ -149,7 +149,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   const messages = (c) => [
     c.on('refused', (r) => {
       const b = r.reason === 'role' ? { code: 'look' } : why.get(r.n) || { code: r.reason, by: r.byName }, text = whyText(b, r.label); why.delete(r.n);
-      app.print(text);
+      app.print(text); last = { text, q: c.q };
       if (b.code !== 'look') { C.refused = [{ label: r.label, text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
     }),
     c.on('undo-skipped', (r) => { if (r.reason !== 'changed' && r.reason !== 'apply') return; app.print(t('live.undo_skipped', { what: r.label || '', name: r.byName || t('live.someone') })); }),
@@ -161,7 +161,8 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       else if (b.dc === 'text') { failed.clear(); void fetchTexts(); }
     }),
     c.on('welcome', (b) => { tried = 0; if (Array.isArray(b.done) && b.done.length) { const d = new Set(b.done); c.pending = c.pending.filter((p) => !d.has(p.n)); } }),
-    c.on('applied', () => { track(); void fetchTexts(); }),
+    c.on('applied', () => { track(); if (last && !c.pending.length && c.undoStack.at(-1)?.q > last.q) { const line = win.document?.querySelector('[data-status]'); if (line?.textContent === last.text) app.print(''); last = null; }   // he went on, and that went in: the list in the window of the server still has it
+      void fetchTexts(); }),
     c.on('loaded', () => { asked.clear(); failed.clear(); void fetchTexts(); }),
     c.on('peer', say),
     c.on('status', (s) => {

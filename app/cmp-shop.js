@@ -58,7 +58,7 @@ export function reissue(R, A, B) {
 }
 
 export function sinceIssue(B) {
-  const issues = B.state.issues || []; if (!issues.length) return []; const last = new Map(issues.map((x) => [x.sheet, x])), P = partPrints(B.built, B.marks, B.state.connections), kept = new Map((B.state.keptMarks || []).map((k) => [k.id, k])), rows = { part: new Map(B.marks.parts.map((r) => [r.mark, r])), asm: new Map(B.marks.assemblies.map((r) => [r.mark, r])) }, out = [];
+  const issues = B.state.issues || []; if (!issues.length) return []; const last = new Map(issues.map((x) => [x.sheet, x])), P = partPrints(B.built, B.marks, B.state.connections), kept = new Map((B.state.keptMarks || []).map((k) => [k.id, k])), rows = { part: new Map(B.marks.parts.map((r) => [r.mark, r])), asm: new Map(B.marks.assemblies.map((r) => [r.mark, r])) }, out = [], hadMark = new Map((B.state.keptMarks || []).filter((k) => k.id.startsWith('part:')).flatMap((k) => k.ids.map((id) => [id, k.id.slice(5)]))), names = (ids, of) => { const n = new Map(); for (const id of ids) { const m = of.get(id); if (m) n.set(m, (n.get(m) || 0) + 1); } return [...n].sort((x, y) => natural(x[0], y[0])).map(([m, k]) => (k > 1 ? m + ' (' + k + ')' : m)); };
   // a kept mark has the form of its piece at the issue (kept-marks.js): the pieces that had it, and those that have it now, against that; and how many they are, which the drawing says
   const formOf = (of, m) => [printOf(B.marks.forms.get(of + ':' + m) || ''), ...(B.marks.byRule?.others(of, m) || [])], markOf = { part: B.marks.partMark, asm: B.marks.asmMark }, since = (of, k, row) => { const good = new Set([k.s, ...(k.o || [])]), seen = new Map(), ok = (m) => { if (!seen.has(m)) seen.set(m, formOf(of, m).every((q) => good.has(q))); return seen.get(m); }, here = k.ids.filter((id) => B.built.byId.has(id)), lost = k.ids.filter((id) => !B.built.byId.has(id)), ids = [...new Set([...here.filter((id) => !ok(markOf[of].get(id))), ...(row && !ok(row.mark) ? row.ids : [])])]; return { ids, lost, any: !row || ids.length + lost.length > 0 || row.ids.length !== k.ids.length }; };
   for (const x of last.values()) {
@@ -72,7 +72,7 @@ export function sinceIssue(B) {
       const set = kind === 'plan' || kind === 'elevation' ? P.ga : kind === 'approval' ? P.approval : P.detail; let n = 0;
       for (const [key, v] of Object.entries(prints)) { if (!/^(part|footing):[^:]+$/.test(key)) continue; n++; const id = key.slice(key.indexOf(':') + 1), now = set.get(key); if (now === undefined) r.lost.push(id); else if (now !== v) r.ids.push(id); } if (n) r.state = r.ids.length || r.lost.length ? 'changed' : 'same';
     }
-    out.push(r);
+    r.which = names(new Set(r.ids), B.marks.partMark); r.whichLost = names(new Set(r.lost), hadMark); out.push(r);   // the marks of the pieces that changed, and of the ones that are gone where a mark was kept for them
   }
   return out;
 }

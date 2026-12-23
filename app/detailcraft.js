@@ -1744,11 +1744,13 @@ async function start(root) {
     get view() { return ST.view; },
   });
 
-  ST.compareUi = mountCompare({ ST, root, print, edit, ask, renderReport, setTool, setView, setSelection, exists, download, safeName, fileHost: () => fileHost, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } }, confirmDiscard, setModel, live: () => !!liveNow() });   // the Compare tab: versions kept with a name, comparison, merge
+  /** Who works here, for what is signed with a name: on the shop's server the name one signed in with (central.js), else that of the account. */
+  const whoAmI = () => { try { return String((ST.central?.active && ST.central.shown) || fileHost?.account?.()?.name || ''); } catch { return ''; } };
+  ST.compareUi = mountCompare({ ST, root, print, edit, ask, renderReport, setTool, setView, setSelection, exists, download, safeName, fileHost: () => fileHost, restoreFocus, author: whoAmI, confirmDiscard, setModel, live: () => !!liveNow(), central: () => !!ST.central?.active });   // the Compare tab: versions kept with a name, comparison, merge
 
-  ST.clashFollow = mountClashFollow({ ST, root, print, edit, renderReport, setTool, setView, setSelection, exists, hiddenPhases, download, safeName, numIn, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } } });
+  ST.clashFollow = mountClashFollow({ ST, root, print, edit, renderReport, setTool, setView, setSelection, exists, hiddenPhases, download, safeName, numIn, restoreFocus, author: whoAmI });
   ST.prodUi = mountProduction({
-    ST, root, stage: ui.stage, print, edit, ask, renderReport, setTool, setSelection, selected, refForPart, download, safeName, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } },
+    ST, root, stage: ui.stage, print, edit, ask, renderReport, setTool, setSelection, selected, refForPart, download, safeName, restoreFocus, author: whoAmI,
     redraw: () => { if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(selected()); ST.view.drawOverlay(); } }, dims: () => ST.inForce.dims,
     pickFile: async (types) => { const f = (await fileHost.openFile({ types }))?.[0]; return f ? { name: f.name, bytes: await bytesOf(f) } : null; },
     sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: ST.titles.office(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
@@ -2157,7 +2159,9 @@ async function start(root) {
   if (/[#&]live=|[?&]live=/.test(location.hash + location.search)) import('./live.js').then((m) => m.joinFromPage(window.detailcraft, fileHost), (err) => print(err.message));
   if (onCentral) Promise.all([import('./central.js'), import('./central-ui.js')]).then(async ([c, u]) => {
     window.detailcraft.central = { saved: renderBar };
-    ST.central = await c.startCentral(window.detailcraft, fileHost, JSON.parse(document.querySelector('meta[name="dc-central"]').content)); u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print });
+    const meta = JSON.parse(document.querySelector('meta[name="dc-central"]').content), cover = u.coverUp(root, meta.name);
+    try { ST.central = await c.startCentral(window.detailcraft, fileHost, meta); } catch (e) { cover.say(tr('central.err.start')); throw e; }
+    u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print, cover });
     const q = /^#compare=(\d{1,12})$/.exec(location.hash)?.[1];   // "Compare" on the project's page of the server
     if (q !== undefined) { history.replaceState(null, '', location.pathname); let off = null; const go = () => { if (ST.central.status !== 'on' || off === true) return; off?.(); off = true; ST.reportTab = 'compare'; renderReport(); void ST.compareUi.server.open(Number(q)); }; off = ST.central.on(go); go(); }
   }).catch((err) => { console.error(err); print(tr('central.err.start')); });

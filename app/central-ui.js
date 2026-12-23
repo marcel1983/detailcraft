@@ -3,7 +3,7 @@
  * central-ui.js — what a window shows of the shop's server it works on (central.js): one button in the bar at the top that says whether the work is on the server, and its window: who is in, what
  * one may do here, what waits, what was put back and why, a copy to take away, a version with a name. Made only in such a window.
  *
- *   mountCentral(app, central, { root, fileHost, print })
+ *   mountCentral(app, central, { root, fileHost, print, cover })      coverUp(root, name) → { say(text), done(), gone } while the project is on its way
  */
 import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
@@ -26,7 +26,15 @@ export function statusText(C) {
   return t('central.state.joining');
 }
 
-export function mountCentral(app, C, { root, fileHost, print }) {
+/** Until the project is here the window has only a new, empty model: it is covered, so that nobody takes it for the project or draws in it. */
+export function coverUp(root, name) {
+  const wait = el('div', { className: 'dc-central-wait', role: 'status', dataset: { centralWait: '' } }, el('strong', {}, t('central.wait.open', { name })), el('span', {}, t('central.wait.text'))), held = [...root.children].filter((k) => k.tagName !== 'DIALOG' && !k.inert);
+  const hold = (e) => { if (e.target.closest?.('dialog, .app-bar')) return; e.stopPropagation(); if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^(Tab|F\d+)$/.test(e.key)) e.preventDefault(); };   // the keys of the program
+  for (const k of held) k.inert = true; root.append(wait); addEventListener('keydown', hold, true);
+  const c = { gone: false, say: (text) => wait.replaceChildren(el('strong', {}, name), el('span', {}, text)), done() { c.gone = true; wait.remove(); for (const k of held) k.inert = false; removeEventListener('keydown', hold, true); } }; return c;
+}
+
+export function mountCentral(app, C, { root, fileHost, print, cover = { gone: true } }) {
   const icon = el('i', { className: 'bi bi-cloud', 'aria-hidden': 'true' }), word = el('span', { className: 'app-bar-btn-label' }), button = el('button', { type: 'button', className: 'app-bar-btn dc-central', dataset: { central: '' }, 'aria-haspopup': 'dialog', onclick: () => open() }, icon, word);
   const bar = document.querySelector('.app-bar'); if (!bar) return;
   bar.insertBefore(button, bar.querySelector('.app-bar-links, .app-bar-btn, .app-bar-fs'));
@@ -80,6 +88,8 @@ export function mountCentral(app, C, { root, fileHost, print }) {
     if ((C.status === 'away' || C.status === 'out') && told !== C.status + C.reason) { told = C.status + C.reason; print(statusText(C)); if (C.status === 'out' && C.reason !== 'left' && !shown) open(); }
     if (C.status === 'on') { if (told) print(t('central.state.again')); told = ''; }
   }
+  const here = () => { if (cover.gone) return; if (C.status === 'on') { cover.done(); print(t('central.opened', { name: C.name, n: app.model.state.members.length })); } else if (C.status !== 'joining') cover.say(statusText(C)); };
+  C.on(here); here();
   C.on(() => { clearTimeout(soon); if (C.status === 'on' && C.waiting) soon = setTimeout(draw, 700); else draw(); });
   draw();
 }

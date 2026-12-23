@@ -33,7 +33,7 @@ export function mountVersions(ctx) {
     if (busy) return false; busy = true; const m = ST.model, v = m.version;
     try {
       const n = { members: m.state.members.length, conns: m.state.connections.length, kg: ST.built.parts.reduce((s, p) => s + p.weight, 0) }, text = await packVersion(m.state); if (ST.model !== m) return false; if (m.version !== v) { print(tr('ver.moved')); return false; }
-      const ok = ctx.edit(tr('ver.undo.keep'), (tx) => { addVersion(tx, { name, note, by: ctx.author(), date: now(), n, ...more }, text, m.refFiles); return true; }); if (ok) print(tr('ver.kept', { name }) + (ctx.live() && text.length > 6e5 ? ' ' + tr('ver.live.big') : '')); return !!ok;
+      const ok = ctx.edit(tr('ver.undo.keep'), (tx) => { addVersion(tx, { name, note, by: ctx.author(), date: now(), n, ...more }, text, m.refFiles); return true; }); if (ok) print(tr(ctx.central?.() ? 'ver.kept.central' : 'ver.kept', { name }) + (ctx.live() && text.length > 6e5 ? ' ' + tr('ver.live.big') : '')); return !!ok;
     } finally { busy = false; }
   }
   async function keep() { const q = await askName(ctx, { title: tr('ver.keep.title'), text: tr('ver.keep.text'), ok: tr('ver.keep.ok') }); if (q) { await keepAs(q.name, q.note); ctx.again(); } }

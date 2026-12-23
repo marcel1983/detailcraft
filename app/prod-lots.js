@@ -15,6 +15,8 @@ function span(list, pair, at) {
   const v = pair.map((name) => list.find((q) => (q.label ?? q.name) === name)); return v.every(Boolean) ? v.map((q) => q[at]).sort((a, b) => a - b) : null;
 }
 const ON = 1;   // mm: a piece on the line itself is in
+/** 'Lot 3' as it is, and 'East' as 'Lot East': the word is not said twice. */
+export const lotName = (name) => (name.toLowerCase().startsWith(t('prod.lot').toLowerCase()) ? name : t('prod.lot') + ' ' + name);
 export function byRule(state, list, rule) {
   const r = cleanRule(rule), bad = []; if (!r) return { ids: [], bad };
   const x = r.gx && span(state.grids.x, r.gx, 'at'), y = r.gy && span(state.grids.y, r.gy, 'at'), z = r.lv && span(state.levels, r.lv, 'z');

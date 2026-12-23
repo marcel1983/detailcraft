@@ -12,6 +12,7 @@
  */
 import { t } from './i18n.js';
 import { looseNuts } from './gen-shop.js';
+import { stageName } from './prod-rec.js';
 import { compare, mark, takeBack, entryOf } from './prod-state.js';
 import { partOf, boltRows } from './prod-part.js';
 import { thingsFor, settle, check, outlineOf } from './load-fit.js';
@@ -143,4 +144,10 @@ export function free(ctx, among = null) {
   for (const b of ctx.state.bundles || []) { b.ids.forEach((id) => packed.add(id)); if (!used.has(b.id) && b.ids.some((id) => ctx.pieces.some((p) => p.id === id) && !on.has(id)) && (!want || b.ids.some((id) => want.has(id)))) out.push(b.id); }
   for (const p of ctx.pieces) if (!packed.has(p.id) && !on.has(p.id) && (!want || want.has(p.id)) && !entryOf(ctx.prog, p.id).st.has('shipped')) out.push(p.id);
   return out;
+}
+
+/** The steps of the shop before 'shipped' that this job uses and that pieces of a load do not have yet: [{ stage, n, marks }]. A step nobody marked anywhere is not one of the job's; drawing and issuing are not work on the steel. */
+export function notReady(ctx, load) {
+  const list = stagesOf(ctx.state), end = list.findIndex((s) => s.id === 'shipped'), ids = [...thingsOf(ctx, load.items.map((q) => q.id)).values()].flatMap((q) => q.ids), used = new Set(); for (const q of ctx.prog.by.values()) for (const s of q.st.keys()) used.add(s);
+  return list.slice(0, Math.max(0, end)).filter((s) => !['drawn', 'issued'].includes(s.id) && used.has(s.id)).map((s) => { const no = ids.filter((id) => !entryOf(ctx.prog, id).st.has(s.id)), pos = new Map(ctx.pieces.map((p) => [p.id, p.pos])); return { stage: stageName(s), n: no.length, marks: [...new Set(no.map((id) => pos.get(id)))].sort(compare) }; }).filter((q) => q.n);
 }

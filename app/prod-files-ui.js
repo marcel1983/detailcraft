@@ -7,6 +7,7 @@
 import { el } from './ui-util.js';
 import { t as tr, has } from './i18n.js';
 import { localDay } from './numtext.js';
+import { lotName } from './prod-lots.js';
 import { stagesOf, stageName } from './prod-rec.js';
 import { byPlace } from './prod-state.js';
 import { statusRows, readStatus, applyStatus } from './prod-table.js';
@@ -46,7 +47,7 @@ export function mountProdFiles(h) {
   }
   function panel() {
     const lots = S().lots || []; if (from !== 'all' && from !== 'picked' && !lots.some((l) => l.id === from)) from = 'all';
-    return [el('div', { className: 'dc-prod-form' }, field(tr('prod.f.which'), select([['all', tr('prod.f.all')], ['picked', tr('prod.f.picked', { n: h.picked().length })], ...lots.map((l) => [l.id, tr('prod.lot') + ' ' + l.name])], from, (v) => { from = v; h.again(); }, { data: { filesFrom: '' } }))),
+    return [el('div', { className: 'dc-prod-form' }, field(tr('prod.f.which'), select([['all', tr('prod.f.all')], ['picked', tr('prod.f.picked', { n: h.picked().length })], ...lots.map((l) => [l.id, lotName(l.name)])], from, (v) => { from = v; h.again(); }, { data: { filesFrom: '' } }))),
       el('h3', { className: 'dc-prod-h' }, tr('prod.table.title')), el('p', { className: 'dc-note' }, tr('prod.table.text')), el('div', { className: 'dc-prod-form' }, btn(tr('prod.table.xlsx'), () => out('xlsx'), { data: { tableXlsx: '' } }), btn(tr('prod.table.csv'), () => out('csv'), { data: { tableCsv: '' } }), btn(tr('prod.read') + '…', open, { main: true, data: { tableRead: '' } })), ...preview(),
       el('h3', { className: 'dc-prod-h' }, tr('prod.labels')), el('p', { className: 'dc-note' }, tr('prod.labels.text')), el('div', { className: 'dc-prod-form' }, field(tr('prod.labels.size'), select([...Object.keys(SIZES).map((k) => [k, k.replace('x', ' x ') + ' mm']), ...Object.keys(PAPERS).map((k) => [k, tr('prod.labels.' + k)])], size, (v) => { size = v; }, { data: { labelSize: '' } })), btn(tr('prod.labels.pdf'), labels, { data: { labelsPdf: '' } }))];
   }
