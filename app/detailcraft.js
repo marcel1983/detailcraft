@@ -42,7 +42,7 @@ import { pocketForms } from './base-footing.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
-import { membersOf, connKind, offeredKinds, kindOfType } from './conn-kinds.js';
+import { membersOf, connKind, connectOrder, offeredKinds, kindOfType } from './conn-kinds.js';
 import { paramLabel, PARAM_HELP, PARAM_CHOICES } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
@@ -745,9 +745,9 @@ async function start(root) {
   }
 
   // ---- toolbar ----
-  for (const k of offeredKinds()) {   // the kinds of connection with a command of their own go in the Connect menu, before "similar"
-    const last = ui.tools.querySelector('[data-connect-menu] [data-act="similar"]');
-    last?.before(el('button', { type: 'button', role: 'menuitem', dataset: { act: 'conn:' + k.type }, title: tr('app.btn.conn.' + k.type + '.title') }, tr('app.btn.conn.' + k.type)));
+  for (const k of offeredKinds()) {   // the kinds of connection with a command of their own go in the Connect menu, in the order of every list (connectOrder)
+    const order = connectOrder(), next = [...order.slice(order.indexOf(k.type) + 1), 'similar'].map((q) => ui.tools.querySelector(`[data-connect-menu] [data-act="${q}"], [data-connect-menu] [data-act="conn:${q}"]`)).find(Boolean);
+    next?.before(el('button', { type: 'button', role: 'menuitem', dataset: { act: 'conn:' + k.type }, title: tr('app.btn.conn.' + k.type + '.title') }, tr('app.btn.conn.' + k.type)));
   }
   ui.tools.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');

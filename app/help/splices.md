@@ -1,6 +1,6 @@
 ---
 title: Splices
-summary: Join two pieces of a beam or column end to end with bolted cover plates, a site weld or end plates, also tubes and two sizes.
+summary: Join two pieces of a beam or column end to end with bolted cover plates, site welds or end plates, also tubes and two sizes.
 section: tasks
 order: 33
 keywords: splice, beam splice, column splice, cover plate, splice plate, flange plate, web plate, bolted splice, joint, lift, connect
@@ -46,17 +46,28 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 
 ## Other ways to make a splice
 
-{{ui:How it is made}} chooses between three. A joint starts with the one that suits its pieces: tubes, and pieces of quite different depth, start with end plates; the rest with bolted plates.
+{{ui:How it is made}} chooses between four. A joint starts with the one that suits its pieces: tubes, and pieces of quite different depth, start with end plates; the rest with bolted plates.
 
-### Welded on site
+### Welded on site, partial penetration
 
-{{ui:Welded on site}} joins the two pieces with partial penetration groove welds, beveled in the shop and welded on site from outside:
+{{ui:Partial penetration welds, on site}} joins the two pieces with partial penetration groove welds. One piece is beveled in the shop, the upper one of a column, and the other is cut square, so the bevel is the angle of the groove. They are welded on site from outside:
 
 - **I-shapes** of one depth: the flanges are welded, and the web keeps its two bolted plates, which hold the piece while it is welded.
 - **Tubes** of one size, square, rectangular or round: the weld goes all round. The piece must be held by other means until it is welded.
 - Type {{ui:Weld: bevel angle (°)}}, {{ui:Weld: root opening}}, and from the engineer {{ui:Weld: bevel depth S}} and {{ui:Weld: effective throat E}}. While they are 0 the drawings say PENDING. Unless the project's design code is EN, a warning says when the throat is under the smallest of AISC 360-22 Table J2.3, or more than Table J2.1 gives for the bevel.
-- The shop drawings note the bevel at the end of the piece, and the site detail has the weld symbol.
-- The pieces must lie on one axis, turned the same way. Complete penetration welds, which need access holes in the web, are not made here.
+- The shop drawing of the beveled piece notes the bevel at its end, and the site detail has the weld symbol.
+- The pieces must lie on one axis, turned the same way.
+
+### Flanges welded through
+
+{{ui:Flanges welded through, on site}} joins two I-shapes of one depth with complete penetration welds in both flanges, on steel backing bars. The web keeps its two bolted plates.
+
+- An **access hole** beside each flange is cut in both webs, so that the bar and the weld go past the web. At 0 its height and length are worked out to AISC 360-22 J1.6; a warning says when what you type is less.
+- One piece is beveled: the upper one of a column. On a column both welds are made from outside, with the bars inside. On a beam both are made from above, and the lower flange's bar lies under it.
+- With {{ui:Weld: root opening}} at 0 the root is 6 mm, which goes with a bevel of 45°. A root of 10 mm goes with 30°. Another pair is warned of: it needs a tested welding procedure.
+- With {{ui:Web plate height}} at 0 the web plates are as high as fits between the access holes. A warning says when plates you size yourself cover a hole.
+- Whether the bars stay or are removed after welding is for the engineer to say. NC files do not carry the access holes: cut them from the part drawing.
+- Splices with a taper, and flanges welded with the web welded too, are not made here.
 
 ### With end plates
 

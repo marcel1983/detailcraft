@@ -28,15 +28,15 @@ $__groupMore = [
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
         ['clipangles', Lang::t('page.tool.clipangles'), Lang::t('page.tool.clipangles.title')],
+        ['thruplates', Lang::t('page.tool.thruplates'), Lang::t('page.tool.thruplates.title')],
         ['moments', Lang::t('page.tool.moments'), Lang::t('page.tool.moments.title')],
         ['weldflanges', Lang::t('page.tool.weldflanges'), Lang::t('page.tool.weldflanges.title')],
-        ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
         ['splice', Lang::t('page.tool.splice'), Lang::t('page.tool.splice.title')],
+        ['mitre', Lang::t('page.tool.mitre'), Lang::t('page.tool.mitre.title')],
         ['gusset', Lang::t('page.tool.gusset'), Lang::t('page.tool.gusset.title')],
         ['slots', Lang::t('page.tool.slots'), Lang::t('page.tool.slots.title')],
-        ['thruplates', Lang::t('page.tool.thruplates'), Lang::t('page.tool.thruplates.title')],
         ['tiefootings', Lang::t('page.tool.tiefootings'), Lang::t('page.tool.tiefootings.title')],
-        ['mitre', Lang::t('page.tool.mitre'), Lang::t('page.tool.mitre.title')],
+        ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
         ['similar', Lang::t('page.tool.similar'), Lang::t('page.tool.similar.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [

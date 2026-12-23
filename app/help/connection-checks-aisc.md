@@ -47,7 +47,7 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 | End plate | shear, and tension with prying |
 | Flange plates, or beam flanges welded to the column | the flange force through bolts, plates, welds and the beam's flange; the column's flange, web and panel zone |
 | Moment plates over a girder | the plates and their bolts or welds, for the same moment in both beams |
-| Splice | flange and web plates and their bolts, the beam's flange with holes; partial penetration welds of the flanges or of a tube; the bolts and welds of end plates |
+| Splice | flange and web plates and their bolts, the beam's flange with holes; partial penetration welds of the flanges or of a tube; flanges welded through and the web between their access holes; the bolts and welds of end plates |
 | Gusset | bolts or the weld of a slotted tube, the brace's net section with shear lag, block shear, Whitmore's width, buckling, the weld to the support |
 | Bracing gusset | each brace's end by the way it is held (bolts, welds, a slotted tube, claw angles), the gusset ahead of it, the forces on the gusset's edges with the uniform force method or by statics, the welds and plates at those edges, and the beam and the column there |
 | Base plate | bearing on the concrete, bending of the plate and tension of the rods with Design Guide 1, in rows, on a circle or anywhere even about the column, the column's weld |

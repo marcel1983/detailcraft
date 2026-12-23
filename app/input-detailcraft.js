@@ -18,7 +18,7 @@
  */
 
 import { setMouse } from './input-mouse.js';
-import { offeredKinds } from './conn-kinds.js';
+import { offeredKinds, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
 
 const C = (id, group, icon, sel, more = {}) => ({ id, group, icon, sel, label: 'input.cmd.' + id, defKeys: [], ...more });
@@ -144,7 +144,7 @@ export const STYLES = {
       tab('home', [
         ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array', 'edit.delete']],
-        ['connections', ['connect.endplates', 'connect.baseplate', 'connect.sheartabs', 'connect.clipangles', 'connect.moments', 'connect.weldflanges', 'connect.purlins', 'connect.splice', 'connect.gusset', 'connect.slots', 'connect.thruplates', 'connect.tiefootings', 'connect.mitre', ...offeredKinds().map((k) => 'connect.' + k.type), 'connect.similar']],
+        ['connections', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar']],
         ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock']],
       ]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit']]]),
@@ -175,7 +175,7 @@ export const STYLES = {
     quick: ['file.open', 'file.save', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('modeling', [['select', ['place.select']], ['members', ['place.beam', sm('place.column'), sm('place.brace'), sm('place.plate')]], ['plates', ['place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld']], ['concrete', ['place.footing', 'place.concrete']], ['stairs', ['place.stair', 'place.plant']]]),
-      tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: ['connect.clipangles', 'connect.moments', 'connect.weldflanges', 'connect.purlins', 'connect.splice', 'connect.gusset', 'connect.slots', 'connect.thruplates', 'connect.tiefootings', 'connect.mitre', ...offeredKinds().map((k) => 'connect.' + k.type)], size: 'sm' }]], ['apply', ['connect.similar']]]),
+      tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', ['connect.similar']]]),
       tab('edit', [['clipboard', ['edit.paste', sm('edit.cut'), sm('edit.copy'), sm('edit.delete')], ['edit.paste-in-place', 'edit.duplicate']], ['transform', ['edit.move', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array']], ['selection', ['edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects']]]),
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.report', 'output.xlsx']]]),
       tab('fabrication', [['nc', ['output.nc', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'file.import']]]),

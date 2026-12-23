@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 9031b6d4
+from: a53ef3e9
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -33,15 +33,21 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 ## Conexiones
 
-DetailCraft construye estas uniones: una sola cartela para las diagonales de un nudo (consulte [Cartelas de arriostramiento](topic:bracing-gussets)); una cartela de diagonal (consulte [Cartelas de diagonal](topic:brace-gussets)); un empalme atornillado entre dos piezas de un mismo perfil en I (consulte [Empalmes](topic:splices)); un inglete entre dos perfiles en I que se encuentran en ángulo, solo cortado o con placas de extremo atornilladas (consulte [Juntas a inglete](topic:mitres)); una placa de extremo atornillada, enrasada o prolongada, desde una viga de perfil en I colocada en posición normal, a nivel o con pendiente, hasta el ala o el alma de un pilar de perfil en I; una [cartela de cortante](topic:shear-tabs) desde una viga (a escuadra, sesgada o con pendiente) hasta el ala o el alma de un pilar o hasta el alma de otra viga; unos [ángulos de alma](topic:clip-angles) desde una viga a escuadra en planta, a nivel o con pendiente, hasta el ala o el alma de un pilar o hasta el alma de otra viga; una [placa de correa](topic:purlin-cleats) desde un tubo o perfil en U hasta la viga sobre la que descansa; unas [chapas de ala](topic:flange-plates) con una cartela de cortante desde una viga a escuadra y a nivel hasta el ala o el alma de un pilar; y una placa base de pilar con cuatro barras de anclaje.
+DetailCraft construye estas uniones:
+
+- **Cortante:** [chapas de testa](topic:end-plates) atornilladas, enrasadas o prolongadas, desde una viga de perfil en I en posición normal, a nivel o con pendiente, hasta el ala o el alma de un pilar de perfil en I; [cartelas de cortante](topic:shear-tabs) desde una viga, a escuadra, sesgada o con pendiente, hasta un pilar o el alma de otra viga, también una sola chapa que atraviesa un pilar tubular; [ángulos de alma](topic:clip-angles), chapas plegadas para una viga hasta a 45° de la escuadra en planta, asientos, o un perfil T en su lugar.
+- **Momento:** [chapas de ala](topic:flange-plates) con una cartela de cortante desde una viga a escuadra y a nivel hasta un pilar; [alas de viga soldadas al ala de un pilar](topic:welded-beam-flanges), con agujeros de acceso; [placas de momento](topic:moment-plates-over-a-girder) que unen dos vigas sobre una jácena.
+- **Piezas en línea o en esquina:** [empalmes](topic:splices) entre dos perfiles en I o dos tubos, atornillados, soldados o con chapas de testa; un [inglete](topic:mitres) entre dos perfiles en I, solo cortado o con chapas de testa atornilladas.
+- **Diagonales:** [una sola cartela para las diagonales de un nudo](topic:bracing-gussets); una [cartela para una sola diagonal](topic:brace-gussets).
+- **Pie de pilar y cubierta:** [placas de base](topic:base-plates) con cualquier disposición de barras de anclaje, rigidizadores, agujeros para mortero y una llave de cortante en su hueco; [placas de correa](topic:purlin-cleats).
 
 | Aún no | Alternativa, hoy |
 |---|---|
 | Placas de extremo en una viga que tiene pendiente y además está sesgada en planta | Use [cartelas de cortante](topic:shear-tabs), que admiten ambas cosas |
-| Ángulos de alma en ángulo en planta; asientos rigidizados hechos de una T o dos angulares | [Cartelas de cortante](topic:shear-tabs) para un ángulo en planta; los ángulos de alma aceptan una viga con pendiente; un asiento con angular superior, sin rigidizar o con una chapa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
-| Empalmes de tamaños cuyo canto difiere más de 50 mm | Los empalmes de una misma serie de canto llevan forros ([Empalmes](topic:splices)); detalle el resto a mano como piezas sueltas |
+| Chapas plegadas a más de 45° en planta o en una viga con pendiente; chapas de testa atornilladas a un pilar tubular; asientos rigidizados hechos de una T o dos angulares | [Cartelas de cortante](topic:shear-tabs) para esos ángulos y para tubos; los ángulos de alma aceptan una viga con pendiente; un asiento con angular superior, sin rigidizar o con una chapa rigidizadora bajo el asiento, es una opción de los [ángulos de alma](topic:clip-angles) |
+| Empalmes con transición; tubos, perfiles en U o almas empalmados con soldadura de penetración completa | Dos perfiles en I con las alas de penetración completa y el alma atornillada; tubos soldados desde fuera con penetración parcial; chapas de testa para dos tamaños de canto muy distinto ([Empalmes](topic:splices)) |
 | Cartelas con tornillos fuera de las alas del pilar (caso especial 4); fuerzas de dos diagonales en una esquina o sobre una placa base | [Cartelas de arriostramiento](topic:bracing-gussets) soldadas, o con angulares, cartela de cortante o chapa de testa en el pilar; esas fuerzas las calcula el ingeniero |
-| Rigidizadores de placa base biselados o ahusados; agujeros de mortero; el hueco de la zapata para una llave de cortante | Rigidizadores rectangulares; consulte [Placas base](topic:base-plates) |
+| Vigas con agujeros de acceso para soldar en archivos NC; alas de viga soldadas al alma de un pilar o a un tubo; uniones sísmicas precalificadas (AISC 358) | Corte la viga con el plano de la pieza; use [chapas de ala](topic:flange-plates) en el alma; consulte [Alas de viga soldadas](topic:welded-beam-flanges) |
 | Cartelas en vigas con pendiente o sesgadas; ingletes soldados a tope; rigidizadores en un inglete alineados con las alas del otro elemento | Una cartela en una [chapa de testa](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un inglete simple; añada otras placas a mano como piezas sueltas |
 | La separación máxima de tornillos para acero autopatinable sin pintar | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
 | Comprobaciones de resistencia de ingletes y chapas de testa que resisten momento, de empalmes según EN, y de barras de anclaje en hormigón | Una ayuda de cálculo para las demás uniones según AISC 360-22 ([Comprobar una unión según AISC 360-22](topic:connection-checks-aisc)), y para cartelas de cortante, chapas de testa a cortante, placas de base y cartelas según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)), para que la revise un ingeniero |

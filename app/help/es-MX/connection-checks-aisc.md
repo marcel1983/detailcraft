@@ -2,7 +2,7 @@
 title: Revisar una conexión según AISC 360-22
 summary: Dé a una conexión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus pernos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin revisar y por qué, y un informe para entregar al ingeniero.
 keywords: revisión de conexión, AISC 360-22, LRFD, ASD, cortante de pernos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, razón, informe, ingeniero
-from: 95f7f3d0
+from: 3478d737
 ---
 
 :::warning
@@ -46,7 +46,7 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 | Placa de extremo | cortante, y tracción con efecto de palanca |
 | Placas de patín, o patines de la viga soldados a la columna | la fuerza del patín en pernos, placas, soldaduras y patín de la viga; el patín, el alma y la zona de panel de la columna |
 | Placas de momento sobre viga principal | las placas y sus pernos o soldaduras, con el mismo momento en las dos vigas |
-| Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros; soldaduras de penetración parcial de los patines o de un tubo; los pernos y soldaduras de placas de extremo |
+| Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros; soldaduras de penetración parcial de los patines o de un tubo; patines con penetración completa y el alma entre sus agujeros de acceso; los pernos y soldaduras de placas de extremo |
 | Placa de unión | pernos o la soldadura de un tubo ranurado, la sección neta del arriostramiento con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
 | Placa de unión de contravientos | el extremo de cada contraviento según cómo se sujeta (pernos, soldaduras, un tubo ranurado, ángulos de garra), la placa delante de él, las fuerzas en los bordes de la placa con el método de la fuerza uniforme o por estática, las soldaduras y placas de esos bordes, y la viga y la columna ahí |
 | Placa base | aplastamiento del concreto, flexión de la placa y tracción de las anclas con Design Guide 1, en filas, en círculo o repartidas por igual alrededor de la columna, la soldadura de la columna |

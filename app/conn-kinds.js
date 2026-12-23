@@ -128,6 +128,10 @@ export function kindAsk(c, what, ...args) { const f = kindHas(c, what); return t
 export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) => !KIND_ORDER.includes(t))].filter((t) => KINDS.has(t));
 /** The kinds that offer a command of their own (the first nine have theirs in the page). */
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
+/** The order of the Connect commands wherever they are listed: shear, moment, pieces in line, bracing, the column's foot, purlins. ui.inc lists the page's own ones the same way (tested). */
+const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'slots', 'baseplate', 'tiefootings', 'purlins'];
+/** The commands' short names in that order; a kind the list does not know comes after them. */
+export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
 export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);

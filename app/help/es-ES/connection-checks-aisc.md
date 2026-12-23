@@ -2,7 +2,7 @@
 title: Comprobar una unión según AISC 360-22
 summary: Dé a una unión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus tornillos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin comprobar y por qué, y un informe para entregar al ingeniero.
 keywords: comprobación de unión, AISC 360-22, LRFD, ASD, cortante de tornillos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, relación, informe, ingeniero
-from: 95f7f3d0
+from: 3478d737
 ---
 
 :::warning
@@ -46,7 +46,7 @@ La soldadura de una cartela de cortante debe medir al menos cinco octavos de la 
 | Chapa de testa | cortante, y tracción con efecto de palanca |
 | Chapas de ala, o alas de la viga soldadas al pilar | la fuerza del ala en tornillos, chapas, soldaduras y ala de la viga; el ala, el alma y la zona de panel del pilar |
 | Placas de momento sobre jácena | las placas y sus tornillos o soldaduras, con el mismo momento en las dos vigas |
-| Empalme | chapas de ala y de alma y sus tornillos, el ala de la viga con agujeros; soldaduras de penetración parcial de las alas o de un tubo; los tornillos y soldaduras de chapas de testa |
+| Empalme | chapas de ala y de alma y sus tornillos, el ala de la viga con agujeros; soldaduras de penetración parcial de las alas o de un tubo; alas con penetración completa y el alma entre sus agujeros de acceso; los tornillos y soldaduras de chapas de testa |
 | Cartela | tornillos o la soldadura de un tubo ranurado, la sección neta de la diagonal con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
 | Cartela de arriostramiento | el extremo de cada diagonal según cómo se sujeta (tornillos, soldaduras, un tubo ranurado, angulares de garra), la cartela delante de él, las fuerzas en los bordes de la cartela con el método de la fuerza uniforme o por estática, las soldaduras y chapas de esos bordes, y la viga y el pilar ahí |
 | Placa base | aplastamiento del hormigón, flexión de la placa y tracción de las barras de anclaje con Design Guide 1, en filas, en círculo o repartidas por igual alrededor del pilar, la soldadura del pilar |

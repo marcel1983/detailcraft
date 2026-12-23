@@ -80,7 +80,7 @@ The angles and their welds must fit on the flat of the wall. Both ways also work
 
 ## A tee instead of angles
 
-Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:Tee}}, for example WT5x22.5) has its stem on one side of the beam's web and its flange on the support: bolted at a column or a girder, welded at a rectangular tube. The beam meets its support square in plan. Across a web from another beam's tee, a new tee takes the same side of the web, so that both share their bolts.
+Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:Tee}}, for example WT5x22.5) has its stem on one side of the beam's web and its flange on the support: bolted at a column or a girder, welded at a rectangular tube. The beam meets its support square in plan and stops 32 mm from it, clear of the tee's flange and the curve at its stem; a warning says when a gap you type is too small. Across a web from another beam's tee, a new tee takes the same side of the web, so that both share their bolts.
 
 ## Good to know
 

@@ -4,7 +4,7 @@ summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos
 section: tasks
 order: 31
 keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: c49a5dec
+from: baeac16a
 ---
 
 Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -81,7 +81,7 @@ Los angulares y sus soldaduras deben caber en la parte plana de la pared. Las do
 
 ## Un perfil T en lugar de angulares
 
-Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un perfil T ({{ui:Perfil T}}, por ejemplo WT5x22.5) lleva el alma a un lado del alma de la viga y el ala en el apoyo: atornillado en un pilar o una jácena, soldado en un tubo rectangular. La viga llega a su apoyo a escuadra en planta. Frente al perfil T de otra viga, al otro lado de un alma, un perfil T nuevo toma el mismo lado, para que los dos compartan sus tornillos.
+Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un perfil T ({{ui:Perfil T}}, por ejemplo WT5x22.5) lleva el alma a un lado del alma de la viga y el ala en el apoyo: atornillado en un pilar o una jácena, soldado en un tubo rectangular. La viga llega a su apoyo a escuadra en planta y termina a 32 mm de él, libre del ala del perfil T y de la curva de su alma; un aviso dice cuándo la holgura que usted escribe es muy poca. Frente al perfil T de otra viga, al otro lado de un alma, un perfil T nuevo toma el mismo lado, para que los dos compartan sus tornillos.
 
 ## Conviene saber
 
