@@ -546,6 +546,16 @@ function boxCorners(part, t0 = 0, t1 = part.length) {
   return out;
 }
 
+/** The corners (world) of a bent plate as it stands: a list for each leg and each bend, in turn. */
+function bentLegs(part) {
+  const B = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2, cuts = [0, ...B.bends.flatMap((q) => [q.s0, q.s1]), part.length];
+  return cuts.slice(1).map((end, i) => {   // leg, bend, leg …
+    const n = i % 2 ? 8 : 1, pts = [];
+    for (let k = 0; k <= n; k++) for (const [u, v] of [[-w, -t2], [w, -t2], [w, t2], [-w, t2]]) { const [V, X] = formed(B, v, cuts[i] + (end - cuts[i]) * k / n); pts.push(toWorld(part.frame, X, u, V, part.voff)); }
+    return pts;
+  });
+}
+
 /** A hole's center (world), axis (world, unit) and the thickness it goes through. */
 export function holeGeom(part, h) {
   const f = part.frame, spot = holeSpot(part.profile, h);
@@ -711,15 +721,10 @@ function bentBand(part, a, b, P) {
 
 /** A bent plate (bend.js) in a GA view: seen along its bend lines, its true side; else each leg and each bend outlined, each at its own depth. */
 function bentPrims(part, view, P, tag) {
-  const B = part.bends, t2 = part.profile.t / 2, w = part.profile.width / 2;
-  const at = (u, v, x) => { const [V, X] = formed(B, v, x); return toWorld(part.frame, X, u, V, part.voff); };
+  const B = part.bends;
+  const at = (u, v, x) => { const [V, X] = formed(B, v, x); return toWorld(part.frame, X, u, V, part.voff); }, pieces = bentLegs(part);
   const prim = (pts, over) => { const d = over.map((p) => dot(p, view.N)); return { kind: 'loop', pts, style: STYLE.outline, part, depth: [Math.min(...d), Math.max(...d)] }; };
-  const cuts = [0, ...B.bends.flatMap((q) => [q.s0, q.s1]), part.length], pieces = [];
-  for (let i = 0; i + 1 < cuts.length; i++) {   // leg, bend, leg …
-    const n = i % 2 ? 8 : 1, pts = [];
-    for (let k = 0; k <= n; k++) for (const [u, v] of [[-w, -t2], [w, -t2], [w, t2], [-w, t2]]) pts.push(at(u, v, cuts[i] + (cuts[i + 1] - cuts[i]) * k / n));
-    pieces.push(pts);
-  }
+  const cuts = [0, ...B.bends.flatMap((q) => [q.s0, q.s1]), part.length];
   const out = Math.abs(dot(part.frame.u, view.N)) > 0.98
     ? [prim(sideLoop(B, part.profile.t, part.length).map(([x, v]) => P(toWorld(part.frame, x, 0, v, part.voff))), pieces.flat())]
     : pieces.map((pts) => prim(hull(pts.map(P)), pts));
@@ -915,7 +920,12 @@ export function assemblyGeometry(built, marks, mainId) {
   const c = asBuilt.curve, L0 = asBuilt.length, along = (x) => (x <= 0 ? x : x >= L0 ? x - L0 + main.length : arcBetween(c, 0, x));
   const middle = (p) => loc(toWorld(p.frame, p.length / 2, 0, 0, p.voff)), shift = new Map(c ? subs.map((p) => { const x = middle(p)[0]; return [p, along(x) - x]; }) : []);
   const on = (p, q) => (shift.get(p) ? [q[0] + shift.get(p), q[1], q[2]] : q);
-  const boxes = subs.map((p) => ({ part: p, pts: boxCorners(p).map((q) => on(p, loc(q))), mark: marks.partMark.get(p.id), center: on(p, middle(p)), n: dir(p.frame.v) }));
+  const boxes = subs.map((p) => {
+    const b = { part: p, pts: boxCorners(p).map((q) => on(p, loc(q))), mark: marks.partMark.get(p.id), center: on(p, middle(p)), n: dir(p.frame.v) };
+    if (p.bends) { const at = (q) => on(p, loc(q)); b.legs = bentLegs(p).map((l) => l.map(at)); b.side = sideLoop(p.bends, p.profile.t, p.length).map(([x, v]) => at(toWorld(p.frame, x, 0, v, p.voff))); b.pts = b.legs.flat(); b.wide = dir(p.frame.u); }
+    const tube = p.conn && p.profile.kind === 'PL' && built.infos?.get(p.conn)?.tube; if (tube) { b.tube = true; b.thru = tube !== 'face'; }   // a plate on a tube column's wall; thru: through both
+    return b;
+  });
   const holes = [];
   for (const p of [main, ...subs]) for (const h of p.holes) { const g = holeGeom(p, h); holes.push({ part: p, conn: h.conn || p.conn || null, c: on(p, loc(g.c)), a: dir(g.axis), t: g.t, d: g.d, size: holeSize(h, sizeText), ...(h.cone ? { cone: h.cone.side } : {}), ...(g.run ? { run: g.run, along: dir(g.along) } : {}) }); }
   const conns = new Set(subs.map((p) => p.conn).filter(Boolean));
@@ -941,6 +951,56 @@ const asmLook = (G, R, U, ids = [G.main, ...G.subs].map((p) => p.id)) => {
 };
 /** A plate's cross-section seen along it, for the face-on assembly views: t wide, from v = lo to hi. */
 const faceSection = (t, lo, hi) => ({ kind: 'PL', width: t, depth: hi - lo, t, loops: [[[-t / 2, lo], [t / 2, lo], [t / 2, hi], [-t / 2, hi]]] });
+
+/** What a view shows of an attached part, i and j being the view's two axes: its outline; of a bent plate its true side, or each leg and each bend. */
+function outlinesOf(b, i, j, Fi, Fj) {
+  const to = (l) => l.map((q) => [Fi(q[i]), Fj(q[j])]);
+  return !b.legs ? [hull(to(b.pts))] : Math.abs(b.wide[3 - i - j]) > 0.98 ? [to(b.side)] : b.legs.map((l) => hull(to(l).map((q) => q.map((v) => Math.round(v * 1e6) / 1e6))));   // rounded: corners one behind the other are one corner to hull()
+}
+/**
+ * Across the member, axis k (1 = u, 2 = v), what places a plate there: of a tube its own faces where a plate stands out of both, and the face nearer to the middle of each plate
+ * that lies along it; both edges of a plate bent along the member, where they are within it.
+ */
+function acrossStations(G, boxes, k) {
+  const half = (k === 1 ? G.section.width : G.section.depth) / 2, out = [];
+  for (const b of boxes) {
+    if (!b.tube && !(b.legs && Math.abs(b.wide[0]) > 0.98)) continue;
+    const v = b.pts.map((q) => q[k]), lo = Math.min(...v), hi = Math.max(...v);
+    if (b.legs) { if (lo > -half && hi < half) out.push(-half, lo, hi, half); continue; }
+    if (b.thru && lo < -half && hi > half) out.push(-half, half);
+    if (Math.abs(b.n[k]) > 0.9999) { const f = Math.abs(lo) < Math.abs(hi) ? lo : hi; if (Math.abs(lo + hi) > 1) out.push(-half, f, half); }
+  }
+  return out;
+}
+/**
+ * How a plate along the member stands round it when it is not square to it: { a (degrees from the top of the front view, 0 to 180), near (to the reader's side of that view),
+ * off (from the member's middle line to the plate's nearer face), up, past: [out on the side of its holes, on the other] for a plate through a round tube }, or null.
+ */
+function turnOf(G, b) {
+  if (!b.part.conn || b.part.profile.kind !== 'PL' || b.part.bends || Math.abs(b.n[0]) > 0.02 || G.face) return null;
+  const n = b.n, hs = G.holes.filter((h) => h.part === b.part); if (!hs.length) return null;
+  const s = (q) => q[2] * n[1] - q[1] * n[2], sg = Math.sign(s(hs[0].c)) || 1, d = [-n[2] * sg, n[1] * sg], a = Math.acos(Math.max(-1, Math.min(1, d[1]))) * 180 / Math.PI;   // d: from the middle out to its holes
+  if (Math.min(a % 90, 90 - a % 90) < 0.06) return null;
+  const w = b.pts.map((q) => q[1] * n[1] + q[2] * n[2]), lo = Math.min(...w), hi = Math.max(...w), off = Math.abs(lo) < Math.abs(hi) ? lo : hi, along = b.pts.map((q) => s(q) * sg), p = G.section, at = p.kind === 'CHS' ? Math.sqrt(Math.max(0, p.depth ** 2 / 4 - off * off)) : 0;
+  return { a, near: d[0] < 0, d, off: Math.abs(off), up: off * n[2] > 0, past: b.thru && at ? [Math.max(...along) - at, -Math.min(...along) - at] : null };
+}
+/** The angle of each plate that is not square to a tube, drawn inside it: from the top of the front view, which is up here too. mir: −1 where u runs to the left. */
+function drawTurns(S, G, boxes, U, V, n, mir = 1) {
+  const p = G.section; if (p.kind !== 'CHS' && p.kind !== 'RHS') return;
+  const list = [...new Map(boxes.map((b) => turnOf(G, b)).filter(Boolean).map((q) => [Math.round(q.a * 10) + '|' + q.near, q])).values()].sort((a, b) => a.a - b.a), R = (Math.min(p.width, p.depth) / 2 - p.t) / n, c = [U(0), V(0)];
+  if (!list.length || R < 6) return;
+  const at = (g, r) => [c[0] + r * Math.sin(g), c[1] + r * Math.cos(g)];
+  S.P([c, at(0, R)], STYLE.center);
+  const said = [], ray = (q) => q.a * Math.PI / 180 * Math.sign(q.d[0] * mir);
+  if (list.length > 2) { for (const q of list) { const m = at(ray(q), R * 0.74); S.P([c, at(ray(q), R * 0.5)], STYLE.thin); S.T(angleText(q.a), m[0], m[1] - 0.72, 2, { align: 'center' }); } return; }   // too many for an arc each: the figure at the end of its line
+  list.forEach((q, i) => {
+    const g = ray(q), r = R * (list.length > 1 ? 0.4 + 0.22 * i : 0.55), words = angleText(q.a), H = 2, w = textWidth(words, H) + 1, slim = Math.abs(g) * r < w + 1, box = ([x, y]) => textBox(words, x, y - H * 0.36, H, { align: 'center' });
+    const spots = slim ? [0, 1, 2].map((k) => at(g + Math.sign(g) * (w / 2 + 1) / r, r + k * 2)) : [0.5, 0.65, 0.8, 0.35].map((f) => at(g * f, r + 1.8)), m = spots.find((p) => !said.some((b) => overlap(b, box(p)))) || spots[0];
+    S.P([c, at(g, R)], STYLE.thin); S.P(Array.from({ length: 13 }, (_, k) => at(g * k / 12, r)), STYLE.thin);
+    S.T(words, m[0], m[1] - H * 0.36, H, { align: 'center' }); said.push(box(m));
+  });
+}
+const angleText = (a) => String(Math.round(a * 10) / 10) + '°';
 
 /** A row of heights beside a view and the overall height after it. */
 function sideRow(S, all, at, line, from, view) {
@@ -980,10 +1040,11 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
     const names = new Map();   // each mark once, at its part furthest to the right
     for (const b of c.boxes) { const at = Math.max(...b.pts.map((q) => q[1])); if (!names.has(b.mark) || names.get(b.mark).at < at) names.set(b.mark, { at, b }); }
     const [u0, u1] = rg(0), [v0, v1] = rg(1);
-    return { c, u0, u1, v0, v1, hs, names, ws: sectionWelds(c.boxes, welds, p, G.handAt), hl: axis ? holeSizes(holes.filter((h) => h.part !== main && Math.abs(h.a[0]) > 0.99 && c.boxes.some((b) => b.part === h.part)), H) : [], us: uniq([u0, -b2, b2, u1, ...hs.map((h) => h.c[1])]), vs: uniq([v0, -d2, d2, v1, ...hs.map((h) => h.c[2])]), wide: Math.max(...[...names.keys()].map((m) => textWidth(m, H))) };
+    const tubes = DS.edges ? c.boxes : [], tu = acrossStations(G, tubes, 1), tv = acrossStations(G, tubes, 2);
+    return { c, u0, u1, v0, v1, hs, tu, tv, names, ws: sectionWelds(c.boxes, welds, p, G.handAt), hl: axis ? holeSizes(holes.filter((h) => h.part !== main && Math.abs(h.a[0]) > 0.99 && c.boxes.some((b) => b.part === h.part)), H) : [], us: uniq([u0, -b2, b2, u1, ...tu, ...hs.map((h) => h.c[1])]), vs: uniq([v0, -d2, d2, v1, ...tv, ...hs.map((h) => h.c[2])]), wide: Math.max(...[...names.keys()].map((m) => textWidth(m, H))) };
   });
   for (const s of list) { s.wide = Math.max(s.wide, ...s.ws.map((q) => q.wide), ...s.hl.map((q) => q.wide)); s.tall = (s.names.size + s.hl.length) * 4 + s.ws.reduce((a, q) => a + q.tall, 0); }
-  const left = far(20) + 4, under = far(20) + 2, need = (s, n) => ({ w: left + (s.u1 - s.u0) / n + 10 + s.wide, h: 9 + (axis && s.hs.length ? 8 : 0) + Math.max((s.v1 - s.v0) / n, s.tall) + (axis ? 17 : under) });
+  const left = far(20) + 4, under = far(20) + 2, need = (s, n) => ({ w: left + (s.u1 - s.u0) / n + 10 + s.wide, h: 9 + (axis && (s.hs.length || s.tu.length) ? 8 : 0) + Math.max((s.v1 - s.v0) / n, s.tall) + (axis ? 17 : under) });
   const boxes = [...sheetBoxes(S).map((b) => ({ x0: b.x0 - 2, x1: b.x1 + 2, y0: b.y0 - 2, y1: b.y1 + 2 })), ...keep], area = { x0: 14, y0: 14, x1: SHEET.w - 14, y1: SHEET.h - 14 };
   const room = (region, best) => (taken, w, h) => { const r = freeRoom([...boxes, ...taken.map((q) => ({ x0: q.x0 - 3, x1: q.x1 + 3, y0: q.y0 - 3, y1: q.y1 + 3 }))], region, (rw, rh) => (rw >= w && rh >= h ? best(rw, rh) : 0)); return r && { x: r.x0, y: r.y1 }; };
   const column = (taken, w, h) => {   // from the top down, then a column to the right
@@ -998,15 +1059,16 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
   const plan = own || auto;
   if (!plan) return false;
   list.forEach((s, i) => {
-    const { n, x, y } = plan[i], U = (u) => x + left + (u - s.u0) / n, V = (v) => y - 9 - (axis && s.hs.length ? 8 : 0) - (s.v1 - v) / n, fr = 'sec:' + s.c.letter;
+    const { n, x, y } = plan[i], U = (u) => x + left + (u - s.u0) / n, V = (v) => y - 9 - (axis && (s.hs.length || s.tu.length) ? 8 : 0) - (s.v1 - v) / n, fr = 'sec:' + s.c.letter;
     S.track.frame(fr, U, V, [U(s.u0), V(s.v0), U(s.u1), V(s.v1)]);
     S.inView(fr, () => {
     S.view(fr, U, V, [U(s.u0), V(s.v0), U(s.u1), V(s.v1)], asmLook(G, [0, 1, 0], [0, 0, 1], [main.id, ...s.c.boxes.map((b) => b.part.id)]));
     for (const loop of hatchLines(p.loops, 2 * n)) S.P(loop.map(([u, v]) => [U(u), V(v)]), STYLE.thin);
     const cut = [p.loops[0].map(([u, v]) => [U(u), V(v)])];
-    for (const b of s.c.boxes) { const q = hull(b.pts.map((r) => [U(r[1]), V(r[2])])); drawHidden(S, q, STYLE.outline, true, p.kind === 'I' ? cut : [], null); S.region('part:' + b.part.id, q); }
+    for (const b of s.c.boxes) { for (const q of outlinesOf(b, 1, 2, U, V)) drawHidden(S, q, STYLE.outline, true, p.kind === 'I' ? cut : [], null); S.region('part:' + b.part.id, hull(b.pts.map((r) => [U(r[1]), V(r[2])]))); }
     for (const loop of p.loops) S.P(loop.map(([u, v]) => [U(u), V(v)]), { ...STYLE.thick, closed: true });
     drawHoles(S, holes.filter((h) => h.part !== main && s.c.boxes.some((b) => b.part === h.part)), 1, 2, 0, U, V, 1 / n);
+    drawTurns(S, G, s.c.boxes, U, V, n);
     // the marks and weld symbols in a column to the right, from the top down in the order of what they point at; two whose leaders would cross change places
     const col = [...s.names].map(([mark, { b }]) => { const us = b.pts.map((q) => q[1]), vs = b.pts.map((q) => q[2]), w = Math.max(...us) - Math.min(...us), h = Math.max(...vs) - Math.min(...vs); return { mark, kind: 'mark', id: b.part.id, tall: 4, tip: [U(Math.max(...us) - Math.min(w / 2, 4 * n)), V(Math.max(...vs) - Math.min(h / 2, 4 * n))] }; });
     for (const q of s.hl) col.push({ mark: q.text, kind: 'hole', id: q.h.size, tall: 4, tip: [U(q.h.c[1]), V(q.h.c[2])] });
@@ -1023,7 +1085,7 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
     });
     S.track.using(null);
     if (axis) {   // from the member's axis: the holes over the section, its edges and the reach to each side under it, heights to the left
-      const taken = [], half = (q, w) => q.filter((v) => Math.abs(v) > 0.6 || w), hu = uniq([0, ...s.hs.map((h) => h.c[1]), ...(s.hs.length ? half([s.u0, s.u1].filter((e) => s.hs.some((h) => h.c[1] * e > 0))) : [])], 0.6), hv = uniq([0, ...s.hs.map((h) => h.c[2])], 0.6);
+      const taken = [], half = (q, w) => q.filter((v) => Math.abs(v) > 0.6 || w), hu = uniq([0, ...s.tu, ...s.hs.map((h) => h.c[1]), ...(s.hs.length ? half([s.u0, s.u1].filter((e) => s.hs.some((h) => h.c[1] * e > 0))) : [])], 0.6), hv = uniq([0, ...s.tv, ...s.hs.map((h) => h.c[2])], 0.6);
       S.P([[U(0), V(s.v0) - 2], [U(0), V(s.v1) + 2]], STYLE.center); S.P([[U(s.u0) - 2, V(0)], [U(s.u1) + 2, V(0)]], STYLE.center);
       const flat = (vals, line, from) => { const f = acrossFigures(vals, b2); for (let k = 1; k < vals.length; k++) S.dimH(U(vals[k - 1]), U(vals[k]), line, from, f[k - 1], fr, k === 1 ? -1 : k === vals.length - 1 ? 1 : 0, null, acrossText(f[k - 1])); };
       if (hu.length > 1) flat(hu, V(s.v1) + 5, V(s.v1) + 1);
@@ -1170,7 +1232,7 @@ function spliceRows({ mark, n, part }) {
 }
 
 /** What the shop has to know that the views do not say: welds, slots, cuts, bends, holes and copes, each once per part mark. */
-function shopNotes(G, marks) {
+function shopNotes(G, marks, stacked = false) {   // stacked: the view of the web has another name there
   const { main, holes } = G;
   const notes = [];
   const mark = marks.partMark.get(main.id), joints = splicesOf(mark);
@@ -1183,13 +1245,15 @@ function shopNotes(G, marks) {
   for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
-  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : 'sheet.bent', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show it as cut, the 3D view formed
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
   if (G.studs) notes.push(studNote(G.studs));
   if (G.fieldStuds) notes.push(t('studs.sheet.field'));
   // a flange plate of a sloped beam is not square to the column
   for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > 0.06 && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);
+  // a plate along the member that is not square to it: how far round it stands
+  for (const note of new Set(G.boxes.map((b) => [b, turnOf(G, b)]).filter(([, q]) => q).map(([b, q]) => t(stacked ? 'sheet.turn.stack' : 'sheet.turn', { mark: b.mark, a: String(Math.round(q.a * 10) / 10), side: t(q.near ? 'sheet.turn.near' : 'sheet.turn.away'), e: lenText(q.off), at: t(q.up ? 'sheet.turn.above' : 'sheet.turn.below') }) + (q.past ? ' ' + t('sheet.turn.past', { a: lenText(q.past[0]), b: lenText(q.past[1]) }) : '')))) notes.push(note);
   // holes per part, said once per part mark
   const perPart = new Map();
   for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
@@ -1214,7 +1278,7 @@ function stackedSheet(built, marks, row) {
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseLines(G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
   const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters), asmMark = row.mark;
@@ -1282,7 +1346,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   const flats = boxes.map((b) => ({ b, q: box(b), z: zs(b) }));
   for (const f of flats) {
     const occ = [...(f.z[1] <= skin + 0.5 ? [edge] : []), ...flats.filter((o) => o !== f && o.z[0] >= f.z[1] - 0.5 && Math.abs(o.b.n[v.zk]) > 0.7).map((o) => o.q)];
-    drawHidden(S, f.q, STYLE.outline, true, occ, STYLE.hidden); S.region('part:' + f.b.part.id, f.q); f.q.forEach((q, i) => segs.push([q, f.q[(i + 1) % f.q.length]]));
+    for (const q of f.b.legs ? outlinesOf(f.b, 0, v.wk, X, (w) => Y(v.ws * w)) : [f.q]) drawHidden(S, q, STYLE.outline, true, occ, STYLE.hidden); S.region('part:' + f.b.part.id, f.q); f.q.forEach((q, i) => segs.push([q, f.q[(i + 1) % f.q.length]]));
   }
   for (const x of new Set(joints.flatMap((q) => q.at))) draw([[X(x), Y(-h2) - 1.5], [X(x), Y(h2) + 1.5]], { w: 0.5 });   // a shop splice
   S.P([[X(xa) - 3, Y(0)], [X(xb) + 3, Y(0)]], STYLE.center);
@@ -1512,7 +1576,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   const places = [];   // where the plates' marks go: { x, y, marks, ids }
   for (const b of boxes) {
     const pts = projBox(b, 0, 2, X, Yf);
-    drawHidden(S, pts, STYLE.outline, true, behindWeb(b) ? frontOcc : [], STYLE.hidden);
+    for (const q of outlinesOf(b, 0, 2, X, Yf)) drawHidden(S, q, STYLE.outline, true, behindWeb(b) ? frontOcc : [], STYLE.hidden);
     S.region('part:' + b.part.id, pts);
     const top = Math.max(...pts.map((q) => q[1])), cx = pts.reduce((s, q) => s + q[0], 0) / pts.length;
     const at = places.find((q) => Math.abs(q.x - cx) < 1 && Math.abs(q.y - top) < 1);   // a plate on each side of the web: one label for the two
@@ -1598,7 +1662,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.dimV(Yf(ev[0]), Yf(ev[1]), X(ex[1]) + 15, X(ex[1]) + 1, ev[1] - ev[0], 'front');
   } else if (!face) {
     const thick = (b) => { const v = b.pts.map((q) => q[2]), a = Math.min(...v), z = Math.max(...v); return z - a < 30 && a > ev[0] + 0.5 && z < ev[1] - 0.5 ? [a] : [a, z]; };
-    const heights = (hs) => uniq([ev[0], ev[1], ...(ST ? [ST.side * h2] : []), ...placed(hs.filter((h) => Math.abs(h.a[1]) > 0.99), 2).map((h) => h.c[2]), ...edges.flatMap(thick)]);
+    const heights = (hs) => uniq([ev[0], ev[1], ...(ST ? [ST.side * h2] : []), ...placed(hs.filter((h) => Math.abs(h.a[1]) > 0.99), 2).map((h) => h.c[2]), ...edges.flatMap(thick), ...acrossStations(G, edges.filter((b) => b.thru && Math.abs(b.n[2]) < 0.5), 2)]);
     // too many to read: the holes of the attached plates are left to each plate's own drawing
     let vsFront = heights(drilled);
     if (vsFront.length * (DS.h + 0.5) > (ev[1] - ev[0]) / nv + 12) vsFront = heights(drilled.filter((h) => h.part === main));
@@ -1622,14 +1686,21 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   S.region('part:' + main.id, [[X(0), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)]]);
   const topOcc = flangeUnder === null ? [] : [[[X(0), Yt(-p.width / 2)], [X(L), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)], [X(0), Yt(p.width / 2)]]];
   const underFlange = (b) => flangeUnder !== null && Math.max(...b.pts.map((q) => q[2])) <= flangeUnder + 0.01;
-  for (const b of boxes) { const q = projBox(b, 0, 1, X, Yt); drawHidden(S, q, STYLE.outline, true, underFlange(b) ? topOcc : [], STYLE.hidden); S.region('part:' + b.part.id, q); }
+  for (const b of boxes) { for (const q of outlinesOf(b, 0, 1, X, Yt)) drawHidden(S, q, STYLE.outline, true, underFlange(b) ? topOcc : [], STYLE.hidden); S.region('part:' + b.part.id, projBox(b, 0, 1, X, Yt)); }
   drawHoles(S, holes, 0, 1, 2, X, Yt, 1 / nu);
   if (ST) for (const a of ST.at) for (const [d, st] of [[STUD_HEADS[ST.spec.d].D, STYLE.outline], [ST.spec.d, STYLE.thin]]) S.C([X(a.x), Yt(a.u)], d / 2 / nu, ST.side > 0 ? { w: st.w } : { w: 0.18, dash: STYLE.hidden.dash });
-  const usTop = uniq([eu[0], eu[1], ...(ST && DS.edges ? [-p.width / 2, p.width / 2, ...studRows(ST.spec)] : []), ...drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1])]);
-  S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), []));
+  const usTop = uniq([eu[0], eu[1], ...(ST && DS.edges ? [-p.width / 2, p.width / 2, ...studRows(ST.spec)] : []), ...drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1]), ...acrossStations(G, edges, 1)]);
+  S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), edges.filter((b) => b.tube || b.legs)));
   sideRow(S, usTop, Yt, X(ex[1]) + 8, X(ex[1]) + 1, 'top');
   S.track.using(null);
-  S.T(t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })), X0, Yt(eu[1]) + 2, 2.4, { bold: true });
+  const topTitle = t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) }));
+  S.T(topTitle, X0, Yt(eu[1]) + 2, 2.4, { bold: true });
+  // which bent plate turns which way: its mark by the end of its leg
+  const bent = boxes.filter((b) => b.legs && Math.abs(b.wide[2]) > 0.98); if (bent.length) S.taken.push(textBox(topTitle, X0, Yt(eu[1]) + 2, 2.4, { bold: true }));
+  for (const b of bent) {
+    const tip = b.pts.reduce((a, q) => (Math.abs(q[1]) > Math.abs(a[1]) + 0.1 ? q : a)), x = X(tip[0]), y = Yt(tip[1]), up = tip[1] > 0 ? 1 : -1, y1 = y + (up > 0 ? 1.2 : -2.8);
+    S.mark('mark', b.part.id, [x, y], () => S.labelFree(b.mark, [[x - 1.5, y1, { align: 'right' }], [x + 1.5, y1, {}], [x, y1, { align: 'center' }]], 2.2, [[x, y - up * 0.8]]));
+  }
 
   // ---- bottom view (from under the main part's −v): the other flange's holes and plates, its far side up ----
   const yu = yt - (eu[1] - eu[0]) / nu - far(16), Yu = (u) => yu - (u - eu[0]) / nu;
@@ -1647,7 +1718,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)]], STYLE.hidden);
     for (const l of edgeLines(p, 'bottom')) S.P([[X(endX(main, 'start', l.at, -h2)), Yu(l.at)], [X(endX(main, 'end', l.at, -h2)), Yu(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
     const occ = upper === null ? [] : [under];
-    for (const b of boxes) { const q = projBox(b, 0, 1, X, Yu); drawHidden(S, q, STYLE.outline, true, upper !== null && Math.min(...b.pts.map((r) => r[2])) >= upper - 0.01 ? occ : [], STYLE.hidden); S.region('part:' + b.part.id, q); }
+    for (const b of boxes) { for (const q of outlinesOf(b, 0, 1, X, Yu)) drawHidden(S, q, STYLE.outline, true, upper !== null && Math.min(...b.pts.map((r) => r[2])) >= upper - 0.01 ? occ : [], STYLE.hidden); S.region('part:' + b.part.id, projBox(b, 0, 1, X, Yu)); }
     drawHoles(S, holes.filter((h) => Math.abs(h.a[2]) < 0.99 || h.c[2] < 0 || h.part !== main), 0, 1, 2, X, Yu, 1 / nu);
     const low = drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main && h.c[2] < 0), ws = uniq([-eu[1], -eu[0], ...low.map((h) => -h.c[1])]);
     S.track.using(connsAt(ws, 1, low, [], -1));
@@ -1688,20 +1759,20 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.view('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)], asmLook(G, [0, mir, 0], [0, 0, 1], [main.id, ...bx.map((b) => b.part.id)]));
     for (const loop of sec.loops) S.P(loop.map(([u, v]) => [U(mir * u), V(v)]), { ...STYLE.outline, closed: true });
     for (const b of bx) {
-      const q = hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]));
-      S.P(q, { ...STYLE.thick, closed: true });
+      for (const q of b.legs ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
     }
     if (ST) for (const u of studRows(ST.spec)) studSide(S, ST.spec, (d) => U(mir * u + d), (h) => V(ST.side * (h2 + h)), ne);
+    drawTurns(S, G, bx, (u) => U(mir * u), V, ne, mir);
     drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]], ...(h.run ? { along: [h.along[0], mir * h.along[1], h.along[2]] } : {}) })), 1, 2, 0, U, V, 1 / ne);
-    const seen = noHoles ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99);
-    const us = uniq([ux0, ux1, ...seen.map((h) => mir * h.c[1])]);
-    S.track.using(connsAt(us, 1, seen, [], mir));
+    const seen = noHoles ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99), tubes = DS.edges ? bx : [];
+    const us = uniq([ux0, ux1, ...acrossStations(G, tubes, 1).map((u) => mir * u), ...seen.map((h) => mir * h.c[1])]);
+    S.track.using(connsAt(us, 1, seen, tubes.filter((b) => b.tube || b.legs), mir));
     const under = us.length > 2 ? rowH(S.row('h', 'end'), { vals: us, at: U, line: V(vy0) - far(7), from: V(vy0) - 1, ord: 'need', hi: W - 12 }) : V(vy0) - far(3.5);
     S.track.using(null);
     if (DS.overall) S.dimH(U(ux0), U(ux1), under - far(us.length > 2 ? 5 : 3.5), us.length > 2 ? under - 0.5 : V(vy0) - 1, ux1 - ux0, 'end');
-    S.track.using(connsAt(uniq([vy0, vy1, ...seen.map((h) => h.c[2])]), 2, seen, []));
+    S.track.using(connsAt(uniq([vy0, vy1, ...acrossStations(G, tubes, 2), ...seen.map((h) => h.c[2])]), 2, seen, tubes.filter((b) => b.tube || b.legs)));
     // the studs' height where its figure has room; else it would stand in the view's title, and the front view gives it
-    sideRow(S, uniq([vy0, vy1, ...(ST && ST.spec.length / ne >= textWidth(lenText(ST.spec.length), DS.h) + 1.4 ? [ST.side * h2] : []), ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
+    sideRow(S, uniq([vy0, vy1, ...(ST && ST.spec.length / ne >= textWidth(lenText(ST.spec.length), DS.h) + 1.4 ? [ST.side * h2] : []), ...acrossStations(G, tubes, 2), ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
     S.track.using(null);
     const name = end === 'section' ? t('sheet.view.section') : end === 'start' ? t('sheet.view.end-start') : t('sheet.view.end-end', { x: lenText(L) });
     S.T(name + '  ' + ratio(ne), cx, V(vy1) + 4, 2.3, { bold: true, align: 'center' });
