@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: acd5a410
+from: 6f14ff2c
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -49,6 +49,10 @@ Una diagonal o una viga que entra en un pilar sin unión entre ambos **sí** es 
 ## Piezas de una misma unión
 
 Las chapas y los angulares de una unión pueden tocar sus barras y tocarse entre sí, nada más. Donde se meten en ellas, como una chapa de testa en el acuerdo entre el alma y el ala de un pilar, o dos angulares más anchos que el espacio entre sus alas, la lista dice {{ui:Piezas de una misma unión}}. Cambie las medidas de la unión hasta que sus piezas solo se toquen.
+
+## Enviar interferencias a otras especialidades
+
+{{ui:Crear incidencias (BCF)}}, junto a {{ui:Comprobar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
 
 ## Conviene saber
 

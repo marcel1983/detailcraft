@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 3da4b553
+from: 9b88e5a3
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -89,6 +89,7 @@ DetailCraft construye estas conexiones:
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
 | Un dibujo de fondo en una lámina o en un archivo exportado; archivos DWG anteriores a 2000 como fondo; una viga dibujada con dos líneas reconocida como una pieza | Los fondos son para la pantalla; guarde los DWG antiguos como DXF; elija la línea de centro de la viga ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Archivos NC de ángulos y tubos redondos con un despatín, de cortes que se juntan, y de un tubo redondo rolado con un extremo cortado para asentar en otro tubo | Estas piezas se quedan sin archivo NC, y {{ui:Revisar archivos NC…}} dice por qué; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
+| Pernos, soldaduras, despatines, ejes, cargas y piezas curvas leídos de SDNF y CIS/2; sólidos leídos de STEP; conexión en vivo con un servidor de incidencias (BCF) | Se leen piezas, placas y agujeros, y lo demás se cuenta ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)); las incidencias van por archivo ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Lugares de piezas soldadas marcados en tubos redondos y secciones formadas en frío en los archivos NC | Se escriben la marca de pieza (SI) y las placas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares, placas dobladas y perforaciones en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |

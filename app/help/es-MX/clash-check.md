@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: acd5a410
+from: 6f14ff2c
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -49,6 +49,10 @@ Un contraventeo o viga que entra en una columna sin conexión entre ellos **sí*
 ## Piezas de una misma conexión
 
 Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse entre sí, nada más. Donde se meten en ellos, como una placa de extremo en la curva entre el alma y el patín de una columna, o dos ángulos más anchos que el espacio entre sus patines, la lista dice {{ui:Piezas de una misma conexión}}. Cambie las medidas de la conexión hasta que sus piezas solo se toquen.
+
+## Enviar interferencias a otras especialidades
+
+{{ui:Crear incidencias (BCF)}}, junto a {{ui:Revisar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
 
 ## Bueno saber
 

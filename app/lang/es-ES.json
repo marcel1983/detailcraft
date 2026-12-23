@@ -10508,32 +10508,32 @@
   "xch.cis2.goes": "Conjuntos con sus piezas, marcas, perfiles, calidades de acero, taladros, tornillos y soldaduras en ángulo cuyo lado se conoce.",
   "xch.cis2.stays": "Arandelas, barras de anclaje, soldaduras a tope, hormigón, armaduras y ejes.",
   "xch.left.rolled": {
-    "one": "{n} pieza curvada queda fuera: el archivo solo tiene rectas. ({list})",
-    "other": "{n} piezas curvadas quedan fuera: el archivo solo tiene rectas. ({list})"
+    "one": "{n} pieza curvada queda fuera: el archivo solo tiene rectas ({list}).",
+    "other": "{n} piezas curvadas quedan fuera: el archivo solo tiene rectas ({list})."
   },
   "xch.left.bent": {
-    "one": "{n} chapa doblada queda fuera. ({list})",
-    "other": "{n} chapas dobladas quedan fuera. ({list})"
+    "one": "{n} chapa doblada queda fuera ({list}).",
+    "other": "{n} chapas dobladas quedan fuera ({list})."
   },
   "xch.left.cuts": {
-    "one": "{n} pieza va sin sus rebajes y cortes en ángulo: hágalos en el otro programa. ({list})",
-    "other": "{n} piezas van sin sus rebajes y cortes en ángulo: hágalos en el otro programa. ({list})"
+    "one": "{n} pieza va sin sus rebajes y cortes en ángulo: hágalos en el otro programa ({list}).",
+    "other": "{n} piezas van sin sus rebajes y cortes en ángulo: hágalos en el otro programa ({list})."
   },
   "xch.left.access": {
-    "one": "{n} pieza va sin sus taladros de acceso para soldar. ({list})",
-    "other": "{n} piezas van sin sus taladros de acceso para soldar. ({list})"
+    "one": "{n} pieza va sin sus taladros de acceso para soldar ({list}).",
+    "other": "{n} piezas van sin sus taladros de acceso para soldar ({list})."
   },
   "xch.left.bevel": {
-    "one": "{n} pieza va sin su preparación de bordes. ({list})",
-    "other": "{n} piezas van sin su preparación de bordes. ({list})"
+    "one": "{n} pieza va sin su preparación de bordes ({list}).",
+    "other": "{n} piezas van sin su preparación de bordes ({list})."
   },
   "xch.left.camber": {
-    "one": "{n} pieza va recta, sin su contraflecha. ({list})",
-    "other": "{n} piezas van rectas, sin su contraflecha. ({list})"
+    "one": "{n} pieza va recta, sin su contraflecha ({list}).",
+    "other": "{n} piezas van rectas, sin su contraflecha ({list})."
   },
   "xch.left.sheets": {
-    "one": "{n} chapa de unión queda fuera, como pidió. ({list})",
-    "other": "{n} chapas de unión quedan fuera, como pidió. ({list})"
+    "one": "{n} chapa de unión queda fuera, como pidió ({list}).",
+    "other": "{n} chapas de unión quedan fuera, como pidió ({list})."
   },
   "xch.left.camber.step": "Las piezas con contraflecha van rectas.",
   "xch.left.holes": {
@@ -10592,7 +10592,7 @@
   },
   "xch.out.trimmed": {
     "one": "{n} marca, perfil o calidad se acortó o perdió tildes: el formato admite 24 letras simples (32 para un perfil).",
-    "other": "{n} marcas, perfiles o calidads se acortaron o perdieron tildes: el formato admite 24 letras simples (32 para un perfil)."
+    "other": "{n} marcas, perfiles o calidades se acortaron o perdieron tildes: el formato admite 24 letras simples (32 para un perfil)."
   },
   "xch.in.reading": "Leyendo {file}…",
   "xch.err.read": "{file} no se leyó: {why}",

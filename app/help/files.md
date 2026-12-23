@@ -49,7 +49,7 @@ DetailCraft checks every field of a file before it uses it. Anything it cannot u
 
 ### What it opens
 
-Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). A DXF, DWG or PDF drawing is laid under the open model instead ([Lay a drawing under the model](topic:backgrounds)). It does not open any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), and DXF, DWG and PDF drawings as a background."
+Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). A DXF, DWG or PDF drawing is laid under the open model instead ([Lay a drawing under the model](topic:backgrounds)). Steel from SDNF (`.sdn`, `.sdnf`) and CIS/2 (`.stp`, `.step`, `.p21`) files goes into the open model after you have looked at it ([Send steel to other programs, and read theirs](topic:exchange-steel)), and issue files (`.bcf`, `.bcfzip`) open in the {{ui:Coordination}} tab ([Exchange issues with other trades](topic:coordination-issues)). It does not open any other detailing program's own model file; trying shows which files it opens.
 
 ## Lost work, recent files, the desktop app
 
@@ -66,6 +66,8 @@ All exports use the model name. Choose them in the {{ui:Output}} group; some are
 |---|---|---|
 | {{ui:IFC}} | `<name>.ifc` | IFC 4.3 or IFC4, which you pick: storeys, grids, every steel part as a profile extrusion with its holes and copes, assemblies, bolts and anchor rods, footings and every bar. See [Export IFC](topic:ifc-export). |
 | {{ui:NC files}} | `<name> NC.zip` | One DSTV `.nc1` file per part mark; {{ui:Check NC files…}} shows each one and keeps the choices of each machine. See [Send NC files to the shop](topic:nc-export). |
+| {{ui:Steel for other programs…}} | `<name>.stp`, `<name>.sdn` | Solids (STEP), or the steel as SDNF or CIS/2, of the model, a phase or the selection. See [Send steel to other programs](topic:exchange-steel). |
+| {{ui:Write BCF…}} | `<name>.bcfzip`, `<name>.bcf` | The issues of the {{ui:Coordination}} tab with their views, answers and pictures. See [Exchange issues with other trades](topic:coordination-issues). |
 | {{ui:BOM}} | `<name> BOM.csv` | Three tables in one file: parts, assemblies, and bolts and anchor rods. See [Marks and the bill of materials](topic:marks-and-bom). |
 | {{ui:Every list as an Excel workbook}} | `<name> lists.xlsx` | Every list on its own sheet, with the numbers as numbers: parts, assemblies, bolts, weights by phase, welds, cut list, plates. See [Marks and the bill of materials](topic:marks-and-bom#download-it). |
 | {{ui:Bending}} | `<name> bending schedule.csv` | Every bar mark in the footings. See [Footings and rebar](topic:footings-and-rebar). |

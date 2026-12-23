@@ -10501,32 +10501,32 @@
   "xch.cis2.goes": "Ensambles con sus piezas, marcas, perfiles, grados de acero, agujeros, pernos y soldaduras de filete cuyo lado se conoce.",
   "xch.cis2.stays": "Arandelas, anclas, soldaduras de ranura, concreto, refuerzo y ejes.",
   "xch.left.rolled": {
-    "one": "{n} pieza rolada (curva) queda fuera: el archivo solo tiene rectas. ({list})",
-    "other": "{n} piezas roladas (curvas) quedan fuera: el archivo solo tiene rectas. ({list})"
+    "one": "{n} pieza rolada (curva) queda fuera: el archivo solo tiene rectas ({list}).",
+    "other": "{n} piezas roladas (curvas) quedan fuera: el archivo solo tiene rectas ({list})."
   },
   "xch.left.bent": {
-    "one": "{n} placa doblada queda fuera. ({list})",
-    "other": "{n} placas dobladas quedan fuera. ({list})"
+    "one": "{n} placa doblada queda fuera ({list}).",
+    "other": "{n} placas dobladas quedan fuera ({list})."
   },
   "xch.left.cuts": {
-    "one": "{n} pieza va sin sus despatines y cortes en ángulo: hágalos en el otro programa. ({list})",
-    "other": "{n} piezas van sin sus despatines y cortes en ángulo: hágalos en el otro programa. ({list})"
+    "one": "{n} pieza va sin sus despatines y cortes en ángulo: hágalos en el otro programa ({list}).",
+    "other": "{n} piezas van sin sus despatines y cortes en ángulo: hágalos en el otro programa ({list})."
   },
   "xch.left.access": {
-    "one": "{n} pieza va sin sus agujeros de acceso para soldar. ({list})",
-    "other": "{n} piezas van sin sus agujeros de acceso para soldar. ({list})"
+    "one": "{n} pieza va sin sus agujeros de acceso para soldar ({list}).",
+    "other": "{n} piezas van sin sus agujeros de acceso para soldar ({list})."
   },
   "xch.left.bevel": {
-    "one": "{n} pieza va sin su preparación de bordes. ({list})",
-    "other": "{n} piezas van sin su preparación de bordes. ({list})"
+    "one": "{n} pieza va sin su preparación de bordes ({list}).",
+    "other": "{n} piezas van sin su preparación de bordes ({list})."
   },
   "xch.left.camber": {
-    "one": "{n} pieza va recta, sin su contraflecha. ({list})",
-    "other": "{n} piezas van rectas, sin su contraflecha. ({list})"
+    "one": "{n} pieza va recta, sin su contraflecha ({list}).",
+    "other": "{n} piezas van rectas, sin su contraflecha ({list})."
   },
   "xch.left.sheets": {
-    "one": "{n} placa de conexión queda fuera, como pidió. ({list})",
-    "other": "{n} placas de conexión quedan fuera, como pidió. ({list})"
+    "one": "{n} placa de conexión queda fuera, como pidió ({list}).",
+    "other": "{n} placas de conexión quedan fuera, como pidió ({list})."
   },
   "xch.left.camber.step": "Las piezas con contraflecha van rectas.",
   "xch.left.holes": {

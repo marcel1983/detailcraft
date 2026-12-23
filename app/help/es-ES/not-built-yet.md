@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 3da4b553
+from: 9b88e5a3
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -89,6 +89,7 @@ DetailCraft construye estas uniones:
 | El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
 | Un dibujo de fondo en una lámina o en un archivo exportado; archivos DWG anteriores a 2000 como fondo; una viga dibujada con dos líneas reconocida como una pieza | Los fondos son para la pantalla; guarde los DWG antiguos como DXF; elija la línea de centro de la viga ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Archivos NC de cantoneras y tubos redondos con un rebaje, de cortes que se juntan, y de un tubo redondo curvado con un extremo cortado para asentar en otro tubo | Estas piezas se quedan sin archivo NC, y {{ui:Revisar archivos NC…}} dice por qué; consulte [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
+| Tornillos, soldaduras, rebajes, ejes, cargas y piezas curvas leídos de SDNF y CIS/2; sólidos leídos de STEP; conexión en vivo con un servidor de incidencias (BCF) | Se leen piezas, chapas y taladros, y lo demás se cuenta ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)); las incidencias van por archivo ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Sitios de piezas soldadas marcados en tubos redondos y perfiles conformados en frío en los archivos NC | Se escriben la marca de pieza (SI) y las chapas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Agujeros de tornillos, tornillos, conectores de perno, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, agujeros rectangulares, chapas plegadas y agujeros en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |

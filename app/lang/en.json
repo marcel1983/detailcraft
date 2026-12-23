@@ -10606,32 +10606,32 @@
   "xch.cis2.goes": "Assemblies with their pieces, marks, sections, grades, holes, bolts, and fillet welds with a known side.",
   "xch.cis2.stays": "Washers, anchor rods, groove welds, concrete, reinforcement and grids.",
   "xch.left.rolled": {
-    "one": "{n} rolled (curved) member is left out: the file has straight ones only. ({list})",
-    "other": "{n} rolled (curved) members are left out: the file has straight ones only. ({list})"
+    "one": "{n} rolled (curved) member is left out: the file has straight ones only ({list}).",
+    "other": "{n} rolled (curved) members are left out: the file has straight ones only ({list})."
   },
   "xch.left.bent": {
-    "one": "{n} bent plate is left out. ({list})",
-    "other": "{n} bent plates are left out. ({list})"
+    "one": "{n} bent plate is left out ({list}).",
+    "other": "{n} bent plates are left out ({list})."
   },
   "xch.left.cuts": {
-    "one": "{n} piece goes without its copes and skewed ends: add them in the other program. ({list})",
-    "other": "{n} pieces go without their copes and skewed ends: add them in the other program. ({list})"
+    "one": "{n} piece goes without its copes and skewed ends: add them in the other program ({list}).",
+    "other": "{n} pieces go without their copes and skewed ends: add them in the other program ({list})."
   },
   "xch.left.access": {
-    "one": "{n} piece goes without its weld access holes. ({list})",
-    "other": "{n} pieces go without their weld access holes. ({list})"
+    "one": "{n} piece goes without its weld access holes ({list}).",
+    "other": "{n} pieces go without their weld access holes ({list})."
   },
   "xch.left.bevel": {
-    "one": "{n} piece goes without its edge preparation. ({list})",
-    "other": "{n} pieces go without their edge preparation. ({list})"
+    "one": "{n} piece goes without its edge preparation ({list}).",
+    "other": "{n} pieces go without their edge preparation ({list})."
   },
   "xch.left.camber": {
-    "one": "{n} member goes straight, without its camber. ({list})",
-    "other": "{n} members go straight, without their camber. ({list})"
+    "one": "{n} member goes straight, without its camber ({list}).",
+    "other": "{n} members go straight, without their camber ({list})."
   },
   "xch.left.sheets": {
-    "one": "{n} plate of a connection is left out, as you asked. ({list})",
-    "other": "{n} plates of connections are left out, as you asked. ({list})"
+    "one": "{n} plate of a connection is left out, as you asked ({list}).",
+    "other": "{n} plates of connections are left out, as you asked ({list})."
   },
   "xch.left.camber.step": "Cambered members go straight.",
   "xch.left.holes": {

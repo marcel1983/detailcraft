@@ -51,6 +51,10 @@ A brace or beam that runs into a column with no connection between them **is** a
 
 A connection's plates and angles may touch its members and each other, no more. Where they run into them, as an end plate in the curve between a column's web and flange, or two angles wider than the room between its flanges, the list says {{ui:Parts of one connection}}. Change the connection's sizes until its parts only touch.
 
+## Send clashes to other trades
+
+{{ui:Make issues (BCF)}} beside {{ui:Check now}} makes one issue for each pair of pieces, with its view, to send as a BCF file: [Exchange issues with other trades](topic:coordination-issues).
+
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
