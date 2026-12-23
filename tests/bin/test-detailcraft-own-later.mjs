@@ -42,6 +42,8 @@ part('a copy for a build without them', () => {
   const text = m.toJSON(), steel = (s) => { const b = B.build(s); return [b.parts.map((p) => p.profile.name + ' ' + Math.round(p.length) + ' ' + p.holes.length).sort(), b.bolts.length, Math.round(b.parts.reduce((n, p) => n + p.weight, 0) * 10)]; };
   const r = Old.withoutOwn(m.state); ok(!r.why, 'it can be made', r.why); same(r.n, 1, 'one joint'); same(m.toJSON(), text, 'the model itself stays'); same(steel(r.model.state), steel(m.state), 'the same steel');
   const out = r.model.toJSON(), j = JSON.parse(out); ok(j.version < JSON.parse(text).version, 'the file is of a version an older build reads', j.version); ok(!/ownend|ownConns|"own"/.test(out), 'nothing of them is left'); ok(!j.connections.some((c) => c.id === id), 'nor the joint');
+  const f = frame(), round = E.weldGoes(DEF, 0, 'around').own; put(f.m, round, f.ids[0]); const a = Old.withoutOwn(f.m.state); ok(!a.why, 'also with a plate welded all round', a.why);
+  if (!a.why) { const w = B.build(a.model.state).welds; same(w.map((x) => [Math.round(x.length), !!x.allRound]), [[460, true]], 'whose weld stays one, all round'); const r = R.readJoint(a.model.state, B.build(a.model.state), { pieces: a.model.state.members.filter((x) => x.type === 'plate').map((x) => x.id) }); ok(!r.error, 'and it is read again', r.error); if (!r.error) same(U.tryOwn(a.model.state, B.build(a.model.state), r, P.proposeOwn(r, { name: 'Again' }).own).differs, [], 'and made again the same'); }
   const bad = structuredClone(m.state); bad.connections[0].extra.own = 'd99'; const q = Old.withoutOwn(bad); ok(!!q.why && !q.model, 'a joint that is not made stops the copy, and why is said', JSON.stringify(q.why));
 });
 part('live', () => {

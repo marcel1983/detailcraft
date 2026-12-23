@@ -11,6 +11,7 @@ import { add, sub, mul, dot, len, frame } from './geom.js';
 import { Model } from './model.js';
 import { build } from './build.js';
 import { seat } from './hand-welds.js';
+import { otherFace } from './own-contact.js';
 import { ownOf } from './own-carry.js';
 import { ROLES } from './own-def.js';
 import { jointSteel, sameSteel } from './own-same.js';
@@ -57,7 +58,9 @@ export function takeAll(tx, built, state, ids) {
     const b = build(tx.s);
     for (const { w, rec, runs, on, out } of later) {
       const seated = (path) => { const l = [on[1], on[0]].map((k) => seat(b.byId.get(k), path)); return l.find((s) => s.kind === 'edge') || l[0]; };
-      for (const q of runs) out.welds.push(tx.addWeld({ on, at: seated(q.path), type: w.kind, ...(rec.size ? { size: rec.size } : {}), ...(q.both ? { sides: 'both' } : {}), ...(w.field ? { field: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}) }));
+      // all round a plate that stands on the other: down one face, round its end and back up the other, as one line that closes
+      const whole = (path) => { if (!w.around || len(sub(path[0], path.at(-1))) < 0.01) return path; const o = [on[1], on[0]].map((k) => otherFace(b.byId.get(k), path)).find(Boolean); return o ? [...path, ...o.reverse(), path[0]] : path; };
+      for (const q of runs) out.welds.push(tx.addWeld({ on, at: seated(whole(q.path)), type: w.kind, ...(rec.size ? { size: rec.size } : {}), ...(q.both ? { sides: 'both' } : {}), ...(w.field ? { field: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}) }));
     }
   }
   return list.map((J) => J.out);
