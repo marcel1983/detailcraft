@@ -776,6 +776,7 @@ async function start(root) {
       case 'clipangles': return addClipAngles();
       case 'splice': return addSplices();
       case 'moments': return addMoments();
+      case 'weldflanges': return weldFlanges();
       case 'purlins': return addPurlins();
       case 'gusset': return addGussets();
       case 'slots': return cutSlots();
@@ -1088,7 +1089,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { tieFootings, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
+  const { tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });

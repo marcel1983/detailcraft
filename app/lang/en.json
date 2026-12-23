@@ -7981,5 +7981,13 @@
   "beamplate.err.low-room": "There are {d} mm between the lower plate and the girder's bottom flange, and its fillet and the weld need {need} mm.",
   "beamplate.warn.gap": "The top plate is {d} mm above the girder.",
   "beamplate.warn.weld-room": "Plate {w} mm wide on a flange of {bf} mm: make one wider than the other by {need} mm or more, for the fillets.",
-  "frame.joint.type.beamplate": "Moment plates over a girder"
+  "frame.joint.type.beamplate": "Moment plates over a girder",
+  "page.tool.weldflanges.title": "A moment connection where the selected beam meets a column's flange square in plan: the beam's own flanges are groove welded to the column on site, with access holes and backing bars, and a tab on the web takes the bolts",
+  "input.cmd.connect.weldflanges": "Weld beam flanges",
+  "app.undo.weldflanges": "Weld beam flanges",
+  "app.weldflanges.face": "This beam does not meet a column's flange square in plan, or slopes over 30°: its flanges are not welded there. Use Flange plates or Shear tabs.",
+  "app.weldflanges.added": {
+    "one": "Beam flanges welded at 1 end. Select it to change the grooves, access holes, tab and stiffeners; Similar copies them.",
+    "other": "Beam flanges welded at {n} ends. Select one to change its grooves, access holes, tab and stiffeners; Similar copies it."
+  }
 }

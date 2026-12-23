@@ -71,6 +71,16 @@ export function mountConnAdd(ctx) {
     const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.moment.added', { n: fit.length })); }
   }
+  /** The flanges of the selected beam groove welded to the column, at every end that meets a column's flange square in plan (conn-moment.js). */
+  function weldFlanges() {
+    if (ST.sel?.kind !== 'member') return;
+    const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => j.face === 'flange' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
+    if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
+    if (!fit.length) { print(tr(free.length ? 'app.weldflanges.face' : 'app.endplate.both')); return; }
+    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1 } })));
+    if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.weldflanges.added', { n: fit.length })); }
+  }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
   function addPurlins() {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
@@ -137,5 +147,5 @@ export function mountConnAdd(ctx) {
 
   const tieFootings = () => tieBasePlates({ ST, print, edit, selected, refresh });
 
-  return { tieFootings, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
+  return { tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar };
 }

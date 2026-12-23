@@ -29,6 +29,7 @@ $__groupMore = [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
         ['clipangles', Lang::t('page.tool.clipangles'), Lang::t('page.tool.clipangles.title')],
         ['moments', Lang::t('page.tool.moments'), Lang::t('page.tool.moments.title')],
+        ['weldflanges', Lang::t('page.tool.weldflanges'), Lang::t('page.tool.weldflanges.title')],
         ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
         ['splice', Lang::t('page.tool.splice'), Lang::t('page.tool.splice.title')],
         ['gusset', Lang::t('page.tool.gusset'), Lang::t('page.tool.gusset.title')],

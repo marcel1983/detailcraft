@@ -7876,5 +7876,13 @@
   "beamplate.err.low-room": "Entre la placa inferior y el patín inferior de la viga principal hay {d} mm, y su filete y la soldadura necesitan {need} mm.",
   "beamplate.warn.gap": "La placa superior queda {d} mm arriba de la viga principal.",
   "beamplate.warn.weld-room": "Placa de {w} mm de ancho en un patín de {bf} mm: haga una más ancha que el otro por {need} mm o más, para los filetes.",
-  "frame.joint.type.beamplate": "Placas de momento sobre viga principal"
+  "frame.joint.type.beamplate": "Placas de momento sobre viga principal",
+  "page.tool.weldflanges.title": "Conexión de momento donde la viga seleccionada llega a escuadra en planta al patín de una columna: los propios patines de la viga se sueldan a la columna en obra con ranura, con agujeros de acceso y barras de respaldo, y una placa en el alma lleva los pernos",
+  "input.cmd.connect.weldflanges": "Soldar patines de viga",
+  "app.undo.weldflanges": "Soldar patines de viga",
+  "app.weldflanges.face": "Esta viga no llega a escuadra en planta al patín de una columna, o tiene más de 30° de pendiente: ahí no se sueldan sus patines. Use Placas de patín o Placas de cortante.",
+  "app.weldflanges.added": {
+    "one": "Patines soldados en 1 extremo de viga. Selecciónelo para cambiar ranuras, agujeros de acceso, placa del alma y atiesadores; Similares lo copia.",
+    "other": "Patines soldados en {n} extremos de viga. Seleccione uno para cambiar ranuras, agujeros de acceso, placa del alma y atiesadores; Similares lo copia."
+  }
 }
