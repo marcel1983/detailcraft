@@ -107,11 +107,12 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   if (res.welds.length) {
     const need = new Set(res.welds.flatMap((w) => [idOf.get(w.a), idOf.get(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === pid) || null;
     let missed = 0;
+    const found = new Map();
     for (const w of res.welds) {
       const a = idOf.get(w.a), c = idOf.get(w.b); if (!a || !c) continue;
       const A = [a, a + TWIN].map((q) => b.byId.get(q)).filter(Boolean), C = [c, c + TWIN].map((q) => b.byId.get(q)).filter(Boolean); let n = 0;
       for (const p of A) for (const q of C) {
-        for (const at of placesOf(p, q, w, memberOf)) {
+        for (const at of placesOf(p, q, w, memberOf, found)) {
           const key = w.key + (n ? '.' + (n + 1) : ''); n++;
           if (stays('w', key)) continue;
           try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
@@ -155,13 +156,16 @@ function keepNumbers(st, now, was, nos) {
 }
 /** Where a weld of two parts goes. A stair's treads touch their post all in the same way: a pair seen before, turned or somewhere else, is not worked out again. */
 const PAIRS = new Map();
-function placesOf(p, q, w, memberOf) {
+function placesOf(p, q, w, memberOf, found = new Map()) {
+  const names = [p.id, q.id], back = (l) => l.map((a) => ({ ...structuredClone(a), part: names[a.part] }));
+  if (w.like && found.has(w.like)) return back(found.get(w.like));   // the same joint, turned: the same seams
   const f = p.frame, local = (g) => [[dot(sub(g.o, f.o), f.x), dot(sub(g.o, f.o), f.u), dot(sub(g.o, f.o), f.v)], ...['x', 'u', 'v'].map((k) => ['x', 'u', 'v'].map((l) => dot(g[k], f[l])))].flat().map((v) => Math.round(v * 1000) / 1000 + 0);
   const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
-  const key = JSON.stringify([look(p), look(q), local(q.frame), w.whole ? 1 : 0, w.most || 0, w.tol || 0], near), had = PAIRS.get(key), names = [p.id, q.id];
-  const list = had || (() => { const found = seams(p, q, { memberOf, tol: w.tol || 2 }), whole = w.whole ? found.find((s) => s.whole) : null; return (whole ? [whole] : apart(found, w.most || (w.whole ? 6 : 2))).map((s) => ({ ...s.at, part: names.indexOf(s.at.part) })); })();
+  const key = JSON.stringify([look(p), look(q), local(q.frame), w.whole ? 1 : 0, w.most || 0, w.tol || 0], near), had = PAIRS.get(key);
+  const list = had || (() => { const got = seams(p, q, { memberOf, tol: w.tol || 2 }), whole = w.whole ? got.find((s) => s.whole) : null; return (whole ? [whole] : apart(got, w.most || (w.whole ? 6 : 2))).map((s) => ({ ...s.at, part: names.indexOf(s.at.part) })); })();
   if (!had) { if (PAIRS.size > 2000) PAIRS.clear(); PAIRS.set(key, list); }
-  return list.map((a) => ({ ...structuredClone(a), part: names[a.part] }));
+  if (list.length && !found.has(w.key)) found.set(w.key, list);
+  return back(list);
 }
 /** The longest places of a list, each on a line of its own (two parts often tell the same line twice). */
 function apart(found, most) {

@@ -72,7 +72,13 @@ export class Kit {
     return this.put({ key, type, start, end, rotation, position: 'middle', holes, cuts: [...cuts], ...more });
   }
   /** loop: [[x, y, z, bulge?]] on the middle plane; n across it. Holes: [{ at: [x, y, z], d, slot? }]. */
-  plate(key, { loop, n, t, holes = [], ...more }) {
+  /** like: { of, turn, up }: the same as plate `of` turned about the vertical through the origin and raised, exactly, so that the pieces number as one. */
+  plate(key, { loop, n, t, holes = [], like = null, ...more }) {
+    const was = like && this.by.get(like.of);
+    if (was) {
+      const o = this.W([0, 0, 0]), c = Math.cos(like.turn), s = Math.sin(like.turn), go = (p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c, p[2] + like.up].map(r3);
+      return this.put({ ...structuredClone(was), key, start: go(was.start), end: go(was.end), ...more });
+    }
     const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
     if (g.error) { this.say('plate', { key }, true); return null; }
     return this.put({ key, type: 'plate', profile: plateName(g.t, g.w), start: g.start, end: g.end, rotation: g.rotation, position: 'middle', outline: g.outline || null, holes: g.holes.map((h, i) => ({ ...h, ...(holes[i].slot ? { slot: holes[i].slot } : {}) })), cuts: [], ...more });

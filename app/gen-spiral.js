@@ -19,7 +19,7 @@ import { SPIRAL_RULES } from './gen-spiral-rules.js';
 export const TREADS = ['plate', 'pan', 'grating'], LANDINGS = ['sector', 'square', 'none'], EXITS = ['back', 'outer', 'end'];
 export const SPIRAL_DEFAULTS = Object.freeze({
   kind: 'spiral', origin: [0, 0, 0], angle: 0, rule: 'us-ibc-2021', rise: 3000, n: 0, step: 30, hand: 1, R: 900, post: 'Pipe4STD', above: 1070, material: 'A53 Gr B',
-  sleeve: '', tread: 'plate', t: 8, over: 25, bar: 40, barT: 6, weld: 5, landing: 'sector', la: 90, exit: 'back', guard: 1070,
+  sleeve: 'Pipe5STD', tread: 'plate', t: 8, over: 25, bar: 40, barT: 6, weld: 5, landing: 'sector', la: 90, exit: 'back', guard: 1070,
   bal: 'HSS1.660x0.140', per: 4, inset: 30, rail: 'HSS1.900x0.145', hr: 910, stringer: false, st: 8, sd: 320, su: 40, base: true, bt: 20, bl: 300, rod: 16, sx: 220, embed: 300,
 });
 const D = SPIRAL_DEFAULTS;
@@ -40,6 +40,7 @@ export function buildSpiral(rec, { profileOf }) {
   if (post && post.kind !== 'CHS') K.say('post', { name: post.name }, true); if (sl && sl.kind !== 'CHS') K.say('sleeve', { name: sl.name }, true);
   if (post && sl && sl.kind === 'CHS' && post.kind === 'CHS') { const room = sl.D - 2 * sl.t - post.D; if (room < 0.5) K.say('sleeve-tight', { room: mm(room) }, true); else if (room > 20) K.say('sleeve-loose', { room: mm(room) }); }
   if (rail && rail.kind !== 'CHS') K.say('rail', { name: rail.name }, true); if (bal && !['CHS', 'RHS'].includes(bal.kind)) K.say('baluster', { name: bal.name }, true);
+  if (post && !sl) K.say('one-piece', {});
   if (rail && !bal) K.say('rail-alone', {}, true);
   const snug = !(rail && bal?.kind === 'CHS' && bal.D > 0.95 * rail.D); if (!snug) K.say('bal-size', { b: bal.name, r: rail.name });   // as thick as the rail: its edge runs out to nothing at the sides
   if (n < 2) K.say('few-risers', {}, true);
@@ -59,14 +60,16 @@ export function buildSpiral(rec, { profileOf }) {
   if (rec.base) K.conn('base', { type: 'baseplate', column: '#post', params: { tp: rec.bt, length: rec.bl, width: rec.bl, rodD: rec.rod, hole: rec.rod + 6, sx: rec.sx, sy: rec.sx, embed: rec.embed, weld: rec.weld } });
   K.rect('cap', { c: [0, 0, Math.max(top, zt(last) + 5) + 3], x: [1, 0, 0], y: [0, 1, 0], l: Math.ceil(post.D * 0.68), w: Math.ceil(post.D * 0.68), t: 6, material: 'A36', name: 'gen.name.cap', attach: 'post' }); K.weld('cap.w', 'cap', 'post', { size: 3, most: 4, maybe: true });
   const lands = rec.landing !== 'none', steps = lands ? n : n - 1;
-  if (sl) for (let i = 1; i <= steps; i++) K.bar('sl' + i, { type: 'column', profile: rec.sleeve, material: rec.material, a: [0, 0, i === 1 ? z0 : zt(i - 1)], b: [0, 0, zt(i)], v: [1, 0, 0], name: 'gen.name.sleeve' });
+  if (sl) for (let i = 1; i <= steps; i++) K.bar('sl' + i, { type: 'column', profile: rec.sleeve, material: rec.material, a: [0, 0, i === 1 ? z0 : zt(i - 1)], b: [0, 0, zt(i)], v: [Math.cos(ang(i)), Math.sin(ang(i)), 0], name: 'gen.name.sleeve' });   // turned with its tread, so that one step is as the next
 
   // ---- treads ----
   const ov = rec.stringer && rec.tread !== 'plate' ? 0 : rec.over; if (ov !== rec.over) K.say('over-stringer', {});   // a bar cannot follow the kink between two panels
-  const over = ov / R, bars = (key, z, sides, m) => sides.forEach(([p, q, in3], k) => {   // a bar under the edge p–q, or standing on it for a pan; in3: to the inside of the tread
+  // step 2 is the pattern of those after it (step 1 has a shorter sleeve): same plates, same welds
+  const as = (i, tail) => (i > 2 ? { of: 'T2' + tail, turn: s * T * (i - 2), up: zt(i) - zt(2) } : null), wAs = (i, tail) => (i > 2 && sl ? { like: 'T2' + tail } : {});
+  const over = ov / R, bars = (key, z, sides, m, i = 0) => sides.forEach(([p, q, in3], k) => {   // a bar under the edge p–q, or standing on it for a pan; in3: to the inside of the tread
     if (bar < 1) return;
     const l = len(sub(q, p)), x = norm(sub(q, p)), up = rec.tread === 'pan' ? 1 : -1, mid = [0, 1, 2].map((i) => (p[i] + q[i]) / 2 + in3[i] * rec.barT / 2), c = [mid[0], mid[1], z + (rec.tread === 'pan' ? 0 : rec.tread === 'grating' ? 0 : -rec.t) + up * bar / 2];
-    if (K.rect(key + 'e' + (k + 1), { c, x, y: [0, 0, 1], l, w: bar, t: rec.barT, material: 'A36', name: 'gen.name.bar', attach: m })) { if (rec.tread !== 'grating') K.weld(key + 'e' + (k + 1) + 'w', key + 'e' + (k + 1), key, { size: Math.min(rec.weld, rec.barT), most: 1 }); if (k < 2) K.weld(key + 'e' + (k + 1) + 's', key + 'e' + (k + 1), m, { size: rec.weld, most: 2 }); if (k === 2 && rec.tread === 'grating') for (const o of [1, 2]) K.weld(key + 'e3' + o, key + 'e3', key + 'e' + o, { size: rec.weld, most: 1 }); }
+    if (K.rect(key + 'e' + (k + 1), { c, x, like: as(i, 'e' + (k + 1)), y: [0, 0, 1], l, w: bar, t: rec.barT, material: 'A36', name: 'gen.name.bar', attach: m })) { if (rec.tread !== 'grating') K.weld(key + 'e' + (k + 1) + 'w', key + 'e' + (k + 1), key, { size: Math.min(rec.weld, rec.barT), most: 1, ...wAs(i, 'e' + (k + 1) + 'w') }); if (k < 2) K.weld(key + 'e' + (k + 1) + 's', key + 'e' + (k + 1), m, { size: rec.weld, most: 2, ...wAs(i, 'e' + (k + 1) + 's') }); if (k === 2 && rec.tread === 'grating') for (const o of [1, 2]) K.weld(key + 'e3' + o, key + 'e3', key + 'e' + o, { size: rec.weld, most: 1, ...wAs(i, 'e3' + o) }); }
   });
   const inward = (p, q, c) => { const x = norm(sub(q, p)), v = [-x[1], x[0], 0]; return v[0] * (c[0] - p[0]) + v[1] * (c[1] - p[1]) >= 0 ? v : v.map((e) => -e + 0); };
   const back = (i) => { const a = ang(i + 1), v = at(R, a), w = at(R, a + s * T); if (!straight) return { a: a + s * over, pts: [] }; const d = norm(sub(w, v)), q = [v[0] + d[0] * ov, v[1] + d[1] * ov, 0]; return { a: Math.atan2(q[1], q[0]), v: rec.stringer && ov > 0 ? v : null, q }; };
@@ -75,13 +78,13 @@ export function buildSpiral(rec, { profileOf }) {
   for (let i = 1; i <= n - 1; i++) {
     const k = 'T' + i, z = zt(i), a = ang(i), b = back(i), e = b.a, m = main(i), under = rec.tread === 'pan' ? z - bar : z, zp = under - rec.t / 2;
     const F = at(R, a), B = straight ? b.q : at(R, e), loop = straight ? [[...at(ri, a).slice(0, 2), zp], [F[0], F[1], zp], ...(b.v ? [[b.v[0], b.v[1], zp]] : []), [B[0], B[1], zp], [...at(ri, e).slice(0, 2), zp, bulge(e, a)]] : [[...at(ri, a).slice(0, 2), zp], [F[0], F[1], zp, bulge(a, e)], [B[0], B[1], zp], [...at(ri, e).slice(0, 2), zp, bulge(e, a)]];
-    if (m1) { K.plate(k, { loop, n: [0, 0, 1], t: rec.t, material: 'A36', name: 'gen.name.tread', attach: m }); K.weld(k + '.w', k, m, { size: rec.weld, most: 2 }); }
+    if (m1) { K.plate(k, { loop, n: [0, 0, 1], t: rec.t, material: 'A36', name: 'gen.name.tread', attach: m, like: as(i, '') }); K.weld(k + '.w', k, m, { size: rec.weld, most: 2, ...wAs(i, '.w') }); }
     const c = at((ri + R) / 2, (a + s * T / 2)), z1 = rec.tread === 'grating' ? z : under, cut = (p, q, k0, k1) => { const x = norm(sub(q, p)); return [[p[0] + x[0] * k0, p[1] + x[1] * k0, 0], [q[0] - x[0] * k1, q[1] - x[1] * k1, 0]]; }, bt = rec.barT, sides = [];
     if (bar >= 1) {
       const f0 = cut(at(ri, a), F, 1, straight ? bt / Math.sin(Math.max(0.6, (Math.PI - T) / 2)) + 1 : bt), b0 = cut(at(ri, e), B, 1, straight ? bt + 2 : bt);
       sides.push([...f0, inward(at(ri, a), F, c)], [...b0, inward(at(ri, e), B, c)]);
       if (rec.tread !== 'plate') sides.push([...cut(F, B, 1, 1), inward(F, B, c)]);
-      bars(k, z1, sides, m);
+      bars(k, z1, sides, m, i);
     }
   }
   // ---- landing: always a plate ----

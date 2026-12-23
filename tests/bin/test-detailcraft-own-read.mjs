@@ -146,7 +146,7 @@ function angleJoint() {
 // ---- the definition of one joint in the place of others modeled by hand: turned, mirrored ----
 {
   const x = tabJoint(), first = R.readJoint(x.m.state, B.build(x.m.state), { pieces: [x.p] }), { own } = P.proposeOwn(first, { name: 'Tab' });
-  const all = [x.c, x.b, x.p].map((id) => ({ kind: 'member', id })), move = (xf) => { const m = new M.Model(structuredClone(x.m.state)); m.change('t', (tx) => Tr.transformRefs(tx, m.state, all, xf)); m.state.bolts = m.state.bolts.map((b) => ({ ...b, head: Tr.applyPt(xf, b.head), axis: Tr.applyDir(xf, b.axis) })); return m; };
+  const all = [x.c, x.b, x.p].map((id) => ({ kind: 'member', id })), move = (xf) => { const m = new M.Model(structuredClone(x.m.state)); m.change('t', (tx) => Tr.transformRefs(tx, m.state, all, xf)); return m; };
   for (const [name, xf, side] of [['turned 90', Tr.rotateXf([0, 0, 0], 90), 0], ['turned 37', Tr.rotateXf([500, 0, 0], 37), 0], ['turned round', Tr.rotateXf([0, 0, 0], 180), 0], ['mirrored', Tr.mirrorXf([0, -500, 0], [0, 500, 0]), 1], ['mirrored along the beam', Tr.mirrorXf([-500, 0, 0], [500, 0, 0]), 1]]) {
     const m = move(xf), b = B.build(m.state);
     const r = R.readJoint(m.state, b, { pieces: [x.p] }); ok(!r.error, name + ': it is read', r.error); if (r.error) continue;
