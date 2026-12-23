@@ -45,12 +45,12 @@ Welded flanges, flange plates and [end plates](topic:end-plates) share these set
 - {{ui:Column stiffeners}}: on one side of the web or both, in line with the beam's flanges or with the flange plates.
 - {{ui:Column stiffeners: where}}: at both flanges, or at the top or the bottom one only.
 - {{ui:Column stiffeners: length}}: 0 goes the whole way across. A shorter one starts at the flange the beam is on.
-- {{ui:Doubler plate: thickness}}: a plate flat on the column's web, on one side or both. With {{ui:Doubler plate: past the beam, up and down}} at 0 it fits between the stiffeners; with a number it runs past the beam and the stiffeners stand on it.
+- {{ui:Doubler plate: thickness}}: a plate flat on the column's web, on one side, on the other or on both. With {{ui:Doubler plate: past the beam, up and down}} at 0 it fits between the stiffeners; with a number it runs past the beam and the stiffeners stand on it.
 - {{ui:Doubler plate: weld along the column}}: groove welds to the column, or fillets all round.
 
 In a project to AISC, warnings compare a stiffener's width, thickness and length with AISC 360-22 J10.8. Whether stiffeners or a doubler are needed is for the engineer.
 
-Two joints at one height of a column: turn the stiffeners and the doubler on at one of them only. DetailCraft says so when both have them.
+Two joints at one height of a column: turn the stiffeners and the doubler on at one of them only. DetailCraft says so when both have them, and when the plates of a beam on the column's web stand where a doubler is: put the doubler on the other side.
 
 ## On the drawings
 

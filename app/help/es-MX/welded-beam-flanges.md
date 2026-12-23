@@ -2,7 +2,7 @@
 title: Patines de viga soldados, atiesadores y placas de refuerzo en la columna
 summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga atiesadores y placas de refuerzo en la columna.
 keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, atiesador de columna, placa de refuerzo del alma, zona de panel
-from: 2b684f31
+from: 99e30a3b
 ---
 
 Aquí los propios patines de la viga se sueldan con ranura al patín de la columna en obra, y una placa en el alma, soldada a la columna en el taller, lleva los pernos. El alma se recorta junto a cada patín para que pasen la soldadura y su barra de respaldo.
@@ -44,12 +44,12 @@ Los patines soldados, las placas de patín y las [placas de extremo](topic:end-p
 - {{ui:Rigidizadores de columna}}: a un lado del alma o a los dos, en línea con los patines de la viga o con las placas de patín.
 - {{ui:Rigidizadores de columna: dónde}}: en los dos patines, o solo en el superior o en el inferior.
 - {{ui:Rigidizadores de columna: largo}}: 0 cruza toda la columna. Uno más corto empieza en el patín donde llega la viga.
-- {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma de la columna, a un lado o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los atiesadores; con un número sobresale de la viga y los atiesadores se apoyan en ella.
+- {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma de la columna, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los atiesadores; con un número sobresale de la viga y los atiesadores se apoyan en ella.
 - {{ui:Placa de refuerzo: soldadura a lo largo de la columna}}: con ranura a la columna, o con filetes todo alrededor.
 
 En un proyecto con AISC, las advertencias comparan el ancho, el espesor y el largo de un atiesador con AISC 360-22 J10.8. Si hacen falta atiesadores o placa de refuerzo lo decide el ingeniero.
 
-Dos uniones a la misma altura de una columna: active los atiesadores y la placa de refuerzo en una sola. DetailCraft avisa si las dos los tienen.
+Dos uniones a la misma altura de una columna: active los atiesadores y la placa de refuerzo en una sola. DetailCraft avisa si las dos los tienen, y también cuando las placas de una viga en el alma de la columna quedan donde está el refuerzo: póngalo del otro lado.
 
 ## En los planos
 

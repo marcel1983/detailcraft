@@ -41,7 +41,7 @@ function onWeb(c, C, sides, cu, a, b, T, ctx) {
     const N = B.m[o.end], O = B.m[o.end === 'start' ? 'end' : 'start'], way = [O[0] - N[0], O[1] - N[1], 0]; if (Math.hypot(...way) < 1) return false;
     const F = columnFace(C, norm(way)), z = N[2] + B.voff * B.frame.v[2], h = B.profile.depth / 2;
     return F.onWeb && sides.includes(Math.sign(dot(F.n, cu))) && z - h < b && z + h > a;
-  }).map((o) => o.id);
+  }).map((o) => ({ id: o.id, pad: allParams(o).pad !== undefined }));
 }
 
 export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
@@ -86,7 +86,7 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
         }
       });
       made = true;
-      for (const o of onWeb(c, C, dbl, cu, a, b, p.dblT, ctx)) say('stiff.warn.doubler-web', { other: o });
+      for (const o of onWeb(c, C, dbl, cu, a, b, p.dblT, ctx)) say(o.pad ? 'stiff.warn.doubler-web-pad' : 'stiff.warn.doubler-web', { other: o.id });
       if (p.dblWeld > p.dblT + 1e-6) say('conn.warn.cst-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
     }
   }

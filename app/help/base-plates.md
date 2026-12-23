@@ -77,11 +77,13 @@ Warnings also appear when the rod holes are closer than 1.2 × the hole diameter
 | {{ui:On a circle}} | How many, the circle's diameter, and the angle of the first one |
 | {{ui:Typed one by one}} | Each rod's place under {{ui:Rods and holes by place}}, from the middle of the column |
 
-{{ui:Plate outline}} makes the plate round, with the plate length as its diameter. Grout holes are typed by place too: x, y and diameter. A plate over 600 mm wide or with a shear lug without them gets a warning (Design Guide 1).
+{{ui:Plate outline}} makes the plate round, with the plate length as its diameter. Grout holes are typed by place too: x, y and diameter. Places are counted seen from above: x along the column's depth and y to the left of x, and angles counter-clockwise from x. It is the same whichever end the column was drawn from. The rod patterns on the drawings show both letters.
 
-A rod that runs off the plate, into the column, a stiffener or another rod, or inside a tube, is reported with its place. Nothing is moved.
+A plate over 600 mm wide or with a shear lug without them gets a warning (Design Guide 1).
 
-The anchor bolt plan sets the rods out from where they really are. When a base plate has more than the usual four rods, a second sheet, **Anchor rod patterns**, draws each pattern once with its dimensions.
+A rod that runs off the plate, into the column, a stiffener, the shear lug or another rod, or inside a tube, is reported with its place. So are plate washers that overlap. Nothing is moved.
+
+The anchor bolt plan sets the rods out from where they really are. When a base plate has more than the usual four rods, a second sheet, **Anchor rod patterns**, draws each pattern once. It dimensions the rods and the grout holes, and says the leveling, the site weld of the plate washers, and the size and depth of the shear lug's pocket.
 
 ## Leveling
 
@@ -101,6 +103,7 @@ To check one against the other, tie them: choose the footing under {{ui:Stands o
 
 - the footing's top is not at the underside of the grout; {{ui:Set the footing under this column}} moves it there when you ask;
 - the plate or the pocket runs off the footing, or the rods come out of the bottom or into its cover;
-- rods, pocket or plate meet the footing's bars.
+- rods, pocket or plate meet the footing's bars;
+- the column or the footing has moved without the other since you tied them. Set the footing under the column, or choose {{ui:Keep the footing where it is}}.
 
-How the concrete holds the rods is not checked. Bars that cross the pocket are reported, not cut.
+How the concrete holds the rods is not checked. Bars that cross the pocket are reported, not cut. Plans and elevations show the pocket in its footing; the plan gives its size, its depth and the level of its bottom. Footings with different pockets have different marks, and the footing's concrete volume leaves the pocket out.

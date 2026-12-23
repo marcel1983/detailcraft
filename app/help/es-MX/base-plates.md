@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: 0163d152
+from: 1005d539
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -76,11 +76,13 @@ También aparecen advertencias cuando los agujeros de varilla están a menos de 
 | {{ui:En círculo}} | Cuántas, el diámetro del círculo y el ángulo de la primera |
 | {{ui:Escritas una por una}} | La posición de cada una en {{ui:Anclas y agujeros por posición}}, desde el centro de la columna |
 
-{{ui:Contorno de la placa}} hace redonda la placa, con el largo de la placa como diámetro. Los agujeros de mortero también se escriben por posición: x, y y diámetro. Una placa de más de 600 mm de ancho o con llave de cortante que no los tenga recibe una advertencia (Design Guide 1).
+{{ui:Contorno de la placa}} hace redonda la placa, con el largo de la placa como diámetro. Los agujeros de mortero también se escriben por posición: x, y y diámetro. Las posiciones se cuentan vistas desde arriba: x a lo largo del peralte de la columna, y hacia la izquierda de x, y los ángulos desde x en sentido antihorario. Es igual sin importar desde qué extremo se dibujó la columna. Las distribuciones de los planos muestran las dos letras.
 
-Un ancla que se sale de la placa, que choca con la columna, un atiesador u otra ancla, o que queda dentro de un tubo se indica con su posición. No se mueve nada.
+Una placa de más de 600 mm de ancho o con llave de cortante que no los tenga recibe una advertencia (Design Guide 1).
 
-El plano de anclas las traza donde realmente están. Cuando una placa base tiene algo más que las cuatro anclas de siempre, una segunda lámina, **Distribuciones de anclas**, dibuja cada distribución una vez con sus cotas.
+Un ancla que se sale de la placa, que choca con la columna, un atiesador, la llave de cortante u otra ancla, o que queda dentro de un tubo se indica con su posición. También las rondanas de placa que se enciman. No se mueve nada.
+
+El plano de anclas las traza donde realmente están. Cuando una placa base tiene algo más que las cuatro anclas de siempre, una segunda lámina, **Distribuciones de anclas**, dibuja cada distribución una vez. Acota las anclas y los agujeros de mortero, y dice la nivelación, la soldadura de obra de las rondanas de placa, y el tamaño y la profundidad del hueco de la llave de cortante.
 
 ## Nivelación
 
@@ -100,6 +102,7 @@ Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} 
 
 - la parte superior de la zapata no está en la cara inferior del mortero; {{ui:Colocar la zapata bajo esta columna}} la mueve ahí cuando usted lo pide;
 - la placa o el hueco se salen de la zapata, o las anclas salen por debajo o entran en su recubrimiento;
-- las anclas, el hueco o la placa chocan con las varillas de la zapata.
+- las anclas, el hueco o la placa chocan con las varillas de la zapata;
+- la columna o la zapata se movió sin la otra desde que las unió. Coloque la zapata bajo la columna, o elija {{ui:Dejar la zapata donde está}}.
 
-No se revisa cómo sujeta el concreto a las anclas. Las varillas que cruzan el hueco se indican, no se cortan.
+No se revisa cómo sujeta el concreto a las anclas. Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.

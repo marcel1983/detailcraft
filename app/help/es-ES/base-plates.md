@@ -2,7 +2,7 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: 0163d152
+from: 1005d539
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.
@@ -76,11 +76,13 @@ También aparecen avisos cuando los agujeros de las barras están a menos de 1.2
 | {{ui:En círculo}} | Cuántas, el diámetro del círculo y el ángulo de la primera |
 | {{ui:Escritas una por una}} | La posición de cada una en {{ui:Barras y agujeros por posición}}, desde el centro del pilar |
 
-{{ui:Contorno de la placa}} hace redonda la placa, con la longitud de la placa como diámetro. Los agujeros de mortero también se escriben por posición: x, y y diámetro. Una placa de más de 600 mm de ancho o con tope de cortante que no los tenga recibe un aviso (Design Guide 1).
+{{ui:Contorno de la placa}} hace redonda la placa, con la longitud de la placa como diámetro. Los agujeros de mortero también se escriben por posición: x, y y diámetro. Las posiciones se cuentan vistas desde arriba: x a lo largo del canto del pilar, y hacia la izquierda de x, y los ángulos desde x en sentido antihorario. Es igual sin importar desde qué extremo se dibujó el pilar. Las distribuciones de los planos muestran las dos letras.
 
-Una barra que se sale de la placa, que choca con el pilar, un rigidizador u otra barra, o que queda dentro de un tubo se indica con su posición. No se mueve nada.
+Una placa de más de 600 mm de ancho o con tope de cortante que no los tenga recibe un aviso (Design Guide 1).
 
-El plano de anclajes las traza donde realmente están. Cuando una placa de base tiene algo más que las cuatro barras de siempre, una segunda hoja, **Distribuciones de barras**, dibuja cada distribución una vez con sus cotas.
+Una barra que se sale de la placa, que choca con el pilar, un rigidizador, el tope de cortante u otra barra, o que queda dentro de un tubo se indica con su posición. También las arandelas de placa que se solapan. No se mueve nada.
+
+El plano de anclajes las traza donde realmente están. Cuando una placa de base tiene algo más que las cuatro barras de siempre, una segunda hoja, **Distribuciones de barras**, dibuja cada distribución una vez. Acota las barras y los agujeros de mortero, e indica la nivelación, la soldadura de obra de las arandelas de placa, y el tamaño y la profundidad del hueco del tope de cortante.
 
 ## Nivelación
 
@@ -100,6 +102,7 @@ Para comprobar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}
 
 - la cara superior de la zapata no está en la cara inferior del mortero; {{ui:Colocar la zapata bajo este pilar}} la mueve ahí cuando usted lo pide;
 - la placa o el hueco se salen de la zapata, o las barras de anclaje salen por debajo o entran en su recubrimiento;
-- las barras de anclaje, el hueco o la placa chocan con la armadura de la zapata.
+- las barras de anclaje, el hueco o la placa chocan con la armadura de la zapata;
+- el pilar o la zapata se ha movido sin el otro desde que los unió. Coloque la zapata bajo el pilar, o elija {{ui:Dejar la zapata donde está}}.
 
-No se comprueba cómo sujeta el hormigón a las barras. La armadura que cruza el hueco se indica, no se corta.
+No se comprueba cómo sujeta el hormigón a las barras. La armadura que cruza el hueco se indica, no se corta. Las plantas y los alzados muestran el hueco en su zapata; la planta da su tamaño, su profundidad y la cota de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de hormigón de la zapata descuenta el hueco.

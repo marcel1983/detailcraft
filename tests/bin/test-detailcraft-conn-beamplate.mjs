@@ -32,4 +32,15 @@ for (const [what, params, o] of [
   says(model(over({ plJoin: 1, fpW: 190 })).m, /for the fillets/, 'a plate as wide as the flange has no room for a fillet');
   const s = m.change('split', (tx) => L.splitMembers(tx, [out.m2], { kind: 'distance', x: 2500 })); same(m.connection(out.j).b, s.pieces[0], 'a beam split: the plates stay with the piece at the girder'); m.undo(); m.change('gone', (tx) => tx.removeMembers([out.m1])); ok(!m.connection(out.j), 'a beam deleted: the plates go');
 }
+// ---- the bolts of the lower plates go in, and the site weld says where it is ----
+{
+  const tight = model(over({}, { g: 'W18x76', a: 'W16x40', b: 'W16x40', web: { girder: 1, weld: 8 } })); says(tight.m, /cannot be put in: there are 22.6 mm/, 'no room for a bolt over the girder\'s flange, either way');
+  const first = Number(/Start the bolts (\d+) mm/.exec(problems(L.build(tight.m.state)).join())?.[1]); tight.m.change('out', (tx) => tx.updateConnection(tight.out.j, { fpFirst: first })); ok(!problems(L.build(tight.m.state)).some((x) => /put in/.test(x)), 'started where it says, they go in', String(first));
+  const low = (g, a) => { const { m, out } = everywhere(g + ' with ' + a, over({}, { g, a, b: a, web: { girder: 1, weld: 6 } }), { only: ['turned 217°'], step: 8 }), b = L.build(m.state); return { p: problems(b), bolts: b.bolts.filter((x) => x.conn === out.j && x.head[2] < 3000 + L.getProfile(g).d / 2 - 100) }; };
+  const from = low('W21x62', 'W18x50'); same(from.p.filter((x) => /put in/.test(x)), [], 'W21x62: they go in from above'); ok(from.bolts.length === 12 && from.bolts.every((b) => b.axis[2] === -1), 'their heads on the beam\'s flange'); { const { m } = model(over({}, { g: 'W21x62', web: { girder: 1, weld: 6 } })), f = sheets(m, 'bolts from above').sheets.find((x) => x.kind === 'field'); same(f.dims.filter((d) => Math.abs(d.value - 75) < 0.6).length >= 4 && !f.dims.some((d) => Math.abs(d.value - 25) < 0.6), true, 'the top view has the top plate\'s bolts only'); } ok(low('W24x76', 'W18x50').bolts.every((b) => b.axis[2] === 1), 'with room below, from below as ever');
+  for (const [what, plates, lap, re] of [['welded', { plW2: 220 }, 200, [/two sides of 200 mm and the plate's end, 150 mm; 550 mm in all/, /two sides of 200 mm, 400 mm in all/]], ['a longer lap', { plW2: 220, plLap: 260 }, 260, [/two sides of 260 mm/]], ['one under', { plBottom: 2, plW2: 220 }, 200, [/two sides of 200 mm, 400/]]]) {
+    const { m } = model(over({ plJoin: 1, fpW: 150, ...plates }, what === 'one under' ? { g: 'W18x50' } : {})), set = sheets(m, 'site weld, ' + what), f = set.sheets.filter((x) => x.kind === 'field'), text = f.flatMap((x) => x.items.filter((i) => i.k === 'text').map((i) => i.s)).join('\n'); for (const r of re) ok(r.test(text), what + ': the detail says the weld\'s length', text);
+    ok(f.some((x) => x.dims.filter((d) => Math.abs(d.value - lap) < 0.6).length >= 4), what + ': and its place is dimensioned, above and below', JSON.stringify(f.map((x) => x.dims.map((d) => d.value))));
+  }
+}
 K.done();

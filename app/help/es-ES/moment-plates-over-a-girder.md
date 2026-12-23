@@ -2,7 +2,7 @@
 title: Placas de momento sobre una jácena
 summary: Una dos vigas en línea a través de la jácena que está entre ellas, con una placa por encima y placas por debajo, atornilladas o soldadas en obra.
 keywords: placa de momento, viga con viga, viga continua, sobre la jácena, cubreplaca, chapa de ala, voladizo, conectar
-from: 5243f6f9
+from: d15a65b6
 ---
 
 Dos vigas en línea llegan a una jácena, una por cada lado. Una placa sobre la jácena une sus alas superiores, y unas placas por debajo unen las inferiores: así la flexión pasa de una viga a la otra.
@@ -34,5 +34,7 @@ Lo que no cabe se rechaza, con el motivo y la distancia que está mal. No se mue
 
 - Una placa atornillada que pasa sobre la jácena o bajo ella se envía atornillada a la primera viga. La que se suelda en obra se envía suelta, con su propia marca.
 - En el [análisis de pórticos](topic:frame-analysis) los dos extremos de viga son rígidos.
+- Los tornillos de las placas de abajo entran desde abajo. Donde el ala inferior de la jácena no deja sitio, entran desde arriba; donde no caben de ninguna forma, un aviso indica a qué distancia empezarlos.
+- El detalle de obra de las placas soldadas da la longitud de cada soldadura y acota el traslape.
 - El ala de la jácena no se atornilla ni se suelda a la placa que pasa por encima.
 - Dos vigas de distinto canto se pueden unir con una placa a cada lado por debajo.
