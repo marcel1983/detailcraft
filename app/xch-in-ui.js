@@ -80,7 +80,7 @@ export function mountXchIn(ctx) {
         el('div', {}, views, pic, el('p', { className: 'dc-note' }, tr('xch.in.legend')))),
       sums, outs, notes.length ? el('details', { open: true, dataset: { xchNotes: '' } }, el('summary', {}, tr('xch.in.notes')), el('ul', { className: 'dc-bg-notes' }, ...notes)) : el('p', { className: 'dc-note' }, tr('xch.in.allread')), el('p', { className: 'dc-note' }, tr('xch.in.check')),
       el('datalist', { id: listId }, ...[...custom.map((p) => p.name), ...[...CATALOG.values()].map((p) => p.name)].slice(0, 4000).map((n) => el('option', { value: n })))] });
-    count();
+    count(); print(tr('bcf.read.look', { file: file.name }));
 
     function place() {
       const { take } = now, own = now.custom; let r; const ph = Number(phase.value) || 1;

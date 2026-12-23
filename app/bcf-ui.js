@@ -6,7 +6,7 @@
  */
 import { t as tr, has as hasKey, locale } from './i18n.js';
 import { el } from './ui-util.js';
-import { readBcf, writeBcf, pictureOf, packPicture } from './bcf-file.js';
+import { readBcf, writeBcf, pictureOf, packPicture, carryPictures } from './bcf-file.js';
 import { addTopic, setTopic, comment, addView, removeTopic, mergeTopics, merged, topicFiles, STATUSES, TYPES } from './bcf-rec.js';
 import { idsOf, partsOf, topicsFromClashes, topicsFromProblems, guidOf } from './bcf-from.js';
 import { cameraOf, lookFrom, pictureBytes } from './bcf-view.js';
@@ -92,11 +92,12 @@ export function mountBcf(ctx) {
     try { if (file.size > 200e6) throw Object.assign(new Error('big'), { code: 'big' }); const b = await ctx.bytesOf(file); got = await readBcf(b instanceof Uint8Array ? b : new Uint8Array(b)); } catch (e) { const k = 'bcf.err.' + (e.code || 'other'); print(tr('bcf.err.read', { file: file.name, why: hasKey(k) ? tr(k, { more: e.more || '' }) : tr('bcf.err.other') })); return; }
     const have = new Map(list().map((r) => [r.id, r])), rows = got.topics.map((r) => ({ r, ...merged(have.get(r.id), r) })), ids = idsOf(ST.model, ST.built), all = new Set(rows.flatMap((q) => q.r.views.flatMap((v) => v.pick))), here = [...all].filter((g) => ids.refOf(g)).length;
     for (const q of rows) q.on = q.how !== 'same';
-    const go1 = btn('bring', '', () => {
+    const go1 = btn('bring', '', async () => {
       const take = rows.filter((q) => q.on).map((q) => q.r), need = new Set(topicFiles({ topics: take })), size = [...need].reduce((n, h) => n + (got.texts.get(h)?.length || 0), 0);
       if (used() + size > MAX_KEPT_ALL) { print(tr('bcf.err.room')); dlg.close(); return; }
+      const carried = new Map(); for (const r of take) if (have.has(r.id)) { const c = await carryPictures(have.get(r.id), r, texts); carried.set(r.id, c.rec); for (const x of c.texts) ST.model.refFiles.put(x); }
       dlg.close(); for (const h of need) if (got.texts.has(h)) ST.model.refFiles.put(got.texts.get(h)); let n;
-      if (edit1(tr('bcf.undo.read', { file: file.name }), (tx) => { n = mergeTopics(tx, take); return true; }) === null) return;
+      if (edit1(tr('bcf.undo.read', { file: file.name }), (tx) => { n = mergeTopics(tx, take, carried); return true; }) === null) return;
       only = 'all'; find = ''; print(tr('bcf.read.done', { added: n.added, changed: n.changed })); show();
     }, { main: true }), count = () => { const n = rows.filter((q) => q.on).length; go1.disabled = !n; go1.textContent = tr('bcf.read.go', { n }); };
     const dlg = dialog(tr('bcf.read.title', { file: file.name }), [el('p', {}, tr('bcf.read.lead', { version: got.version, n: got.topics.length }) + (got.project ? ' ' + tr('bcf.read.project', { name: got.project }) : '')), all.size ? el('p', { className: here < all.size ? 'dc-warn' : 'dc-note' }, tr(here ? 'bcf.read.pieces' : 'bcf.read.nopieces', { n: all.size, here })) : null,
@@ -114,7 +115,7 @@ export function mountBcf(ctx) {
       try {
         const r = await writeBcf(take, { version, texts, project: { id: projectId(), name: ST.model.state.name, ifc: idsOf(ST.model, ST.built).project, file: ctx.safeName() + '.ifc' } }), file = ctx.safeName() + (version === '3.0' ? '.bcf' : '.bcfzip');
         if (!(await ctx.download(file, new Blob([r.data], { type: 'application/octet-stream' })))) return;
-        print(tr('bcf.write.done', { n: r.n, file }) + (r.lost.length ? ' ' + tr('bcf.write.lost', { list: r.lost.slice(0, 8).join(', ') }) : '') + ' ' + tr('xch.try'));
+        print(tr('bcf.write.done', { n: r.n, file }) + (r.lost.length ? ' ' + tr('bcf.write.lost', { list: r.lost.slice(0, 8).map((k) => (hasKey('bcf.lost.' + k) ? tr('bcf.lost.' + k) : k)).join(', ') }) : '') + ' ' + tr('xch.try'));
       } catch (e) { print(tr('bcf.write.failed', { why: String(e.message || e) })); }
     }, { main: true })]); say(); ver.focus();
   }

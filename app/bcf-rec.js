@@ -8,7 +8,7 @@
  *   Absent = none. A model with one is written as file version 10. The packed texts are in Model.refFiles, as the files of the backgrounds are.
  *
  *   cleanTopic(raw) → record | null       untrusted       readTopics(j, have: Set of hashes) → { list, dropped, lost }
- *   addTopic(tx, rec), setTopic(tx, id, patch, who), comment(tx, id, { by, text, view }), addView(tx, id, view), removeTopic(tx, id), mergeTopics(tx, list) → { added, changed }
+ *   addTopic(tx, rec), setTopic(tx, id, patch, who), comment(tx, id, { by, text, view }), addView(tx, id, view), removeTopic(tx, id), mergeTopics(tx, list, carried?: Map(id → the record here, its pictures taken out of its old file)) → { added, changed }
  *   topicFiles(state) → hashes       newGuid()      isGuid(x)     isIfcId(x)      merged(mine, theirs) → { rec, how: 'new' | 'same' | 'more' }
  */
 import { t } from './i18n.js';
@@ -81,9 +81,9 @@ export function merged(mine, theirs) {
   const say = (r) => JSON.stringify([FIELDS.map((k) => r[k] ?? null), r.comments.map((c) => c.id + c.text).sort(), r.views.map((v) => v.id).sort()]);
   return { rec, how: say(cleanTopic(rec) || rec) === say(mine) ? 'same' : 'more', older: !news && FIELDS.some((k) => JSON.stringify(mine[k] ?? null) !== JSON.stringify(theirs[k] ?? null)) };
 }
-export function mergeTopics(tx, incoming) {
+export function mergeTopics(tx, incoming, carried = new Map()) {
   let added = 0, changed = 0; const by = new Map((tx.s.topics || []).map((x) => [x.id, x]));
-  for (const x of incoming) { const m = merged(by.get(x.id), x), c = cleanTopic(m.rec); if (!c) continue; by.set(c.id, c); if (m.how === 'new') added++; else changed++; }
+  for (const x of incoming) { const m = merged(carried.get(x.id) || by.get(x.id), x), c = cleanTopic(m.rec); if (!c) continue; by.set(c.id, c); if (m.how === 'new') added++; else changed++; }
   if (by.size > MAX_TOPICS) throw new Error(t('bcf.err.many', { max: MAX_TOPICS }));
   if (by.size) tx.s.topics = [...by.values()]; return { added, changed };
 }

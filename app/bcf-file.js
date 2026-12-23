@@ -4,6 +4,7 @@
  *
  *   readBcf(bytes) → { version, project, topics: [record of bcf-rec.js], texts: Map(hash → packed text), notes: [{ key, n, more }] }        throws BcfError { code }
  *   writeBcf(topics, { version, texts: (hash) → packed text, project: { id, name, ifc (GlobalId), file }, date }) → { data: Uint8Array, lost: [name], n }
+ *   carryPictures(mine, theirs, texts) → { rec, texts }
  *   pictureOf(view, topic, texts) → { bytes, type } | null         packPicture(bytes) → { hash, text }
  *
  * What the app does not use is kept: the whole folder of an issue stays packed beside it, and when it is written again only what was changed here is put in it. In the other version what has a
@@ -52,6 +53,13 @@ function viewFrom(x) {
 }
 const remarks = (M, v) => (v === '3.0' ? kidsOf(kid(kid(M, 'Topic'), 'Comments'), 'Comment') : kidsOf(M, 'Comment')), looks = (M, v) => (v === '3.0' ? kidsOf(kid(kid(M, 'Topic'), 'Viewpoints'), 'ViewPoint') : kidsOf(M, 'Viewpoints'));
 
+/** What a markup says of its issue, as the file has it: not cleaned, without its views. */
+function saidBy(M, version) {
+  const T = kid(M, 'Topic'), one = (n) => textOf(T, n).trim(), labels = version === '3.0' ? kidsOf(kid(T, 'Labels'), 'Label') : kidsOf(T, 'Labels');
+  const comments = remarks(M, version).map((c) => ({ id: low(c.a?.Guid), date: textOf(c, 'Date').trim(), by: textOf(c, 'Author'), text: textOf(c, 'Comment'), view: low(kid(c, 'Viewpoint')?.a?.Guid) || undefined, changed: textOf(c, 'ModifiedDate').trim(), changedBy: textOf(c, 'ModifiedAuthor') }));
+  return { id: low(T?.a?.Guid), title: one('Title'), status: T?.a?.TopicStatus, type: T?.a?.TopicType, priority: one('Priority'), stage: one('Stage'), who: one('AssignedTo'), due: one('DueDate'), text: textOf(T, 'Description'), labels: labels.map((q) => textOf(q)), made: one('CreationDate'), by: one('CreationAuthor'), changed: one('ModifiedDate'), changedBy: one('ModifiedAuthor'), comments };
+}
+
 export async function readBcf(bytes) {
   if (bytes.length > LIMITS.file) throw new BcfError('big');
   let index; try { index = await ZipIndex.open(bytes); } catch (e) { throw new BcfError(e.code === 'toomany' ? 'big' : 'zip'); }
@@ -80,10 +88,8 @@ export async function readBcf(bytes) {
       const pic = snap && files.get(snap); if (snap && !pictureKind(pic)) note(pic ? 'picture' : 'missing', snap);
       views.push({ id: vid, cam: got.cam, pick: got.pick, ...(pictureKind(pic) ? { snap } : {}) });
     }
-    const comments = remarks(M, version).map((c) => ({ id: low(c.a?.Guid), date: textOf(c, 'Date').trim(), by: textOf(c, 'Author'), text: textOf(c, 'Comment'), view: low(kid(c, 'Viewpoint')?.a?.Guid) || undefined, changed: textOf(c, 'ModifiedDate').trim(), changedBy: textOf(c, 'ModifiedAuthor') }));
     const text = await packAll(files, { v: version }), fits = text.length <= MAX_KEPT, keep = fits ? fileHash(text) : ''; if (fits) texts.set(keep, text); else note('large', one('Title'));
-    const labels = version === '3.0' ? kidsOf(kid(T, 'Labels'), 'Label') : kidsOf(T, 'Labels');
-    const rec = cleanTopic({ id, title: one('Title') || f, status: T.a?.TopicStatus, type: T.a?.TopicType, priority: one('Priority'), stage: one('Stage'), who: one('AssignedTo'), due: one('DueDate'), text: textOf(T, 'Description'), labels: labels.map((q) => textOf(q)), made: one('CreationDate'), by: one('CreationAuthor'), changed: one('ModifiedDate'), changedBy: one('ModifiedAuthor'), comments, views, v: version, keep, root });
+    const raw = saidBy(M, version), comments = raw.comments, rec = cleanTopic({ ...raw, id, title: raw.title || f, views, v: version, keep, root });
     if (!rec) { note('broken', f); continue; }
     if (rec.comments.length < comments.length) note('comments', rec.title, comments.length - rec.comments.length);
     if (topics.some((q) => q.id === rec.id)) { note('twice', rec.title); continue; }
@@ -96,6 +102,13 @@ export async function readBcf(bytes) {
 /** The picture of a view as bytes of a known kind, or null. */
 export async function pictureOf(v, topic, texts) {
   try { const b = v.pic ? await unpackFile(texts(v.pic), LIMITS.picture) : v.snap && topic.keep ? (await unpackAll(texts(topic.keep))).files.get(v.snap) : null, k = pictureKind(b); return k ? { bytes: b, type: k === 'png' ? 'image/png' : 'image/jpeg' } : null; } catch { return null; }
+}
+
+/** An issue that is about to be joined with a newer file of itself: the pictures of its views that the newer one does not have are taken out of the old file, so they stay. → { rec, texts } */
+export async function carryPictures(mine, theirs, texts) {
+  const has = new Set(theirs.views.map((v) => v.id)), out = [], views = [];
+  for (const v of mine.views) { const p = v.snap && !has.has(v.id) ? await pictureOf(v, mine, texts) : null; if (!p) { views.push(v); continue; } const { hash, text } = await packPicture(p.bytes), { snap, ...rest } = v; void snap; out.push(text); views.push({ ...rest, pic: hash }); }
+  return { rec: out.length ? { ...mine, views } : mine, texts: out };
 }
 
 const num = (v) => String(Math.round(v * 1e9) / 1e9 + 0), xyz = (name, v, k = 1) => el(name, null, ['X', 'Y', 'Z'].map((q, i) => el(q, null, num(v[i] * k)))), day = (d) => d || new Date(0).toISOString().slice(0, 19) + 'Z';
@@ -123,14 +136,14 @@ export async function writeBcf(topics, { version = '2.1', texts, project, date =
       if (old.v !== version) for (const [n, b] of F) if (/\.bcfv$/i.test(n)) try { const q = viewTo(readXml(b), old.v, version); q.lost.forEach((x) => lost.add(x)); F.set(n, enc.encode(writeXml(q.tree))); } catch { lost.add(n); }
       if (old.v !== version && R) for (const n of R.files.keys()) if (![...docs.values()].some((d) => d.from === n) && !/^(project\.bcfp|extensions\.(xml|xsd)|documents\.xml|documents\/)/i.test(n)) lost.add(n);
     } else M = el('Markup', null, [el('Header', null, version === '3.0' ? [el('Files', null, [fileOf(project, version, date)])] : [fileOf(project, version, date)]), el('Topic', { Guid: T.id })]);
-    const X = kid(M, 'Topic'), order = TOPIC[version], set = (n, v) => { if (textOf(X, n).trim() !== (v || '')) setText(X, n, v, order); };
-    X.a = { ...X.a, Guid: X.a?.Guid || T.id, TopicType: T.type, TopicStatus: T.status };
-    set('Title', T.title); set('Priority', T.priority); set('CreationDate', day(T.made)); set('CreationAuthor', T.by || '-'); if (T.changed) { set('ModifiedDate', T.changed); set('ModifiedAuthor', T.changedBy || '-'); }
-    set('AssignedTo', T.who); set('Stage', T.stage); if (T.due || !kid(X, 'DueDate')) set('DueDate', T.due); if (textOf(X, 'Description').replace(/\r\n?/g, '\n').trim() !== (T.text || '')) setText(X, 'Description', T.text, order);
-    if (!old && T.labels?.length) { if (version === '3.0') put(X, el('Labels', null, T.labels.map((l) => el('Label', null, l))), order); else for (const l of T.labels) put(X, el('Labels', null, l), order); }
+    // only what was changed here is written over what the file had: a text the app had to shorten, or a date it could not read, stays as it came
+    const X = kid(M, 'Topic'), order = TOPIC[version], raw = old && saidBy(M, version), was = raw ? cleanTopic({ ...raw, id: T.id, title: raw.title || '-', views: [] }) : {}, set = (n, k, v = T[k]) => { if (!old || (T[k] || '') !== (was[k] || '')) setText(X, n, v || '', order); };
+    X.a = { ...X.a, Guid: X.a?.Guid || T.id, ...(!old || version === '3.0' || T.type !== was.type ? { TopicType: T.type } : {}), ...(!old || version === '3.0' || T.status !== was.status ? { TopicStatus: T.status } : {}) };
+    set('Title', 'title'); set('Priority', 'priority'); set('CreationDate', 'made', day(T.made)); set('CreationAuthor', 'by', T.by || '-'); set('ModifiedDate', 'changed'); set('ModifiedAuthor', 'changedBy', T.changed ? T.changedBy || '-' : '');
+    set('AssignedTo', 'who'); set('Stage', 'stage'); set('DueDate', 'due'); set('Description', 'text');
     // comments and views: those the file had stay as they were, a changed one gets its words, a new one goes last
     const hold = (many, one, child) => { if (version === '3.0') { let box = kid(X, many); if (!box) { box = el(many); put(X, box, order); } (box.k ||= []).push(child); } else put(M, child, MARKUP); }, has = new Map(remarks(M, version).map((c) => [low(c.a?.Guid), c])), seen = new Set(looks(M, version).map((q) => low(q.a?.Guid)));
-    for (const c of T.comments) { const o = has.get(c.id); if (!o) hold('Comments', 'Comment', commentTree(c)); else if (textOf(o, 'Comment').replace(/\r\n?/g, '\n').trim() !== c.text) { setText(o, 'Comment', c.text, COMMENT); setText(o, 'ModifiedDate', c.changed || day(''), COMMENT); setText(o, 'ModifiedAuthor', c.changedBy || '-', COMMENT); } }
+    for (const c of T.comments) { const o = has.get(c.id); if (!o) hold('Comments', 'Comment', commentTree(c)); else if ((was.comments || []).some((q) => q.id === c.id && q.text !== c.text)) { setText(o, 'Comment', c.text, COMMENT); setText(o, 'ModifiedDate', c.changed || day(''), COMMENT); setText(o, 'ModifiedAuthor', c.changedBy || '-', COMMENT); } }
     for (const v of T.views) {
       if (seen.has(v.id) || (old && F.has('viewpoint.bcfv') && !looks(M, version).length && !v.pic)) continue;
       const nm = v.id + '.bcfv', pic = v.pic ? await pictureOf(v, T, texts) : null, pn = pic ? v.id + (pic.type === 'image/png' ? '.png' : '.jpg') : ''; F.set(nm, enc.encode(writeXml(viewTree(v, version)))); if (pic) F.set(pn, pic.bytes); else if (v.pic) lost.add('snapshot');
