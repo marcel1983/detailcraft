@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * cmp-merge.js — one model of two copies that two people worked on from the same start. No DOM. Three-way, thing by thing: what only one of them changed is taken, what both changed the
+ * same way is one, and all the rest is asked. Nothing is decided by itself where the two disagree, and nothing goes without being listed.
+ *
+ *   sameJob(mine, theirs, start) → null | 'uid' | 'start'     may they be merged at all: are they copies of one model (its own number, `uid`)
+ *   commonVersion(mine, theirs) → the last version kept with a name that both have (ver-rec.js) | null: the start, when it was kept
+ *   merge3(start, mine, theirs, choices, { version }) → { state, asks: [ask], open, took: { mine, theirs, both }, log: [{ side, list, id, what }], older }
+ *     choices: Map(ask key → 'mine' | 'theirs' | 'both' | 'keep' | 'drop')     version: the start is a kept version: it does not say what there was of STAY
+ *     ask = { key, why, list, id, a (start), m, t, options, choice }      why:
+ *       'both'     both changed it, not in the same way         'gone'   one changed it, the other deleted it
+ *       'needs'    a joint, a weld or a welded-on piece whose member the other one deleted: keep (the member comes back) or drop
+ *       'end'      two joints at one end of a beam              'twice'  both modeled a piece at the same place
+ *       'only'     in one copy only, and the start is older than the day the copies went apart: it was made in one, or deleted in the other
+ *     open: how many asks have no choice yet (for those the state has `mine`, for now). older: the start is older than that day
+ *   A piece is asked as a whole: one person's new length and another's new holes, each right on its own, may be wrong together.
+ */
+import { sameThing } from './cmp-diff.js';
+import { memberCost } from './cmp-match.js';
+import { STAY } from './ver-rec.js';
+import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
+import { SHEET_KEYS } from './sheet-state.js';
+
+const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', ...SHEET_KEYS];
+const NOT = new Set(['format', 'version', 'seq', 'uid']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
+
+export function sameJob(mine, theirs, start = null) { return !mine.uid || mine.uid !== theirs.uid ? 'uid' : start && start.uid && start.uid !== mine.uid ? 'start' : null; }
+export function commonVersion(mine, theirs) { const has = new Set((theirs.versions || []).map((v) => v.hash)); return (mine.versions || []).filter((v) => has.has(v.hash)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).at(-1) || null; }
+
+export function merge3(start, mine, theirs, choices = new Map(), { version = false } = {}) {
+  const asks = [], log = [], took = { mine: 0, theirs: 0, both: 0 }, blank = (k) => version && STAY.includes(k) && k !== 'keptMarks' && k !== 'name', B = start;
+  const ask = (q) => { const c = choices.get(q.key), choice = q.options.includes(c) ? c : ''; asks.push({ ...q, choice }); return choice; }, note = (side, list, id, what) => { log.push({ side, list, id, what }); if (what !== 'asked') took[side]++; };
+  // is the start older than the day the copies went apart? Then both have the same things that it has not
+  let shared = 0; for (const l of ['members', 'connections']) { const b = new Map((B[l] || []).map((x) => [x.id, x])), t = new Map((theirs[l] || []).map((x) => [x.id, x])); for (const x of mine[l] || []) if (t.has(x.id) && (!b.has(x.id) || !sameThing(b.get(x.id), x)) && sameThing(t.get(x.id), x)) shared++; } const older = shared > 0;
+
+  // the same piece modeled by both: theirs goes into mine, or stays beside it
+  const alias = new Map(); T0: { const b = new Set(B.members.map((x) => x.id)), mm = mine.members.filter((m) => !b.has(m.id)), ids = new Set(mine.members.map((m) => m.id)), tt = theirs.members.filter((m) => !b.has(m.id) && !ids.has(m.id)); if (!mm.length || !tt.length) break T0; const cell = new Map(), k = (p) => p.map((v) => Math.round(v / 4)); for (const m of mm) { const c = k(m.start.map((v, i) => v + m.end[i])); (cell.get(c.join()) || cell.set(c.join(), []).get(c.join())).push(m); } const used = new Set();
+    for (const y of tt) { const c = k(y.start.map((v, i) => v + y.end[i])); let hit = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) for (const m of cell.get([c[0] + i, c[1] + j, c[2] + l].join()) || []) if (!used.has(m.id) && memberCost(m, y)[0] < 10 && (m.type !== 'plate' || sameThing(m.outline, y.outline)) && (!hit || memberCost(m, y)[0] < memberCost(hit, y)[0])) hit = m; if (!hit) continue; used.add(hit.id); const ch = ask({ key: 'twice:' + hit.id + ':' + y.id, why: 'twice', list: 'members', id: hit.id, other: y.id, a: null, m: hit, t: y, options: ['mine', 'theirs', 'both'] }); if (ch !== 'both') alias.set(y.id, { id: hit.id, use: ch === 'theirs' ? y : null, turned: memberCost(hit, y)[2] }); } }
+  const flip = (e) => (e === 'start' ? 'end' : 'start'), as = (id) => alias.get(id)?.id || id, partAs = (id) => { const [o, ...r] = String(id).split('.'); return [as(o), ...r].join('.'); };
+  const T = !alias.size ? theirs : { ...theirs, members: theirs.members.filter((m) => !alias.has(m.id)).map((m) => (m.attach && alias.has(m.attach) ? { ...m, attach: as(m.attach) } : m)), connections: theirs.connections.map((c) => { const ids = membersOf(c).filter((id) => alias.has(id)); if (!ids.length) return c; const n = clone(c); kindAsk(n, 'mapMembers', n, as); for (const id of ids) if (alias.get(id).turned) { const e = (kindAsk(c, 'ends', c) || []).find(([q]) => q === id); if (e) kindAsk(n, 'setEnd', n, as(id), flip(e[1])); } if (n.extra) { const x = mapExtra(n, { member: as }); if (x) n.extra = x; else delete n.extra; } return n; }), welds: theirs.welds?.map((w) => (w.on.some((id) => alias.has(id.split('.')[0])) ? { ...clone(w), on: w.on.map(partAs), at: { ...clone(w.at), ...(w.at?.part ? { part: partAs(w.at.part) } : {}) } } : w)) };
+
+  /** One list, thing by thing: in the order of mine, then what is only theirs. */
+  function list(name, b0, m0, t0, no) {
+    const key = keyOf(name), b = new Map((b0 || []).map((x) => [key(x), x])), t = new Map((t0 || []).map((x) => [key(x), x])), m = new Map((m0 || []).map((x) => [key(x), x])), out = [], one = (id) => {
+      const x = m.get(id), y = t.get(id), a = b.get(id), base = { key: name + ':' + id, list: name, id, a: a || null, m: x || null, t: y || null };
+      if (x && y) { if (sameThing(x, y)) { if (!a || !sameThing(a, x)) took.both++; return x; } if (a && sameThing(a, x)) { note('theirs', name, id, 'changed'); return y; } if (a && sameThing(a, y)) { note('mine', name, id, 'changed'); return x; } if (name === 'keptMarks' && x.s === y.s) { note('theirs', name, id, 'changed'); return { ...x, ids: [...new Set([...x.ids, ...y.ids])], ...(x.o || y.o ? { o: [...new Set([...(x.o || []), ...(y.o || [])])] } : {}), ...(x.n && x.ids.length === y.ids.length ? {} : { n: undefined }) }; } return ask({ ...base, why: 'both', options: ['mine', 'theirs'] }) === 'theirs' ? y : x; }
+      const z = x || y, side = x ? 'mine' : 'theirs', other = x ? 'theirs' : 'mine'; if (!z) { took.both++; return null; }
+      if (!a) { if (older && !no && (name === 'members' || name === 'connections' || name === 'footings' || name === 'stairs')) { const c = ask({ ...base, why: 'only', options: ['keep', 'drop'], side }); note(side, name, id, c ? (c === 'drop' ? 'gone' : 'added') : 'asked'); return c === 'drop' ? null : z; } note(side, name, id, 'added'); return z; }
+      if (sameThing(a, z)) { note(other, name, id, 'gone'); return null; } const c = ask({ ...base, why: 'gone', options: ['mine', 'theirs'], side }); return c === 'theirs' ? y || null : c === 'mine' ? x || null : z;
+    };
+    for (const id of new Set([...m.keys(), ...t.keys(), ...(no ? [] : b.keys())])) { const v = one(id); if (v) out.push(clone(v)); } return out;
+  }
+  function value(k, a, x, y, no) { if (sameThing(x, y)) { if (!sameThing(a, x)) took.both++; return x; } if (!no && sameThing(a, x)) { note('theirs', 'settings', k, y === undefined ? 'gone' : 'changed'); return y; } if (!no && sameThing(a, y)) { note('mine', 'settings', k, x === undefined ? 'gone' : 'changed'); return x; } if (no && (x === undefined || y === undefined)) { note(x === undefined ? 'theirs' : 'mine', 'settings', k, 'added'); return x === undefined ? y : x; } return ask({ key: 'settings:' + k, why: 'both', list: 'settings', id: k, a: a ?? null, m: x ?? null, t: y ?? null, options: ['mine', 'theirs'] }) === 'theirs' ? y : x; }
+
+  const S = { format: mine.format, version: mine.version, uid: mine.uid, seq: mine.seq };
+  for (const k of new Set([...Object.keys(mine), ...Object.keys(T), ...Object.keys(B)])) {
+    if (NOT.has(k) || k === 'rc') continue; const no = blank(k); if (LISTS.includes(k)) { const l = list(k, no ? [] : B[k], mine[k], T[k], no); if (l.length || Array.isArray(mine[k]) || (Array.isArray(T[k]) && ['footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases'].includes(k))) S[k] = l; if (!l.length && !['members', 'connections', 'footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases', 'levels'].includes(k)) delete S[k]; continue; }
+    const v = value(k, no ? undefined : B[k], mine[k], T[k], no); if (v !== undefined) S[k] = clone(v);
+  }
+  if (mine.rc || T.rc) { const part = (n) => list('rc.' + n, B.rc?.[n], mine.rc?.[n], T.rc?.[n], false), rest = value('rc', B.rc && { ...B.rc, elements: 0, loose: 0 }, mine.rc && { ...mine.rc, elements: 0, loose: 0 }, T.rc && { ...T.rc, elements: 0, loose: 0 }, false) || {}, elements = part('elements'), loose = part('loose'); if (elements.length || loose.length || rest.settings) S.rc = { ...clone(rest), elements, loose }; }
+  for (const [y, a] of alias) if (a.use) { const i = S.members.findIndex((m) => m.id === a.id); if (i >= 0) S.members[i] = { ...clone(a.use), id: a.id }; void y; }
+  S.levels?.sort((a, b) => a.z - b.z); S.phases?.sort((a, b) => a.n - b.n); if (S.issues) S.issues.sort((a, b) => (a.sheet === b.sheet ? (a.rev.length - b.rev.length || (a.rev < b.rev ? -1 : 1)) : 0) || String(a.date).localeCompare(String(b.date)));
+
+  // ---- what no longer fits together: each thing was right in its own copy ----
+  const back = (id) => mine.members.find((m) => m.id === id) || T.members.find((m) => m.id === id) || B.members.find((m) => m.id === id);
+  const needs = (list, x, ids) => { const have = new Set(S.members.map((m) => m.id)), lost = ids.filter((id) => !have.has(id) && back(id)); if (!ids.some((id) => !have.has(id))) return true; if (!lost.length) return false; const c = ask({ key: 'needs:' + list + ':' + x.id, why: 'needs', list, id: x.id, a: null, m: mine[list]?.find((q) => q.id === x.id) || null, t: T[list]?.find((q) => q.id === x.id) || null, options: ['keep', 'drop'], lost }); if (c === 'drop') return false; for (const id of lost) S.members.push(clone(back(id))); return true; };
+  for (let i = 0; i < S.members.length; i++) { const m = S.members[i]; if (m.attach && !needs('members', m, [m.attach])) { delete m.attach; delete m.weld; delete m.role; } }
+  S.connections = S.connections.filter((c) => needs('connections', c, membersOf(c)));
+  const held = new Map(), out = new Set(); for (const c of S.connections) for (const k of kindAsk(c, 'takes', c) || []) { const o = held.get(k); if (!o || out.has(o.id)) { held.set(k, c); continue; } const m = mine.connections.some((x) => x.id === o.id) ? o : c, y = m === o ? c : o; if (out.has(c.id)) continue; const ch = ask({ key: 'end:' + [o.id, c.id].sort().join(':'), why: 'end', list: 'connections', id: m.id, other: y.id, a: null, m, t: y, options: ['mine', 'theirs'] }), go = ch === 'theirs' ? m : y; out.add(go.id); held.set(k, go === m ? y : m); }
+  if (out.size) S.connections = S.connections.filter((c) => !out.has(c.id));
+  if (S.welds) { const have = new Set([...S.members, ...S.connections, ...(S.stairs || []), ...(S.plant || [])].map((x) => x.id)); S.welds = S.welds.filter((w) => { if (w.on.every((id) => have.has(id.split('.')[0]))) return true; note('mine', 'welds', w.id, 'gone'); return false; }); const nos = new Set(); for (const w of S.welds) { if (nos.has(w.no)) w.no = 1 + Math.max(...S.welds.map((q) => q.no || 0)); nos.add(w.no); } if (!S.welds.length) delete S.welds; }
+  { const tags = new Set([...(S.gens || []), ...(S.plant || [])].map((g) => g.id)); for (const m of S.members) if (m.gen && !tags.has(m.gen.split(':')[0])) delete m.gen; const used = new Set((S.phases || []).map((p) => p.n)); for (const x of [...S.members, ...(S.footings || []), ...(S.stairs || [])]) if (x.phase && !used.has(x.phase)) { used.add(x.phase); S.phases.push({ n: x.phase, name: '' }); } S.phases?.sort((a, b) => a.n - b.n); }
+  return { state: S, asks, open: asks.filter((q) => !q.choice).length, took, log, older };
+}
+
+/** The texts of the other copy that the merged state names (issued sheets, pictures, files, versions), put in this model's stores. */
+export function carryTexts(model, other, state) {
+  const said = JSON.stringify([state.issues, state.pictures, state.backgrounds, state.refModels, state.topics, state.versions, state.ids].map((x) => x || 0)), hashes = new Set(said.match(/cc53-[0-9a-f]{14}/g) || []); let lost = 0;
+  for (const h of hashes) { let ok = false; for (const k of ['issueCopies', 'pictureSrcs', 'refFiles', 'idsTexts']) { if (model[k].has(h)) { ok = true; continue; } const x = other[k].get(h); if (x) { model[k].put(x); ok = true; } } if (!ok) lost++; }
+  for (const h of other.namedCopies?.() || []) if (!model.issueCopies.has(h) && other.issueCopies.get(h)) model.issueCopies.put(other.issueCopies.get(h)); return lost;
+}
