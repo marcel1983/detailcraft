@@ -51,6 +51,8 @@ $__groupMore = [
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
         ['weldlist', Lang::t('weld.menu'), Lang::t('weld.menu.title')],   // MW.659: the Welds tab (weld-ui.js)
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
+        ['production', Lang::t('prod.menu'), Lang::t('prod.menu.title')],   // prod-ui.js
+        ['loads', Lang::t('prod.menu.loads'), Lang::t('prod.menu.loads.title')],   // loads-ui.js
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
         ['exchange', Lang::t('xch.menu'), Lang::t('xch.menu.title')],   // xch-ui.js
@@ -306,6 +308,8 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="topics" tabindex="-1"><?= Lang::e('bcf.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="prod" tabindex="-1"><?= Lang::e('prod.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="compare" tabindex="-1"><?= Lang::e('cmp.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>

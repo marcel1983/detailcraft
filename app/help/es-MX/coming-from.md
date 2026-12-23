@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: e29fc6c3
+from: a737eb7c
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -20,6 +20,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de colocación toman cruces de ejes, extremos, puntos medios, cruces, esquinas, puntos a escuadra con un miembro y distancias a lo largo de él, y las líneas de un [dibujo de fondo](topic:backgrounds); escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de los ejes](topic:work-planes)) |
 | Dibujos de referencia debajo del modelo | {{ui:Dibujo como fondo…}}: DXF, DWG y PDF, con capas, escala, comparación de revisiones y líneas convertidas en rejillas de cualquier tipo y piezas ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Modelos de referencia de otras disciplinas y un gestor de interferencias | {{ui:Modelo 3D de otra disciplina…}}: IFC, STEP, OBJ y STL, con comparación de revisiones ([Modelos de referencia](topic:reference-models)); la pestaña {{ui:Interferencias}} revisa por reglas y guarda el estado de cada interferencia ([Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas)) |
+| Historial del modelo, comparación de dos versiones y unión de dos copias | La pestaña {{ui:Comparar}}: versiones guardadas con nombre en el archivo, qué cambió y qué volver a emitir, recuperar todo o algunas piezas, y unir la copia en que trabajó un colega ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 | Los comandos de columna, viga y placa | {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Contraviento}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de diálogo de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha siempre está activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, rotación y ajustes de profundidad | {{ui:Posición}} (parte superior del acero, centrado o inferior en la línea) y {{ui:Rotación (°)}}. No hay desfases horizontales separados |
@@ -37,8 +38,9 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con varillas |
 | Archivos SDNF, CIS/2 y STEP | {{ui:Acero para otros programas…}} escribe los tres, de todo el modelo, una fase o la selección; SDNF y CIS/2 también se leen, con una tabla para los nombres de perfiles ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)) |
 | Incidencias BCF en un programa de coordinación | {{ui:Incidencias con otras especialidades (BCF)…}}: leer, ir a la vista, contestar y escribir de vuelta, versiones 2.1 y 3.0 ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
+| Estado de fabricación, lotes y embarques en un sistema de producción | La pestaña {{ui:Producción}}: etapas por pieza con historial y color, lotes con sus propias listas y archivos CNC, cargas de camión con dibujo y lista de embarque, y una tabla para enviar al taller y leer de vuelta ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Varillas en cualquier pieza de concreto | Zapatas aisladas con malla inferior y varillas de arranque, y vigas, columnas, losas y muros rectangulares en la pestaña {{ui:Concreto}} ([Detallar vigas, columnas, losas y muros de concreto reforzado](topic:reinforced-concrete)) |
-| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` en su computadora. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en conjunto con TeamWork](topic:work-live)) |
+| Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` en su computadora. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en conjunto con TeamWork](topic:work-live)), o en modelos guardados en el servidor del propio taller, con personas, permisos y versiones ([El servidor del taller](topic:shop-server)) |
 | Historial de deshacer | {{key:Mod+Z}} y {{key:Mod+Y}}, hasta 200 pasos, que se conservan hasta que abre o inicia otro modelo |
 
 ## Diferencias que confunden a la gente

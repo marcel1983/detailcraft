@@ -20,6 +20,7 @@ import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
 import { ownerOf } from './hand-welds.js';
 import { kindAsk } from './conn-kinds.js';
+import { cleanCustom } from './profiles.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
@@ -28,16 +29,18 @@ import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
 import { namedFiles } from './ref-state.js';
 import { cleanRefModel, MAX_REFMODELS } from './rmod-rec.js';
 import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
+import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
+import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 7;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js)
+export const SCHEMA = 8;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', ...SHEET_KEYS];
+const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -49,10 +52,10 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', gens: 'id', ...SHEETS },
-  personal: ['seq'],
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS },
+  personal: ['seq', 'copyOf'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
   refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') parts(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v);
@@ -75,7 +78,7 @@ export const ISSUE_ROOM = 400 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', ...SHEETS };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {
@@ -90,7 +93,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'pictures', 'backgrounds', 'refModels', 'topics', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -121,9 +124,19 @@ function readBack(s) {
     for (const p of list.slice(0, MAX_TOPICS)) { const c = cleanTopic(p); if (!c || seen.has(p.id) || !kept(p, c)) bad.add('topics/' + p?.id); else out.topics.push(c); seen.add(p?.id); }
     if (!out.topics.length) delete out.topics;
   }
+  if (s.versions !== undefined) {   // and the versions
+    const list = Array.isArray(s.versions) ? s.versions : [], seen = new Set(); out.versions = [];
+    if (list !== s.versions || list.length > MAX_VERSIONS) bad.add('versions');
+    for (const p of list.slice(0, MAX_VERSIONS)) { const c = cleanVersion(p); if (!c || !/^e\d{1,16}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('versions/' + p?.id); else out.versions.push({ id: p.id, ...c }); seen.add(p?.id); }
+    if (!out.versions.length) delete out.versions;
+  }
   if (cleanIdsRef(s.ids)) out.ids = s.ids;
   return { state: out, bad };
 }
+
+/** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
+export const stepsBetween = (a, b) => CORE.diff(whole(a), whole(b));
+export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 
 export function createLive(getModel) {
   let client = null, g = 0, queued = false, bound = null;
@@ -225,8 +238,8 @@ export function createLive(getModel) {
     },
     sheetLabel() { return t('live.where.model'); },
     /** The host's checks: the model with the edit in it reads as a file does, nothing refused or changed that was not before; and every member a
-     *  connection, bolt group or stair names is in it, and no custom profile in use changed. */
-    validate(ops) {
+     *  connection, bolt group or stair names is in it, and no custom profile in use changed. `see(after, now)`: one more look, by the shop's server (server/room.mjs), → a reason or null. */
+    validate(ops, see = null) {
       if (!Array.isArray(ops) || !ops.every((op) => op && typeof op === 'object' && pathOk(op))) return 'invalid';
       const now = M().state;
       let s;
@@ -234,6 +247,7 @@ export function createLive(getModel) {
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
+        const why = see?.(s, now); if (why) return why;
       } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? parts(v).some(bad) : false);
@@ -252,7 +266,8 @@ export function createLive(getModel) {
         if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
       }
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
-      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== undefined && old !== canonical(p); });
+      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== canonical(p); });
+      if (changed.some((p) => !was.has(p.name.toUpperCase()) && !cleanCustom(p).ok)) return 'invalid';   // a new one with the name of a catalog section would change every piece that is one: the program refuses it too
       if (changed.length) { const used = usedProfiles(now); if (changed.some((p) => used.has(p.name.toUpperCase()))) return 'invalid'; }
       return null;
     },
@@ -268,7 +283,11 @@ export function createLive(getModel) {
       claimIds();
       m.version++; m.emit('load');
     },
-    hash() { const s = JSON.parse(JSON.stringify(M().state)); delete s.seq; return canonical(s); },
+    /** The texts the state names by hash and this window has not got; and some of them, given from elsewhere (central.js: they do not all fit in an edit). */
+    lacking() { const m = M(), s = m.state, out = new Set(); if (s.ids?.hash && !m.idsTexts.has(s.ids.hash)) out.add(s.ids.hash); for (const p of s.pictures || []) if (p.hash && !m.pictureSrcs.has(p.hash)) out.add(p.hash); for (const h of namedFiles(s)) if (h && !m.refFiles.has(h)) out.add(h); for (const h of m.namedCopies()) if (!m.issueCopies.has(h)) out.add(h); return [...out]; },
+    give(texts) { keepTexts(texts); changed(); },
+    textOf(h) { const m = M(); return m.idsTexts.get(h) || m.pictureSrcs.get(h) || m.refFiles.get(h) || m.issueCopies.get(h) || null; },
+    hash() { const s = JSON.parse(JSON.stringify(M().state)); delete s.seq; delete s.copyOf; return canonical(s); },
     bind(c) {
       client = c;
       const m = bound = getModel();
@@ -292,6 +311,7 @@ export function createLive(getModel) {
         return l;
       };
       m.change = function (label, fn) {
+        if (client?.role === 'viewer' && !own()) throw new Error(client.lookText?.(label) || t('live.refused.role'));   // before it is made: who called must not go on as if it were
         const n = m.undoStack.length, top0 = m.undoStack[n - 1];
         const r = orig.change.call(m, label, fn);
         const top = m.undoStack[m.undoStack.length - 1];
@@ -302,11 +322,11 @@ export function createLive(getModel) {
         return r;
       };
       const topLabel = (st) => (st.length ? st[st.length - 1].label || '' : '');
-      m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); if (!client.undo()) return null; m.emit('undo'); return l; };
-      m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); if (!client.redo()) return null; m.emit('redo'); return l; };
+      m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); m.stepSaid = !!client.undoClient?.().undoStack.length; if (!client.undo()) return null; m.emit('undo'); return l; };
+      m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); m.stepSaid = !!client.undoClient?.().redoStack.length; if (!client.redo()) return null; m.emit('redo'); return l; };
       Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? !!m.undoStack.at(-1)?.own : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
       Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? !!m.redoStack.at(-1)?.own : !!client && client.canRedo()) });
-      live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo']) delete m[k]; };
+      live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo', 'stepSaid']) delete m[k]; };
       return live;
     },
     unbind() { live.restore?.(); releaseIds(); const m = M(); m.undoStack = []; m.redoStack = []; client = null; },
@@ -325,7 +345,8 @@ export function createLiveAdapter({ host } = {}) {
     let offs = [];
     const say = (m) => { try { app.print && app.print(m); } catch { /* no message line */ } };
     const off = lv.on((c) => {
-      if (c && c.adapter === a) { a.bind(c); offs = messages(c, say); offs.push(attachPresence(c, a, presenceView(app), { t })); app.live = a; }
+      if (c && c.adapter === a) { a.bind(c); offs = app.central?.messages ? app.central.messages(c) : messages(c, say);   // central.js says why the shop's server put an edit back
+         offs.push(attachPresence(c, a, presenceView(app), { t })); app.live = a; }
       else if (!c && a.client) { offs.forEach((f) => f()); a.unbind(); app.live = null; off(); }
     });
   }

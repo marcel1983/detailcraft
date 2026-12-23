@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * room-worker.mjs — the worker thread one open project runs in (projects.mjs starts it). What comes from the network is unpacked here, not in the thread that answers everybody.
+ *   in   { id, do, args } → { id, ok } | { id, error: { code } }      { conn, who, token, bytes }  a message of a person in the project → { done: conn }
+ *   out  { to: conn | null (all), except, bytes }      { drop: conn }
+ */
+import { parentPort, workerData } from 'node:worker_threads';
+import { pack, unpack } from '../app/live-client.js';
+import * as I18n from '../app/i18n.js';
+import { Model, starterState } from '../app/model.js';
+import { Room } from './room.mjs';
+import { Store } from './store.mjs';
+import { copyProject } from './disk.mjs';
+
+const { dir, id, keep, strings } = workerData;
+I18n.init({ strings });
+const post = (to, m, except = null) => { const bytes = pack(m); parentPort.postMessage({ to, except, bytes }); };
+let room = null;
+
+const FULL = new Set(['ENOSPC', 'EDQUOT']);
+const DO = {
+  /** A new project: from a file, or empty. */
+  make({ text, name, who }) {
+    const m = new Model(starterState(name));
+    let warnings = [];
+    if (text) { const r = m.load(text); warnings = r.warnings; if (r.cut) throw Object.assign(new Error('cut'), { code: 'cut' }); delete m.state.copyOf; }
+    m.state.name = name;
+    Store.make(dir, m.toJSON(), { by: who.name, byId: who.id });
+    return { warnings };
+  },
+  open() { room = new Room(new Store(dir, { keep }), { send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); return { ...r, warnings: room.warnings }; },
+  leave: ({ conn }) => room.leave(conn),
+  who: ({ conn, who }) => room.setWho(conn, who),
+  info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
+  versions: () => room.versions(), edits: ({ q }) => room.edits(q),
+  keep: ({ who, label }) => room.keep(who, label), letGo: ({ q }) => room.letGo(q), goBack: ({ q, who, all }) => room.goBack(q, who, all),
+  file: ({ q }) => room.fileAt(q ?? room.q), takeCopy: ({ who }) => room.takeCopy(who, id),
+  plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
+  look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label }) => room.join3(plan, take, q, who, label),
+  text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
+  copyTo: ({ to }) => copyProject(dir, to),
+  end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },
+};
+parentPort.on('message', async (m) => {
+  if (m.conn !== undefined && m.bytes) {
+    let msg = null;
+    try { msg = unpack(m.bytes); } catch { parentPort.postMessage({ drop: m.conn, bad: true }); }
+    try { if (msg?.t === 'hello' && !room.conns.has(m.conn)) { if (typeof m.token !== 'string' || msg.b?.proof?.t !== m.token) post(m.conn, { t: 'deny', b: { reason: 'token' } }); else room.join(m.conn, m.who, msg.b); } else if (msg) room.message(m.conn, msg); }
+    catch (e) { parentPort.postMessage({ trouble: String(e?.stack || e).slice(0, 2000) }); parentPort.postMessage({ drop: m.conn, bad: true }); }
+    parentPort.postMessage({ done: m.conn, size: m.bytes.length });
+    return;
+  }
+  try { parentPort.postMessage({ id: m.id, ok: (await DO[m.do](m.args || {})) ?? null }); }
+  catch (e) { parentPort.postMessage({ id: m.id, error: { code: FULL.has(e?.code) ? 'space' : e?.code || 'failed', say: e?.say || '', trouble: String(e?.stack || e).slice(0, 2000) } }); }
+});

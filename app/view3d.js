@@ -108,6 +108,7 @@ export class View3D {
     this.handWelds = null;   // hand-weld-ui.js marks()
     this.partPick = null;    // { click({ ref, point }, { x, y }), move({ x, y } | null) } while a tool picks parts instead of grid nodes
     this.modelLayer = null;  // rmod-view.js: other trades' 3D models, the same way
+    this.cmpLayer = null;    // cmp-view.js: a version of the model from before, against this one
     this.refLayer = null;    // ref-view.js: the drawings laid under the model, a group of their own beside the scene
     this.weldAt = null;      // (point of the view, what is under it) → the ref of a weld put in by hand there, or null
     this.spotWelds = [];  // MW.659: [{ p, label }] spot welds read from a CSV file, drawn in the overlay
@@ -225,9 +226,15 @@ export class View3D {
     this.mats.hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.pick), depthTest: false, transparent: true, opacity: 0.9 });
     this.mats.pickLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.pick) });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
-    this.styleBars();
+    this.styleBars(); this.cmpLayer?.themed();
     if (this.clipPlanes) this.applyClipping();
     this.render();
+  }
+
+  /** The material of a part: by what it is, or the color something else gives it (partColor(part) → '#rrggbb' | '' : prod-ui.js, by its stage in the shop); paintKey says when those colors change. */
+  matOf(p) {
+    const c = this.partColor?.(p); if (!c) return p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+    const k = 'paint' + c; if (!this.mats[k]) this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); return k;
   }
 
   /** FX.1116: the bars' material by display mode (the bar lines and lap marks are made again from it). */
@@ -333,7 +340,7 @@ export class View3D {
     for (const p of built.parts) {
       if (!shown(p.phase)) continue;
       const ent = this.partEntry(p), geo = ent.geo;   // 0.10 PERF.36: one geometry (and its edges) per profile, length and cuts, shared by the parts that are alike and kept between rebuilds
-      const matKey = p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+      const matKey = this.matOf(p);
       const f = p.frame;
       const basis = new THREE.Matrix4().makeBasis(v3(f.u), v3(f.v), v3(f.x));
       basis.setPosition(new THREE.Vector3(...f.o).addScaledVector(v3(f.v), p.voff));
@@ -571,7 +578,7 @@ export class View3D {
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
     return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
-      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode]);
+      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : [])]);
   }
 
   /**
@@ -602,7 +609,7 @@ export class View3D {
     const needBy = new Map();
     for (const p of add) {
       const ent = this.partEntry(p);
-      const matKey = p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+      const matKey = this.matOf(p);
       const bm = inc.byMat.get(matKey);
       if (!bm) return false;
       const nb = needBy.get(bm) || { inst: 0, v: 0, i: 0, geos: new Set() };
@@ -921,7 +928,7 @@ export class View3D {
     for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
-    this.refLayer?.clip(planes); this.modelLayer?.clip(planes);
+    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cmpLayer?.clip(planes);
     this.render();
   }
 
@@ -942,7 +949,7 @@ export class View3D {
 
   fit() {
     if (this.box.isEmpty()) this.box.set(new THREE.Vector3(-5000, -5000, 0), new THREE.Vector3(5000, 5000, 3000));
-    const b = this.box.clone(); this.refLayer?.grow(b); this.modelLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
+    const b = this.box.clone(); this.refLayer?.grow(b); this.modelLayer?.grow(b); this.cmpLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
     const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     if (this.mode === '3d') {
       const radius = Math.max(size.length() / 2, 1);

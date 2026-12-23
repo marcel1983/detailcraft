@@ -145,6 +145,7 @@ export function mountDrawings(ctx) {
       for (const p of pics) m.issueCopies.put(p);
       for (const some of batchesOf(list, copies, m.editRoom, pics)) if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(some); tx.keepMarks(keep(some)); })) { o.show(); return; }
       o.show(set);
+      void ctx.issuedNow?.(list);   // a version of the model kept with the issue, when that is asked for (ver-ui.js)
       print((list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length })) + (full ? ' ' + tr('issue.copy.full', { n: full }) : ''));
     } finally { issuing = false; }
   }
@@ -327,5 +328,5 @@ export function mountDrawings(ctx) {
 
   /** The set again after the title block changed, when a drawings window is open. */
   function refreshDrawings() { if (ui.dwg.open && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown(); if (ui.shop.open && shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop(); }
-  return { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange: rules.askChange };
+  return { refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange: rules.askChange };
 }

@@ -97,6 +97,7 @@ DetailCraft builds these connections:
 | Weights of metric bolts, anchor rods and grades other than A325 and A490; nuts and washers on bolts placed on their own | The bolt list counts them and says how many have no weight ([Marks and the bill of materials](topic:marks-and-bom)) |
 | Shear studs from another program's IFC file as studs of their beam | They come in as loose bolts, each in its place. Studs in an IFC file that DetailCraft wrote come back on their beam |
 | Bolts, welds, copes, grids, loads and curved members read from SDNF and CIS/2; solids from STEP made into steel; a live connection to an issue (BCF) server | Members, plates and holes are read, the rest is counted ([Send steel to other programs, and read theirs](topic:exchange-steel)); issues go by file ([Exchange issues with other trades](topic:coordination-issues)) |
+| Work hours, cost, buying and stock; a live link to a production system; reading labels with the camera; bar codes; axle loads, lashing and road permits of a truck | {{ui:Production}} keeps the stages, lots and loads, reads the shop's table and prints labels with a QR code ([Follow production](topic:production), [Load trucks](topic:truck-loads)) |
 | Custom report layouts | The CSV files and one Excel workbook with every list ([Open, save and export files](topic:files#exports)) |
 
 ## Panels
@@ -109,8 +110,9 @@ DetailCraft builds these connections:
 
 | Not yet | Instead, today |
 |---|---|
-| Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file. Cloud saving is not available yet |
+| Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file, or keep the models on one computer of your own network, where everybody works in them ([The shop's server](topic:shop-server)). Cloud saving is not available yet |
 | Other people's cursors and "is editing" labels in a TeamWork session; grids, levels and phases merged item by item | Edits still merge (grids, levels and phases go whole, the later change wins); see [Detail one structure together, live](topic:work-live) |
+| Comparing two versions of a drawing line by line, or concrete bar by bar; mixing what two people changed in one piece; who made each change, except on the shop's server | The {{ui:Compare}} tab tells what changed in the steel and which drawings that touches; in a merge each piece is taken whole from one copy ([Keep versions, compare and merge](topic:versions-and-compare)) |
 
 ## Platforms
 

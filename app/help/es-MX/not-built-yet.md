@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: b5e269f5
+from: b2c12091
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -91,6 +91,7 @@ DetailCraft construye estas conexiones:
 | Un dibujo de fondo en una lámina o en un archivo exportado; archivos DWG anteriores a 2000 como fondo; una viga dibujada con dos líneas reconocida como una pieza | Los fondos son para la pantalla; guarde los DWG antiguos como DXF; elija la línea de centro de la viga ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Archivos NC de ángulos y tubos redondos con un despatín, de cortes que se juntan, y de un tubo redondo rolado con un extremo cortado para asentar en otro tubo | Estas piezas se quedan sin archivo NC, y {{ui:Revisar archivos NC…}} dice por qué; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Pernos, soldaduras, despatines, ejes, cargas y piezas curvas leídos de SDNF y CIS/2; sólidos de STEP convertidos en acero; conexión en vivo con un servidor de incidencias (BCF) | Se leen piezas, placas y agujeros, y lo demás se cuenta ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)); las incidencias van por archivo ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
+| Horas de trabajo, costos, compras y existencias; conexión en vivo con un sistema de producción; leer etiquetas con la cámara; códigos de barras; peso por eje, amarres y permisos de carretera de un camión | {{ui:Producción}} guarda las etapas, los lotes y las cargas, lee la tabla del taller e imprime etiquetas con código QR ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Lugares de piezas soldadas marcados en tubos redondos y secciones formadas en frío en los archivos NC | Se escriben la marca de pieza (SI) y las placas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares, placas dobladas y perforaciones en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |
@@ -108,8 +109,9 @@ DetailCraft construye estas conexiones:
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Guardado en la nube y sincronización entre computadoras | Guarde archivos `.detailcraft` y compártalos como cualquier archivo. El guardado en la nube todavía no está disponible |
+| Guardado en la nube y sincronización entre computadoras | Guarde archivos `.detailcraft` y compártalos como cualquier archivo, o tenga los modelos en una computadora de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
 | Cursores de otras personas y etiquetas de "está editando" en una sesión de TeamWork en vivo; ejes, niveles y fases fusionados elemento por elemento | Las ediciones siguen fusionándose (ejes, niveles y fases se reemplazan completos, gana el cambio más reciente); vea [Detallar una estructura juntos, en vivo](topic:work-live) |
+| Comparar dos versiones de un plano línea por línea, o el concreto varilla por varilla; mezclar lo que dos personas cambiaron en una pieza; quién hizo cada cambio, salvo en el servidor del taller | La pestaña {{ui:Comparar}} dice qué cambió en el acero y a qué planos afecta; al unir, cada pieza se toma entera de una copia ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 
 ## Plataformas
 

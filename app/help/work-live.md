@@ -8,7 +8,7 @@ keywords: live, camera, show cameras, follow, live teamwork, studio live, togeth
 
 ## What you will learn
 
-What happens to a model while several people detail it at the same time. CadCraft Studio starts and joins the TeamWork session (Share, Join); this page is about the model itself.
+What happens to a model while several people detail it at the same time. CadCraft Studio starts and joins the TeamWork session (Share, Join); this page is about the model itself. In such a session one person's computer has the model, and it ends when they close it. To keep a model where everybody can open it any day, each with their own rights, see [The shop's server](topic:shop-server).
 
 ## Everyone works at once
 

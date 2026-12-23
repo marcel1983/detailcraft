@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * naming.mjs — which piece a change is about, for the pages of the server (server/web/project.js): by its mark and its place on the grids, not by the model's own numbers. Nothing here is in a
+ * language: the page puts the words.
+ *
+ *   const N = new Names(state)       marks and places as they are in this state; what it does not have any more is said by its profile and place
+ *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
+ *   describe(ops, before, N, { most }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all
+ *   between(a, b) → [{ field, from, to }]      what is other in one thing
+ */
+import { build } from '../app/build.js';
+import { markParts } from '../app/marks.js';
+import { markOpts } from '../app/mark-rules.js';
+import { placeOf } from '../app/site-places.js';
+import { membersOf, connKind, kindHas, endsOf, mainOf } from '../app/conn-kinds.js';
+import { valueAt } from '../app/central-join.js';
+
+const FIELDS = 6, point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+/** A value small enough to be read in a line, or undefined. */
+const small = (v) => (v === undefined || v === null ? null : typeof v === 'string' ? v.slice(0, 80) : typeof v !== 'object' ? v : Array.isArray(v) && v.length <= 6 && v.every((x) => typeof x === 'number' || typeof x === 'string') ? v : undefined);
+const fieldOf = (field, a, b) => { const from = small(a), to = small(b); return from === undefined || to === undefined ? { field } : { field, from, to }; };
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export const between = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].filter((k) => k !== 'id' && !same(a?.[k], b?.[k])).slice(0, FIELDS).map((k) => fieldOf(k, a?.[k], b?.[k]));
+
+export class Names {
+  constructor(state) {
+    this.state = state; this.marks = new Map(); this.by = new Map((state.members || []).map((m) => [m.id, m]));
+    try { this.marks = markParts(build(state), markOpts(state)).partMark; } catch { /* without marks: by profile and place */ }
+  }
+  _place(a, b) { try { return point(a) && point(b) ? placeOf(this.state, a, b).slice(0, 60) : ''; } catch { return ''; } }
+  _marks(ids) { return [...new Set((ids || []).slice(0, 400).map((id) => this.marks.get(id)).filter(Boolean))]; }
+  of(list, id, x = valueAt(this.state, [list, '#' + id])) {
+    const w = { list, id: String(id ?? '') }; if (!x || typeof x !== 'object') return w;
+    const put = (o) => { for (const [k, v] of Object.entries(o)) if (typeof v === 'number' ? v > 0 : v) w[k] = typeof v === 'string' ? v.slice(0, 80) : v; return w; };
+    if (list === 'members') return put({ type: String(x.type || ''), mark: this.marks.get(x.id), profile: String(x.profile || ''), place: this._place(x.start, x.end) });
+    if (list === 'connections') {
+      const ids = [...new Set(membersOf(x))].filter(Boolean), e = endsOf(x)[0], m = this.by.get(e ? e[0] : mainOf(x)), p = m && (e ? m[e[1]] : x.type === 'baseplate' && m.start[2] > m.end[2] ? m.end : m.start);
+      return put({ name: this.state.ownConns?.find((d) => d.id === x.extra?.own)?.name, word: kindHas(x, 'called') || connKind(x), mark: ids.map((k) => this.marks.get(k)).filter(Boolean).join('–'), place: p && this._place(p, p) });
+    }
+    if (['prodLog', 'lots', 'bundles'].includes(list)) { const M = this._marks([...x.ids || [], ...x.to || []]); return put({ name: x.name, mark: M.slice(0, 4).join(', ') + (M.length > 4 ? ' …' : '') || String(x.m || ''), n: (x.ids || x.to || []).length, ...(list === 'prodLog' && Array.isArray(x.st) ? { stages: x.st.slice(0, 10).map((s) => ({ id: String(s).slice(0, 40), name: String(this.state.prodStages?.find((q) => q.id === s)?.name || '').slice(0, 40) })) } : {}) }); }
+    if (list === 'loads') return put({ name: x.name, n: (x.items || []).length });
+    if (list === 'issues') return put({ name: [x.number || x.sheet, x.rev].filter(Boolean).join(' · ') });
+    const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = list === 'welds' && Array.isArray(x.on) ? this._marks(x.on.map((k) => String(k).split('.')[0])).join('–') : '';
+    return put({ name: String(x.name || x.label || x.title || x.text || x.sheet || (list === 'phases' ? x.n : '') || ''), mark: on || (typeof x.mark === 'string' ? x.mark : ''), place: at && this._place(at, at) });
+  }
+}
+
+export function describe(ops, before, N, { most = 12 } = {}) {
+  const by = new Map(); let left = 4000;
+  for (const op of ops) {
+    if (op.o === 'g' || op.o === 'ord') continue;
+    const whole = op.path.length === 1 && (op.o === 'add' || op.o === 'del'), id = whole ? op.id : op.path[1]?.[0] === '#' ? op.path[1].slice(1) : '', key = op.path[0] + '/' + id;
+    let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: op.path[0], id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
+    if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, [op.path[0], '#' + op.id]); continue; }
+    if (e.fields.length >= FIELDS) continue;
+    if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
+    const field = op.path.slice(id ? 2 : 1).filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
+    e.fields.push(op.o === 'put' ? fieldOf(field, valueAt(before, op.path), op.v) : { field });
+  }
+  const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [e.list, '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [] }));
+  return { list, n: by.size };
+}

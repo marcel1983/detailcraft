@@ -21,6 +21,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Picking points anywhere with snaps | The placing tools catch grid crossings, ends, middles, crossings, corners, places square to a member and distances along it, and the lines of a [background drawing](topic:backgrounds); type `@1500,0` or `@2000<45` from the last point ([Draw off the grid](topic:work-planes)) |
 | Reference drawings under the model | {{ui:Drawing as a background…}}: DXF, DWG and PDF, with layers, scale, revisions compared, and lines turned into grids of any kind and members ([Lay a drawing under the model](topic:backgrounds)) |
 | Reference models of other trades, and a clash check manager | {{ui:3D model of another trade…}}: IFC, STEP, OBJ and STL, with revisions compared ([Reference models](topic:reference-models)); the {{ui:Clashes}} tab checks by rules and keeps the state of each clash ([Check for clashes](topic:clash-check#check-by-rules-with-other-trades)) |
+| Model history, comparison of two versions, and merge of two copies | The {{ui:Compare}} tab: versions kept with a name in the file, what changed and what to issue again, bring back all or some, and merge a copy a colleague worked on ([Keep versions, compare and merge](topic:versions-and-compare)) |
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |
@@ -38,8 +39,9 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | IFC export | {{ui:IFC}}: IFC 4.3 or IFC4 of the whole model, with rebar |
 | SDNF, CIS/2 and STEP files | {{ui:Steel for other programs…}} writes the three, whole model, phase or selection; SDNF and CIS/2 are read too, with a table for the section names ([Send steel to other programs, and read theirs](topic:exchange-steel)) |
 | BCF issues in a coordination program | {{ui:Issues with other trades (BCF)…}}: read, go to the view, answer, write back, versions 2.1 and 3.0 ([Exchange issues with other trades](topic:coordination-issues)) |
+| Fabrication status, lots and shipping kept in a production system | The {{ui:Production}} tab: stages by piece with history and color, lots with their own lists and NC files, truck loads with a load drawing and shipping list, and a table to send to the shop and read back ([Follow production](topic:production), [Load trucks](topic:truck-loads)) |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
-| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
+| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)), or on models kept on the shop's own server, with people, rights and versions ([The shop's server](topic:shop-server)) |
 | Undo history | {{key:Mod+Z}} and {{key:Mod+Y}}, up to 200 steps, kept until you open or start another model |
 
 ## Differences that trip people up

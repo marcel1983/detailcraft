@@ -1,0 +1,135 @@
+---
+title: El servidor del taller: un modelo para todos, con permisos
+summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
+keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
+from: 81a54064
+---
+
+## Qué aprenderá
+
+Cómo guardar los modelos del taller en uno de sus propios ordenadores, para que varias personas trabajen en el mismo modelo, con un historial de quién cambió qué. Nada va a internet: el servidor es un programa en su ordenador y atiende a los ordenadores de su red.
+
+Sin servidor nada cambia: los modelos son archivos, como siempre, y una sesión de TeamWork funciona como antes ([Detallar una estructura en conjunto](topic:work-live)).
+
+## Instalarlo
+
+Elija un ordenador que esté encendido en horas de trabajo. Necesita:
+
+1. **Node**, versión 20.19 o más reciente, de su propia página, nodejs.org.
+2. **La carpeta de DetailCraft**, el código fuente completo, por ejemplo en `C:\detailcraft`.
+3. **Las bibliotecas externas**, una sola vez, con conexión a internet. En esa carpeta escriba `npm run fetch-vendor`. Después ya no hace falta internet.
+
+Los demás ordenadores solo necesitan un navegador.
+
+## Arrancar y parar
+
+En la carpeta `server`, escriba:
+
+`detailcraft-server start`
+
+En Windows también puede abrir `detailcraft-server.cmd` con doble clic. En Linux y macOS escriba `./detailcraft-server start`.
+
+La primera vez pide el nombre y la contraseña del primer administrador. Eso solo se puede hacer ahí, en ese mismo ordenador. Después dice la dirección que se abre en un navegador, por ejemplo `http://localhost:8210/`. Deje su ventana abierta: al cerrarla, el servidor se para.
+
+| Escriba | Qué hace |
+|---|---|
+| `detailcraft-server stop` | Guarda y se para |
+| `detailcraft-server state` | Dice si está en marcha, sus direcciones, el espacio libre en el disco y la última copia |
+| `detailcraft-server open` | Desde el próximo arranque, otros ordenadores lo pueden abrir |
+| `detailcraft-server close` | Desde el próximo arranque, solo este ordenador |
+| `detailcraft-server port 8211` | Otro número al final de la dirección, si el 8210 está ocupado |
+| `detailcraft-server copies E:\copias 14` | A dónde van las copias automáticas y cuántas se guardan |
+| `detailcraft-server password ana` | Una contraseña nueva para ana, escrita ahí |
+| `detailcraft-server admin ana` | Hace administradora a ana |
+
+## Dejar entrar a los demás ordenadores
+
+Al principio solo lo puede abrir el ordenador del servidor. Para dejar entrar a los demás de su red, párelo, escriba `detailcraft-server open` y arránquelo de nuevo. Escribe las direcciones que se ponen en los otros ordenadores, como `http://192.168.1.20:8210/`. Si no llegan, el cortafuegos del ordenador del servidor tiene que permitir Node en su red privada.
+
+Si la gente usa un nombre para ese ordenador que no está en la lista, dígalo: `detailcraft-server open taller.lan`. Cualquier otro nombre se rechaza, a propósito.
+
+### Qué significan aquí http y https
+
+- **Una dirección que empieza con http:// no va cifrada.** Quien pueda escuchar en su red puede leer las contraseñas y los modelos en el camino. Puede ser aceptable en una red de cable donde usted conoce cada ordenador. No lo es en un Wi-Fi que usan las visitas.
+- **Con un certificado la dirección empieza con https:// y todo va cifrado.** Quien cuida su red puede hacer uno para el nombre del servidor. Escriba `detailcraft-server https taller.crt taller.key`; `detailcraft-server https off` vuelve a como estaba.
+- **Nunca abra el servidor a internet**, por ejemplo mediante un puerto del router. Para trabajar desde fuera use la conexión privada (VPN) de su taller, o llévese una copia.
+
+## Personas y permisos
+
+Un administrador añade a cada persona en {{ui:Personas}} › {{ui:Añadir una persona}}, con una primera contraseña. Désela de palabra o en papel: al entrar por primera vez, la persona tiene que elegir otra. El servidor no guarda ninguna contraseña que se pueda leer, solo el resultado de un cálculo lento hecho con ella. Después de cinco equivocadas hace esperar a esa persona.
+
+Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué puede hacer cada uno}}:
+
+| Permiso | Deja a una persona |
+|---|---|
+| {{ui:ver}} | abrir el proyecto, llevarse una copia, sacar PDF y archivos |
+| {{ui:detallar}} | cambiar el modelo, y las notas y cotas de sus planos, y guardar versiones |
+| {{ui:emitir planos}} | emitir hojas y conservar sus marcas |
+| {{ui:estado de producción}} | decir qué está cortado, pintado o enviado, y los lotes y cargas de camión |
+| {{ui:desbloquear elementos}} | quitar el bloqueo de un elemento |
+| {{ui:administrar el proyecto}} | fijar estos permisos, volver a una versión, cambiar el nombre del proyecto |
+
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y los ejes, niveles y ajustes del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. No hay permisos por tipo de pieza: una unión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
+
+Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana. Un cambio que no está permitido se deshace en la pantalla, con el motivo, y el resto de su trabajo se queda.
+
+## Trabajar en un proyecto
+
+Haga un proyecto con {{ui:Proyecto nuevo}}, vacío o a partir de un archivo `.detailcraft`, y elija {{ui:Abrir}}. Trabaje como siempre. No hay nada que guardar: cada cambio se escribe en el disco del servidor antes de que los demás lo vean. El botón junto al nombre del proyecto dice cómo está: {{ui:Guardado}}, o cuántos cambios van en camino. Elíjalo para ver quién está dentro, sus permisos, y qué se deshizo y por qué.
+
+{{key:Mod+Z}} deshace su último cambio, no el de los demás. Si otra persona cambió lo mismo después, se queda como está y se lo dice.
+
+## Cuando se pierde la conexión
+
+Siga trabajando. El botón dice {{ui:Sin conexión}} y cuántos cambios esperan. Se guardan en su navegador, también si cierra la ventana. Cuando el servidor está de vuelta y usted abre el proyecto, entran.
+
+Si mientras tanto alguien cambió lo mismo, queda lo de esa persona y lo suyo aparece en una lista con el motivo. Elija {{ui:Guardar mi versión como archivo}} para conservar lo suyo, y traiga ese archivo de vuelta como se dice enseguida: ahí elige qué vale, uno por uno.
+
+## Trabajar en otro lugar con una copia
+
+1. En la página del proyecto, o desde el botón junto a su nombre, elija {{ui:Llevarse una copia}}. Recibe un archivo `.detailcraft` normal.
+2. Trabaje en él donde quiera, varios días si hace falta, y guárdelo.
+3. De vuelta en el taller elija {{ui:Traer de vuelta una copia…}} y luego {{ui:Ver qué cambia}}. Todavía no cambia nada.
+4. En lo que cambió en los dos lados, elija cuál vale. Si no dice otra cosa, queda lo que está en el proyecto. Después elija {{ui:Unirla}}.
+
+La versión anterior queda guardada, así que una copia unida se puede deshacer.
+
+## Versiones
+
+La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, pieza por pieza hasta ahora, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión.
+
+{{ui:Volver}} deja como está lo que pasó después: el estado en taller, los lotes y las cargas de camión, los planos emitidos y sus marcas, las versiones guardadas en la pestaña {{ui:Comparar}}, y los fondos y modelos de otros. Las piezas ya hechas que entonces son otras pasan a la lista {{ui:Por revisar}}. Marque {{ui:Volver atrás también eso}} para que todo quede como era entonces.
+
+{{ui:Comparar}} abre el modelo y muestra [qué cambió desde](topic:versions-and-compare) esa versión, con lo que ya estaba hecho.
+
+{{ui:Poner nombre a esta versión…}}, en la ventana del proyecto, guarda la actual con un nombre, por ejemplo «Enviado a aprobación».
+
+Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. De las demás quedan las 100 más recientes, o menos en un proyecto muy grande.
+
+## Respaldarlo
+
+El servidor copia todo una vez al día y guarda las 14 copias más recientes. Al principio están en el mismo disco, lo que no ayuda si ese disco falla. **Póngalas en otro disco o en otro ordenador**: `detailcraft-server copies E:\copias`. Mire {{ui:Estado}} de vez en cuando: dice cuándo se hizo la última copia y cuánto espacio queda. {{ui:Hacer una copia ahora}} hace una enseguida.
+
+Cada copia es una carpeta de servidor completa: proyectos, versiones, personas y permisos.
+
+## Volver a una copia, o mudarse a otro ordenador
+
+1. Pare el servidor.
+2. Instale DetailCraft en el ordenador nuevo, como arriba.
+3. Copie ahí la carpeta del servidor. Es `detailcraft-server` en su carpeta de usuario, y `detailcraft-server state` dice dónde está. Para volver a una copia, tome la carpeta de esa copia, como `copy-20270115-120000`, y deje la copia original donde está.
+4. Arranque con esa carpeta: `detailcraft-server start --data D:\detailcraft-server`. Todos los demás comandos necesitan el mismo `--data`, salvo que la carpeta esté en el lugar de siempre.
+5. En un ordenador nuevo cambia la dirección: escriba ahí también `detailcraft-server open`.
+
+Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se niega.
+
+## Cuando algo falla
+
+| Lo que ve | Qué hacer |
+|---|---|
+| La página no abre | ¿Está encendido el ordenador del servidor, y dice `detailcraft-server state` que está en marcha? Después mire el cortafuegos, y si se escribió `detailcraft-server open` |
+| Dice que otro programa usa el puerto | `detailcraft-server port 8211`, y arranque de nuevo |
+| Se fue la luz | Arránquelo de nuevo. Todo cambio escrito está ahí. Si el último quedó cortado a la mitad, se aparta y {{ui:Estado}} lo dice |
+| El disco está lleno | Los cambios se rechazan con ese motivo y se quedan en el navegador. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
+| Nadie sabe la contraseña del administrador | En el ordenador del servidor: `detailcraft-server password` y el nombre |
+| Un proyecto dice que está dañado | Los demás siguen. Pare el servidor y vuelva a la copia más reciente |
+| Otra cosa | El motivo está en el archivo `server.log` de la carpeta del servidor. Tiene nombres y direcciones, no contraseñas |

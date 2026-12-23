@@ -99,6 +99,7 @@ import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
+import { usesProduction, withoutProduction } from './prod-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
@@ -602,7 +603,7 @@ function titleBlock(S, tb) {
 
 /** Where a sheet stands: the note of its last issue, or that it was never issued or has changed since. */
 function statusOf(log, hash) {
-  const last = log[log.length - 1];
+  const last = log[log.length - 1]; if (log.status) return log.status;   // a sheet that is not issued says where it stands itself (load-sheet.js)
   return !last ? t('issue.st.new') : last.hash !== hash ? t('issue.st.changed', { rev: last.rev, date: last.date }) : last.note || t('issue.st.current', { rev: last.rev, date: last.date });
 }
 /** The office's own block (title-block.js), k times its size; what every sheet must say and the block leaves out goes under the frame. */
@@ -2446,7 +2447,8 @@ export function anchorSheet(state, built, marks, i) {
 export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
-  if (s.backgrounds || s.refModels || s.clashRules || s.clashBook || s.topics) return modelRef({ ...s, backgrounds: undefined, refModels: undefined, clashRules: undefined, clashBook: undefined, topics: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
+  if (usesProduction(s)) return modelRef(withoutProduction(s));   // nor what the shop has done and how it is shipped
+  if (s.backgrounds || s.refModels || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');

@@ -76,6 +76,7 @@ All exports use the model name. Choose them in the {{ui:Output}} group; some are
 | {{ui:USD}} | `<name>.usda`, `.usdc` or `.usdz` | The steel parts as 3D objects. See [Export the steel model as USD](topic:usd). |
 | {{ui:Weight report by phase}} | `<name> weight report.csv` or `.pdf` | Weights by phase; the button opens the tab it is downloaded from. See [Weight report](topic:weight-report). |
 | {{ui:KISS file for fabrication software}} | `<name>.kss` | The bill of materials for a fabrication program. See [Export a KISS file](topic:kiss-export). |
+| {{ui:Load drawing and list (PDF)}}, {{ui:Lists (Excel)}}, {{ui:Save as Excel}}, {{ui:Labels (PDF)}} | `<name> …pdf`, `.xlsx`, `.csv` | What the {{ui:Production}} tab makes: load drawings and shipping lists, the lists, NC files and drawings of a lot, the status table and labels. See [Follow production](topic:production) and [Load trucks](topic:truck-loads). |
 | {{ui:Cutting files (DXF)}} | `<name> DXF.zip` | One DXF per plate mark at full size, with its outline and holes. |
 
 ### Notes on the CSV files

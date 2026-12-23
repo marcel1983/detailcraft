@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 1d6d8ffe
+from: 390c1528
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -75,6 +75,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | {{ui:USD}} | `<name>.usda`, `.usdc` o `.usdz` | Las piezas de acero como objetos 3D. Vea [Exportar el modelo de acero como USD](topic:usd). |
 | {{ui:Reporte de peso por fase}} | `<name> reporte de peso.csv` o `.pdf` | Pesos por fase; el botón abre la pestaña desde la que se descarga. Vea [Reporte de materiales y peso por fase](topic:weight-report). |
 | {{ui:Archivo KISS para software de fabricación}} | `<name>.kss` | La lista de materiales para un programa de fabricación. Vea [Exportar un archivo KISS](topic:kiss-export). |
+| {{ui:Dibujo de carga y lista (PDF)}}, {{ui:Listas (Excel)}}, {{ui:Guardar en Excel}}, {{ui:Etiquetas (PDF)}} | `<name> …pdf`, `.xlsx`, `.csv` | Lo que hace la pestaña {{ui:Producción}}: dibujos de carga y listas de embarque; listas, archivos CNC y planos de un lote; la tabla de estado y las etiquetas. Vea [Seguir la producción](topic:production) y [Cargar camiones](topic:truck-loads). |
 | {{ui:Archivos de corte (DXF)}} | `<name> DXF.zip` | Un DXF por marca de placa a tamaño real, con su contorno y sus agujeros. |
 
 ### Notas sobre los archivos CSV
