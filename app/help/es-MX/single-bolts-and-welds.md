@@ -2,7 +2,7 @@
 title: Pernos y soldaduras sueltos, colocados libremente
 summary: Coloque un perno, un ancla o una soldadura de punto exactamente donde quiera, con un clic o escribiendo sus coordenadas, sin una conexión.
 keywords: perno, ancla, soldadura, soldadura de punto, perno suelto, soldadura suelta, libre, colocar, coordenadas, perno suelto, placa, ifc
-from: ef027b0f
+from: 9b300884
 ---
 
 La mayoría de los pernos y soldaduras vienen de una conexión. Cuando necesita un perno más, un ancla o una soldadura de punto que ninguna conexión crea, colóquela usted mismo.
@@ -32,6 +32,6 @@ La lista al final del panel muestra cada perno suelto o soldadura de punto; la x
 
 ## Qué conviene saber
 
-- Un perno o soldadura colocado permanece donde está cuando cambia el modelo a su alrededor. No está atado a una placa: si mueve la placa, mueva el perno.
+- Un perno colocado va con el acero cuyos agujeros atraviesa: cuando mueve, copia o elimina todo ese acero, el perno va también. Cuando mueve solo una de las piezas que une, el perno se queda. Un punto de soldadura se queda donde está.
 - Los pernos cuentan en la lista de pernos, se ven en 3D y van al archivo IFC.
 - Colocar una soldadura de filete a lo largo de un borde, con una longitud, todavía no forma parte de esta herramienta.

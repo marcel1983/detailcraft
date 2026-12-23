@@ -9,6 +9,7 @@ keywords: whats new, what's new, 0.14, 0.14.2, release notes, changelog, changes
 This is what changed in DetailCraft 0.14, compared with 0.13, and then what is new in the lab since. Earlier notes: What's new in 0.12.1 (earlier).
 
 ## In the lab build (0.16)
+- **Trusses, portal frames and spiral stairs from a form.** Fill it in, see the steel, and get ordinary members, connections and welds in one step, with a setting-out sheet for trusses and spiral stairs. Open the form again to change it; it asks before it touches what you changed by hand. See [Make a truss, a portal frame or a spiral stair from a form](topic:forms).
 - **Lay a DXF, DWG or PDF drawing under the model**, on a level, a grid line or a plane: snap to it, turn its lines into grids and members, and see what a newer revision changed. See [Lay a drawing under the model](topic:backgrounds).
 - **Turned, skewed and radial grids, and work planes.** As many as 20 grids beside the first, with their bubbles on the plans, elevations and anchor bolt plan; catch ends, middles and faces of the steel, and draw in any plane. See [Set up grids and levels](topic:grids-and-levels) and [Draw off the grid and in a work plane](topic:work-planes).
 - **Your own mark rules.** Prefixes, first numbers, what makes two pieces equal, the order, a position number and a finish for each piece, with the old and new marks side by side before you apply. See [Set your own mark rules](topic:set-mark-rules).

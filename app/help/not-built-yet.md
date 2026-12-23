@@ -29,7 +29,7 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 
 | Not yet | Instead, today |
 |---|---|
-| Spiral and dog-leg stairs | Straight flights ([Stairs](topic:stairs)). The [steel stair generator](topic:steel-stair) adds landings, handrails with balusters, and grating or folded-pan treads |
+| Winders, and landings of a spiral stair joined to the floor | Straight flights ([Stairs](topic:stairs)) and spiral stairs ([from a form](topic:forms)). The [steel stair generator](topic:steel-stair) adds landings, handrails with balusters, and grating or folded-pan treads |
 | Stringer end cuts against the floors on the plain stair | Its stringers are cut square: cut them in your shop software |
 
 ## Connections

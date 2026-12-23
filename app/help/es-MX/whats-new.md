@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9da08dd0
+from: 41ddbeb3
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Armaduras, marcos rígidos y escaleras de caracol desde un formulario.** Llénelo, vea el acero y obtenga miembros, conexiones y soldaduras comunes en un paso, con una hoja de trazo para armaduras y escaleras de caracol. Abra de nuevo el formulario para cambiarlo; pregunta antes de tocar lo que usted cambió a mano. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms).
 
 - **Ponga un dibujo DXF, DWG o PDF debajo del modelo**, en un nivel, un eje o un plano: ajústese a él, convierta sus líneas en rejillas y piezas, y vea qué cambió una revisión más nueva. Vea [Poner un dibujo debajo del modelo](topic:backgrounds).
 - **Rejillas giradas, oblicuas y radiales, y planos de trabajo.** Hasta 20 rejillas además de la primera, con sus globos en las plantas, las elevaciones y la planta de anclas; tome extremos, puntos medios y caras del acero, y dibuje en cualquier plano. Vea [Configurar ejes y niveles](topic:grids-and-levels) y [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes).
