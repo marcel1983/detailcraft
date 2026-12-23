@@ -734,9 +734,11 @@ fieldset.dc-prod-form > legend { font-size: .8125rem; font-weight: 700; padding:
 
 /* a window that works on the shop's server (central-ui.js) */
 .app-bar > .dc-central .app-bar-btn-label { display: inline; }   /* where the work is, is said in words at any width */
-body.shell-bar-next > .app-bar > .app-bar-btn.dc-central { display: inline-flex !important; }   /* on a phone too: the only way to who is in, what waits and what was put back */
-@media (max-width: 47.5rem) { .app-bar > .dc-central { min-width: 2.75rem; min-height: 2.75rem; max-width: 38vw; } .app-bar > .dc-central .app-bar-btn-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+html body.shell-bar-next > .app-bar > .app-bar-btn.dc-central.dc-central { display: inline-flex !important; }   /* on a phone too: the only way to who is in, what waits and what was put back */
+@media (max-width: 47.5rem) { .app-bar > .dc-central { min-width: 2.75rem; min-height: 2.75rem; max-width: 42vw; } .app-bar > .dc-central .app-bar-btn-label { font-size: .75rem; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: start; } }
+html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !important; right: .5rem; align-items: flex-end !important; }   /* under the buttons of the view, not on them (live-follow.js places it by itself) */
 .dc-central-wait { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; gap: .25rem; padding: 1.5rem; text-align: center; background: var(--sheet, Canvas); color: var(--ink); }
+.dc:has(> .dc-central-wait) { position: relative; }
 .dc-central-wait strong { font-size: 1.15rem; }
 .dc-central[data-state="away"], .dc-central[data-state="out"] { color: var(--layer-red); border-color: currentColor; }
 .dc-central-body > * { margin: 0 0 .75rem; }
