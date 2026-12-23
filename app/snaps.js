@@ -11,6 +11,7 @@
  *     base: the point before, for the perpendicular; along: mm from the end of a member nearer to the pointer; seen(p): is it in what the view shows
  *     step: a place on a line falls on whole steps (mm) from its nearer end
  *     nodes: the grid crossings the view offers [{ p, gx, gy, level }]; lines: the grid lines [{ a, b, key }], at the height of the view
+ * On a work plane a thing is caught where it falls on the plane, so the point is always under the pointer.
  * Points come before places on a line; of several, the nearest to the pointer, a grid crossing or an end first when they are together.
  */
 import { add, sub, mul, dot, len, toWorld } from './geom.js';
@@ -67,15 +68,20 @@ function meet(a, b, c, d) {
 export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, plane = null, base = null, along = 0, seen = () => true, nodes = [], lines = [], step = 0 }) {
   const is = (k) => on[k] !== false, found = [], put = (p) => (plane ? onPlane(plane, p) : p.map((v) => Math.round(v * 1000) / 1000 + 0));
   const offer = (kind, p, more = {}) => {
-    const s = project(p); if (s.behind) return;
+    const q = put(p), s = project(q); if (s.behind) return;   // where it will be, not where it comes from: the point goes where the pointer is
     const d = Math.hypot(s.x - x, s.y - y); if (d > radius || !seen(p)) return;
-    const q = put(p), off = plane ? len(sub(p, q)) : 0;
+    const off = plane ? len(sub(p, q)) : 0;
     found.push({ score: d + RANK[kind] * 1.5, d, kind, p: q, ...(off > 0.5 ? { off } : {}), ...more });
   };
   if (is('grid')) for (const n of nodes) offer('grid', n.p, { node: n });
   // the members under the pointer, and the grid lines
   const under = [];
-  const look = (a, b, more) => { const A = project(a), B = project(b); if (A.behind || B.behind) return; const q = beside(A, B, x, y); if (q.d <= radius) under.push({ a, b, ...q, ...more }); };
+  const on3 = (p) => (plane ? onPlane(plane, p) : p);
+  const look = (a, b, more, list = under, reach = radius) => {
+    const fa = on3(a), fb = on3(b), A = project(fa), B = project(fb); if (A.behind || B.behind) return; const q = beside(A, B, x, y); if (q.d > reach) return;
+    if (q.k > 0 && q.k < 1) { const M = project(mul(add(fa, fb), 0.5)), km = beside(A, B, M.x, M.y).k, r = km / (1 - km); if (km > 0.001 && km < 0.999) q.k = q.k / (r - q.k * r + q.k); }   // seen in perspective, the half of the line is not in the middle of it
+    list.push({ a, b, ...q, ...more });
+  };
   for (const l of src.lines) {
     if (is('end')) { offer('end', l.a, { id: l.id }); offer('end', l.b, { id: l.id }); }
     if (is('mid')) offer('mid', l.mid, { id: l.id });
@@ -101,11 +107,11 @@ export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, 
   // the steel itself
   const edges = [];
   if (is('corner') || is('edge')) for (const s of src.solids) {
-    const c = project(s.c); if (c.behind && s.r < 1e4) continue;
-    if (Math.hypot(c.x - x, c.y - y) > s.r * pxPerMm(s.c) * 1.5 + radius) continue;
+    const at = on3(s.c), c = project(at); if (c.behind && s.r < 1e4) continue;
+    if (Math.hypot(c.x - x, c.y - y) > s.r * pxPerMm(at) * 1.5 + radius) continue;
     for (const [a, b] of (s.e ||= edgesOf(s.part))) {
       if (is('corner')) { offer('corner', a, { id: s.part.member || '' }); offer('corner', b, { id: s.part.member || '' }); }
-      if (is('edge')) { const A = project(a), B = project(b); if (!A.behind && !B.behind) { const q = beside(A, B, x, y); if (q.d <= radius * 0.6) edges.push({ a, b, ...q, id: s.part.member || '' }); } }
+      if (is('edge')) look(a, b, { id: s.part.member || '' }, edges, radius * 0.6);
     }
   }
   const best = (l) => l.reduce((m, q) => (!m || q.score < m.score - 1e-6 ? q : m), null), hit = best(found);

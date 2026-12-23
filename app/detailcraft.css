@@ -502,11 +502,13 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-wplane { display: inline-flex; gap: .25rem; align-items: center; }
 .dc-wplane select { max-width: 13rem; }
 .dc-wplane.is-on select { border-color: #b0168f; box-shadow: inset 0 -3px 0 #b0168f; font-weight: 600; }
-.dc-snaptag { position: absolute; z-index: 4; pointer-events: none; padding: .1rem .4rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--ink-2); font-size: .75rem; white-space: nowrap; }
+.dc-snaptag { position: absolute; z-index: 30; pointer-events: none; padding: .1rem .4rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--ink-2); font-size: .75rem; white-space: nowrap; }
 .dc-ptform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .4rem; align-items: center; margin: .4rem 0; font-size: .875rem; }
 .dc-ptform label { grid-column: 1 / -1; color: var(--ink-2); font-weight: 500; }
 .dc-ptfrom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; margin: .4rem 0; }
 .dc-ptfrom .dc-note { margin: 0; overflow-wrap: anywhere; }
 .dc-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .15rem .5rem; margin-top: .5rem; font-size: .875rem; }
 .dc-tick { display: inline-flex; gap: .3rem; align-items: center; }
-.dc-planes [aria-pressed="true"] { font-weight: 700; color: #b0168f; }
+.dc-planes .dc-linkbtn { justify-self: start; text-align: left; overflow-wrap: anywhere; }
+.dc-planes [aria-pressed="true"] { font-weight: 700; color: color-mix(in srgb, #b0168f 55%, var(--ink)); }
+.dc-stage.is-placing .ccp-marks, .dc-stage.is-placing .ccp-marks * { pointer-events: none; }   /* a problem's sign over a grid crossing does not take the click that places */

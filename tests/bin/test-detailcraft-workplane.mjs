@@ -96,6 +96,11 @@ section('what the pointer catches');
   ok(at(4000, 1000) === null && at(30, 40, { on: Object.fromEntries(Sn.SNAP_KINDS.map((k) => [k, false])) }) === null, 'nothing there, or all of them off');
   const up = { ...W.levelPlane({ z: 500 }) }, e = at(30, 40, { plane: up });
   ok(near(e.p, [0, 0, 500]) && e.off === 500, 'brought onto the work plane, and said from how far');
+  // a camera from the side, in perspective: what is caught is under the pointer
+  const eye = (p) => { const w = 20000 + p[1]; return { x: p[0] / w * 1000, y: -p[2] / w * 1000, behind: w <= 0 }; }, far = Sn.catchPoint(src, { x: eye([2000, 1000, 0]).x + 2, y: 1, project: eye, pxPerMm: () => 0.05, radius: 5, on: { end: true, mid: false, cross: false, corner: false, edge: false } });
+  ok(far && far.kind === 'line' && Math.abs(eye(far.p).x - eye([2000, 1000, 0]).x) < 3, 'in perspective too', JSON.stringify(far));
+  const wall = W.linePlane({ o: [0, 5000], d: [1, 0] });
+  ok(Sn.catchPoint(src, { x: eye([0, 0, 0]).x, y: 0, project: eye, pxPerMm: () => 0.05, radius: 6, plane: wall, on: { line: false } })?.p[0] !== undefined === (Math.abs(eye([0, 5000, 0]).x - eye([0, 0, 0]).x) <= 6), 'an end is caught where it falls on the plane');
   ok(at(30, 40, { nodes: [{ p: [0, 0, 0], gx: '1', gy: 'A', level: 'L' }] }).kind === 'grid', 'a crossing of the grid goes before an end');
   ok(at(30, 40, { seen: () => false }) === null, 'what the view does not show is not caught');
 }
