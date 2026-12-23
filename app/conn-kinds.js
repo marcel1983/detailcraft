@@ -156,7 +156,7 @@ export const takenBeamEnds = (conns) => new Set(conns.filter(holdsEnd).map((c) =
 
 /** The columns whose foot a base plate, or a connection of the user's, stands under: a Set of their ids. */
 export function footed(state) {
-  const own = new Map(state.connections.filter((c) => c.type === 'ownfoot').map((c) => [c.column + ':' + c.end, c])), out = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
+  const own = new Map(state.connections.filter((c) => c.type === 'ownfoot' && !c.extra?.adds).map((c) => [c.column + ':' + c.end, c])), out = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
   if (own.size) for (const m of state.members) if (own.has(m.id + ':' + (m.start[2] <= m.end[2] ? 'start' : 'end'))) out.add(m.id);
   return out;
 }

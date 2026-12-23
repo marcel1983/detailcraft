@@ -9346,5 +9346,11 @@
   "own.warn.bolt-long": "“{name}”: {at} miden {l} mm y sujetan solo {grip} mm.",
   "own.warn.nut": "“{name}”: {at} no tienen lugar para la cabeza o la tuerca: estorba {who}.",
   "own.warn.weld-size": "“{name}”: {at} tiene catetos de {size} mm en una chapa de {t} mm.",
-  "own.warn.inside": "“{name}”: {a} y {b} están en el mismo espacio. Mueva uno de los dos, o córtelo."
+  "own.warn.inside": "“{name}”: {a} y {b} están en el mismo espacio. Mueva uno de los dos, o córtelo.",
+  "own.ask.end": "{at} termina a {d} mm de {plane}.",
+  "own.ask.reach": "{at} llega {d} mm más allá del extremo de la viga: con un apoyo más ancho queda más larga.",
+  "own.ask.mid": "{at} queda a {d} mm de {plane}.",
+  "own.num.pair": "{piece}, distancia al centro",
+  "own.ed.adds.foot": "Solo añade acero: el pie o el extremo superior del pilar queda libre para otra unión",
+  "own.ed.adds.note.foot": "Para una ménsula en el pilar: su distancia al pie o al extremo superior es uno de sus números, y un pilar puede tener varias a distintas alturas."
 }

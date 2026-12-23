@@ -39,7 +39,8 @@ export function sampleBase(state, own, profiles = {}) {
   }
   if (own.place === 'girder') return made([m('m1', 'beam', 'beam', [0, 0, up], [2500, 0, up], 'top'), m('m2', 'beam', 'support', [0, -1500, up], [0, 1500, up], 'top')], { beam: 'm1', end: 'start', column: 'm2' });
   if (own.place === 'pair') return made([m('m1', 'beam', 'a', [0, 0, up], [2500, 0, up], 'middle'), m('m2', 'beam', 'b', [-2500, 0, up], [0, 0, up], 'middle')], { a: 'm1', aEnd: 'start', b: 'm2', bEnd: 'end' });
-  return made([m('m1', 'column', 'column', [0, 0, 0], [0, 0, 3000], 'middle')], { column: 'm1', end: own.place === 'foot' ? 'start' : 'end' });
+  const high = own.adds ? Math.max(0, ...own.nums.map((n) => (typeof n.v === 'number' ? n.v : 0))) : 0;   // a bracket so high up
+  return made([m('m1', 'column', 'column', [0, 0, 0], [0, 0, 3000 + high], 'middle')], { column: 'm1', end: own.place === 'foot' ? 'start' : 'end' });
 }
 export function withSizes(base, own, sizes) {
   const ids = memberIds(own, base.state.connections[0]), by = new Map(Object.entries(sizes).filter(([, n]) => n && getProfile(n, base.state.profiles)).map(([r, n]) => [ids[r], n]));

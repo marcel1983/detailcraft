@@ -5,7 +5,7 @@
  * Three kinds, because a kind says once and for all whether it holds a beam's end:
  *   ownend    { beam, end, column }      a beam's end at a column or at another beam's web
  *   ownpair   { a, aEnd, b, bEnd }       two pieces end to end
- *   ownfoot   { column, end }            the foot or the top of a column
+ *   ownfoot   { column, end }            the foot or the top of a column; with adds, something on the column (a bracket), so many mm from there, and more than one with other numbers
  * What is on the joint beside its members is in `extra`, since a build before file version 9 has none of it:
  *   own    the definition's id in state.ownConns            set    { key: number }: the numbers of it this joint has its own value for
  *   side   1 on the other side, 2 turned over (3: both)     adds   1: it only adds steel; the end stays free for a connection that holds it
@@ -67,5 +67,5 @@ defineKind('ownpair', {
 });
 defineKind('ownfoot', {
   ...SHARED, ids: ['column'], members: (c) => [c.column], endKeys: { column: 'end' }, turns: true, closes: true, fits: (c, member) => !!member(c.column),
-  takes: (c) => ['own:' + id(c) + ':' + c.column + ':' + c.end], rows: (c) => [['app.k.column', { member: c.column }], ['app.k.end', { end: c.end }]], mirrored: (c, x) => mirrored(c, x, c.column, true),
+  takes: (c) => ['own:' + id(c) + ':' + c.column + ':' + c.end + (c.extra?.adds && c.extra.set ? ':' + JSON.stringify(Object.entries(c.extra.set).sort()) : '')], rows: (c) => [['app.k.column', { member: c.column }], ['app.k.end', { end: c.end }]], mirrored: (c, x) => mirrored(c, x, c.column, true),
 });

@@ -9444,5 +9444,11 @@
   "own.warn.bolt-long": "“{name}”: {at} are {l} mm long and hold only {grip} mm.",
   "own.warn.nut": "“{name}”: {at} have no room for a head or a nut: {who} is in the way.",
   "own.warn.weld-size": "“{name}”: {at} has {size} mm legs on a {t} mm plate.",
-  "own.warn.inside": "“{name}”: {a} and {b} are in the same space. Move one of them, or cut it."
+  "own.warn.inside": "“{name}”: {a} and {b} are in the same space. Move one of them, or cut it.",
+  "own.ask.end": "{at} stops {d} mm from {plane}.",
+  "own.ask.reach": "{at} reaches {d} mm past the end of the beam: a wider support makes it longer.",
+  "own.ask.mid": "{at} is held {d} mm from {plane}.",
+  "own.num.pair": "{piece}, distance from the middle",
+  "own.ed.adds.foot": "It only adds steel: the foot or the top of the column stays free for another connection",
+  "own.ed.adds.note.foot": "For a bracket on the column: its distance from the foot or the top is one of its numbers, and a column can have several at different heights."
 }

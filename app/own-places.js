@@ -31,7 +31,8 @@ const taking = (state, own, j) => {
 };
 /** A column's foot or top and two pieces end to end that have a connection already are not free either; one chosen by hand there is not refused: a connection of the user's may add to it. */
 const held = (state, own) => {
-  const end = own.place === 'foot' || own.place === 'top', at = new Set(state.connections.flatMap((c) => (end ? (c.type === 'ownfoot' ? [placeKey(c)] : c.type === 'baseplate' && own.place === 'foot' ? ['foot:' + c.column] : []) : own.place === 'pair' && c.a && c.b ? [placeKey(c)] : [])));
+  const end = own.place === 'foot' || own.place === 'top', at = new Set(state.connections.flatMap((c) => (end ? (c.type === 'ownfoot' && !c.extra?.adds ? [placeKey(c)] : c.type === 'baseplate' && own.place === 'foot' ? ['foot:' + c.column] : []) : own.place === 'pair' && c.a && c.b ? [placeKey(c)] : [])));
+  if (end && own.adds) return () => false;
   return (j) => at.has(placeKey(j)) || (own.place === 'foot' && at.has('foot:' + j.column)) || (own.place === 'column' && j.face !== own.face);
 };
 export function freePlaces(state, own, { ids = null, like = null } = {}) {

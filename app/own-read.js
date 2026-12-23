@@ -9,7 +9,7 @@
  *   readConnection(state, built, id)    → the same, of a joint a connection made
  *   sortMarked(state, ids) → { pieces, members }     what is a piece of the joint and what a member of it, among marked members
  *
- *   reading = { place, face, slope, conn (its members and ends), J, state (with the beam's line drawn out to its support), roles: { role: member id }, ends: { role: x },
+ *   reading = { place, face, slope, adds? (a bracket on a column, away from its end), conn (its members and ends), J, state (with the beam's line drawn out to its support), roles: { role: member id }, ends: { role: x },
  *     pieces: [{ id, key, name, on, steel, thick, long, box, pts?, inner?, profile? }], groups: [{ axis, dir, d, grade, length, shop?, rod?, open?, through, spots }],
  *     welds: [{ on, kind, size, both?, all?, field?, groove?, along? | around? | line (points) | long }], copes: [{ side, x, z }],
  *     from: { pieces, bolts, holes: [{ member, id }], welds, cuts: [{ member, id }], move: [{ member, end, point }], conn? } }   what the new joint takes the place of
@@ -75,10 +75,10 @@ export function readJoint(state, built, { pieces, bolts = null, members = null }
       for (const w of state.welds || []) if (w.on.some((id) => mine.has(id))) for (const id of w.on) if (!mine.has(id) && built.byId.get(id)?.member) met.add(id);
     }
     const mid = (() => { const l = [...parts.map((p) => mul(add(p.start, p.end), 0.5)), ...loose.map((b) => b.head)]; return mul(l.reduce(add, [0, 0, 0]), 1 / l.length); })();
-    const by = new Map(state.members.map((m) => [m.id, m])), found = placesOf(state, met).map((q) => { const id = q.conn.beam || q.conn.a || q.conn.column, end = q.conn.end || q.conn.aEnd, P = q.move[0]?.point || by.get(id)[end]; return { ...q, off: len(sub(mid, P)) }; }).filter((q) => q.off < 2500).sort((a, b) => a.off - b.off);
+    const by = new Map(state.members.map((m) => [m.id, m])), found = placesOf(state, met).map((q) => { const id = q.conn.beam || q.conn.a || q.conn.column, end = q.conn.end || q.conn.aEnd, P = q.move[0]?.point || by.get(id)[end]; return { ...q, off: len(sub(mid, P)) }; }).filter((q) => q.off < 2500 || q.conn.column && !q.conn.beam).sort((a, b) => a.off - b.off);
     // a beam at its support says more than the same two members as anything else; two places as near as each other: the user says which
     const first = found[0]; if (!first) no('members');
-    if (found[1] && found[1].off < first.off + 1) no('many-places', { n: found.filter((q) => q.off < first.off + 1).length });
+    if (found[1] && found[1].off < first.off + 1 && !(first.conn.column && !first.conn.beam)) no('many-places', { n: found.filter((q) => q.off < first.off + 1).length });
     return measure(state, built, first, { parts, bolts: loose, hand: true });
   });
 }
@@ -164,7 +164,9 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
   // welds: the one a part has with what it is welded to, those put in by hand, and a connection's
   const welds = [], pathOf = (path) => { const l = path.filter((p, i) => !i || len(sub(p, path[i - 1])) > 0.01).map((p) => local(J, p).map(r3)); if (l.length > OWN_MOST.line) no('weld', { type: String(l.length) }); return l; };
   if (hand) {
-    for (const p of order) { const m = state.members.find((x) => x.id === p.member); if (m?.attach && m.weld > 0) welds.push({ on: [who(held.get(p.id)), who(p.id)], kind: 'fillet', size: r3(m.weld), both: true, along: true }); }
+    for (const p of order) { const m = state.members.find((x) => x.id === p.member); if (!m?.attach || !(m.weld > 0)) continue;
+      const on = [held.get(p.id), p.id], c = contactOf(...on.map((id) => built.byId.get(id))), role = built.byId.get(on[0])?.profile.kind !== 'PL';   // a cap on a section, or a section on a plate: all round it, once
+      welds.push({ on: (c?.how === 'round' && role && p.profile.kind === 'PL' ? [on[1], on[0]] : on).map(who), kind: 'fillet', size: r3(m.weld), ...(c?.how === 'round' ? { around: true } : { both: true, along: true }) }); }
     const ids = new Set(order.map((p) => p.id));
     for (const w of state.welds || []) {
       const pair = w.on.map(who), touches = w.on.some((id) => ids.has(id)) || (!order.length && pair.every(Boolean)); if (!touches) continue;
@@ -195,7 +197,9 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
     }
   }
   const slope = J.tan ? Math.ceil(Math.atan(Math.abs(J.tan)) * 180 / Math.PI * 2) / 2 : 0;
-  return { place, ...(place === 'column' ? { face: J.face } : {}), slope, conn, type: placeType(place), J, D, state: S, roles, ends, pieces, groups: [...by.values()], welds, copes, from };
+  // on a column, away from its end: a bracket, whose height above the foot is a number. It leaves the foot (or the top) to its own connection
+  const xs = [...pieces.map((p) => p.box.x[0]), ...[...by.values()].flatMap((g) => (g.axis === 'x' ? [] : g.spots.map((s) => s[0])))], adds = (place === 'foot' || place === 'top') && !!pieces.length && Math.min(...xs) > Math.max(1, ends.column + 1); if (adds) delete ends.column;
+  return { place, ...(place === 'column' ? { face: J.face } : {}), ...(adds ? { adds: true } : {}), slope, conn, type: placeType(place), J, D, state: S, roles, ends, pieces, groups: [...by.values()], welds, copes, from };
 }
 /**
  * What each piece stands on, Map(piece id → id): what it is said to be welded to, unless it does not touch that. An assembly's pieces are all said to be on its

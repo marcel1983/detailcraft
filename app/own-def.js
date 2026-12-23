@@ -7,7 +7,7 @@
  *
  *   { id 'd3', uid (16 letters, the same one wherever it goes), rev, name, place, face?, slope?, adds?, made?, nums, ends?, copes?, pieces, bolts, welds }
  *     place   'column' (a beam's end at a column; face 'flange' | 'web': what it was made on) | 'girder' | 'pair' | 'foot' | 'top'
- *     slope   the steepest beam it may go on, degrees; absent: level only.   adds: it only adds steel, the beam's end stays free for a connection
+ *     slope   the steepest beam it may go on, degrees; absent: level only.   adds: it only adds steel: the beam's end, or the column's foot or top, stays free for a connection
  *     made    { role: section }: what it was made on, for the list and for a picture of it where no joint has it. Nothing is worked out from it
  *     when    on a piece, a group of bolts or a weld: [N, '>' | '>=' | '<' | '<=' | '=' | '!=', N]: it is made only where that is so. What is welded to a piece that is
  *             not made is not made either, nor a weld to it, nor bolts that would be left with one thing to hold
@@ -63,7 +63,7 @@ function read(raw) {
   if (Number.isInteger(raw.rev) && raw.rev > 0 && raw.rev < 1e6) out.rev = raw.rev;
   if (place === 'column') out.face = pick(raw.face, ['flange', 'web'], 'face');
   if (beam && raw.slope !== undefined) { const s = plain(raw.slope, 0, 30, 'slope'); if (s) out.slope = s; }
-  if (beam && raw.adds === true) out.adds = true;
+  if (place !== 'pair' && raw.adds === true) out.adds = true;
   if (raw.made !== undefined) { if (!isObj(raw.made)) bad('shape', 'made'); const m = {}; for (const r of roles) if (raw.made[r] !== undefined) m[r] = word(raw.made[r], 40, 'made'); if (Object.keys(m).length) out.made = m; }
 
   // the numbers first: the names a formula may use
