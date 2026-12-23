@@ -46,8 +46,8 @@ export function topicsFromClashes(clashes, { model, built, marks, by = '' }) {
 export function topicsFromProblems(problems, { model, built, by = '' }) {
   const ids = idsOf(model, built), out = new Map();
   for (const p of problems) {
-    const ref = p.ref || '', id = guidOf(guidSeed(model.state) + 'problem' + ref + p.text), at = anchorOf(model.state, ref);
-    const parts = built.parts.filter((q) => q.member === ref || q.conn === ref).slice(0, 40).map((q) => ids.idOf('part', q.id)), pick = /^f\d+$/.test(ref) ? [ids.idOf('footing', ref)] : parts;
+    const ref = p.ref || '', id = guidOf(guidSeed(model.state) + 'problem' + ref + p.text), what = { m: 'member', j: 'conn', f: 'footing', s: 'stair' }[ref[0]], at = what ? anchorOf(model.state, { kind: what, id: ref }) : null;
+    const pick = what === 'footing' ? [ids.idOf('footing', ref)] : what ? [...partsOf(built, [{ kind: what, id: ref }])].slice(0, 40).map((q) => ids.idOf('part', q)) : [];
     out.set(id, { id, title: p.text.length > 90 ? p.text.slice(0, 88) + '…' : p.text, type: 'Issue', status: 'Open', by, text: p.text, views: at ? [{ id: guidOf(guidSeed(model.state) + 'view' + ref + p.text), cam: lookingAt(at), pick }] : [] });
   }
   return [...out.values()];
