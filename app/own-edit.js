@@ -16,6 +16,8 @@
  *   follow(tried, T, plane)          the tie T held to another plane, at the distance that leaves it where it is (a formula stays as it is)
  *   setAt(own, list, key, patch)     one piece ('pieces') or group ('bolts') changed; a field given as undefined is taken out
  *   readFormula(text, own)           what a person typed: { v } a number or "=formula", or { why } what to change
+ *   unused(own)                      the keys of the numbers nothing uses
+ *   withoutSpare(own, keys)          without those of `keys` that nothing uses
  */
 import { ROLES, OWN_MOST } from './own-def.js';
 import { isFormula, formulaFault, SIZE_NAMES } from './own-num.js';
@@ -124,7 +126,7 @@ function meant(name, names) {
 }
 export function readFormula(text, own) {
   const s = String(text ?? '').trim(); if (!s) return { why: t('own.fix.empty') };
-  if (!s.startsWith('=') && !namesIn(s).length) { const r = readNum(s); return r.ok ? { v: Math.round(r.value * 1e4) / 1e4 + 0 } : { why: t('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }) }; }
+  if (!s.startsWith('=') && !namesIn(s).length) { const r = readNum(s); return r.ok ? { v: Math.round(r.value * 1e4) / 1e4 + 0 } : { why: /^(char|length|extra|number)$/.test(r.code) ? t('own.fix.length', { text: s.slice(0, 40) }) : t('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }) }; }
   const v = '=' + s.replace(/^=\s*/, ''), names = [...own.nums.map((n) => n.key), ...ROLES[own.place].flatMap((r) => SIZE_NAMES.map((k) => r + '_' + k))], f = formulaFault(v, (n) => names.includes(n));
   if (!f) return { v };
   const near = f.code === 'name' ? meant(f.text, names) : null; return { why: formulaWords(f) + (near ? ' ' + t('own.fix.meant', { name: near }) : '') };
@@ -148,3 +150,9 @@ export function follow(tried, T, plane) {
   if (isFormula(T[1])) return [plane, T[1]];
   const a = tried.spot(T[0]), b = tried.spot(plane); return a === null || b === null ? [plane, T[1]] : [plane, r3(a + T[1] - b)];
 }
+
+export function unused(own) {
+  const text = (o) => { const l = []; JSON.stringify(o, (_, v) => { if (isFormula(v)) l.push(...namesIn(v.slice(1))); return v; }); return l; };
+  const used = new Set(text({ ...own, nums: [] })); for (let l = -1; l !== used.size;) { l = used.size; for (const n of own.nums) if (used.has(n.key)) for (const k of text(n)) used.add(k); } return own.nums.filter((n) => !used.has(n.key)).map((n) => n.key);
+}
+export const withoutSpare = (own, keys) => { const no = new Set(unused(own).filter((k) => keys.has(k))); return no.size ? { ...own, nums: own.nums.filter((n) => !no.has(n.key)) } : own; };

@@ -49,6 +49,6 @@ export function mountOwnProps(ctx) {
     const n = joinedWith(ST.model.state, own.id).length;
     return [box, el('div', { className: 'dc-actions' }, btn('own.p.change', () => ctx.openEditor({ own: ownsOf(ST.model.state).get(own.id), id: own.id, conn: c.id }), 'ownPanelChange', { n }), btn('own.p.put', () => ctx.openList(own.id), 'ownPanelPut'), ...(conns.length === 1 ? [btn('own.apart', () => ctx.apart(c.id), 'ownPanelApart')] : [])), el('p', { className: 'dc-note' }, tr('own.strength'))];
   }
-  const line = (c) => { const own = ownOf(ST.model.state, c); return own ? [[tr('own.p.name'), own.name + (titleOf(own) ? ' (' + tr('own.ed.made', { on: titleOf(own) }) + ')' : '')]] : []; };
+  const line = (c) => { const own = ownOf(ST.model.state, c); return own ? [[tr('own.p.name'), own.name + (titleOf(own) ? ' (' + titleOf(own) + ')' : '')]] : []; };
   return { block, line };
 }

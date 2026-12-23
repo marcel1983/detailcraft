@@ -15,12 +15,13 @@ import { cleanOwn, OWN_MOST } from './own-def.js';
 import { ownFault, joinedWith } from './own-state.js';
 import { tryOwn, putInPlace, changePlan } from './own-use.js';
 import { baseOf, sampleBase, tryAt } from './own-trial.js';
-import { jointPicture } from './own-picture.js';
+import { jointPicture, bestSide } from './own-picture.js';
 import { drawJoint, spotOf } from './own-picture-ui.js';
 import { freeName } from './own-carry.js';
 import { keep } from './own-library.js';
 import { mountOwnFields } from './own-edit-fields.js';
 import { ownSteps } from './own-edit-steps.js';
+import { withoutSpare } from './own-edit.js';
 import { trySteps } from './own-edit-try.js';
 
 const STEPS = ['pieces', 'joint', 'follows', 'nums', 'try'], VIEWS = ['space', 'side', 'front', 'top'];
@@ -28,7 +29,8 @@ export function mountOwnEditor(ctx) {
   const { ST, print, root } = ctx;
   return function openOwnEditor({ own, reading = null, asks = [], id = null, conn = null, dirty = false }) {
     const S = { own, name: own.name, step: 0, view: 'space', yaw: 35, piece: null, mark: null, undo: [], redo: [], tried: null, base: null, where: '', down: false, wait: false, changed: dirty, pic: null };
-    const first = { ...own }, X = {
+    const first = { ...own }, spare0 = new Set(own.nums.map((n) => n.key));   // what was proposed and is not used in the end is left out when saved
+    const X = {
       ctx, id, reading, first, own: () => S.own, tried: () => S.tried, open: new Set(), answers: new Map(asks.filter((q) => q.options.length).map((q) => [q.at, 0])), asks: () => asks.filter((q) => !/^p/.test(q.at.split('.')[1]) || S.own.pieces.some((p) => p.key === q.at.split('.')[1])),
       name: (v) => { if (v === undefined) return S.name; S.name = v; S.changed = true; title(); }, fid: (n) => 'dc-own-' + n, piece: () => S.piece, base: () => S.base, setBase: (b, where) => { S.base = b; S.where = where; again(); }, where: () => S.where,
       box: () => { const a = document.activeElement; return a?.classList.contains('dc-own-n') && dlg.contains(a) ? a : null; }, materials: () => ctx.materialOptions(), profiles: () => ctx.profileOptions(),
@@ -67,7 +69,7 @@ export function mountOwnEditor(ctx) {
     /** Made again and drawn again. */
     function again() { S.tried = S.base ? tryAt(S.base, S.own) : null; if (S.piece && ![...S.own.pieces, ...S.own.bolts].some((x) => x.key === S.piece)) S.piece = null; S.mark = null; picture(); verdict(); later(); }
     function picture() {
-      let pic = null; try { pic = S.tried && jointPicture(S.tried, { view: S.view, yaw: S.yaw, piece: S.piece, mark: S.mark }); } catch (e) { console.warn('DetailCraft: no picture of the joint', e); }
+      let pic = null; try { pic = S.tried && jointPicture(S.tried, { view: S.view, yaw: S.yaw, far: S.far, piece: S.piece, mark: S.mark }); } catch (e) { console.warn('DetailCraft: no picture of the joint', e); }
       S.pic = pic; drawJoint(svg, pic); for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.ownView === S.view));
     }
     function verdict() {
@@ -97,7 +99,7 @@ export function mountOwnEditor(ctx) {
       const m = ST.model, state = m.state, name = S.name.trim().slice(0, OWN_MOST.name), O = pages.options, into = id && !other ? id : null, list = (state.ownConns || []).filter((d) => d.id !== into);
       if (!name) { go(0); say(tr('own.fix.no-name'), true); return; }
       if (list.some((d) => d.name.toLowerCase() === name.toLowerCase())) { S.name = freeName(name, list); S.changed = true; go(0); say(tr('own.ed.name-taken', { name, free: S.name }), true); return; }
-      const { id: _i, uid, rev, ...plain } = S.own, rec = { ...plain, name, ...(into ? { uid } : !id && uid && !(state.ownConns || []).some((d) => d.uid === uid) ? { uid } : {}) };
+      const { id: _i, uid, rev, ...plain } = reading ? withoutSpare(S.own, spare0) : S.own, rec = { ...plain, name, ...(into ? { uid } : !id && uid && !(state.ownConns || []).some((d) => d.uid === uid) ? { uid } : {}) };
       if (!S.tried?.ok) { const a = await ctx.ask({ title: tr('own.ed.save'), text: tr('own.ed.save-bad', { why: S.tried?.why || '' }), buttons: [['cancel', tr('own.ed.leave.no'), 'btn-plot'], ['yes', tr('own.ed.save-anyway'), 'btn-line']] }); if (a !== 'yes') return; }
       let made = null, out = null;
       try {
@@ -121,6 +123,6 @@ export function mountOwnEditor(ctx) {
     const mine = conn || (id && joinedWith(ST.model.state, id)[0]?.id); if (!S.base && mine) { const c = ST.model.connection(mine); if (c) { S.base = baseOf(ST.model.state, c); S.where = ctx.joint(c); } }
     if (!S.base) { S.base = sampleBase(ST.model.state, own); S.where = tr('own.try.sample'); }
     X.firstBase = S.base; X.firstWhere = S.where;
-    ST.lastFocus = document.activeElement; root.append(dlg); title(); again(); render(); dlg.showModal(); (S.name && document.getElementById(X.fid('name')))?.focus();
+    ST.lastFocus = document.activeElement; root.append(dlg); title(); again(); try { if (S.tried) Object.assign(S, bestSide(S.tried)); picture(); } catch { /* seen from the usual side */ } render(); dlg.showModal(); document.getElementById(X.fid('name'))?.select();
   };
 }
