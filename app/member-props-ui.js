@@ -4,6 +4,7 @@
  * mountMemberProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { byName } from './conn-names.js';
 import { doubleFields } from './double-angle-ui.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
@@ -96,7 +97,7 @@ export function mountMemberProps(ctx) {
     acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     out.push(acts);
     const probs = ST.built.problems.filter((x) => x.ref === m.id);
-    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, x.text))));
+    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, byName(x.text, ST.model.state, ST.marks)))));
     // lock.js: a locked member (or a part welded to one) says so first, with the way to unlock it; its other fields are greyed out
     const main = m.attach ? ST.model.member(m.attach) : null, by = m.locked ? m : main?.locked ? main : null;
     const lockBtn = (on, ids, label) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { lock: on ? 'on' : 'off' },

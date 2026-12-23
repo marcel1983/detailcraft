@@ -2,7 +2,7 @@
 title: Guardar los ajustes de una conexión como plantilla
 summary: Guarde los números y las opciones de una conexión con un nombre, póngalos en una junta o en muchas a la vez y lleve las plantillas en un archivo.
 keywords: plantilla, plantilla de conexión, preajuste, guardar ajustes, reutilizar, chapa de testa, rigidizadores, varias juntas, archivo
-from: 1a9a78a0
+from: 0789b0ee
 ---
 
 Una plantilla es los ajustes de una conexión guardados con un nombre. Úsela para dar a muchas juntas del mismo tipo la misma placa, tornillos, soldaduras y rigidizadores de pilar.
@@ -19,7 +19,7 @@ Una plantilla es los ajustes de una conexión guardados con un nombre. Úsela pa
 
 Elígala en **Usar una plantilla** y seleccione el botón. Para cambiar varias juntas en un solo paso, selecciónelas todas (deben ser del mismo tipo de conexión); el bloque que aparece para la selección pone la plantilla en todas, y un {{key:Ctrl}}+{{key:Z}} lo revierte.
 
-Una plantilla nunca cambia el tipo de una conexión: una plantilla de chapas de testa no se ofrece en una placa base. En cada junta los números se ajustan a los elementos que hay allí. Un número que no encaja, por ejemplo una placa más ancha que el ala del pilar, se cambia al número más cercano que sí encaja y se lista bajo el bloque con el valor antiguo y el nuevo. Si ningún valor encaja, esa junta se omite y se nombra.
+Una plantilla nunca cambia el tipo de una conexión: una plantilla de chapas de testa no se ofrece en una placa base. En cada junta los números se ajustan a los elementos que hay allí. Un número que no encaja, por ejemplo una placa más ancha que el ala del pilar, se cambia al número más cercano que sí encaja y se lista bajo el bloque con el valor antiguo y el nuevo. Si ningún valor encaja, esa junta se omite y se nombra. También se nombra, con el motivo, la que no se puede construir con los números de la plantilla.
 
 ## Llevarlas en un archivo
 

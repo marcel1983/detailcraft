@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: d7e58f25
+from: 0f911243
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -62,7 +62,7 @@ Una viga también llega a un pilar tubular vertical, cuadrado, rectangular o red
 - {{ui:Sobre la pared}}: la chapa se suelda por fuera de la pared. En un tubo rectangular debe quedar en la parte plana de la pared, fuera de las esquinas redondeadas. Se avisa de una pared esbelta (AISC 360-22, Tabla B4.1a).
 - {{ui:Pasante por el tubo}}: se cortan ranuras en las dos paredes y la chapa pasa por ellas, soldada en cada una. {{ui:Chapa más allá de la pared opuesta}} dice cuánto sale por detrás, y {{ui:Holgura total de la ranura}} cuánto más grande es la ranura que la chapa. La viga debe ir a nivel y a escuadra con el tubo. Las ranuras son cortes reales: están en los planos del pilar.
 
-Para dos vigas a nivel alineadas a los dos lados de un tubo, seleccione las dos (o el pilar) y elija {{ui:Chapas pasantes}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}: reciben **una** sola chapa, atornillada a las dos almas. Cambie esa chapa en la primera de las dos uniones. Si las almas no tienen el mismo espesor, un aviso da el suplemento que hace falta. Si las vigas no tienen el mismo canto y la chapa entraría en un ala, se mueve un grupo de tornillos para que la chapa quepa en las dos almas, y el mensaje bajo la vista dice de dónde a dónde; si no cabe a ninguna altura, también lo dice.
+Para dos vigas a nivel alineadas a los dos lados de un tubo, seleccione las dos (o el pilar) y elija {{ui:Chapas pasantes}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}: reciben **una** sola chapa, atornillada a las dos almas. Cambie esa chapa en la primera de las dos uniones. Si las almas no tienen el mismo espesor, un aviso da el suplemento que hace falta. Si las vigas no tienen el mismo canto y la chapa entraría en un ala, se mueve un grupo de tornillos para que la chapa quepa en las dos almas, y el mensaje bajo la vista dice de dónde a dónde; si no cabe a ninguna altura, también lo dice. Las vigas que cruzan el pilar en el otro sentido no pueden llevar una chapa por el mismo sitio: el primer par conserva la suya, y el mensaje nombra las uniones que han quedado como estaban.
 
 El plano de conjunto del pilar da cuánto sale la chapa de cada pared. Una chapa que no está a escuadra con su pilar, o que va en un tubo redondo, lleva ahí su ángulo.
 

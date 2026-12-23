@@ -47,6 +47,8 @@ Select a gusset (click the plate) to change its settings. {{ui:Apply to similar 
 
 ### Double angles
 
+To draw one, choose the angle's profile for the brace, then under it {{ui:Angles}}: {{ui:Two, back to back}} (or the long or the short legs back to back, where they differ) and {{ui:Space between them (the gusset)}}. The same two boxes are in the properties of a brace that is already placed.
+
 A double angle is one brace in the model with a profile such as `2L4x4x3/8x1/2`: two catalog angles back to back, the last number being the gap in inches. The gap has to be the thickness of the gusset. Each angle is a part of its own in the lists, drawings, IFC and [NC files](topic:nc-export). {{ui:Fillers in each half of the double angle}} puts bolted plates between them; how many there must be is for the engineer to say.
 
 ## The gusset at the column
@@ -72,9 +74,12 @@ Type each brace's {{ui:Force, kN (tension +)}} under {{ui:Each brace}}. The pane
 
 - At a corner, by the Uniform Force Method of the AISC Manual, Part 13. Special case 1 is used when the brace passes through the gusset's corner, special case 2 when you type {{ui:Force moved from the beam to the column, kN}}, and special case 3 when the gusset is not held at the column.
 - At a chevron, by statics, as in AISC Design Guide 29.
+- Two braces that meet off the center line of their beam or column, as at a beam drawn at its top of steel, bend that member. A message gives each brace's distance and moment; it is for the member's own design and does not stop the strength check.
 - Special case 4 (bolts outside the column's flanges) is not offered.
 
-Where the method does not apply, such as two braces in one corner or a gusset on a base plate, the panel says so and shows no figures. The figures are an aid for the engineer: DetailCraft does not check the strength of the gusset, the bolts or the welds.
+Where the method does not apply, such as two braces in one corner or a gusset on a base plate, the panel says so and shows no figures. The figures are an aid for the engineer. The [strength check](topic:connection-checks-aisc) has load cases of its own, which start from these forces; when the two differ, both panels say so.
+
+A gusset made at a column's foot before the column had its base plate stands on the column alone, and a message says so. To weld it to the base plate too, delete it and use {{ui:Bracing gusset}} again.
 
 ## Drawings
 

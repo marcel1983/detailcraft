@@ -8762,5 +8762,6 @@
   "base.warn.washer-thick": "La soldadura de las rondanas de placa ({weld} mm) es mayor que su espesor ({t} mm).",
   "dwg.anchor.col.grout": "Mortero",
   "dwg.anchor.col.concrete": "Nivel del concreto",
-  "dwg.anchor.note1-grout": "Longitud del ancla = empotramiento + mortero + placa + proyección."
+  "dwg.anchor.note1-grout": "Longitud del ancla = empotramiento + mortero + placa + proyección.",
+  "aisc.as.brace-here": "En este nudo hay una placa de unión de contravientos ({id}). La parte de la fuerza de los contravientos que pasa por esta conexión se da en el panel de esa placa y no está en las fuerzas usadas aquí: súmela."
 }

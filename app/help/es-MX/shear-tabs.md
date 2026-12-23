@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: d7e58f25
+from: 0f911243
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -62,7 +62,7 @@ Una viga también llega a una columna tubular vertical, cuadrada, rectangular o 
 - {{ui:Sobre la pared}}: la placa se suelda por fuera de la pared. En un tubo rectangular debe quedar en la parte plana de la pared, fuera de las esquinas redondeadas. Se avisa de una pared esbelta (AISC 360-22, Tabla B4.1a).
 - {{ui:Pasante por el tubo}}: se cortan ranuras en las dos paredes y la placa pasa por ellas, soldada en cada una. {{ui:Placa más allá de la pared opuesta}} dice cuánto sale por atrás, y {{ui:Holgura total de la ranura}} cuánto más grande es la ranura que la placa. La viga debe ir a nivel y a escuadra con el tubo. Las ranuras son cortes reales: están en los planos de la columna.
 
-Para dos vigas a nivel alineadas a los dos lados de un tubo, seleccione las dos (o la columna) y elija {{ui:Placas pasantes}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}: reciben **una** sola placa, con pernos en las dos almas. Cambie esa placa en la primera de las dos uniones. Si las almas no tienen el mismo espesor, un aviso da el suplemento que hace falta. Si las vigas no tienen el mismo peralte y la placa entraría en un patín, se mueve un grupo de pernos para que la placa quepa en las dos almas, y el mensaje bajo la vista dice de dónde a dónde; si no cabe a ninguna altura, también lo dice.
+Para dos vigas a nivel alineadas a los dos lados de un tubo, seleccione las dos (o la columna) y elija {{ui:Placas pasantes}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}: reciben **una** sola placa, con pernos en las dos almas. Cambie esa placa en la primera de las dos uniones. Si las almas no tienen el mismo espesor, un aviso da el suplemento que hace falta. Si las vigas no tienen el mismo peralte y la placa entraría en un patín, se mueve un grupo de pernos para que la placa quepa en las dos almas, y el mensaje bajo la vista dice de dónde a dónde; si no cabe a ninguna altura, también lo dice. Las vigas que cruzan la columna en el otro sentido no pueden llevar una placa por el mismo lugar: el primer par conserva la suya, y el mensaje nombra las uniones que quedaron como estaban.
 
 El plano de ensamble de la columna da cuánto sale la placa de cada pared. Una placa que no está a escuadra con su columna, o que va en un tubo redondo, lleva ahí su ángulo.
 

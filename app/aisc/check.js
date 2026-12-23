@@ -25,6 +25,9 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
   if (d.asides.length) C.say('aside', { text: d.asides.join(' ') });
+  // a gusset welded to the same beam and column, or to the same base plate: part of its braces' force goes through this joint, and nobody has typed it here
+  const gusset = conn.braces ? null : state.connections.find((o) => o.braces?.length && (o.layout === 'corner' ? !!conn.beam && o.beam === conn.beam && o.column === conn.column : o.layout === 'base' && !conn.beam && conn.column === o.column));
+  if (gusset) C.say('brace-here', { id: gusset.id });
   if (d.preferred.length) C.say('preferred', { text: d.preferred.join(' ') });
   if (idle(force)) C.R.open('joint', 'joint', '', 'no-force');
   if (!fn) C.R.open('joint', 'joint', '', 'kind');

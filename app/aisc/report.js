@@ -6,7 +6,7 @@
  *   show(v, unit, set) → '86.3'     unit one the check uses (N, Nmm, Nmm/mm, MPa, mm, mm2, mm3, ''); unitName(unit, set) → 'kip'
  *   toShown(v, kind, set), fromShown     what a person types: kind 'force' kN, 'moment' kN·m, 'stress' MPa, 'area' mm² (as c.design keeps them)
  *   lsText(row, t), placeText(row, t), whyText(row, t, set), noteText(row, t, set), refText(row), assumeText([key, vars], t)
- *   reportTables({ state, conn, built, res, t, set, date }) → [{ title, head, rows, numeric }]     res = checkCases' answer
+ *   reportTables({ state, conn, built, marks, res, t, set, date }) → [{ title, head, rows, numeric }]     res = checkCases' answer
  *   strengthPdf(opts) → { bytes, pages, missing }     the notice and the page number at the foot of every page
  *   strengthCsv(opts) → text
  *
@@ -15,6 +15,7 @@
 import { eqText } from './strength.js';
 import { modelHash } from './check.js';
 import { membersOf } from '../conn-kinds.js';
+import { connTitle, kindWords, namer } from '../conn-names.js';
 import { reportPdf } from '../frame/frame-pdf.js';
 import { reportCsv } from '../frame/frame-report.js';
 
@@ -55,13 +56,14 @@ export function inputsText(row, method, set) {
 
 const count = (list) => { const n = new Map(); for (const x of list) n.set(x, (n.get(x) || 0) + 1); return [...n]; };
 
-export function reportTables({ state, conn, built, res, t, set = 'si', date = '' }) {
+export function reportTables({ state, conn, built, marks = null, res, t: say, set = 'si', date = '' }) {
+  const t = namer(state, marks, say);   // members and other connections by their marks and places
   const T = [], d = conn.design || {}, s = res.summary, ids = membersOf(conn), done = res.rows.filter((r) => r.status !== 'not-checked'), open = res.rows.filter((r) => r.status === 'not-checked');
   const members = ids.map((id) => state.members.find((m) => m.id === id)).filter(Boolean), own = (built?.parts || []).filter((p) => p.conn === conn.id), bolts = (built?.bolts || []).filter((b) => b.conn === conn.id || b.also === conn.id);
   const item = [];
   const put = (k, v) => { if (v) item.push([t(k), v]); };
-  put('aisc.rep.id', conn.id); put('aisc.rep.kind', t('frame.joint.type.' + conn.type));
-  put('aisc.rep.members', members.map((m) => [m.name || m.id, m.profile, m.material].filter(Boolean).join(' ')).join('; '));
+  put('aisc.rep.id', conn.id + ', ' + connTitle(state, marks, conn)); put('aisc.rep.kind', kindWords(conn));
+  put('aisc.rep.members', members.map((m) => [marks?.partMark?.get(m.id) || m.name || m.id, m.profile, m.material].filter(Boolean).join(' ')).join('; '));
   put('aisc.rep.steel', count(own.map((p) => [p.profileName, p.material].filter(Boolean).join(' '))).map(([x, n]) => n + ' × ' + x).join('; '));
   put('aisc.rep.bolts', count(bolts.map((b) => show(b.d, 'mm', set) + ' ' + unitName('mm', set) + ' × ' + show(b.length, 'mm', set) + ' ' + b.grade)).map(([x, n]) => n + ' × ' + x).join('; '));
   put('aisc.f.method', t('aisc.f.method.' + res.method));
@@ -96,6 +98,6 @@ export function reportTables({ state, conn, built, res, t, set = 'si', date = ''
 
 export function strengthPdf(o) {
   const { t, conn } = o;
-  return reportPdf(reportTables(o), { title: t('aisc.rep.title'), sub: [o.name, conn.id, o.date].filter(Boolean).join('   '), paper: o.paper || (o.set === 'us' ? 'letter' : 'a4'), page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
+  return reportPdf(reportTables(o), { title: t('aisc.rep.title'), sub: [o.name, conn.id + ' ' + connTitle(o.state, o.marks, conn), o.date].filter(Boolean).join('   '), paper: o.paper || (o.set === 'us' ? 'letter' : 'a4'), page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
 }
 export function strengthCsv(o) { return reportCsv([{ title: o.t('aisc.rep.title'), head: [o.t('aisc.aid')], rows: [] }, ...reportTables(o)]); }

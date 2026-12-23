@@ -87,7 +87,7 @@ The anchor bolt plan sets the rods out from where they really are. When a base p
 
 ## Leveling
 
-{{ui:Leveling}} adds a leveling nut and washer under the plate on each rod, or a thin loose setting plate. Both need room in the grout, and a warning says when there is not enough.
+{{ui:Leveling}} adds a leveling nut and washer under the plate on each rod, or a thin loose setting plate. Both need room in the grout, and a warning says when there is not enough. The setting plate is set and grouted before the column comes: it is a piece of its own, with its own mark and drawing, and is not on the column's assembly drawing.
 
 ## Copy it to similar columns
 

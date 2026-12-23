@@ -8769,5 +8769,6 @@
   "base.warn.washer-thick": "La soldadura de las arandelas de chapa ({weld} mm) es mayor que su espesor ({t} mm).",
   "dwg.anchor.col.grout": "Mortero",
   "dwg.anchor.col.concrete": "Cota del hormigón",
-  "dwg.anchor.note1-grout": "Longitud de la barra = empotramiento + mortero + placa + vuelo."
+  "dwg.anchor.note1-grout": "Longitud de la barra = empotramiento + mortero + placa + vuelo.",
+  "aisc.as.brace-here": "En este nudo hay una cartela de arriostramiento ({id}). La parte de la fuerza de las diagonales que pasa por esta unión se da en el panel de la cartela y no está en las fuerzas usadas aquí: súmela."
 }

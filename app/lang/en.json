@@ -8867,5 +8867,6 @@
   "base.warn.washer-thick": "The weld of the plate washers ({weld} mm) is larger than the washers are thick ({t} mm).",
   "dwg.anchor.col.grout": "Grout",
   "dwg.anchor.col.concrete": "Top of concrete",
-  "dwg.anchor.note1-grout": "Rod length = embedment + grout + plate + projection."
+  "dwg.anchor.note1-grout": "Rod length = embedment + grout + plate + projection.",
+  "aisc.as.brace-here": "A bracing gusset stands at this joint ({id}). The part of its braces' force that goes through this connection is given in the gusset's panel and is not in the forces used here: add it."
 }

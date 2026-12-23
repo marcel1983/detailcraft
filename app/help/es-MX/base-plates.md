@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: 1005d539
+from: cd56e2aa
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -86,7 +86,7 @@ El plano de anclas las traza donde realmente están. Cuando una placa base tiene
 
 ## Nivelación
 
-{{ui:Nivelación}} agrega una tuerca de nivelación y su rondana bajo la placa en cada ancla, o una placa de nivelación delgada y suelta. Las dos necesitan espacio en el mortero, y una advertencia dice cuándo falta.
+{{ui:Nivelación}} agrega una tuerca de nivelación y su rondana bajo la placa en cada ancla, o una placa de nivelación delgada y suelta. Las dos necesitan espacio en el mortero, y una advertencia dice cuándo falta. La placa de nivelación se coloca y se rellena antes de que llegue la columna: es una pieza aparte, con su marca y su plano, y no sale en el plano de ensamble de la columna.
 
 ## Copiarla a columnas similares
 

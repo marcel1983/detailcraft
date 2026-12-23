@@ -2,7 +2,7 @@
 title: Cartelas de arriostramiento
 summary: Una sola cartela para las diagonales que llegan a una viga y un pilar, a una viga (V invertida), a un pilar o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: arriostramiento, diagonal, cartela, gusset, cruz, v invertida, chevron, placa base, punto de trabajo, PT, angular doble, 2L, angulares espalda con espalda, te, perfil U, angulares de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: e2646c1e
+from: ea337299
 ---
 
 Una cartela de arriostramiento es una sola chapa para todas las diagonales que llegan a un nudo. DetailCraft traza la cartela desde el punto de trabajo, recorta cada diagonal hasta librar las otras barras, y une la cartela a la viga, al pilar o a la placa base. La [cartela](topic:brace-gussets) anterior sujeta una diagonal a una barra; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -46,6 +46,8 @@ Seleccione una cartela (haga clic en ella) para cambiar sus ajustes. {{ui:Aplica
 
 ### Angulares dobles
 
+Para dibujarlo, elija el perfil del angular para la diagonal y, debajo, {{ui:Angulares}}: {{ui:Dos, espalda con espalda}} (o las alas largas o las cortas espalda con espalda, si son distintas) y {{ui:Separación entre ellos (la cartela)}}. Los mismos dos campos están en las propiedades de una diagonal ya colocada.
+
 Un angular doble es una sola diagonal en el modelo, con un perfil como `2L4x4x3/8x1/2`: dos angulares del catálogo espalda con espalda; el último número es la separación en pulgadas. La separación tiene que ser el espesor de la cartela. Cada angular es una pieza propia en las listas, los planos, IFC y los [archivos NC](topic:nc-export). {{ui:Forros en cada mitad del angular doble}} pone chapas atornilladas entre ellos; cuántas debe haber lo dice el ingeniero.
 
 ## La cartela en el pilar
@@ -71,9 +73,12 @@ Escriba la {{ui:Fuerza, kN (tracción +)}} de cada una en {{ui:Cada diagonal}}. 
 
 - En una esquina, por el método de la fuerza uniforme del Manual AISC, Parte 13. El caso especial 1 se usa cuando la diagonal pasa por la esquina de la cartela, el 2 cuando escribe {{ui:Fuerza que se pasa de la viga al pilar, kN}}, y el 3 cuando la cartela no se une al pilar.
 - En una V invertida, por estática, como en la Guía de Diseño 29 del AISC.
+- Dos diagonales que se cruzan fuera del eje de su viga o pilar, como en una viga dibujada por su cara superior, flexionan esa barra. Un mensaje da la distancia y el momento de cada una; es para el diseño de la propia barra y no detiene la comprobación de resistencia.
 - El caso especial 4 (tornillos fuera de las alas del pilar) no se ofrece.
 
-Donde el método no se aplica, como dos diagonales en una esquina o una cartela sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero: DetailCraft no comprueba la resistencia de la cartela, los tornillos ni las soldaduras.
+Donde el método no se aplica, como dos diagonales en una esquina o una cartela sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [comprobación de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
+
+Una cartela hecha al pie de un pilar antes de que tuviera su placa base queda solo sobre el pilar, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Cartela de arriostramiento}}.
 
 ## Planos
 

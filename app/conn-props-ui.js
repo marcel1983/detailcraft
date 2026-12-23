@@ -4,6 +4,7 @@
  * mountConnProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { byName, connTitle } from './conn-names.js';
 import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
@@ -53,7 +54,7 @@ export function mountConnProps(ctx) {
     out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
     const bolts = ST.built.bolts.filter((b) => (b.conn === c.id || b.also === c.id)), welds = ST.built.welds.filter((w) => w.conn === c.id);
     const info = el('dl', { className: 'dc-props dc-block' });
-    const rows = [];
+    const rows = [[tr('aisc.rep.id'), c.id + ', ' + connTitle(ST.model.state, ST.marks, c)]];   // the number other messages and the report give it, and where it is
     // one row per bolt length (a splice has flange and web bolts)
     const byLen = new Map();
     for (const b of bolts) { const k = b.length + '|' + ctx.r1(b.grip); if (!byLen.has(k)) byLen.set(k, []); byLen.get(k).push(b); }
@@ -69,7 +70,7 @@ export function mountConnProps(ctx) {
     out.push(templateBlock([c]));
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment
     const probs = ST.built.problems.filter((x) => x.ref === c.id);
-    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, x.text))));
+    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, byName(x.text, ST.model.state, ST.marks)))));
     const n = kindAsk(c, 'similar', ST.model.state, c).length;
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: applySimilar, disabled: !n }, tr('app.conn.similar', { n })));

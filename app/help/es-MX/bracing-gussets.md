@@ -2,7 +2,7 @@
 title: Placas de unión de contravientos
 summary: Una sola placa para los contravientos que llegan a una viga y una columna, a una viga (chevrón), a una columna o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: contravientos, contraventeo, placa de unión, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: e2646c1e
+from: ea337299
 ---
 
 Una placa de unión de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de unión](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -46,6 +46,8 @@ Seleccione una placa (haga clic en ella) para cambiar sus ajustes. {{ui:Aplicar 
 
 ### Ángulos dobles
 
+Para dibujarlo, elija el perfil del ángulo para el contraviento y, debajo, {{ui:Ángulos}}: {{ui:Dos, espalda con espalda}} (o las alas largas o las cortas espalda con espalda, si son distintas) y {{ui:Separación entre ellos (la placa de unión)}}. Los mismos dos campos están en las propiedades de un contraviento ya colocado.
+
 Un ángulo doble es un solo contraviento en el modelo, con un perfil como `2L4x4x3/8x1/2`: dos ángulos del catálogo espalda con espalda; el último número es la separación en pulgadas. La separación tiene que ser el espesor de la placa. Cada ángulo es una pieza propia en las listas, los planos, IFC y los [archivos NC](topic:nc-export). {{ui:Rellenos en cada mitad del ángulo doble}} pone placas atornilladas entre ellos; cuántas debe haber lo dice el ingeniero.
 
 ## La placa en la columna
@@ -71,9 +73,12 @@ Escriba la {{ui:Fuerza, kN (tensión +)}} de cada uno en {{ui:Cada contraviento}
 
 - En una esquina, por el método de la fuerza uniforme del Manual AISC, Parte 13. El caso especial 1 se usa cuando el contraviento pasa por la esquina de la placa, el 2 cuando escribe {{ui:Fuerza que se pasa de la viga a la columna, kN}}, y el 3 cuando la placa no se une a la columna.
 - En un chevrón, por estática, como en la Guía de Diseño 29 del AISC.
+- Dos contravientos que se cruzan fuera del eje de su viga o columna, como en una viga dibujada por su cara superior, flexionan ese miembro. Un mensaje da la distancia y el momento de cada uno; es para el diseño del propio miembro y no detiene la revisión de resistencia.
 - El caso especial 4 (pernos fuera de los patines de la columna) no se ofrece.
 
-Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero: DetailCraft no revisa la resistencia de la placa, los pernos ni las soldaduras.
+Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [revisión de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
+
+Una placa hecha al pie de una columna antes de que tuviera su placa base queda solo sobre la columna, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Placa de unión de contravientos}}.
 
 ## Planos
 
