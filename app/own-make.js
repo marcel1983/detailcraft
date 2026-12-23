@@ -15,6 +15,7 @@ import { rotationFor, cleanOutline, fitOutline, isRectangle } from './plate.js';
 import { getProfile, plateName } from './profiles.js';
 import { ceil5 } from './connections.js';
 import { holeFault } from './bolt-limits.js';
+import { lengthOf, pointAt } from './hand-welds.js';
 import { contactOf, weldRuns, roundRuns, mostWeld, otherFace, meet, on } from './own-contact.js';
 import { bodySolids, copeFault, copedAway, boltFault, nutFault, inside, twiceRun } from './own-check.js';
 import { whereAt } from './sheet-lang.js';
@@ -161,6 +162,7 @@ function steel(c, own, J, S, ctx) {
     const pair = [...w.on].sort().join(), had = by.get(pair) || [], mine = lines.flatMap((q) => { const o = q.both ? otherFace(B, q.path) || otherFace(A, q.path) : null; return [q, ...(o ? [{ path: o }] : [])]; });
     if (w.long === undefined && twiceRun([...had, ...mine])) stop('weld-twice', at); if (w.long === undefined) by.set(pair, [...had, ...mine]);
     if (lines.length) runs[i] = lines.map((q) => ({ path: q.path.map((p) => p.map(r3)), ...(q.both ? { both: true } : {}) }));
+    if (runs[i] && B.d && A.d) { const r = [...runs[i]].sort((p, q) => lengthOf(q.path) - lengthOf(p.path))[0].path; more.spot = pointAt(r, lengthOf(r) / 2).map(r3); }   // between two pieces: where its symbol points on a drawing, since neither is the member it is drawn on
     if (w.kind === 'fillet' && size > Math.min(thin(A), thin(B)) + 0.05) say('own.warn.weld-size', { at: nameAt(own, at), size: num(size), t: num(Math.min(thin(A), thin(B))) });
     welds.push({ conn: c.id, kind: w.kind, ...(size ? { size } : {}), between: [A.id, B.id], length: r3(length), ...where, ...(w.both ? { both: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.field ? { field: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...more });
   });

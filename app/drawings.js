@@ -936,6 +936,7 @@ export function assemblyGeometry(built, marks, mainId) {
     const b = { part: p, pts: boxCorners(p).map((q) => on(p, loc(q))), mark: marks.partMark.get(p.id), center: on(p, middle(p)), n: dir(p.frame.v) };
     if (p.bends) { const at = (q) => on(p, loc(q)); b.legs = bentLegs(p).map((l) => l.map(at)); b.side = sideLoop(p.bends, p.profile.t, p.length).map(([x, v]) => at(toWorld(p.frame, x, 0, v, p.voff))); b.pts = b.legs.flat(); b.wide = dir(p.frame.u); }
     const tube = p.conn && p.profile.kind === 'PL' && built.infos?.get(p.conn)?.tube; if (tube) { b.tube = true; b.thru = tube !== 'face'; }   // a plate on a tube column's wall; thru: through both
+    if (p.conn && !p.bends && built.infos?.get(p.conn)?.own) b.own = true;
     return b;
   });
   const holes = [];
@@ -954,7 +955,7 @@ export function assemblyGeometry(built, marks, mainId) {
     const at = new Map(welds.filter((w) => w.hand).map((w) => [w, loc(handTip(w)).map((v) => Math.round(v))]));
     welds.sort((p, q) => { const a = at.get(p), b = at.get(q); return !a || !b ? !!a - !!b : a[0] - b[0] || a[2] - b[2] || a[1] - b[1]; });
   }
-  return { main, asBuilt, subs, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
+  return { main, asBuilt, subs, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(w.spot || handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
 }
 const HOMES = new WeakMap();
 /**
@@ -990,14 +991,15 @@ function outlinesOf(b, i, j, Fi, Fj) {
 }
 /**
  * Across the member, axis k (1 = u, 2 = v), what places a plate there: of a tube its own faces where a plate stands out of both, and the face nearer to the middle of each plate
- * that lies along it; both edges of a plate bent along the member, where they are within it.
+ * that lies along it; both edges of a plate bent along the member, where they are within it. Of the user's own connections (b.own) every plate that is off the middle of its width; the front view says the heights.
  */
 function acrossStations(G, boxes, k) {
   const half = (k === 1 ? G.section.width : G.section.depth) / 2, out = [];
   for (const b of boxes) {
-    if (!b.tube && !(b.legs && Math.abs(b.wide[0]) > 0.98)) continue;
+    if (!b.tube && !(b.own && k === 1) && !(b.legs && Math.abs(b.wide[0]) > 0.98)) continue;
     const v = b.pts.map((q) => q[k]), lo = Math.min(...v), hi = Math.max(...v);
     if (b.legs) { if (lo > -half && hi < half) out.push(-half, lo, hi, half); continue; }
+    if (b.own && !b.tube && Math.abs(b.n[k]) <= 0.9999) { if (Math.abs(lo + hi) > 1) out.push(-half, lo, hi, half); continue; }   // of the user's own connection: what is off the middle is said, whichever way it lies
     if (b.thru && lo < -half && hi > half) out.push(-half, half);
     if (Math.abs(b.n[k]) > 0.9999) { const f = Math.abs(lo) < Math.abs(hi) ? lo : hi; if (Math.abs(lo + hi) > 1) out.push(-half, f, half); }
   }
@@ -1145,14 +1147,15 @@ function sectionWelds(boxes, welds, p, where = null) {   // where: a weld put in
     const loop = hull(b.pts.map((q) => [q[1], q[2]])), us = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
     const over = Math.min(...us) < -b2 * 0.5 && Math.max(...us) > b2 * 0.5 && Math.min(...vs) < 0 && Math.max(...vs) > 0;   // an end plate, behind the whole section
     let at;
-    if (w.hand && where) at = where(w).slice(1);
+    if (w.spot && w.between[1] !== b.part.id) continue;   // between two pieces: once, not at each
+    if ((w.hand || w.spot) && where) at = where(w).slice(1);
     else if (w.zone) at = [b2 * 0.6, w.zone * d2];
     else if (over) at = p.kind === 'I' && w.zone !== 0 ? [b2, d2 - p.tf / 2] : p.kind === 'I' ? [p.tw / 2, 0] : [Math.max(...edge.map((q) => q[0])), 0];
     else {   // along the plate's outline, the outermost, highest place of what is nearest the section
       const on = loop.flatMap((q, i) => { const r = loop[(i + 1) % loop.length]; return [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => [q[0] + (r[0] - q[0]) * f, q[1] + (r[1] - q[1]) * f]); }).map((q) => ({ q, d: off(q) })), least = Math.min(...on.map((o) => o.d)), by = on.filter((o) => o.d < least + 1).map((o) => o.q);
       at = by.reduce((a, q) => (q[0] > a[0] + 0.5 || (Math.abs(q[0] - a[0]) <= 0.5 && q[1] > a[1]) ? q : a));
     }
-    const k = b.mark + '|' + JSON.stringify([w.kind, w.size, w.zone || 0, weldLook(w)]) + (w.hand ? '|' + at.map((n) => Math.round(n / 5)) : ''), g = w.groove?.angle;
+    const k = b.mark + '|' + JSON.stringify([w.kind, w.size, w.zone || 0, weldLook(w)]) + (w.hand || w.spot ? '|' + at.map((n) => Math.round(n / 5)) : ''), g = w.groove?.angle;
     if (out.has(k) && out.get(k).at[0] >= at[0] - 0.5) continue;
     const own = w.hand ? drawWeld({ P() {}, C() {}, T() {} }, { knee: [0, 0], dir: 1, h: 2 }, weldFrom(w)) : null;
     out.set(k, { w, at, tall: own ? own.y1 - own.y0 + 2.5 : g ? 13 : 8, wide: own ? own.x1 + 8 : g ? 42 : w.size ? 16 : 8 + textWidth(t('sheet.weld.tbd'), 2) });
@@ -1165,7 +1168,7 @@ function sectionPrint(G) {
   return (b) => JSON.stringify([
     b.part.preps?.length ? [b.part.preps.map((g) => [g.edge, open(b.n, g.side)]), b.pts.map((q) => [n(q[1], 1), n(q[2], 1)])] : 0,   // a bevel is at one edge and opens to one face
     G.holes.filter((h) => h.part === b.part).map((h) => [n(h.c[1], 1), n(h.c[2], 1), axis(h.a), h.size, ...(h.run ? [axis(h.along)] : []), ...(h.cone ? ['cone', open(h.a, h.cone)] : [])].join()).sort(),
-    G.welds.filter((w) => w.between.includes(b.part.id)).map((w) => JSON.stringify([weldForm(w), w.zone || 0, ...(w.hand ? [G.handAt(w).slice(1).map(Math.round)] : [])])).sort()]);
+    G.welds.filter((w) => w.between.includes(b.part.id)).map((w) => JSON.stringify([weldForm(w), w.zone || 0, ...(w.hand || w.spot ? [G.handAt(w).slice(1).map(Math.round)] : [])])).sort()]);
 }
 /** Section lines at 45°, `gap` apart, inside loops (the first the outline, the others its holes): [[a, b]]. */
 function hatchLines(loops, gap) {
@@ -1650,7 +1653,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     const xs = b.pts.map((q) => q[0]), vs = b.pts.map((q) => q[2]);
     const bx0 = Math.min(...xs), bx1 = Math.max(...xs), bv1 = Math.max(...vs), bv0 = Math.min(...vs);
     let tip;
-    if (w.hand) { const q = G.handAt(w); tip = [X(q[0]), Yf(q[2])]; }
+    if (w.hand || w.spot) { const q = G.handAt(w); tip = [X(q[0]), Yf(q[2])]; }
     else if (face && bx1 - bx0 > L / 2) {                              // a flange along a built-up member: on the flange itself
       const e = main.outline ? [endSpan('start'), endSpan('end')] : [[-h2, h2], [-h2, h2]];
       const f = b.center[2] > 0 ? 0.35 : 0.65, side = b.center[2] > 0 ? 1 : 0;
@@ -1727,7 +1730,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   drawHoles(S, holes, 0, 1, 2, X, Yt, 1 / nu);
   if (ST) for (const a of ST.at) for (const [d, st] of [[STUD_HEADS[ST.spec.d].D, STYLE.outline], [ST.spec.d, STYLE.thin]]) S.C([X(a.x), Yt(a.u)], d / 2 / nu, ST.side > 0 ? { w: st.w } : { w: 0.18, dash: STYLE.hidden.dash });
   const usTop = uniq([eu[0], eu[1], ...(ST && DS.edges ? [-p.width / 2, p.width / 2, ...studRows(ST.spec)] : []), ...drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1]), ...acrossStations(G, edges, 1)]);
-  S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), edges.filter((b) => b.tube || b.legs)));
+  S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), edges.filter((b) => b.tube || b.own || b.legs)));
   sideRow(S, usTop, Yt, X(ex[1]) + 8, X(ex[1]) + 1, 'top');
   S.track.using(null);
   const topTitle = t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) }));
@@ -1803,11 +1806,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     drawHoles(S, hs.map((h) => ({ ...h, c: [h.c[0], mir * h.c[1], h.c[2]], a: [h.a[0], mir * h.a[1], h.a[2]], ...(h.run ? { along: [h.along[0], mir * h.along[1], h.along[2]] } : {}) })), 1, 2, 0, U, V, 1 / ne);
     const seen = noHoles ? [] : hs.filter((h) => Math.abs(h.a[0]) > 0.99), tubes = DS.edges ? bx : [];
     const us = uniq([ux0, ux1, ...acrossStations(G, tubes, 1).map((u) => mir * u), ...seen.map((h) => mir * h.c[1])]);
-    S.track.using(connsAt(us, 1, seen, tubes.filter((b) => b.tube || b.legs), mir));
+    S.track.using(connsAt(us, 1, seen, tubes.filter((b) => b.tube || b.own || b.legs), mir));
     const under = us.length > 2 ? rowH(S.row('h', 'end'), { vals: us, at: U, line: V(vy0) - far(7), from: V(vy0) - 1, ord: 'need', hi: W - 12 }) : V(vy0) - far(3.5);
     S.track.using(null);
     if (DS.overall) S.dimH(U(ux0), U(ux1), under - far(us.length > 2 ? 5 : 3.5), us.length > 2 ? under - 0.5 : V(vy0) - 1, ux1 - ux0, 'end');
-    S.track.using(connsAt(uniq([vy0, vy1, ...acrossStations(G, tubes, 2), ...seen.map((h) => h.c[2])]), 2, seen, tubes.filter((b) => b.tube || b.legs)));
+    S.track.using(connsAt(uniq([vy0, vy1, ...acrossStations(G, tubes, 2), ...seen.map((h) => h.c[2])]), 2, seen, tubes.filter((b) => b.tube || b.own || b.legs)));
     // the studs' height where its figure has room; else it would stand in the view's title, and the front view gives it
     sideRow(S, uniq([vy0, vy1, ...(ST && ST.spec.length / ne >= textWidth(lenText(ST.spec.length), DS.h) + 1.4 ? [ST.side * h2] : []), ...acrossStations(G, tubes, 2), ...seen.map((h) => h.c[2])]), V, U(ux0) - 7, U(ux0) - 1, 'end');
     S.track.using(null);
