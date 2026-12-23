@@ -31,6 +31,16 @@ export function holeSizes(p, bp) {
   return { toe, h: p.holeH || Math.max(ceil5(Math.max(bp.tw, HOLE_LEAST)), ceil5(bar + 15)), r: p.holeR, slope: p.holeSlope, run: p.holeL || ceil5(toe + Math.max(1.5 * bp.tw, RUN_LEAST)) };
 }
 
+/** What AISC 360-22 J1.6 asks of these holes in a section bp, when the project is to AISC. thick: of the thickest flange at the joint. */
+export function holeLeast(H, bp, thick, say) {
+  if (enMin(1, 1) >= 0) return;
+  const h = Math.min(Math.max(bp.tw, HOLE_LEAST), HOLE_MOST), l = H.toe + Math.max(1.5 * bp.tw, RUN_LEAST);
+  if (H.h < h - 0.05) say('moment.warn.hole-low', { h: num(H.h), need: num(h) });
+  if (H.run < l - 0.05) say('moment.warn.hole-short', { l: num(H.run), need: num(l) });
+  if (H.r < RADIUS_LEAST) say('moment.warn.hole-sharp', { r: num(H.r), need: '10' });
+  if (thick > 50.8) say('moment.warn.heavy');
+}
+
 function buildWelded(c, ctx) {
   const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), p = allParams(c), no = (k, v) => ({ problems: [t(k, v)] });
   if (!B || !C) return no('conn.err.part-missing');
@@ -70,13 +80,7 @@ function buildWelded(c, ctx) {
   if (bar && p.barT > H.h - 1) say('moment.warn.bar-high', { t: num(p.barT), h: num(H.h) });
   if (bar && p.barW > G.root + H.run + 1e-6) say('moment.warn.bar-long', { w: num(p.barW), l: num(G.root + H.run) });
   if (bar && p.barW < G.root + bp.tf / 2) say('moment.warn.bar-short', { w: num(p.barW) });
-  if (enMin(1, 1) < 0) {
-    const h = Math.min(Math.max(bp.tw, HOLE_LEAST), HOLE_MOST), l = H.toe + Math.max(1.5 * bp.tw, RUN_LEAST);
-    if (H.h < h - 0.05) say('moment.warn.hole-low', { h: num(H.h), need: num(h) });
-    if (H.run < l - 0.05) say('moment.warn.hole-short', { l: num(H.run), need: num(l) });
-    if (H.r < RADIUS_LEAST) say('moment.warn.hole-sharp', { r: num(H.r), need: '10' });
-    if (bp.tf > 50.8 || cp.tf > 50.8) say('moment.warn.heavy');
-  }
+  holeLeast(H, bp, Math.max(bp.tf, cp.tf), say);
   if (bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
   const high = (Math.max(1, Math.round(p.rows)) - 1) * p.pitch / 2 + p.edge + Math.abs(p.ev + (p.lift || 0)), room = inner - H.h - p.width * Math.abs(lean) / cos / 2;
   if (high > room + 0.05) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * Math.max(0, room)) });
@@ -97,7 +101,7 @@ defineParams({
   flangeJoin: { label: 'moment.param.join', help: 'moment.help.join', choices: [0, 1] },
   wBottom: { label: 'moment.param.bottom', help: 'moment.help.bottom', choices: [0, 1] },
   wBevel: { label: 'conn.param.fp-bevel', help: 'moment.help.bevel' }, wRoot: { label: 'conn.param.fp-root', help: 'moment.help.root' }, wBack: { label: 'conn.param.fp-back', choices: [0, 1] },
-  barT: { label: 'moment.param.bar-t', must: (p) => p.flangeJoin === 1 && p.wBack === 1 }, barW: { label: 'moment.param.bar-w', must: (p) => p.flangeJoin === 1 && p.wBack === 1 },
+  barT: { label: 'moment.param.bar-t', must: (p) => (p.flangeJoin === 1 && p.wBack === 1) || p.spWay === 3 }, barW: { label: 'moment.param.bar-w', must: (p) => (p.flangeJoin === 1 && p.wBack === 1) || p.spWay === 3 },
   barExt: { label: 'moment.param.bar-ext', help: 'moment.help.bar-ext' }, barWeld: { label: 'moment.param.bar-weld', help: 'moment.help.bar-weld' },
   holeH: { label: 'moment.param.hole-h', help: 'moment.help.hole-h' }, holeL: { label: 'moment.param.hole-l', help: 'moment.help.hole-l' }, holeR: { label: 'moment.param.hole-r' }, holeSlope: { label: 'moment.param.hole-slope', help: 'moment.help.hole-slope' },
 });

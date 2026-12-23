@@ -436,7 +436,7 @@ const inertia = (k) => (k.bf * k.d ** 3 - (k.bf - k.tw) * (k.d - 2 * k.tf) ** 3)
 
 defineCheck('splice', (C, D) => {
   if (D.params.spWay === 1 && ['RHS', 'CHS'].includes(D.parts.get(D.conn.a)?.prof.kind)) return weldedTube(C, D);
-  const flanges = D.params.spWay === 1 ? D.welds.filter((w) => w.kind === 'pjp' && !w.hand) : [], c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
+  const through = D.params.spWay === 3, flanges = D.params.spWay === 1 || through ? D.welds.filter((w) => w.kind === (through ? 'cjp' : 'pjp') && !w.hand) : [], c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
   uses(C, ['V', 'N', 'M']); const k = a.prof, Af = k.bf * k.tf, d = k.d; C.say(ft || flanges.length ? 'splice-share' : 'splice-web');
   const joint = lineOfSplice(D, a, bEnd), nf = (ft && fb) || flanges.length === 2 ? C.F.N * Af / k.area : 0, nw = C.F.N - 2 * nf;
   // each piece pulled: what the holes of its flanges and its web leave of it
@@ -453,8 +453,13 @@ defineCheck('splice', (C, D) => {
       if (Fb > 0) { const m = id === c.a ? a : endOfMember(D, id, dot(D.parts.get(id).part.frame.x, dir) > 0 ? 'start' : 'end'); beamFlange(C, D, m, g, Fb, sg, pulled.find((q) => q[0] === id)[1]); }
     }
   }
-  if (flanges.length === 1 || (D.params.spWay === 1 && !flanges.length)) C.R.open('weld', 'weld-flange', 'J2-4', 'not-built');
-  for (const w of flanges) {   // partial penetration welds of the flanges: all that a flange has, pulled or pushed, goes through the throat
+  if (flanges.length === 1 || ((through || D.params.spWay === 1) && !flanges.length)) C.R.open('weld', 'weld-flange', 'J2-4', 'not-built');
+  if (through && flanges.length === 2) {   // welded through: the thinner flange governs, and the web between its access holes takes the shear
+    C.say('cjp'); const kb = bEnd.prof, at = [[c.a, k], [c.b, kb]].sort((q, r) => q[1].bf * q[1].tf - r[1].bf * r[1].tf)[0], fl = steel(C, at[0], 'beam-flange'), F = Math.max(...[1, -1].map((up) => up * C.F.M / (d - k.tf) + nf)), G = Math.min(...[1, -1].map((up) => up * C.F.M / (d - k.tf) + nf)), A = at[1].bf * at[1].tf;
+    if (fl && Math.max(F, -G) > TINY) { C.R.add('tensionYield', 'beam-flange', EL.grossTension({ A, fy: fl.fy }), Math.max(F, -G)); if (F > TINY) C.R.add('tensionRupture', 'beam-flange', EL.netTension({ A, fu: fl.fu }), F); }
+    const V = Math.abs(C.F.V); for (const p of [a.p, bEnd]) { const cut = (p.part.cuts || []).filter((q) => q.kind === 'access'), st = steel(C, p.id, 'beam-web'), q = p.prof; if (!cut.length) C.R.open('shearYield', 'beam-web', 'J4-3', 'not-built'); else if (st && V > TINY) C.R.add('shearYield', 'beam-web', EL.grossShear({ A: (q.d - 2 * q.tf - 2 * cut[0].h) * q.tw, fy: st.fy }), V); }
+  }
+  for (const w of through ? [] : flanges) {   // partial penetration welds of the flanges: all that a flange has, pulled or pushed, goes through the throat
     const up = dot(w.weld.open, a.up) > 0 ? 1 : -1, F = up * C.F.M / (d - k.tf) + nf, at = w.weld.tip, half = w.weld.length / 2, fl = steel(C, c.a, 'beam-flange'); C.say('pjp-press');
     weldRows(C, { ...w, known: true, sides: 1, lines: [[add(at, mul(a.u, -half)), add(at, mul(a.u, half))]] }, 'weld-flange', { F: mul(a.away, F), P: at }, a.away);
     if (fl && w.size > 0 && Math.abs(F) > TINY) C.R.add('baseTension', 'beam-flange', EL.netTension({ A: w.size * w.weld.length, fu: fl.fu }), Math.abs(F));
