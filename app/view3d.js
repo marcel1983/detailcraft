@@ -395,6 +395,11 @@ export class View3D {
       const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.mats.edge);
       e.position.copy(m.position); e.rotation.copy(m.rotation);
       this.root.add(e);
+      for (const P of ft.pockets || []) {   // where a shear lug goes in: its edges, seen through the concrete
+        const g = new THREE.BoxGeometry(P.long, P.wide, P.top - P.bottom), k = new THREE.LineSegments(new THREE.EdgesGeometry(g), this.mats.edge);
+        k.position.set(P.at[0], P.at[1], (P.top + P.bottom) / 2); k.rotation.z = Math.atan2(P.way[1], P.way[0]);
+        g.dispose(); this.root.add(k);
+      }
       m.updateMatrixWorld();
       this.box.union(new THREE.Box3().setFromObject(m).applyMatrix4(new THREE.Matrix4().makeScale(1 / MM, 1 / MM, 1 / MM)));
       for (const g of this.barsMode === 'hide' ? [] : ft.bars) {
@@ -484,7 +489,7 @@ export class View3D {
       const parts = new Map();
       let h = 0;
       for (const r of recs) if (r.p) { r.holeOff = h; h += r.holes.length; parts.set(r.p, r); }
-      this.inc = { key: this.staticKey(state), mats: this.mats, parts, edgeLines, holeMesh, holeUsed: holes.length, boltMesh, boltHw, studIm, boltNums: boltMesh ? boltNumbers(bolts) : null,
+      this.inc = { key: this.staticKey(state, built), mats: this.mats, parts, edgeLines, holeMesh, holeUsed: holes.length, boltMesh, boltHw, studIm, boltNums: boltMesh ? boltNumbers(bolts) : null,
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
     this.applySelection();
@@ -509,6 +514,7 @@ export class View3D {
       if (b.kind === 'ANCHORBOLT') {
         if (!(b.proj > 0)) continue;
         discs.push([b, at(b.proj), back, WASHER_T]); hexes.push([b, at(b.proj - WASHER_T * b.d), back, NUT_H]);
+        if (b.level > 0) { discs.push([b, at(b.level), a, WASHER_T]); hexes.push([b, at(b.level + WASHER_T * b.d), a, NUT_H]); }   // the leveling nut under the plate
       } else {
         hexes.push([b, at(0), back, HEAD_H]);
         if (b.grip > 0) { discs.push([b, at(b.grip), a, WASHER_T]); hexes.push([b, at(b.grip + WASHER_T * b.d), a, NUT_H]); }
@@ -549,8 +555,8 @@ export class View3D {
   }
 
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
-  staticKey(state) {
-    return JSON.stringify([state.grids, state.levels, state.footings, state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
+  staticKey(state, built) {
+    return JSON.stringify([state.grids, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
       [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode]);
   }
 
@@ -565,7 +571,7 @@ export class View3D {
    */
   updateParts(state, built, marks) {
     const inc = this.inc;
-    if (!inc || this.batchParts === false || !built || inc.mats !== this.mats || inc.key !== this.staticKey(state)) return false;
+    if (!inc || this.batchParts === false || !built || inc.mats !== this.mats || inc.key !== this.staticKey(state, built)) return false;
     const shown = (ph) => !this.hiddenPhases.has(ph || 1);
     const now = [];
     for (const p of built.parts) if (shown(p.phase)) now.push(p);
@@ -1442,11 +1448,11 @@ function seated(r, n) {
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
 const BOLT_DETAIL_PX = 1.5;
-const BOLT_NUMS = 10;
-/** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
+const BOLT_NUMS = 11;
+/** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
 function boltNumbers(bolts) {
   const out = new Float64Array(bolts.length * BOLT_NUMS);
-  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; });
+  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; });
   return out;
 }
 

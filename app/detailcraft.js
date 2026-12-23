@@ -32,17 +32,19 @@
  * (areaclip.js sameImage) uses the clip's size too. Selected alone, moved by dragging, deleted, one undo step each.
  * window.detailcraft exposes the model and actions for the browser check.
  */
+import { byName } from './conn-names.js';
 import { el, fillDl } from './ui-util.js';
 import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
 import { markParts, bomTables, markFootings } from './marks.js';
+import { pocketForms } from './base-footing.js';
 import { keptFrom } from './kept-marks.js';
 import { recognizeJoints, applyJoints } from './recognize.js';
 import { paramsFor } from './dim-adjust.js';
-import { membersOf, connKind, offeredKinds, kindOfType } from './conn-kinds.js';
-import { PARAM_LABELS, PARAM_HELP, PARAM_CHOICES } from './connections.js';
+import { membersOf, connKind, connectOrder, offeredKinds, kindOfType } from './conn-kinds.js';
+import { paramLabel, PARAM_HELP, PARAM_CHOICES } from './connections.js';
 import { STAIR_DEFAULTS, stairGeometry } from './stair.js';
 import { barLabel, bendingSchedule, scheduleTable, FOOTING_DEFAULTS, shapeCode, scheduleDims } from './rebar.js';
 import { nestBars, piecesFromMarks, cutListTables, plateCutTable, readStockBy } from './nest.js';
@@ -673,7 +675,8 @@ async function start(root) {
     m.made = null;
     ST.built = made.built; ST.marks = made.marks;
     ST.buildVer = ST.model.version;
-    ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks });
+    ST.marks.footingPits = pocketForms(ST.built.footings);
+    ST.marks.footingMark = markFootings(ST.model.state.footings, { perPhase, kept: ST.model.state.keptMarks, pits: ST.marks.footingPits });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;
     ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
@@ -743,9 +746,9 @@ async function start(root) {
   }
 
   // ---- toolbar ----
-  for (const k of offeredKinds()) {   // the kinds of connection with a command of their own go in the Connect menu, before "similar"
-    const last = ui.tools.querySelector('[data-connect-menu] [data-act="similar"]');
-    last?.before(el('button', { type: 'button', role: 'menuitem', dataset: { act: 'conn:' + k.type }, title: tr('app.btn.conn.' + k.type + '.title') }, tr('app.btn.conn.' + k.type)));
+  for (const k of offeredKinds()) {   // the kinds of connection with a command of their own go in the Connect menu, in the order of every list (connectOrder)
+    const order = connectOrder(), next = [...order.slice(order.indexOf(k.type) + 1), 'similar'].map((q) => ui.tools.querySelector(`[data-connect-menu] [data-act="${q}"], [data-connect-menu] [data-act="conn:${q}"]`)).find(Boolean);
+    next?.before(el('button', { type: 'button', role: 'menuitem', dataset: { act: 'conn:' + k.type }, title: tr('app.btn.conn.' + k.type + '.title') }, tr('app.btn.conn.' + k.type)));
   }
   ui.tools.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -776,9 +779,12 @@ async function start(root) {
       case 'clipangles': return addClipAngles();
       case 'splice': return addSplices();
       case 'moments': return addMoments();
+      case 'weldflanges': return weldFlanges();
       case 'purlins': return addPurlins();
       case 'gusset': return addGussets();
       case 'slots': return cutSlots();
+      case 'thruplates': return addThroughPlates();
+      case 'tiefootings': return tieFootings();
       case 'mitre': return addMitres();
       case 'similar': return applySimilar();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
@@ -1087,7 +1093,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
+  const { addThroughPlates, tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });
@@ -1347,10 +1353,10 @@ async function start(root) {
 
   const { connProps, pictureProps, templateBlock } = mountConnProps({
     ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn,
-    get fileHost() { return fileHost; }, download: (...a) => download(...a),
+    get fileHost() { return fileHost; }, download: (...a) => download(...a), safeName: () => safeName(),
     get openShop() { return openShop; },
     get r1() { return r1; },
-    get mm() { return mm; },
+    get mm() { return mm; }, get refresh() { return refresh; },
   });
 
   const { footingProps, footingForm, stairForm, stairProps } = mountFootingStair({
@@ -1430,7 +1436,7 @@ async function start(root) {
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
   ST.congestion = mountCongestion({ getModel: () => ST.model, rerender: renderReport, print, select, label: (id) => { const m = ST.marks?.footingMark?.get(id); return m || id; }, setProblems: (list) => ST.congSet?.(list) });
   ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); } });
-  ST.analysis = mountAnalysis({ getModel: () => ST.model, getView: () => ST.view, edit, selected, select, print, download, safeName, rerender: renderReport, setFrameProblems: (list) => { ST.frameProblems = list; ST.frameProblemsSet?.(list); }, setBreakProblems: (list) => { ST.breakProblems = list; ST.breakSet?.(list); } });
+  ST.analysis = mountAnalysis({ getModel: () => ST.model, getMarks: () => ST.marks, getDims: () => ST.inForce?.dims, getView: () => ST.view, edit, selected, select, print, download, safeName, rerender: renderReport, setFrameProblems: (list) => { ST.frameProblems = list; ST.frameProblemsSet?.(list); }, setBreakProblems: (list) => { ST.breakProblems = list; ST.breakSet?.(list); } });
   mountReportsSplitter(root.querySelector('.dc-reports'), { label: tr('page.rep.resize') });
   root.querySelector('.dc-tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { ST.reportTab = t.dataset.tab; renderReport(); } });
   root.querySelector('.dc-tabs').addEventListener('keydown', (e) => {
@@ -1714,7 +1720,7 @@ async function start(root) {
     // from a dimension to the connection it measures (dim-adjust.js): its name, the parameters its figures match, and opening it
     connName: (id) => { const c = ST.model.connection(id); return c ? [tr('app.props.' + connKind(c)), membersOf(c).map((m) => ST.marks.partMark.get(m) || '').filter(Boolean).join('–'), c.end && hasKey('app.word.' + c.end) ? '(' + tr('app.word.' + c.end) + ')' : ''].filter(Boolean).join(' ') : ''; },
     connParams: (id, figs) => { const c = ST.model.connection(id); return c ? paramsFor(c.params, figs, new Set(Object.keys(c.params).filter(notLength))) : []; },
-    paramLabel: (k) => PARAM_LABELS[k] || k,
+    paramLabel: (k, id) => paramLabel(ST.model.connection(id)?.type, k),
     openConn,
   });
   ST.askChange = askChange;
@@ -1724,7 +1730,7 @@ async function start(root) {
   function openConn(id, keys = []) {
     if (ST.tool !== 'select') setTool('select');
     select({ kind: 'conn', id });
-    const names = new Set(keys.map((k) => PARAM_LABELS[k] || k));
+    const names = new Set(keys.map((k) => paramLabel(ST.model.connection(id)?.type, k)));
     setTimeout(() => {   // after the dialog's close, which gives the focus back
       const side = ui.props.closest('[data-sheet-side]')?.getAttribute('data-sheet-side');   // on a phone the properties are a sheet: open it
       if (side && window.ccShellPhone?.on?.()) window.ccShellPhone.open(side);
@@ -1949,7 +1955,8 @@ async function start(root) {
       const src = P.source({ id: 'detailcraft.build', kind: 'check', label: tr('problems.src.build') });
       const label = (r) => { try { return exists(r) ? describeRef(r).replace(/\.$/, '') : ''; } catch (e) { return ''; } };
       ST.problemsSync = () => {
-        src.set(dcProblems(ST.built, ST.model.state, { strings: (langStringsOnce ||= langStrings()), labelOf: label }));
+        const named = (v) => (typeof v === 'string' ? byName(v, ST.model.state, ST.marks) : v);   // marks and places instead of the model's own numbers
+        src.set(dcProblems(ST.built, ST.model.state, { strings: (langStringsOnce ||= langStrings()), labelOf: label }).map((p) => ({ ...p, text: named(p.text), ...(p.msg ? { msg: { ...p.msg, vars: Object.fromEntries(Object.entries(p.msg.vars).map(([k, v]) => [k, named(v)])) } } : {}) })));
         P.store.loadAccepted(ST.model.state.problems?.accepted || []);
       };
       // an IDS problem (0.7.1 71.25) names the exported element by GlobalId: back to the member, connection, stair or footing it came from

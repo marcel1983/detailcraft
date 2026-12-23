@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 3de727fb
+from: acd5a410
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -22,7 +22,7 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 | {{ui:Arriostramientos que se cruzan}} | Mover uno de ellos más allá del otro |
 | {{ui:Barra contra barra}} | Añadir la conexión que falta, donde eso lo despeje |
 | {{ui:Extremo a escuadra de una viga con pendiente}} | Cortar el extremo [a plomo](topic:end-cuts) |
-| {{ui:Tornillos}}, {{ui:Chapas}}, {{ui:Acero dentro de una zapata}} | Ninguna: la pestaña dice qué hacer a mano |
+| {{ui:Tornillos}}, {{ui:Chapas}}, {{ui:Piezas de una misma unión}}, {{ui:Acero dentro de una zapata}} | Ninguna: la pestaña dice qué hacer a mano |
 
 - Una propuesta solo se muestra después de **probarla en una copia**: allí los dos conjuntos quedan libres uno de otro, y lo que se cortó o movió no choca con nada con lo que antes no chocara.
 - {{ui:Aplicar}} la hace en todos los lugares parecidos; {{ui:Aplicar estas propuestas}} hace todas las de una causa. Después la comprobación se ejecuta de nuevo y dice cuántas interferencias había y hay. Es un paso de deshacer.
@@ -37,13 +37,18 @@ Un tornillo es una interferencia cuando atraviesa acero que no tiene agujero par
 ## Lo que no es una interferencia
 
 - Piezas que solo se tocan: una placa contra un ala, una placa de base sobre su zapata, dos miembros extremo con extremo. **Tolerancia (mm)** fija cuánto pueden introducirse dos piezas una en otra antes de contar (1 mm por defecto; hasta 50).
-- Piezas que una unión une: una placa de testa con su viga y con el ala del pilar a la que va atornillada, la viga y el pilar de esa unión, una placa de base con su pilar, las placas de un empalme con sus dos tramos, una diagonal con su cartela. La unión pretende que se encuentren. Un tubo con ranuras en ese extremo se comprueba igualmente: una chapa que no cabe en su ranura es una interferencia.
+- Las barras que une una unión, entre sí: la viga y el pilar de una chapa de testa, los dos tramos de un empalme. La unión pretende que se encuentren. En una [cartela de arriostramiento](topic:bracing-gussets) se comprueban igualmente, porque el extremo de la viga es de otra unión.
+- Una cartela en un tubo cuya ranura es solo una nota en el plano.
 - La llave de cortante de una placa de base en la zapata bajo ella (se asienta en un hueco de mortero).
 - Un tornillo en sus propios agujeros, las barras de anclaje y la armadura.
 - Las piezas de una misma escalera, escala, barandilla o plataforma entre sí.
 - Piezas en fases ocultas. Véase [Fases](topic:phases).
 
 Una diagonal o una viga que entra en un pilar sin unión entre ambos **sí** es una interferencia: esa junta todavía necesita una unión. La diagonal del marco de ejemplo lo muestra: no tiene cartela. Selecciónela y elija {{ui:Cartela}} ([Cartelas de diagonales](topic:brace-gussets)), y sus interferencias desaparecen.
+
+## Piezas de una misma unión
+
+Las chapas y los angulares de una unión pueden tocar sus barras y tocarse entre sí, nada más. Donde se meten en ellas, como una chapa de testa en el acuerdo entre el alma y el ala de un pilar, o dos angulares más anchos que el espacio entre sus alas, la lista dice {{ui:Piezas de una misma unión}}. Cambie las medidas de la unión hasta que sus piezas solo se toquen.
 
 ## Conviene saber
 

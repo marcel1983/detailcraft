@@ -27,7 +27,7 @@
  * manyPatchable(state, ids) / applyToMany(tx, state, ids, field, value) — one property on several members at once
  * (profile, plate thickness / width, material, position, rotation); members it does not apply to are counted.
  */
-import { frame, voffFor, dot, sub } from './geom.js';
+import { add, frame, voffFor, dot, sub, toWorld } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
@@ -148,6 +148,16 @@ function curveThrough(c, f, xf, nf) {
   return { rise: c.rise * ((weak ? du : dv) < 0 ? -1 : 1), axis: weak ? 'weak' : 'strong' };
 }
 
+/**
+ * How the places at a column's foot (x along the section's depth, y to its left seen from above) go to those of its mirror image, which has its own
+ * depth again: [[a, b], [c, d]] with x' = a·x + b·y, y' = c·x + d·y.
+ */
+function footImage(was, m, xf) {
+  const axes = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [[v[0] / l, v[1] / l, 0], [-v[1] / l, v[0] / l, 0]]; };
+  const A = axes(was).map((q) => applyDir(xf, q)), B = axes(frame(m.start, m.end, m.rotation).v);
+  return B.map((b) => A.map((a) => dot(a, b)));
+}
+
 /** An angle mirrored with a top/bottom position: its line moves so the steel lands where the image is. */
 function angleShift(m, prof, out, xf) {
   const f = frame(m.start, m.end, m.rotation);
@@ -250,8 +260,9 @@ export function transformRefs(tx, state, refs, xf) {
   if (xf.det < 0 && state.welds?.length) {
     const conns = new Map(state.connections.map((c) => [c.id, c])), goes = (own) => memberIds.has(own) || stairIds.has(own) || (conns.has(own) && membersOf(conns.get(own)).every((id) => memberIds.has(id)));
     const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
-    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p))]); } }
+    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p)), was?.get(w.at.part) ? applyPt(xf, middleOf(was.get(w.at.part))) : null]); } }
   }
+  const depths = new Map(xf.det < 0 ? state.members.filter((m) => memberIds.has(m.id)).map((m) => [m.id, frame(m.start, m.end, m.rotation).v]) : []);   // where each one's depth pointed
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
@@ -265,7 +276,7 @@ export function transformRefs(tx, state, refs, xf) {
     n++;
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
-  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
+  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   for (const id of loose) tx.detachMember(id);
   if (loose.length) notes.push({ key: 'xf.note.detached', n: loose.length });
@@ -293,7 +304,12 @@ export function transformRefs(tx, state, refs, xf) {
   }
   if (imaged.length) {
     let now = null; try { now = build(tx.s).byId; } catch { /* as above */ }
-    tx.putWelds(imaged.map(([w, path]) => { const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); return part ? { ...w, at: reseat(w, part, path, m) } : w; }));
+    // a connection's plate is made anew where its kind puts it: a shear tab stays on the same face of the web, so it is not the image of the old one. Its weld goes with the plate
+    tx.putWelds(imaged.map(([w, path, mid]) => {
+      const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
+      const at = reseat(w, part, path, m), by = at.lost && !m && mid ? sub(middleOf(part), mid) : null;
+      return { ...w, at: by ? reseat(w, part, path.map((p) => add(p, by)), m) : at };
+    }));
   }
   let split = 0;
   for (const c of state.connections) {
@@ -304,6 +320,8 @@ export function transformRefs(tx, state, refs, xf) {
   if (split) notes.push({ key: 'xf.note.split', n: split });
   return { members: n, footings: nf, stairs: ns, connections: split, notes };
 }
+
+const middleOf = (p) => toWorld(p.frame, p.length / 2, 0, 0, p.voff || 0);
 
 /** Lines of the selection (members as their axes, footings as their outline at the top) relative to a base point. */
 export function ghostLines(state, refs, base) {

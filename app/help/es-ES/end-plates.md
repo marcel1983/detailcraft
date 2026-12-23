@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 7ac9824d
+from: 14346e9e
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -32,7 +32,7 @@ Con rotación 0, las alas de un pilar miran en la dirección numerada de la reji
 
 Si no ocurre nada, lea la barra de estado:
 
-- "Esta viga no termina sobre una línea de pilar. Las chapas de testa van donde el extremo de una viga llega a un pilar vertical."
+- "Esta viga no termina en la línea de un pilar ni a escuadra en el alma de otra viga. Las chapas de testa van ahí."
 - "Ambos extremos ya tienen uniones."
 
 ## Cambiar la placa, los tornillos y la soldadura
@@ -83,6 +83,16 @@ La unión se construye igualmente, pero estos avisos aparecen bajo ella y en la 
 - Una fila de tornillos demasiado cerca de un ala de la viga, por dentro o por fuera, o del ala de la cartela, o un gramil demasiado estrecho para el alma de la viga y su soldadura.
 - Agujeros más cerca del extremo del pilar que 1.2 × el diámetro del agujero.
 
+## Una chapa de testa solo en el alma
+
+Ponga {{ui:La chapa de testa va}} en {{ui:Solo en el alma}} para una unión que solo lleva cortante: una chapa más corta, soldada a los dos lados del alma de la viga y no a sus alas. El extremo de la viga puede girar, así que el [análisis de pórticos](topic:frame-analysis) lo toma como articulado.
+
+- Funciona en el ala o en el alma de un pilar, y en el **alma de otra viga** (la jácena). Ahí es la única forma, y {{ui:Chapas de testa}} empieza con ella, con una chapa delgada y las filas que caben.
+- En una jácena, el ala que chocaría con la de ella se recorta.
+- La viga va a nivel y a escuadra con su apoyo. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
+- La comprobación EN de uniones no la cubre.
+- Dos vigas a los dos lados de un alma comparten sus tornillos, como los [ángulos de alma](topic:clip-angles#good-to-know).
+
 ## Soldaduras a tope en las alas de la viga
 
 De forma predeterminada la viga se suelda a la chapa con cordones en ángulo todo alrededor. {{ui:Alas: soldadura}} permite soldar en cambio sus dos alas a tope:
@@ -118,6 +128,8 @@ Una chapa de testa sobre un ala del pilar puede añadir rigidizadores dentro del
 Un rigidizador mide tanto como la distancia libre entre las alas del pilar. Pertenece al conjunto del pilar, así que figura en la lista de piezas, las soldaduras, los planos, el plano de taller del pilar, los archivos IFC y NC y la comprobación de interferencias. Un número que no encaja se cambia al más cercano que sí encaja y se lista en la pestaña {{ui:Problemas}}: un ancho más allá de la punta del ala se recorta hasta ella, un recorte menor que el acuerdo del pilar se sube hasta el acuerdo, y un recorte mayor que la mitad del ancho o que un cuarto de la longitud se recorta.
 
 Los rigidizadores son para una viga que llega al ala de un pilar. En una unión al alma de un pilar no se añade ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan al pilar a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no comprueba la resistencia del pilar rigidizado.
+
+Los rigidizadores en una sola ala, los más cortos y las placas de refuerzo en el alma del pilar están en [Rigidizadores y placas de refuerzo en el pilar](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
 
 ## Guardar los ajustes de una unión como plantilla
 

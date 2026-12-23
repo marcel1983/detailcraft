@@ -1,11 +1,11 @@
 ---
 title: Uniones a inglete
-summary: Una dos piezas de perfil en I que se encuentran en un ángulo, con ambos extremos cortados en el plano que divide el ángulo en dos, con placas de extremo, pernos y atiesadores si los quiere.
-keywords: inglete, ingletes, unión a inglete, rodilla, acartelamiento, pórtico, cumbrera, esquina, corte en ángulo, corte oblicuo, placa de extremo, placa de extremo atornillada, atiesador, conectar
+summary: Una dos piezas de perfil en I que se encuentran en un ángulo, con ambos extremos cortados en el plano que divide el ángulo en dos, con placas de extremo, pernos y rigidizadores si los quiere.
+keywords: inglete, ingletes, unión a inglete, rodilla, acartelamiento, pórtico, cumbrera, esquina, corte en ángulo, corte oblicuo, placa de extremo, placa de extremo atornillada, rigidizador, conectar
 from: 16f8e166
 ---
 
-Un inglete une dos miembros de perfil en I cuyos extremos se encuentran en un ángulo, como la rodilla de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos en el plano que divide en dos el ángulo entre ellos, de modo que las dos caras cortadas coinciden. Si lo quiere, agrega una placa de extremo a cada extremo cortado, une las dos placas con pernos y coloca un par de atiesadores de alma en cada miembro.
+Un inglete une dos miembros de perfil en I cuyos extremos se encuentran en un ángulo, como la rodilla de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos en el plano que divide en dos el ángulo entre ellos, de modo que las dos caras cortadas coinciden. Si lo quiere, agrega una placa de extremo a cada extremo cortado, une las dos placas con pernos y coloca un par de rigidizadores de alma en cada miembro.
 
 ## Dónde funciona
 
@@ -32,15 +32,15 @@ Para cambiar un inglete después, selecciónelo (haga clic en una de sus placas)
 | 3 | Filas de pernos, paso entre filas, gramil, fila exterior | 4, 0, 0, desactivado | Paso 0 reparte las filas de manera uniforme entre los patines. Gramil 0 = la mitad del ancho de la placa, como mínimo 2.4 × el agujero. La fila exterior va en la prolongación de la placa más allá del patín exterior |
 | 4 | Placa más allá del patín exterior | 0 | Qué tanto alcanzan las placas más allá del patín exterior, a lo largo del corte |
 | 5 | Placa más allá del patín interior | 0 | Lo mismo para el interior |
-| 6 | Atiesadores de alma, distancia más allá del corte | desactivado, 50 | Un par en cada miembro, a ambos lados del alma, en escuadra con el miembro, a esta distancia más allá del extremo lejano de su corte |
-| 7 | Espesor del atiesador | 10 | |
+| 6 | Rigidizadores de alma, distancia más allá del corte | desactivado, 50 | Un par en cada miembro, a ambos lados del alma, en escuadra con el miembro, a esta distancia más allá del extremo lejano de su corte |
+| 7 | Espesor del rigidizador | 10 | |
 
 Bajo {{ui:Pernos}}: diámetro del perno, agujero, grado y margen de longitud (20, 22, A325, 30), igual que en las placas de extremo. Bajo {{ui:Placas y soldaduras}}: ancho de placa (0 = el ancho del patín), tamaño de soldadura de filete (8) y material de la placa (A36).
 
 ## Qué obtiene
 
 - **Los cortes.** El extremo de cada miembro se corta en su plano. Su longitud en listas, planos y archivos NC es la **longitud total**, desde su extremo cuadrado hasta el punto más alejado del corte.
-- **Las placas** pertenecen a su propio miembro: el ensamblaje de cada miembro es el miembro, su placa de extremo y sus atiesadores. Los pernos son pernos de obra de la unión: la lista de materiales los cuenta una sola vez, y el plano de ensamblaje de cada miembro los enumera como pernos sueltos.
+- **Las placas** pertenecen a su propio miembro: el ensamblaje de cada miembro es el miembro, su placa de extremo y sus rigidizadores. Los pernos son pernos de obra de la unión: la lista de materiales los cuenta una sola vez, y el plano de ensamblaje de cada miembro los enumera como pernos sueltos.
 - **Los planos** muestran los extremos inclinados y las placas; el plano de taller de un miembro con inglete anota el ángulo de cada corte respecto a la escuadra.
 - **Los archivos NC** (DSTV) llevan los ángulos de corte oblicuo en el encabezado, como exige la norma, y contornos que siguen el corte. Revíselos en el visor NC de su taller antes de cortar, como con cualquier archivo NC.
 - **IFC** recorta la extrusión de cada miembro con su plano de corte, para que otros programas muestren el corte real.
@@ -49,5 +49,5 @@ Bajo {{ui:Pernos}}: diámetro del perno, agujero, grado y margen de longitud (20
 ## Puntos útiles
 
 - El inglete permanece activo. Mueva o cambie el tamaño de cualquiera de los miembros y el corte, las placas y los pernos lo siguen. Elimine cualquiera de los miembros y el inglete desaparece, y el extremo del otro miembro vuelve a ser cuadrado.
-- Las advertencias usan los mismos mínimos de EN 1993-1-8 que las otras conexiones (distancia al extremo y al borde 1.2 × el agujero, paso 2.2 × el agujero, gramil 2.4 × el agujero), además de filas de pernos demasiado cerca de un patín, placas más angostas que los patines y atiesadores sin espacio.
-- Los valores son puntos de partida, no un diseño. DetailCraft no verifica la resistencia de la conexión, y no crea cartelas, ni inglete soldado a tope, ni atiesadores alineados con los patines del otro miembro.
+- Las advertencias usan los mismos mínimos de EN 1993-1-8 que las otras conexiones (distancia al extremo y al borde 1.2 × el agujero, paso 2.2 × el agujero, gramil 2.4 × el agujero), además de filas de pernos demasiado cerca de un patín, placas más angostas que los patines y rigidizadores sin espacio.
+- Los valores son puntos de partida, no un diseño. DetailCraft no verifica la resistencia de la conexión, y no crea cartelas, ni inglete soldado a tope, ni rigidizadores alineados con los patines del otro miembro.

@@ -34,17 +34,24 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 
 ## Connections
 
-DetailCraft builds nine connections: a brace gusset (see [Brace gussets](topic:brace-gussets)); a bolted splice between two pieces of one I-shape (see [Splices](topic:splices)); a miter between two I-shapes meeting at an angle, cut only or with bolted end plates (see [Miter joints](topic:mitres)); a flush or extended bolted end plate from an upright I-shape beam, level or sloped, to an I-shape column flange or web; a [shear tab](topic:shear-tabs) from a beam (square, skewed or sloped) to a column flange or web or to another beam's web; [clip angles](topic:clip-angles) from a beam square in plan, level or sloped, to a column flange or web or to another beam's web; a [purlin cleat](topic:purlin-cleats) from a tube or channel to the beam it rests on; [flange plates](topic:flange-plates) with a shear tab from a square, level beam to a column flange or web; and a column base plate with four anchor rods.
+DetailCraft builds these connections:
+
+- **Shear:** bolted [end plates](topic:end-plates), flush or extended, from an upright I-shape beam, level or sloped, to an I-shape column's flange or web; [shear tabs](topic:shear-tabs) from a beam, square, skewed or sloped, to a column or another beam's web, also one plate through a tube column; [clip angles](topic:clip-angles), bent plates for a beam up to 45° off square in plan, seats, or a tee in their place.
+- **Moment:** [flange plates](topic:flange-plates) with a shear tab from a square, level beam to a column; [beam flanges welded to a column's flange](topic:welded-beam-flanges), with access holes; [moment plates](topic:moment-plates-over-a-girder) that join two beams over a girder.
+- **Pieces in line or at a corner:** [splices](topic:splices) between two I-shapes or two tubes, bolted, welded or with end plates; a [miter](topic:mitres) between two I-shapes, cut only or with bolted end plates.
+- **Bracing:** [one gusset for the braces of a node](topic:bracing-gussets); a [gusset for one brace](topic:brace-gussets).
+- **Column foot and roof:** [base plates](topic:base-plates) with any pattern of anchor rods, stiffeners, grout holes and a shear lug in its pocket; [purlin cleats](topic:purlin-cleats).
 
 | Not yet | Instead, today |
 |---|---|
 | End plates on a beam that slopes and is skewed in plan as well | Use [shear tabs](topic:shear-tabs), which take both |
-| Clip angles at an angle in plan; stiffened seats made of a tee or two angles | [Shear tabs](topic:shear-tabs) for an angle in plan; clip angles take a sloped beam; a seat and top angle, unstiffened or with a stiffener plate under the seat, are a [clip angles](topic:clip-angles) choice |
-| Splices of sizes more than 50 mm apart in depth; corner gussets welded to beam and column, chamfered gussets | Splices of one depth series get fillers ([Splices](topic:splices)); detail the rest by hand as loose parts, see [Brace gussets](topic:brace-gussets) |
-| Chamfered or tapered base stiffeners; grout holes; the footing pocket for a shear lug | Rectangular stiffeners; see [Base plates](topic:base-plates) |
+| Bent plates past 45° in plan or on a sloped beam; end plates bolted to a tube column; stiffened seats made of a tee or two angles | [Shear tabs](topic:shear-tabs) for those angles and for tubes; clip angles take a sloped beam; a seat and top angle, unstiffened or with a stiffener plate under the seat, are a [clip angles](topic:clip-angles) choice |
+| Splices with a taper; tubes, channels or webs spliced with complete penetration welds | Two I-shapes with their flanges welded through and the web bolted; tubes welded from outside with partial penetration; end plates for two sizes far apart in depth ([Splices](topic:splices)) |
+| Gussets with bolts outside the column's flanges (Special Case 4); forces for two braces in one corner or on a base plate | [Bracing gussets](topic:bracing-gussets) welded, or with angles, a tab or an end plate at the column; the engineer works out those forces |
+| Beams with weld access holes in NC files; beam flanges welded to a column's web or to a tube; prequalified seismic joints (AISC 358) | Cut the beam from its part drawing; use [flange plates](topic:flange-plates) at a web; see [Welded beam flanges](topic:welded-beam-flanges) |
 | Haunches on sloped or skewed beams; welded miters with a butt weld; stiffeners at a miter in line with the other member's flanges | A haunch on a level, square [end plate](topic:end-plates); a [miter](topic:mitres) with end plates and web stiffeners, or a plain miter cut; add other plates by hand as loose parts |
-| The largest bolt spacing for bare weathering steel; bearing, tearout and block shear to AISC | Smallest spacing and edge distances to AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)) |
-| Strength checks to AISC; strength checks of splices, miters and end plates that carry moment | A first check of shear tabs, end plates in shear, base plates and gussets to EN 1993-1-8, for an engineer to review ([Check a connection to EN 1993-1-8](topic:connection-checks)) |
+| The largest bolt spacing for bare weathering steel | Smallest spacing and edge distances to AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)) |
+| Strength checks of miters and end plates that carry moment, of splices to EN, and of anchors in concrete | A calculation aid for the other connections to AISC 360-22 ([Check a connection to AISC 360-22](topic:connection-checks-aisc)), and for shear tabs, end plates in shear, base plates and gussets to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)), for an engineer to review |
 | Slotted holes in end plates, splices, brace gussets, moment flange plates and base plates | Shear tabs, clip angles, seated connections and purlin cleats have them as a setting. Elsewhere add them by hand to members and loose plates: see [Holes and copes](topic:holes-and-copes) |
 
 ## Analysis

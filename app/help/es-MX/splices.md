@@ -1,8 +1,8 @@
 ---
 title: Empalmes
-summary: Una dos piezas de una viga o columna de extremo a extremo con placas de cubierta empernadas en los patines y el alma.
+summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: 568cb9ca
+from: bc434c86
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -11,13 +11,14 @@ Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo
 
 - Dos vigas, o dos tramos de columna, de **perfiles en I**, que se unen de extremo a extremo **en línea**: los extremos a no más de 50 mm entre sí, las piezas paralelas y sobre una misma línea (dentro de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier dirección.
 - Funcionan las piezas horizontales, inclinadas o verticales.
-- También funcionan dos tamaños de una misma serie de peralte, por ejemplo una columna W14x90 sobre una W14x132: sus peraltes pueden diferir hasta 50 mm. {{ui:Empalme}} solo encuentra piezas del mismo perfil: agregue el empalme mientras las dos tienen el mismo perfil y después cambie el perfil de una de ellas; el empalme se conserva y recibe sus rellenos. Se rechazan canales, ángulos y tubos.
+- También funcionan dos tamaños de una misma serie de peralte, por ejemplo una columna W14x90 sobre una W14x132: sus peraltes pueden diferir hasta 50 mm. {{ui:Empalme}} une dos tamaños cuando selecciona las dos piezas; con una sola busca solo piezas del mismo perfil.
+- Los tubos, y los perfiles I de peralte más distinto, se unen de [otra forma](topic:splices#other-ways-to-make-a-splice). Se rechazan canales y ángulos.
 
 ## Agregar empalmes
 
 1. Dibuje las dos piezas de modo que se unan de extremo a extremo. Para cortar un miembro que ya está dibujado, use [Dividir](topic:select-and-change#split).
 2. Seleccione una (o ambas) y elija {{ui:Empalme}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}.
-3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme. La barra de estado indica cuántos.
+3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme; para dos tamaños seleccione las dos piezas. La barra de estado indica cuántos.
 
 Seleccione el empalme (haga clic en una de sus placas) para cambiar sus opciones en el panel derecho. {{ui:Aplicar a similares (n)}} copia el empalme a cada otra unión libre entre piezas del mismo perfil.
 
@@ -41,6 +42,39 @@ Seleccione el empalme (haga clic en una de sus placas) para cambiar sus opciones
 | Material de la placa | A36 | Texto |
 
 Las longitudes de las placas se derivan de los pernos: placa de patín = separación + 2 × (2 × distancia al extremo + (filas − 1) × paso); las placas de alma se calculan igual con sus columnas. Con los valores predeterminados, las placas de patín miden 470 de largo.
+
+## Otras formas de hacer un empalme
+
+{{ui:Cómo se hace}} elige entre cuatro. Cada unión empieza con la que conviene a sus piezas: los tubos, y las piezas de peralte muy distinto, empiezan con placas de extremo; las demás, con placas empernadas.
+
+### Soldado en obra, penetración parcial
+
+{{ui:Soldaduras de penetración parcial, en obra}} une las dos piezas con soldaduras de ranura de penetración parcial. Una pieza se bisela en taller, la de arriba en una columna, y la otra se corta a escuadra, así que el bisel es el ángulo de la ranura. Se sueldan en obra desde afuera:
+
+- **Perfiles I** de un mismo peralte: se sueldan los patines, y el alma conserva sus dos placas con pernos, que sostienen la pieza mientras se suelda.
+- **Tubos** de un mismo tamaño, cuadrados, rectangulares o redondos: la soldadura va todo alrededor. La pieza debe sostenerse por otros medios hasta que esté soldada.
+- Escriba {{ui:Soldadura: ángulo del bisel (°)}}, {{ui:Soldadura: abertura de raíz}} y, del ingeniero, {{ui:Soldadura: profundidad del bisel S}} y {{ui:Soldadura: garganta efectiva E}}. Mientras estén en 0 los planos dicen PENDIENTE. Salvo que la norma de diseño del proyecto sea EN, un aviso dice cuándo la garganta es menor que la mínima de la Tabla J2.3 de AISC 360-22, o mayor que la que da la Tabla J2.1 para el bisel.
+- El plano de taller de la pieza biselada anota el bisel en su extremo, y el detalle de obra lleva el símbolo de soldadura.
+- Las piezas deben estar en un mismo eje y giradas igual.
+
+### Patines con penetración completa
+
+{{ui:Patines con penetración completa, en obra}} une dos perfiles I de un mismo peralte con soldaduras de penetración completa en los dos patines, sobre barras de respaldo de acero. El alma conserva sus dos placas con pernos.
+
+- Junto a cada patín se corta un **agujero de acceso** en las dos almas, para que la barra y la soldadura pasen el alma. Con 0, su altura y su largo se calculan según AISC 360-22 J1.6; un aviso dice cuándo lo que usted escribe es menor.
+- Se bisela una pieza: la de arriba en una columna. En una columna las dos soldaduras se hacen desde afuera, con las barras adentro. En una viga las dos se hacen desde arriba, y la barra del patín inferior queda debajo de él.
+- Con {{ui:Soldadura: abertura de raíz}} en 0 la raíz es de 6 mm, que va con un bisel de 45°. Una raíz de 10 mm va con 30°. De otro par se avisa: necesita un procedimiento de soldadura probado.
+- Con {{ui:Altura de la placa de alma}} en 0 las placas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las placas que usted dimensiona tapan un agujero.
+- Si las barras se dejan o se quitan después de soldar lo dice el ingeniero. Los archivos NC no llevan los agujeros de acceso: córtelos con el plano de la pieza.
+- Los empalmes con transición, y los de alma también soldada, no se hacen aquí.
+
+### Con placas de extremo
+
+{{ui:Placas de extremo}} suelda en taller una placa al extremo de cada pieza y une las dos con pernos en obra. Une perfiles I, tubos rectangulares o tubos redondos, también **de dos tamaños**:
+
+- {{ui:Placa de extremo, espesor}}, {{ui:Placa de extremo, ancho}}, {{ui:La placa pasa del perfil}}, {{ui:Filas de pernos}}, {{ui:Filas entre los patines, separación}}, {{ui:Entre los dos pernos de una fila}} y {{ui:Filete a la pieza}} definen las placas y los pernos. En un tubo redondo las placas son redondas y los pernos van alrededor.
+- Cada pieza se recorta el espesor de su propia placa, y cada placa viaja con su pieza.
+- Hay avisos cuando un perno queda muy cerca del acero de una pieza, o cuando todos los pernos quedan fuera de la pieza menor.
 
 ## Conviene saber
 

@@ -46,7 +46,7 @@ const GOLDEN = {
   'erection': '19:7a1a590dd6 19:c143e4b11b 19:63c6645f33 19:cc91181cee 26:6f34cba184 26:14c726cf7d 26:67e113f70f 26:c9f34ce792 19:14f80b47e4 19:7cf1491abd 19:0876bf6ee6 19:4b8d873c66 19:daeeeb8848 19:78b419412b 19:ec76b22b49 19:dc0b12cfaa',
   'frame-live-load': '19:4efa2b48cf 19:43828d7c47 19:d9b248e502 19:23368d40d7 26:6e5015d1ee 26:899501cb8c 26:22879f086f 26:a181323ae0 19:cf9274fee7 19:4eb78e8917 19:ef96a56920 19:6b81efa4e2 19:1cb0a2f103 19:ec1a4116ea 19:fd7a3c03c6 19:67de9baa70',
   'erection-tower': '20:1a396021ef 20:820dd1a5ad 20:f9bb771d9c 20:8417b05419 34:5112acd111 34:f8ffeb8491 34:f8b6fdbfaa 34:f0b4f595d6 20:1f1ca00f00 20:fa55ae3937 20:0e87dcbc77 20:1d853fda8e 20:f9bfc05f80 20:cfd9c598fe 20:dcb177cd02 20:d7e4ee7566',
-  'arena-roof': '149:ff459ffac4 152:5dc7797a58 149:44f2f1ba83 149:c1b27987ef',
+  'arena-roof': '149:154f987af3 152:e079409740 149:a7bb80821b 149:a69caa5407',
 };
 const golden = process.argv.includes('--golden');
 for (const [name, [open, combos]] of Object.entries(MODELS)) {

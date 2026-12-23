@@ -23,7 +23,7 @@ import { fromInput } from '/assets/js/app-workspace-input.js';
 import { panelLayout } from '/assets/js/app-input.js';
 import { t as tr } from './i18n.js';
 import { createViewports } from './viewports-detailcraft.js';   // 0.12 FX.306
-import { connKind, kindTypes, offeredKinds } from './conn-kinds.js';
+import { connKind, kindTypes, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
@@ -32,7 +32,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.delete']],
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
   ['place',['place.select', 'place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.plant', 'place.concrete']],
-  ['connect', ['connect.endplates', 'connect.baseplate', 'connect.sheartabs', 'connect.clipangles', 'connect.moments', 'connect.purlins', 'connect.splice', 'connect.gusset', 'connect.slots', 'connect.mitre', ...offeredKinds().map((k) => 'connect.' + k.type), 'connect.similar']],
+  ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar']],
   ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.bom', 'output.report', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];

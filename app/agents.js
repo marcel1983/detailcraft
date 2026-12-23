@@ -44,6 +44,7 @@
  *   usd_export       export  the steel model as OpenUSD (.usda, .usdc, .usdz), to a path in Studio or a download (0.7 AS.6)
  * (app.usd(format) → { data, report, name, type } and app.download(name, data, type) are the page's)
  */
+import { withOwn, badOwn } from './conn-bracing.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43
 import { panelOf, cutList as framingCutList, cleanPanelSpec, newPanelId } from './framing.js';   // 0.8 EG.6
 import { SOIL_DEFAULTS, checkFooting, pileGroup, retainingWall } from './foundation.js';   // 0.8 EG.5
@@ -209,7 +210,7 @@ export function detailTools(app) {
     },
     {
       name: 'clash_check', group: 'read', title: 'Check clashes',
-      description: 'The clash check: steel parts and footings that reach into each other by more than the tolerance (mm), leaving out what a connection means to meet, and bolts in steel they have no hole in or whose head or nut is in the steel. groups has them assembly against assembly with the cause and, where a copy of the model showed that it works, what would clear them (cut a member back, move a crossing brace, add a connection); nothing is changed. Optionally only some phases.',
+      description: 'The clash check: steel parts and footings that reach into each other by more than the tolerance (mm), the parts of one connection too where they do not fit (cause joint), and bolts in steel they have no hole in or whose head or nut is in the steel. groups has them assembly against assembly with the cause and, where a copy of the model showed that it works, what would clear them (cut a member back, move a crossing brace, add a connection); nothing is changed. Optionally only some phases.',
       inputSchema: obj({ tolerance: { description: 'Overlap smaller than this (millimeters) is not a clash.', type: 'number', minimum: 0, maximum: 50 }, phases: { description: 'Only check parts of these phase numbers.', type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 999 } }),
       run: (a) => {
         const o = { tol: a.tolerance ?? 1, phases: a.phases ? new Set(a.phases) : null }, r = clashCheck(M().state, app.built(), o), mk = app.marks();
@@ -333,7 +334,7 @@ export function detailTools(app) {
     },
     {
       name: 'connection_add', group: 'edit', rollbackPreview: true, title: 'Add connections',
-      description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column; sheartab and clipangle also where it meets the web of another beam), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
+      description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column or the web of another beam; at an angle in plan up to 45 degrees clip angles are made of bent plates; tube columns take shear tabs, clip angles and tees), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end, or two sizes when both are given; bolted plates, a weld on site or end plates: setting spWay), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
       inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.' + offeredKinds().map((k) => ' ' + k.type + ': ' + k.offer.help).join(''), type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre', ...offeredKinds().map((k) => k.type)] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
       run: (a) => {
         const s = M().state;
@@ -478,13 +479,16 @@ export function detailTools(app) {
       inputSchema: obj({
         ids: { description: 'Connection ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 500 },
         params: { description: 'Parameter names and their new values.', type: 'object' },
+        braces: { description: 'Only for connections of type bracing: settings of one brace, by the brace\'s member id. P is its force in kN, tension positive; the other names are those of params (brJoin, braceGap, brLap, bolts, pitch, braceEdge, braceWeld…). null goes back to the connection\'s own value.', type: 'object' },
       }, ['ids', 'params']),
       run: (a) => {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
         const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(laterParams(c.type), k); })))];
-        step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) tx.updateConnection(id, a.params); });
+        const own = Object.entries(a.braces || {});
+        for (const id of own.length ? a.ids : []) { const c = s.connections.find((x) => x.id === id), no = c.type !== 'bracing' ? 'Connection ' + id + ' is not of type bracing: it has no settings by brace.' : badOwn(c, a.braces); if (no) throw new Error(no); }
+        step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) { tx.updateConnection(id, a.params); for (const [brace, set] of own) tx.setConnFields(id, { extra: withOwn(tx.s.connections.find((x) => x.id === id), brace, set) }); } });
         const st = M().state;
         const probs = app.built().problems.filter((p) => a.ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
         return { changed: a.ids, ignored, params: Object.fromEntries(a.ids.map((id) => [id, { ...st.connections.find((c) => c.id === id).params }])), problems: probs };

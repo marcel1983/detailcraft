@@ -86,7 +86,7 @@ export function mountAnalysis(app) {
   const basePanel = panelObj.panel;
   panelObj.panel = () => {
     const nodes = basePanel();
-    const block = jointAllBlock({ getResult: () => panelObj.result, getModel: model, getBuilt: () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, version: () => model().version });
+    const block = jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, version: () => model().version });
     const i = nodes.findIndex((n) => n?.classList?.contains('fa-weld'));
     if (i >= 0) nodes.splice(i + 1, 0, block); else nodes.push(block);
     return nodes;

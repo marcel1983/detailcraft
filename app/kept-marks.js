@@ -70,12 +70,12 @@ export function keptFrom(marks, footings, sheets = null) {
   for (const r of marks.assemblies) if (!parts || parts.asm.has(r.mark)) out.push(rec('asm', r.mark, r.phase || 1, marks.forms.get('asm:' + r.mark), r.ids));
   const f = new Map();
   for (const x of footings || []) { const m = marks.footingMark?.get(x.id); if (m && (!feet || feet.has(m))) (f.get(m) || f.set(m, []).get(m)).push(x); }
-  for (const [m, list] of f) out.push(rec('foot', m, list[0].phase || 1, footingForm(list[0]), list.map((x) => x.id)));
+  for (const [m, list] of f) out.push(rec('foot', m, list[0].phase || 1, footingForm(list[0], marks.footingPits?.get(list[0].id)), list.map((x) => x.id)));
   return out;
 }
 
-/** What makes two footings the same. */
-export const footingForm = (f) => JSON.stringify([f.L, f.B, f.H, f.concrete, f.mat, f.starters]);
+/** What makes two footings the same. pits: what its shear lug pockets are (base-footing.js pocketForms); none says nothing. */
+export const footingForm = (f, pits = '') => JSON.stringify([f.L, f.B, f.H, f.concrete, f.mat, f.starters, ...(pits ? [pits] : [])]);
 
 /** A record from a file, or null. */
 export function cleanKept(x) {

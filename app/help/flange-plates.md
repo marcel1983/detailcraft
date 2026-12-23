@@ -8,6 +8,8 @@ keywords: moment connection, moment, rigid, flange plate, flange plates, bolted 
 
 Flange plates carry the beam's bending into the column: one plate lies on the top flange and one under the bottom flange, and a shear tab holds the web. All three are welded to the column in the shop and bolted to the beam on site.
 
+To weld the beam's own flanges to the column instead, see [Welded beam flanges](topic:welded-beam-flanges).
+
 ## Where it works
 
 - An I-shape beam that is upright and, in plan, **square** to a vertical I-shape column. It can be level or slope up to 30°.
@@ -77,6 +79,6 @@ The site detail of a moment connection shows its shop welds too, with their symb
 - The plates are in the column's assembly. The beam only has holes, in both flanges and the web.
 - The plates lie right on the flanges: there is no gap for shims. If the fabricator wants one, agree on it and note it on the drawing.
 - In the [frame analysis](topic:frame-analysis) the beam end is rigid.
-- DetailCraft does not check strength: not the plates, the bolts, the welds, nor the column. At a column's flange, stiffeners in line with the plates are often needed and are not added. Have the engineer design the joint.
+- DetailCraft does not check strength: not the plates, the bolts, the welds, nor the column. At a column's flange, stiffeners in line with the plates are often needed: turn them on with {{ui:Column stiffeners}} ([Stiffeners and doublers](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column)). Have the engineer design the joint.
 - Warnings use the project code's minimums for edge distances and pitch, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)), and say when a nut does not clear the beam's web or the web plate runs into the flange plates. Run [Constructability](topic:constructability) for the wrench.
 - Beams skewed in plan are refused.

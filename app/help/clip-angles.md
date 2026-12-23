@@ -13,7 +13,8 @@ Clip angles (web cleats) are short angles on a beam's web: one leg lies on the w
 - An I-shape beam that is **upright and square in plan** to a vertical I-shape column, at its **flange** or its **web**.
 - The same beam at the web of **another beam** (the girder), between its ends. Where its flange would run into the girder's it is coped, as with a [shear tab](topic:shear-tabs#at-a-girder), and the angles are centered on the web that is left.
 - The beam may **slope**. The angles then stand plumb on the column and the bolt rows are plumb, at the same heights on the column and in the web. Cut the beam's end plumb ([end cuts](topic:holes-and-copes)): cut square, its web bolts come too near the end, and a warning says so. A sloped beam at a girder that would need a cope is refused.
-- A beam at an angle in plan is refused: use a [shear tab](topic:shear-tabs).
+- A level beam **at an angle in plan**, up to 45°: [bent plates](topic:clip-angles#a-beam-at-an-angle-in-plan-bent-plates) take the place of the angles. Past that, use a [shear tab](topic:shear-tabs).
+- A rectangular **tube column**, with the angles welded to it.
 
 ## Add clip angles
 
@@ -52,9 +53,34 @@ Set {{ui:Angles}} to {{ui:Seat and top angle (seated)}} to seat the beam instead
 - For a **stiffened seat**, set {{ui:Seat stiffener}} to {{ui:Plate under the seat (stiffened)}}: a plate {{ui:Seat stiffener thickness}} thick (10 to start) is fitted inside the seat angle, under the beam's web, with its corner at the heel clipped. It is welded to both legs, on both sides ({{ui:Seat stiffener weld size}}, 6), in the shop, and ships with the column. A warning says when the nuts beside it have too little room.
 - {{ui:Bolts from the angles' heel}} sets every bolt's distance from its angle's heel, in both legs of both angles. The bolts in the beam's flanges are as far apart as at the column, or less on a narrow flange.
 - The beam keeps its gap to the column. The angles ship with the column, and the beam gets two holes in each flange.
-- It works at a column's flange or web, not at a girder. Warnings: an edge distance too small in either angle, a gauge that does not fit the beam's or the column's flange, and angles too long between the flanges of a column's web.
+- It works at a column's flange or web, and at a girder where the whole beam fits between the girder's flanges and is not coped. Warnings: an edge distance too small in either angle, a gauge that does not fit the beam's or the column's flange, and angles too long between the flanges of a column's web.
 - {{ui:Slotted holes in the legs on the beam, length}} slots the seat's and the top angle's holes along the beam, so its length can be taken up on site. 0 = round; the beam's holes stay round.
 - Site details call it a seated connection. DetailCraft does not size the seat or its stiffener (no check of the seat's bending, the stiffener or the beam's web).
+
+## A beam at an angle in plan: bent plates
+
+Where a level beam meets its support at an angle in plan, up to 45°, {{ui:Made of}} starts at {{ui:Bent plates}}: plates are bent to fit instead of rolled angles.
+
+- {{ui:Bent plate, thickness}}, {{ui:Inside radius of the bend}} (0 = one and a half times the thickness) and {{ui:Leg on the support}} give the plate. With one plate, {{ui:On which side of the web}} says where it goes.
+- {{ui:The beam's end}}: {{ui:Cut square}} stops where the beam's nearest flange corner clears the support, so the web's bolts stand farther out. {{ui:Cut along the support}} lets them be nearer.
+- The part drawing shows the plate flat, with its bend line, its angle and its radius, and the bent side view. The hole places are given on the flat plate.
+- The beam's assembly drawing shows the plates bent, as they stand, and its length over all goes to their tips.
+- Welded to the beam's web, the weld runs only where the plate lies on the web, from the beam's end on. Where too little of the plate reaches the web, a problem says how far to move it.
+- A plate bent on the closed side leaves little room for a wrench. Run [Constructability](topic:constructability).
+- IFC files carry the bent plate, but the IFC import does not read it back.
+
+## At a rectangular tube column
+
+A closed tube has no way in for the nuts. In {{ui:To the support}} choose:
+
+- {{ui:Welded on site}}: the angles are bolted or welded to the beam in the shop, and welded to the column on site.
+- {{ui:Welded in the shop, web bolted on site}}: the angles are welded to the column, and the beam is bolted to them on site. With two angles the beam comes down between them, so its bottom flange must be coped, or use one angle.
+
+The angles and their welds must fit on the flat of the wall. Both ways also work at I-shapes. A round tube is refused.
+
+## A tee instead of angles
+
+Choose {{ui:Tees}} in the {{ui:Connect}} group's {{ui:More}} menu. A tee ({{ui:Tee}}, for example WT5x22.5) has its stem on one side of the beam's web and its flange on the support: bolted at a column or a girder, welded at a rectangular tube. The beam meets its support square in plan and stops 32 mm from it, clear of the tee's flange and the curve at its stem; a warning says when a gap you type is too small. Across a web from another beam's tee, a new tee takes the same side of the web, so that both share their bolts.
 
 ## Good to know
 
@@ -63,4 +89,4 @@ Set {{ui:Angles}} to {{ui:Seat and top angle (seated)}} to seat the beam instead
 - In the [frame analysis](topic:frame-analysis) the beam end is pinned, as with a shear tab.
 - DetailCraft does not check strength, and the EN connection check does not cover clip angles. Warnings use the project code's minimums for edge distances and pitch, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)), and say when a bolt line is too near the angle's heel, or the angles do not fit the beam or the column.
 - Bolts on both legs sit at the same heights. Run [Constructability](topic:constructability) to see whether a wrench reaches them, and move a bolt line if it does not.
-- Two beams on opposite sides of a web with the same bolt lines share their bolts: one longer bolt goes through both, and it is listed once. The first beam must stay safely held while the second one is set: agree with the erector how, for example with one bolt line apart from the other's. Bolts that miss each other by little are a problem in the list, and so are two bolt grades or two hole sizes for the shared bolts: until you give both joints the same, the lists have the first joint's grade and the web gets one hole of the smaller size.
+- Two beams on opposite sides of a web with the same bolt lines share their bolts: one longer bolt goes through both, and it is listed once. The first beam must stay safely held while the second one is set: agree with the erector how, for example with one bolt line apart from the other's. At a column's web, and over a column, a warning asks for it when the two joints share **every** bolt: give one of them bolts of its own (OSHA 29 CFR 1926.756(c)). One row more or one row fewer does it if you also change its {{ui:Bolt group raised by}} by half the row spacing, so that the other rows still line up; two rows more need no change of height; a seat does it too. Bolts that miss each other by little are a problem in the list, and so are two bolt grades or two hole sizes for the shared bolts: until you give both joints the same, the lists have the first joint's grade and the web gets one hole of the smaller size.

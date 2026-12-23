@@ -5,7 +5,7 @@ import { endX } from './geom.js';
 import { lenText as fmtLen, dimStyle } from './dim-style.js';
 import { unroll } from './saddle.js';
 import { copedOutline } from './cope.js';
-import { slotsOf, shapeOfCut, notched } from './part-cuts.js';   // slots in tubes
+import { slotsOf, shapeOfCut, cutNote, notched } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
 
 const num = (v) => String(Math.round(v * 10) / 10 + 0);   // an angle: never written as a length
@@ -28,13 +28,14 @@ export function elevationOutline(part, depth = part.profile.depth, flat = false)
   return { loop: !flat && slotsOf(part).length ? notched(part, 'front', tessellate(loop)) : loop, x0: ends.start, x1: ends.end };
 }
 
-/** The slots cut in a tube (part-cuts.js) in words, a line each: where, how large, in which walls, and how far off the middle. */
-export function slotNotes(part) {
+/** The slots cut in a tube (part-cuts.js) in words, a line each: where, how large, in which walls, and how far off the middle. before: how far ahead of the part's start the drawing counts from. */
+export function slotNotes(part, before = 0) {
   return slotsOf(part).map((c) => {
+    const own = cutNote(c, part); if (own) return own;
     const s = shapeOfCut(c, part), a = (Math.atan2(s.r[1], s.r[0]) * 180 / Math.PI + 360) % 180, one = s.sides.length === 1 ? s.sides[0] : 0, flat = a < 0.05 || a > 179.95 ? 0 : Math.abs(a - 90) < 0.05 ? 1 : 2;
     const sg = one * (flat === 0 ? Math.sign(s.r[0]) : Math.sign(s.r[1])), walls = t(flat === 2 ? (one ? 'slot.walls.turned-one' : 'slot.walls.turned') : 'slot.walls.' + (flat ? (one ? (sg > 0 ? 'top' : 'bottom') : 'top-bottom') : one ? (sg > 0 ? 'far' : 'near') : 'sides'), { a: num(one ? (Math.atan2(one * s.r[1], one * s.r[0]) * 180 / Math.PI + 360) % 360 : a) });
     const size = { width: num1(s.width), length: fmtLen(s.x1 - s.x0), walls }, off = Math.abs(s.y) >= 0.5 ? ' ' + t('slot.off', { off: fmtLen(Math.abs(s.y)) }) : '';
-    return (s.open ? t(s.round ? 'slot.note.end-round' : 'slot.note.end', { ...size, end: t('shopdwg.end.' + s.open) }) : t('slot.note.wall', { ...size, x: fmtLen((s.x0 + s.x1) / 2) })) + off;
+    return (s.open ? t(s.round ? 'slot.note.end-round' : 'slot.note.end', { ...size, end: t('shopdwg.end.' + s.open) }) : t('slot.note.wall', { ...size, x: fmtLen(before + (s.x0 + s.x1) / 2) })) + off;
   });
 }
 

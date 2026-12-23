@@ -1,0 +1,56 @@
+---
+title: Alas de viga soldadas, rigidizadores y placas de refuerzo en el pilar
+summary: Suelde en obra las propias alas de una viga al pilar, con agujeros de acceso y pletinas de respaldo, y ponga rigidizadores y placas de refuerzo en el pilar.
+keywords: unión de momento, ala soldado, CJP, agujero de acceso, pletina de respaldo, placa del alma, placa de continuidad, rigidizador de pilar, placa de refuerzo del alma, zona de panel
+from: 99e30a3b
+---
+
+Aquí las propias alas de la viga se sueldan con ranura al ala del pilar en obra, y una placa en el alma, soldada al pilar en el taller, lleva los tornillos. El alma se recorta junto a cada ala para que pasen la soldadura y su pletina de respaldo.
+
+:::warning
+Las medidas son un punto de partida, no un diseño. DetailCraft no revisa la resistencia de la unión y nunca dice que una unión esté precalificada para sismo (AISC 358). Haga que el ingeniero la diseñe.
+:::
+
+## Dónde funciona
+
+- Una viga I, derecha, a escuadra en planta con el **ala** de un pilar I vertical. Puede estar a nivel o tener hasta 30° de pendiente.
+- En el alma de un pilar, en un tubo o con una viga sesgada se rechaza, con el motivo. Use ahí [chapas de ala](topic:flange-plates) o [cartelas de cortante](topic:shear-tabs).
+
+## Añadirla
+
+1. Seleccione la viga.
+2. En el grupo {{ui:Conectar}}, abra {{ui:Más}} y elija {{ui:Soldar alas de viga}}.
+3. La recibe cada extremo libre que llega así al ala de un pilar.
+
+En unas chapas de ala ya puestas, cambie {{ui:Alas de la viga}} a {{ui:Soldadas al pilar}}.
+
+## La ranura y la pletina de respaldo
+
+- Con un ángulo de bisel, todo el extremo de la viga se detiene a la abertura de raíz del pilar y las alas se biselan. Con el ángulo en 0, la preparación queda en manos del WPS del taller.
+- {{ui:Ala inferior soldada}}: desde arriba, como es usual en obra, o desde abajo. De eso depende de qué lado del ala va su pletina de respaldo.
+- Las pletinas de respaldo son piezas del modelo, se envían con la viga y están en la lista de materiales. {{ui:Pletina de respaldo: saliente a cada lado del ala}} da espacio para empezar y terminar la soldadura. {{ui:Pletina de respaldo: soldadura en ángulo al pilar}} es para una barra que se queda.
+- El plano de la viga dice cómo se biselan las alas. En 3D el extremo de la viga se ve recto.
+
+## Agujeros de acceso
+
+En 0, DetailCraft calcula la altura y el largo con AISC 360-22 J1.6 y la pletina de respaldo. Puede escribir {{ui:Agujero de acceso: altura}}, {{ui:Agujero de acceso: largo recto}}, {{ui:Agujero de acceso: radio}} y {{ui:Agujero de acceso: pendiente hacia el ala (°)}}. En un proyecto con AISC, una advertencia dice cuándo un agujero es más bajo, más corto o más cerrado de lo que pide J1.6. Dos agujeros que no dejan alma entre ellos se rechazan.
+
+Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la revisión de interferencias. **Todavía no se escriben en los archivos NC**: el archivo NC de la viga se rechaza con ese motivo. Córtela con el plano de la pieza.
+
+## Rigidizadores y placas de refuerzo en el pilar
+
+Las alas soldadas, las chapas de ala y las [chapas de testa](topic:end-plates) comparten estos ajustes, en el ala de un pilar:
+
+- {{ui:Rigidizadores del pilar}}: a un lado del alma o a los dos, en línea con las alas de la viga o con las chapas de ala.
+- {{ui:Rigidizadores de pilar: dónde}}: en las dos alas, o solo en la superior o en la inferior.
+- {{ui:Rigidizadores de pilar: largo}}: 0 cruza todo el pilar. Uno más corto empieza en el ala donde llega la viga.
+- {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma del pilar, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los rigidizadores; con un número sobresale de la viga y los rigidizadores se apoyan en ella.
+- {{ui:Placa de refuerzo: soldadura a lo largo del pilar}}: con ranura al pilar, o con soldaduras en ángulo todo alrededor.
+
+En un proyecto con AISC, las advertencias comparan el ancho, el espesor y el largo de un rigidizador con AISC 360-22 J10.8. Si hacen falta rigidizadores o placa de refuerzo lo decide el ingeniero.
+
+Dos uniones a la misma altura de un pilar: active los rigidizadores y la placa de refuerzo en una sola. DetailCraft avisa si las dos los tienen, y también cuando las chapas de una viga en el alma del pilar quedan donde está el refuerzo: póngalo al otro lado.
+
+## En los planos
+
+El detalle de obra muestra las dos soldaduras de ranura con la bandera de soldadura de obra, el bisel, la abertura de raíz y CJP. En el conjunto del pilar están la placa del alma, los rigidizadores y las placas de refuerzo; en el de la viga, las pletinas de respaldo.

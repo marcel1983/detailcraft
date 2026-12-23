@@ -164,3 +164,17 @@ function rowV0(draw, o) {
   list.forEach(({ v, mid }, i) => { const from = mid && sg < 0 ? Math.min(a, 1.1 + H) : 1.5; if (mid && sg > 0) P([[x, at(v)], [x + 1.5, at(v)]], MIDDLE); P([[x + sg * from, at(v)], [x + sg * a, ys[i]]], mid && sg < 0 ? MIDDLE : THIN); T(text[i], x + sg * b, ys[i] - far(0.8), H, { align: sg < 0 ? 'right' : 'left' }); });
   return x + sg * (b + Math.max(...text.map((s) => textWidth(s, H))));
 }
+
+/**
+ * The places of a plate's holes where its two ends have other rows (a plate through a column, for a beam each side), measured along `to` for the two groups
+ * apart along `by` ('x' or 'y'; span: the plate's size that way): [the first end's, the other's], so that one end's rows are not read into the other's. Null
+ * when the rows are the same at both, or one end's are among the other's.
+ */
+export function twoEnds(holes, by, to, span, uniq) {
+  const at = uniq(holes.map((h) => h[by])); let cut = 0;
+  at.forEach((v, i) => { if (i && v - at[i - 1] > (cut ? at[cut] - at[cut - 1] : 0) + 1) cut = i; });
+  if (!cut || at[cut] - at[cut - 1] <= span / 4) return null;
+  const mid = (at[cut - 1] + at[cut]) / 2, of = (low) => uniq(holes.filter((h) => (h[by] < mid) === low).map((h) => h[to])), a = of(true), b = of(false), has = (l, v) => l.some((q) => Math.abs(v - q) < 0.6);
+  if (a.length < 2 || b.length < 2) return null;   // a row at a slope (a brace's bolts), not a pattern at each end
+  return a.some((v) => !has(b, v)) && b.some((v) => !has(a, v)) ? [a, b] : null;
+}

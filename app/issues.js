@@ -63,7 +63,7 @@ export function planIssue(sheets, issues, ids, { date, note = '', force = false,
   for (const id of ids) {
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
-    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.drawnHash || sh.hash, ...(plain?.has(id) ? { lang: locale(), plain: plain.get(id) } : {}), ...(sh.prints ? { parts: sh.prints } : {}),
+    out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.drawnHash || sh.hash, ...(plain?.has(id) ? { lang: locale(), plain: plain.get(id) } : {}), ...(sh.prints ? { parts: { ...sh.prints, ...sh.says } } : {}),
       ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;

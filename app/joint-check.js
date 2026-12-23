@@ -15,8 +15,11 @@
  */
 import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
-import { kindHas, endsOf, endAt } from './conn-kinds.js';
+import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
+import { plateSize, fourRods } from './conn-base.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
+import { connCode } from './bolt-code.js';
+import { checkSolved } from './aisc/solved.js';
 import { GRADES, cleanDesign } from './frame/frame-design.js';
 
 export const EN_BOLT = '8.8', EN_PLATE = 'S355';
@@ -45,6 +48,8 @@ function gradeOf(state, m) {
 const sec = (state, m) => (m ? getProfile(m.profile, state.profiles || []) : null);
 const need = (why, extra = {}) => ({ skip: 'needsEN', why, ...extra });
 const geom = (why) => ({ skip: 'geometry', why });
+const faulty = new WeakMap();   // a build's problems → the connections with one that keeps them from being made
+const notBuilt = (built, id) => { const l = built?.problems; if (!l) return false; let s = faulty.get(l); if (!s) faulty.set(l, s = new Set(l.filter((p) => p.hard && p.ref).map((p) => p.ref))); return s.has(id); };
 
 /** The connection as the engine's plain numbers, or why it cannot be checked. */
 export function jointDesc(state, conn, built = null) {
@@ -65,6 +70,7 @@ export function jointDesc(state, conn, built = null) {
     if (g.from !== 'member') note.push('memberGradeFromProject');
     if (byId(conn.column)?.type === 'beam') return geom('girder');   // the cope and the longer plate are not in the check
     if (p.slot > p.hole) return geom('slots');   // the check is for round holes
+    if (p.tubeWay > 0 || p.webCols > 1 || p.tabExt > 0) return geom('more');   // at a tube, two columns of bolts, extended: not in the check
     const n = Math.max(1, Math.round(p.rows)), h = (n - 1) * p.pitch + 2 * p.edge;
     const clearHalf = bp.d / 2 - bp.tf;
     const e1w = clearHalf - (Math.abs(p.ev) + (n - 1) * p.pitch / 2);
@@ -96,6 +102,8 @@ export function jointDesc(state, conn, built = null) {
       weld: { a: p.weld / Math.SQRT2, L: hw, n: 2 } } };
   }
   if (conn.type === 'baseplate') {
+    if (plateSize(allParams(conn)).round) return geom('round');
+    if (!fourRods(conn)) return geom('rods');   // the check knows two lines of two, one on each side of the column
     const C = byId(conn.column), cp = sec(state, C), g = gradeOf(state, C);
     if (!cp || cp.kind !== 'I') return geom('columnSection');
     if (!isEN(g.grade)) return need('memberGrade');
@@ -141,7 +149,8 @@ export function jointDesc(state, conn, built = null) {
 
 /** One connection, one set of forces (kN, kN tension +, kNm). */
 export function checkOne(state, conn, built, forces, na = null) {
-  const j = jointDesc(state, conn, built);
+  let j = jointDesc(state, conn, built);
+  if (!j.skip && kindHas(conn, 'en') && notBuilt(built, conn.id)) j = geom('notBuilt');   // refused: no bolts and no plate to check
   const D = designOf(state);
   const NA = na || D.na?.steel || {};
   if (j.skip) return { ok: true, checked: false, rows: [], governing: null, notes: [j.skip === 'needsEN' ? 'needsEN' : 'geometry'], needsEN: j.skip === 'needsEN', why: j.why, skip: j.skip };
@@ -179,9 +188,15 @@ export function endForces(sol, comboId, at) {
  */
 export function checkAll(state, built, frame, sol, na = null) {
   if (!sol?.ok) return [];
+  // US bolts and steels: AISC 360-22, with the combinations of the connection's own method; its forces have their signs
+  const aisc = (conn) => {
+    const r = checkSolved(state, conn, built, frame, sol), g = r.summary?.governing, c = g ? r.cases[g.case] : null;
+    return { conn: conn.id, type: conn.type, aisc: true, status: r.summary?.status || 'not-checked', util: r.summary?.worst ?? null, combo: '', comboName: c?.name || '', forces: c?.force || null, result: r.summary ? r : null, notes: r.why === 'not-in-analysis' ? ['notInAnalysis'] : [], why: r.why || null };
+  };
   const strength = frame.model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   const out = [];
   for (const conn of state.connections || []) {
+    if (connCode(state, conn) === 'aisc') { out.push(aisc(conn)); continue; }
     const row = { conn: conn.id, type: conn.type, status: 'not-checked', util: null, combo: '', comboName: '', forces: null, result: null, notes: [] };
     const at = endOf(state, frame, conn);
     if (!at || !strength.length) {

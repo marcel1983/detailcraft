@@ -10,7 +10,7 @@
  * The flat length of a bend is taken on the plate's mid-thickness (a K factor of 0.5): (r + t/2) × the angle in radians.
  * The first leg stays on the member's line; each bend turns what comes after it about the bend line (parallel to u).
  * Everything is made on the flat plate (holes, NC, weight, cut list); formed() puts a point of the flat plate where it is
- * after bending, for the 3D view, the plans and elevations, and the IFC and USD solids. Clash checks see the flat plate.
+ * after bending, for the 3D view, the plans and elevations, and the IFC and USD solids. Clash checks see it bent.
  */
 
 export const MAX_BENDS = 8;

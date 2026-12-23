@@ -20,7 +20,7 @@ A template is a connection's settings kept under a name. Use it to give many joi
 
 Pick it under **Use a template** and select the button. To change several joints in one step, select them all (they must be the same kind of connection); the block that shows for the selection puts the template on every one, and one {{key:Ctrl}}+{{key:Z}} takes it back.
 
-A template never changes a connection's kind: a template for end plates is not offered on a base plate. At each joint the numbers are fitted to the members there. A number that does not fit, for example a plate wider than the column flange, is changed to the nearest number that does and listed under the block with the old and new value. If no value fits, that joint is skipped and named.
+A template never changes a connection's kind: a template for end plates is not offered on a base plate. At each joint the numbers are fitted to the members there. A number that does not fit, for example a plate wider than the column flange, is changed to the nearest number that does and listed under the block with the old and new value. If no value fits, that joint is skipped and named. A joint that cannot be built with the template's numbers is named too, with the reason.
 
 ## Carry them in a file
 

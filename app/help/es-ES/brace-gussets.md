@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 5ce50e41
+from: ee396dc9
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -11,7 +11,7 @@ Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) do
 
 - El extremo de la diagonal está sobre la línea de un pilar o una viga (con 1 mm de tolerancia), y la diagonal no es casi paralela a esa línea. Si hay pilar como apoyo, se usa; si no, la viga.
 - La cartela está en el plano de la diagonal y en la línea del apoyo. Un **angular** debe tener un ala en ese plano, y una **pletina** su cara: gire la diagonal ({{ui:Giro (°)}}) hasta que lo cumpla. Con las alas del angular a 45° del plano, DetailCraft lo indica y no construye nada.
-- Los perfiles en I y en U como diagonales no se conectan.
+- Los perfiles en I y en U, las tes y los angulares dobles como diagonales llevan una [cartela de arriostramiento](topic:bracing-gussets).
 - En un apoyo de **perfil en T**, la cartela va en el exterior del ala o en el costado del alma; en una C conformada en frío, solo en su dorso; en una Z conformada en frío no se construye. El mensaje lo indica.
 
 ## Añadir cartelas
@@ -28,7 +28,7 @@ Seleccione una cartela (haga clic en la placa) para cambiar sus ajustes. {{ui:Ap
 - **Tornillos (angulares, pletinas).** {{ui:Tornillos}} (3) en una línea a lo largo de la diagonal, el primero a {{ui:Distancia al extremo del tornillo}} (40) del extremo cortado, con {{ui:Paso de tornillos}} (75). En un angular atraviesan el ala situada en el plano de la cartela, a {{ui:Gramil de tornillos}} desde el talón (0 = el centro del ala); en una pletina, sobre su línea central (o desplazados de ella según el gramil). Agarre del tornillo = el ala o la pletina + la cartela.
 - **La cartela.** Un rectángulo: desde la cara del apoyo hacia fuera, más allá del último tornillo la distancia al extremo, y a lo largo del apoyo lo que necesiten los tornillos. Se apoya en el dorso del ala del angular (o en la cara de la pletina). En un tubo atraviesa el centro del tubo, con el {{ui:Solape del tubo sobre la cartela}} (200) del tubo, dejando espacio para las soldaduras. En un alma entra entre las alas hasta el alma.
 - **Uniones.** En la base de un pilar, la cartela baja hasta la placa de base. Cuando una viga cruza la unión (una diagonal que sube hasta una esquina viga-pilar), la cartela queda por debajo o por encima de la viga. Si con eso los tornillos o el solape no tienen su distancia al extremo, DetailCraft avisa.
-- **Soldaduras.** La cartela con su apoyo, por ambos lados. Un tubo con la cartela, en cuatro líneas a lo largo del solape.
+- **Soldaduras.** La cartela con su apoyo, por ambos lados. Un tubo con la cartela, en cuatro líneas a lo largo del solape. Se avisa de un solape menor que el canto del tubo, o que pasa de la mitad del tubo.
 
 ## Un tubo atornillado a su cartela
 
@@ -57,5 +57,5 @@ Un tubo rectangular necesita una pared a escuadra con la cartela: si está girad
 
 - La cartela pertenece al conjunto del apoyo (soldada en taller). La diagonal se suministra con sus agujeros taladrados y va a su propio archivo NC.
 - La [comprobación de interferencias](topic:clash-check) deja sin tocar una diagonal y su propia cartela.
-- La cartela no se suelda a una viga con la que toque. Las cartelas soldadas a la vez a viga y pilar, las esquinas biseladas y la disposición en punto de trabajo de una unión Uniform Force Method aún no están hechas.
+- Esta cartela no se suelda a una viga con la que toque. Para una sola cartela en la viga y el pilar, para las diagonales de una V invertida o para trazarla desde un punto de trabajo, use una [cartela de arriostramiento](topic:bracing-gussets); un botón del panel convierte esta.
 - DetailCraft no diseña la cartela ni los tornillos (sin comprobaciones de resistencia); los avisos son de separación y ajuste.

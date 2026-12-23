@@ -244,7 +244,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
         const over = s.open ? s.width + 1 : 0, x0 = s.open === 'start' ? s.x0 - over : s.x0, x1 = s.open === 'end' ? s.x1 + over : s.x1, long = x1 - x0;   // past the end, so nothing is left there
         const at = [s.q[0] * s.y + s.r[0] * from, s.q[1] * s.y + s.r[1] * from + part.voff, (x0 + x1) / 2];
         const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt(at) + ',' + w.dir([s.r[0], s.r[1], 0]) + ',' + w.dir([0, 0, 1]) + ')') + ')');
-        const prof = s.round ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(slotLoop({ x: 0, y: 0, d: s.width, slot: { run: long - s.width, a: 0 } })) + ')') : w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(long) + ',' + R(s.width) + ')');
+        const prof = s.pts ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(s.pts.map(([x, y]) => [(x <= s.x0 && s.open === 'start' ? x0 : x >= s.x1 && s.open === 'end' ? x1 : x) - (x0 + x1) / 2, (s.y - y) * Math.sign(s.r[0] * s.q[1] - s.r[1] * s.q[0])])) + ')') : s.round ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(slotLoop({ x: 0, y: 0, d: s.width, slot: { run: long - s.width, a: 0 } })) + ')') : w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(long) + ',' + R(s.width) + ')');
         const op = w.add('IFCOPENINGELEMENT(' + S(seed('slot' + part.id + ':' + i)) + ",$,'Slot',$,$," + olp + ',' + shape([extrude(prof, deep)]) + ',$,.OPENING.)');
         voids.push([id, op, 'slot' + part.id + ':' + i]);
         return;
@@ -350,6 +350,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     st.contents.push(fid);
     if (!materials.has('Concrete ' + f.concrete)) materials.set('Concrete ' + f.concrete, []);
     materials.get('Concrete ' + f.concrete).push(fid);
+    (ft.pockets || []).forEach((P) => {   // the pocket a shear lug goes in
+      const pit = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(P.long) + ',' + R(P.wide) + ')');
+      const op = w.add('IFCOPENINGELEMENT(' + S(seed('pocket' + f.id + ':' + P.conn)) + ",$,'Shear lug pocket',$,$," + place(st, [P.at[0], P.at[1], P.bottom], [0, 0, 1], [P.way[0], P.way[1], 0]) + ',' + shape([extrude(pit, P.top - P.bottom + 1)]) + ',$,.OPENING.)');
+      w.add('IFCRELVOIDSELEMENT(' + S(seed('voidpocket' + f.id + ':' + P.conn)) + ',$,$,$,' + fid + ',' + op + ')');
+    });
     const markList = schedule?.byFooting.get(f.id) || [];          // same order as footingBars
     ft.bars.forEach((g, gi) => {
       const b = BARS.get(g.bar);

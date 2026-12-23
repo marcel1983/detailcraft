@@ -23,7 +23,7 @@ The tab's title shows how many clashes the last check found. The check does not 
 | {{ui:Braces that cross}} | Move one of them past the other |
 | {{ui:Member into member}} | Add the missing connection, where that clears it |
 | {{ui:Square end of a sloped beam}} | Cut the end [plumb](topic:end-cuts) |
-| {{ui:Bolts}}, {{ui:Plates}}, {{ui:Steel in a footing}} | None: the tab says what to do by hand |
+| {{ui:Bolts}}, {{ui:Plates}}, {{ui:Parts of one connection}}, {{ui:Steel in a footing}} | None: the tab says what to do by hand |
 
 - A proposal is only shown after it was **tried on a copy**: the two assemblies are clear of each other there, and what was cut or moved meets nothing it did not meet before.
 - {{ui:Apply}} makes it at every like place; {{ui:Apply these proposals}} makes all of a cause. The check then runs again and tells how many clashes there were and are. It is one undo step.
@@ -38,13 +38,18 @@ A bolt is a clash when it goes through steel that has no hole for it, when its h
 ## What is not a clash
 
 - Parts that only touch: a plate against a flange, a base plate on its footing, two members end to end. **Tolerance (mm)** sets how far two parts may run into each other before it counts (1 mm to start; up to 50).
-- Parts a connection joins: an end plate with its beam and with the column flange it is bolted to, the beam and the column of that joint, a base plate with its column, a splice's plates with both pieces, a brace with its gusset. The connection means them to meet. A tube with slots in that end is checked all the same: a gusset or plate that does not fit in its slot is a clash.
+- The members a connection joins, with each other: the beam and the column of an end plate, the two pieces of a splice. The connection means them to meet. At a [bracing gusset](topic:bracing-gussets) they are checked all the same, because the beam's end is another connection's.
+- A gusset in a tube whose slot is only a note on the drawing.
 - A base plate's shear lug in the footing under it (it sits in a grout pocket).
 - A bolt in its own holes, anchor rods and rebar.
 - The parts of one stair, ladder, guard rail or platform with each other.
 - Parts in hidden phases. See [Phases](topic:phases).
 
 A brace or beam that runs into a column with no connection between them **is** a clash: that joint still needs a connection. The sample frame's brace shows this: it has no gusset. Select it and choose {{ui:Gusset}} ([Brace gussets](topic:brace-gussets)) and its clashes go.
+
+## Parts of one connection
+
+A connection's plates and angles may touch its members and each other, no more. Where they run into them, as an end plate in the curve between a column's web and flange, or two angles wider than the room between its flanges, the list says {{ui:Parts of one connection}}. Change the connection's sizes until its parts only touch.
 
 ## Good to know
 

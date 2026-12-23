@@ -201,6 +201,8 @@ await part('boxes', async () => {
   put(box({ min: 5 }), '4'); eq(said.at(-1), t('app.num.min', { min: '5' }), 'only a least value');
   put(box({ max: 5 }), '6'); eq(said.at(-1), t('app.num.max', { max: '5' }), 'only a greatest value');
   put(box({}), '-20'); eq(got.at(-1), -20, 'no limits: any number');
+  const left = Nb.numBox((s) => said.push(s), NaN, (v) => got.push(v), { min: 0, empty: true }); eq(left.value, '', 'a box that may be empty shows no 0 for no number');
+  put(left, '-1'); eq(left.getAttribute('aria-invalid'), 'true', 'and refuses the same'); put(left, ''); eq([Number.isNaN(got.at(-1)), left.getAttribute('aria-invalid')], [true, null], 'and takes no number'); const n = got.length; put(box({}), ''); eq(got.length, n, 'any other box does not');
   const src = fs.readFileSync(path.join(APP, 'detailcraft.js'), 'utf8');
   ok(/setN\(\{ kerf: v \}\), \{ min: 0, max: 20 \}/.test(src) && /setN\(\{ trim: v \}\), \{ min: 0, max: 500 \}/.test(src), 'the cut list gives its limits to the box');
 

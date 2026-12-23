@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * joint-check-ui.js — the EN 1993-1-8 connection check panel (0.13 FX.745, lane plant-joints). The engine is lib/frame/frame-joint-en.js, the model
+ * joint-check-ui.js — the connection check panel to EN 1993-1-8; a connection with US bolts and steels goes to aisc-check-ui.js (bolt-code.js connCode) (0.13 FX.745, lane plant-joints). The engine is lib/frame/frame-joint-en.js, the model
  * adapter joint-check.js. To be checked by an engineer: every block here says so.
  *
  *   jointBlock(ctx, conn) → node          P1: in a connection's properties — typed forces, the table of components (Ed, Rd, ratio, clause, JRC page)
@@ -9,10 +9,15 @@
  *
  * ctx (conn-props-ui.js): { ST, edit, field, numIn, selectIn, el, tr }.  app (analysis-ui.js): { getModel, getBuilt, getResult, select, rerender }.
  */
+import { connTitle } from './conn-names.js';
 import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { checkOne, typedForces, enValues, checkAll } from './joint-check.js';
 import { EN_EXTRA } from './connections.js';
+import { connCode } from './bolt-code.js';
+import { kindHas } from './conn-kinds.js';
+import { aiscBlock, aiscProblems } from './aisc-check-ui.js';
+import { lsText, placeText, unitSet } from './aisc/report.js';
 import { jointProblems } from './problems-detailcraft.js';
 
 // ------------------------------------------------------------------------------------------------------------- Problems
@@ -52,6 +57,7 @@ export function resultTable(res, attrs = {}) {
 export function jointBlock(ctx, conn) {
   const { ST, edit, field, numIn, selectIn } = ctx;
   const state = ST.model.state;
+  if (connCode(state, conn) === 'aisc') return aiscBlock(ctx, conn, { publish, useEn: kindHas(conn, 'en') && state.analysis?.design?.code !== 'asce-aisc' ? () => edit(t('frame.joint.title'), (tx) => tx.updateConnection(conn.id, enValues(state))) : null });
   const box = el('div', { className: 'dc-block dc-joint', 'data-joint-check': conn.id });
   box.append(el('p', { className: 'dc-sub' }, t('frame.joint.title')), el('p', { className: 'dc-note', 'data-joint-aid': '' }, t('frame.joint.aid')));
   const set = (patch) => edit(t('frame.joint.title'), (tx) => tx.updateConnection(conn.id, patch));
@@ -84,25 +90,30 @@ export function jointBlock(ctx, conn) {
 
 // ------------------------------------------------------------------------------------------------------------- P3: every connection
 
+const aiscRow = (row) => { const g = row.result?.summary.governing, open = row.result?.summary.open; return el('tr', { className: row.status === 'fail' ? 'is-hard' : '', 'data-joint-all-row': row.conn, 'data-status': row.status, 'data-util': row.util == null ? '' : row.util.toFixed(4), 'data-code': 'aisc' },
+  el('td', { title: row.title || '' }, row.conn), el('td', {}, row.title || word('frame.joint.type.' + row.type, row.type)), el('td', { className: 'dc-num-cell' }, row.util == null ? '—' : Number.isFinite(row.util) ? row.util.toFixed(3) : '∞'),
+  el('td', {}, t('frame.joint.st.' + row.status) + (row.why ? ': ' + t('aisc.solved.' + row.why, { m: 'LRFD / ASD' }) : open ? ': ' + t('aisc.all.open', { n: open }) : '')), el('td', {}, row.comboName), el('td', {}, g ? lsText(g, t) + ', ' + placeText(g, t) + ' (' + t('aisc.all.code') + ')' : '')); };
 let cached = null;      // the last "Check connections" table, kept while the panel redraws and the model has not changed
 export function jointAllBlock(app) {
   const box = el('div', { className: 'dc-block fa-joint-all', 'data-joint-all': '' });
-  box.append(el('p', { className: 'dc-sub' }, t('frame.joint.all.title')), el('p', { className: 'fa-aid' }, t('frame.joint.all.aid')));
+  box.append(el('p', { className: 'dc-sub' }, t('frame.joint.all.title')), el('p', { className: 'fa-aid' }, t('frame.joint.all.aid') + ' ' + t('aisc.all.aid')));
   const out = el('div', { 'data-joint-all-out': '' });
   const run = () => {
     const r = app.getResult();
     out.replaceChildren();
     if (!r || r.error || !r.sol?.ok) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'no-solution' }, t('frame.joint.all.no-solution'))); return; }
-    if (!r.frame.model.combos.some((c) => c.limit === 'strength')) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'no-combos' }, t('frame.joint.all.no-combos'))); return; }
+    if (!r.frame.model.combos.some((c) => c.limit === 'strength' || /^ASD\b/.test(c.name))) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'no-combos' }, t('frame.joint.all.no-combos'))); return; }
     const model = app.getModel(), state = model.state;
     const rows = checkAll(state, app.getBuilt(), r.frame, r.sol);
     const bad = rows.filter((x) => x.status === 'fail'), ok = rows.filter((x) => x.status === 'ok'), skip = rows.length - bad.length - ok.length;
     out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'done', 'data-n': rows.length, 'data-ok': ok.length, 'data-bad': bad.length, 'data-skip': skip }, t('frame.joint.all.summary', { n: rows.length, ok: ok.length, bad: bad.length, skip })));
     const head = el('tr', {}, ...['conn', 'type', 'util', 'status', 'combo', 'gov'].map((k) => el('th', { scope: 'col' }, t('frame.joint.all.col.' + k))));
     const body = rows.map((row) => {
+      const joint = app.getMarks ? state.connections.find((c) => c.id === row.conn) : null; if (joint) row.title = connTitle(state, app.getMarks(), joint);
+      if (row.aisc) return aiscRow(row);
       const g = row.util == null ? null : row.result?.governing;
       return el('tr', { className: row.status === 'fail' ? 'is-hard' : '', 'data-joint-all-row': row.conn, 'data-status': row.status, 'data-util': row.util == null ? '' : row.util.toFixed(4) },
-        el('td', {}, row.conn), el('td', {}, word('frame.joint.type.' + row.type, row.type)),
+        el('td', { title: row.title || '' }, row.conn), el('td', {}, row.title || word('frame.joint.type.' + row.type, row.type)),
         el('td', { className: 'dc-num-cell' }, row.util == null ? '—' : row.util.toFixed(3)),
         el('td', {}, t('frame.joint.st.' + row.status) + (row.status === 'not-checked' && row.notes[0] ? ': ' + noteText(row.notes.find((n) => /^(notChecked|baseMomentInvalid|baseTensionMoment)/.test(n)) || row.notes[0]) + (row.notes.includes('notChecked.axial') ? ' (' + t('frame.joint.all.ned', { n: row.forces.NEd.toFixed(1) }) + ')' : '') : '')),
         el('td', {}, row.comboName || ''), el('td', {}, g ? word(('frame.joint.row.' + g.id).toLowerCase(), g.id) : ''));
@@ -113,8 +124,9 @@ export function jointAllBlock(app) {
     // the Problems last: they can make the panel redraw, and the redraw reads `cached`
     for (const row of rows) {
       const conn = state.connections.find((c) => c.id === row.conn);
+      if (row.aisc) { publish(row.conn, conn && row.result ? aiscProblems(conn, row.result, unitSet(app.getDims?.()), conn.id + (row.title ? ', ' + row.title : '')) : []); continue; }
       const over = row.result?.rows?.filter((x) => x.ratio > 1) || [];
-      publish(row.conn, conn ? jointProblems(conn, { ...row.result, rows: over, checked: over.length > 0 }, { t, labelOf: () => row.conn, combo: row.comboName }) : []);
+      publish(row.conn, conn ? jointProblems(conn, { ...row.result, rows: over, checked: over.length > 0 }, { t, labelOf: () => row.conn + (row.title ? ', ' + row.title : ''), combo: row.comboName }) : []);
     }
   };
   box.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-joint-all-run': '', onclick: run }, t('frame.joint.all.run'))), out);

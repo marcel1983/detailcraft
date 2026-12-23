@@ -68,7 +68,10 @@ function sketch(g, x, y, { T, P }) {
 export function endBevelRows(part) {
   const f = (v) => String(Math.round(v * 10) / 10);
   return ['start', 'end'].filter((e) => part.endBevels?.[e]).map((e) => {
-    const g = part.endBevels[e], depth = g.depth ? t('shopdwg.bevel.depth', { s: len1(g.depth) }) : '';
+    const g = part.endBevels[e];
+    if (g.to) return t('moment.bevel.' + (!g.angle ? 'wps' : g.up ? 'up' : 'out'), { x: len1(e === 'start' ? 0 : part.length), angle: f(g.angle) });   // welded to a column, not to a plate
+    const depth = g.depth ? t('shopdwg.bevel.depth', { s: len1(g.depth) }) : '';
+    if (g.butt) return t(['RHS', 'CHS'].includes(part.profile.kind) ? 'sj.bevel.tube' : g.up ? 'sj.bevel.up' : 'sj.bevel.flanges', { x: len1(e === 'start' ? 0 : part.length), angle: f(g.angle), depth });   // for a weld to the next piece, not to a plate
     return t('shopdwg.bevel.row', { x: len1(e === 'start' ? 0 : part.length), text: g.angle ? t(g.double ? 'shopdwg.bevel.double' : 'shopdwg.bevel.single', { angle: f(g.angle), depth }) : t('shopdwg.bevel.wps') });
   });
 }

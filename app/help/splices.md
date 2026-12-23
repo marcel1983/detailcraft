@@ -1,6 +1,6 @@
 ---
 title: Splices
-summary: Join two pieces of a beam or column end to end with bolted flange and web cover plates.
+summary: Join two pieces of a beam or column end to end with bolted cover plates, site welds or end plates, also tubes and two sizes.
 section: tasks
 order: 33
 keywords: splice, beam splice, column splice, cover plate, splice plate, flange plate, web plate, bolted splice, joint, lift, connect
@@ -12,13 +12,14 @@ A bolted splice joins two pieces of one I-shape end to end: a cover plate outsid
 
 - Two beams, or two column lifts, of **I-shape profiles**, meeting **end to end in line**: the ends no more than 50 mm apart, the pieces parallel and on one line (within 1 mm). Either piece may be drawn in either direction.
 - Level, sloped or vertical pieces all work.
-- Two sizes of one depth series also work, for example a W14x90 column over a W14x132: their depths may differ by up to 50 mm. {{ui:Splice}} finds only pieces of the same profile, so add the splice while both pieces have one profile, then change the profile of one of them: the splice stays and gets its fillers. Channels, angles and tubes are refused.
+- Two sizes of one depth series also work, for example a W14x90 column over a W14x132: their depths may differ by up to 50 mm. {{ui:Splice}} joins two sizes when you select both pieces; with one selected it looks for pieces of the same profile only.
+- Tubes, and I-shapes farther apart in depth, are joined in [another way](topic:splices#other-ways-to-make-a-splice). Channels and angles are refused.
 
 ## Add splices
 
 1. Draw the two pieces so they meet end to end. To cut a member that is already drawn, use [Split](topic:select-and-change#split).
 2. Select one (or both) and choose {{ui:Splice}} in the {{ui:Connect}} group's {{ui:More}} menu.
-3. Every free joint of the selected pieces with another piece of the same profile gets a splice. The status bar says how many.
+3. Every free joint of the selected pieces with another piece of the same profile gets a splice; for two sizes select both pieces. The status bar says how many.
 
 Select the splice (click one of its plates) to change its settings in the right panel. {{ui:Apply to similar (n)}} copies it to every other free joint between pieces of the same profile.
 
@@ -42,6 +43,39 @@ Select the splice (click one of its plates) to change its settings in the right 
 | Plate material | A36 | Text |
 
 Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distance + (rows − 1) × pitch); the web plates likewise with their columns. With the defaults the flange plates are 470 long.
+
+## Other ways to make a splice
+
+{{ui:How it is made}} chooses between four. A joint starts with the one that suits its pieces: tubes, and pieces of quite different depth, start with end plates; the rest with bolted plates.
+
+### Welded on site, partial penetration
+
+{{ui:Partial penetration welds, on site}} joins the two pieces with partial penetration groove welds. One piece is beveled in the shop, the upper one of a column, and the other is cut square, so the bevel is the angle of the groove. They are welded on site from outside:
+
+- **I-shapes** of one depth: the flanges are welded, and the web keeps its two bolted plates, which hold the piece while it is welded.
+- **Tubes** of one size, square, rectangular or round: the weld goes all round. The piece must be held by other means until it is welded.
+- Type {{ui:Weld: bevel angle (°)}}, {{ui:Weld: root opening}}, and from the engineer {{ui:Weld: bevel depth S}} and {{ui:Weld: effective throat E}}. While they are 0 the drawings say PENDING. Unless the project's design code is EN, a warning says when the throat is under the smallest of AISC 360-22 Table J2.3, or more than Table J2.1 gives for the bevel.
+- The shop drawing of the beveled piece notes the bevel at its end, and the site detail has the weld symbol.
+- The pieces must lie on one axis, turned the same way.
+
+### Flanges welded through
+
+{{ui:Flanges welded through, on site}} joins two I-shapes of one depth with complete penetration welds in both flanges, on steel backing bars. The web keeps its two bolted plates.
+
+- An **access hole** beside each flange is cut in both webs, so that the bar and the weld go past the web. At 0 its height and length are worked out to AISC 360-22 J1.6; a warning says when what you type is less.
+- One piece is beveled: the upper one of a column. On a column both welds are made from outside, with the bars inside. On a beam both are made from above, and the lower flange's bar lies under it.
+- With {{ui:Weld: root opening}} at 0 the root is 6 mm, which goes with a bevel of 45°. A root of 10 mm goes with 30°. Another pair is warned of: it needs a tested welding procedure.
+- With {{ui:Web plate height}} at 0 the web plates are as high as fits between the access holes. A warning says when plates you size yourself cover a hole.
+- Whether the bars stay or are removed after welding is for the engineer to say. NC files do not carry the access holes: cut them from the part drawing.
+- Splices with a taper, and flanges welded with the web welded too, are not made here.
+
+### With end plates
+
+{{ui:End plates}} welds a plate to the end of each piece in the shop and bolts the two together on site. It joins I-shapes, rectangular tubes or round tubes, also **of two sizes**:
+
+- {{ui:End plate, thickness}}, {{ui:End plate, width}}, {{ui:End plate past the section}}, {{ui:Rows of bolts}}, {{ui:Rows between the flanges, spacing}}, {{ui:Between the two bolts of a row}} and {{ui:Fillet weld to the piece}} give the plates and bolts. On a round tube the plates and the bolts are round the tube.
+- Each piece is cut back by its own plate's thickness, and each plate ships with its piece.
+- Warnings say when a bolt is too near the steel of a piece, or when all the bolts stand outside the smaller piece.
 
 ## Good to know
 

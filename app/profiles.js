@@ -24,9 +24,12 @@
 
 import { t } from './i18n.js';
 import { wallOf } from './slot.js';
-import { sectionRows, findSection, outline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY } from './shapes/sections.js';
+import { sectionRows, findSection, outline as rowOutline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY } from './shapes/sections.js';
+import { readDouble, DOUBLE_RE } from './double-angle.js';   // two angles back to back: '2L4x4x3/8x3/8'
 
-export { outline, exactArea, bbox, shoelace, loopLength, STEEL_DENSITY };
+/** A section's outline (shapes/sections.js); a double angle has its own. */
+export const outline = (p, seg) => (p.kind === '2L' ? p.loops : rowOutline(p, seg));
+export { exactArea, bbox, shoelace, loopLength, STEEL_DENSITY };
 
 export const SOURCES = {
   aisc: 'AISC Shapes Database v16.0',   // i18n-ignore (a published table's title)
@@ -105,7 +108,7 @@ export function cleanCustom(c, { saved = false } = {}) {
   if (!c || typeof c !== 'object') return { ok: false, error: t('prof.err.not-profile') };
   const name = String(c.name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
   if (!name) return { ok: false, error: t('prof.err.name') };
-  if ((CATALOG.has(name.toUpperCase()) && (!saved || LEGACY.has(name.toUpperCase()))) || PL_RE.test(name)) return { ok: false, error: t('prof.err.catalog-name', { name }) };
+  if ((CATALOG.has(name.toUpperCase()) && (!saved || LEGACY.has(name.toUpperCase()))) || PL_RE.test(name) || (!saved && DOUBLE_RE.test(name))) return { ok: false, error: t('prof.err.catalog-name', { name }) };
   const kind = String(c.kind || '');
   if (!CUSTOM_KINDS[kind]) return { ok: false, error: t('prof.err.shape', { kind }) };
   const p = { name, kind, family: 'custom', source: 'custom' };
@@ -164,6 +167,11 @@ export function getProfile(name, custom = []) {
     if (t > 0 && w > 0 && t <= 500 && w <= 5000) return withDerived({ name: plateName(t, w), family: 'PL', kind: 'PL', source: 'param', t, b: w });
     return null;
   }
+  if (!own && DOUBLE_RE.test(name)) {
+    if (!DOUBLES.has(key)) { const d = readDouble(name, (n) => { const q = findSection(n); return q && withDerived(CATALOG.get(q.name.toUpperCase())); }); DOUBLES.set(key, d && Object.freeze(d)); }
+    const d = DOUBLES.get(key);
+    if (d) return withDerived(d);
+  }
   const c = custom.find((x) => x.name.toUpperCase() === key);
   if (c) {
     const k = c.kind === 'FLAT' ? { ...c, kind: 'PL' } : c;
@@ -173,12 +181,12 @@ export function getProfile(name, custom = []) {
   return alias ? withDerived(CATALOG.get(alias.name.toUpperCase())) : null;
 }
 
-const derived = new WeakMap();
+const derived = new WeakMap(), DOUBLES = new Map();   // name → the double angle, or null
 function withDerived(p) {
   if (derived.has(p)) return derived.get(p);
   const q = { ...p };
   q.loops = outline(q);
-  q.area = exactArea(q);
+  if (q.kind !== '2L') q.area = exactArea(q);
   const rho = q.density || STEEL_DENSITY;
   q.mass = q.massPub ?? q.area * 1e-6 * rho;        // kg/m: published where there is one
   q.massFrom = q.massPub !== undefined ? SOURCES[q.source] : 'Area × ' + rho + ' kg/m³';
@@ -266,7 +274,7 @@ export function holeSpot(p, h) {
 
 /** Profile summary in published units for the properties panel. */
 export function describe(p) {
-  const KIND = { I: 'i', C: 'c', L: 'l', RHS: 'rhs', CHS: 'chs', PL: 'pl', T: 't', LC: 'lc', Z: 'z' };
+  const KIND = { I: 'i', C: 'c', L: 'l', RHS: 'rhs', CHS: 'chs', PL: 'pl', T: 't', '2L': 'double', LC: 'lc', Z: 'z' };
   const L = (k) => t('prof.row.' + k);
   const rows = [[L('shape'), KIND[p.kind] ? t('prof.kind.' + KIND[p.kind]) : p.kind]];
   const mm = (v) => Number(v.toFixed(1)) + ' mm';
@@ -277,6 +285,7 @@ export function describe(p) {
   if (p.kind === 'I' || p.kind === 'C' || p.kind === 'T') rows.push([L('depth'), mm(p.d)], [L('flange-width'), mm(p.bf)], [L(p.kind === 'T' ? 'stem' : 'web'), mm(p.tw)], [L('flange'), mm(p.tf)]);
   if (p.kind === 'I' || p.kind === 'T') rows.push([L('fillet'), mm(p.r) + (p.source === 'aisc' || p.family === 'WT' ? ' (kdes − tf)' : p.source === 'aiscm' && p.r > 0 ? ' (h/tw)' : '')]);   // i18n-ignore (symbols)
   if (p.kind === 'L') rows.push([L('legs'), mm(p.h ?? p.b) + ' × ' + mm(p.b)], [L('thickness'), mm(p.t)]);
+  if (p.kind === '2L') rows.push([L('legs'), mm(p.back) + ' × ' + mm(p.out)], [L('thickness'), mm(p.t)], [L('gap'), mm(p.gap)]);
   if (p.kind === 'RHS') rows.push([L('size'), mm(p.h) + ' × ' + mm(p.b)], [L('wall'), mm(p.t)]);
   if (p.kind === 'CHS') rows.push([L('diameter'), mm(p.D)], [L('wall'), mm(p.t)]);
   if (p.kind === 'PL') rows.push([L('thickness'), mm(p.t)], [L('width'), mm(p.b)]);

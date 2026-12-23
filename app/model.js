@@ -83,7 +83,7 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { SIGNED_KEYS, PARAM_LABELS, zeroSizes } from './connections.js';
+import { SIGNED_KEYS, paramLabel, zeroSizes } from './connections.js';
 import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
@@ -126,14 +126,14 @@ export const VERSION_SHAPED = 3;       // FX.852: written only when the model ho
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
 export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
-export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
+export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_LAST = VERSION_CONN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
-function dropIds(connections, members, conns, seen = () => {}) {
+function dropIds(connections, members, conns, footings, seen = () => {}) {
   for (const c of connections) {
     if (!c.extra) continue;
-    const was = JSON.stringify(c.extra), now = mapExtra(c, { member: (id) => (members.has(id) ? id : undefined), conn: (id) => (conns.has(id) ? id : undefined) });
+    const was = JSON.stringify(c.extra), now = mapExtra(c, { member: (id) => (members.has(id) ? id : undefined), conn: (id) => (conns.has(id) ? id : undefined), footing: (id) => (footings.has(id) ? id : undefined) });
     if (JSON.stringify(now) === was) continue;
     const next = cleanFields(c, { extra: now }).extra;
     if (next) c.extra = next; else delete c.extra;
@@ -387,7 +387,7 @@ export class Model {
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
-    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut))) out.version = VERSION_CONN;   // the highest last
+    if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -940,7 +940,7 @@ class Tx {
     }
     for (const k of Object.keys(fresh)) if (next[k] === fresh[k]) delete next[k];   // back to what it is without it
     const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed
-    if (zero) throw new Error(t('model.err.param-zero', { name: PARAM_LABELS[zero] || zero }));
+    if (zero) throw new Error(t('model.err.param-zero', { name: paramLabel(c.type, zero) }));
     c.params = next;
   }
   /** What a connection has beside its params, whole: { extra, design } (conn-kinds.js), each only if named; null takes it away. */
@@ -955,7 +955,7 @@ class Tx {
   _dropConnIds() {
     if (!this._s.connections.some((c) => c.extra)) return;
     const members = new Set(this._s.members.map((m) => m.id)), conns = new Set(this._s.connections.map((c) => c.id));
-    dropIds(this._s.connections, members, conns, (c) => this.keys.add('e:connections:' + c.id));
+    dropIds(this._s.connections, members, conns, new Set(this._s.footings.map((f) => f.id)), (c) => this.keys.add('e:connections:' + c.id));
   }
   /** 0.14 MW.502: keeps a connection's settings under a name in the project (same type and name: replaced). Returns the template's id. */
   addTemplate(tpl) {
@@ -996,7 +996,7 @@ class Tx {
     this.ensurePhase(phase);
     this._s.footings[i] = { id, ...r.footing, phase };
   }
-  removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); }
+  removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
   rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc({}), elements: [], loose: [] }; return this._s.rc; }
@@ -1515,12 +1515,12 @@ export function readModel(text) {
     Object.assign(conn, cleanFields(conn, c));
     s.connections.push(conn);
   }
-  dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)));
   if (droppedC) warnings.push(t('model.warn.connections', { n: droppedC }));
   for (const f of first(j.footings, FILE_MAX.footings)) {
     const r = cleanFooting(f);
     if (r.ok) s.footings.push({ id: uid(f.id, 'f'), ...r.footing, phase: cleanPhase(f.phase) || 1 }); else warnings.push(t('model.warn.footing', { error: r.error }));
   }
+  dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)), new Set(s.footings.map((f) => f.id)));
   s.bolts = [];
   for (const b of first(j.bolts, FILE_MAX.bolts)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
   s.stairs = [];

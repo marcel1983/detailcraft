@@ -4,22 +4,26 @@
  * mountConnProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { byName, connTitle } from './conn-names.js';
 import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
 import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
-import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, PARAM_LABELS, PARAM_CHOICES, PARAM_HELP } from './connections.js';
+import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, paramLabel, PARAM_CHOICES, PARAM_HELP } from './connections.js';
 import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
 import { el, fillDl } from './ui-util.js';
+import { getProfile } from './profiles.js';
+import { basePlateBlock } from './conn-base-ui.js';
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
+import { bracingBlocks } from './conn-bracing-ui.js';   // braces on one gusset
 import { mountConnTemplates } from './conn-templates-ui.js';   // 0.14 MW.502
 import { pictureSizeMm, OPACITY_MIN } from './picture.js';
 
 export function mountConnProps(ctx) {
   const { ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn } = ctx;
 
-  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, label: (k) => PARAM_LABELS[k], get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
+  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, label: (k, type) => paramLabel(type, k), get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
 
   function connProps(c) {
     const out = [];
@@ -36,21 +40,21 @@ export function mountConnProps(ctx) {
       if (k === 'pad' && girder) continue;
       if (hidden(c, all, k, x)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
-      const set = (val) => edit(tr('app.undo.change', { what: (PARAM_LABELS[k] || k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
+      const set = (val) => edit(tr('app.undo.change', { what: paramLabel(c.type, k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
       const choices = PARAM_CHOICES[k];
       const eff = k === 'boltClass' ? effectiveBoltClass(ST.model.state, { ...c.params, boltClass: '' }) : '';
       const input = k === 'boltClass' ? selectIn([['', eff ? tr('conn.param.bolt-class-project', { cls: eff }) : tr('conn.param.bolt-class-none')], ...BOLT_CLASSES.map((n) => [n, n])], String(v || ''), set)   // FX.1101: never an empty box
-        : choices ? selectIn(choices.map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
+        : choices ? selectIn(choices.filter((n) => n === Number(v) || !kindAsk(c, 'notFor', k, n, x)).map((n) => [String(n), tr('app.conn.choice.' + k.toLowerCase() + '.' + n)]), String(v), (val) => set(Number(val)))
         : typeof v === 'number' ? numIn(v, set, SIGNED_KEYS.has(k) ? {} : { min: 0 }) : textIn(v, set, { max: 30 });
       if (PARAM_HELP[k]) input.title = PARAM_HELP[k];
-      p.append(...field(PARAM_LABELS[k] || k, input));
+      p.append(...field(paramLabel(c.type, k), input));
     }
     const note = kindAsk(c, 'note', c);
     if (note) p.append(el('p', { className: 'dc-note' }, note));
-    out.push(p);
+    out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
     const bolts = ST.built.bolts.filter((b) => (b.conn === c.id || b.also === c.id)), welds = ST.built.welds.filter((w) => w.conn === c.id);
     const info = el('dl', { className: 'dc-props dc-block' });
-    const rows = [];
+    const rows = [[tr('aisc.rep.id'), c.id + ', ' + connTitle(ST.model.state, ST.marks, c)]];   // the number other messages and the report give it, and where it is
     // one row per bolt length (a splice has flange and web bolts)
     const byLen = new Map();
     for (const b of bolts) { const k = b.length + '|' + ctx.r1(b.grip); if (!byLen.has(k)) byLen.set(k, []); byLen.get(k).push(b); }
@@ -61,11 +65,12 @@ export function mountConnProps(ctx) {
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);
     out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
-    out.push(jointBlock({ ST, edit, field, numIn, selectIn }, c));
+    out.push(...bracingBlocks({ ST, edit, print, field, selectIn, partLabel, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
+    out.push(jointBlock({ ST, edit, field, numIn, selectIn, textIn, print, download: ctx.download, fileName: ctx.safeName }, c));
     out.push(templateBlock([c]));
     out.push(...(ST.welds?.connBlock(c) || []));   // MW.659: execution class and treatment
     const probs = ST.built.problems.filter((x) => x.ref === c.id);
-    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, x.text))));
+    if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((x) => el('li', { className: x.hard ? 'is-hard' : '' }, byName(x.text, ST.model.state, ST.marks)))));
     const n = kindAsk(c, 'similar', ST.model.state, c).length;
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: applySimilar, disabled: !n }, tr('app.conn.similar', { n })));

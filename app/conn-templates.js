@@ -104,6 +104,7 @@ export function fitEndPlate(state, conn, params, ctx = null) {
   // column stiffeners (flange joints): width out to the flange tip at most, clip within what leaves a land to weld
   // FX.1117: column stiffeners are made for a beam into a column flange only; on a joint to the web the template turns them off (said in the list), not a Problems message
   if (p.cstSides && onWeb) set('cstSides', 0, 'tpl.why.cst-web');
+  if (p.dblT > 0 && onWeb) set('dblT', 0, 'tpl.why.cst-web');
   if (p.cstSides && !onWeb) {
     const L = cp.d - 2 * cp.tf, full = stiffFull(cp);
     if (!(L > 1) || !(full > 1)) return { params: p, changes, skip: 'no-room-stiff' };
@@ -139,7 +140,7 @@ export function planUse(state, tpl, connIds) {
     const fields = {};   // set only when there is something to put or to take away
     if (tpl.extra || (c.extra && !kindHas(c, 'extra')?.mapIds)) fields.extra = tpl.extra || null;
     if (tpl.design) fields.design = { ...(c.design?.cases ? { cases: c.design.cases } : {}), ...tpl.design };
-    const how = FIT[c.type] || kindHas(c, 'fit'), fit = how ? how(state, c, base, ctx) : { params: base, changes: [], skip: null };
+    const own = kindHas(c, 'fit'), first = own?.(state, c, base, ctx), fit = first || FIT[c.type] ? first || FIT[c.type](state, c, base, ctx) : { params: base, changes: [], skip: null };
     if (fit.skip) skipped.push({ id, reason: fit.skip }); else set.push({ id, params: fit.params, changes: fit.changes, ...(Object.keys(fields).length ? { fields } : {}) });
   }
   return { set, skipped };

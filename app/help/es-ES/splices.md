@@ -1,8 +1,8 @@
 ---
 title: Empalmes
-summary: Une dos piezas de una viga o de un pilar extremo con extremo, con placas cubrejuntas atornilladas en las alas y en el alma.
+summary: Une dos piezas de una viga o de un pilar extremo con extremo con cubrejuntas atornilladas, soldadura de obra o chapas de testa, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: 568cb9ca
+from: bc434c86
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -11,13 +11,14 @@ Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extrem
 
 - Dos vigas, o dos tramos de pilar, de **perfiles en I**, que se encuentran **extremo con extremo y alineados**: los extremos separados no más de 50 mm, las piezas paralelas y sobre una misma línea (con una tolerancia de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier sentido.
 - Funcionan las piezas horizontales, inclinadas o verticales.
-- También funcionan dos tamaños de una misma serie de canto, por ejemplo un pilar W14x90 sobre un W14x132: sus cantos pueden diferir hasta 50 mm. {{ui:Empalme}} solo encuentra piezas del mismo perfil: añada el empalme mientras las dos tienen el mismo perfil y después cambie el perfil de una de ellas; el empalme se conserva y recibe sus forros. Se rechazan canales, cantoneras y tubos.
+- También funcionan dos tamaños de una misma serie de canto, por ejemplo un pilar W14x90 sobre un W14x132: sus cantos pueden diferir hasta 50 mm. {{ui:Empalme}} une dos tamaños cuando selecciona las dos piezas; con una sola busca solo piezas del mismo perfil.
+- Los tubos, y los perfiles I de canto más distinto, se unen de [otra forma](topic:splices#other-ways-to-make-a-splice). Se rechazan canales y angulares.
 
 ## Añadir empalmes
 
 1. Dibuje las dos piezas de modo que se encuentren extremo con extremo. Para cortar una pieza ya dibujada, use [Dividir](topic:select-and-change#split).
 2. Seleccione una (o ambas) y elija {{ui:Empalme}} en el menú {{ui:Conectar}} del grupo {{ui:Más}}.
-3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme. La barra de estado indica cuántos.
+3. Cada unión libre de las piezas seleccionadas con otra pieza del mismo perfil recibe un empalme; para dos tamaños seleccione las dos piezas. La barra de estado indica cuántos.
 
 Seleccione el empalme (haga clic en una de sus placas) para cambiar sus ajustes en el panel derecho. {{ui:Aplicar a similares (n)}} copia el empalme en cada otra unión libre entre piezas del mismo perfil.
 
@@ -41,6 +42,39 @@ Seleccione el empalme (haga clic en una de sus placas) para cambiar sus ajustes 
 | Material de la placa | A36 | Texto libre |
 
 Las longitudes de las placas dependen de los tornillos: chapa de ala = separación + 2 × (2 × distancia al extremo + (filas − 1) × paso); las chapas de alma se calculan igual con sus columnas. Con los valores predeterminados, las chapas de ala miden 470 de largo.
+
+## Otras formas de hacer un empalme
+
+{{ui:Cómo se hace}} elige entre cuatro. Cada unión empieza con la que conviene a sus piezas: los tubos, y las piezas de canto muy distinto, empiezan con chapas de testa; las demás, con cubrejuntas atornilladas.
+
+### Soldado en obra, penetración parcial
+
+{{ui:Soldaduras de penetración parcial, en obra}} une las dos piezas con soldaduras a tope de penetración parcial. Una pieza se bisela en taller, la de arriba en un pilar, y la otra se corta a escuadra, así que el bisel es el ángulo de la preparación. Se sueldan en obra desde fuera:
+
+- **Perfiles I** de un mismo canto: se sueldan las alas, y el alma conserva sus dos chapas atornilladas, que sujetan la pieza mientras se suelda.
+- **Tubos** de un mismo tamaño, cuadrados, rectangulares o redondos: la soldadura va todo alrededor. La pieza debe sujetarse por otros medios hasta que esté soldada.
+- Escriba {{ui:Soldadura: ángulo del bisel (°)}}, {{ui:Soldadura: separación en la raíz}} y, del ingeniero, {{ui:Soldadura: profundidad del bisel S}} y {{ui:Soldadura: garganta efectiva E}}. Mientras estén en 0 los planos dicen PENDIENTE. Salvo que la norma de cálculo del proyecto sea EN, un aviso dice cuándo la garganta es menor que la mínima de la Tabla J2.3 de AISC 360-22, o mayor que la que da la Tabla J2.1 para el bisel.
+- El plano de taller de la pieza biselada anota el bisel en su extremo, y el detalle de obra lleva el símbolo de soldadura.
+- Las piezas deben estar en un mismo eje y giradas igual.
+
+### Alas con penetración completa
+
+{{ui:Alas con penetración completa, en obra}} une dos perfiles en I de un mismo canto con soldaduras de penetración completa en las dos alas, sobre pletinas de respaldo de acero. El alma conserva sus dos chapas atornilladas.
+
+- Junto a cada ala se corta un **agujero de acceso** en las dos almas, para que la pletina y la soldadura pasen el alma. Con 0, su altura y su longitud se calculan según AISC 360-22 J1.6; un aviso dice cuándo lo que usted escribe es menor.
+- Se bisela una pieza: la de arriba en un pilar. En un pilar las dos soldaduras se hacen desde fuera, con las pletinas dentro. En una viga las dos se hacen desde arriba, y la pletina del ala inferior queda debajo de ella.
+- Con {{ui:Soldadura: separación en la raíz}} en 0 la raíz es de 6 mm, que va con un bisel de 45°. Una raíz de 10 mm va con 30°. De otro par se avisa: necesita un procedimiento de soldeo cualificado.
+- Con {{ui:Altura de la placa de alma}} en 0 las chapas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las chapas que usted dimensiona tapan un agujero.
+- Si las pletinas se dejan o se quitan después de soldar lo dice el ingeniero. Los archivos NC no llevan los agujeros de acceso: córtelos con el plano de la pieza.
+- Los empalmes con transición, y los de alma también soldada, no se hacen aquí.
+
+### Con chapas de testa
+
+{{ui:Chapas de testa}} suelda en taller una chapa al extremo de cada pieza y atornilla las dos en obra. Une perfiles I, tubos rectangulares o tubos redondos, también **de dos tamaños**:
+
+- {{ui:Chapa de testa, espesor}}, {{ui:Chapa de testa, ancho}}, {{ui:La chapa pasa del perfil}}, {{ui:Filas de tornillos}}, {{ui:Filas entre las alas, separación}}, {{ui:Entre los dos tornillos de una fila}} y {{ui:Cordón en ángulo a la pieza}} definen las chapas y los tornillos. En un tubo redondo las chapas son redondas y los tornillos van alrededor.
+- Cada pieza se recorta el espesor de su propia chapa, y cada chapa viaja con su pieza.
+- Hay avisos cuando un tornillo queda muy cerca del acero de una pieza, o cuando todos los tornillos quedan fuera de la pieza menor.
 
 ## Notas útiles
 

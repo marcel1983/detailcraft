@@ -33,7 +33,7 @@ At rotation 0 a column's flanges face along the numbered grid direction (x). A b
 
 If nothing happens, read the status bar:
 
-- "This beam does not end on a column line. End plates go where a beam end meets a vertical column."
+- "This beam does not end on a column line or square on another beam's web. End plates go there."
 - "Both ends already have connections."
 
 ## Change the plate, bolts and weld
@@ -84,6 +84,16 @@ The connection still builds, but these appear under it and in the {{ui:Problems}
 - A bolt row too close to a beam flange, inside or outside the beam, or to a haunch's flange, or a gauge too tight for the beam web and its weld.
 - Holes closer to the end of the column than 1.2 × the hole diameter.
 
+## An end plate on the web alone
+
+Set {{ui:The end plate goes}} to {{ui:On the web alone}} for a joint that carries shear only: a shorter plate, welded to both sides of the beam's web, not to its flanges. The beam's end can turn, so the [frame analysis](topic:frame-analysis) takes it as pinned.
+
+- It works at a column's flange or web, and at **another beam's web** (a girder). There it is the only way, and {{ui:End plates}} starts with it, with a thin plate and as many rows as fit.
+- At a girder, a flange that would run into the girder's is coped.
+- The beam is level and square to its support. The plate must fit between the beam's fillets, or it is refused with the length there is.
+- The EN connection check does not cover it.
+- Two beams on the two sides of one web share their bolts, as [clip angles](topic:clip-angles#good-to-know) do.
+
 ## Groove welds at the beam flanges
 
 By default the beam is welded to the plate with fillets all round. {{ui:Flanges: weld}} can instead weld its two flanges with a groove weld:
@@ -119,6 +129,8 @@ An end plate on a column flange can add stiffeners inside the column, between it
 A stiffener is as long as the clear distance between the column flanges. It belongs to the column's assembly, so it shows in the parts list, the welds, the drawings, the shop drawing of the column, the IFC and NC files, and the clash check. A number that does not fit is changed to the nearest that does and listed in the Problems tab: a width past the flange tip is cut back to it, a clip smaller than the column's fillet is raised to the fillet, a clip larger than half the width or a quarter of the length is cut back.
 
 Stiffeners are for a beam into a column flange. At a joint to a column web none are added, and the Problems tab says so. If two beams frame into the column at one level, turn the stiffeners on at one of the two joints only. DetailCraft does not check the strength of the stiffened column.
+
+Stiffeners at one flange only, shorter ones, and doubler plates on the column's web are in [Stiffeners and doublers in the column](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
 
 ## Keep a connection's settings as a template
 
