@@ -9561,5 +9561,16 @@
   "grids.undo.add": "Añadir una rejilla",
   "grids.undo.change": "Cambiar una rejilla",
   "grids.undo.remove": "Quitar una rejilla",
-  "grids.undo.levels": "Niveles de la primera rejilla"
+  "grids.undo.levels": "Niveles de la primera rejilla",
+  "grids.sheet.zero": "Rejilla {grid}: {node} está en x {x}, y {y} desde {from}, girada {a}",
+  "grids.sheet.skew": "Rejilla {grid}: {node} está en x {x}, y {y} desde {from}, girada {a}, sus ejes a {b} entre sí",
+  "grids.sheet.center": "Rejilla {grid}: su centro está en x {x}, y {y} desde {from}",
+  "sheet.elev.title-plane": "Alzado en el plano {grid}",
+  "sheet.elev.sub-line": "Mirando al eje {grid}; muestra las barras a menos de {band} del eje.",
+  "sheet.elev.sub-plane": "Mirando el plano de frente; muestra las barras a menos de {band} de él.",
+  "sheet.elev.left": "{grid} queda a la izquierda.",
+  "sheet.elev.center": "El centro",
+  "dwg.anchor.note3-skew": "En una rejilla oblicua las dos diagonales de un vano son distintas: mida ambas.",
+  "dwg.anchor.note4-skew": "De esquina a esquina, {from} a {to}: {d}; {from2} a {to2}: {d2}.",
+  "grids.older": "La copia tiene solo la primera rejilla: rejillas adicionales que no van {grids}, planos de trabajo {planes}, notas y vistas sujetas a ellos {notes}. El acero queda donde estaba."
 }

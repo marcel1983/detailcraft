@@ -126,6 +126,7 @@ import { mountConnAdd } from './conn-add-ui.js';
 import { mountOwnUi } from './own-ui.js';   // the user's own connections
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
+import { withoutGrids } from './grids-older.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountPlace } from './place-ui.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
@@ -1416,7 +1417,7 @@ async function start(root) {
     const s = ST.model.state;
     const steel = ST.built.parts.reduce((t, p) => t + p.weight, 0), bars = ST.schedule.rows.reduce((t, r) => t + r.totalWeight, 0);
     const dl = el('dl', { className: 'dc-props' });
-    fillDl(dl, [[tr('app.k.members'), s.members.length], [tr('app.k.connections'), s.connections.length], [tr('app.k.footings'), s.footings.length], [tr('app.k.parts'), ST.built.parts.length], [tr('app.k.part-marks'), ST.marks.parts.length], [tr('app.k.assemblies'), ST.marks.assemblies.length], [tr('app.k.bolts-rods'), ST.built.bolts.length], [tr('app.k.steel'), tr('app.unit.kg', { v: kg(steel) })], [tr('app.k.rebar'), tr('app.unit.kg', { v: kg(bars) })], [tr('app.k.grids'), s.grids.x.length + ' × ' + s.grids.y.length], [tr('app.k.levels'), s.levels.length]]);
+    fillDl(dl, [[tr('app.k.members'), s.members.length], [tr('app.k.connections'), s.connections.length], [tr('app.k.footings'), s.footings.length], [tr('app.k.parts'), ST.built.parts.length], [tr('app.k.part-marks'), ST.marks.parts.length], [tr('app.k.assemblies'), ST.marks.assemblies.length], [tr('app.k.bolts-rods'), ST.built.bolts.length], [tr('app.k.steel'), tr('app.unit.kg', { v: kg(steel) })], [tr('app.k.rebar'), tr('app.unit.kg', { v: kg(bars) })], [tr('app.k.grids'), s.grids.x.length + ' × ' + s.grids.y.length + (s.moreGrids ? ' + ' + s.moreGrids.map((g) => g.name).join(', ') : '')], [tr('app.k.levels'), s.levels.length]]);
     for (const n of dl.querySelectorAll('dt')) n.className = 'k';
     for (const n of dl.querySelectorAll('dd')) n.className = 'v';
     const out = [dl, el('p', { className: 'dc-note' }, tr('app.model.note'))];
@@ -1573,11 +1574,12 @@ async function start(root) {
     let data;
     let own = null;
     if (ST.model.state.ownConns?.length || ST.model.state.connections.some((c) => isOwn(c))) { own = withoutOwn(ST.model.state); if (own.why) { print(own.why); void ask({ title: tr('input.cmd.file.save-older'), text: own.why, buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; } }   // 0.10 has none: their joints go as loose pieces, or no copy is saved
-    try { data = olderCopy((own?.model || ST.model).toJSON()); } catch { print(tr('file.older.full')); return false; }
+    const bare = withoutGrids((own?.model || ST.model).state);   // 0.10 has one grid
+    try { data = olderCopy((bare?.model || own?.model || ST.model).toJSON()); } catch { print(tr('file.older.full')); return false; }
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { grids: bare.grids, planes: bare.planes, notes: bare.notes }) : ''));
     return true;
   }
   async function pickAndOpen(types) {

@@ -30,6 +30,7 @@
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
  */
+import { writeGrids } from './ifc-grid.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
@@ -461,6 +462,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const gid = w.add('IFCGRID(' + S(seed('grid')) + ",$,'Grid',$,$," + glp + ',$,(' + U.join(',') + '),(' + V.join(',') + '),$,.RECTANGULAR.)');
     st.contents.push(gid);
   }
+  if (state.moreGrids) writeGrids(state, { w, S, R, seed, storeys, psets });   // ifc-grid.js
 
   for (const s of storeys) if (s.contents.length) w.add('IFCRELCONTAINEDINSPATIALSTRUCTURE(' + S(seed('contain' + s.lv.name)) + ',$,$,$,(' + s.contents.join(',') + '),' + s.id + ')');
   for (const [mat, els] of materials) {

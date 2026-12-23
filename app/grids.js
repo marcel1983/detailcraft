@@ -18,6 +18,8 @@
  *   linesOf(G) → [LINE]       { key, grid, axis, label, say, depth, kind: 'line', o, d, a, b } a and b its ends; or { …, kind: 'arc', c, r, a0, a1, full } (radians)
  *   lineByKey(state, key) → LINE | null     'x:1', 'y:A' of the first grid, 'a3:x:11' of a further one
  *   moreNodes(state) → [{ p, gx, gy, level, grid }]           the crossings of the further grids on their levels
+ *   anchorSays(state, anchor)                                 its lines as they are written
+ *   anchorPlace(state, anchor)                                where a note held on a grid stands
  *   standsOn(G, levelName), levelsFor(G, state)
  *
  * A line is written with its own label; when any label of a further grid is also in a grid before it, all its lines have the grid's name before
@@ -181,6 +183,13 @@ export function gridsOf(state) {
   }
   return out;
 }
+/** The place of a note's or a section's grid anchor { g?, x?, y? } in the building: [x, y], or null when that grid or line is gone. g: a further grid's id. */
+export function anchorPlace(state, a) {
+  const G = gridsOf(state).find((q) => q.id === (a.g || '')); if (!G) return null;
+  const at = (row, label) => (label ? row.find((g) => g.label === label)?.at : G.kind === 'radial' ? row[0].at : 0), x = at(G.x, a.x), y = at(G.y, a.y);
+  return x === undefined || y === undefined ? null : gridPoint(G, x, y);
+}
+export function anchorSays(state, a) { const G = gridsOf(state).find((q) => q.id === (a.g || '')), pre = G?.pre || ''; return [a.x, a.y].filter(Boolean).map((l) => pre + l).join('-'); }
 export const standsOn = (G, level) => !G.levels || G.levels.includes(level);
 export const levelsFor = (G, state) => (G.levels ? state.levels.filter((l) => G.levels.includes(l.name)) : state.levels);
 /** The directions of its lettered and its numbered lines. */

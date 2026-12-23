@@ -31,6 +31,7 @@
  *     face: a built-up member seen on its face; ids: the parts drawn in it (null: not known, any); part?(id): the part as this view draws it (a rolled
  *     member is drawn straight); off?(id): how far this view moves a part from its place in the model (world mm) }
  */
+import { anchorPlace } from './grids.js';
 import { crc32 } from './zip.js';
 import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
@@ -357,8 +358,8 @@ export function resolveAnchor(a, viewId, views, ctx) {
   if (!a || !v) return lost('view');
   if (a.t === 'view') return { ok: true, at: toPaper(v, a.m), view: v.id };
   if (a.t === 'grid') {
-    const line = (axis, label) => (label ? ctx.state.grids[axis].find((g) => g.label === label)?.at : 0), x = line('x', a.x), y = line('y', a.y);
-    return v.space !== 'world' || x === undefined || y === undefined ? lost('grid') : { ok: true, at: toPaper(v, toView(v, [x, y, a.z])), view: v.id };
+    const p = v.space === 'world' ? anchorPlace(ctx.state, a) : null;
+    return p ? { ok: true, at: toPaper(v, toView(v, [...p, a.z])), view: v.id } : lost('grid');
   }
   const got = partOf(a, v, ctx);
   if (!got) return lost('part');

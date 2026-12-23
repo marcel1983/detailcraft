@@ -53,6 +53,8 @@ import { propose as autopilotPropose, apply as autopilotApply } from './autopilo
 import { plan as erectionPlan, emptySetup, cleanCrane, cleanSetup } from './erection.js';   // 0.8 EG.72
 import { getHost, peekUndo, ToolError } from './host.js';
 import { Model } from './model.js';
+import { gridsOf, straightLines } from './grids.js';
+import { about, planeAt } from './work-plane.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
 import { listedMembers, kindOfType, offeredKinds, laterParams, newOne } from './conn-kinds.js';
@@ -103,6 +105,10 @@ export function describeModel(model) {
   return {
     name: s.name, units: 'mm',
     grids: { numbered: s.grids.x.map((g) => ({ label: g.label, x: g.at })), lettered: s.grids.y.map((g) => ({ label: g.label, y: g.at })) },
+    ...(s.gridLevels ? { gridLevels: s.gridLevels } : {}),
+    ...(s.moreGrids?.length ? { moreGrids: gridsOf(s).filter((G) => !G.main).map((G) => ({ name: G.name, kind: G.kind === 'radial' ? 'radial' : 'straight', zero: G.at, turnedDegrees: G.turn, ...(G.kind === 'radial' ? { rays: G.x.map((g) => ({ label: G.pre + g.label, degrees: g.at })), rings: G.y.map((g) => ({ label: G.pre + g.label, radius: g.at })) }
+      : { degreesBetweenLines: G.cross, numbered: G.x.map((g) => ({ label: G.pre + g.label, along: g.at })), lettered: G.y.map((g) => ({ label: G.pre + g.label, along: g.at })) }), levels: G.levels || 'all' })) } : {}),
+    ...(s.workPlanes?.length ? { workPlanes: s.workPlanes.map((p) => ({ name: p.name, zero: p.o, normal: p.n, slopeDegrees: about(planeAt(s, p.id)).slope })) } : {}),
     levels: s.levels.map((l) => ({ name: l.name, z: l.z })),
     phases: s.phases.map((p) => ({ n: p.n, name: p.name })),
     members: Object.entries(byType).map(([type, list]) => ({ type, count: list.length, profiles: COUNT(list, (m) => m.profile) })),
@@ -144,7 +150,7 @@ export function detailTools(app) {
   };
   const IDS = { description: 'Member ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 1000 };
   const TARGET = obj({ member: { description: 'Member id.', type: 'string', maxLength: 80 }, at: { description: 'With member: face (default) or line.', type: 'string', enum: ['face', 'line'] }, level: { description: 'Level name.', type: 'string', maxLength: 80 },
-    grid: { description: 'Grid line label; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
+    grid: { description: 'Grid line label, also of a further grid (as model_describe gives it), or the name of a work plane; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
   /** Camber and shear studs after a trim, split or join: only what there is to say. */
   const beamNotes = (r) => ({ ...(r.camber?.length ? { camberToCheck: r.camber } : {}), ...(r.studs ? { studsRemoved: r.studs } : {}), ...(r.bare ? { lengthWithoutStuds: r.bare } : {}) });
   const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
@@ -154,6 +160,8 @@ export function detailTools(app) {
     if (o.member !== undefined) return { kind: 'member', id: o.member, at: o.at || 'face' };
     if (o.level !== undefined) return { kind: 'level', name: o.level };
     if (o.plane) return { kind: 'plane', p: o.plane.point, n: o.plane.normal };
+    const first = ['x', 'y'].some((a) => M().state.grids[a].some((g) => g.label === o.grid)), line = first ? null : straightLines(M().state).find((l) => l.grid && l.say === o.grid && (!o.axis || l.axis === o.axis)), own = first || line ? null : (M().state.workPlanes || []).find((p) => p.name === o.grid);
+    if (line || own) return { kind: 'grid', key: line ? line.key : own.id };
     return { kind: 'grid', axis: o.axis || (M().state.grids.x.some((g) => g.label === o.grid) ? 'x' : 'y'), label: o.grid };
   };
   // ---- welds put in by hand (hand-welds.js) ----
@@ -193,7 +201,7 @@ export function detailTools(app) {
     },
     {
       name: 'model_describe', group: 'read', untrusted: true, title: 'Describe the model',
-      description: 'The open DetailCraft model in millimetres: grids (numbered lines at x, lettered at y), levels (z), phases, members by type and profile, connections by type, footings and stairs.',
+      description: 'The open DetailCraft model in millimetres: grids (numbered lines at x, lettered at y; further turned or radial grids and named work planes when there are any), levels (z), phases, members by type and profile, connections by type, footings and stairs.',
       run: () => describeModel(M()),
     },
     {

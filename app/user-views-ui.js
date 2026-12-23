@@ -13,6 +13,8 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { readNum } from './numtext.js';
+import { straightLines } from './grids.js';
+import { elevationOf } from './elevations.js';
 import { cross } from './geom.js';
 import { KIT } from './drawings.js';
 import { drawOptions } from './sheet-state.js';
@@ -101,6 +103,7 @@ export function userViewTool(host) {
   function lookOf(key) {
     if (key === 'eye') return app.eye?.() || null;
     if (key === 'kept') return ask?.kept || null;
+    if (/^grid:[ap]\d/.test(key)) { const E = elevationOf(app.model.state, key.slice(5)); return E ? { R: E.R, U: E.U, N: E.N } : null; }
     const q = key.startsWith('level:') ? 'top' : key.startsWith('grid:x') ? 'right' : key.startsWith('grid:') ? 'front' : key, l = LOOKS[q];
     return l ? { ...l, N: cross(l.R, l.U) } : null;
   }
@@ -108,13 +111,14 @@ export function userViewTool(host) {
   function nearOf(key, past) {
     const st = app.model.state, name = key.split(':').slice(1).join(':');
     if (key.startsWith('level:')) return (st.levels.find((l) => l.name === name)?.z ?? 0) + past;
+    if (/^[ap]\d/.test(name)) return (elevationOf(st, name)?.at ?? 0) + past;
     const g = st.grids[name[0]]?.find((q) => q.label === name.slice(2));
     return (name[0] === 'x' ? 1 : -1) * (g?.at ?? 0) + past;
   }
   const lookChoices = (own) => {
     const st = app.model.state, out = [];
     if (app.eye?.()) out.push(['eye', tr('uview.ui.look.eye')]);
-    if (!own) { for (const l of st.levels) out.push(['level:' + l.name, tr('uview.ui.look.level', { name: l.name })]); for (const a of ['x', 'y']) for (const g of st.grids[a]) out.push(['grid:' + a + ':' + g.label, tr('uview.ui.look.grid', { name: g.label })]); }
+    if (!own) { for (const l of st.levels) out.push(['level:' + l.name, tr('uview.ui.look.level', { name: l.name })]); for (const a of ['x', 'y']) for (const g of st.grids[a]) out.push(['grid:' + a + ':' + g.label, tr('uview.ui.look.grid', { name: g.label })]); for (const l of straightLines(st)) if (l.grid) out.push(['grid:' + l.key, tr('uview.ui.look.grid', { name: l.say })]); for (const p of st.workPlanes || []) out.push(['grid:' + p.id, tr('wp.plane.named', { name: p.name })]); }
     for (const k of Object.keys(LOOKS)) out.push([k, tr('uview.ui.look.' + k)]);
     return out;
   };

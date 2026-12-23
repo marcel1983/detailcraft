@@ -162,5 +162,5 @@ function sheetsOf(kind, look, { state, settings }, { marks, draw }) {
     return draw('shop', state, { ...marks, all, parts: some(marks.parts) }, settings);
   }
   const ga = look.some((x) => !x.what.part) || drawOptions(state, settings).places || !!state.userViews?.length;   // the table of places names the grid lines and levels; a section asked for can be cut on a plan
-  return draw('dwg', ga ? state : { ...state, levels: [], grids: { ...state.grids, x: [], y: [] }, footings: [], stairs: [] }, { ...marks, all, assemblies: some(marks.assemblies) }, settings);
+  return draw('dwg', ga ? state : { ...state, levels: [], grids: { ...state.grids, x: [], y: [] }, moreGrids: undefined, workPlanes: undefined, footings: [], stairs: [] }, { ...marks, all, assemblies: some(marks.assemblies) }, settings);
 }

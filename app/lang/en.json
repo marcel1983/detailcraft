@@ -9659,5 +9659,16 @@
   "grids.undo.add": "Add a grid",
   "grids.undo.change": "Change a grid",
   "grids.undo.remove": "Remove a grid",
-  "grids.undo.levels": "Levels of the first grid"
+  "grids.undo.levels": "Levels of the first grid",
+  "grids.sheet.zero": "Grid {grid}: {node} is at x {x}, y {y} from {from}, turned {a}",
+  "grids.sheet.skew": "Grid {grid}: {node} is at x {x}, y {y} from {from}, turned {a}, its lines at {b} to each other",
+  "grids.sheet.center": "Grid {grid}: its center is at x {x}, y {y} from {from}",
+  "sheet.elev.title-plane": "Elevation on plane {grid}",
+  "sheet.elev.sub-line": "Looking at grid line {grid}; shows members within {band} of the line.",
+  "sheet.elev.sub-plane": "Looking square at the plane; shows members within {band} of it.",
+  "sheet.elev.left": "{grid} is at the left.",
+  "sheet.elev.center": "The center",
+  "dwg.anchor.note3-skew": "A skew grid has two unlike diagonals in a bay: measure both.",
+  "dwg.anchor.note4-skew": "Corner to corner, {from} to {to}: {d}; {from2} to {to2}: {d2}.",
+  "grids.older": "The copy has only the first grid: further grids left out {grids}, work planes {planes}, notes and views held on them {notes}. The steel is where it was."
 }
