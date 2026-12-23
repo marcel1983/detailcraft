@@ -159,6 +159,16 @@ function angleJoint() {
   for (const beam of ['W16x36', 'W18x50']) { const y = tabJoint({ beam }), b = B.build(y.m.state), r = R.readJoint(y.m.state, b, { pieces: [y.p] }); same(U.tryOwn(y.m.state, b, r, own).differs, [], 'the same shear plate at a ' + beam); }
 }
 
+// ---- on a slope: by hand there, and by a definition made at a level beam that may climb ----
+for (const rise of [300, 600]) {
+  const m = new M.Model(), k = rise / 4000, cos = Math.cos(Math.atan(k)); let c, b, p;
+  m.change('x', (tx) => { c = tx.addMember({ type: 'column', profile: 'W10x49', material: 'A992', start: [0, 0, 0], end: [0, 0, 6000], rotation: 0, position: 'middle' }); }); const f = faces(m, c).profile.d / 2, x0 = f + 12;
+  m.change('y', (tx) => { b = tx.addMember({ type: 'beam', profile: 'W12x26', material: 'A992', start: [x0, 0, 4000 + x0 * k], end: [4000, 0, 4000 + rise], rotation: 0, position: 'top' }); });
+  const Q = faces(m, b).profile, y = Q.tw / 2 + 5, z = 4000 + (f + 60) * k - Q.d / 2 / cos; m.change('z', (tx) => { p = plate(tx, [f + 55, y, z - 110], [f + 55, y, z + 110], [0, 1, 0], 10, 110); tx.setAttach([p], c, 6); }); for (const q of [-75, 0, 75]) bolt(m, [p, b], [f + 60, y + 5, z + q], [0, -1, 0]);
+  const flat = tabJoint(), { own } = P.proposeOwn(R.readJoint(flat.m.state, B.build(flat.m.state), { pieces: [flat.p] }), { name: 'Tab' }), built = B.build(m.state), r = R.readJoint(m.state, built, { pieces: [p] }); ok(!r.error, 'slope ' + rise + ': it is read', r.error); if (r.error) continue;
+  same(U.tryOwn(m.state, built, r, { ...own, slope: 15 }).differs, [], 'slope ' + rise + ': the level one\'s definition makes the same steel'); ok(U.tryOwn(m.state, built, r, own).differs.length === 1, 'slope ' + rise + ': not when it is for level beams'); same(U.tryOwn(m.state, built, r, P.proposeOwn(r, { name: 'Own' }).own).differs, [], 'slope ' + rise + ': and one made there too');
+}
+
 // ---- what is refused, in words ----
 {
   const say = (name, fn, has) => { const x = tabJoint(), ids = fn(x) || [x.p], text = x.m.toJSON(), r = R.readJoint(x.m.state, B.build(x.m.state), { pieces: ids }); ok(!!r.error && has.test(r.error), name, r.error || 'it was read'); same(x.m.toJSON(), text, name + ': nothing changed'); };

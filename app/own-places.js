@@ -3,7 +3,7 @@
  * own-places.js — where a connection of the user's can go. No DOM. Millimeters.
  *
  *   freePlaces(state, own, { ids, like }) → [{ beam, end, column } | { a, aEnd, b, bEnd } | { column, end }]
- *     the places of its sort where nothing is in the way of it. ids: only at these members (or, for a pair, between them). like: only those with the
+ *     the places of its sort where nothing is in the way of it, at the face (flange or web) it was made for. ids: only at these members (or, for a pair, between them). like: only those with the
  *     sections of joint `like`, met in the same way
  *   whyNot(state, own, place)            null, or the reason it does not go there, in words: what the generator says, or that the place has a connection
  *   triedAt(state, own, place, extra)    the generator's answer for a joint that is not in the model yet
@@ -29,12 +29,17 @@ const taking = (state, own, j) => {
   const c = { type: placeType(own.place), params: {}, ...j, extra: { own: own.id, ...(own.adds ? { adds: 1 } : {}) } }, mine = kindAsk(c, 'takes', c) || [], taken = new Set(state.connections.flatMap((x) => kindAsk(x, 'takes', x) || []));
   return mine.some((k) => taken.has(k));
 };
-/** Between two ends: a column's foot with a base plate, two pieces with a splice. It is only said, never refused: a connection of the user's may add to them. */
+/** A column's foot or top and two pieces end to end that have a connection already are not free either; one chosen by hand there is not refused: a connection of the user's may add to it. */
+const held = (state, own) => {
+  const end = own.place === 'foot' || own.place === 'top', at = new Set(state.connections.flatMap((c) => (end ? (c.type === 'ownfoot' ? [placeKey(c)] : c.type === 'baseplate' && own.place === 'foot' ? ['foot:' + c.column] : []) : own.place === 'pair' && c.a && c.b ? [placeKey(c)] : [])));
+  return (j) => at.has(placeKey(j)) || (own.place === 'foot' && at.has('foot:' + j.column)) || (own.place === 'column' && j.face !== own.face);
+};
 export function freePlaces(state, own, { ids = null, like = null } = {}) {
   const by = new Map(state.members.map((m) => [m.id, m])), prof = (id) => by.get(id)?.profile.toUpperCase(), key = (j) => (j.a ? [prof(j.a), prof(j.b)].sort().join('|') : prof(j.beam) + '|' + prof(j.column)), want = like && key(like), at = like && placeKey(like);
   const taken = own.adds || own.place === 'pair' || own.place === 'foot' || own.place === 'top' ? null : takenBeamEnds(state.connections), parts = like ? draftsOf(state) : null;
   const flat = (j) => { const F = jointFrame(own.place, j, parts, { ...own, face: null, slope: 30 }); return F.error ? null : [F.face, Math.round((F.tan || 0) * 1000)].join(); }, same = like && flat(like);
-  return allPlaces(state, own.place, ids).filter((j) => (!like || (placeKey(j) !== at && key(j) === want && flat(j) === same)) && !(taken && taken.has(j.beam + ':' + j.end)) && !taking(state, own, j)).map(({ face, ...j }) => j);
+  const no = held(state, own);
+  return allPlaces(state, own.place, ids).filter((j) => !no(j) && (!like || (placeKey(j) !== at && key(j) === want && flat(j) === same)) && !(taken && taken.has(j.beam + ':' + j.end)) && !taking(state, own, j)).map(({ face, ...j }) => j);
 }
 export function triedAt(state, own, place, extra = {}) {
   return makeOwn({ id: 'j0', type: placeType(own.place), params: {}, ...place, extra: { own: own.id, ...extra } }, own, { parts: draftsOf(state), conns: state.connections, profiles: state.profiles });

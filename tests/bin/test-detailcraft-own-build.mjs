@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
-const [K, M, B, Mk, Clip, Tr, D, Pl, G, Cl, Fd] = await Promise.all(['conn-kinds.js', 'model.js', 'build.js', 'marks.js', 'clipboard.js', 'transform.js', 'own-def.js', 'own-places.js', 'geom.js', 'clash.js', 'field-details.js'].map(load));
+const [K, M, B, Mk, Clip, Tr, D, Pl, G, Cl, Fd, Pt, Pr] = await Promise.all(['conn-kinds.js', 'model.js', 'build.js', 'marks.js', 'clipboard.js', 'transform.js', 'own-def.js', 'own-places.js', 'geom.js', 'clash.js', 'field-details.js', 'plate.js', 'profiles.js'].map(load));
 await load('conn-all.js');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ': ' + extra : '')); } };
@@ -111,6 +111,34 @@ for (const s of [{}, { back: true }, { beam: 'W16x36', col: 'W14x90' }, { dir: [
     x.m.change('t', (tx) => Tr.transformRefs(tx, x.m.state, [{ kind: 'member', id: x.beam }, { kind: 'member', id: x.col }], xf));
     same(set(all(x, id)), set(was.map(map)), name + ': every corner and bolt');
   }
+}
+{ // a foot, a top and two beams end to end, none of them the same on both sides: turned and mirrored
+  const box = (key, on, thick, long, x, y, z, more = {}) => ({ key, name: key, on, steel: 'A36', thick, long, x, y, z, ...more }), PLATE = box('p1', 'column', '+x', '+z', { hi: ['joint.x', 0], size: 20 }, { mid: ['column.ym', 30], size: 300 }, { mid: ['column.zm', 40], size: 400 }), weld = { on: ['column', 'p1'], kind: 'fillet', size: 6, both: true, along: true };
+  const FOOT = { name: 'Foot', place: 'foot', nums: [], pieces: [PLATE], bolts: [{ key: 'b1', axis: 'x', dir: -1, a: { at: [['p1.y0', 40], ['p1.y1', -60]] }, b: { at: [['p1.z0', 50], ['p1.z1', -45]] }, skip: [[0, 0]], d: 20, hole: 27, grade: 'F1554 Gr 36', rod: { proj: 80, embed: 300 }, through: [{ on: 'p1' }] }], welds: [weld] };
+  const TOP = { name: 'Top', place: 'top', nums: [], pieces: [{ ...PLATE, z: { mid: ['column.zm', 40], size: 400 } }], bolts: [{ key: 'b1', axis: 'x', open: true, a: { at: [['p1.y0', 40]] }, b: { at: [['p1.z0', 50], ['p1.z1', -45]] }, d: 22, hole: 22, through: [{ on: 'p1' }] }], welds: [weld] };
+  const PAIR = { name: 'Pair', place: 'pair', nums: [], ends: { a: ['joint.x', 5], b: ['joint.x', -5] }, pieces: [box('p1', 'a', '+y', '+x', { lo: ['joint.x', -140], hi: ['joint.x', 130] }, { lo: ['a.yw1', 0], size: 8 }, { mid: ['a.zm', 12], size: 180 })], bolts: [[1, 'a', [35, 95]], [2, 'b', [-45, -105]]].map(([i, on, at]) => ({ key: 'b' + i, axis: 'y', a: { at: at.map((v) => ['joint.x', v]) }, b: { mid: ['p1.zm', 0], n: 2, step: 70 }, d: 16, hole: 18, grade: 'A325', over: 30, through: [{ on: 'p1' }, { on }] })), welds: [] };
+  const pts = (m, id) => { const b = B.build(m.state); return { bad: b.problems.filter((q) => q.ref === id).map((q) => q.text), list: [...b.parts.filter((q) => q.conn === id).flatMap((q) => Pt.worldCorners(q)), ...b.bolts.filter((q) => q.conn === id).flatMap((q) => [q.head, G.add(q.head, G.mul(q.axis, q.length))]), ...b.parts.flatMap((q) => q.holes.filter((h) => h.conn === id).map((h) => { const w = Pr.holeSpot(q.profile, h); return G.toWorld(q.frame, h.x, w.u, w.v, q.voff || 0); }))] }; };
+  const set = (l) => l.map((q) => q.map((v) => (Math.round(v * 5) / 5 + 0).toFixed(1)).join()).sort();
+  for (const def of [FOOT, TOP, PAIR]) for (const rot of [0, 90, 25]) for (const flip of [false, true]) for (const [name, xf] of [['turned 90', Tr.rotateXf([0, 0, 0], 90)], ['turned 40', Tr.rotateXf([100, 0, 0], 40)], ['mirrored across x', Tr.mirrorXf([0, -500, 0], [0, 500, 0])], ['mirrored across y', Tr.mirrorXf([-500, 0, 0], [500, 0, 0])], ['mirrored on a slant', Tr.mirrorXf([0, 0, 0], [500, 300, 0])]]) {
+    if (def === PAIR && rot === 25) continue;
+    const m = new M.Model(); let id; m.change('x', (tx) => {
+      const own = tx.putOwn(def);
+      if (def === PAIR) { const [a, b] = [[[0, 0, 4000], [3000, 0, 4000]], [[3000, 0, 4000], [6000, 0, 4000]]].map((q, i) => tx.addMember({ type: 'beam', profile: 'W16x36', material: 'A992', start: q[flip && i ? 1 : 0], end: q[flip && i ? 0 : 1], rotation: 0, position: 'top' })); id = tx.addConnection({ type: 'ownpair', a, aEnd: 'end', b, bEnd: flip ? 'end' : 'start', extra: { own } }); }
+      else { const c = tx.addMember({ type: 'column', profile: 'W10x49', material: 'A992', start: [0, 0, flip ? 4000 : 0], end: [0, 0, flip ? 0 : 4000], rotation: rot, position: 'middle' }); id = tx.addConnection({ type: 'ownfoot', column: c, end: (def === FOOT) === !flip ? 'start' : 'end', extra: { own } }); }
+    });
+    const was = pts(m, id), n = def.name + (flip ? ' (drawn the other way)' : '') + ' at ' + rot + '°, ' + name; if (was.bad.length || !was.list.length) { ok(false, n + ': it is made', was.bad.join()); continue; }
+    m.change('t', (tx) => Tr.transformRefs(tx, m.state, m.state.members.map((q) => ({ kind: 'member', id: q.id })), xf)); same(set(pts(m, id).list), set(was.list.map((q) => Tr.applyPt(xf, q))), n);
+  }
+}
+{ // where one can go: the free ends that are like its own place, and why not at the others
+  const m = new M.Model(), at = {}; m.change('x', (tx) => {
+    for (const [k, x, r] of [['c1', 0, 0], ['c2', 5000, 0], ['c3', 10000, 90]]) at[k] = tx.addMember({ type: 'column', profile: 'W10x49', material: 'A992', start: [x, 0, 0], end: [x, 0, 6000], rotation: r, position: 'middle' });
+    at.b1 = tx.addMember({ type: 'beam', profile: 'W12x26', material: 'A992', start: [0, 0, 4000], end: [5000, 0, 4000], rotation: 0, position: 'top' }); at.b2 = tx.addMember({ type: 'beam', profile: 'W16x36', material: 'A992', start: [5000, 0, 4000], end: [10000, 0, 4000], rotation: 0, position: 'top' }); at.own = tx.putOwn(TAB);
+    tx.addConnection({ type: 'endplate', beam: at.b1, end: 'start', column: at.c1 });
+  });
+  const own = m.state.ownConns[0], free = Pl.freePlaces(m.state, own); same(free.map((j) => [j.beam, j.end, j.column]).sort(), [[at.b1, 'end', at.c2], [at.b2, 'start', at.c2]], 'free ends at a column\'s flange: not the one that has a connection, not the one at a web');
+  same(Pl.freePlaces(m.state, own, { ids: [at.b2] }).map((j) => j.beam), [at.b2], 'only among the marked members'); m.change('all', (tx) => { for (const j of free) tx.addConnection({ type: 'ownend', beam: j.beam, end: j.end, column: j.column, extra: { own: at.own } }); }); same([B.build(m.state).problems.filter((q) => q.hard).length, Pl.freePlaces(m.state, own).length], [0, 0], 'put at all of them, none is left');
+  const foot = { name: 'F', place: 'foot', nums: [], pieces: [{ key: 'p1', name: 'P', on: 'column', steel: 'A36', thick: '+x', long: '+z', x: { hi: ['joint.x', 0], size: 20 }, y: { mid: ['column.ym', 0], size: 300 }, z: { mid: ['column.zm', 0], size: 400 } }], bolts: [], welds: [] }; let f; m.change('f', (tx) => { f = tx.putOwn(foot); tx.addConnection({ type: 'baseplate', column: at.c1 }); }); same(Pl.freePlaces(m.state, m.state.ownConns.find((d) => d.id === f)).map((j) => j.column), [at.c2, at.c3], 'a foot with a base plate is not free');
 }
 { // what the other outputs make of it
   const x = base({ beam: 'W16x36' }), id = put(x), r = made(x, id), marks = Mk.markParts(r.b); ok(!!marks.partMark.get(id + '.p1'), 'the plate has a mark'); same(marks.asmOf.get(id + '.p1'), x.col, 'it is welded to the column');
