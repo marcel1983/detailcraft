@@ -43,7 +43,7 @@ In {{ui:Output}} › {{ui:More}} choose {{ui:Check NC files…}}. It opens on th
 | {{ui:Bevels for welds at the ends of beams and tubes}} | Off as usual: they are only on the drawings |
 | {{ui:Plain round tubes unrolled too}} | Off as usual: a round tube with nothing cut in it is a rectangle, length by diameter |
 | {{ui:One file for}} | Each part mark with its quantity, or each piece with a quantity of 1. With one for each piece, every piece has its own welded pieces marked |
-| {{ui:File names}} | A pattern with words in braces, such as `{order}-{mark}`. Two files never get the same name |
+| {{ui:File names}} | A pattern with words in braces, such as `{order}-{mark}`. Two files never get the same name, also when they differ only in capitals; a name that had to be changed is said. When [mark rules](topic:set-mark-rules) give each piece a position number and its part has the mark of its assembly, the file of piece B5/2 is `B5-2.nc1` |
 
 {{ui:As usual}} brings back the files DetailCraft always wrote; {{ui:Everything the format can say}} turns on all that the standard has a place for. Machines do not all read all of it.
 

@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, tes, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 7029d320
+from: 8c6e724d
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, tes, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -42,7 +42,7 @@ En {{ui:Salida}} › {{ui:Más}} elija {{ui:Revisar archivos NC…}}. Se abre en
 | {{ui:Biseles de soldadura en los extremos de vigas y tubos}} | Normalmente apagada: están solo en los planos |
 | {{ui:También los tubos redondos sin cortes, desarrollados}} | Normalmente apagada: un tubo redondo sin nada cortado es un rectángulo, longitud por diámetro |
 | {{ui:Un archivo por}} | Cada marca de pieza con su cantidad, o cada pieza con cantidad 1. Con uno por pieza, cada una lleva marcadas sus propias piezas soldadas |
-| {{ui:Nombres de archivo}} | Un patrón con palabras entre llaves, como `{order}-{mark}`. Dos archivos nunca reciben el mismo nombre |
+| {{ui:Nombres de archivo}} | Un patrón con palabras entre llaves, como `{order}-{mark}`. Dos archivos nunca reciben el mismo nombre, tampoco cuando solo cambian las mayúsculas; si hubo que cambiar un nombre, se dice. Cuando las [reglas de marcas](topic:set-mark-rules) dan a cada pieza un número de posición y la pieza lleva la marca de su conjunto, el archivo de la pieza B5/2 es `B5-2.nc1` |
 
 {{ui:Como siempre}} devuelve los archivos que DetailCraft siempre escribió; {{ui:Todo lo que el formato puede decir}} enciende todo lo que la norma tiene dónde poner. No todas las máquinas lo leen todo.
 

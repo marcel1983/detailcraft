@@ -36,7 +36,7 @@ The last point is the one you clicked or typed. To measure from another one, cho
 
 ## Set a work plane
 
-The list {{ui:Work plane}} in the view bar has the levels, the lines of every grid and the planes you kept. Under {{ui:New}}:
+The list {{ui:Work plane}} in the view bar has the levels, the lines of every grid and the planes you kept. The plane a [background drawing](topic:backgrounds) lies on is taken from its settings, with {{ui:Draw on its plane}}. Under {{ui:New}}:
 
 - **{{ui:Three points…}}**: its zero, a point along its first direction, and any other point of the plane.
 - **{{ui:Face of the steel…}}**: click a face of a member or a plate. Bent and curved pieces have no single face; use three points.

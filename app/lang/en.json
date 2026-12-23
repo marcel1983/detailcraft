@@ -9821,7 +9821,7 @@
   "bg.make.no.curve": "it is part of a curve.",
   "bg.make.no.grid-plane": "grid lines are only made from a background that lies flat on a level.",
   "bg.make.no.grid-short": "shorter than 500 mm: not a grid line.",
-  "bg.make.no.grid-slope": "it does not run along X or Y. Make a further grid with it above, or turn the drawing with Line up.",
+  "bg.make.no.grid-slope": "it does not run along X or Y. Make a further grid with it above, or turn the drawing with Line up by two points.",
   "bg.make.no.grid-one-way": "A straight grid needs lines in two directions. Choose at least one of each.",
   "bg.make.no.grid-narrow": "The two directions are less than 20° apart. Choose lines that cross more squarely.",
   "bg.make.no.grid-third": "it runs in a third direction. Make another grid with it.",

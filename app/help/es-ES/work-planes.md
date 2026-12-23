@@ -2,7 +2,7 @@
 title: Dibujar fuera de la rejilla y en un plano de trabajo
 summary: Tome extremos, puntos medios y caras del acero, escriba puntos a partir de otro, fije un plano de trabajo en un nivel, una línea de rejilla, tres puntos o una cara, y guárdelo con un nombre.
 keywords: plano de trabajo, ajuste, referencia a objetos, fuera de rejilla, desfase, relativo, polar, coordenadas, distancia a lo largo, punto medio, extremo, cara, inclinado, plano de cubierta, plano con nombre, mover y copiar en un plano, alzado de un plano
-from: 1cc9a81d
+from: a9281783
 ---
 
 No todo el acero empieza en un cruce de rejilla. Mientras coloca algo, el puntero también toma lugares del acero, usted puede escribir un punto, y un plano de trabajo mantiene todos los puntos en un mismo lugar plano: la línea de un pórtico, la pendiente de una cubierta, la cara de un pilar.
@@ -35,7 +35,7 @@ El último punto es el que tomó con un clic o escribió. Para medir desde otro,
 
 ## Fijar un plano de trabajo
 
-La lista {{ui:Plano de trabajo}} de la barra de vista tiene los niveles, las líneas de todas las rejillas y los planos que guardó. En {{ui:Nuevo}}:
+La lista {{ui:Plano de trabajo}} de la barra de vista tiene los niveles, las líneas de todas las rejillas y los planos que guardó. El plano de un [dibujo de fondo](topic:backgrounds) se toma en sus ajustes, con {{ui:Dibujar en su plano}}. En {{ui:Nuevo}}:
 
 - **{{ui:Tres puntos…}}**: su origen, un punto en su primera dirección y cualquier otro punto del plano.
 - **{{ui:Cara del acero…}}**: haga clic en una cara de una barra o de una placa. Las piezas dobladas y curvas no tienen una sola cara; use tres puntos.

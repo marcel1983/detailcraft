@@ -47,9 +47,10 @@ A wing at 30 degrees, a skewed end bay or a round canopy gets a grid of its own.
 Angles go counter-clockwise from the X direction.
 
 - **Names.** A line is written with its own label. When another grid has the same label already, all the lines of the new grid are written with its name: W-1, W-A. So A/1 is always one place.
-- **What follows it.** The dots in the view, {{ui:Add by grid}}, the elevations, the plans with its bubbles, spacings, angles and radii, the anchor bolt plan with its diagonals (a skewed bay has two different ones, and both are given), the places of the pieces and the IFC file.
+- **What follows it.** The dots in the view, {{ui:Add by grid}}, the elevations, the plans with its bubbles, spacings, angles and radii, the anchor bolt plan with its diagonals (a skewed bay has two different ones, and both are given), the places of the pieces, the order of the marks when you [number along the grid](topic:set-mark-rules), and the IFC file.
 - **Columns and footings** placed on a crossing are turned with the grid, and the status bar says so. Untick {{ui:Turn with its grid}} in {{ui:Properties}} to keep them square to the building.
 - **Setting out.** Each plan says under its title where the grid is set out from: how far its first crossing or its center is from the first crossing of the first grid, and its turn.
+- **From a drawing.** The lines of a DXF, DWG or PDF laid under the model can become a turned, skewed or radial grid too ([Turn its lines into grid lines or members](topic:backgrounds#turn-its-lines-into-grid-lines-or-members)).
 - The first grid can also stand on some levels only: tick them under {{ui:The first grid stands on}}.
 - Changing or removing a grid leaves the steel where it is.
 

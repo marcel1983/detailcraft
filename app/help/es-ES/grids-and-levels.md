@@ -2,7 +2,7 @@
 title: Configurar rejillas y niveles
 summary: Escriba las líneas de rejilla, sus separaciones y los niveles sobre los que se coloca cada barra.
 keywords: rejilla, rejillas, ejes, líneas de rejilla, niveles, cotas, plantas, forjados, separación, configuración
-from: f6afe543
+from: 6c3d1513
 ---
 
 Las barras se colocan en intersecciones de rejilla, a una altura de nivel, o [en cualquier otro punto](topic:work-planes). Defina primero las rejillas y los niveles; puede cambiarlos después. Un modelo tiene una primera rejilla, a escuadra con X e Y, y hasta 20 más: giradas, oblicuas o radiales.
@@ -46,9 +46,10 @@ Un ala a 30 grados, un vano extremo oblicuo o una marquesina redonda llevan una 
 Los ángulos van en sentido antihorario desde la dirección X.
 
 - **Nombres.** Una línea se escribe con su propia etiqueta. Cuando otra rejilla ya tiene esa etiqueta, todas las líneas de la nueva se escriben con su nombre: W-1, W-A. Así, A/1 es siempre un solo sitio.
-- **Lo que la sigue.** Los puntos de la vista, {{ui:Añadir por rejilla}}, los alzados, las plantas con sus globos, separaciones, ángulos y radios, la planta de anclajes con sus diagonales (un vano oblicuo tiene dos distintas, y se dan ambas), los sitios de las piezas y el archivo IFC.
+- **Lo que la sigue.** Los puntos de la vista, {{ui:Añadir por rejilla}}, los alzados, las plantas con sus globos, separaciones, ángulos y radios, la planta de anclajes con sus diagonales (un vano oblicuo tiene dos distintas, y se dan ambas), los sitios de las piezas, el orden de las marcas cuando [numera a lo largo de la rejilla](topic:set-mark-rules) y el archivo IFC.
 - **Los pilares y zapatas** colocados en un cruce giran con la rejilla, y la barra de estado lo dice. Desmarque {{ui:Girar con su rejilla}} en {{ui:Propiedades}} para dejarlos a escuadra con el edificio.
 - **Replanteo.** Cada planta dice bajo su título desde dónde se replantea la rejilla: a qué distancia está su primer cruce o su centro del primer cruce de la primera rejilla, y su giro.
+- **Desde un dibujo.** Las líneas de un DXF, DWG o PDF puesto debajo del modelo también pueden formar una rejilla girada, oblicua o radial ([Convertir sus líneas en líneas de rejilla o piezas](topic:backgrounds#turn-its-lines-into-grid-lines-or-members)).
 - La primera rejilla también puede estar solo en algunos niveles: márquelos en {{ui:La primera rejilla está en}}.
 - Cambiar o quitar una rejilla deja el acero donde está.
 
