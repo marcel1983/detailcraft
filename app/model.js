@@ -41,6 +41,8 @@
  *           they stay where they are (connections make their own bolts)
  *   stairs: [{ id, x, y, z, dir, rise, going, width, maxRiser, stringer, tread:{ t, nosing }, material, phase }]   (0.4 D23,
  *           stair.js; built into stringers and treads by build.js; an older file without it opens with none)
+ *   gens: [{ id 'z<n>', kind: truss|portal|spiral, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
+ *         gen '<id>:<key>' as a rack's do. The key is there only while there is a form
  *   plant: [{ id 'w<n>', kind: rack|platform|guard|ladder, rec, phase, detached?: [keys] }]   (0.13 FX.745, plantsteel/plantsteel.js) plant steel records. A rack
  *           or platform makes REAL members, each tagged `gen: '<plant id>:<key>'` (a member's own id stays m<n>: a file reload renumbers any other
  *           form of id, which would orphan its connections); a guard, a ladder and a platform's deck are parts build.js makes from the record.
@@ -98,6 +100,7 @@ import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
+import { cleanGen, tagOf, MAX_GENS } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -141,7 +144,8 @@ export const VERSION_SHEETS = 7;       // written only when the drawings have no
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
 export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
-export const VERSION_LAST = VERSION_LARGE;   // the newest this build reads
+export const VERSION_GEN = 11;         // written only when the model has a generator's form (gen-kinds.js): an older build would lose the form, and with it the way back to it. It says it cannot read the file
+export const VERSION_LAST = VERSION_GEN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -157,7 +161,7 @@ function dropIds(connections, members, conns, footings, seen = () => {}) {
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, welds: MAX_HAND_WELDS });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -165,7 +169,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -185,7 +189,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -414,7 +418,8 @@ export class Model {
     if (usesOwn(this.state)) out.version = VERSION_OWN;
     if (!refs) delete out.backgrounds;
     if (out.backgrounds?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
-    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;   // the highest last
+    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
+    if (this.state.gens?.length) out.version = VERSION_GEN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -465,6 +470,7 @@ export class Model {
   footing(id) { return this.state.footings.find((f) => f.id === id) || null; }
   stair(id) { return (this.state.stairs || []).find((x) => x.id === id) || null; }
   plant(id) { return (this.state.plant || []).find((x) => x.id === id) || null; }   // 0.13 FX.745
+  gen(id) { return (this.state.gens || []).find((x) => x.id === id) || null; }
   /** How many of a plant record's members are not as `gens` (what the record as it stands makes) has them, or are gone: what making them again would undo. */
   plantDrift(id, gens) {
     const pre = id + ':', det = new Set(this.plant(id)?.detached || []), have = new Map(this.state.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => [m.gen.slice(pre.length), m]));
@@ -674,7 +680,7 @@ class Tx {
     p.name = cleanText(name, 40);
   }
   removePhase(n) {
-    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
+    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.gens || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
     if (used) throw new Error(t('phase.err.used', { n: used, phase: n }));
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
@@ -766,6 +772,7 @@ class Tx {
       for (const h of this._s.plant) if (h.rec.host?.plant === p.id && (h.phase || 1) === (p.phase || 1)) h.phase = ph;
       p.phase = ph;
     }
+    for (const g of this._s.gens || []) { const own = this._s.members.filter((m) => m.gen && tagOf(m.gen)[0] === g.id); if (own.length && own.every((m) => m.phase === ph)) g.phase = ph; }   // what a form makes later is in the phase of its steel
   }
 
   addMember(m) {
@@ -1158,10 +1165,11 @@ class Tx {
     const m = this._mem(memberId);
     if (!m || !m.gen) return false;
     const [pid, key] = [m.gen.slice(0, m.gen.indexOf(':')), m.gen.slice(m.gen.indexOf(':') + 1)];
-    const e = (this._s.plant || []).find((x) => x.id === pid);
+    const e = (this._s.plant || []).find((x) => x.id === pid) || (this._s.gens || []).find((x) => x.id === pid);
     if (e) e.detached = [...new Set([...(e.detached || []), key])];
     delete m.gen;
     this.keys.add('e:members:' + memberId);
+    if (this._s.gens?.some((g) => g.id === pid)) { if (!this._s.members.some((q) => q.gen && tagOf(q.gen)[0] === pid)) { this._s.gens = this._s.gens.filter((g) => g.id !== pid); if (!this._s.gens.length) delete this._s.gens; } }   // the last of its steel took the form with it
     return true;
   }
 
@@ -1493,7 +1501,9 @@ export function readModel(text) {
     const r = cleanCustom(p, { saved: true });
     if (r.ok && !s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) s.profiles.push(r.profile); else warnings.push(t('model.warn.profile'));
   }
-  const plantIds = new Set((Array.isArray(j.plant) ? j.plant : []).map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
+  const gens = [];   // the forms of the generators; a member's tag of one that cannot be read goes with it
+  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}) }); else warnings.push(t('gen.warn.read')); }
+  const plantIds = new Set([...(Array.isArray(j.plant) ? j.plant : []), ...gens].map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
   const ids = new Set();
   let inFile = null, twice = 0;   // every number the file has, once one is needed: a new one must not be another thing's further on
   const uid = (id, prefix) => {
@@ -1584,6 +1594,7 @@ export function readModel(text) {
     if (!s.plant) s.plant = [];
     s.plant.push({ id, kind: rec.kind, rec, phase: cleanPhase(x.phase) || 1, ...(det.length ? { detached: det } : {}) });
   }
+  if (gens.length) { for (const g of gens) ids.add(g.id); s.gens = gens; }
   const rc = cleanRc(j.rc, uid);   // 0.9 RC.1: reinforced concrete elements and loose bars (rc-detail.js)
   if (rc) { warnings.push(...rc.warnings); delete rc.warnings; if (j.rc?.touched) rc.touched = true; s.rc = rc; }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names

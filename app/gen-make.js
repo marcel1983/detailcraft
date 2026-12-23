@@ -1,0 +1,210 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-make.js — a generator's piece put into the model, and made again after its form changed. No DOM; every function that writes runs inside model.change.
+ *
+ *   genLosses(state, entry, result) → { changed, gone, out, more }   what was changed by hand since it was made, and what the new form would take away:
+ *       rows { what: 'member'|'conn'|'weld'|'bolt', key, id?, name }; out: how many pieces were taken out of the form before; more: connections and
+ *       welds of the person's on members the new form no longer has
+ *   putGen(tx, { id, rec, phase, keep, profileOf, tr }) → { id, added, updated, removed, notes }   keep: what was changed by hand stays as it is and leaves the form
+ *   dropGen(tx, id, { steel }) takes the form away, with its steel or without
+ *   moveGen(tx, entry, xf, turn)    the form follows its steel, moved or turned about a plumb line (transform.js)
+ *   printsOf(state, entry)          the prints as the steel is now
+ */
+import { build } from './build.js';
+import { seams } from './hand-welds.js';
+import { TWIN } from './double-angle.js';
+import { getProfile } from './profiles.js';
+import { membersOf, DEFAULTS_OF, newOne } from './conn-kinds.js';
+import { frame, voffFor, dot, sub, add, mul } from './geom.js';
+import { propose, apply as applyProposal } from './autopilot.js';
+import { cleanRec, buildGen, tagOf } from './gen-kinds.js';
+import { r3 } from './gen-kit.js';
+
+// ---- prints ----
+function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
+const r2 = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v);
+const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => k !== 'id' && v[k] !== undefined).sort().map((k) => [k, plain(v[k])])) : r2(v));
+const print = (v) => hash(JSON.stringify(plain(v)));
+/** What the generator says of a member; its name, phase, finish and lifting are the person's. */
+const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '']);
+const connPrint = (c) => { const { id, design, ...rest } = c; return print(rest); };   // the loads typed for its check are not how it is made
+const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
+
+const mine = (state, id) => new Map(state.members.filter((m) => m.gen && tagOf(m.gen)[0] === id).map((m) => [tagOf(m.gen)[1], m]));
+const LISTS = { c: ['connections', connPrint, 'conn'], w: ['welds', weldPrint, 'weld'], b: ['bolts', (b) => print({ ...b, id: 0 }), 'bolt'] };
+export function printsOf(state, entry) {
+  const out = { m: {} }; for (const [k, m] of mine(state, entry.id)) out.m[k] = memberPrint(m);
+  for (const [k, [list, how]] of Object.entries(LISTS)) { const by = new Map((state[list] || []).map((x) => [x.id, x])); out[k] = Object.fromEntries(Object.entries(entry.made[k]).filter(([, v]) => by.has(v[0])).map(([key, v]) => [key, [v[0], how(by.get(v[0]))]])); }
+  return out;
+}
+const same = (state, entry) => { const now = printsOf(state, entry), was = entry.made, det = new Set(entry.detached || []); return { now, det, m: (k) => now.m[k] === was.m[k], other: (list, k) => now[list][k] && now[list][k][1] === was[list][k][1] }; };
+
+export function genLosses(state, entry, result = null) {
+  const s = same(state, entry), have = mine(state, entry.id), out = { changed: [], gone: [], out: s.det.size, more: 0 };
+  for (const k of Object.keys(entry.made.m)) if (!s.det.has(k)) { const m = have.get(k); if (!m) out.gone.push({ what: 'member', key: k, name: k }); else if (!s.m(k)) out.changed.push({ what: 'member', key: k, id: m.id, name: (m.name || k) + ' ' + m.profile }); }
+  for (const [k, [, , what]] of Object.entries(LISTS)) for (const [key, v] of Object.entries(entry.made[k])) if (!s.other(k, key)) (s.now[k][key] ? out.changed : out.gone).push({ what, key, id: v[0], name: v[0] });
+  if (result) {   // what the person put on members the new form does not have
+    const keys = new Set(result.members.map((m) => m.key)), going = new Set([...have].filter(([k]) => !keys.has(k)).map(([, m]) => m.id)), own = new Set(Object.values(entry.made.c).map((v) => v[0])), welds = new Set(Object.values(entry.made.w).map((v) => v[0]));
+    if (going.size) { out.more = state.connections.filter((c) => !own.has(c.id) && membersOf(c).some((id) => going.has(id))).length + (state.welds || []).filter((w) => !welds.has(w.id) && w.on.some((id) => going.has(id.split('.')[0]))).length; }
+  }
+  return out;
+}
+
+const fill = (v, idOf) => (typeof v === 'string' ? (v[0] === '#' ? idOf(v.slice(1)) : v) : Array.isArray(v) ? v.map((x) => fill(x, idOf)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k[0] === '#' ? idOf(k.slice(1)) : k, fill(x, idOf)])) : v);
+
+export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profileOf = null, tr }) {
+  const st = tx.s, rec = cleanRec(raw); if (!rec) throw new Error(tr('gen.err.record'));
+  const secs = profileOf || ((n) => getProfile(n, st.profiles)), res = buildGen(rec, { profileOf: secs }), bad = res.problems.find((p) => p.hard);
+  if (bad) throw new Error(tr('gen.prob.' + bad.code, bad.fills));
+  let entry = id ? (st.gens || []).find((g) => g.id === id) : null; if (id && !entry) throw new Error(tr('gen.err.gone'));
+  const fresh = !entry, seen = fresh ? null : same(st, entry), out = { added: 0, updated: 0, removed: 0, notes: [] };
+  if (fresh) { entry = { id: tx.nextId('z'), kind: rec.kind, rec, phase, made: { m: {}, c: {}, w: {}, b: {}, h: {} } }; tx.ensurePhase(phase); if (!Array.isArray(st.gens)) st.gens = []; st.gens.push(entry); }
+  const was = entry.made, det = new Set(entry.detached || []), have = mine(st, entry.id), changed = (k) => !fresh && was.m[k] !== undefined && !seen.m(k);
+  // what was changed by hand: kept as it is, out of the form; or made again
+  if (keep && !fresh) for (const k of Object.keys(was.m)) if (changed(k)) { det.add(k); const m = have.get(k); if (m) { delete m.gen; have.delete(k); } }
+  const inForm = new Set([...have.values()].map((m) => m.id)), onOut = (list, x) => (list === 'c' ? membersOf(x).some((q) => !inForm.has(q)) : list === 'w' && x.on.some((q) => !inForm.has(q.split('.')[0])));   // on a piece that is out of the form
+  const leaves = { c: new Set(), w: new Set(), b: new Set() };   // connections, welds and bolts that stay as they are and leave the form: changed or taken out by hand, or on a piece that is out of it
+  if (!fresh) for (const [list, [name]] of Object.entries(LISTS)) { const by = new Map((st[name] || []).map((x) => [x.id, x])); for (const [k, v] of Object.entries(was[list])) { const x = by.get(v[0]); if ((keep && !seen.other(list, k)) || (x && !k.startsWith('end.') && onOut(list, x))) { leaves[list].add(k); det.add(list + '--' + k); } } }
+  const stays = (list, k) => leaves[list].has(k) || det.has(list + '--' + k);
+  const want = res.members.filter((m) => !det.has(m.key)), keys = new Set(want.map((m) => m.key));
+  // out: the welds, the bolts and holes of the supports, the connections the form no longer makes, the members it no longer has
+  const weldsOut = Object.entries(was.w).filter(([k]) => !stays('w', k)).map(([, v]) => v[0]); if (weldsOut.length) tx.removeWelds(weldsOut);
+  dropSupports(tx, was, (k) => stays('b', k));
+  const idOf = new Map([...have].map(([k, m]) => [k, m.id]));
+  const gone = [...have].filter(([k]) => !keys.has(k)).map(([, m]) => m.id); if (gone.length) { out.removed = gone.length; for (const m of st.members) if (m.attach && gone.includes(m.attach) && !gone.includes(m.id)) tx.setAttach([m.id], null); tx.removeMembers(gone); }
+  // the members, the main ones first
+  const order = [...want].sort((a, b) => !!a.attach - !!b.attach);
+  for (const g of order) {
+    const main = g.attach ? idOf.get(g.attach) : null, body = { profile: g.profile, material: g.material || 'A36', start: g.start, end: g.end, rotation: g.rotation, position: g.position };
+    let mid = idOf.get(g.key);
+    if (mid && have.get(g.key).type !== g.type) { tx.removeMembers([mid]); mid = null; }
+    if (mid) {
+      const m = have.get(g.key);
+      tx.updateMember(mid, { ...body, rigid: true, outline: g.outline || null, curve: g.curve || null, bends: g.bends || [], camber: g.camber || null, cuts: [], holes: [], preps: [], attach: main || null }); out.updated++;
+      if (!m.name) tx.updateMember(mid, { name: nameOf(g, tr) });
+    } else { mid = tx.addMember({ ...body, type: g.type, name: nameOf(g, tr), phase: entry.phase, gen: entry.id + ':' + g.key, ...(g.outline ? { outline: g.outline } : {}), ...(g.curve ? { curve: g.curve } : {}), ...(g.bends ? { bends: g.bends } : {}), ...(g.camber ? { camber: g.camber } : {}), ...(main ? { attach: main } : {}) }); out.added++; }
+    idOf.set(g.key, mid);
+    for (const c of g.cuts) tx.addCut(mid, c);
+    for (const h of g.holes) tx.addHole(mid, h);
+  }
+  // the connections: the same one is changed in place, so its number, its loads and what is on the drawings stay
+  const made = { m: {}, c: {}, w: {}, b: {}, h: {} }, at = (k) => idOf.get(k) || '', wantC = new Map(res.conns.map((c) => [c.key, c])), byId = new Map(st.connections.map((c) => [c.id, c]));
+  const ready = new Map(); for (const [k, c] of wantC) { const refs = JSON.stringify(c.body).match(/"#[^"]+"/g) || []; if (refs.every((r) => idOf.has(r.slice(2, -1)))) ready.set(k, fill(c.body, at)); }
+  const drop = []; for (const [k, v] of Object.entries(was.c)) if (!stays('c', k) && byId.has(v[0]) && !(ready.has(k) && sameJoint(byId.get(v[0]), ready.get(k)))) drop.push(v[0]); if (drop.length) tx.removeConnections(drop);
+  for (const [k, plainBody] of ready) {
+    if (stays('c', k)) continue;
+    const body = newOne(st, plainBody);
+    const old = was.c[k] && !drop.includes(was.c[k][0]) ? byId.get(was.c[k][0]) : null;
+    try {
+      if (old) { tx.updateConnection(old.id, { ...DEFAULTS_OF[body.type], ...body.params }); tx.setConnFields(old.id, { extra: body.extra }); made.c[k] = old.id; } else made.c[k] = tx.addConnection(body);
+    } catch (e) { out.notes.push(e.message); }
+  }
+  // welds: on the steel as it is made
+  if (res.welds.length) {
+    const need = new Set(res.welds.flatMap((w) => [idOf.get(w.a), idOf.get(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === pid) || null;
+    let missed = 0;
+    for (const w of res.welds) {
+      const a = idOf.get(w.a), c = idOf.get(w.b); if (!a || !c) continue;
+      const A = [a, a + TWIN].map((q) => b.byId.get(q)).filter(Boolean), C = [c, c + TWIN].map((q) => b.byId.get(q)).filter(Boolean); let n = 0;
+      for (const p of A) for (const q of C) {
+        const found = seams(p, q, { memberOf, tol: w.tol || 2 }), whole = w.whole ? found.find((s) => s.whole) : null, list = whole ? [whole] : apart(found, w.most || (w.whole ? 6 : 2));
+        for (const s of list) {
+          const key = w.key + (n ? '.' + (n + 1) : ''); n++;
+          if (stays('w', key)) continue;
+          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at: s.at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
+        }
+      }
+      if (!n && !w.maybe) { missed++; if (globalThis.GENDEBUG) console.log('no weld', w.key); }
+    }
+    if (missed) out.notes.push(tr('gen.note.welds', { n: missed }));
+  }
+  if (res.unders.length) supports(tx, res.unders.filter((u) => !stays('b', u.key + '.1')), idOf, made, out, tr);
+  if (res.bolts.length) for (const b of res.bolts) if (!stays('b', b.key)) { const { key, at: head, ...more } = b; try { made.b[key] = tx.addBolt({ head, ...more }); } catch (e) { out.notes.push(e.message); } }
+  if (res.ends?.length) {   // the ends of the piece at columns that stand there: the autopilot's proposals for them
+    const ends = new Set(res.ends.map((k) => idOf.get(k)).filter(Boolean)), all = new Set(idOf.values()), items = propose(st, {}).items.filter((i) => { const ids = membersOf(i.conn); return ids.some((q) => ends.has(q)) && ids.some((q) => !all.has(q)); });
+    const held = applyProposal(tx, { items }); held.forEach((cid, i) => { made.c['end.' + (i + 1)] = cid; }); if (!held.length) out.notes.push(tr('gen.note.ends'));
+  }
+  // the entry: prints of all of it as it is now
+  const lists = { c: new Map(st.connections.map((c) => [c.id, c])), w: new Map((st.welds || []).map((c) => [c.id, c])), b: new Map((st.bolts || []).map((c) => [c.id, c])) };
+  const next = { m: {}, c: {}, w: {}, b: {}, h: made.h }, byMember = new Map(st.members.map((m) => [m.id, m]));
+  for (const k of keys) { const m = byMember.get(idOf.get(k)); if (m) next.m[k] = memberPrint(m); }
+  for (const k of ['c', 'w', 'b']) for (const [key, x] of Object.entries(made[k])) { const v = lists[k].get(x); if (v) next[k][key] = [x, LISTS[k][1](v)]; }
+  const i = st.gens.findIndex((g) => g.id === entry.id), left = [...det];
+  st.gens[i] = { id: entry.id, kind: rec.kind, rec, phase: entry.phase, made: next, ...(left.length ? { detached: left } : {}) };
+  return { id: entry.id, ...out, problems: res.problems, stats: res.stats };
+}
+const nameOf = (g, tr) => (g.name ? (g.name.startsWith('gen.') ? tr(g.name) : g.name) : '').slice(0, 40);
+/** Is it the same joint: its kind, its members and which end of each? */
+const sameJoint = (c, body) => c.type === body.type && JSON.stringify(membersOf(c)) === JSON.stringify(membersOf(body)) && Object.keys(body).every((k) => k === 'params' || k === 'extra' || JSON.stringify(c[k]) === JSON.stringify(body[k]));
+/** The longest places of a list, each on a line of its own (two parts often tell the same line twice). */
+function apart(found, most) {
+  const out = [], mid = (s) => s.path.reduce((a, p) => add(a, mul(p, 1 / s.path.length)), [0, 0, 0]);
+  for (const s of found) { if (out.length >= most) break; if (s.whole || !out.some((q) => Math.hypot(...sub(mid(q), mid(s))) < 8)) out.push(s); }
+  return out;
+}
+
+// ---- what the piece stands on ----
+/** The level flat face under the points: a beam's top flange or a plate, within 3 mm. */
+function hostUnder(state, pts, own) {
+  for (const m of state.members) {
+    if (own.has(m.id) || (m.type !== 'beam' && m.type !== 'plate')) continue;
+    const p = getProfile(m.profile, state.profiles); if (!p || !['I', 'RHS', 'C', 'PL'].includes(p.kind)) continue;
+    const f = frame(m.start, m.end, m.rotation), up = f.v[2]; if (Math.abs(up) < 0.9998) continue;
+    const plate = p.kind === 'PL', voff = plate ? 0 : voffFor(m.position, p.depth), h = (plate ? p.t : p.depth) / 2 * Math.sign(up), wide = plate ? p.b : p.width;
+    const at = pts.map((q) => { const d = sub(q, f.o); return [dot(d, f.x), dot(d, f.u), dot(d, f.v) - voff]; });
+    if (at.every((q) => q[0] > 5 && q[0] < f.len - 5 && Math.abs(q[1]) < wide / 2 - 5 && Math.abs(q[2] - h) <= 3)) return { m, p, plate, at, face: plate ? 'plate' : up > 0 ? 'top' : 'bottom', t: plate ? p.t : p.tf ?? p.t };
+  }
+  return null;
+}
+function supports(tx, unders, idOf, made, out, tr) {
+  const st = tx.s, own = new Set(idOf.values()); let none = 0;
+  for (const u of unders) {
+    const h = hostUnder(st, u.at, own); if (!h) { none++; continue; }
+    u.at.forEach((p, i) => {
+      const grip = u.t + h.t, key = u.key + '.' + (i + 1);
+      made.h[key] = [h.m.id, tx.addHole(h.m.id, { face: h.face, x: r3(h.at[i][0]), y: r3(h.at[i][1]), d: u.hole })];
+      made.b[key] = tx.addBolt({ d: u.d, length: Math.ceil((grip + 1.2 * u.d + 8) / 5) * 5, grade: 'A325', head: add(p, [0, 0, u.t]), axis: [0, 0, -1], phase: h.m.phase });
+    });
+  }
+  if (none) out.notes.push(tr('gen.note.under', { n: none }));
+}
+/** Takes out the bolts of a form and the holes it made in what it stands on. `keep(key)`: those that stay. */
+function dropSupports(tx, made, keep = () => false) {
+  const st = tx.s, bolts = new Set(Object.entries(made.b).filter(([k]) => !keep(k)).map(([, v]) => v[0]));
+  if (bolts.size && st.bolts) st.bolts = st.bolts.filter((b) => !bolts.has(b.id));
+  for (const [k, [m, h]] of Object.entries(made.h)) if (!keep(k)) tx.removeHole(m, h);
+}
+
+export function dropGen(tx, id, { steel = true } = {}) {
+  const st = tx.s, e = (st.gens || []).find((g) => g.id === id); if (!e) return 0;
+  const ms = [...mine(st, id).values()];
+  if (steel) { tx.removeWelds(Object.values(e.made.w).map((v) => v[0])); dropSupports(tx, e.made); if (ms.length) tx.removeMembers(ms.map((m) => m.id)); } else for (const m of ms) delete m.gen;
+  forget(st, id);
+  return ms.length;
+}
+function forget(st, id) { st.gens = st.gens.filter((g) => g.id !== id); if (!st.gens.length) delete st.gens; }
+/** A form none of whose members is left is no form any more (all taken out, or moved without it). */
+export function dropEmpty(st) { for (const g of [...(st.gens || [])]) if (Object.keys(g.made.m).length && !st.members.some((m) => m.gen && tagOf(m.gen)[0] === g.id)) forget(st, g.id); }
+
+/** Which forms go along with a move of these members, and which members would leave theirs (as transform.js plantMoves). */
+export function genMoves(state, ids, xf) {
+  const whole = [], loose = [];
+  for (const g of state.gens || []) {
+    const all = [...mine(state, g.id).values()].map((m) => m.id), go = all.filter((x) => ids.has(x)); if (!go.length) continue;
+    if (go.length === all.length && xf.det > 0 && xf.A[2][2] > 1 - 1e-9) whole.push(g); else loose.push(...go);
+  }
+  return { whole, loose };
+}
+/** `before`: the prints before the steel moved. Its bolts to what it stood on come out: they are put in again where it stands now. → how many came out */
+export function moveGen(tx, g, before, xf, turn) {
+  const st = tx.s, e = st.gens.find((x) => x.id === g.id), o = [0, 1, 2].map((i) => xf.A[i][0] * e.rec.origin[0] + xf.A[i][1] * e.rec.origin[1] + xf.A[i][2] * e.rec.origin[2] + xf.t[i]), n = Object.keys(e.made.h).length;
+  const was = e.made, ok = { m: (k) => before.m[k] === was.m[k] };
+  e.rec = cleanRec({ ...e.rec, origin: o, angle: e.rec.angle + (turn || 0) }) || e.rec;
+  dropSupports(tx, { b: Object.fromEntries(Object.entries(was.b).filter(([k]) => was.h[k])), h: was.h });
+  const b = Object.fromEntries(Object.entries(was.b).filter(([k]) => !was.h[k]));
+  for (const v of Object.values(b)) { const q = (st.bolts || []).find((x) => x.id === v[0]); if (q) { q.head = [0, 1, 2].map((i) => r3(xf.A[i][0] * q.head[0] + xf.A[i][1] * q.head[1] + xf.A[i][2] * q.head[2] + xf.t[i])); q.axis = [0, 1, 2].map((i) => Math.round((xf.A[i][0] * q.axis[0] + xf.A[i][1] * q.axis[1] + xf.A[i][2] * q.axis[2]) * 1e6) / 1e6); } }
+  const now = printsOf(st, { ...e, made: { ...was, b } }), same2 = (list, k) => before[list][k] && before[list][k][1] === was[list][k][1];
+  e.made = { m: Object.fromEntries(Object.entries(was.m).map(([k, v]) => [k, ok.m(k) && now.m[k] ? now.m[k] : v])), h: {} };
+  for (const [list, src] of [['c', was.c], ['w', was.w], ['b', b]]) e.made[list] = Object.fromEntries(Object.entries(src).map(([k, v]) => [k, same2(list, k) && now[list][k] ? now[list][k] : v]));
+  return n;
+}

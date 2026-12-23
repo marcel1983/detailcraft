@@ -1,0 +1,112 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-kit.js — what the generators (gen-truss.js, gen-portal.js, gen-spiral.js) set their steel out with. No DOM. Millimeters, z up.
+ *
+ * A generator works in its own axes: x along the piece, y to the left of it, z up, from the record's `origin` turned by `angle` in plan. The kit
+ * turns that into the model's: members with their rotation, plates from an outline in space, connections and welds that name members by their KEY.
+ *
+ *   new Kit({ origin, angle, profileOf })
+ *     .bar(key, { type, profile, material, a, b, v | u, name, attach, ... })   a member from a to b with its section's v (or u) along that direction
+ *     .plate(key, { loop | rect, n, t, material, holes, attach, ... })         a flat plate: its corners on its middle plane, n across it
+ *     .cut(key, end, p, n)                                                      a bar's end cut on the plane through p square to n; false when it is too sharp
+ *     .conn(key, body)      '#key' in any value or name of the body stands for that member's id
+ *     .weld(key, a, b, { size, type, most, field })                            welds where bar or plate a touches b, found on the made steel (gen-make.js)
+ *     .bolt(key, { ... })   a bolt put in one by one      .under(key, { ... })   holes in what the piece stands on, found in the model
+ *     .say(code, fills, hard)                                                   a problem, in words of the language file: gen.prob.<code>
+ *     .done(stats) → { members, conns, welds, bolts, unders, problems, stats }
+ */
+import { add, sub, mul, dot, cross, norm, len, frame, toWorld, faceCut } from './geom.js';
+import { plateFromWorld, rotationFor } from './plate.js';
+import { plateName } from './profiles.js';
+
+export const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
+export const mm = (v) => String(Math.round(v * 10) / 10);
+export const MOST = Object.freeze({ members: 5000, conns: 5000 });   // what one form may make
+
+/** The middle of a section's area, from the middle of its box: [u, v]. */
+export function middleOfArea(p) {
+  let A = 0, U = 0, V = 0;
+  for (const loop of p.loops || []) loop.forEach(([u, v], i) => { const q = loop[(i + 1) % loop.length], c = u * q[1] - q[0] * v; A += c; U += (u + q[0]) * c; V += (v + q[1]) * c; });
+  return Math.abs(A) < 1e-9 ? [0, 0] : [U / (3 * A), V / (3 * A)];
+}
+
+/** '6x1500', '3 x 2000 1500', '1500 1500': the spacings, or null when a word of it is not one; at most `most`. */
+export function spacings(text, most = 60) {
+  const out = [];
+  for (const w of String(text ?? '').trim().replace(/(\d)\s*[x*×]\s*(\d)/gi, '$1x$2').split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^(\d{1,3})x(\d+(?:\.\d+)?)$/.exec(w), n = m ? Number(m[1]) : 1, d = m ? Number(m[2]) : Number(w);
+    if (!(d > 0) || !(n > 0) || !Number.isFinite(d) || out.length + n > most) return null;
+    for (let i = 0; i < n; i++) out.push(d);
+  }
+  return out.length ? out : null;
+}
+/** The places of spacings one after the other, from 0. */
+export const places = (list) => list.reduce((a, d) => [...a, r3(a[a.length - 1] + d)], [0]);
+
+// ---- fields of a record as a file or a person gives them ----
+export const txt = (v, d, n = 40) => { const s = String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n); return s || d; };
+export const num = (v, lo, hi, d) => { const n = v === '' || v === null || v === undefined ? NaN : Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? r3(n) : d; };
+export const pick = (v, list, d) => (list.includes(v) ? v : d);
+export const turn360 = (a) => ((a % 360) + 360) % 360;
+export const place = (raw) => ({ origin: [0, 1, 2].map((i) => num(raw?.origin?.[i], -1e7, 1e7, 0)), angle: turn360(num(raw?.angle, -3600, 3600, 0)) });
+
+export class Kit {
+  constructor({ origin = [0, 0, 0], angle = 0, profileOf }) {
+    const a = angle * Math.PI / 180;
+    this.o = origin; this.c = Math.cos(a); this.s = Math.sin(a); this.profileOf = profileOf;
+    if (Math.abs(this.c) < 1e-12) this.c = 0; if (Math.abs(this.s) < 1e-12) this.s = 0;
+    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.missing = new Set();
+  }
+  D(d) { return [this.c * d[0] - this.s * d[1], this.s * d[0] + this.c * d[1], d[2]]; }
+  W(p) { return add(this.o, this.D(p)); }
+  /** A section by its name; one that is not known is said once, and stops the piece from being made. */
+  sec(name) { const p = this.profileOf(name); if (!p && !this.missing.has(name)) { this.missing.add(name); this.say('section', { name }, true); } return p; }
+  say(code, fills = {}, hard = false) { if (this.problems.length < 200 && !this.problems.some((p) => p.code === code && JSON.stringify(p.fills) === JSON.stringify(fills))) this.problems.push({ code, fills, ...(hard ? { hard: true } : {}) }); }
+  put(m) { this.members.push(m); this.by.set(m.key, m); return m; }
+  bar(key, { type = 'beam', a, b, v, u, holes = [], cuts = [], ...more }) {
+    const start = this.W(a).map(r3), end = this.W(b).map(r3), f0 = frame(start, end, 0);
+    let rotation = 0;
+    if (v) rotation = rotationFor(start, end, this.D(v)); else if (u) { const w = this.D(u); rotation = turn360(Math.round(Math.atan2(dot(w, f0.v), dot(w, f0.u)) * 180 / Math.PI * 1e6) / 1e6); }
+    return this.put({ key, type, start, end, rotation, position: 'middle', holes, cuts: [...cuts], ...more });
+  }
+  /** loop: [[x, y, z, bulge?]] on the middle plane; n across it. Holes: [{ at: [x, y, z], d, slot? }]. */
+  plate(key, { loop, n, t, holes = [], ...more }) {
+    const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
+    if (g.error) { this.say('plate', { key }, true); return null; }
+    return this.put({ key, type: 'plate', profile: plateName(g.t, g.w), start: g.start, end: g.end, rotation: g.rotation, position: 'middle', outline: g.outline || null, holes: g.holes.map((h, i) => ({ ...h, ...(holes[i].slot ? { slot: holes[i].slot } : {}) })), cuts: [], ...more });
+  }
+  /** A rectangle round c: `l` along x, `w` across, on the plane they span. */
+  rect(key, { c, x, y, l, w, ...more }) {
+    const at = (i, j) => add(c, add(mul(x, i * l / 2), mul(y, j * w / 2)));
+    return this.plate(key, { loop: [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], n: cross(x, y), ...more });
+  }
+  cut(key, end, p, n) {
+    const m = this.by.get(key), f = frame(m.start, m.end, m.rotation), P = this.sec(m.profile); if (!P) return true;
+    const N = this.D(n), Q = this.W(p), nx = dot(N, f.x); if (Math.abs(nx) < 0.05) return false;
+    const F = { c: dot(N, sub(Q, f.o)) / nx, ku: -dot(N, f.u) / nx, kv: -dot(N, f.v) / nx }, s = end === 'start' ? 1 : -1, x0 = end === 'start' ? 0 : f.len;
+    const back = s * (F.c - x0) - Math.abs(F.ku) * P.width / 2 - Math.abs(F.kv) * P.depth / 2;
+    if (back < 0) {   // the longest point of the steel is past the end of the line: the line goes on to it
+      const q = toWorld(f, x0 + s * back, 0, 0); m[end] = q.map(r3);
+      if (end === 'start') { F.c -= s * back; f.len -= back; f.o = m.start; } else f.len -= back;
+    }
+    if (Math.hypot(F.ku, F.kv) < 1e-4) { m[end] = toWorld(f, F.c, 0, 0).map(r3); m.cuts = m.cuts.filter((q) => q.end !== end); return true; }   // square: it stops there
+    const c = faceCut(F, end, f, P.width, P.depth, end === 'start' ? 0 : f.len);
+    if (c === null) return false;
+    if (c) { if (c.kind === 'plumb' && Math.abs(c.back) < 0.005) c.back = 0; m.cuts = [...m.cuts.filter((q) => q.end !== end), c]; }
+    return true;
+  }
+  conn(key, body) { this.conns.push({ key, body }); }
+  weld(key, a, b, o = {}) { this.welds.push({ key, a, b, ...o }); }
+  bolt(key, b) { this.bolts.push({ key, ...b, at: this.W(b.at).map(r3), axis: this.D(b.axis) }); }
+  under(key, u) { this.unders.push({ key, ...u, at: u.at.map((p) => this.W(p).map(r3)), c: this.W(u.c) }); }
+  done(stats = {}) {
+    if (this.members.length > MOST.members || this.conns.length > MOST.conns) this.say('many', { n: Math.max(this.members.length, this.conns.length), max: MOST.members }, true);
+    let kg = 0;
+    for (const m of this.members) {
+      const p = this.profileOf(m.profile); if (!p) continue;
+      const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
+    }
+    return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
+  }
+}
+export { add, sub, mul, dot, cross, norm, len };
