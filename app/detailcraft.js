@@ -96,6 +96,7 @@ import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Suppl
 import { mountRefUi } from './ref-ui.js';   // the drawings laid under the model
 import { modelKind } from './rmod-read.js';
 import { mountRmodUi } from './rmod-ui.js';   // other trades' 3D models beside the steel
+import { mountCompare } from './cmp-ui.js';   // versions kept with a name, comparison of two versions, merge of two copies
 import { mountClashFollow } from './clash-follow-ui.js';   // the clash rules, and what is kept of the clashes
 import { notHere } from './ref-state.js';
 import { mountFraming } from './framing-ui.js';   // 0.8 EG.6: the Framing tab (timber / light-gauge panels, cut lists, shop drawings)
@@ -763,7 +764,7 @@ async function start(root) {
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
     ST.model.on(sessionLoaded);
-    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.clashFollow?.forget();
+    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.clashFollow?.forget(); ST.compareUi?.forget();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
@@ -1607,7 +1608,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1736,6 +1737,8 @@ async function start(root) {
     get view() { return ST.view; },
   });
 
+  ST.compareUi = mountCompare({ ST, root, print, edit, ask, renderReport, setTool, setView, setSelection, exists, download, safeName, fileHost: () => fileHost, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } }, confirmDiscard, setModel, live: () => !!liveNow() });   // the Compare tab: versions kept with a name, comparison, merge
+
   ST.clashFollow = mountClashFollow({ ST, root, print, edit, renderReport, setTool, setView, setSelection, exists, hiddenPhases, download, safeName, numIn, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } } });
 
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
@@ -1789,7 +1792,7 @@ async function start(root) {
   for (const b of document.querySelectorAll('[data-title-blocks-open]')) b.addEventListener('click', () => ST.titles.open());
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
-  const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({
+  const { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
     ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: (block) => ST.titles.office(block),
     splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },
