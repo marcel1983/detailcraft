@@ -28,9 +28,9 @@ export function tidy(l, tol = 1e-4) {
   return out.length > 2 ? out : [];
 }
 
-/** The smallest convex outline round points; [] when they are on one line. */
+/** The smallest convex outline round points; [] when they are on one line. Set to 1e-6 first: of three points one over the other, x a hair apart, the middle one in x would drop the farthest. */
 export function convex(points) {
-  const p = points.filter(finite).map((q) => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => {
+  const r6 = (v) => Math.round(v * 1e6) / 1e6, p = points.filter(finite).map((q) => [r6(q[0]), r6(q[1])]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => {
     const out = [];
     for (const q of list) { while (out.length > 1 && cross2(out[out.length - 2], out[out.length - 1], q) <= EPS) out.pop(); out.push(q); }
     return out.slice(0, -1);

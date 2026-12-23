@@ -17,6 +17,7 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ': ' + extra : '')); } };
 const near = (a, b, tol, name) => ok(Math.abs(a - b) <= tol, name, a + ' is not ' + b);
 
+const clashes = (m, b) => { const r = Clash.clashCheck(m.state, b); return r.rows || r.clashes || r; };
 // ---- the name and the section ----
 const q = P.getProfile('2L4x4x3/8x3/8'), L4 = P.getProfile('L4x4x3/8');
 ok(q?.kind === '2L' && q.name === '2L4x4x3/8x3/8', 'the Manual\'s name', q?.name);
@@ -43,7 +44,7 @@ for (const profile of ['2L4x4x3/8x1/2', '2L6x4x1/2x3/4LLBB', '2L6x4x1/2x3/4SLBB'
   const low = [A, T].map((x) => { const l = x.profile.loops[0]; return l.reduce((r, [u, v]) => r + G.dot(G.sub(G.toWorld(x.frame, 0, u, v), f.o), f.v), 0) / l.length; }); ok(low.every((v) => v < 0), at + ': the outstanding legs at the bottom', low.join());
   const k = Mk.markParts(b); ok(k.partMark.get(id) === k.partMark.get(id + '.2') && k.asmOf.get(id + '.2') === id, at + ': one mark, one assembly', k.partMark.get(id) + ' ' + k.partMark.get(id + '.2'));
   near(A.weight + T.weight, pr.mass * f.len / 1000, 0.01, at + ': its weight');
-  ok(!b.problems.length && !Clash.findClashes?.(m.state, b)?.length, at + ': nothing to say', b.problems.map((x) => x.text).join());
+  ok(!b.problems.length && !clashes(m, b).length, at + ': nothing to say', b.problems.map((x) => x.text).join());
 }
 {   // cuts and holes typed on it
   const { b, id } = one('2L4x4x3/8x1/2', [0, 0, 0], [3000, 0, 3000], 0, {}), m = new M.Model(M.starterState('cut'));

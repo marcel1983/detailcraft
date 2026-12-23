@@ -1314,7 +1314,7 @@ function clipHalf(ring, side) {
  * The slots a brace's tube is cut with for the plate in its end (part-cuts.js), for the setting slotCut. tip: where the plate ends in the
  * tube, d the way into the brace, n the plate's normal, t its thickness. → { cuts, problems }
  */
-function tubeSlots(conn, B, { tip, d, n, t: thick }) {
+export function tubeSlots(conn, B, { tip, d, n, t: thick }) {
   const p = allParams(conn), b = B.profile, problems = [];
   if (p.slotCut !== 1) return { cuts: [], problems };
   if (!square(B, n)) return { cuts: [], problems: [t('conn.warn.gu-slot-turn')] };
@@ -1341,7 +1341,7 @@ export function lapProblems(B, n, tp, lap) {
   return lap < w - 0.05 ? [t('conn.warn.gu-lap', { lap: num(lap), h: num(w), u: String(Math.round(100 * tubeLag(b, { h, w, tp, lap })) / 100) })] : [];
 }
 /** Is a tube's wall square to the gusset? A round one always is. */
-const square = (B, n) => B.profile.kind === 'CHS' || Math.abs(dot(B.frame.u, n)) > 0.999 || Math.abs(dot(B.frame.v, n)) > 0.999;
+export const square = (B, n) => B.profile.kind === 'CHS' || Math.abs(dot(B.frame.u, n)) > 0.999 || Math.abs(dot(B.frame.v, n)) > 0.999;
 /** The plate in a tube's end: its rows and columns, how far it stands out of the tube, its width, and the least that goes through both walls with a weld outside them. */
 function tubePlate(p, B, across) {
   const rows = Math.max(1, Math.round(p.bolts)), cols = Math.max(1, Math.round(p.tubeCols));
