@@ -17,6 +17,7 @@ export function freeName(name, list) {
   const has = new Set(list.map((d) => d.name.toLowerCase())); if (!has.has(name.toLowerCase())) return name;
   for (let n = 2; ; n++) { const end = ' (' + n + ')', v = name.slice(0, OWN_MOST.name - end.length).trim() + end; if (!has.has(v.toLowerCase())) return v; }
 }
+export const ownOf = (state, c) => (state.ownConns || []).find((d) => d.id === c?.extra?.own) || null;
 const plain = ({ name, ...d }) => d;
 export function bringOwns(tx, list = [], conns = null) {
   const out = new Map(), used = conns && new Set(conns.map((c) => c.extra?.own).filter(Boolean));

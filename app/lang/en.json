@@ -9046,6 +9046,10 @@
   "own.lib.version": "This file was made by a newer DetailCraft. Update this one to open it.",
   "own.lib.big": "This file is too big: {max} MB at most.",
   "own.lib.profile": "The section {name} is in this model with other sizes, so “{own}” would come out different. It was left out.",
+  "own.lib.full": "There is no room for more connections of your own: {max} at most.",
+  "own.lib.store": "The list of your connections on this computer was made by a newer DetailCraft. It was left as it is.",
+  "own.apart.weld": "one of its welds has no line of its own",
+  "own.apart.only": "it was not made with a connection of your own",
   "own.apart.no": "This joint cannot be taken apart: {why}",
   "own.similar.added": {"one": "1 joint made. Its numbers can be changed one by one.", "other": "{n} joints made. Their numbers can be changed one by one."}
 }

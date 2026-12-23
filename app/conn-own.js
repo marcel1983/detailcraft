@@ -11,6 +11,7 @@
  *   side   1 on the other side, 2 turned over (3: both)     adds   1: it only adds steel; the end stays free for a connection that holds it
  * The definitions come to the generator as ctx.owns (build.js). One that is not in the model: the joint stays, is not built, and says so.
  */
+import { ownOf } from './own-carry.js';
 import { defineKind, kindOfType } from './conn-kinds.js';
 import { beamEnd, memberOf } from './connections.js';
 import { makeOwn } from './own-make.js';
@@ -20,7 +21,7 @@ import { t } from './i18n.js';
 
 export const OWN_TYPES = Object.freeze(['ownend', 'ownpair', 'ownfoot']);
 export const isOwn = (c) => !!c && OWN_TYPES.includes(c.type);
-export const ownOf = (state, c) => (state.ownConns || []).find((d) => d.id === c?.extra?.own) || null;
+export { ownOf };
 
 function clean(raw) {
   const out = {};

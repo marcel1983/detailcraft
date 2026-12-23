@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
-const [M, B, Mk, R, P, U, Pl, H, Df, Tr, G] = await Promise.all(['model.js', 'build.js', 'marks.js', 'own-read.js', 'own-propose.js', 'own-use.js', 'plate.js', 'hand-welds.js', 'own-def.js', 'transform.js', 'geom.js'].map(load));
+const [M, B, Mk, R, P, U, Pl, H, Df, Tr, G, Ap] = await Promise.all(['model.js', 'build.js', 'marks.js', 'own-read.js', 'own-propose.js', 'own-use.js', 'plate.js', 'hand-welds.js', 'own-def.js', 'transform.js', 'geom.js', 'own-apart.js'].map(load));
 await load('conn-all.js');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ': ' + extra : '')); } };
@@ -168,5 +168,12 @@ function angleJoint() {
   say('an edge preparation', (x) => { x.m.change('q', (tx) => { tx.removeBolts(null); tx.addPrep(x.p, { edge: 0, type: 'bevel', angle: 45, land: 2, gap: 2 }); }); }, /./);
   const x = tabJoint(); same(R.sortMarked(x.m.state, [x.p, x.b, x.c]), { pieces: [x.p], members: [x.b, x.c] }, 'what is a piece and what a member');
 }
+// ---- taken apart, changed by hand, and made again ----
+for (const [n, make] of [['shear plate', () => { const x = tabJoint({ welds: 'line' }); return [x.m, [x.p]]; }], ['shear plate, welded on', () => { const x = tabJoint(); return [x.m, [x.p]]; }], ['seat', () => { const x = seatJoint(); return [x.m, x.ids]; }], ['angles', () => { const x = angleJoint(); return [x.m, x.ids]; }]]) {
+  const [m, ids] = make(), q = takeOver(m, n + ' (apart)', ids); if (!q?.conn) continue; const text = m.toJSON(), plan = Ap.planApart(m.state, q.conn); same(m.toJSON(), text, n + ': planning changes nothing'); ok(plan.ok, n + ': it can be taken apart', plan.why); if (!plan.ok) continue;
+  let got; m.change('apart', (tx) => { got = Ap.takeApart(tx, B.build(m.state), m.state, q.conn); }); same([got.length, m.state.connections.length, m.state.ownConns.length], [ids.length, 0, 1], n + ': loose pieces, the definition kept');
+  const b = B.build(m.state), r = R.readJoint(m.state, b, { pieces: got }); ok(!r.error, n + ': the pieces are read again', r.error); if (!r.error) same(U.tryOwn(m.state, b, r, P.proposeOwn(r, { name: n + ' again' }).own).differs, [], n + ': and made again');
+}
+
 console.log('own-read: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

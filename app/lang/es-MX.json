@@ -8941,6 +8941,10 @@
   "own.lib.version": "Este archivo se hizo con un DetailCraft más nuevo. Actualice este para abrirlo.",
   "own.lib.big": "Este archivo es demasiado grande: {max} MB como máximo.",
   "own.lib.profile": "El perfil {name} está en este modelo con otras medidas, y «{own}» saldría distinta. Se dejó fuera.",
+  "own.lib.full": "No caben más conexiones propias: {max} como máximo.",
+  "own.lib.store": "La lista de sus conexiones en este equipo la hizo un DetailCraft más nuevo. Se dejó como está.",
+  "own.apart.weld": "una de sus soldaduras no tiene línea propia",
+  "own.apart.only": "no se hizo con una conexión propia",
   "own.apart.no": "Este nudo no se puede desarmar: {why}",
   "own.similar.added": {"one": "1 nudo hecho. Sus números se pueden cambiar uno por uno.", "other": "{n} nudos hechos. Sus números se pueden cambiar uno por uno."}
 }

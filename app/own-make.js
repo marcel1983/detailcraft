@@ -108,6 +108,7 @@ function steel(c, own, J, S, ctx) {
     }
   }
 
+  const lines = [];   // each weld's line in the model, for taking the joint apart (own-apart.js)
   own.welds.forEach((w, i) => {
     const at = 'welds.' + (i + 1), [A, B] = w.on.map((k) => bodies.get(k)), size = w.size === undefined ? null : S.get(w.size, at);
     if (w.kind === 'fillet' && !(size >= 0 && size <= 100)) stop('no-size', at, { value: size });
@@ -116,6 +117,7 @@ function steel(c, own, J, S, ctx) {
     if (w.line) {
       const pts = w.line.map((q) => q.map((T) => S.plane(T, at))), L = pts.slice(1).reduce((s, q, k) => s + Math.hypot(...q.map((v, j) => v - pts[k][j])), 0), W = pts.map((q) => world(J, q));
       if (L < 1) stop('weld-short', at, { value: L });
+      lines[i] = W.map((q) => q.map(r3));
       const mids = W.slice(1).flatMap((q, k) => [0.1, 0.5, 0.9].map((f) => q.map((v, j) => W[k][j] + (v - W[k][j]) * f)));
       if (!mids.every((q) => touch(A, q) && touch(B, q))) stop('weld-off', at);
       length = L * (w.both ? 2 : 1); where = whereAt('own.weld.line'); more = { tip: W[0].map((v, j) => (v + W[1][j]) / 2) };
@@ -132,7 +134,7 @@ function steel(c, own, J, S, ctx) {
     welds.push({ conn: c.id, kind: w.kind, ...(size ? { size } : {}), between: [A.id, B.id], length: r3(length), ...where, ...(w.both ? { both: true } : {}), ...(w.all ? { allRound: true } : {}), ...(w.field ? { field: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...more });
   });
   for (const p of own.pieces) if (p.on !== undefined && !own.welds.some((w) => w.on.includes(p.key)) && !own.bolts.some((g) => g.through.some((q) => q.on === p.key) && g.through.some((q) => q.on === p.on))) say('own.warn.no-weld', { at: p.name });
-  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
+  return { setbacks, plates, holes, bolts, welds, ...(cuts.length ? { cuts } : {}), problems, info: { own: own.id, name: own.name, ...(lines.length ? { lines } : {}), ...(J.face ? { face: J.face } : {}), ...(J.tan ? { slope: Math.atan(J.tan) * 180 / Math.PI } : {}) } };
 }
 /** Points on the outside of a part, in the model: a plate's corners and the middles of its edges on both faces, a rolled piece's outline at five places along it. */
 function spotsOn(P) {
