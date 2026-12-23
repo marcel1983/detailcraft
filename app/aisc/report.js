@@ -47,7 +47,7 @@ export const needText = (row, set) => withUnit(row.required, row.unit, set);
 export const ratioText = (r) => (Number.isFinite(r) ? r.toFixed(3) : '∞');
 /** Every number a row was worked out from, in one line. */
 export function inputsText(row, method, set) {
-  const sym = (s) => String(s).replace(/[{}]/g, '').replace('_', '');
+  const sym = (s) => String(s).replace(/[{}\\]/g, '').replace(/_/g, '');
   const list = row.inputs.map(([s, v, u]) => sym(s) + ' = ' + (typeof v === 'number' ? withUnit(v, u, set) : String(v)));
   if (row.Rn !== null) list.unshift('Rn = ' + withUnit(row.Rn, row.unit, set), method === 'ASD' ? 'Ω = ' + show(row.omega, '', set) : 'φ = ' + show(row.phi, '', set));   // i18n-ignore: symbols
   return list.join('; ');

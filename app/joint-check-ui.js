@@ -16,7 +16,7 @@ import { EN_EXTRA } from './connections.js';
 import { connCode } from './bolt-code.js';
 import { kindHas } from './conn-kinds.js';
 import { aiscBlock, aiscProblems } from './aisc-check-ui.js';
-import { lsText, placeText } from './aisc/report.js';
+import { lsText, placeText, unitSet } from './aisc/report.js';
 import { jointProblems } from './problems-detailcraft.js';
 
 // ------------------------------------------------------------------------------------------------------------- Problems
@@ -122,7 +122,7 @@ export function jointAllBlock(app) {
     // the Problems last: they can make the panel redraw, and the redraw reads `cached`
     for (const row of rows) {
       const conn = state.connections.find((c) => c.id === row.conn);
-      if (row.aisc) { publish(row.conn, conn && row.result ? aiscProblems(conn, row.result) : []); continue; }
+      if (row.aisc) { publish(row.conn, conn && row.result ? aiscProblems(conn, row.result, unitSet(app.getDims?.())) : []); continue; }
       const over = row.result?.rows?.filter((x) => x.ratio > 1) || [];
       publish(row.conn, conn ? jointProblems(conn, { ...row.result, rows: over, checked: over.length > 0 }, { t, labelOf: () => row.conn, combo: row.comboName }) : []);
     }

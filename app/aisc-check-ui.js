@@ -20,7 +20,7 @@ const MAX = 50;
 
 export function aiscProblems(conn, res, set = 'si', label = conn.id, combo = '') {
   return res.rows.filter((r) => r.status === 'fail').map((r) => {
-    const vars = { label, component: R.lsText(r, t) + ', ' + R.placeText(r, t), pct: Number.isFinite(r.ratio) ? Math.round(r.ratio * 100) : '∞' }, more = r.note === 'weld-58' ? ' ' + R.noteText(r, t, set) : '';
+    const vars = { label, component: R.lsText(r, t) + ', ' + R.placeText(r, t), pct: Number.isFinite(r.ratio) ? Math.round(r.ratio * 100) : '∞' }, more = r.note === 'weld-58' ? ' ' + ((x) => x[0].toUpperCase() + x.slice(1) + '.')(R.noteText(r, t, set)) : '';
     return { id: 'joint:' + conn.id + ':' + r.id + ':' + r.place, code: 'joint.over', severity: 'error', msg: { key: 'aisc.prob.over', vars }, text: t('aisc.prob.over', vars) + more, about: [{ kind: 'conn', id: conn.id, label }], source: { kind: 'check', name: 'detailcraft.joints' },
       found: { value: Math.round(r.ratio * 1000) / 1000, unit: 'Ru/Rn' }, req: { op: '<=', value: 1, unit: 'Ru/Rn' }, ...(combo || r.caseName ? { part: combo || r.caseName } : {}) };
   });
@@ -49,7 +49,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
     ...pick('aisc.f.deform', ['1', '0'].map((k) => [k, t('aisc.f.deform.' + k)]), d.deform === undefined ? undefined : d.deform ? '1' : '0', '1', (v) => ({ deform: v === '1' })), ...pick('aisc.f.bolt', ['ic', 'elastic'].map((k) => [k, t('aisc.f.m.' + k)]), d.boltMethod, 'ic', (boltMethod) => ({ boltMethod })));
   grid.append(...pick('aisc.f.weld', ['elastic', 'ic'].map((k) => [k, t('aisc.f.m.' + k)]), d.weldMethod, 'elastic', (weldMethod) => ({ weldMethod })), ...typed('aisc.f.fexx', 'stress', d.fexx || 482.63, (fexx) => ({ fexx })));
   if (base) grid.append(...typed('aisc.f.fc', 'stress', d.fc, (fc) => ({ fc })), ...typed('aisc.f.a2', 'area', d.a2, (a2) => ({ a2 })));
-  if (conn.type === 'moment') grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? '' : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(Math.abs(x), 'force', set) : undefined }), { min: 0 })));
+  if (conn.type === 'moment') grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
   box.append(grid);
 
   // the load cases
@@ -74,7 +74,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   if (cases.length) box.append(el('p', { className: 'dc-note' }, t('aisc.case.signs')));
 
   // the answer
-  const res = checkCases(state, conn, ST.built, cases), s = res.summary, many = cases.length > 1, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
+  const res = checkCases(state, conn, ST.built, cases, { version: ST.model.version }), s = res.summary, many = cases.length > 1, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
   publish?.(conn.id, aiscProblems(conn, res, set));
   box.append(el('p', { className: 'dc-note dc-joint-verdict ' + (s.status === 'ok' ? 'is-pass' : s.status === 'fail' ? 'is-hard is-fail' : 'is-open'), 'data-aisc-state': s.status, 'data-aisc-open': s.open },
     [t('aisc.st.' + s.status) + '.', g ? t('aisc.sum.worst', { r: R.ratioText(s.worst), ls: R.lsText(g, t), place: R.placeText(g, t) }) : t('aisc.sum.none'), g && many && g.caseName ? t('aisc.sum.case', { name: g.caseName }) : '', s.open ? t('aisc.all.open', { n: s.open }) + '.' : ''].filter(Boolean).join(' ')));

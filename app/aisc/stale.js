@@ -4,7 +4,7 @@
  *
  *   textHash(value) → 8 hexadecimal figures of a value's content, whatever the order of its keys
  *   frameHash(model) → the same of a frame's model (analysis.js frameOf): its members, supports, loads and combinations, not the names in it
- *   frameNow(state) → the hash of the frame the model gives now
+ *   frameNow(state, version?) → the hash of the frame the model gives now; with the model's version (model.js) it is worked out once for it
  * A load case taken from a frame keeps where it is from: src { h: that frame's hash, m: the method of its combinations } (conn-design.js).
  */
 import { frameOf } from '../analysis.js';
@@ -18,4 +18,9 @@ export function textHash(value, skip = '') {
   return ((a ^ (b >>> 7)) >>> 0).toString(16).padStart(8, '0');
 }
 export const frameHash = (model) => textHash(model, 'name');
-export function frameNow(state) { try { return frameHash(frameOf(state, state.analysis).model); } catch { return ''; } }
+let last = { version: null, hash: '' };
+export function frameNow(state, version = null) {
+  if (version !== null && last.version === version) return last.hash;
+  let hash = ''; try { hash = frameHash(frameOf(state, state.analysis).model); } catch { /* no frame to be made of it: no force is of it */ }
+  if (version !== null) last = { version, hash }; return hash;
+}

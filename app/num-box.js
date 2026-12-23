@@ -3,7 +3,8 @@
  * num-box.js — the number boxes of DetailCraft's panels, and the forms made of them.
  *
  *   numBox(print, value, onSet, o) → <input>   reads a number, a length with its unit or arithmetic (numtext.js). What it cannot read, or a number
- *       outside o.min … o.max, is said with print, the box is marked aria-invalid and onSet is not called. o.id = the box's id
+ *       outside o.min … o.max, is said with print, the box is marked aria-invalid and onSet is not called. o.id = the box's id.
+ *       o.empty: the box may be left empty (no number): it shows nothing for a value that is none, and gives onSet NaN
  *   rangeProblem(v, o) → null | { key, fills }   the message for a number outside o.min … o.max
  *   commitBoxes(form, selector?) → boolean   call when a form is sent: every box takes what is typed in it. false when one is refused (it gets
  *       the focus and the reason is already said): do nothing then. Boxes that are off or not shown are left out
@@ -22,9 +23,10 @@ export function rangeProblem(v, o = {}) {
 }
 
 export function numBox(print, value, onSet, o = {}) {
-  const i = el('input', { type: 'text', className: 'dc-input dc-num', value: show(value), id: o.id, autocomplete: 'off', spellcheck: false });
+  const i = el('input', { type: 'text', className: 'dc-input dc-num', value: o.empty && !Number.isFinite(value) ? '' : show(value), id: o.id, autocomplete: 'off', spellcheck: false });
   const refuse = (text) => { i.setAttribute('aria-invalid', 'true'); print(text); };
   i.addEventListener('change', () => {
+    if (i.value.trim() === '' && o.empty) { i.removeAttribute('aria-invalid'); return onSet(NaN); }   // a box that may be left empty: no number
     if (i.value.trim() === '') return refuse(tr('app.num.bad'));
     const r = readNum(i.value);
     if (!r.ok) return refuse(tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }));

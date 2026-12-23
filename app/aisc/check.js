@@ -3,7 +3,8 @@
  * aisc/check.js — a connection checked to ANSI/AISC 360-22: any kind, its cases of forces, one answer. No DOM.
  *
  *   checkJoint(state, conn, built, force, { method, D }) → { rows, summary, assume: [[key, vars]], method, force, kind }      force { V, N, M, H } in kN and kN·m
- *   checkCases(state, conn, built, cases) → { method, cases: [{ name, …checkJoint }], worst, rows, summary, assume }      cases [{ name, V, N, M, H }]: the worst
+ *   checkCases(state, conn, built, cases, { version }) → { method, cases: [{ name, …checkJoint }], worst, rows, summary, assume }      cases [{ name, V, N, M, H }]: the worst.
+ *                                                       version: the model's, so that its frame is not made again when only the panel is drawn
  *       ratio of every limit state over all of them, with the case it is of. No case: a row that says so
  *   modelHash(state, conn) → 8 hexadecimal figures of everything the check reads: another hash, another model
  *
@@ -39,10 +40,10 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type };
 }
 
-export function checkCases(state, conn, built, cases, { method = null } = {}) {
+export function checkCases(state, conn, built, cases, { method = null, version = null } = {}) {
   const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built);
   if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); return { method: how, cases: [], worst: null, rows: C.R.rows, summary: summary(C.R.rows), assume: [] }; }
-  const took = cases.filter((c) => c.src), old = took.length > 0 && ((h) => took.some((c) => c.src.h !== h))(frameNow(state)), other = took.find((c) => c.src.m !== how);
+  const took = cases.filter((c) => c.src), old = took.length > 0 && ((h) => took.some((c) => c.src.h !== h))(frameNow(state, version)), other = took.find((c) => c.src.m !== how);
   const all = cases.map((c) => ({ name: c.name || '', ...checkJoint(state, conn, built, c, { method: how, D }) })), rows = [], at = new Map(), assume = new Map();
   { const R = context(D, { method: how }).R; if (old) R.open('forces', 'joint', '', 'forces-old'); if (other) R.open('forces', 'joint', '', 'forces-method', { from: other.src.m, to: how }); rows.push(...R.rows); }
   for (const [i, r] of all.entries()) {
