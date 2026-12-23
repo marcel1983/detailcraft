@@ -60,6 +60,7 @@ import { centerLength } from './rc/bars.js';
 import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
+import { accessFromLoop } from './access-hole.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
@@ -565,9 +566,9 @@ function convert(W, api, mid, fallbackName) {
       const x = n(pd.XDim), y = n(pd.YDim);
       if (Math.abs(n(pd.RoundingRadius) - Math.min(x, y) / 2) < 0.1 && Math.abs(x - y) > 0.1) return { O, ext, depth, prof: { kind: 'slot', r: Math.min(x, y) / 2, run: Math.abs(x - y), dir: norm(applyDir(Ms, x > y ? pos.X : pos.Y)) } };
     }
-    const slot = c === 'IfcArbitraryClosedProfileDef' ? slotOfLoop(readCurve(ref(pd.OuterCurve))?.loop) : null;
+    const loop = c === 'IfcArbitraryClosedProfileDef' ? readCurve(ref(pd.OuterCurve))?.loop : null, slot = loop ? slotOfLoop(loop) : null;
     if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
-    return { why: t('ifcimp.why.opening-shape', { cls: c }) };
+    return { why: t('ifcimp.why.opening-shape', { cls: c }), ...(loop ? { ext, loop: loop.map((q) => mul(apply(Ms, [q[0], q[1], 0]), toMm)) } : {}) };   // loop: what it is all the same, for a cut that has a shape of its own
   };
 
   /** An opening as a slot of a tube: a rectangle along the tube through one wall or two, or a slot open at the tube's end; null when it is not one. */
@@ -689,10 +690,12 @@ function convert(W, api, mid, fallbackName) {
       const host = voidsOf.get(oid), mid2 = host !== undefined ? memberOf.get(host) : undefined;
       if (mid2 === undefined) { skip(cls, t(host === undefined ? 'ifcimp.why.opening-alone' : 'ifcimp.why.opening-host')); continue; }
       const e = extrusionOf(op);
-      if (e.why) { skip(cls, e.why); continue; }
       const m = tx.s.members.find((x) => x.id === mid2);
       const pr = getProfile(m.profile, tx.s.profiles);
       const f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, pr.depth);
+      const hole = e.loop && accessFromLoop(e, pr, f, voff);   // a weld access hole (access-hole.js)
+      if (hole) { try { tx.addCut(mid2, hole); got(cls); } catch (err) { skip(cls, err.message); } continue; }
+      if (e.why) { skip(cls, e.why); continue; }
       const ax = dot(e.ext, f.x), au = dot(e.ext, f.u), av = dot(e.ext, f.v);
       const slot = tubeSlot(e, pr, f, voff);   // a slot in a tube's walls (part-cuts.js)
       if (slot) { try { tx.addCut(mid2, slot); got(cls); } catch (err) { skip(cls, err.message); } continue; }

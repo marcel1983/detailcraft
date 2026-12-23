@@ -20,6 +20,9 @@
  *   shape(c, part) → { r, q, sides, x0, x1, y, width, round, open }   how it is drawn and dimensioned: seen along r, on the walls `sides` (1: +r, −1: −r)
  *   turned(c, { L, rev, fu, fv })   the same cut on the part turned over
  *   form(c, near)   what tells it from another in a part mark
+ *   local(c, part)  the part's own cut from what a connection gives, for a kind that localCut's plates do not fit; note(c, part) its words on a
+ *             drawing; refusal the text that says why there is no NC file; shape's `pts`: an outline of its own, [x, y] with y rising, `full`
+ *             the place along the part to which it has its whole height
  * All consumers ask here and none names a kind.
  *
  *   isPartCut(c), isEndCut(c), slotsOf(part) → those of the part
@@ -49,6 +52,9 @@ export const cleanPartCut = (c) => (isPartCut(c) ? KINDS.get(c.kind).clean(c) : 
 export const onSection = (c, profile) => isPartCut(c) && KINDS.get(c.kind).on.includes(profile.kind) && (!c.turn || profile.kind === 'CHS');
 export const shapeOfCut = (c, part) => KINDS.get(c.kind).shape(c, part);
 export const turnPartCut = (c, how) => { const { id, conn } = c, t = KINDS.get(c.kind).turned(c, how); return { ...(id ? { id } : {}), ...cleanPartCut(t), ...(conn ? { conn } : {}) }; };
+/** A kind's own words for the drawings and for what the NC file cannot have, or null: the slots' (end-cut.js, nc1.js). */
+export const cutNote = (c, part) => KINDS.get(c.kind).note?.(c, part) || null;
+export const cutRefusal = (c) => KINDS.get(c.kind).refusal || null;
 export const cutForm = (c, near) => KINDS.get(c.kind).form(c, near);
 
 /** The section directions of a cut: r the way the plate reaches across the tube, q across the plate. */
@@ -122,6 +128,8 @@ defineCut('wallslot', {
  * null when the plate is not square to a wall of a rectangular tube, or not along the part.
  */
 export function localCut(c, part) {
+  const own = KINDS.get(c.kind)?.local;
+  if (own) { const k = onSection({ kind: c.kind }, part.profile) && own(c, part); return k ? cleanPartCut(k) : null; }   // a kind that says for itself where it is
   const f = part.frame, n = [dot(c.n, f.u), dot(c.n, f.v)], l = Math.hypot(...n);
   if (Math.abs(dot(c.n, f.x)) > 0.002 || l < 0.9 || !onSection({ kind: c.kind }, part.profile)) return null;
   const q = [n[0] / l, n[1] / l], r = [q[1], -q[0]], a = named(r, q);
@@ -348,6 +356,7 @@ export function slotEdges(part) {
 
 /** A cut's outline as it is seen along r: [[x, y]], y along q; open at the part's end. */
 export function outlineOfCut(s, n = 8) {
+  if (s.pts) return s.pts;
   const y0 = s.y - s.width / 2, y1 = s.y + s.width / 2, r = Math.min(s.round, s.x1 - s.x0);
   if (!s.open) return [[s.x0, y0], [s.x1, y0], [s.x1, y1], [s.x0, y1]];
   const sg = s.open === 'start' ? 1 : -1, out = s.open === 'start' ? s.x0 : s.x1, tip = s.open === 'start' ? s.x1 : s.x0;
@@ -412,13 +421,13 @@ export function notched(part, view, loop) {
   let l = loop;
   for (const q of slotsSeen(part, view)) {
     if (!q.open || !q.both) continue;
-    const start = q.open === 'start', far = part.length + 1e4, tip = start ? q.x1 : q.x0, r = Math.min(q.shape.round, q.x1 - q.x0), to = start ? tip - r : tip + r;
+    const start = q.open === 'start', far = part.length + 1e4, tip = start ? q.x1 : q.x0, r = q.shape.pts ? Math.abs(tip - q.shape.full) : Math.min(q.shape.round, q.x1 - q.x0), to = start ? tip - r : tip + r;
     if (area2(l) < 0) l = [...l].reverse();
     l = cutBox([l], { r: [1, 0], q: [0, 1], r0: start ? -far : to, r1: start ? to : far, q0: q.y0, q1: q.y1 }, false)[0] || l;
     if (!r) continue;
     const i = l.findIndex((p, k) => { const n = l[(k + 1) % l.length]; return Math.abs(p[0] - to) < 1e-3 && Math.abs(n[0] - to) < 1e-3 && Math.abs(Math.abs(p[1] - n[1]) - (q.y1 - q.y0)) < 1e-3; });
     if (i < 0) continue;
-    const arc = outlineOfCut(q.shape).slice(2, -2);   // from its lower side to its upper one
+    const arc = q.shape.pts ? q.shape.pts.filter((p) => (start ? p[0] > to + 1e-3 : p[0] < to - 1e-3)) : outlineOfCut(q.shape).slice(2, -2);   // from its lower side to its upper one
     l = [...l.slice(0, i + 1), ...(l[i][1] < l[(i + 1) % l.length][1] ? arc : arc.reverse()), ...l.slice(i + 1)];
   }
   return l;
@@ -431,6 +440,7 @@ export function slotLines(part, view) {
     const s = shapeOfCut(c, part);
     if (straightAt(s, V)) continue;
     const up = (u, v) => u * V.up[0] + v * V.up[1], near = (u, v) => u * V.n[0] + v * V.n[1];
+    if (s.pts) continue;   // in the web, seen on edge
     if (p.kind !== 'CHS') {   // in the walls seen on edge: across their thickness where the slot stops
       for (const g of s.sides) { const y = g * Math.sign(up(...s.r)); for (const x of s.open === 'start' ? [s.x1] : s.open === 'end' ? [s.x0] : [s.x0, s.x1]) out.push({ pts: [[x, y * half], [x, y * (half - p.t)]], hidden: true }); }
       continue;

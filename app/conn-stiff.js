@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * conn-stiff.js — what a moment connection puts in its column: stiffeners between the flanges (one level or both, part or full length) and
+ * doubler plates on the web. No DOM. mm. Used by end plates and flange plates (extendKind below) and by welded flanges (conn-moment.js).
+ *
+ * An end plate with only the stiffeners it always had is made by columnStiffeners (connections.js) as ever.
+ *
+ *   stiffen(c, p, C, S, levels, problems, ctx) → { plates, welds }
+ *     S       the column face the beam bears on (columnFace)
+ *     levels  [{ z, t, b, tag }] top and bottom: the middle height, thickness and width of what pushes on the column there
+ *
+ * Sizes checked, when the project is to AISC: 360-22 J10.8 (width of a stiffener with half the web at least a third of the flange or plate;
+ * thickness at least half of it, and width / 16; at least half the column's depth long). No strength is checked: how much of the force they
+ * take is the engineer's.
+ */
+import { add, mul, dot, norm, frame } from './geom.js';
+import { columnFace, stiffFull, maxStiffClip, buildEndPlate, num, plName, defineParams } from './connections.js';
+import { extendKind, allParams, isBeamEnd } from './conn-kinds.js';
+import { enMin } from './bolt-code.js';
+import { t } from './i18n.js';
+import { whereAt } from './sheet-lang.js';
+
+export const STIFF_MORE = { cstAt: 0, cstLen: 0, dblT: 0, dblSides: 1, dblExt: 0, dblJoint: 1, dblWeld: 6 };
+/** Settings of the column's stiffeners and doublers that say nothing now. */
+export const stiffHides = (p, k) => (['cstAt', 'cstLen'].includes(k) && !p.cstSides) || (k.startsWith('dbl') && k !== 'dblT' && !(p.dblT > 0));
+const aisc = () => enMin(1, 1) === 0;
+
+/** The levels at which this connection, or another on the same column, has stiffeners: [z]. */
+export function levelsFor(B, C, c, S) {
+  const p = allParams(c), bp = B.profile, N = B.m[c.end], O = c.end === 'start' ? B.m.end : B.m.start, run = Math.hypot(O[0] - N[0], O[1] - N[1]), rise = run > 1 ? (O[2] - N[2]) / run : 0, tilt = Math.hypot(1, rise);
+  if (c.type === 'endplate') { const top = N[2] + B.voff * tilt + (S.off + p.tp) * rise + bp.d * tilt / 2; return [{ z: top - bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'top' }, { z: top - bp.d * tilt + bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'bottom' }]; }
+  const plated = !p.flangeJoin, T = plated ? p.fpT : bp.tf, b = plated ? p.fpW : bp.bf, h = plated ? bp.d / 2 + T / 2 : bp.d / 2 - T / 2, mid = N[2] + B.voff * tilt + S.off * rise;   // where each plate or flange meets the column
+  return [{ z: mid + h * tilt, t: T, b, tag: 'top' }, { z: mid - h * tilt, t: T, b, tag: 'bottom' }];
+}
+
+export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
+  const out = { plates: [], welds: [] }, cp = C.profile, say = (k, v) => problems.push(t(k, v));
+  if (!p.cstSides && !(p.dblT > 0)) return out;
+  if (cp.kind !== 'I') { say('stiff.warn.column-i'); return out; }
+  if (S.onWeb) { say('conn.warn.cst-web'); return out; }
+  const fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]), ax = add(C.m.start, mul(cv, C.voff)), toBeam = Math.sign(dot(S.n, cv)) || 1;
+  const L = cp.d - 2 * cp.tf, z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]), at = (x, u, z) => { const q = add(ax, add(mul(cv, x), mul(cu, u))); return [q[0], q[1], z]; };
+  const tag = (q) => t('conn.cst.' + q.tag), used = levels.filter((q) => p.cstAt === 0 || !p.cstAt || (p.cstAt === 1) === (q.tag === 'top'));
+
+  // two connections on one column that put plates at one place: said by both
+  for (const o of ctx.conns || []) {
+    if (o.id === c.id || !isBeamEnd(o) || o.column !== c.column || (o.type !== 'endplate' && o.type !== 'moment')) continue;
+    const q = allParams(o), B = ctx.parts.get(o.beam); if (!B || !(q.cstSides || q.dblT > 0)) continue;
+    const O = o.end === 'start' ? B.m.end : B.m.start, N = B.m[o.end], way = [O[0] - N[0], O[1] - N[1], 0]; if (Math.hypot(...way) < 1) continue;
+    const F = columnFace(C, norm(way)); if (F.onWeb) continue;
+    const theirs = levelsFor(B, C, o, F);
+    if (p.cstSides && q.cstSides && used.some((a) => theirs.some((b) => (!q.cstAt || (q.cstAt === 1) === (b.tag === 'top')) && Math.abs(a.z - b.z) < (p.cstT + q.cstT) / 2 + 1))) say('stiff.warn.twice', { other: o.id });
+    if (p.dblT > 0 && q.dblT > 0 && Math.min(levels[0].z, theirs[0].z) > Math.max(levels[1].z, theirs[1].z)) say('stiff.warn.doubler-twice', { other: o.id });
+  }
+
+  // the doubler: flat on the web, between its fillets
+  const dbl = p.dblT > 0 ? (p.dblSides === 2 ? [1, -1] : [1]) : [], flat = Math.floor((L - 2 * (cp.r || 0)) * 10 + 1e-6) / 10;
+  let through = p.dblExt > 0, made = false;
+  if (dbl.length) {
+    const both = p.cstSides && !p.cstAt && !(p.cstLen > 0) && (p.cstSides >= 2 || p.dblSides !== 2);
+    if (!through && !both) say('stiff.warn.doubler-ends');
+    else if (flat < 40) say('stiff.warn.doubler-room');
+    else {
+      const [hi, lo] = levels, top = through ? hi.z + hi.t / 2 + p.dblExt : hi.z - p.cstT / 2, bot = through ? lo.z - lo.t / 2 - p.dblExt : lo.z + p.cstT / 2, a = Math.max(bot, z0), b = Math.min(top, z1);
+      if (through && (a > bot + 0.1 || b < top - 0.1)) say('stiff.warn.doubler-cut');
+      dbl.forEach((sg, i) => {
+        const u = sg * (cp.tw + p.dblT) / 2, st = at(0, u, a), en = at(0, u, b), f = frame(st, en, 0), key = c.id + '.db' + (i + 1);
+        out.plates.push({ key, role: t('stiff.role.doubler'), profileName: plName(p.dblT, flat), material: p.plateGrade || 'A36', start: st, end: en, rotation: Math.atan2(dot(cu, f.u) * -1, dot(cu, f.v)) * 180 / Math.PI, position: 'middle', attachTo: c.column });
+        const W = { conn: c.id, between: [c.column, key] };
+        if (p.dblJoint === 0) out.welds.push({ ...W, kind: 'fillet', size: p.dblWeld, length: 2 * (b - a) + 2 * flat, ...whereAt('stiff.weld.doubler'), allRound: true });
+        else {
+          out.welds.push({ ...W, kind: 'cjp', size: 0, length: 2 * (b - a), ...whereAt('stiff.weld.doubler-side'), open: mul(cu, sg) });
+          if (through) out.welds.push({ ...W, kind: 'fillet', size: p.dblWeld, length: 2 * flat, ...whereAt('stiff.weld.doubler-end') });
+        }
+      });
+      made = true;
+      if (p.dblWeld > p.dblT + 1e-6 && (p.dblJoint === 0 || through)) say('conn.warn.cst-weld', { weld: num(p.dblWeld), t: num(p.dblT) });
+    }
+  }
+  if (!p.cstSides) return out;
+
+  // the stiffeners: from the web, or from the face of a doubler that runs past them
+  const sides = p.cstSides >= 2 ? [1, -1] : [1];
+  const part = p.cstLen > 0 && p.cstLen < L - 1, Ls = part ? p.cstLen : L;
+  if (p.cstLen > L + 1e-6) say('stiff.warn.long', { l: num(p.cstLen), clear: num(L) });
+  if (p.cstWeld > p.cstT + 1e-6) say('conn.warn.cst-weld', { weld: num(p.cstWeld), t: num(p.cstT) });
+  const told = new Set(), once = (k, v) => { if (!told.has(k)) { told.add(k); say(k, v); } };
+  levels.forEach((q, li) => {
+    if (!used.includes(q)) return;
+    let z = q.z; if (z >= z0 - 1e-6 && z <= z1 + 1e-6) z = Math.min(Math.max(z, z0 + p.cstT / 2), z1 - p.cstT / 2);
+    if (z - p.cstT / 2 < z0 - 1e-6 || z + p.cstT / 2 > z1 + 1e-6) { say('conn.warn.cst-off', { at: tag(q) }); return; }
+    if (Math.abs(z - q.z) > 0.5) say('stiff.warn.moved', { at: tag(q), d: num(Math.abs(z - q.z)) });
+    sides.forEach((sg, si) => {
+      const on = made && through && dbl.includes(sg) ? p.dblT : 0, full = Math.floor((stiffFull(cp) - on) * 10 + 1e-6) / 10;
+      if (!(full > 1)) { once('conn.warn.cst-small'); return; }
+      let w = p.cstWidth > 0 ? Math.floor(p.cstWidth * 10 + 1e-9) / 10 : full;
+      if (w > full + 1e-6) { once('conn.warn.cst-width', { from: num(w), to: num(full) }); w = full; }
+      const most = maxStiffClip(w, Ls); let k = p.cstClip;
+      if (k > most + 1e-6) { once('conn.warn.cst-clip-max', { from: num(k), to: num(most) }); k = most; } else if (k > 0 && k < cp.r - 1e-6) { once('conn.warn.cst-clip-min', { from: num(k), to: num(Math.min(cp.r, most)), r: num(cp.r) }); k = Math.min(cp.r, most); }
+      if (aisc()) {   // J10.8
+        if (w + cp.tw / 2 < q.b / 3 - 0.05) once('stiff.warn.narrow', { w: num(w + cp.tw / 2), need: num(q.b / 3) });
+        if (p.cstT < q.t / 2 - 0.05) once('stiff.warn.thin', { t: num(p.cstT), need: num(q.t / 2) }); if (p.cstT < w / 16 - 0.05) once('stiff.warn.slender', { t: num(p.cstT), need: num(w / 16) });
+        if (part && Ls + cp.tf < cp.d / 2 - 0.05) once('stiff.warn.short', { l: num(Ls + cp.tf), need: num(cp.d / 2) });
+      }
+      // from the inside of the flange the beam pushes on, toward the other
+      const um = sg * (cp.tw / 2 + on + w / 2), from = toBeam * L / 2, st = at(from, um, z), en = at(from - toBeam * Ls, um, z), f = frame(st, en, 0), hw = w / 2, web = dot(f.u, cu) * sg > 0 ? -1 : 1;   // which side of the plate's own y the web is on
+      const loop = k > 1e-6 ? [[0, web * (hw - k)], [k, web * hw], ...(part ? [[Ls, web * hw]] : [[Ls - k, web * hw], [Ls, web * (hw - k)]]), [Ls, -web * hw], [0, -web * hw]] : null, key = c.id + '.cs' + (li * 2 + si + 1);
+      out.plates.push({ key, role: t('conn.role.col-stiffener'), profileName: plName(p.cstT, w), material: p.plateGrade || 'A36', start: st, end: en, rotation: 0, position: 'middle', attachTo: c.column, ...(loop ? { outline: { pts: web < 0 ? loop : loop.reverse() } } : {}) });
+      out.welds.push({ conn: c.id, kind: 'fillet', size: p.cstWeld, between: [on ? c.id + '.db' + (dbl.indexOf(sg) + 1) : c.column, key], length: 2 * (Ls - (part ? 1 : 2) * k), ...whereAt(on ? 'stiff.weld.to-doubler' : 'stiff.weld.to-web'), both: true },
+        { conn: c.id, kind: 'fillet', size: p.cstWeld, between: [c.column, key], length: (part ? 2 : 4) * (w - k), ...whereAt('stiff.weld.to-flange'), both: true });
+      if (made && !through && dbl.includes(sg)) out.welds.push({ conn: c.id, kind: 'fillet', size: p.dblWeld, between: [c.id + '.db' + (dbl.indexOf(sg) + 1), key], length: flat, ...whereAt('stiff.weld.doubler-stiffener') });
+    });
+  });
+  return out;
+}
+
+defineParams({
+  cstAt: { label: 'stiff.param.at', help: 'stiff.help.at', choices: [0, 1, 2] }, cstLen: { label: 'stiff.param.len', help: 'stiff.help.len' },
+  dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', choices: [1, 2] },
+  dblExt: { label: 'stiff.param.dbl-ext', help: 'stiff.help.dbl-ext' }, dblJoint: { label: 'stiff.param.dbl-joint', help: 'stiff.help.dbl-joint', choices: [0, 1] }, dblWeld: { label: 'stiff.param.dbl-weld' },
+});
+const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0; };
+extendKind('endplate', {
+  params: STIFF_MORE, hides: stiffHides,
+  methods: [{
+    when: newer, scans: true,
+    build(c, ctx) {
+      const made = buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
+      const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems];
+      const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx);
+      return { ...made, plates: [...made.plates, ...more.plates], welds: [...made.welds, ...more.welds], problems: [...new Set(problems)] };
+    },
+  }],
+});

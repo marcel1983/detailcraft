@@ -182,7 +182,7 @@ export const GIRDER_KEYS = new Set(['girder', 'full', 'clipA', 'clipB']);
 export const weldPending = (w) => (w.kind === 'fillet' && !w.size) || (w.kind === 'pjp' && !(w.groove?.angle && w.groove?.depth && w.groove?.throat));   // a PJP needs its bevel, S and E
 /** A groove weld's settings, by prefix: 'fp' a moment joint's flange plates (fpWeld their fillets), 'f' an end plate's or a base plate's
  * flanges (their fillets are the joint's own weld, which the web keeps). Double 1: both faces beveled, S and E on each, back gouging implied. */
-const GROOVE_KEYS = { fp: { W: 'fpWeld' }, f: { W: null } };
+const GROOVE_KEYS = { fp: { W: 'fpWeld' }, f: { W: null }, w: { W: null } };   // 'w': a beam's flanges welded to the column itself (conn-moment.js)
 /** Settings that say nothing for the weld chosen: a fillet has no bevel, a complete joint penetration weld no size. */
 export const weldHides = (p, k, pre = 'fp') => {
   const K = (n) => pre + n, W = GROOVE_KEYS[pre].W;
