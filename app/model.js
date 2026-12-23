@@ -1625,7 +1625,7 @@ export function readModel(text) {
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));
-  const refs = readBackgrounds(j, uid);   // drawings laid under the model; their files are kept by the Model, outside the state
+  const refs = readBackgrounds(j);   // drawings laid under the model; their files are kept by the Model, outside the state
   if (refs.list.length) s.backgrounds = refs.list;
   if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
   if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));

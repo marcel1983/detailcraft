@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 0833f5ab
+from: 20183909
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -48,7 +48,7 @@ DetailCraft comprueba cada campo de un archivo antes de usarlo. Lo que no puede 
 
 ### Qué abre
 
-Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, pilares, barras, placas, rejillas y niveles, con los agujeros y recortes practicados y sus tornillos como tornillos sueltos; un informe indica lo que se omitió. Consulte [Exportación IFC](topic:ifc-export#import). Todavía no abre archivos DWG, DXF ni modelos de otros programas de detallado: al intentarlo aparece «DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json más antiguo) y archivos IFC (.ifc).».
+Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, pilares, barras, placas, rejillas y niveles, con los agujeros y recortes practicados y sus tornillos como tornillos sueltos; un informe indica lo que se omitió. Consulte [Exportación IFC](topic:ifc-export#import). Un dibujo DXF, DWG o PDF se pone debajo del modelo abierto ([Poner un dibujo debajo del modelo](topic:backgrounds)). Todavía no abre modelos de otros programas de detallado: al intentarlo aparece «DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo.».
 
 ## Trabajo perdido, archivos recientes, la aplicación de escritorio
 

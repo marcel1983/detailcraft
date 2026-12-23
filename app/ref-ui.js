@@ -85,14 +85,14 @@ export function mountRefUi(ctx) {
   }
   function move(l) {
     if (!job || !layer) return; const how = STEPS[job.kind][job.pts.length]; if (!l) { layer.cursor(job.pts, job.pts.length > 1); return; }
-    if (how === 'line') { const h = layer.lineAt(l, job.id), f = h && store.look(h.r).flat; layer.cursor(h ? [0, 2].map((q) => place(h.r).at([f.xy[4 * h.i + q], f.xy[4 * h.i + q + 1]])) : [], !!h); return; }
+    if (how === 'line') { const h = layer.lineAt(l, job.id, make.which), f = h && store.look(h.r).flat; layer.cursor(h ? [0, 2].map((q) => place(h.r).at([f.xy[4 * h.i + q], f.xy[4 * h.i + q + 1]])) : [], !!h); return; }
     const p = pointAt(l, how); if (!p) { layer.cursor(job.pts, false); return; }
     if (job.kind === 'box' && job.pts.length) { const r = rec(job.id), P = place(r), a = P.back(job.pts[0]), b = P.back(p); layer.cursor([a, [b[0], a[1]], b, [a[0], b[1]]].map(P.at), 'box'); return; }
     layer.cursor([...job.pts, p], job.pts.length % 2 === 1 || job.kind === 'plane');
   }
   function click(hit, l) {
     if (!job) return; const r = rec(job.id); if (!r) { ctx.setTool('select'); return; } const how = STEPS[job.kind][job.pts.length];
-    if (how === 'line') { const h = layer.lineAt(l, r.id); if (!h) { print(tr('bg.say.miss')); return; } make.toggle(h.i); return; }
+    if (how === 'line') { const h = layer.lineAt(l, r.id, make.which); if (!h) { print(tr('bg.say.miss')); return; } make.toggle(h.i); return; }
     const p = pointAt(l, how); if (!p) { print(tr('bg.say.miss')); return; }
     if (job.pts.length && Math.hypot(...p.map((v, i) => v - job.pts.at(-1)[i])) < 1e-6 && how !== 'any') { print(tr('app.place.same')); return; }
     job.pts.push(p); if (job.pts.length < STEPS[job.kind].length) { ctx.renderProps(); print(say()); return; } void finish(r, job);

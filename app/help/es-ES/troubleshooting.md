@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: 3050f1fd
+from: a892588f
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -34,7 +34,7 @@ Más información en [Navegadores y ordenadores](common:browsers).
 
 ## Al hacer clic en la vista no pasa nada
 
-- **No hay ninguna intersección cerca del clic.** Las herramientas de colocación solo se ajustan a las intersecciones de la rejilla. Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
+- **No hay ninguna intersección cerca del clic.** Las herramientas de colocación se ajustan a las intersecciones de la rejilla y a las líneas de un [fondo](topic:backgrounds). Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
 - **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
 - **Arrastró.** Si pulsa y suelta a más de unos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que pulsó.
 - **La pieza está cortada.** En {{ui:Planta}} y {{ui:Alzado}}, el acero fuera del corte se oculta y no puede seleccionarse. Cambie a {{ui:3D}}.
@@ -116,7 +116,7 @@ Los avisos no impiden construir una conexión ni una zapata; le piden que la com
 
 | Mensaje | Causa |
 |---|---|
-| DetailCraft abre sus propios modelos (.detailcraft, o un .detailcraft.json anterior) y archivos IFC (.ifc). | El archivo es de otro tipo, por ejemplo un DWG o un DXF |
+| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo. | El archivo es de otro tipo, por ejemplo el modelo de otro programa |
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo lo guardó un DetailCraft más reciente (formato 2). | Ábralo con el DetailCraft más reciente que lo guardó |

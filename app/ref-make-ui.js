@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * ref-make-ui.js — grid lines and members from the lines of a background: the lines are clicked, taken by layer or by a box of two corners; the list says what each would be and what is
- * refused and why; nothing is made before the button, and it is one step to undo. mountRefMake(ctx) → { start(r, what), active(r), panel(r, flat), toggle(i), box(b), stop() }
+ * refused and why; nothing is made before the button, and it is one step to undo. mountRefMake(ctx) → { start(r, what), active(r), panel(r, flat), toggle(i), which(lines) → line, box(b), stop() }
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
@@ -21,6 +21,11 @@ export function mountRefMake(ctx) {
   function stop() { if (!now) return; now = null; paint(); }
   function done() { stop(); ctx.setTool('select'); ctx.again(); }
   function toggle(i) { if (!now) return; if (now.lines.has(i)) now.lines.delete(i); else if (now.lines.size >= MOST) { print(tr('bg.make.many', { max: MOST })); return; } else now.lines.add(i); paint(); print(tr('bg.make.chosen', { n: now.lines.size })); ctx.again(); }
+  /** Of the lines that run one over the other: one that is chosen (the click takes it away), else the longest for grid lines and the shortest for members (a beam drawn on its grid line). */
+  function which(list) {
+    const f = now && ctx.store.look(ctx.rec(now.id)).flat; if (!f || list.length < 2) return list[0]; const on = list.find((i) => now.lines.has(i)); if (on !== undefined) return on;
+    const len = (i) => Math.hypot(f.xy[4 * i + 2] - f.xy[4 * i], f.xy[4 * i + 3] - f.xy[4 * i + 1]) * (now.what === 'grids' ? -1 : 1); return [...list].sort((a, b) => len(a) - len(b))[0];
+  }
   function add(list) { const n = list.filter((i) => !now.lines.has(i)); if (now.lines.size + n.length > MOST) { print(tr('bg.make.many', { max: MOST })); return; } for (const i of n) now.lines.add(i); paint(); print(tr('bg.make.chosen', { n: now.lines.size })); ctx.again(); }
   function box(b) { if (!now) return; const ix = ctx.store.index(ctx.rec(now.id)), got = ix ? ix.inBox(b) : []; ctx.setJob({ kind: 'lines', id: now.id }); add(got); }
   const row = (label, n) => { n.id = 'dc-bgm-' + (++serial); return el('div', { className: 'dc-bg-row' }, el('label', { for: n.id }, label), el('div', {}, n)); };
@@ -52,12 +57,12 @@ export function mountRefMake(ctx) {
     const all = el('input', { type: 'text', className: 'dc-input', value: n.profile, placeholder: tr('bg.make.profile.default'), dataset: { bgProfile: '' }, autocomplete: 'off' }); all.addEventListener('change', () => { const s = all.value.trim(); if (s && !known(s)) { print(tr('model.err.profile-unknown', { name: s })); all.setAttribute('aria-invalid', 'true'); return; } n.profile = known(s); ctx.again(); });
     const out = [row(tr('bg.make.type'), pick([['auto', tr(lieOn(r).kind === 'level' ? 'bg.make.type.auto.flat' : 'bg.make.type.auto.up')], ...['beam', 'column', 'brace'].map((k) => [k, tr('bg.make.type.' + k)])], n.type, (v) => { n.type = v; }, { bgType: '' })), row(tr('bg.make.profile'), all), row(tr('bg.make.snap'), ctx.numIn(n.snap, (v) => { n.snap = v; ctx.again(); }, { min: 0, max: 600 }))]; const off = M.rows.flatMap((m) => m.notes.filter((q) => q.key === 'near').map((q) => q.d));
     if (off.length) out.push(el('p', { className: 'dc-bg-warn', dataset: { bgOff: '' } }, tr('bg.make.off', { n: off.length, d: Math.ceil(Math.max(...off)) })));
-    if (M.rows.length) out.push(table(['type', 'profile', 'read', 'from', 'to', 'notes'], M.rows.slice(0, SHOWN).map((m) => { const i = el('input', { type: 'text', className: 'dc-input', value: prof(m), 'aria-label': tr('bg.make.col.profile'), dataset: { bgRowProfile: String(m.i) }, autocomplete: 'off' }); i.addEventListener('change', () => { const k = known(i.value); if (!k) { i.setAttribute('aria-invalid', 'true'); print(tr('model.err.profile-unknown', { name: i.value.trim() })); return; } n.prof.set(key(m), k); ctx.again(); }); return el('tr', {}, el('td', {}, tick(key(m), prof(m))), el('td', {}, tr('bg.make.type.' + m.type)), el('td', {}, i), el('td', {}, m.read ? tr('bg.make.read', { s: m.read }) : tr('bg.make.unread.profile')), el('td', {}, p1(m.start)), el('td', {}, p1(m.end)), el('td', {}, m.notes.map((q) => tr('bg.make.note.' + q.key, { d: q.d })).join(' '))); })));
+    if (M.rows.length) out.push(table(['type', 'profile', 'read', 'from', 'to', 'notes'], M.rows.slice(0, SHOWN).map((m) => { const i = el('input', { type: 'text', className: 'dc-input', value: prof(m), 'aria-label': tr('bg.make.col.profile'), dataset: { bgRowProfile: String(m.i) }, autocomplete: 'off' }); i.addEventListener('change', () => { const k = known(i.value); if (!k) { i.setAttribute('aria-invalid', 'true'); print(tr('model.err.profile-unknown', { name: i.value.trim() })); return; } n.prof.set(key(m), k); ctx.again(); }); return el('tr', {}, el('td', {}, tick(key(m), prof(m))), el('td', {}, tr('bg.make.type.' + m.type)), el('td', {}, i), el('td', {}, m.read ? tr('bg.make.read', { s: m.read }) : tr('bg.make.unread.profile')), el('td', {}, p1(m.start)), el('td', {}, p1(m.end)), el('td', {}, [...new Set(m.notes.map((q) => tr('bg.make.note.' + q.key, { d: q.d })))].join(', '))); })));
     if (M.rows.length > SHOWN) out.push(el('p', { className: 'dc-note' }, tr('bg.make.more', { n: M.rows.length - SHOWN }))); out.push(...refusals(M.no));
     const use = M.rows.filter((m) => !n.not.has(key(m))), guess = use.filter((m) => !m.read && !n.prof.has(key(m)) && !n.profile).length; if (guess) out.push(el('p', { className: 'dc-bg-warn', dataset: { bgGuess: '' } }, tr('bg.make.guess', { n: guess })));
     out.push(btn(tr('bg.make.do.members', { n: use.length }), () => { const ids = ctx.edit(tr('bg.undo.members'), (tx) => use.map((m) => { const d = defaultsFor(m.type); return tx.addMember({ type: m.type, profile: prof(m), material: materialFor(prof(m), d), start: m.start, end: m.end, position: d.position, phase: ST.curPhase }); })); if (!ids) return; done(); ctx.setSelection(ids.map((id) => ({ kind: 'member', id }))); print(tr('bg.make.done.members', { n: ids.length })); }, { main: true, off: !use.length, data: { bgDo: '' } })); return out;
   }
   /** The usual steel of a section: that of the default of its kind of shape. */
   function materialFor(name, d) { const k = getProfile(name, ST.model.state.profiles)?.kind; return /^(HSS|RHS|TUBE|PIPE|CHS)/i.test(name) || k === 'HSS' ? defaultsFor('brace').material : k === 'W' || k === 'I' ? defaultsFor('beam').material : /^(L|2L|C|MC|PL)\d/i.test(name) ? 'A36' : d.material; }
-  return { start, active: (r) => now?.id === r.id, panel, toggle, box, stop };
+  return { start, active: (r) => now?.id === r.id, panel, toggle, which, box, stop };
 }

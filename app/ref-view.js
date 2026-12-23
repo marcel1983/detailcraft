@@ -8,7 +8,8 @@
  *     clip(planes), grow(box)                  view3d.js: the cut of the view; the box "Fit" goes by
  *     snap(px, py, most) → { p, ref, kind, d } | null           the point of a background under the pointer
  *     near(points) → [[x, y, z]]               view3d.js, dragging: the points of the backgrounds close to these
- *     lineAt({ x, y, w, h }) → { r, i } | null  onPlane(r, l) → [x, y, z]      for the tools
+ *     lineAt({ x, y, w, h }, id, choose) → { r, i } | null    choose(list): which of the lines that run there, one over the other
+ *       onPlane(r, l) → [x, y, z]      for the tools
  *     mark(r, lines | null)                    draws lines in the color of what is picked
  *     focus(r, box)                            zooms to a box of the drawing
  *     compare = id | ''                        the background shown against the revision before it
@@ -118,11 +119,13 @@ export class RefLayer {
     return best;
   }
   near(points) { const S = this.v.screenFn(), out = []; for (const p of points.slice(0, 40)) { const q = S(p); if (q.behind) continue; const s = this.snap(q.x, q.y, 18); if (s && s.kind !== 'on') out.push(s.p); } return out; }
-  lineAt(l, only = null) { let best = null; this.each(l, (r, h, ix, u) => { if (only && r.id !== only) return; const n = ix.near(h.on, PX * u); if (n && (!best || n.d / u < best.d)) best = { r, i: n.i, d: n.d / u }; }); return best; }
+  lineAt(l, only = null, choose = (list) => list[0]) { let best = null; this.each(l, (r, h, ix, u) => { if (only && r.id !== only) return; const n = ix.near(h.on, PX * u); if (!n || (best && n.d / u >= best.d)) return; const all = [n.i]; ix.hits(h.on, n.d + u, (i) => { if (!all.includes(i) && all.length < 50) all.push(i); }); best = { r, i: choose(all), d: n.d / u }; }); return best; }
   mark(r, lines) {
-    if (this.marked) { this.root.remove(this.marked); this.marked.geometry.dispose(); this.marked.material.dispose(); this.marked = null; }
+    if (this.marked) { this.root.remove(this.marked); this.marked.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.marked = null; }
     const f = r && lines?.length ? this.store.look(r).flat : null;
-    if (f) { const P = place(r), q = lines.flatMap((i) => [P.at([f.xy[4 * i], f.xy[4 * i + 1]]), P.at([f.xy[4 * i + 2], f.xy[4 * i + 3]])]).flat(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); this.marked = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: this.v.colors.pick, depthTest: false })); this.marked.renderOrder = 19; this.root.add(this.marked); }
+    if (f) {   // wide bands: a line of the same color as the mark is still seen to be chosen
+      const set = new Set(lines), it = this.items.get(r.id), B = f.main || f.box || [0, 0, 1, 1], m = this.bands(r, f, (i) => set.has(i), this.v.colors.pick, Math.max(B[2] - B[0], B[3] - B[1]) / 450); if (it && m) { m.material.opacity = 0.5; m.material.depthTest = false; m.renderOrder = 19; this.marked = new THREE.Group(); this.marked.matrixAutoUpdate = false; this.marked.matrix.copy(it.g.matrix); this.marked.add(m); this.root.add(this.marked); this.marked.updateMatrixWorld(true); }
+    }
     this.v.render();
   }
   focus(r, b) { const P = place(r), c = P.at([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); this.v.focusPoint(c, Math.max(1500, 1.6 * r.k * Math.max(b[2] - b[0], b[3] - b[1])));

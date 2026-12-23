@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 3f245287
+from: 8adcb357
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -13,7 +13,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 |---|---|
 | Recortar, dividir o unir miembros rolados, doblados y armados y placas con contorno propio; recortar un extremo que tiene una conexión | Cambie la curva, los dobleces, los tamaños o el contorno en {{ui:Propiedades}}; elimine la conexión, recorte y agréguela de nuevo ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)) |
 | Reflejar en un plano inclinado; matrices a lo largo de una trayectoria o en dos direcciones a la vez; elegir con el puntero la línea de un giro | Reflejar funciona en planta; girar funciona en planta o alrededor de una línea que usted escribe ([Desplazar, girar o aplicar simetría](topic:select-and-change#move-rotate-or-mirror)); una matriz hace copias en línea o girando en planta ([Hacer una matriz de la selección](topic:select-and-change#array-a-selection)): haga la matriz de la primera fila y luego la de toda la fila |
-| Puntos fuera de la rejilla al hacer clic | Coloque sobre la rejilla y luego escriba las coordenadas finales |
+| Puntos fuera de los ejes al hacer clic, donde ningún fondo tiene uno | Ajústese a un dibujo [puesto debajo del modelo](topic:backgrounds), o coloque sobre los ejes y escriba las coordenadas de los extremos |
 | Elevaciones a lo largo de ejes numerados; vistas guardadas; planos de trabajo | Use {{ui:3D}}, o {{ui:Agregar por ejes}} |
 | Perforaciones dibujadas como cortes reales en la vista 3D | Las perforaciones se ven como tapones oscuros; son reales en todas las exportaciones |
 | Despatines en ángulos, tubos redondos y C y Z formadas en frío, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I, canales, tes y tubos rectangulares: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
@@ -87,6 +87,7 @@ DetailCraft construye estas conexiones:
 | Pasar a mano una pieza a otro espacio o a otra hoja de piezas pequeñas; dos tamaños de espacio en una hoja | {{ui:Agrupar piezas pequeñas…}} llena las hojas por marca, espesor, perfil o tamaño ([Agrupar piezas pequeñas en una hoja](topic:shop-drawings#put-small-parts-together-on-a-sheet)) |
 | Dibujo libre en una hoja, más allá de [cotas](topic:drawings#move-or-hide-a-dimension), [secciones, detalles y vistas](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view), [marcas, símbolos de soldadura y vistas movidos](topic:drawings#move-or-hide-marks-weld-symbols-and-views) y [notas, símbolos de soldadura y figuras](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet): figuras con más puntos, penetración excesiva (melt-through) y soldaduras combinadas en un mismo lado del símbolo, seleccionar y mover varias cosas a la vez | Cambie el modelo y vuelva a generar el dibujo; marque el PDF en una aplicación de PDF como MarkupCraft |
 | El modelo a escala real en espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF de tamaño completo del papel, con objetos de cota ([Dibujos de disposición general y de ensamble](topic:drawings#download)) |
+| Un dibujo de fondo en una lámina o en un archivo exportado; archivos DWG anteriores a 2000 como fondo; una viga dibujada con dos líneas reconocida como una pieza | Los fondos son para la pantalla; guarde los DWG antiguos como DXF; elija la línea de centro de la viga ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
 | Archivos NC de tubos redondos con agujeros, de ángulos y tubos redondos con un recorte, de C y Z formadas en frío, y de canales, ángulos, tes, tubos y placas con un extremo cortado en ángulo | Estas piezas se quedan sin archivo NC; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Marcas en archivos NC aparte de la marca de pieza y de las placas soldadas a un perfil I | Se escriben la marca de pieza (SI) y los contornos de las placas soldadas a un perfil I (KO); vea [Enviar archivos NC al taller](topic:nc-export) |
 | Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
