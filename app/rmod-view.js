@@ -114,7 +114,7 @@ export class ModelLayer {
   // ---- showing ----
   mark(list) {
     this.marks = list; wipe(this, 'markG'); const by = new Map(); for (const m of list) (by.get(m.id) || by.set(m.id, []).get(m.id)).push(m.i);
-    for (const [id, l] of by) { const it = this.items.get(id); if (!it || it.r.hidden) continue; const g = this.body(it.flat, l.filter((i) => i < it.flat.n).slice(0, 20000), this.v.colors.pick, 0.6); this.put(g, it.L); (this.markG ||= new THREE.Group()).add(g); }
+    for (const [id, l] of by) { const it = this.items.get(id); if (!it || it.r.hidden) continue; const g = this.body(it.flat, l.filter((i) => i < it.flat.n && it.shown[i]).slice(0, 20000), this.v.colors.pick, 0.6); this.put(g, it.L); (this.markG ||= new THREE.Group()).add(g); }
     if (this.markG) this.over.add(this.markG); this.clip(this.planes);
   }
   /** Bodies shown over everything: the two of a clash. bodies: [{ pos (mm), idx }, color]. */

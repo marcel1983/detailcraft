@@ -10540,5 +10540,8 @@
   "clash.rep.pictures": "Solo las primeras {max} llevan imagen.",
   "clash.rep.no-picture": "(sin imagen)",
   "clash.rep.none": "No hay interferencias que listar.",
-  "clash.rep.page": "{n} de {all}"
+  "clash.rep.page": "{n} de {all}",
+  "rm.cmp.list": "Lista de cambios en Excel",
+  "clash.near": "{grid}, a {d} m, z {z}",
+  "clash.not.pairs": "Ninguna regla en uso compara: {list}."
 }

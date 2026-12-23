@@ -10645,5 +10645,8 @@
   "clash.rep.pictures": "Only the first {max} have a picture.",
   "clash.rep.no-picture": "(no picture)",
   "clash.rep.none": "There are no clashes to list.",
-  "clash.rep.page": "{n} of {all}"
+  "clash.rep.page": "{n} of {all}",
+  "rm.cmp.list": "List of changes in Excel",
+  "clash.near": "{grid}, {d} m from it, z {z}",
+  "clash.not.pairs": "No rule in use compares: {list}."
 }

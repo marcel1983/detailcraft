@@ -97,6 +97,10 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
 
   for (const r of rules) if (r.off) checked.push({ rule: r.id, a: 0, b: 0, near: 0, found: 0, why: 'off' });
   sets.slice(1).forEach((s, i) => { if (s.off) note('ref-off', { n: s.off, name: models[i].r.name }); });
+  { const has = ['steel', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'ref'].filter((g) => group(g).at.length), cast = has.some((g) => CAST.has(g)), covers = (g, x) => g === x, left = [];   // what is there and no rule in use compares
+    if (cast && has.includes('anchors')) note('anchors'); if (cast && has.includes('rebar')) note('bars');
+    has.forEach((x, i) => { for (const y of has.slice(i)) { if ([x, y].some((g) => CAST.has(g)) && [x, y].some((g) => g === 'anchors' || g === 'rebar')) continue; if (!on.some((r) => (r.kind === 'touch' || r.kind === 'clear') && ((covers(r.a, x) && covers(r.b, y)) || (covers(r.a, y) && covers(r.b, x))))) left.push([x, y]); } });
+    if (left.length) note('pairs', { pairs: left }); }
   if (phases) note('phases'); if (opened.size) note('open', { n: opened.size }); if (torn.size) note('torn', { n: torn.size }); if (cut) note('cut', { max: MAX_ITEMS }); if (built.studs?.size) note('studs'); if (built.welds?.length) note('welds');
   const all = new Set(ours.list.map((p) => p.key)), refs = new Map(models.map(({ r, flat }) => [r.id, { keys: null, flat, r }]));
   /** Whether a piece was looked at, or is no longer in the model. */

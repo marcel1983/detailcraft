@@ -17,8 +17,8 @@ export const MAX_RULES = 100, WRENCH_ROOM = 60;
 const R = (id, kind, a, b, gap, off = false) => Object.freeze({ id, kind, a, b, gap, ...(off ? { off: true } : {}) });
 export const DEFAULT_RULES = Object.freeze([
   R('steel-steel', 'touch', 'steel', 'steel', 1), R('bolts-steel', 'touch', 'bolts', 'steel', 1), R('steel-footings', 'touch', 'steel', 'footings', 1), R('steel-concrete', 'touch', 'steel', 'concrete', 1),
-  R('footings-footings', 'touch', 'footings', 'footings', 1), R('footings-concrete', 'touch', 'footings', 'concrete', 1), R('concrete-concrete', 'touch', 'concrete', 'concrete', 10, true), R('anchors-rebar', 'touch', 'anchors', 'rebar', 1),
-  R('steel-ref', 'touch', 'steel', 'ref', 1), R('bolts-ref', 'touch', 'bolts', 'ref', 1), R('footings-ref', 'touch', 'footings', 'ref', 1, true), R('concrete-ref', 'touch', 'concrete', 'ref', 1, true),
+  R('footings-footings', 'touch', 'footings', 'footings', 1), R('footings-concrete', 'touch', 'footings', 'concrete', 1), R('concrete-concrete', 'touch', 'concrete', 'concrete', 10, true), R('anchors-steel', 'touch', 'anchors', 'steel', 1), R('anchors-rebar', 'touch', 'anchors', 'rebar', 1),
+  R('steel-ref', 'touch', 'steel', 'ref', 1), R('bolts-ref', 'touch', 'bolts', 'ref', 1), R('anchors-ref', 'touch', 'anchors', 'ref', 1), R('footings-ref', 'touch', 'footings', 'ref', 1, true), R('concrete-ref', 'touch', 'concrete', 'ref', 1, true),
   R('steel-ref-clear', 'clear', 'steel', 'ref', 50, true),
   R('wrench-steel', 'wrench', 'bolts', 'steel', WRENCH_ROOM), R('wrench-ref', 'wrench', 'bolts', 'ref', WRENCH_ROOM),
   R('twice-steel', 'twice', 'steel', 'steel', 1), R('twice-bolts', 'twice', 'bolts', 'bolts', 1), R('twice-ref', 'twice', 'ref', 'ref', 1, true),

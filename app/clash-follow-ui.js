@@ -8,11 +8,10 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { nodeName } from './model.js';
 import { clashRun } from './clash-run.js';
 import { rulesOf, setRules, newRuleId, sayRule, sayGroup, sayKind, RULE_KINDS, GROUPS, DEFAULT_RULES } from './clash-rules.js';
 import { judge, setBook, setState, STATES } from './clash-book.js';
-import { sayPiece, sayWhat, spanOf, cameraAt } from './clash-items.js';
+import { sayPiece, sayWhat, nearOf, spanOf, cameraAt } from './clash-items.js';
 import { clashSheets, clashPages, notChecked, ruleRows, sayState } from './clash-out.js';
 import { writeXlsx } from './xlsx.js';
 import { toPdf } from './pdf.js';
@@ -96,7 +95,7 @@ export function mountClashFollow(ctx) {
   function table(L, key) {
     const rows = open.has(key) ? L.slice(0, 500) : L.slice(0, ROWS);
     return [el('div', { className: 'dc-cl-scroll' }, el('table', { className: 'dc-table dc-cl-table' }, el('tbody', {}, ...rows.map((x) => { const c = el('input', { type: 'checkbox', checked: marked.has(x.id), 'aria-label': tr('clash.mark', { a: sayPiece(x.a), b: sayPiece(x.b) }), dataset: { clashMark: x.id } }); c.addEventListener('change', () => { if (c.checked) marked.add(x.id); else marked.delete(x.id); again(); });
-      return el('tr', { className: at === x.id ? 'is-at' : '', dataset: { clashItem: x.id, clashState: x.state } }, el('td', {}, c), el('td', {}, el('span', { className: 'dc-cl-state is-' + x.state }, sayState(x))), el('td', {}, sayPiece(x.a)), el('td', {}, sayPiece(x.b) + (x.b.model ? ' (' + x.b.model + ')' : '')), el('td', {}, sayWhat(x)), el('td', {}, nodeName(S(), x.at)), el('td', {}, x.note ? x.note + (x.by ? ' – ' + x.by : '') : ''), el('td', {}, btn(tr('clash.show'), () => go(x), { link: true, data: { clashGo: x.id } }), ' ', btn(tr('clash.picture'), () => void picture(x), { link: true, off: !ST.view }))); })))),
+      return el('tr', { className: at === x.id ? 'is-at' : '', dataset: { clashItem: x.id, clashState: x.state } }, el('td', {}, c), el('td', {}, el('span', { className: 'dc-cl-state is-' + x.state }, sayState(x))), el('td', {}, sayPiece(x.a)), el('td', {}, sayPiece(x.b) + (x.b.model ? ' (' + x.b.model + ')' : '')), el('td', {}, sayWhat(x)), el('td', {}, nearOf(S(), x.at)), el('td', {}, x.note ? x.note + (x.by ? ' – ' + x.by : '') : ''), el('td', {}, btn(tr('clash.show'), () => go(x), { link: true, data: { clashGo: x.id } }), ' ', btn(tr('clash.picture'), () => void picture(x), { link: true, off: !ST.view }))); })))),
       ...(L.length > ROWS ? [btn(tr(open.has(key) ? 'clash.less' : 'clash.more', { n: Math.min(500, L.length) }), () => { if (open.has(key)) open.delete(key); else open.add(key); again(); }, { link: true })] : [])];
   }
   function panel() {
@@ -108,7 +107,7 @@ export function mountClashFollow(ctx) {
     else out.push(el('p', { className: 'dc-note', dataset: { clashNone: '' } }, tr('clash.follow.none')));
     if (sort !== 'rule') { if (list.length) out.push(...table(list, '*')); } else for (const r of rulesOf(S())) { const L = list.filter((x) => x.rule === r.id); if (L.length) out.push(el('div', { className: 'dc-rep-head', dataset: { clashRule: r.id } }, el('h4', {}, sayRule(r, S()) + ' (' + L.length + ')'), btn(tr('clash.mark.these'), () => { for (const x of L) marked.add(x.id); again(); }, { link: true })), ...table(L, r.id)); }
     if (res.solved.length) out.push(el('details', { className: 'dc-bg-more', dataset: { clashSolved: '' } }, el('summary', {}, tr('clash.state.solved') + ' (' + res.solved.length + ')'), el('ul', { className: 'dc-bg-notes' }, ...res.solved.slice(0, 200).map((e) => el('li', {}, e.an + ' – ' + e.bn + (e.when ? ' (' + e.when + ')' : ''))))));
-    out.push(el('details', { className: 'dc-bg-more', open: true, dataset: { clashChecked: '' } }, el('summary', {}, tr('clash.x.checked')), el('ul', { className: 'dc-bg-notes' }, ...ruleRows(res, S()).filter((r) => r[1] !== tr('clash.rule.off')).map(([a, b, c]) => el('li', {}, a + ': ' + b + (c === '' ? '' : ' ' + tr('clash.rule.found', { n: c }))))), el('p', { className: 'dc-sub' }, tr('clash.not.title')), el('ul', { className: 'dc-bg-notes', dataset: { clashNot: '' } }, ...notChecked(res).map((s) => el('li', {}, s)))));
+    out.push(el('details', { className: 'dc-bg-more', open: true, dataset: { clashChecked: '' } }, el('summary', {}, tr('clash.x.checked')), el('ul', { className: 'dc-bg-notes' }, ...ruleRows(res, S()).filter((r) => r[1] !== tr('clash.rule.off')).map(([a, b, c]) => el('li', {}, a + ': ' + b + (c === '' ? '' : ' ' + tr('clash.rule.found', { n: c }))))), el('p', { className: 'dc-sub' }, tr('clash.not.title')), el('ul', { className: 'dc-bg-notes', dataset: { clashNot: '' } }, ...notChecked(res, S()).map((s) => el('li', {}, s)))));
     return out;
   }
   function forget() { res = null; marked.clear(); at = ''; if (busy) busy.stop = true; ST.view?.modelLayer?.clash(null); }
