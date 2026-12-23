@@ -7,6 +7,7 @@
  *   grids: { x: [{label, at}], y: [{label, at}] }   x-grids are lines x = at (labels 1, 2, 3 …),
  *                                                     y-grids are lines y = at (labels A, B, C …)
  *                                                     a grid may carry `depth` (mm): its elevation's own depth (0.12 DC.132)
+ *   moreGrids, gridLevels, workPlanes   optional: turned, skewed and radial grids beside this one, the levels it stands on (grids.js), planes kept with a name (work-plane.js)
  *   elevDepth: mm   optional (0.12 DC.132): the default depth of an elevation, each side of its grid line; absent = 1000 (elevdepth.js)
  *   levels: [{ name, z }]                              sorted by z
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
@@ -113,6 +114,8 @@ import { cleanHandWeld, ownerOf, followWeld, nextNo, cleanNo, MAX_HAND_WELDS } f
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
 import { frame, add, mul } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
+import { putGrid, dropGrid, setGridLevels, followLevels, readGrids, usesGrids, moreNodes, moreNodeAt } from './grids.js';   // further grids beside the first
+import { putPlane, dropPlane, readPlanes } from './work-plane.js';   // planes kept with a name
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanSlot } from './slot.js';
@@ -130,7 +133,8 @@ export const VERSION_BEAMS = 6;        // written only when a beam has camber or
 export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
-export const VERSION_LAST = VERSION_OWN;   // the newest this build reads
+export const VERSION_GRIDS = 10;       // written only when the model has a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids): an older build would lose them. It says it cannot read the file
+export const VERSION_LAST = VERSION_GRIDS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -154,7 +158,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -215,25 +219,25 @@ export function spacingsOf(lines) {
   return lines.slice(1).map((g, i) => +(g.at - lines[i].at).toFixed(3)).join(' ');
 }
 
-/** All grid intersections × levels: [{ p:[x,y,z], gx, gy, level }]. */
+/** All grid intersections × levels: [{ p:[x,y,z], gx, gy, level }]; those of the further grids have `grid` too (grids.js). */
 export function nodes(state) {
   const out = [];
-  for (const lv of state.levels) for (const gx of state.grids.x) for (const gy of state.grids.y) {
+  for (const lv of state.levels) if (!state.gridLevels || state.gridLevels.includes(lv.name)) for (const gx of state.grids.x) for (const gy of state.grids.y) {
     out.push({ p: [gx.at, gy.at, lv.z], gx: gx.label, gy: gy.label, level: lv.name });
   }
-  return out;
+  return state.moreGrids ? out.concat(moreNodes(state)) : out;
 }
 /** "B/2 at Level 1" for a point on a node, else coordinates. */
 export function nodeName(state, p) {
   const gx = state.grids.x.find((g) => Math.abs(g.at - p[0]) < 0.5), gy = state.grids.y.find((g) => Math.abs(g.at - p[1]) < 0.5);
   const lv = state.levels.find((l) => Math.abs(l.z - p[2]) < 0.5);
-  const xy = gx && gy ? gy.label + '/' + gx.label : '(' + Math.round(p[0]) + ', ' + Math.round(p[1]) + ')';
+  const xy = gx && gy ? gy.label + '/' + gx.label : (state.moreGrids && moreNodeAt(state, p)) || '(' + Math.round(p[0]) + ', ' + Math.round(p[1]) + ')';
   return lv ? t('model.node.at', { xy, level: lv.name }) : t('model.node.atz', { xy, z: Math.round(p[2]) });
 }
 /** Point from grid labels + level name ("B", "2", "Level 1"); null if any is unknown. */
 export function pointAt(state, gy, gx, level) {
   const X = state.grids.x.find((g) => g.label === gx), Y = state.grids.y.find((g) => g.label === gy), L = state.levels.find((l) => l.name === level);
-  return X && Y && L ? [X.at, Y.at, L.z] : null;
+  return X && Y && L ? [X.at, Y.at, L.z] : (L && state.moreGrids && moreNodes(state).find((n) => n.gx === gx && n.gy === gy && n.level === level)?.p) || null;
 }
 
 export function defaultsFor(type) {
@@ -391,7 +395,8 @@ export class Model {
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
-    if (usesOwn(this.state)) out.version = VERSION_OWN;   // the highest last
+    if (usesOwn(this.state)) out.version = VERSION_OWN;
+    if (usesGrids(this.state) || this.state.workPlanes?.length) out.version = VERSION_GRIDS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -525,14 +530,20 @@ class Tx {
     this.keys.add('k:elevDepth');
   }
   /** DC.132: one elevation's own depth (axis 'x' = numbered line, 'y' = lettered line; null or '' = use the project default). */
-  setGridDepth(axis, label, v) {
-    const g = (this._s.grids[axis] || []).find((x) => x.label === label);
+  setGridDepth(axis, label, v, grid = '') {
+    const g = ((grid ? this._s.moreGrids?.find((x) => x.id === grid) : this._s.grids)?.[axis] || []).find((x) => x.label === label);
     if (!g) throw new Error(t('model.err.elevdepth-grid', { label }));
     const d = cleanElevDepth(v);
     if (d === null && v !== null && v !== undefined && v !== '') throw new Error(t('model.err.elevdepth', { min: ELEV_DEPTH_MIN, max: ELEV_DEPTH_MAX }));
     if (d === null) delete g.depth; else g.depth = d;
-    this.keys.add('k:grids');
+    this.keys.add('k:grids'); if (grid) this.full = true;
   }
+  // ---- further grids and named work planes (grids.js, work-plane.js): each throws a sentence ----
+  putGrid(raw, id = null) { return putGrid(this.s, raw, id, () => this.nextId('a')).id; }
+  dropGrid(id) { dropGrid(this.s, id); }
+  setGridLevels(names) { setGridLevels(this.s, names); }
+  putPlane(raw, id = null) { return putPlane(this.s, raw, id, () => this.nextId('p')).id; }
+  dropPlane(id) { dropPlane(this.s, id); }
   setLevels(levels) {
     if (!levels.length) throw new Error(t('model.err.level-keep'));
     const names = new Set();
@@ -544,7 +555,11 @@ class Tx {
       names.add(name);
       return { name, z };
     });
+    const was = this._s.levels;
     this._s.levels = out.sort((a, b) => a.z - b.z);
+    if (!this._s.moreGrids && !this._s.gridLevels) return;
+    // a grid keeps its levels: one with another name at the same height is the same level
+    followLevels(this.s, new Map(was.filter((l) => !names.has(l.name)).map((l) => [l.name, out.find((n) => Math.abs(n.z - l.z) < 0.5 && !was.some((o) => o.name === n.name))?.name || null])));
   }
 
   // ---- MW.659: weld execution class and treatment, spot welds (weld-list.js) ----
@@ -1608,6 +1623,10 @@ export function readModel(text) {
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));
+  { const g = readGrids(j, s, uid), w = readPlanes(j, uid);
+    if (w.list.length) s.workPlanes = w.list;
+    if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
+    if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
