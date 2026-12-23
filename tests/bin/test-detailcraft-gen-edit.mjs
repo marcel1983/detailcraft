@@ -106,6 +106,23 @@ for (const rec of [TRUSS, { ...TRUSS, joint: 'gusset', top: 'W8x31', bottom: 'W8
 // ---- the copy for 0.10, live sharing ----
 {
   const m = fresh(); put(m, TRUSS); const b = build(m.state), old = olderModel(m, { built: b, marks: markParts(b) }); ok(old.forms === 1 && !old.model.state.gens && old.model.state.members.every((x) => !x.gen) && old.model.state.members.length === m.state.members.length && JSON.parse(old.model.toJSON()).version < VERSION_GEN, 'the copy for 0.10 has the steel and no form'); ok(m.state.gens.length === 1, 'the model keeps it');
-  const { createLive } = await load('live.js'); ok(typeof createLive === 'function', 'live');
+  // two people in one model: a form made, changed and undone reaches the other whole, in one step each
+  const { createLive } = await load('live.js'), A = fresh(), B = fresh(), a = createLive(() => A), c = createLive(() => B); c.load(a.snapshot()); let sent = 0, back = null;
+  a.onLocalChange(({ ops }) => { sent++; const no = c.validate(ops); ok(!no, 'the other accepts it: ' + no); back = c.invert(ops); c.apply(ops, 'remote'); });
+  a.bind({ c: 1, on() {}, off() {} }); const zero = c.hash();
+  const g = put(A, TRUSS); ok(sent === 1 && a.hash() === c.hash() && B.gen(g.id), 'a truss arrives as one step: ' + sent);
+  put(A, { ...A.gen(g.id).rec, panels: '4' }, { id: g.id }); ok(sent === 2 && a.hash() === c.hash(), 'changed, it is the same in both');
+  ok(c.validate([{ op: 'x' }]) === 'invalid', 'nonsense is not taken');
+  c.apply(back, 'remote'); ok(c.hash() !== a.hash() && B.gen(g.id).rec.panels === '6' && c.hash() !== zero, 'and can be taken back');
+}
+
+// ---- lists, machine files, the file for other programs ----
+{
+  const m = fresh(); put(m, { kind: 'portal', bays: '2x5000' }); put(m, { kind: 'spiral', origin: [30000, 0, 0] }); put(m, { ...TRUSS, origin: [0, 30000, 0] });
+  const b = build(m.state), mk = markParts(b), { boltList } = await load('marks.js'), { ncSet } = await load('nc-set.js'), { writeIfc } = await load('ifc.js'), sch = boltList(b.bolts);
+  ok(sch.reduce((n, r) => n + (r.count ?? r.qty ?? 0), 0) >= m.state.bolts.length, 'every bolt of a form is in the bolt list');
+  const w = mk.parts.reduce((n, r) => n + r.unitWeight * r.count, 0), all = b.parts.reduce((n, p) => n + p.weight, 0); ok(Math.abs(w - all) < 0.01 * all, 'and all its steel in the part list');
+  const nc = ncSet({ built: b, marks: mk, order: 'x' }); ok(nc && JSON.stringify(nc).length > 1000, 'machine files are written: ' + nc.skipped);
+  const ifc = writeIfc(m.state, b, mk, sch); ok(!/NaN|undefined/.test(ifc) && (ifc.match(/IFCBEAM\(|IFCCOLUMN\(|IFCMEMBER\(|IFCPLATE\(/g) || []).length >= b.parts.length, 'every piece is in the file for other programs');
 }
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

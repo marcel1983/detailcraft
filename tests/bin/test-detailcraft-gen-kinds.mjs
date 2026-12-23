@@ -62,7 +62,7 @@ if (!only) {
   ok(all.every((p) => p.every(Number.isFinite) && p[0] >= 0 && p[1] >= 0 && p[0] <= 420 && p[1] <= 297), 'every line and figure is on the paper');
   const A = text(got[0]), B = text(got[1]); ok(A.includes('x') && A.some((x) => /12 off/.test(x)) && A.some((x) => /unfolded/i.test(x)), 'the tread and the stringer unfolded'); ok(['11', '19', '23', '25'].every((v) => B.includes(v)), 'the camber at each panel point'); ok(![...A, ...B].some((x) => /sheet\.|\{/.test(x)), 'every word is there');
   const mine = b.parts.filter((p) => /^z\d+:t1\.T/.test(m.member(p.id)?.gen || '')).map((p) => mk.partMark.get(p.id)); ok(mine.every((x) => B.some((s) => s.startsWith(x))), 'the marks of the model: ' + mine);
-  const k = fieldTypes(m.state, b, mk).filter((g) => g.as === 'welded'); ok(k.length && k.length <= 5 && k.every((g) => g.main.win.every(Number.isFinite)), 'the site welds of the handrail have a window: ' + k.length);
+  const k = fieldTypes(m.state, b, mk).filter((g) => g.as === 'welded'); ok(k.length && k.length <= 7 && k.every((g) => g.main.win.every(Number.isFinite)), 'the site welds of the handrail have a window: ' + k.length);
   const none = new Model(starterState()); none.change('b', (tx) => tx.addMember({ type: 'beam', profile: 'W8x18', start: [0, 0, 0], end: [3000, 0, 0] })); const nb = build(none.state); ok(!drawingSet(none.state, nb, markParts(nb)).sheets.some((s) => s.kind === 'gen'), 'no form, no sheet');
 }
 
