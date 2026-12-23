@@ -22,7 +22,8 @@ export const noteText = (n) => { const k = 'bg.note.' + n.key; return has(k) ? t
 export function drawPreview(c, flat, picture, off = () => false) {
   const g = c.getContext('2d'), cs = getComputedStyle(c), ink = cs.color, W = c.width, H = c.height; g.clearRect(0, 0, W, H);
   if (picture) { const k = Math.min(W / picture.width, H / picture.height); g.drawImage(picture, (W - picture.width * k) / 2, (H - picture.height * k) / 2, picture.width * k, picture.height * k); return; }
-  const B = flat.main || flat.box; if (!B) return; const w = Math.max(B[2] - B[0], 1e-9), h = Math.max(B[3] - B[1], 1e-9), k = Math.min((W - 12) / w, (H - 12) / h), x = (v) => (v - B[0]) * k + (W - w * k) / 2, y = (v) => H - ((v - B[1]) * k + (H - h * k) / 2);
+  let B = flat.main || flat.box; if (!B) return; { const m = 0.4 * Math.max(B[2] - B[0], B[3] - B[1]), near = flat.texts.filter((t) => t.x > B[0] - m && t.x < B[2] + m && t.y > B[1] - m && t.y < B[3] + m); B = near.reduce((b, t) => [Math.min(b[0], t.x), Math.min(b[1], t.y), Math.max(b[2], t.x), Math.max(b[3], t.y + Math.hypot(t.vx, t.vy) * 1.2)], [...B]); }   // a title just outside the lines too
+  const w = Math.max(B[2] - B[0], 1e-9), h = Math.max(B[3] - B[1], 1e-9), k = Math.min((W - 12) / w, (H - 12) / h), x = (v) => (v - B[0]) * k + (W - w * k) / 2, y = (v) => H - ((v - B[1]) * k + (H - h * k) / 2);
   g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = 0.8; g.beginPath(); for (let i = 0; i < flat.n; i++) { if (off(flat.lay[i])) continue; const q = flat.xy; g.moveTo(x(q[4 * i]), y(q[4 * i + 1])); g.lineTo(x(q[4 * i + 2]), y(q[4 * i + 3])); if (i % 20000 === 19999) { g.stroke(); g.beginPath(); } } g.stroke();
   g.fillStyle = ink; for (const t of flat.texts.slice(0, 4000)) { const s = Math.hypot(t.vx, t.vy) * k; if (s < 3 || off(t.lay)) continue; g.save(); g.translate(x(t.x), y(t.y)); g.rotate(-Math.atan2(t.uy, t.ux)); g.font = `${s / 0.718}px Arial, sans-serif`; g.fillText(t.s, 0, 0); g.restore(); }
   g.globalAlpha = 1;
@@ -61,7 +62,7 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
     }
     function draw(empty = false) {
       const out = [], f = flat; if (!f) return;
-      out.push(el('p', { className: 'dc-note', dataset: { bgWhat: '' } }, isPdf() ? tr('bg.what.pdf', { w: f.paper[0].toFixed(0), h: f.paper[1].toFixed(0), n: f.n }) : tr(f.kind === 'dwg' ? 'bg.what.dwg' : 'bg.what.dxf', { year: DWG_YEARS[f.version] || f.version || '?', n: f.n, t: f.texts.length, l: f.layers.length })));
+      out.push(el('p', { className: 'dc-note', dataset: { bgWhat: '' } }, isPdf() ? tr('bg.what.pdf', { w: f.paper[0].toFixed(0), h: f.paper[1].toFixed(0), n: f.n }) : tr(f.kind === 'dwg' ? 'bg.what.dwg' : 'bg.what.dxf', { year: DWG_YEARS[f.version] || ({ AC1006: 'R10', AC1009: 'R12', AC1012: 'R13', AC1014: 'R14' })[f.version] || f.version || '?', n: f.n, t: f.texts.length, l: f.layers.length })));
       if (f.pages > 1) { const i = el('input', { type: 'number', className: 'dc-input dc-num', min: 1, max: f.pages, value: String(page), dataset: { bgPage: '' } }); i.addEventListener('change', () => { const v = Math.round(Number(i.value)); if (v >= 1 && v <= f.pages) { page = v; void read(); } else i.value = String(page); }); out.push(row(tr('bg.open.page', { n: f.pages }), i)); }
       if (f.layouts.length) out.push(row(tr('bg.open.layout'), pick([['', tr('bg.open.model')], ...f.layouts.map((n) => [n, n])], sheet, (v) => { sheet = v; unit = 0; void read(); }, { bgLayout: '' })));
       if (empty) { form.replaceChildren(...out); return; }
@@ -77,7 +78,7 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
         out.push(row(tr('bg.open.where'), pick([...places.map((p) => [p[0], p[1]]), ['3p', tr('bg.on.three')]], where, (v) => { where = v; }, { bgWhere: '' })));
         if (where !== '3p') out.push(row(tr('bg.open.at'), pick([['zero', tr('bg.at.zero')], ['middle', tr('bg.at.middle')]], at, (v) => { at = v; }, { bgAt: '' })));
       }
-      out.push(row(tr('bg.open.keep'), pick([['in', tr('bg.keep.in')], ['link', tr('bg.keep.link')]], keep, (v) => { keep = v; }, { bgKeep: '' })), el('p', { className: 'dc-note' }, tr(keep === 'in' ? 'bg.keep.in.note' : 'bg.keep.link.note', { mb: (bytes.length / 1e6).toFixed(1) })));
+      out.push(row(tr('bg.open.keep'), pick([['in', tr('bg.keep.in')], ['link', tr('bg.keep.link')]], keep, (v) => { keep = v; }, { bgKeep: '' })), el('p', { className: 'dc-note' }, tr(keep === 'in' ? 'bg.keep.in.note' : 'bg.keep.link.note', { mb: Math.max(0.1, bytes.length / 1e6).toFixed(1) })));
       if (f.notes.length) out.push(el('p', { className: 'dc-sub' }, tr('bg.open.notes')), el('ul', { className: 'dc-bg-notes', dataset: { bgNotes: '' } }, ...f.notes.slice(0, 12).map((n) => el('li', {}, noteText(n))), ...(f.notes.length > 12 ? [el('li', {}, tr('bg.open.notes.more', { n: f.notes.length - 12 }))] : [])));
       const act = document.activeElement?.dataset, had = act && Object.keys(act).find((q) => q.startsWith('bg')); form.replaceChildren(...out); if (had) form.querySelector(`[data-${had.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}]`)?.focus();
       go.disabled = !(k > 0);

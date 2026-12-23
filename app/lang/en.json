@@ -9545,7 +9545,7 @@
   "bg.size": "{w} × {h}",
   "bg.size.m": "{n} m",
   "bg.size.mm": "{n} mm",
-  "bg.on.level": "level {name} (z {z})",
+  "bg.on.level": "{name} (z {z})",
   "bg.on.nolevel": "flat at z {z}, where there is no level",
   "bg.on.y0": "grid {label}, seen in Elevation",
   "bg.on.y1": "grid {label}, seen from behind",
@@ -9784,5 +9784,12 @@
   "dxfmodel.binary": "This is a binary DXF. Save it as ASCII DXF and try again.",
   "dxfmodel.bad_code": "This file is not a readable DXF (bad group code on line {line}).",
   "input.cmd.place.background": "Drawing as a background…",
-  "app.props.place.background": "Background"
+  "app.props.place.background": "Background",
+  "bg.make.off": "Ends that stop short of a grid crossing or a member end: {n}, by up to {d} mm. To take them there, type a distance above.",
+  "bg.snap.end": " (end of a line of {name})",
+  "bg.snap.cross": " (crossing of lines of {name})",
+  "bg.snap.center": " (center in {name})",
+  "bg.snap.point": " (point of {name})",
+  "bg.snap.mid": " (middle of a line of {name})",
+  "bg.snap.on": " (on a line of {name})"
 }

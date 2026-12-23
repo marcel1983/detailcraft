@@ -67,20 +67,28 @@ export class RefLayer {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); l.userData = { dim, front }; l.frustumCulled = true; return l;
   }
+  /** The same lines as wide see-through bands, as if gone over with a marker: what changed is found at a glance. */
+  bands(r, flat, pick, color, wide) {
+    const pos = [], idx = []; for (let i = 0; i < flat.n; i++) { if (!pick(i)) continue; const q = flat.xy, a = q[4 * i] - r.bx, b = q[4 * i + 1] - r.by, x = q[4 * i + 2] - r.bx, y = q[4 * i + 3] - r.by, L = Math.hypot(x - a, y - b) || 1, u = -(y - b) / L * wide, v = (x - a) / L * wide, n = pos.length / 3; pos.push(a + u, b + v, 0, a - u, b - v, 0, x - u, y - v, 0, x + u, y + v, 0); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    if (!pos.length) return null; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.userData = { dim: 0.45, front: true }; return m;
+  }
   make(r, e, cmp, dark) {
     const g = new THREE.Group(), flat = e.flat, C = this.v.colors, ink = rgbOf(r.gray ? C.grid : C.ink), it = { g, dead: false }, shown = flat.layers.map((l) => layerShown(r, l)), memo = new Map(), faint = rgbOf(C.grid);
-    const tint = (v) => { if (r.gray || v < 0) return ink; let c = memo.get(v); if (!c) { c = new THREE.Color().setHex(v); const h = c.getHSL({}); if (dark ? h.l < 0.45 : h.l > 0.45) c.setHSL(h.h, h.s, dark ? 0.6 : 0.36); memo.set(v, c); } return c; };   // yellow on white paper, or dark blue on a dark sheet, would not be seen
+    const tint = (v) => { if (r.gray || v < 0) return ink; let c = memo.get(v); if (!c) { c = new THREE.Color().setHex(v); const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (!dark && y > 0.18) c.multiplyScalar(0.18 / y); if (dark && y < 0.22) c.lerp(new THREE.Color(1, 1, 1), (0.22 - y) / (1 - y)); memo.set(v, c); } return c; };   // yellow on white paper, or dark blue on a dark sheet, would not be seen
     const add = (o) => { if (o) g.add(o); };
+    const red = rgbOf(dark ? '#ff6b6b' : '#c00020'), green = rgbOf(dark ? '#39d98a' : '#00803c'), at = (t) => Math.round(t.x * 1e3) + ',' + Math.round(t.y * 1e3), news = new Set(cmp?.diff.words.filter((w) => w.now !== null).map(at)), isNew = (t) => news.has(at(t));
     if (flat.raster) void this.paint(r, e, it, cmp ? 0.35 : 1, dark, shown);
     else {
       add(this.segs(r, flat, (i, l) => shown[l] && !cmp?.diff.added[i], cmp ? () => faint : (i) => tint(flat.rgb[i]), { dim: cmp ? 0.8 : 1 }));
-      const w = wordsMesh(THREE, flat.texts.filter((t) => shown[t.lay]), (t) => { const c = cmp ? faint : tint(t.rgb); return [c.r, c.g, c.b]; }, [r.bx, r.by]); if (w) { w.mesh.userData.dim = 1; add(w.mesh); } this.left.set(r.id, w?.left || 0);
+      const w = wordsMesh(THREE, flat.texts.filter((t) => shown[t.lay]), (t) => { const c = cmp ? (isNew(t) ? green : faint) : tint(t.rgb); return [c.r, c.g, c.b]; }, [r.bx, r.by]); if (w) { w.mesh.userData.dim = 1; add(w.mesh); } this.left.set(r.id, w?.left || 0);
       const { pts, ptLay, ptKind } = flat, P = []; for (let j = 0; j < ptKind.length; j++) if (ptKind[j] === 2 && shown[ptLay[j]]) P.push(pts[2 * j] - r.bx, pts[2 * j + 1] - r.by, 0);
       if (P.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); add(new THREE.Points(q, new THREE.PointsMaterial({ color: ink, size: 3, sizeAttenuation: false, transparent: true, depthWrite: false }))); }
     }
     if (cmp) {
-      const red = rgbOf(dark ? '#ff6b6b' : '#c00020'), green = rgbOf(dark ? '#39d98a' : '#00803c'), s = r.was.k / r.k;
+      const s = r.was.k / r.k, B = flat.main || flat.box || cmp.was.main || [0, 0, 1, 1], wide = Math.max(B[2] - B[0], B[3] - B[1]) / 500;
       const was = s === 1 ? cmp.was : { ...cmp.was, xy: cmp.was.xy.map((v) => v * s) };
+      add(this.bands(r, was, (i) => cmp.diff.gone[i], red, wide)); add(this.bands(r, flat, (i) => cmp.diff.added[i], green, wide)); const lost = new Set(cmp.diff.words.filter((w) => w.now === null).map(at)), w = wordsMesh(THREE, was.texts.map((t) => (s === 1 ? t : { ...t, x: t.x * s, y: t.y * s, ux: t.ux * s, uy: t.uy * s, vx: t.vx * s, vy: t.vy * s })).filter((t) => lost.has(at(t))), () => [red.r, red.g, red.b], [r.bx, r.by]); if (w) { w.mesh.userData = { dim: 9, front: true }; add(w.mesh); }
       add(this.segs(r, was, (i) => cmp.diff.gone[i], () => red, { front: true, dash: false, dim: 9 })); add(this.segs(r, flat, (i) => cmp.diff.added[i], () => green, { front: true, dash: false, dim: 9 }));
     }
     return it;
@@ -117,7 +125,9 @@ export class RefLayer {
     if (f) { const P = place(r), q = lines.flatMap((i) => [P.at([f.xy[4 * i], f.xy[4 * i + 1]]), P.at([f.xy[4 * i + 2], f.xy[4 * i + 3]])]).flat(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); this.marked = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: this.v.colors.pick, depthTest: false })); this.marked.renderOrder = 19; this.root.add(this.marked); }
     this.v.render();
   }
-  focus(r, b) { const P = place(r), c = P.at([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); this.v.focusPoint(c, Math.max(1500, 1.6 * r.k * Math.max(b[2] - b[0], b[3] - b[1]))); }
+  focus(r, b) { const P = place(r), c = P.at([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); this.v.focusPoint(c, Math.max(1500, 1.6 * r.k * Math.max(b[2] - b[0], b[3] - b[1])));
+    if (this.v.mode === '3d') return; const o = this.v.ortho, q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(P.at), up = this.v.mode === 'plan' ? 1 : 2, size = (k) => Math.max(...q.map((p) => p[k])) - Math.min(...q.map((p) => p[k]));
+    o.zoom = Math.min((o.right - o.left) / (1.15 * MM * Math.max(1500, size(0))), (o.top - o.bottom) / (1.15 * MM * Math.max(1500, size(up)))); o.updateProjectionMatrix(); this.v.controls.update(); this.v.render(); }
 }
 /** What a tool shows while it waits for a click: points, and lines between them. */
 RefLayer.prototype.cursor = function (points = [], line = false) {

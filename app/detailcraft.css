@@ -530,3 +530,4 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
   .dc-bg-body { grid-template-columns: minmax(0, 1fr); }
   .dc-bg-row, .dc-bg-form .dc-bg-row, .dc-bg-acts .dc-bg-row { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
 }
+.dc-bg-list .btn-sm-dc { font-size: .8125rem; padding: .3rem .6rem; min-height: 0; }

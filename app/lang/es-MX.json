@@ -9440,7 +9440,7 @@
   "bg.size": "{w} × {h}",
   "bg.size.m": "{n} m",
   "bg.size.mm": "{n} mm",
-  "bg.on.level": "nivel {name} (z {z})",
+  "bg.on.level": "{name} (z {z})",
   "bg.on.nolevel": "horizontal en z {z}, donde no hay nivel",
   "bg.on.y0": "eje {label}, como en la elevación",
   "bg.on.y1": "eje {label}, visto por detrás",
@@ -9679,5 +9679,12 @@
   "dxfmodel.binary": "Este es un DXF binario. Guárdelo como DXF ASCII e intente de nuevo.",
   "dxfmodel.bad_code": "Este archivo no es un DXF legible (código de grupo incorrecto en la línea {line}).",
   "input.cmd.place.background": "Dibujo como fondo…",
-  "app.props.place.background": "Fondo"
+  "app.props.place.background": "Fondo",
+  "bg.make.off": "Extremos que no llegan a un cruce de ejes o al extremo de una pieza: {n}, por hasta {d} mm. Para llevarlos hasta ahí, escriba arriba una distancia.",
+  "bg.snap.end": " (extremo de una línea de {name})",
+  "bg.snap.cross": " (cruce de líneas de {name})",
+  "bg.snap.center": " (centro en {name})",
+  "bg.snap.point": " (punto de {name})",
+  "bg.snap.mid": " (mitad de una línea de {name})",
+  "bg.snap.on": " (sobre una línea de {name})"
 }

@@ -9,6 +9,7 @@
  *       places: [{ box, gone, added, words }] (units of `now`), more }
  *     k: mm per unit of each (a revision may be in other units); tol: mm two lines may be apart and still be the same (1 by default)
  *   membersOnGone(state, r, was, now, diff, kWas) → [member ids] that lie on a line that is gone
+ * A line is looked for on its own layer when the other drawing has that layer too: a beam taken away is gone even though a grid line still runs there. The same line on another layer is the same.
  * A line that is only cut in two, joined, or longer than it was is not "gone" where the other drawing still has it; what is new of it is told as new.
  */
 import { RefIndex } from './ref-index.js';
@@ -16,16 +17,22 @@ import { place } from './ref-rec.js';
 
 const scaled = (f, k) => { if (k === 1) return f; const m = (a) => { const o = new Float64Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] * k; return o; }; return { ...f, xy: m(f.xy), pts: m(f.pts), main: f.main?.map((v) => v * k) || null, box: f.box?.map((v) => v * k) || null, texts: f.texts.map((t) => ({ ...t, x: t.x * k, y: t.y * k, vx: t.vx * k, vy: t.vy * k })) }; };
 /** Whether the line i of a lies on lines of the other drawing all along. */
-function covered(xy, i, ix, tol) {
+function covered(xy, i, ix, tol, mate) {
   const ax = xy[4 * i], ay = xy[4 * i + 1], dx = xy[4 * i + 2] - ax, dy = xy[4 * i + 3] - ay, L = Math.hypot(dx, dy), steps = Math.min(64, Math.max(2, Math.ceil(L / (tol * 400)))), o = ix.f.xy;
   for (let s = 0; s <= steps; s++) {
     const t = s / steps, x = ax + dx * t, y = ay + dy * t; let hit = false;
-    ix.hits([x, y], tol, (j) => { if (hit) return; const ex = o[4 * j + 2] - o[4 * j], ey = o[4 * j + 3] - o[4 * j + 1], M = Math.hypot(ex, ey); if (Math.min(L, M) <= 6 * tol || Math.abs(dx * ey - dy * ex) <= L * M * 0.14) hit = true; });   // short pieces of a curve may be cut at other angles
+    ix.hits([x, y], tol, (j) => { if (hit || !mate(i, j)) return; const ex = o[4 * j + 2] - o[4 * j], ey = o[4 * j + 3] - o[4 * j + 1], M = Math.hypot(ex, ey); if (Math.min(L, M) <= 6 * tol || Math.abs(dx * ey - dy * ex) <= L * M * 0.14) hit = true; });   // short pieces of a curve may be cut at other angles
     if (!hit) return false;
   }
   return true;
 }
-function unmatched(a, b, tol, dx = 0, dy = 0) {
+/** Whether the line j of b may stand for the line i of a: on the layer of the same name, when b draws on it. */
+function mates(a, b) {
+  const by = new Map(), drawn = new Uint8Array(b.layers.length); for (let j = 0; j < b.n; j++) drawn[b.lay[j]] = 1; b.layers.forEach((l, j) => { if (l.name && drawn[j]) by.set(l.name.toUpperCase(), j); });
+  const to = a.layers.map((l) => by.get((l.name || '').toUpperCase()) ?? -1); return (i, j) => to[a.lay[i]] < 0 || to[a.lay[i]] === b.lay[j];
+}
+/** `twin`: is told every line of b that takes the place of one of a, once. */
+function unmatched(a, b, tol, dx = 0, dy = 0, mate = () => true, twin = null) {
   const q = 2 * tol, key = (x, y) => Math.floor(x / q) * 73856093 ^ Math.floor(y / q) * 19349663, map = new Map(), B = b.xy, A = a.xy, next = new Int32Array(b.n).fill(-1);
   for (let j = 0; j < b.n; j++) { const k = key((B[4 * j] + B[4 * j + 2]) / 2, (B[4 * j + 1] + B[4 * j + 3]) / 2), h = map.get(k); if (h !== undefined) next[j] = h; map.set(k, j); }
   const out = new Uint8Array(a.n);
@@ -33,7 +40,7 @@ function unmatched(a, b, tol, dx = 0, dy = 0) {
     const x1 = A[4 * i] + dx, y1 = A[4 * i + 1] + dy, x2 = A[4 * i + 2] + dx, y2 = A[4 * i + 3] + dy, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, near = (p, r) => Math.abs(p - r) <= tol; let hit = false;
     for (let u = -1; u <= 1 && !hit; u++) for (let v = -1; v <= 1 && !hit; v++) for (let j = map.get(key(mx + u * q, my + v * q)) ?? -1; j >= 0; j = next[j]) {
       const p = B[4 * j], r = B[4 * j + 1], s = B[4 * j + 2], t = B[4 * j + 3];
-      if ((near(p, x1) && near(r, y1) && near(s, x2) && near(t, y2)) || (near(p, x2) && near(r, y2) && near(s, x1) && near(t, y1))) { hit = true; break; }
+      if ((near(p, x1) && near(r, y1) && near(s, x2) && near(t, y2)) || (near(p, x2) && near(r, y2) && near(s, x1) && near(t, y1))) { if (!mate(i, j)) continue; hit = true; twin?.(j); break; }
     }
     if (!hit) out[i] = 1;
   }
@@ -51,11 +58,13 @@ function shiftOf(a, b, tol) {
   return best && best.n >= 3 && Math.hypot(...best.d) > tol ? best.d : null;
 }
 export function compareDrawings(was0, now0, { kWas = 1, kNow = 1, tol = 1 } = {}) {
-  const was = scaled(was0, kWas), now = scaled(now0, kNow), iw = new RefIndex(was), inn = new RefIndex(now), gone = unmatched(was, now, tol), added = unmatched(now, was, tol);
+  const was = scaled(was0, kWas), now = scaled(now0, kNow), iw = new RefIndex(was), inn = new RefIndex(now), there = mates(was, now), back = mates(now, was), gone = unmatched(was, now, tol, 0, 0, there), added = unmatched(now, was, tol, 0, 0, back);
+  const up = (f) => f.layers.map((l) => (l.name || '').toUpperCase()), nw = up(was), nn = up(now), lone = unmatched(now, was, tol, 0, 0, (i, j) => nn[now.lay[i]] === nw[was.lay[j]]);
+  const moved = unmatched(was, now, tol, 0, 0, (i, j) => gone[i] && lone[j], (j) => { lone[j] = added[j] = 0; }); for (let i = 0; i < was.n; i++) if (gone[i] && !moved[i]) gone[i] = 0;   // only its layer changed
   let shift = null; const g0 = count(gone);
   if (g0 > 0.5 * was.n && was.n > 3) { const d = shiftOf(was, now, tol); if (d && count(unmatched(was, now, tol * 1.5, ...d)) < 0.4 * g0) shift = d.map((v) => v / kNow); }
-  for (let i = 0; i < was.n; i++) if (gone[i] && covered(was.xy, i, inn, tol)) gone[i] = 0;
-  for (let i = 0; i < now.n; i++) if (added[i] && covered(now.xy, i, iw, tol)) added[i] = 0;
+  for (let i = 0; i < was.n; i++) if (gone[i] && covered(was.xy, i, inn, tol, there)) gone[i] = 0;
+  for (let i = 0; i < now.n; i++) if (added[i] && covered(now.xy, i, iw, tol, back)) added[i] = 0;
   const words = wordsOf(was, now, tol), names = (a, b) => a.layers.filter((l) => l.name && !b.layers.some((x) => x.name === l.name)).map((l) => l.name).slice(0, 100);
   const { places, more } = placesOf(was, now, gone, added, words, tol), un = (v) => v / kNow;
   return { gone, added, nGone: count(gone), nAdded: count(added), same: now.n - count(added), words: words.map((w) => ({ ...w, x: un(w.x), y: un(w.y) })), layers: { gone: names(was, now), added: names(now, was) }, shift, places: places.map((p) => ({ ...p, box: p.box.map(un) })), more };

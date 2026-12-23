@@ -30,7 +30,7 @@ export function mountRefUi(ctx) {
   const change = (label, r, patch) => ctx.edit(tr(label, { name: name(r) }), (tx) => { setBackground(tx, r.id, patch); return true; });
   const again = () => { if (ST.reportTab === 'backgrounds') ctx.renderReport(); };
   const show = (id) => { openId = id; ST.reportTab = 'backgrounds'; ctx.renderReport(); };
-  const make = mountRefMake({ ...ctx, store, layer: () => layer, rec, btn, again, setJob: (j) => begin(j), jobOf: () => job, see }), diff = mountRefDiff({ ...ctx, see, store, layer: () => layer, btn, again, change, name });
+  const make = mountRefMake({ ...ctx, store, layer: () => layer, rec, btn, again, setJob: (j) => begin(j), jobOf: () => job, see }), diff = mountRefDiff({ ...ctx, member: ctx.name, see, store, layer: () => layer, btn, again, change, name });
 
   // ---- opening ----
   async function choose() { let files; try { files = await ctx.fileHost().openFile({ types: REF_TYPES(), multiple: true }); } catch (e) { print(tr('file.open.failed', { error: e.message || String(e) })); return null; } return files?.length ? [...files] : null; }
@@ -73,7 +73,7 @@ export function mountRefUi(ctx) {
   function begin(j) { const r = rec(j.id); if (!r || !ST.view) return; if (r.locked && !['lines', 'box'].includes(j.kind)) { print(tr('bg.err.locked', { name: name(r) })); return; } if (j.kind === 'plane') { if (ST.view.mode !== '3d') ctx.setView('3d'); } else see(r); ctx.setTool('background'); job = { ...j, pts: [] }; ctx.renderProps(); print(say()); again(); }
   function toolStarted(t) { job = null; layer?.cursor(); if (ST.view && t === 'background') ST.view.partPick = { click, move }; else if (ST.view?.partPick?.click === click) ST.view.partPick = null; if (t !== 'background') again(); }
   const say = () => (job ? tr('bg.say.' + job.kind + '.' + (job.pts.length + 1), { name: name(rec(job.id) || {}) }) : '');
-  function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); layer.cursor(job.pts, job.pts.length > 1); print(say()); return true; } const was = job; ctx.setTool('select'); print(tr(was.kind === 'lines' || was.kind === 'box' ? 'bg.say.stop' : 'bg.say.cancel')); return true; }
+  function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); layer.cursor(job.pts, job.pts.length > 1); ctx.renderProps(); print(say()); return true; } const was = job; ctx.setTool('select'); print(tr(was.kind === 'lines' || was.kind === 'box' ? 'bg.say.stop' : 'bg.say.cancel')); return true; }
   /** The point meant: on the drawing itself, or anywhere there is something to snap to (a grid crossing, the end of a member, another background). */
   function pointAt(l, how) {
     const r = rec(job.id), v = ST.view; if (!r) return null;
@@ -95,14 +95,14 @@ export function mountRefUi(ctx) {
     if (how === 'line') { const h = layer.lineAt(l, r.id); if (!h) { print(tr('bg.say.miss')); return; } make.toggle(h.i); return; }
     const p = pointAt(l, how); if (!p) { print(tr('bg.say.miss')); return; }
     if (job.pts.length && Math.hypot(...p.map((v, i) => v - job.pts.at(-1)[i])) < 1e-6 && how !== 'any') { print(tr('app.place.same')); return; }
-    job.pts.push(p); if (job.pts.length < STEPS[job.kind].length) { print(say()); return; } void finish(r, job);
+    job.pts.push(p); if (job.pts.length < STEPS[job.kind].length) { ctx.renderProps(); print(say()); return; } void finish(r, job);
   }
   async function finish(r, j) {
     const P = place(r), q = j.pts.map((p) => P.flat(p));
     if (j.kind === 'box') { const a = P.back(j.pts[0]), b = P.back(j.pts[1]); make.box([...a, ...b]); return; }
     ctx.setTool('select');
     if (j.kind === 'move') { if (change('bg.undo.move', r, movedBy(r, [q[1][0] - q[0][0], q[1][1] - q[0][1]]))) print(tr('bg.done.move', { d: String(Math.round(Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]))) })); }
-    else if (j.kind === 'line') { const n = linedUp(r, q[0], q[1], q[2], q[3]); if (!n) { print(tr('bg.err.two-points')); return; } const a = Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]), b = Math.hypot(q[3][0] - q[1][0], q[3][1] - q[1][1]); if (change('bg.undo.line', r, n)) print(tr('bg.done.line') + (Math.abs(a - b) > 1 ? ' ' + tr('bg.done.line.off', { d: (b - a).toFixed(1) }) : '')); }
+    else if (j.kind === 'line') { const n = linedUp(r, q[0], q[1], q[2], q[3]); if (!n) { print(tr('bg.err.two-points')); return; } const a = Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]), b = Math.hypot(q[3][0] - q[1][0], q[3][1] - q[1][1]); if (change('bg.undo.line', r, n)) print(tr('bg.done.line') + (Math.abs(a - b) > 1 ? ' ' + tr('bg.done.line.off', { d: Math.abs(b - a).toFixed(1) }) : '')); }
     else if (j.kind === 'plane') { const n = planeOf3(...j.pts); if (!n) { print(tr('bg.err.three-points')); return; } const f = store.look(r).flat, B = f?.main || f?.box || [r.bx, r.by, r.bx, r.by]; if (change('bg.undo.plane', r, { plane: n, bx: B[0], by: B[1], x: 0, y: 0, rot: 0 })) { print(tr('bg.done.plane')); if (j.later) begin({ kind: 'scale', id: r.id }); } }
     else if (j.kind === 'scale') {
       const d = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); if (d < 1e-6) { print(tr('bg.err.two-points')); return; }

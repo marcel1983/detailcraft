@@ -290,7 +290,7 @@ async function start(root) {
     ST.view = new View3D(ui.canvas, {
       onPick: (ref, e) => { pick(ref, e); },
       onNode: placeAt,
-      onHoverNode: (n) => { ui.node.value = n ? nodeName(ST.model.state, n.p) : ''; },
+      onHoverNode: (n) => { ui.node.value = n ? nodeName(ST.model.state, n.p) + (n.ref ? tr('bg.snap.' + n.kind, { name: n.name }) : '') : ''; },
       onWindow: windowPicked,
     });
   } catch (err) {
@@ -708,7 +708,7 @@ async function start(root) {
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
     renderReport();
     renderBar();
-    ui.hint.hidden = ST.model.state.members.length > 0 || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
+    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
   }
   ST.model.on(refresh);
   ST.model.on(() => refreshAutosave());

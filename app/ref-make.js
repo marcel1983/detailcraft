@@ -73,18 +73,20 @@ function profileFor(marks, a, b) {
   }
   return best?.t || null;
 }
+/** How far from a crossing or a member end an end is still said to stop short of it, mm. */
+const NEAR = 600;
 export function memberRows(state, r, flat, lines, { type = 'auto', profile = '', snap = 0 } = {}) {
   const P = place(r), upright = lieOn(r).kind !== 'level', rows = [], no = [], custom = state.profiles || [];
   const marks = flat.texts.map((t) => { const p = profileIn(t.s, custom), u = Math.hypot(t.ux, t.uy) || 1; return p && { ...p, c: mid(t), d: [t.ux / u, t.uy / u], h: Math.hypot(t.vx, t.vy) }; }).filter(Boolean);
-  const places = [...nodes(state).map((n) => n.p), ...state.members.flatMap((m) => [m.start, m.end])], cell = new Map(), key = (p) => p.map((v) => Math.floor(v / 200)).join();
+  const places = [...nodes(state).map((n) => n.p), ...state.members.flatMap((m) => [m.start, m.end])], cell = new Map(), key = (p) => p.map((v) => Math.floor(v / NEAR)).join();
   for (const p of places) { const k = key(p); (cell.get(k) || cell.set(k, []).get(k)).push(p); }
-  const close = (p) => { let best = null; const [i, j, k] = p.map((v) => Math.floor(v / 200)); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const q of cell.get([i + a, j + b, k + c].join()) || []) { const d = dist(p, q); if (d <= 200 && (!best || d < best.d)) best = { d, p: q }; } return best; };
+  const close = (p) => { let best = null; const [i, j, k] = p.map((v) => Math.floor(v / NEAR)); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const q of cell.get([i + a, j + b, k + c].join()) || []) { const d = dist(p, q); if (d <= NEAR && (!best || d < best.d)) best = { d, p: q }; } return best; };
   const taken = new Set(), end = (p) => p.map((v) => Math.round(v / 10)).join(), pair = (a, b) => [end(a), end(b)].sort().join('|'); for (const m of state.members) taken.add(pair(m.start, m.end));
   for (const i of lines) {
     if (flat.flag[i] === CURVE) { no.push({ i, why: 'curve' }); continue; }
     const q = flat.xy, A = [q[4 * i], q[4 * i + 1]], B = [q[4 * i + 2], q[4 * i + 3]]; let a = P.at(A).map(r2), b = P.at(B).map(r2), notes = [];
     if (dist(a, b) < 100) { no.push({ i, why: 'short' }); continue; }
-    const turn = (e) => { const c = close(e); if (!c || c.d < 0.05) return e; if (c.d <= snap) { notes.push({ key: 'moved', d: r2(c.d) }); return [...c.p]; } if (c.d <= 150) notes.push({ key: 'near', d: r2(c.d) }); return e; };
+    const turn = (e) => { const c = close(e); if (!c || c.d < 0.05) return e; if (c.d <= snap) { notes.push({ key: 'moved', d: r2(c.d) }); return [...c.p]; } if (c.d <= NEAR) notes.push({ key: 'near', d: r2(c.d) }); return e; };
     a = turn(a); b = turn(b);
     if (dist(a, b) < 100) { no.push({ i, why: 'short' }); continue; }
     const rise = Math.abs(b[2] - a[2]), run = Math.hypot(b[0] - a[0], b[1] - a[1]), ty = type !== 'auto' ? type : !upright ? 'beam' : run < 0.01 * rise ? 'column' : rise < 0.02 * run ? 'beam' : 'brace';
