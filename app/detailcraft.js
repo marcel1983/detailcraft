@@ -76,6 +76,10 @@ import { t as tr, has as hasKey } from './i18n.js';   // t() of the language fil
 import { lazyStrings as langStrings } from './i18n.js';
 let langStringsOnce = null;   // one proxy, so the problem templates are built once (problems-detailcraft.js caches on identity)
 import { dcProblems, anchorOf } from './problems-detailcraft.js';   // 0.7.1 → 0.8: the shell's Problems (docs/0.8-PROBLEMS-SPEC.md)
+import { mountSnaps } from './snap-ui.js';   // what the pointer catches, typed points
+import { mountWorkPlanes } from './work-plane-ui.js';
+import { mountGrids } from './grids-ui.js';   // turned, skewed and radial grids
+import { straightLines } from './grids.js';
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
 import { readNum } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
@@ -149,6 +153,7 @@ async function start(root) {
     levelForm: $('[data-level-form]'), levels: $('[data-levels]'), levelAdd: $('[data-level-add]'),
     profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), pcancel: $('[data-pcancel]'), customList: $('[data-custom-list]'),
     marks: $('[data-marks]'), phases: $('[data-phases]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
+    wplane: $('[data-wplane]'), wplaneBox: $('[data-wplane-box]'), wplaneLook: $('[data-wplane-look]'), planes: $('[data-planes]'), moreGrids: $('[data-more-grids]'),
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
     edepthForm: $('[data-edepth-form]'), edepth: $('[data-edepth]'), edepthList: $('[data-edepth-list]'),
     propsH: $('[data-props-h]'), props: $('[data-props]'),
@@ -260,8 +265,13 @@ async function start(root) {
   // ---- the 3D view (WebGL may be missing: everything else still works) ----
   ST.view = null;
   // FX.852: made before the placing code, which hands it the clicks of its two tools (the field helpers below are only read when used)
+  const planesUi = mountWorkPlanes({
+    ST, ui, print, edit, readNum, setTool,
+    get renderProps() { return renderProps; }, get setView() { return setView; }, get syncViews() { return syncViewSelects; },
+  });
+  const gridsUi = mountGrids({ ST, ui, print, edit, readNum, pickPoint: planesUi.pickPoint, get field() { return field; }, get selectIn() { return selectIn; } });
   const plateUi = mountPlateUi({
-    ST, opts, print, edit, ui,
+    ST, opts, print, edit, ui, planesUi,
     get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get setView() { return setView; },
     get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; }, get materialOptions() { return materialOptions; },
   });
@@ -276,18 +286,19 @@ async function start(root) {
     get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; }, get textIn() { return textIn; },
   });
   const { placeAt, placeLine } = mountPlace({
-    ST, opts, print, edit, setTool, plateUi, freeUi,
+    ST, opts, print, edit, setTool, plateUi, freeUi, planesUi,
     get runXf() { return runXf; }, get splitAt() { return editUi.splitAt; },
     get pasteClipAt() { return pasteClipAt; },
     get mm() { return mm; },
     get r1() { return r1; },
   });
+  const snapUi = mountSnaps({ ST, ui, print, placeAt, get renderProps() { return renderProps; }, get field() { return field; }, get numIn() { return numIn; } });
   try {
     const { View3D } = await import('./view3d.js');
     ST.view = new View3D(ui.canvas, {
       onPick: (ref, e) => { pick(ref, e); },
-      onNode: placeAt,
-      onHoverNode: (n) => { ui.node.value = n ? nodeName(ST.model.state, n.p) : ''; },
+      onNode: snapUi.take,
+      onHoverNode: snapUi.hovered,
       onWindow: windowPicked,
     });
   } catch (err) {
@@ -298,6 +309,7 @@ async function start(root) {
 
   function print(msg) { ui.status.textContent = msg; }
   if (ST.view) ST.view.weldAt = handUi.weldAt;
+  if (ST.view) ST.view.dragSpots = () => { const own = new Set(selected().map((r) => r.id)); return ST.model.state.members.length > 4000 ? [] : ST.model.state.members.filter((m) => !own.has(m.id) && !hiddenPhases.has(m.phase || 1)).flatMap((m) => [m.start, m.end]); };
   if (ST.view) ST.view.pictureSrc = (h) => ST.model.pictureSrcs.get(h);   // D8.15: the PNGs are the Model's, not the state's
 
   // ---- corner indicator (Settings › DetailCraft): the view cube (viewcube.js through viewcube-three.js) | the X/Y/Z axis
@@ -740,7 +752,7 @@ async function start(root) {
     ST.model.on(sessionLoaded);
     ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened();
     ST.shellMount?.modelChanged();
-    hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1;
+    hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
     ST.docFile = null;
     if (ST.view) ST.view.fitted = false;
@@ -898,6 +910,7 @@ async function start(root) {
       if (!ST.moveRefs.length) { print(tr('xf.none')); return; }
     } else ST.moveRefs = null;
     const was = selected();
+    if (t !== 'move') ST.moveCopy = false;
     ST.tool = t;
     ST.pending = null;
     ST.pasteClip = t === 'paste' ? currentClip(true) : null;
@@ -907,12 +920,14 @@ async function start(root) {
     plateUi.toolStarted(t);
     if (t !== 'select') ST.sel = null, ST.multi = [], ST.view?.setSelection(ST.moveRefs || []);
     handUi.toolStarted(t, was);
+    planesUi.toolStarted(t); snapUi.toolStarted(t); if (ST.view) ST.view.updateHover();
     renderBar();
     renderProps();
     if (t === 'move') { print(tr('xf.move.from')); return; }
     if (t === 'split') { print(tr('edit.pick.point')); return; }
     if (t === 'select') { print(tr('tool.select.how')); return; }
     if (t === 'handweld') { print(handUi.say()); return; }
+    if (t === 'wpick' || t === 'wface') return;   // work-plane-ui.js says it
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld'].includes(t) ? tr('app.tool.how.' + t) : '';
     print(how || '');
   }
@@ -922,17 +937,17 @@ async function start(root) {
     const s = ST.model.state;
     const lv = ui.vlevel.value, gv = ui.vgrid.value;
     ui.vlevel.replaceChildren(...s.levels.map((l) => el('option', { value: l.name }, l.name)));
-    ui.vgrid.replaceChildren(...s.grids.y.map((g) => el('option', { value: g.label }, tr('app.view.grid', { label: g.label }))));
+    ui.vgrid.replaceChildren(...planesUi.lines().map((g) => el('optgroup', { label: g.group }, ...g.items.map(([value, label]) => el('option', { value }, label)))));
     if (s.levels.some((l) => l.name === lv)) ui.vlevel.value = lv;
-    if (s.grids.y.some((g) => g.label === gv)) ui.vgrid.value = gv;
+    const there = [...ui.vgrid.options].some((o) => o.value === gv); if (there) ui.vgrid.value = gv;
     syncDepth();
+    if (ST.view && ST.viewMode === 'elevation') { const E = planesUi.elevationOf(ui.vgrid.value); if (!there || (E && !E.grid && JSON.stringify(E.plane) !== JSON.stringify(ST.view.modeOpts.plane))) setView('elevation'); }   // its line was moved, or is gone
   }
   /** DC.132: the depth box of the elevation shown, and the cut of the 3D elevation when the depth changed (an edit, an undo, a file). */
   function syncDepth() {
-    const s = ST.model.state, grid = s.grids.y.find((g) => g.label === ui.vgrid.value) || s.grids.y[0];
-    const d = elevDepthOf(s, grid);
-    if (ui.vdepth.ownerDocument.activeElement !== ui.vdepth) { ui.vdepth.value = grid && grid.depth ? String(grid.depth) : ''; ui.vdepth.placeholder = String(elevDepthOf(s, null)); }
-    if (ST.view && ST.viewMode === 'elevation' && grid && ST.view.modeOpts.depth !== d) ST.view.setDepth(d);
+    const s = ST.model.state, E = planesUi.elevationOf(ui.vgrid.value), d = E ? E.depth : elevDepthOf(s, null);
+    if (ui.vdepth.ownerDocument.activeElement !== ui.vdepth) { ui.vdepth.value = E?.own ? String(E.own) : ''; ui.vdepth.placeholder = String(elevDepthOf(s, null)); }
+    if (ST.view && ST.viewMode === 'elevation' && E && ST.view.modeOpts.depth !== d) ST.view.setDepth(d);
   }
   function setView(mode) {
     ST.viewMode = mode;
@@ -941,10 +956,10 @@ async function start(root) {
     ui.vgrid.hidden = mode !== 'elevation';
     ui.vdepthBox.hidden = mode !== 'elevation';   // DC.132
     const level = ST.model.state.levels.find((l) => l.name === ui.vlevel.value) || ST.model.state.levels[ST.model.state.levels.length - 1];
-    const grid = ST.model.state.grids.y.find((g) => g.label === ui.vgrid.value) || ST.model.state.grids.y[0];
+    if (mode === 'elevation' && !ui.vgrid.value && ui.vgrid.options.length) ui.vgrid.selectedIndex = 0;
+    const E = planesUi.elevationOf(ui.vgrid.value);   // a lettered line, or any other plane (work-plane-ui.js)
     if (mode === 'plan' && level) ui.vlevel.value = level.name;
-    if (mode === 'elevation' && grid) ui.vgrid.value = grid.label;
-    ST.view?.setMode(mode, { level, grid, depth: elevDepthOf(ST.model.state, grid) });   // DC.132: the elevation's own depth
+    ST.view?.setMode(mode, { level, grid: E?.grid || null, plane: E?.plane || null, depth: E ? E.depth : elevDepthOf(ST.model.state, null) });   // DC.132: the elevation's own depth
     ST.workspace?.refresh();
   }
   ui.vlevel.addEventListener('change', () => setView('plan'));
@@ -953,8 +968,9 @@ async function start(root) {
   ui.vgrid.addEventListener('change', () => { ui.vdepth.value = ''; syncDepth(); setView('elevation'); });
   // DC.132: this elevation's depth, typed in the view bar (empty = the project default); one undo step
   ui.vdepth.addEventListener('change', () => {
-    const label = ui.vgrid.value, txt = ui.vdepth.value.trim();
-    if (edit(tr('app.undo.elevdepth'), (tx) => tx.setGridDepth('y', label, depthIn(txt)))) print(tr('app.elevdepth.done'));
+    const E = planesUi.elevationOf(ui.vgrid.value), txt = ui.vdepth.value.trim(); if (!E) return;
+    if (!E.setDepth) { try { planesUi.setOwnDepth(depthIn(txt)); } catch (err) { print(err.message); } setView('elevation'); return; }
+    if (edit(tr('app.undo.elevdepth'), (tx) => { E.setDepth(tx, depthIn(txt)); })) print(tr('app.elevdepth.done'));
     else syncDepth();
   });
 
@@ -1130,6 +1146,7 @@ async function start(root) {
     if (!ui.edepthForm.contains(focused)) renderDepths(s);   // DC.132
     if (!ui.levelForm.contains(focused)) renderLevels(s.levels);
     if (!ui.phases.contains(focused)) renderPhases();
+    planesUi.refresh(); gridsUi.render();
     syncViewSelects();
     const kept = (p) => ST.mine.some((x) => x.name.toUpperCase() === p.name.toUpperCase());
     if (editingProfile && !s.profiles.some((p) => p.name === editingProfile)) editProfile(null);   // undone, or removed by someone else
@@ -1203,16 +1220,16 @@ async function start(root) {
   function renderDepths(s) {
     ui.edepth.value = s.elevDepth ? String(s.elevDepth) : '';
     ui.edepth.placeholder = String(elevDepthOf(null, null));
-    const row = (axis, g) => el('li', {},
-      el('label', { for: 'dc-ed-' + axis + g.label }, tr('app.view.grid', { label: g.label })),
-      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { edAxis: axis, edLabel: g.label } }));
-    ui.edepthList.replaceChildren(...s.grids.y.map((g) => row('y', g)), ...s.grids.x.map((g) => row('x', g)));
+    const row = (axis, g, label = g.label, grid = '') => el('li', {},
+      el('label', { for: 'dc-ed-' + grid + axis + g.label }, tr('app.view.grid', { label })),
+      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + grid + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { edAxis: axis, edLabel: g.label, ...(grid ? { edGrid: grid } : {}) } }));
+    ui.edepthList.replaceChildren(...s.grids.y.map((g) => row('y', g)), ...s.grids.x.map((g) => row('x', g)), ...straightLines(s).filter((l) => l.grid).map((l) => row(l.axis, l, l.say, l.grid)));
   }
   ui.edepthForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, v: depthIn(i.value) }));
+    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, grid: i.dataset.edGrid || '', v: depthIn(i.value) }));
     const def = depthIn(ui.edepth.value);
-    if (edit(tr('app.undo.elevdepth'), (tx) => { tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v); })) print(tr('app.elevdepth.done'));
+    if (edit(tr('app.undo.elevdepth'), (tx) => { tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v, r.grid); })) print(tr('app.elevdepth.done'));
     renderDepths(ST.model.state);
   });
   function renderLevels(levels) {
@@ -1290,10 +1307,10 @@ async function start(root) {
   function renderProps() {
     ST.fid = 0;
     const body = [];
-    if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions()); }
-    else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help'))); }
-    else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point'))); }
-    else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); body.push(...toolOptions()); }
+    if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions(), ...snapUi.block()); }
+    else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help')), el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id: 'dc-move-copy', checked: !!ST.moveCopy, onchange: (e) => { ST.moveCopy = e.target.checked; } }), ' ' + tr('xf.copy')), ...snapUi.block()); }
+    else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point')), ...snapUi.block()); }
+    else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); const o = toolOptions(), at = ['beam', 'column', 'brace', 'plate', 'taper'].includes(ST.tool) ? 1 : o.length; body.push(...o.slice(0, at), ...snapUi.block(), ...o.slice(at)); }
     else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...multiProps()); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
@@ -1327,7 +1344,7 @@ async function start(root) {
     return s;
   }
   const { profileOptions, materialOptions, positionOptions, toolOptions, addByGridForm, pasteOptions, multiProps } = mountToolOptions({
-    plateUi, freeUi, handUi, ST, opts, print, act, placeAt, placeLine, deleteSelection, pasteClipAt, phaseField, renderProps, field, numIn, selectIn, deepAssign,
+    plateUi, freeUi, handUi, planesUi, ST, opts, print, act, placeAt, placeLine, deleteSelection, pasteClipAt, phaseField, renderProps, field, numIn, selectIn, deepAssign,
     get footingForm() { return footingForm; },
     get stairForm() { return stairForm; },
     get ROW_START() { return ROW_START; },
@@ -1343,7 +1360,7 @@ async function start(root) {
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs),
+    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });
@@ -1850,6 +1867,7 @@ async function start(root) {
   window.detailcraft = {
     get myObjects() { return ST.myObjects; },
     get exportSet() { return exportSet; },   // Finalize and export in SuperCad Studio (SC.7): the outputs with options, no dialogs
+    planesUi, snapUi, gridsUi,
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
     get settings() { return ST.settings; }, get toolOptions() { return opts; }, clipboard: () => currentClip(),

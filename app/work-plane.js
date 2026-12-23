@@ -9,7 +9,7 @@
  *   makePlane(o, u, n)              square axes from a zero, about a first axis and a normal; null when they say nothing
  *   levelPlane(level), linePlane(LINE)      LINE of grids.js; u runs along the line, v is up, seen as its elevation is
  *   throughPoints(a, b, c)          zero at a; the first axis toward b (level, in an upright plane); null when the three are in one line
- *   facePlane(part, p) → PLANE | { why }     the flat face of a built part nearest to p. The first axis runs along the member (level when the face is upright)
+ *   facePlane(part, p) → PLANE | { why }     the flat face of a built part nearest to p (d: how far). The first axis runs along the member (level when the face is upright)
  *   planeAt(state, key) → PLANE | null       'z:<level index>', 'x:1', 'y:A', 'a3:x:11', 'p7'
  *   toPlane(P, p) → [a, b, c]       c: off the plane, toward the eye;  fromPlane(P, a, b, c = 0);  onPlane(P, p): brought square onto it
  *   upright(P), level(P), about(P)  is it plumb, is it level, the way it looks in words' fills { turn, slope }
@@ -84,7 +84,7 @@ export function facePlane(part, p) {
   if (Math.abs(N[2]) >= 1e-4 && P.v[1] + P.v[0] * 1e-3 < 0 && Math.abs(N[2]) > 0.99) { P = makePlane(base, mul(along, -1), N); o = far; }   // a level face: the second axis to the north, as on a plan
   else if (dot(P.u, f.x) < -0.5 || (Math.abs(dot(P.u, f.x)) <= 0.5 && base[2] > far[2])) o = far;
   const at = sub(o, mul(N, dot(sub(o, best.on), N)));
-  return makePlane(at, P.u, N);
+  return { ...makePlane(at, P.u, N), d: best.d };
 }
 
 export function planeAt(state, key) {

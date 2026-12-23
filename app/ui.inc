@@ -181,6 +181,11 @@ $__tools = [
         <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc"><?= Lang::e('page.left.edepth.apply') ?></button></div>
       </form>
       <p class="dc-note"><?= Lang::e('page.left.edepth.note') ?></p>
+      <div class="dc-block" data-more-grids></div><!-- turned, skewed and radial grids beside the first (grids-ui.js) -->
+    </details>
+    <details class="dc-sec dc-fold" data-af-id="planes">
+      <summary class="dc-h"><?= Lang::e('wp.left.title') ?></summary>
+      <div data-planes></div><!-- work-plane-ui.js -->
     </details>
     <details class="dc-sec dc-fold" data-af-id="levels" open>
       <summary class="dc-h"><?= Lang::e('page.left.levels.title') ?></summary>
@@ -241,6 +246,11 @@ $__tools = [
         <label for="dc-vdepth"><?= Lang::e('page.view.depth') ?></label>
         <input type="text" inputmode="decimal" id="dc-vdepth" class="dc-input" data-vdepth autocomplete="off" aria-label="<?= Lang::e('page.view.depth.title') ?>">
         <span class="dc-muted"><?= Lang::e('page.view.depth.unit') ?></span>
+      </span>
+      <span class="dc-wplane" data-wplane-box><!-- work-plane-ui.js -->
+        <label class="visually-hidden" for="dc-wplane"><?= Lang::e('wp.title') ?></label>
+        <select id="dc-wplane" class="dc-select dc-vsel" data-wplane></select>
+        <button type="button" class="dc-vbtn btn-icon-cc" data-wplane-look title="<?= Lang::e('wp.look.title') ?>" hidden><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('wp.look') ?></span></button>
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
     </div>

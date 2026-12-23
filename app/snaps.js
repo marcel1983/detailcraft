@@ -5,10 +5,11 @@
  *
  *   SNAP_KINDS                     the kinds a person can turn off, in the order of the panel
  *   sourcesOf(state, built, { hidden }) → SRC      what there is to catch, made once for a model
- *   catchPoint(SRC, { x, y, project, pxPerMm, radius, on, plane, base, along, seen, nodes, lines }) → { p, kind, id?, of?, off? } or null
+ *   catchPoint(SRC, { x, y, project, pxPerMm, radius, on, plane, base, along, seen, nodes, lines, step }) → { p, kind, id?, of?, off? } or null
  *     project(p) → { x, y, behind } screen px; pxPerMm(p): how large a millimeter is there; on: { grid, end, mid, cross, perp, corner, edge, line }: false = off
  *     plane: a work plane (work-plane.js): what is caught is brought square onto it, and `off` says from how far (mm) when it was not on it
  *     base: the point before, for the perpendicular; along: mm from the end of a member nearer to the pointer; seen(p): is it in what the view shows
+ *     step: a place on a line falls on whole steps (mm) from its nearer end
  *     nodes: the grid crossings the view offers [{ p, gx, gy, level }]; lines: the grid lines [{ a, b, key }], at the height of the view
  * Points come before places on a line; of several, the nearest to the pointer, a grid crossing or an end first when they are together.
  */
@@ -63,7 +64,7 @@ function meet(a, b, c, d) {
   return len(sub(p, o)) <= MEET ? p : null;   // on the first one, exactly
 }
 
-export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, plane = null, base = null, along = 0, seen = () => true, nodes = [], lines = [] }) {
+export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, plane = null, base = null, along = 0, seen = () => true, nodes = [], lines = [], step = 0 }) {
   const is = (k) => on[k] !== false, found = [], put = (p) => (plane ? onPlane(plane, p) : p.map((v) => Math.round(v * 1000) / 1000 + 0));
   const offer = (kind, p, more = {}) => {
     const s = project(p); if (s.behind) return;
@@ -109,8 +110,9 @@ export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, 
   }
   const best = (l) => l.reduce((m, q) => (!m || q.score < m.score - 1e-6 ? q : m), null), hit = best(found);
   if (hit) { const { score, d, node, ...rest } = hit; return node ? { ...node, ...rest, p: rest.p } : rest; }
-  // no point: a place on a line, where the pointer is
-  const spot = (kind, l) => { const p = add(l.a, mul(sub(l.b, l.a), l.k)); if (!seen(p)) return; const q = put(p), off = plane ? len(sub(p, q)) : 0; found.push({ score: l.d + (kind === 'edge' ? 2 : 0), kind, p: q, ...(l.id ? { id: l.id } : { of: [l.key] }), ...(off > 0.5 ? { off } : {}) }); };
+  // no point: a place on a line, where the pointer is, in steps from the nearer end
+  const evened = (l) => { const L = len(sub(l.b, l.a)); if (!(step > 0) || L < step) return l.k; const d = Math.round(Math.min(l.k, 1 - l.k) * L / step) * step / L; return l.k > 0.5 ? 1 - d : d; };
+  const spot = (kind, l) => { const p = add(l.a, mul(sub(l.b, l.a), evened(l))); if (!seen(p)) return; const q = put(p), off = plane ? len(sub(p, q)) : 0; found.push({ score: l.d + (kind === 'edge' ? 2 : 0), kind, p: q, ...(l.id ? { id: l.id } : { of: [l.key] }), ...(off > 0.5 ? { off } : {}) }); };
   if (is('line')) for (const l of under) if (l.d <= radius * 0.6) spot('line', l);
   if (is('edge')) for (const l of edges) spot('edge', l);
   const at = best(found); if (!at) return null;
