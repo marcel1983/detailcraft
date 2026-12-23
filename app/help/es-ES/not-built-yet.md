@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: b5e269f5
+from: a6935a71
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -108,7 +108,7 @@ DetailCraft construye estas uniones:
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft.json` y compártalos como cualquier otro archivo. El guardado en la nube todavía no está disponible |
+| Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft` y compártalos como cualquier otro archivo, o tenga los modelos en un ordenador de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
 | Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; rejillas, niveles y fases combinados elemento a elemento | Las ediciones siguen combinándose (rejillas, niveles y fases se combinan por completo; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
 
 ## Plataformas

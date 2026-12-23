@@ -39,7 +39,7 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | SDNF, CIS/2 and STEP files | {{ui:Steel for other programs…}} writes the three, whole model, phase or selection; SDNF and CIS/2 are read too, with a table for the section names ([Send steel to other programs, and read theirs](topic:exchange-steel)) |
 | BCF issues in a coordination program | {{ui:Issues with other trades (BCF)…}}: read, go to the view, answer, write back, versions 2.1 and 3.0 ([Exchange issues with other trades](topic:coordination-issues)) |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
-| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
+| Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)), or on models kept on the shop's own server, with people, rights and versions ([The shop's server](topic:shop-server)) |
 | Undo history | {{key:Mod+Z}} and {{key:Mod+Y}}, up to 200 steps, kept until you open or start another model |
 
 ## Differences that trip people up

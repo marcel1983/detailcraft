@@ -26,7 +26,7 @@ Nada que instalar: funciona en el navegador y sus archivos permanecen en su comp
 
 ## Consíguelo
 
-CadCraft Studio lleva las ocho aplicaciones en el escritorio. La edición de navegador es la misma aplicación en archivos planos para su propio servidor.
+CadCraft Studio lleva las ocho aplicaciones en el escritorio. La edición de navegador es la misma aplicación en archivos planos para su propio servidor. Para guardar los modelos en una computadora de su taller, con personas y permisos, vea [El servidor del taller](app/help/es-MX/shop-server.md).
 
 | Plataforma | Estado |
 |---|---|

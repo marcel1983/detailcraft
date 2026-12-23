@@ -27,6 +27,16 @@ The first time a library is needed (pdf.js, three.js, …) it is downloaded once
 `devshell/vendor/` and checked against `devshell/vendor.json`. `npm run fetch-vendor` downloads them all up front;
 `--offline` never downloads.
 
+### The shop's server
+
+```sh
+server/detailcraft-server start           # http://localhost:8210/ ; the first time it asks for an administrator
+```
+
+One model for several people, with permissions, versions and copies. Node only, no database. It needs the libraries
+(`npm run fetch-vendor`) and keeps its files outside the clone. Everything else is in the help topic
+[The shop's server](app/help/shop-server.md).
+
 ## Test
 
 ```sh

@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The shop's server on Linux and macOS: ./detailcraft-server start (help topic "The shop's server"). Without a word after it, it starts.
+here=$(cd "$(dirname "$0")" && pwd)
+[ $# -eq 0 ] && set -- start
+exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$here/detailcraft-server.mjs" "$@"
