@@ -18,7 +18,8 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 |---|---|
 | Creating grids with coordinates in a grid dialog | {{ui:Grids}} in the left panel: labels and the spacings between lines, not absolute coordinates. Numbered lines run one way, lettered lines the other |
 | Levels as grid Z coordinates | A separate {{ui:Levels}} list, name and elevation per row, applied with {{ui:Apply levels}} |
-| Picking points anywhere with snaps | The placing tools catch grid crossings, ends, middles, crossings, corners, places square to a member and distances along it; type `@1500,0` or `@2000<45` from the last point ([Draw off the grid](topic:work-planes)) |
+| Picking points anywhere with snaps | The placing tools catch grid crossings, ends, middles, crossings, corners, places square to a member and distances along it, and the lines of a [background drawing](topic:backgrounds); type `@1500,0` or `@2000<45` from the last point ([Draw off the grid](topic:work-planes)) |
+| Reference drawings under the model | {{ui:Drawing as a background…}}: DXF, DWG and PDF, with layers, scale, revisions compared, and lines turned into grid lines and members ([Lay a drawing under the model](topic:backgrounds)) |
 | The column, beam and plate commands | {{ui:Column}} ({{key:C}}), {{ui:Beam}} ({{key:B}}), {{ui:Brace}} ({{key:R}}), {{ui:Plate}} ({{key:P}}), {{ui:Footing}} ({{key:F}}) |
 | Part properties dialog (double-click a part) | Click once: the {{ui:Properties}} panel on the right is always live; there is no dialog and no Modify or Apply button |
 | Position on plane, rotation and depth settings | {{ui:Position}} (top of steel, centered or bottom on the line) and {{ui:Rotation (°)}}. No separate horizontal offsets |

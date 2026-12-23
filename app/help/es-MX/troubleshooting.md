@@ -34,7 +34,7 @@ Más en [Navegadores y equipos](common:browsers).
 
 ## Hacer clic en la vista no hace nada
 
-- **No hay nada que tomar cerca del clic.** Las herramientas de colocación toman cruces de ejes y lugares del acero, no el espacio vacío. Acérquese hasta que un punto se ilumine y un pequeño letrero diga qué es, o marque {{ui:Cualquier punto del plano}} en {{ui:Puntos}} ([Dibujar fuera de los ejes](topic:work-planes)).
+- **No hay nada que tomar cerca del clic.** Las herramientas de colocación toman cruces de ejes, lugares del acero y las líneas de un [fondo](topic:backgrounds), no el espacio vacío. Acérquese hasta que un punto se ilumine y un pequeño letrero diga qué es, o marque {{ui:Cualquier punto del plano}} en {{ui:Puntos}} ([Dibujar fuera de los ejes](topic:work-planes)).
 - **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
 - **Arrastró.** Si el botón se presiona y se suelta a más de unos pocos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que presionó.
 - **La pieza está cortada.** En {{ui:Planta}} y {{ui:Elevación}}, el acero fuera del corte se oculta y no se puede hacer clic en él. Cambie a {{ui:3D}}.
@@ -116,7 +116,7 @@ Las advertencias no impiden construir una conexión o una zapata; piden que la r
 
 | Mensaje | Causa |
 |---|---|
-| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior) y archivos IFC (.ifc). | El archivo es de otro tipo, por ejemplo un DWG o un DXF |
+| DetailCraft abre sus propios modelos (.detailcraft o un .detailcraft.json anterior), archivos IFC (.ifc) y dibujos DXF, DWG y PDF como fondo. | El archivo es de otro tipo, por ejemplo el modelo de otro programa |
 | Este no es un modelo de DetailCraft (no es JSON). | El archivo está dañado o es otro JSON |
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo fue guardado por una versión más nueva de DetailCraft (formato 2). | Ábralo en la versión más nueva de DetailCraft que lo guardó |

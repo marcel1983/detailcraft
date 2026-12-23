@@ -24,6 +24,7 @@ $__groupMore = [
         ['tool:bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
         ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
+        ['background', Lang::t('bg.menu'), Lang::t('bg.menu.title')],   // a drawing under the model (ref-ui.js)
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
@@ -154,7 +155,7 @@ $__tools = [
         </div>
       </div>
     <?php endforeach; ?>
-    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,application/json" tabindex="-1" aria-hidden="true" data-file>
+    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,.dxf,.dwg,.pdf,application/json" tabindex="-1" aria-hidden="true" data-file>
   </div>
 
   <aside class="dc-panel dc-left" aria-label="<?= Lang::e('page.left.model') ?>">
@@ -297,6 +298,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" tabindex="-1"><?= Lang::e('corbel.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="framing" tabindex="-1"><?= Lang::e('frm.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>

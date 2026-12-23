@@ -44,6 +44,7 @@ export const COMMANDS = [
   C('place.bolt', 'place', 'bi-record-circle', M('data-place-menu', 'tool:bolt')),   // FX.852: one bolt placed freely
   C('place.weld', 'place', 'bi-lightning-charge', M('data-place-menu', 'tool:weld')),   // FX.852: one spot weld placed freely
   C('place.handweld', 'place', 'bi-fire', M('data-place-menu', 'tool:handweld')),   // a weld along an edge of two parts (hand-weld-ui.js)
+  C('place.background', 'place', 'bi-layers', M('data-place-menu', 'background')),   // a drawing under the model (ref-ui.js)
   C('place.footing', 'place', 'bi-bricks', T('tool:footing'), { defKeys: ['F'] }),
   C('place.stair', 'place', 'bi-bar-chart-steps', T('tool:stair'), { defKeys: ['S'] }),
   C('place.plant', 'place', 'bi-diagram-3', T('plant')),   // 0.13 FX.745: Plant steel (pipe racks, platforms, guard rails, ladders)
@@ -132,7 +133,7 @@ const m = (label, items) => ({ label: 'input.m.' + label, items });
 const tab = (label, panels) => ({ label: 'input.m.' + label, panels: panels.map(([l, items, more]) => ({ label: 'input.m.' + l, items, ...(more ? { more } : {}) })) });
 const sm = (id) => ({ id, size: 'sm' });
 
-const FILE_MENU = ['file.new', 'file.open', 'file.import', 'file.sample', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
+const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'file.sample', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
 
 export const STYLES = {
   detailcraft: {
@@ -146,7 +147,7 @@ export const STYLES = {
     quick: ['file.new', 'file.open', 'file.save', 'output.drawings', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', [
-        ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant']],
+        ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant', 'place.background']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array', 'edit.delete']],
         ['connections', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
         ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock']],
@@ -158,7 +159,7 @@ export const STYLES = {
     keys: { ...CTRL_KEYS },
     typed: {
       'place.select': ['SELECT'], 'place.beam': ['BEAM', 'BM'], 'place.column': ['COLUMN', 'COL'], 'place.brace': ['BRACE', 'BR'],
-      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.footing': ['FOOTING', 'FTG'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
+      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.footing': ['FOOTING', 'FTG'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
       'connect.endplates': ['ENDPLATE', 'EP'], 'connect.baseplate': ['BASEPLATE', 'BP'], 'connect.sheartabs': ['SHEARTAB', 'ST'], 'connect.clipangles': ['CLIPANGLE', 'CA'], 'connect.purlins': ['PURLINCLEAT', 'PC'], 'connect.moments': ['FLANGEPLATES', 'FP'],
       'connect.splice': ['SPLICE'], 'connect.gusset': ['GUSSET'], 'connect.slots': ['TUBESLOTS'], 'connect.thruplates': ['THROUGHPLATE'], 'connect.tiefootings': ['TIEFOOTINGS'], 'connect.weldflanges': ['WELDFLANGES'], 'connect.mitre': ['MITRE', 'MITER'], 'connect.similar': ['SIMILAR', 'MATCH'], 'connect.ownlist': ['MYCONN'], 'connect.ownsave': ['SAVECONN'], 'connect.ownapart': ['TAKEAPART'], ...Object.fromEntries(offeredKinds().map((k) => ['connect.' + k.type, k.offer.words || []])),
       'edit.undo': ['U', 'UNDO'], 'edit.redo': ['REDO'], 'edit.copy': ['COPYCLIP', 'CP'], 'edit.paste': ['PASTECLIP'], 'edit.cut': ['CUTCLIP'],
@@ -178,7 +179,7 @@ export const STYLES = {
     menus: [m('file', FILE_MENU)],
     quick: ['file.open', 'file.save', 'edit.undo', 'edit.redo'],
     tabs: [
-      tab('modeling', [['select', ['place.select']], ['members', ['place.beam', sm('place.column'), sm('place.brace'), sm('place.plate')]], ['plates', ['place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld']], ['concrete', ['place.footing', 'place.concrete']], ['stairs', ['place.stair', 'place.plant']]]),
+      tab('modeling', [['select', ['place.select']], ['members', ['place.beam', sm('place.column'), sm('place.brace'), sm('place.plate')]], ['plates', ['place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld']], ['background', ['place.background']], ['concrete', ['place.footing', 'place.concrete']], ['stairs', ['place.stair', 'place.plant']]]),
       tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', ['connect.similar']], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]]]),
       tab('edit', [['clipboard', ['edit.paste', sm('edit.cut'), sm('edit.copy'), sm('edit.delete')], ['edit.paste-in-place', 'edit.duplicate']], ['transform', ['edit.move', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array']], ['selection', ['edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects']]]),
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.report', 'output.xlsx']]]),

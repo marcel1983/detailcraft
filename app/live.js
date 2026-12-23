@@ -24,6 +24,8 @@ import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
+import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
+import { namedFiles } from './ref-state.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
@@ -33,7 +35,7 @@ export const SCHEMA = 6;   // 2: the notes, moved marks and views of the drawing
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', ...SHEET_KEYS];
+const OPTIONAL = ['moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -45,9 +47,9 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
@@ -86,7 +88,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'pictures', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'pictures', 'backgrounds', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -99,6 +101,12 @@ function readBack(s) {
   if (s.ids && !cleanIdsRef(s.ids)) bad.add('ids');
   if (Array.isArray(s.pictures)) out.pictures = s.pictures.map((p) => { const c = cleanPicture(p); return c && c.hash && typeof p.id === 'string' ? { id: p.id, ...c } : null; }).filter(Boolean);
   if (!out.pictures?.length) delete out.pictures;
+  if (s.backgrounds !== undefined) {   // the same: their files are in the Model
+    const list = Array.isArray(s.backgrounds) ? s.backgrounds : [], seen = new Set(); out.backgrounds = [];
+    if (list !== s.backgrounds || list.length > MAX_BACKGROUNDS) bad.add('backgrounds');
+    for (const p of list.slice(0, MAX_BACKGROUNDS)) { const c = cleanBackground(p); if (!c || !/^u\d+$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('backgrounds/' + p?.id); else out.backgrounds.push({ id: p.id, ...c }); seen.add(p?.id); }
+    if (!out.backgrounds.length) delete out.backgrounds;
+  }
   if (cleanIdsRef(s.ids)) out.ids = s.ids;
   return { state: out, bad };
 }
@@ -135,6 +143,7 @@ export function createLive(getModel) {
     const has = new Set(), take = (h, store) => { const text = h && !has.has(h) && (!said || said.includes(h)) ? store?.get(h) : null; if (text && text.length <= left) { has.add(h); out.push(text); left -= text.length; } };
     take(m.state.ids?.hash, m.idsTexts);
     for (const p of m.state.pictures || []) take(p.hash, m.pictureSrcs);
+    for (const h of namedFiles(m.state)) take(h, m.refFiles);
     // the sheets as issued, the newest first; an edit names the copies only, and the pictures on those that go with it go too
     const kept = [...m.namedCopies()].reverse();
     for (const h of kept) take(h, m.issueCopies);
@@ -154,7 +163,7 @@ export function createLive(getModel) {
       if (typeof text !== 'string' || text.length > 8e6) continue;
       const h = idsHash(text);
       if (copies.has(h)) { if (cleanStored(text)) m.issueCopies.put(text); }
-      else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
+      else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (namedFiles(m.state).includes(h)) { if (packedText(text)) m.refFiles.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
     }
   }
   const live = {

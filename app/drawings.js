@@ -2424,6 +2424,7 @@ export function anchorSheet(state, built, marks, i) {
 export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
+  if (s.backgrounds) return modelRef({ ...s, backgrounds: undefined });   // the drawings laid under the model are never on a sheet: moving one makes no new sheets
   return crc32(new TextEncoder().encode(JSON.stringify(s))).toString(16).toUpperCase().padStart(8, '0');
 }
 

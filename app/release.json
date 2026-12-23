@@ -8,6 +8,7 @@
         "noble-ciphers": "2.4.0",
         "noble-curves": "2.4.0",
         "noble-hashes": "2.4.0",
+        "pdfjs": "6.3.289",
         "three": "0.186.1",
         "wasmoon": "1.16.0"
     },

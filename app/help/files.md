@@ -49,7 +49,7 @@ DetailCraft checks every field of a file before it uses it. Anything it cannot u
 
 ### What it opens
 
-Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). It does not open DWG, DXF or any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json) and IFC files (.ifc)."
+Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC files (`.ifc`, IFC2X3, IFC4 or IFC4X3, up to 200 MB). An IFC file, opened or brought in with {{ui:Import IFC}}, becomes a new model of its beams, columns, members, plates, grids and levels, with the holes and copes cut in them and its bolts as loose bolts; a report lists what was left out. See [IFC export](topic:ifc-export#import). A DXF, DWG or PDF drawing is laid under the open model instead ([Lay a drawing under the model](topic:backgrounds)). It does not open any other detailing program's model yet; trying shows "DetailCraft opens its own models (.detailcraft, or an older .detailcraft.json), IFC files (.ifc), and DXF, DWG and PDF drawings as a background."
 
 ## Lost work, recent files, the desktop app
 

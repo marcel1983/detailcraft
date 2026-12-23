@@ -66,6 +66,8 @@
  *   pictures: [{ id, name, hash, px, mmPerPx, x, y, z, opacity, size }]   (0.8 D8.15, picture.js) reference pictures (a copied
  *           area of a sheet) lying on a level; optional, an older build drops the key (same file version). The PNG is kept once
  *           in model.pictureSrcs by hash (outside the undo snapshots, as the IDS text) and written into the file as src by toJSON()
+ *   backgrounds: [{ id 'u<n>', name, kind, mark, hash, plane, … }]   (ref-rec.js) drawings somebody else made, laid under the model; optional, file version 10. A file kept in
+ *           the model is once in model.refFiles by hash (outside the undo snapshots) and in the file as refFiles: [text] by toJSON()
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
@@ -127,6 +129,7 @@ import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an ar
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
+import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -162,7 +165,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -266,6 +269,7 @@ export class Model {
     this.idsTexts = idsTextStore();   // 0.7.1 71.25: IDS texts by hash, once, outside the undo snapshots (state.ids is { name, hash })
     this.pictureSrcs = idsTextStore();   // 0.8 D8.15: the pictures' PNGs (data URLs) by hash, the same way (state.pictures[].hash)
     this.issueCopies = idsTextStore();   // the sheets as they were issued, the same way (state.issues[].copy)
+    this.refFiles = idsTextStore();   // the files of the backgrounds kept in the model, packed, the same way (state.backgrounds[].hash)
   }
   /** The document. Putting a whole new one in starts the history again from it. */
   get state() { return this._state; }
@@ -310,6 +314,7 @@ export class Model {
     Object.defineProperty(step, 'before', { configurable: true, get: () => this.beforeText(step) });   // live.js reads the newest step's `before`
     if (this.idsTexts.size > 1) this.pruneIds();
     if (this.pictureSrcs.size > (this.state.pictures?.length || 0) + 4) this.prunePictures();   // a few deleted ones kept for undo without searching the snapshots each edit
+    if (this.refFiles.size > namedFiles(this.state).length + 2) this.pruneRefFiles();
     if (!this.editRoom && this.issueCopies.size > 100 && this.issueCopies.size > this.namedCopies().size + 100) this.pruneCopies();
     this.version++;
     if (this.made) this.made.v = this.version;
@@ -354,6 +359,7 @@ export class Model {
     if (ih) { const text = this.idsTexts.get(ih); if (text) want.set('x:ids:' + ih, text); }
     for (const p of this.state.pictures || []) { const src = this.pictureSrcs.get(p.hash); if (src) want.set('x:pic:' + p.hash, src); }
     for (const h of this.namedCopies()) { const c = this.issueCopies.get(h); if (c) want.set('x:cop:' + h, c); }
+    for (const h of namedFiles(this.state)) { const c = this.refFiles.get(h); if (c) want.set('x:ref:' + h, c); }
     for (const k of this.h.extraKeys()) if (!want.has(k)) this.h.setExtra(k, null);
     for (const [k, v] of want) this.h.setExtra(k, v);
   }
@@ -375,6 +381,11 @@ export class Model {
     const refs = [JSON.stringify(this.state.pictures || null), ...this.stepStrings()];
     this.pictureSrcs.prune((h) => refs.some((r) => r.includes(h)));
   }
+  /** The files of backgrounds no state and no snapshot names any more are let go. */
+  pruneRefFiles() {
+    const refs = [JSON.stringify(this.state.backgrounds || null), ...this.stepStrings()];
+    this.refFiles.prune((h) => refs.some((r) => r.includes(h)));
+  }
   /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
   namedCopies() { return this._withPictures(new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean))); }
   _withPictures(named) { for (const h of [...named]) for (const p of copyPictures(this.issueCopies.get(h) || '')) named.add(p); return named; }
@@ -388,7 +399,8 @@ export class Model {
   /** The text of the IDS the model refers to now, or null. */
   idsText() { return this.state.ids ? this.idsTexts.get(this.state.ids.hash) : null; }
 
-  toJSON() {
+  /** `refs: false`: without the drawings laid under the model (the copy for an older build, which does not know them). */
+  toJSON({ refs = true } = {}) {
     const text = this.idsText();   // the file carries the IDS text itself; the snapshots only its { name, hash }
     const out = text ? { ...this.state, ids: { ...this.state.ids, text } } : { ...this.state };
     out.seq = savedCounter(this, this.state.seq);   // 0.11 DC.27: the file's own counter while this session handed out nothing from its block
@@ -400,7 +412,9 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
-    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state)) out.version = VERSION_LARGE;   // the highest last
+    if (!refs) delete out.backgrounds;
+    if (out.backgrounds?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
+    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -412,7 +426,7 @@ export class Model {
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, issueCopies, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut } = readModel(text);   // cut: the file held more than this app opens
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -421,6 +435,8 @@ export class Model {
     for (const src of pictureSrcs || []) this.pictureSrcs.put(src);
     this.issueCopies = idsTextStore();
     for (const c of issueCopies || []) this.issueCopies.put(c);
+    this.refFiles = idsTextStore();
+    for (const c of refFiles || []) this.refFiles.put(c);
     this.undoStack = []; this.redoStack = [];
     this.version++; this.savedVersion = this.version;
     this._note(null);
@@ -489,7 +505,7 @@ function hintedTx(tx) {
 /** The file text of a model an autosave journal (base + changes) holds: the app opens it with Model.load, like any file, so it is checked the same way. */
 export function recoverText(rec) {
   const tmp = new Model(recoverState(rec, HISTORY_SPEC));
-  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); }
+  for (const [k, v] of recoverExtras(rec)) { if (k.startsWith('x:ids:')) tmp.idsTexts.put(v); else if (k.startsWith('x:pic:')) tmp.pictureSrcs.put(v); else if (k.startsWith('x:cop:')) tmp.issueCopies.put(v); else if (k.startsWith('x:ref:')) tmp.refFiles.put(v); }
   return tmp.toJSON();
 }
 
@@ -1635,10 +1651,14 @@ export function readModel(text) {
     if (w.list.length) s.workPlanes = w.list;
     if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
     if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
+  const refs = readBackgrounds(j);   // drawings laid under the model; their files are kept by the Model, outside the state
+  if (refs.list.length) s.backgrounds = refs.list;
+  if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
+  if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [] };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refs.files };
 }
