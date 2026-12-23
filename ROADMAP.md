@@ -1,0 +1,77 @@
+# Hoja de ruta de este fork
+
+Qué se está desarrollando en este fork de DetailCraft, en qué orden y qué falta. No es la hoja de ruta del [proyecto original](https://github.com/getcadcraft/detailcraft) ni promete fechas. El punto de partida fue una comparación con los programas comerciales de detallado de acero, y el orden es por importancia para el taller.
+
+Actualizado: 23 de diciembre de 2026.
+
+| Grupo | Contenido | Estado |
+|---|---|---|
+| 1 | Mejoras cortas | Integrado |
+| 2 | Planos | Integrado |
+| 3 | Conexiones y revisión AISC 360 | Integrado |
+| 4 | Conexiones paramétricas propias | Integrado |
+| 5 | Trabajos grandes y especializados | En curso: parte 1 de 4 integrada |
+
+«Integrado» quiere decir que está en la rama `main` de este fork.
+
+## Integrado
+
+**Grupo 1. Mejoras cortas** ([PR 94](https://github.com/marcel1983/detailcraft/pull/94))
+- Perfiles MC, M, HP, WT, MT y ST, y C y Z formados en frío.
+- Recortar, extender, dividir y unir piezas; arreglos de agujeros; selección por propiedades.
+- Pesos netos, tuercas y arandelas, y todas las listas en Excel.
+- Límites de pernos según AISC 360, contraflecha y conectores de cortante.
+
+**Grupo 2. Planos** ([PR 95](https://github.com/marcel1983/detailcraft/pull/95), [97](https://github.com/marcel1983/detailcraft/pull/97) y [98](https://github.com/marcel1983/detailcraft/pull/98))
+- Cajetines propios con campos y logo.
+- Notas con flecha, y marcas, vistas y cotas que se mueven a mano.
+- Cortes y detalles propios, varias piezas por hoja y símbolos de soldadura editables.
+- Tramos de las piezas empalmadas en la lista de partes.
+
+**Grupo 3. Conexiones y revisión AISC 360** ([PR 99](https://github.com/marcel1983/detailcraft/pull/99), [100](https://github.com/marcel1983/detailcraft/pull/100) y [101](https://github.com/marcel1983/detailcraft/pull/101))
+- Cartelas de arriostramiento, conexiones de cortante, a tubos, de momento, empalmes y placas base.
+- Ranuras reales en tubos y soldaduras puestas a mano.
+- Revisión según AISC 360-22 (LRFD o ASD) con reporte en PDF.
+
+**Grupo 4. Conexiones paramétricas propias** ([PR 102](https://github.com/marcel1983/detailcraft/pull/102))
+- Guardar una unión modelada a mano con los números que pueden cambiar, y ponerla en otras uniones.
+
+**Grupo 5, parte 1** ([PR 103](https://github.com/marcel1983/detailcraft/pull/103))
+- Planos de trabajo y más ejes: girados, inclinados o radiales.
+- Reglas de numeración de marcas.
+- DXF, DWG y PDF como fondo del modelo.
+- Archivos NC para la mayoría de las piezas que no los tenían.
+
+## En curso
+
+**Grupo 5, parte 2** (construida, en corrección y pruebas)
+- Generadores de armaduras, marcos con largueros y escaleras de caracol.
+- Modelos de otras disciplinas (IFC, STEP, OBJ, STL) y revisión de choques con holgura.
+- Intercambio en BCF, SDNF, CIS/2 y STEP.
+
+## Pendiente
+
+**Grupo 5, parte 3**
+- Estado de producción, lotes, cargas de camión y listas de envío.
+- Comparación de versiones del modelo.
+- Modelo central con permisos.
+
+**Grupo 5, parte 4**
+- Conexiones de momento soldadas directamente y precalificadas (AISC 358).
+- Acomodo de placas para corte.
+- Nubes de puntos.
+- Placas cónicas y torcidas.
+
+**Después del grupo 5**
+- Proponer los cinco grupos al proyecto original, en PR separados.
+- Otra auditoría del código completo.
+
+## Por confirmar antes de confiar en ello
+
+- Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
+- No se revisa el anclaje en el concreto (ACI 318).
+- Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
+- Los planos en DWG no se han abierto todavía en un programa CAD.
+- La edición en vivo no se ha probado con dos computadoras reales.
+
+Lo que el programa no hace todavía, y qué usar mientras tanto, está en [What is not built yet](app/help/not-built-yet.md).
