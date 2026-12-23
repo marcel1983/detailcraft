@@ -26,6 +26,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'shape') return ctx.plateUi.shapeOptions();   // FX.852
     if (ST.tool === 'bolt' || ST.tool === 'weld') return ctx.freeUi.options();   // FX.852
     if (ST.tool === 'handweld') return ctx.handUi.options();
+    if (ST.tool === 'background') return [el('p', { className: 'dc-note' }, ST.refUi.say())];
     if (ST.tool === 'taper') return [...ctx.plateUi.taperOptions(), addByGridForm()];
     if (ST.tool === 'footing') return ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true);
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);

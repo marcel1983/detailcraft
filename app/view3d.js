@@ -101,6 +101,7 @@ export class View3D {
     this.cranes = [];     // FX.1098: the Erection tab's cranes [{ name, at: [x, y], hookHeight (mm, 0 = none), reach (mm, the chart's last radius) }], drawn in the overlay
     this.handWelds = null;   // hand-weld-ui.js marks()
     this.partPick = null;    // { click({ ref, point }, { x, y }), move({ x, y } | null) } while a tool picks parts instead of grid nodes
+    this.refLayer = null;    // ref-view.js: the drawings laid under the model, a group of their own beside the scene
     this.weldAt = null;      // (point of the view, what is under it) → the ref of a weld put in by hand there, or null
     this.spotWelds = [];  // MW.659: [{ p, label }] spot welds read from a CSV file, drawn in the overlay
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
@@ -267,7 +268,7 @@ export class View3D {
 
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
-    if (this.updateParts(state, built, marks)) return;
+    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -494,6 +495,7 @@ export class View3D {
     }
     this.applySelection();
     this.applyClipping();
+    this.refLayer?.sync();
     if (!this.fitted && !this.box.isEmpty()) { this.fit(); this.fitted = true; }
     this.render();
   }
@@ -887,7 +889,7 @@ export class View3D {
 
   /** Plan: look down on a level (things more than 1.5 m above it are cut away). Elevation: look north at a lettered grid line (its depth each side kept: 1 m unless the model says otherwise). */
   setMode(mode, opts = {}) {
-    this.mode = mode; this.modeOpts = opts;
+    this.mode = mode; this.modeOpts = opts; this.refLayer?.modes();
     this.camera = mode === '3d' ? this.persp : this.ortho;
     if (mode === 'plan') this.ortho.up.set(0, 1, 0);
     if (mode === 'elevation') this.ortho.up.set(0, 0, 1);
@@ -904,8 +906,9 @@ export class View3D {
     }
     this.clipPlanes = planes;
     this.syncLevelLabels();
-    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    this.refLayer?.clip(planes);
     this.render();
   }
 
@@ -925,7 +928,7 @@ export class View3D {
 
   fit() {
     if (this.box.isEmpty()) this.box.set(new THREE.Vector3(-5000, -5000, 0), new THREE.Vector3(5000, 5000, 3000));
-    const b = this.box.clone(); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
+    const b = this.box.clone(); this.refLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
     const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     if (this.mode === '3d') {
       const radius = Math.max(size.length() / 2, 1);
@@ -1014,8 +1017,10 @@ export class View3D {
       const d = Math.hypot(s.x - px, s.y - py);
       if (d < bd) { bd = d; best = n; }
     }
-    return best;
+    return this.refSnap(px, py, best, bd, touch);
   }
+  /** A point of a background (ref-view.js) when it is nearer to the pointer than the grid node found. */
+  refSnap(px, py, best, bd, touch) { const s = this.refLayer?.snap(px, py, touch ? 26 : undefined); return s && (!best || s.d < bd - 3) ? s : best; }
 
   /** FX.852: the point under the pointer on this.free's plane { n, p, step }: a grid node there when close, else rounded to the step. */
   freePoint(px, py, touch = false) {
@@ -1027,6 +1032,7 @@ export class View3D {
       const s = toScreen(nd.p), d = Math.hypot(s.x - px, s.y - py);
       if (!s.behind && d < bd) { bd = d; best = nd; }
     }
+    { const s = this.refSnap(px, py, best, bd, touch); if (s && Math.abs(s.p[k] - p[k]) < 0.5) best = s; }
     if (best) return best;
     const r = this.canvas.getBoundingClientRect();
     const hit = this.rayPlane({ x: px, y: py, w: r.width, h: r.height }, n, p);
@@ -1045,7 +1051,10 @@ export class View3D {
   }
   drawOverlay() {
     this.clearGroup(this.overlay);
-    if (this.placing && this.hoverNode && !this.free) {
+    if (this.placing && this.hoverNode?.ref && !this.free) {   // a point of a background: a small mark, so that the lines around it are seen
+      const m = this.mats.refSnap || (this.mats.refSnap = new THREE.PointsMaterial({ color: new THREE.Color(this.colors.pick), size: 11, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.85 })), s = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(this.hoverNode.p)]), m);
+      s.renderOrder = 20; this.overlay.add(s);
+    } else if (this.placing && this.hoverNode && !this.free) {
       const s = new THREE.Mesh(new THREE.SphereGeometry(140, 16, 12), this.mats.hover);
       s.position.set(...this.hoverNode.p);
       s.renderOrder = 20;
@@ -1347,7 +1356,7 @@ export class View3D {
         const q = this.rayPlane(l, drag.n, drag.grab);
         if (!q) return;
         const raw = [0, 1, 2].map((i) => (drag.mask[i] ? q[i] - drag.grab[i] : 0));
-        const nodes = this.activeNodes().map((nd) => nd.p);
+        const nodes = [...this.activeNodes().map((nd) => nd.p), ...(this.refLayer?.near(drag.points.map((q) => q.map((v, i) => v + raw[i]))) || [])];
         const r = snapOffset(raw, drag.points, nodes, this.screenFn(), { mask: drag.mask, px: SNAP_PX });   // PERF.81: one rectangle read, not one per projection
         this.partDrag.offset = r.offset; this.partDrag.node = r.node;
         drag.api.move(r.offset, r.node);

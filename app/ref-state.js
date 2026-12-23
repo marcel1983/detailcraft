@@ -49,3 +49,5 @@ export function readBackgrounds(j, uid) {
 /** The fingerprints of the files the backgrounds of a state name. */
 export const namedFiles = (s) => [...new Set((s.backgrounds || []).flatMap((r) => [r.hash, r.was?.hash]).filter(Boolean))];
 export const keptSize = (m) => namedFiles(m.state).reduce((n, h) => n + (m.refFiles.get(h)?.length || 0), 0);
+/** How many files the backgrounds say are in the model are not in this window (too large for a live session to send). */
+export const notHere = (m) => namedFiles(m.state).filter((h) => !m.refFiles.has(h));

@@ -5,7 +5,7 @@
  * A PDF is somebody else's file: no script of it is run, no form or attachment is used, nothing is fetched for it.
  *
  *   readPdf(bytes, { page }) → flat (as ref-flat.js gives it) + { kind: 'pdf', page, pages, paper: [w, h] (mm), raster: true }
- *   paintPdf(bytes, { page, on: (layer) → bool, long, ink }) → canvas   the paper left out (see-through); ink: [r, g, b] what black is painted as
+ *   paintPdf(bytes, { page, on: (layer) → bool, long, ink }) → canvas   the paper left out (see-through); ink: [r, g, b] what black is painted as; gray: all of it with the ink
  *   closePdfs()                                                         lets the open documents go
  */
 import { RefError, mainBox } from './ref-flat.js';
@@ -60,7 +60,7 @@ export async function readPdf(bytes, { page: no = 1 } = {}) {
   return { kind: 'pdf', version: '', cad: 0, raster: true, page: no, pages: doc.numPages, paper, units: 4, unitMm: 1, layouts: [], layers, ...L, rgb: new Int32Array(L.n).fill(-1), dash: new Float32Array(L.n), texts, box, main: L.n ? mainBox(L.xy, L.n, box) : box, notes };
 }
 
-export async function paintPdf(bytes, { page: no = 1, on = null, long = 4096, ink = [0, 0, 0], paper = false } = {}) {
+export async function paintPdf(bytes, { page: no = 1, on = null, long = 4096, ink = [0, 0, 0], gray = false, paper = false } = {}) {
   const { doc, page } = await pageOf(bytes, no), one = page.getViewport({ scale: 1 });
   const k = Math.min(long / Math.max(one.width, one.height), Math.sqrt(MOST_PX / (one.width * one.height))), view = page.getViewport({ scale: k });
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(view.width)); c.height = Math.max(1, Math.round(view.height));
@@ -72,8 +72,8 @@ export async function paintPdf(bytes, { page: no = 1, on = null, long = 4096, in
     for (let i = 0; i < p.length; i += 4) {
       const lo = Math.min(p[i], p[i + 1], p[i + 2]), hi = Math.max(p[i], p[i + 1], p[i + 2]), a = 255 - lo;
       if (!a) { p[i + 3] = 0; continue; }
-      const s = (hi - lo) / a;   // 0: a gray, painted with the ink
-      for (let j = 0; j < 3; j++) { const own = (p[i + j] - lo) / a * 255; p[i + j] = own + ink[j] * (1 - s); }
+      const s = gray ? 0 : (hi - lo) / a;   // 0: a gray, painted with the ink
+      for (let j = 0; j < 3; j++) { const own = (p[i + j] - lo) / a * 255; p[i + j] = (gray ? 0 : own) + ink[j] * (1 - s); }
       p[i + 3] = a;
     }
     g.putImageData(d, 0, y);
