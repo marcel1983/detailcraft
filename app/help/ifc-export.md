@@ -23,7 +23,7 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | In DetailCraft | In the IFC file |
 |---|---|
 | Each level | A building storey (IfcBuildingStorey), under one project, site and building |
-| Grids | An IfcGrid with its axes and labels |
+| Grids | An IfcGrid with its axes and labels for each grid, straight, skewed or radial |
 | Columns, beams, braces | IfcColumn, IfcBeam, IfcMember (brace), each an extrusion of a standard profile shape with its real dimensions |
 | Plates, end plates, base plates | IfcPlate |
 | Holes and copes | Openings (IfcOpeningElement) cut from the part |

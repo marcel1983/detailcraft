@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 3050f1fd
+from: e9be0f39
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -34,7 +34,7 @@ Más en [Navegadores y equipos](common:browsers).
 
 ## Hacer clic en la vista no hace nada
 
-- **No hay intersección cerca del clic.** Las herramientas de colocación solo se ajustan a intersecciones de la rejilla. Un clic lejos de todos los puntos no hace nada. Acérquese hasta que el punto se ilumine.
+- **No hay nada que tomar cerca del clic.** Las herramientas de colocación toman cruces de ejes y lugares del acero, no el espacio vacío. Acérquese hasta que un punto se ilumine y un pequeño letrero diga qué es, o marque {{ui:Cualquier punto del plano}} en {{ui:Puntos}} ([Dibujar fuera de los ejes](topic:work-planes)).
 - **La herramienta es {{ui:Seleccionar}} y hizo clic en un espacio vacío.** Eso borra la selección.
 - **Arrastró.** Si el botón se presiona y se suelta a más de unos pocos píxeles de distancia, es un arrastre: gira o desplaza la vista, dibuja una ventana de selección o mueve la pieza sobre la que presionó.
 - **La pieza está cortada.** En {{ui:Planta}} y {{ui:Elevación}}, el acero fuera del corte se oculta y no se puede hacer clic en él. Cambie a {{ui:3D}}.

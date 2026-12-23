@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 198b10db
+from: 45f86774
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -17,7 +17,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 |---|---|
 | Crear rejillas con coordenadas en un cuadro de rejilla | {{ui:Rejillas}} en el panel izquierdo: etiquetas y separaciones entre líneas, no coordenadas absolutas. Las líneas numeradas van en un sentido, las líneas con letras en el otro |
 | Niveles como coordenadas Z de la rejilla | Una lista aparte, {{ui:Niveles}}, con nombre y cota por fila, que se aplica con {{ui:Aplicar niveles}} |
-| Elegir puntos en cualquier lugar con ajustes a objetos | Las herramientas de elementos solo se ajustan a nudos de rejilla. Los puntos fuera de rejilla se escriben en {{ui:Extremos (x, y, z mm)}} de un miembro |
+| Elegir puntos en cualquier lugar con ajustes a objetos | Las herramientas de colocación toman cruces de rejilla, extremos, puntos medios, cruces, esquinas, puntos a escuadra con una barra y distancias a lo largo de ella; escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de la rejilla](topic:work-planes)) |
 | Los comandos de pilar, viga y placa | {{ui:Pilar}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Diagonal}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha está siempre activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, giro y ajustes de profundidad | {{ui:Posición}} (cara superior del acero, centrado o inferior en la línea) y {{ui:Giro (°)}}. No hay desplazamientos horizontales aparte |
@@ -50,9 +50,9 @@ En la vista 3D: arrastrar con el botón izquierdo gira, arrastrar con el derecho
 
 Con giro 0 las alas de un pilar miran en la dirección de la rejilla numerada. Las vigas que van entre líneas con letras acometen en el alma: las chapas de testa y las cartelas de cortante también van ahí, pero gire esos pilares 90° donde las quiera en un ala.
 
-### Alzados solo en líneas con letras
+### Un plano de trabajo cada vez
 
-La vista {{ui:Alzado}} mira solo a lo largo de las líneas de rejilla con letras. El [juego de planos](topic:drawings) lleva un alzado de cada línea de rejilla, también de las numeradas. No hay vistas guardadas ni planos de trabajo. Use {{ui:3D}} o {{ui:Añadir por rejilla}} para pórticos en líneas numeradas.
+La vista {{ui:Alzado}} toma cualquier línea de rejilla recta y cualquier plano guardado con nombre, y el [juego de planos](topic:drawings) lleva un alzado de cada línea de rejilla. Los [planos de trabajo](topic:work-planes) se toman de un nivel, una línea de rejilla, tres puntos o una cara, y el que está en uso tiene su nombre en la barra de vista. Un plano no sigue al acero del que se tomó.
 
 ### Selección, copia y movimiento
 

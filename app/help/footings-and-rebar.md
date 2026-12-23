@@ -13,7 +13,7 @@ This topic is about rectangular pad footings. Beams, columns, slabs and walls ar
 1. Choose {{ui:Plan}} and pick the level of the footing top.
 2. Choose {{ui:Footing}} in the {{ui:Place}} group, or press {{key:F}}.
 3. Set the footing in the {{ui:Properties}} panel (see below), or keep the defaults.
-4. Click a grid intersection. The footing is centered on it with its top at the level. The status bar says, for example, "Footing 2000 x 2000 x 600 under A/1."
+4. Click a grid intersection, or [any other point](topic:work-planes). The footing is centered on it with its top at the level. The status bar says, for example, "Footing 2000 x 2000 x 600 under A/1."
 
 You can also use the {{ui:Add by grid}} form at the bottom of the panel.
 

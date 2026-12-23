@@ -11,6 +11,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { straightLines } from './grids.js';
 import { commitBoxes } from './num-box.js';
 import { askDetach } from './xf-ui.js';
 import { holeFaces, getProfile } from './profiles.js';
@@ -95,8 +96,8 @@ export function mountEdit(ctx) {
     return f;
   };
   /** The levels and grid lines as targets, as the list's [value, text]. */
-  const planes = () => { const s = ST.model.state; return [...s.levels.map((l) => ['level:' + l.name, tr('edit.to.level', { name: l.name, z: mm(l.z) })]), ...['x', 'y'].flatMap((a) => s.grids[a].map((g) => [a + ':' + g.label, tr('edit.to.grid', { label: g.label })]))]; };
-  const planeTarget = (v) => { const k = v.slice(0, v.indexOf(':')), name = v.slice(k.length + 1); return k === 'level' ? { kind: 'level', name } : { kind: 'grid', axis: k, label: name }; };
+  const planes = () => { const s = ST.model.state; return [...s.levels.map((l) => ['level:' + l.name, tr('edit.to.level', { name: l.name, z: mm(l.z) })]), ...['x', 'y'].flatMap((a) => s.grids[a].map((g) => [a + ':' + g.label, tr('edit.to.grid', { label: g.label })])), ...straightLines(s).filter((l) => l.grid).map((l) => ['key:' + l.key, tr('edit.to.grid', { label: l.say })]), ...(s.workPlanes || []).map((p) => ['key:' + p.id, tr('wp.plane.named', { name: p.name })])]; };
+  const planeTarget = (v) => { const k = v.slice(0, v.indexOf(':')), name = v.slice(k.length + 1); return k === 'level' ? { kind: 'level', name } : k === 'key' ? { kind: 'grid', key: name } : { kind: 'grid', axis: k, label: name }; };
 
   function trimForm(ids) {
     const o = forms.trim, last = ids.length > 1 ? ids[ids.length - 1] : null;

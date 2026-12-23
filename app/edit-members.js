@@ -34,6 +34,7 @@
  */
 import { frame, voffFor, dot, sub, add, mul, len, cutFace, faceCut, sectionBoxAt, endX } from './geom.js';
 import { getProfile, holeFaces, holeSpot, isBent } from './profiles.js';
+import { planeAt } from './work-plane.js';
 import { copeDepthAt } from './cope.js';
 import { isPartCut, isEndCut, slotsOf, shapeOfCut, turnPartCut, inSlot } from './part-cuts.js';   // slots in tubes
 import { connKind, membersOf, kindHas, kindAsk, mapExtra, endAt as endOf } from './conn-kinds.js';
@@ -181,6 +182,7 @@ const bound = (A) => [...(A.supports || []), ...(A.cases || []).flatMap((c) => c
 function planeOf(state, T) {
   if (T.kind === 'plane') { const n = T.n.map(Number), p = T.p.map(Number), l = len(n); if (!(l > 0) || ![...n, ...p].every(Number.isFinite)) throw no('target'); return { p, n: mul(n, 1 / l) }; }
   if (T.kind === 'level') { const l = state.levels.find((x) => x.name === T.name); if (!l) throw no('target'); return { p: [0, 0, l.z], n: [0, 0, 1] }; }
+  if (T.kind === 'grid' && T.key) { const P = planeAt(state, T.key); if (!P) throw no('target'); return { p: P.o, n: P.n }; }   // a line of a further grid, or a named plane (work-plane.js)
   if (T.kind === 'grid') { const g = state.grids[T.axis]?.find((x) => x.label === T.label); if (!g) throw no('target'); return T.axis === 'x' ? { p: [g.at, 0, 0], n: [1, 0, 0] } : { p: [0, g.at, 0], n: [0, 1, 0] }; }
   return null;
 }

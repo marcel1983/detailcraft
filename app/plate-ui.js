@@ -13,6 +13,9 @@ import { plateFromWorld, bulgeFromRadius, radiusOf, rectOutline, outlineArea, ar
 import { BUILTUP_DEFAULTS, addBuiltup, updateBuiltup, builtupOf } from './builtup.js';
 import { toWorld, frame, voffFor, dist } from './geom.js';
 import { readNum } from './numtext.js';
+import { straightLines } from './grids.js';
+import { linePlane, planeAt, toPlane, fromPlane, levelPlane, upright } from './work-plane.js';
+import { readPoint } from './point-input.js';
 import { handJoined } from './hand-welds.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -27,16 +30,22 @@ export function mountPlateUi(ctx) {
   opts.taper = { ...BUILTUP_DEFAULTS, material: 'S355', dir: 0 };
   let sketch = [];                       // the outline being drawn: [{ a, b (plane coordinates), r (radius of the edge that leaves it) }]
 
-  // ---- the plane a plate is drawn on: a level (plan), a lettered grid line (elevation) or a numbered one ----
+  // ---- the plane a plate is drawn on: a level (plan), a lettered grid line (elevation) or a numbered one, a line of a further grid, a named plane or the work plane ----
+  const other = (key, label, P) => ({ key, label, n: P.n, axes: upright(P) ? [tr('wp.axis.along'), 'Z'] : ['x′', 'y′'], to3: (a, b) => fromPlane(P, a, b), to2: (p) => toPlane(P, p).slice(0, 2), P });
   function planes() {
     const s = ST.model.state;
     return [
       ...s.levels.map((l, i) => ({ key: 'z:' + i, label: tr('shape.plane.level', { name: l.name }), n: [0, 0, 1], axes: ['X', 'Y'], to3: (a, b) => [a, b, l.z], to2: (p) => [p[0], p[1]], at: l })),
       ...s.grids.y.map((g) => ({ key: 'y:' + g.label, label: tr('shape.plane.lettered', { name: g.label }), n: [0, -1, 0], axes: ['X', 'Z'], to3: (a, b) => [a, g.at, b], to2: (p) => [p[0], p[2]], at: g })),
       ...s.grids.x.map((g) => ({ key: 'x:' + g.label, label: tr('shape.plane.numbered', { name: g.label }), n: [1, 0, 0], axes: ['Y', 'Z'], to3: (a, b) => [g.at, a, b], to2: (p) => [p[1], p[2]], at: g })),
+      ...straightLines(s).filter((l) => l.grid).map((l) => other(l.key, tr('shape.plane.lettered', { name: l.say }), linePlane(l))),
+      ...(s.workPlanes || []).map((w) => other(w.id, tr('wp.plane.named', { name: w.name }), planeAt(s, w.id))),
+      ...(ST.workPlane?.key === 'own' ? [other('own', tr('wp.plane.own', { name: ST.workPlane.name }), ST.workPlane.P)] : []),
     ];
   }
   const plane = () => planes().find((p) => p.key === opts.shape.plane) || planes()[0];
+  /** The same with its zero and axes, for the pointer (work-plane.js). */
+  const whole = (P) => P.P || (P.key.startsWith('z:') ? levelPlane(P.at) : planeAt(ST.model.state, P.key));
 
   /** The view follows the plane, and the pointer picks points on it. Called by setTool for every tool. */
   function toolStarted(tool) {
@@ -45,8 +54,9 @@ export function mountPlateUi(ctx) {
     ST.view.free = null;
     ST.view.sketch = null;
     if (tool !== 'shape' && tool !== 'bolt' && tool !== 'weld') return;   // FX.852: single bolts and welds pick on the same plane
+    if (ST.workPlane) opts.shape.plane = ST.workPlane.key;   // the work plane in use goes before
     if (!opts.shape.plane) {
-      const p = ST.viewMode === 'elevation' ? 'y:' + ui.vgrid.value : 'z:' + Math.max(0, ST.model.state.levels.findIndex((l) => l.name === ui.vlevel.value));
+      const p = ST.viewMode === 'elevation' ? ctx.planesUi.keyOf(ui.vgrid.value) : 'z:' + Math.max(0, ST.model.state.levels.findIndex((l) => l.name === ui.vlevel.value));
       opts.shape.plane = p;
     }
     follow();
@@ -55,9 +65,8 @@ export function mountPlateUi(ctx) {
     const P = plane();
     if (!ST.view || !P) return;
     if (P.key.startsWith('z:')) { ui.vlevel.value = P.at.name; setView('plan'); }
-    else if (P.key.startsWith('y:')) { ui.vgrid.value = P.at.label; setView('elevation'); }
-    else setView('3d');
-    ST.view.free = { n: P.n, p: P.to3(0, 0), step: opts.shape.step };
+    else { ui.vgrid.value = ctx.planesUi.valueOf(P.key); setView('elevation'); }
+    ST.view.free = { n: P.n, p: P.to3(0, 0), step: opts.shape.step, plane: whole(P) };
     drawSketch();
   }
   function drawSketch() {
@@ -115,6 +124,11 @@ export function mountPlateUi(ctx) {
     const added = [];
     let last = sketch[sketch.length - 1] || { a: 0, b: 0 };
     for (const row of rows) {
+      if (row.startsWith('@') && row.includes('<')) {   // a length and an angle from the point before
+        const [head, r] = row.split(','), F = { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] }, g = readPoint(head, { plane: F, base: [last.a, last.b, 0] }), k = r === undefined ? { ok: true, value: 0 } : readNum(r.trim());
+        if (g.why || !k.ok || row.split(',').length > 2) { print(tr('shape.err.line', { line: row })); return false; }
+        last = { a: g.p[0], b: g.p[1], r: k.value || 0 }; added.push(last); continue;
+      }
       const rel = row.startsWith('@');
       const cells = (rel ? row.slice(1) : row).split(',').map((s) => s.trim());
       const nums = cells.map((c) => readNum(c));

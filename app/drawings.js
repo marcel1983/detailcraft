@@ -57,6 +57,10 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText
 import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
+import { gridsOn, layGrids, bayDiagonals } from './grid-draw.js';
+import { elevationsOf, ownLevels, othersOn } from './elevations.js';
+import { placeOf, gridFor } from './site-places.js';
+import { standsOn } from './grids.js';
 import { recordsOf, optionsFor, onSheet as drawnOn, sheetNow, sheetScale } from './sheet-context.js';   // what a sheet has of its own, and the map of the hooks
 import { finishSheet } from './sheet-finish.js';
 import { itemsBox } from './annotations.js';
@@ -646,6 +650,7 @@ function gaContent(state, built, marks, view) {
   const P = (p) => [dot(p, view.R), dot(p, view.U)];
   const depthOf = (pts) => { const d = pts.map((p) => dot(p, view.N)); return [Math.min(...d), Math.max(...d)]; };   // toward the viewer
   for (const part of built.parts) {
+    if (view.other?.(part.start, part.end)) continue;
     const x = part.frame.x, par = Math.abs(dot(x, view.N));
     const isMain = marks.asmOf.get(part.id) === part.id;
     const tag = isMain ? (marks.asmMark.get(part.id) || '') : '';
@@ -697,10 +702,11 @@ function gaContent(state, built, marks, view) {
     }
   }
   for (const ft of built.footings) {
+    if (view.other?.([ft.f.x, ft.f.y, ft.f.top])) continue;
     const f = ft.f, rot = (f.rotation || 0) * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot);
     const zs = [f.top - f.H, f.top];
     if (view.kind === 'plan') { if (f.top < view.lo || f.top - f.H > view.hi) continue; }
-    else if (Math.abs(dot([f.x, f.y, 0], view.A) - (view.lo + view.hi) / 2) > (view.hi - view.lo) / 2 + Math.max(f.L, f.B) / 2) continue;   // DC.132: half the elevation's depth
+    else if (Math.abs(dot([f.x, f.y, view.A[2] ? f.top : 0], view.A) - (view.lo + view.hi) / 2) > (view.hi - view.lo) / 2 + Math.max(f.L, f.B) / 2) continue;   // DC.132: half the elevation's depth
     const corners = [];
     for (const z of zs) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corners.push([f.x + c * a * f.L / 2 - s * b * f.B / 2, f.y + s * a * f.L / 2 + c * b * f.B / 2, z]);
     prims.push({ kind: 'loop', pts: hull(corners.map(P)), style: STYLE.footing, footing: f, tag: view.kind === 'plan' ? [marks.footingMark?.get(f.id) || '', ...(ft.pockets || []).map(pocketText)].filter(Boolean).join('  ') : '' });
@@ -817,7 +823,7 @@ function drawPrims(S, prims, M, s) {
 function gridBubble(S, c, label) {
   S.C(c, 4, { w: 0.3 });
   S.taken.push({ x0: c[0] - 4.4, x1: c[0] + 4.4, y0: c[1] - 4.4, y1: c[1] + 4.4 });
-  S.T(label, c[0], c[1] - 1.25, 3.2, { align: 'center' });
+  const h = Math.min(3.2, 7.2 / textWidth(label, 1)); S.T(label, c[0], c[1] - 1.25 * h / 3.2, h, { align: 'center' });   // a long one is written smaller, inside its circle
 }
 
 /** Fit: the scale and the paper origin for a view bbox with paper margins m = {l, r, b, t}. */
@@ -830,6 +836,9 @@ function fit(bbox, m) {
 }
 const grow = (b, x0, y0, x1, y1) => ({ x0: Math.min(b.x0, x0), y0: Math.min(b.y0, y0), x1: Math.max(b.x1, x1), y1: Math.max(b.y1, y1) });
 
+/** Where the steel and the concrete of a plan are (view mm), at every step along them: what the grids' bubbles and spacings keep clear of. */
+const inkOf = (prims) => prims.flatMap((q) => { const pts = q.along || q.pts; return pts.flatMap((a, i) => { const b = pts[i + 1] || (q.along ? null : pts[0]); if (!b) return [a]; const n = Math.min(60, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 400)); return Array.from({ length: Math.max(1, n) }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n].map((v, j) => (n ? v : a[j]))); }); });
+
 export function planSheet(state, built, marks, level, i) {
   const lv = [...state.levels].sort((a, b) => a.z - b.z), k = lv.findIndex((l) => l.name === level.name);
   const below = k > 0 ? Math.min(PLAN_BAND, (level.z - lv[k - 1].z) / 2) : PLAN_BAND;
@@ -837,17 +846,19 @@ export function planSheet(state, built, marks, level, i) {
   const view = { kind: 'plan', ...VIEW_DIR.plan(), A: [0, 0, 1], lo: level.z - below, hi: level.z + above, scaleHint: 1e-9 };
   let { prims, bbox } = gaContent(state, built, marks, view);
   if (!prims.length) return null;
-  const gx = state.grids.x, gy = state.grids.y;
+  const several = gridsOn(state, [level]), all = several && layGrids(KIT, several, { pts: inkOf(prims) });   // grid-draw.js; null: the first grid alone, as below
+  const gx = several ? [] : state.grids.x, gy = several ? [] : state.grids.y;
   let bb = bbox;
   if (gx.length) bb = grow(bb, Math.min(...gx.map((g) => g.at)), bb.y0, Math.max(...gx.map((g) => g.at)), bb.y1);
   if (gy.length) bb = grow(bb, bb.x0, Math.min(...gy.map((g) => g.at)), bb.x1, Math.max(...gy.map((g) => g.at)));
-  const { s, M } = fit(bb, { l: gy.length ? 34 : 6, r: gy.length ? 18 : 6, b: gx.length ? 18 : 6, t: gx.length ? 34 : 6 });
+  const { s, M } = all || fit(bb, { l: gy.length ? 34 : 6, r: gy.length ? 18 : 6, b: gx.length ? 18 : 6, t: gx.length ? 34 : 6 });
   prims = gaContent(state, built, marks, { ...view, scaleHint: s }).prims;
   const S = sheetBuilder();
   frameOfSheet(S);
-  const [px0, py0] = M([bb.x0, bb.y0]), [px1, py1] = M([bb.x1, bb.y1]);
+  const [px0, py0, px1, py1] = all?.box || [...M([bb.x0, bb.y0]), ...M([bb.x1, bb.y1])];
   S.toView('plan');
   gaView(S, 'plan', view, M, [px0, py0, px1, py1], prims);
+  all?.draw(S);
   // grids
   for (const g of gx) {
     const [x] = M([g.at, 0]);
@@ -862,25 +873,28 @@ export function planSheet(state, built, marks, level, i) {
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   drawPrims(S, prims, M, s);
+  all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
+/** An elevation on a line of the first grid (grid, axis 'x' or 'y'), or, with axis null, on one of elevations.js: a line of a further grid or a named plane. */
 export function elevationSheet(state, built, marks, grid, axis, i) {
-  const isY = axis === 'y';                                   // a lettered grid: the line y = at
-  const dir = isY ? VIEW_DIR.elevY() : VIEW_DIR.elevX();
-  const A = isY ? [0, 1, 0] : [1, 0, 0];
-  const depth = elevDepthOf(state, grid);   // DC.132: this elevation's own depth, else the project's, else 1000 mm
-  const view = { kind: 'elevation', ...dir, A, lo: grid.at - depth, hi: grid.at + depth, scaleHint: 1e-9 };
+  const isY = axis === 'y', E = axis ? null : grid;           // a lettered grid: the line y = at
+  const dir = E ? { R: E.R, U: E.U, N: E.N } : isY ? VIEW_DIR.elevY() : VIEW_DIR.elevX();
+  const A = E ? E.N : isY ? [0, 1, 0] : [1, 0, 0];
+  const depth = E ? E.depth : elevDepthOf(state, grid);   // DC.132: this elevation's own depth, else the project's, else 1000 mm
+  const view = { kind: 'elevation', ...dir, A, lo: grid.at - depth, hi: grid.at + depth, scaleHint: 1e-9, other: othersOn(state, E ? E.name : axis + ':' + grid.label) };
   let { prims, bbox } = gaContent(state, built, marks, view);
   if (!prims.some((p) => p.part)) return null;
-  const cross = isY ? state.grids.x : state.grids.y;          // grids that cross this one, along R
-  const levels = [...state.levels].sort((a, b) => a.z - b.z);
+  const cross = E ? E.cross : isY ? state.grids.x : state.grids.y, rows = E ? E.rows : [];          // grids that cross this one, along R; in a sloping plane also those that lie level in it, along U
+  const levels = [...(E ? E.levels : ownLevels(state))].sort((a, b) => a.z - b.z);
   let bb = bbox;
   if (cross.length) bb = grow(bb, Math.min(...cross.map((g) => g.at)), bb.y0, Math.max(...cross.map((g) => g.at)), bb.y1);
-  bb = grow(bb, bb.x0, Math.min(...levels.map((l) => l.z)), bb.x1, Math.max(...levels.map((l) => l.z)));
-  const { s, M } = fit(bb, { l: levels.length > 1 ? 28 : 8, r: 34, b: cross.length > 1 ? 24 : 8, t: cross.length ? 18 : 6 });
+  if (rows.length) bb = grow(bb, bb.x0, Math.min(...rows.map((g) => g.at)), bb.x1, Math.max(...rows.map((g) => g.at)));
+  if (levels.length) bb = grow(bb, bb.x0, Math.min(...levels.map((l) => l.z)), bb.x1, Math.max(...levels.map((l) => l.z)));
+  const { s, M } = fit(bb, { l: levels.length > 1 || rows.length ? 28 : 8, r: 34, b: cross.length > 1 ? 24 : 8, t: cross.length ? 18 : 6 });
   prims = gaContent(state, built, marks, { ...view, scaleHint: s }).prims;
   const S = sheetBuilder();
   frameOfSheet(S);
@@ -891,6 +905,11 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
     const [x] = M([g.at, 0]);
     S.P([[x, py0 - 3], [x, py1 + 6]], STYLE.grid);
     gridBubble(S, [x, py1 + 10], g.label);
+  }
+  for (const g of rows) {
+    const [, y] = M([0, g.at]);
+    S.P([[px0 - 6, y], [px1 + 3, y]], STYLE.grid);
+    gridBubble(S, [px0 - 10, y], g.label);
   }
   for (const l of levels) {
     const [, y] = M([0, l.z]);
@@ -904,7 +923,14 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   }
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
+  if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   drawPrims(S, prims, M, s);
+  if (E) {
+    const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), left = E.ray ? t('sheet.elev.center') : cross[0]?.label;
+    S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
+    S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+    return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
+  }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
@@ -2221,7 +2247,8 @@ export function anchorSheet(state, built, marks, i) {
   // marks: rods by (diameter, length, projection, embedment, grade); patterns by (sx, sy, plate size, rods)
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
   // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
-  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, g.plate.length, g.rods.length, g.p.hole]).join('|');
+  const evenly = (v) => (state.moreGrids ? Math.round(v * 1000) / 1000 : v);   // on a turned line two equal plates can differ in the last digits
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
   /** What a pattern's figure does not say by itself, a line each. */
   const wordsOf = (g) => {
     const a = g.all, held = built.bolts.some((b) => b.conn === g.c.id && b.level > 0), set = built.byId.get(g.c.id + '.set'), weld = built.welds.find((w) => w.conn === g.c.id && w.whereKey === 'base.weld.washer'), holes = g.c.extra?.holes;
@@ -2234,9 +2261,10 @@ export function anchorSheet(state, built, marks, i) {
   const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };
   const rodMark = new Map(), patMark = new Map();
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
-  const gx = state.grids.x, gy = state.grids.y;
+  const gx = state.grids.x, gy = state.grids.y, lowest = state.levels.reduce((a, b) => (b.z < a.z ? b : a), state.levels[0]);
   const near = (list, v) => list.reduce((b, g) => (!b || Math.abs(g.at - v) < Math.abs(b.at - v) ? g : b), null);
-  const where = (g) => { const x = near(gx, g.col.start[0]), y = near(gy, g.col.start[1]); return x && y && Math.abs(x.at - g.col.start[0]) < 0.5 && Math.abs(y.at - g.col.start[1]) < 0.5 ? y.label + '/' + x.label : '(' + lenText(g.col.start[0]) + ', ' + lenText(g.col.start[1]) + ')'; };
+  const several = gridsOn(state, state.levels), used = several?.filter((G) => G.main ? standsOn(G, lowest.name) || groups.some((g) => gridFor(state, g.col.start, g.col.end).main) : standsOn(G, lowest.name) || groups.some((g) => gridFor(state, g.col.start, g.col.end).id === G.id));   // grid-draw.js: those of the ground floor, and those a plate stands in
+  const where = (g) => { if (state.moreGrids?.length) return placeOf(state, g.col.start, g.col.end); const x = near(gx, g.col.start[0]), y = near(gy, g.col.start[1]); return x && y && Math.abs(x.at - g.col.start[0]) < 0.5 && Math.abs(y.at - g.col.start[1]) < 0.5 ? y.label + '/' + x.label : '(' + lenText(g.col.start[0]) + ', ' + lenText(g.col.start[1]) + ')'; };
 
   const S = sheetBuilder();
   frameOfSheet(S);
@@ -2264,8 +2292,9 @@ export function anchorSheet(state, built, marks, i) {
   let ty = AREA.y1 - 2;
   // typical pattern details, then the schedules
   // pattern details get what the schedules leave (at most 70 mm tall each, none under 30)
-  const diags = anchorDiagonals(state.grids);
-  const tablesH = (rodRows.length + bpRows.length) * 4.4 + 2 * 9 + (diags ? 16.4 : 10);   // the notes under them: two lines, four with diagonals
+  const turned = used ? used.map((G) => ({ G, ...bayDiagonals(G) })).filter((q) => q.bays) : null;
+  const diags = used ? null : anchorDiagonals(state.grids);
+  const tablesH = (rodRows.length + bpRows.length) * 4.4 + 2 * 9 + (diags ? 16.4 : turned?.length ? 13.2 + turned.length * 3.2 : 10);   // the notes under them: two lines, four with diagonals
   const detW = Math.max(tableW, 70), detH = Math.min(70, (AREA.y1 - AREA.y0 - 6 - tablesH) / patMark.size - 10);
   /** One pattern's detail, its heading at (tx0, ty), in a room detW × detH. */
   const pattern = (S, k, pm, tx0, ty, detW, detH) => {
@@ -2320,20 +2349,27 @@ export function anchorSheet(state, built, marks, i) {
     S.T(t('dwg.anchor.note3'), tx0, ty - 6.4, 1.9);
     S.T(t('dwg.anchor.note4', { from, to, d: lenText(d) }), tx0, ty - 9.6, 1.9);
   }
+  if (turned?.length) {
+    S.T(t(turned.some((q) => Math.abs(q.overall.d - q.overall.d2) > 0.5) ? 'dwg.anchor.note3-skew' : 'dwg.anchor.note3'), tx0, ty - 6.4, 1.9);
+    turned.forEach(({ overall: o }, k) => S.T(Math.abs(o.d - o.d2) > 0.5 ? t('dwg.anchor.note4-skew', { ...o, d: lenText(o.d), d2: lenText(o.d2) }) : t('dwg.anchor.note4', { from: o.from, to: o.to, d: lenText(o.d) }), tx0, ty - 9.6 - 3.2 * k, 1.9));
+  }
 
   // the plan: plates, column sections, rods, grids with chained dimensions
   const pts = groups.flatMap((g) => boxCorners(g.plate).map((w) => [w[0], w[1]]));
   let bb = { x0: Math.min(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), x1: Math.max(...pts.map((q) => q[0])), y1: Math.max(...pts.map((q) => q[1])) };
   if (gx.length) bb = grow(bb, Math.min(...gx.map((g) => g.at)), bb.y0, Math.max(...gx.map((g) => g.at)), bb.y1);
   if (gy.length) bb = grow(bb, bb.x0, Math.min(...gy.map((g) => g.at)), bb.x1, Math.max(...gy.map((g) => g.at)));
-  const { s, M } = withSheet({ area: { ...AREA, x1: tx0 - 8 } }, () => fit(bb, { l: gy.length ? 34 : 6, r: gy.length ? 18 : 6, b: gx.length ? 18 : 6, t: gx.length ? 34 : 6 }));
-  const [px0, py0] = M([bb.x0, bb.y0]), [px1, py1] = M([bb.x1, bb.y1]);
+  const all = used ? withSheet({ area: { ...AREA, x1: tx0 - 8 } }, () => layGrids(KIT, used, { pts })) : null;
+  const { s, M } = all || withSheet({ area: { ...AREA, x1: tx0 - 8 } }, () => fit(bb, { l: gy.length ? 34 : 6, r: gy.length ? 18 : 6, b: gx.length ? 18 : 6, t: gx.length ? 34 : 6 }));
+  const [px0, py0, px1, py1] = all?.box || [...M([bb.x0, bb.y0]), ...M([bb.x1, bb.y1])];
   S.toView('anchor');
   gaView(S, 'anchor', VIEW_DIR.plan(), M, [px0, py0, px1, py1], groups.flatMap((g) => [{ part: g.plate }, { part: g.col }]));
-  for (const g of gx) { const [x] = M([g.at, 0]); S.P([[x, py0 - 6], [x, py1 + 6]], STYLE.grid); gridBubble(S, [x, py1 + 10], g.label); gridBubble(S, [x, py0 - 10], g.label); }
-  for (const g of gy) { const [, y] = M([0, g.at]); S.P([[px0 - 6, y], [px1 + 6, y]], STYLE.grid); gridBubble(S, [px0 - 10, y], g.label); gridBubble(S, [px1 + 10, y], g.label); }
-  if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
-  if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
+  if (all) all.draw(S); else {
+    for (const g of gx) { const [x] = M([g.at, 0]); S.P([[x, py0 - 6], [x, py1 + 6]], STYLE.grid); gridBubble(S, [x, py1 + 10], g.label); gridBubble(S, [x, py0 - 10], g.label); }
+    for (const g of gy) { const [, y] = M([0, g.at]); S.P([[px0 - 6, y], [px1 + 6, y]], STYLE.grid); gridBubble(S, [px0 - 10, y], g.label); gridBubble(S, [px1 + 10, y], g.label); }
+    if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
+    if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
+  }
   for (const g of groups) {
     const pl = plateRing(g);
     S.P(pl.map(M), { ...STYLE.outline, closed: true });
@@ -2354,9 +2390,20 @@ export function anchorSheet(state, built, marks, i) {
     const rot = Math.atan2(c[1] - a[1], c[0] - a[0]), off = [-Math.sin(rot) * 0.7, Math.cos(rot) * 0.7];
     S.mark('diag', [b.x0, b.y0].map(Math.round).join(), at(a, c, 0.5), () => S.labelFree(lenText(b.d), [0.72, 0.28, 0.64, 0.36].map((k) => { const q = at(a, c, k); return [q[0] + off[0], q[1] + off[1], { align: 'center', rot }]; })));
   }
-  const lowest = Math.min(...groups.map((g) => g.top));
+  for (const b of (turned || []).flatMap((q) => q.bays)) {   // of a skew grid the two are not the same: each has its figure
+    const same = Math.abs(b.ac - b.bd) <= 0.5;
+    [[b.a, b.c, b.ac], [b.b, b.d, b.bd]].forEach(([p, q, d], k) => {
+      let [a, c] = [M(p), M(q)]; if (c[0] < a[0] - 1e-6) [a, c] = [c, a]; const len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < DIAG_ROOM) return;
+      const at = (f) => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; S.P([at(0.08), at(0.92)], STYLE.center);
+      if (same && k) return;
+      const rot = Math.atan2(c[1] - a[1], c[0] - a[0]), off = [-Math.sin(rot) * 0.7, Math.cos(rot) * 0.7];
+      S.mark('diag', [...p, k].map(Math.round).join(), at(0.5), () => S.labelFree(lenText(d), [0.72, 0.28, 0.64, 0.36].map((f) => { const w = at(f); return [w[0] + off[0], w[1] + off[1], { align: 'center', rot }]; })));
+    });
+  }
+  all?.notes(S);
+  const bottom = Math.min(...groups.map((g) => g.top));
   S.T(t('dwg.anchor.title') + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
-  S.T(t('dwg.anchor.sub', { z: (lowest >= 0 ? '+' : '') + lenText(lowest) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  S.T(t('dwg.anchor.sub', { z: (bottom >= 0 ? '+' : '') + lenText(bottom) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
   const sheet = { id: 'anchor', kind: 'anchor', title: t('dwg.anchor.title'), scale: ratio(s), S, sortKey: i, rods: { marks: [...rodMark.values()], count: groups.reduce((t, g) => t + g.rods.length, 0), rows: rodRows, plates: bpRows } };
   if (!more) return sheet;
   const cols = 3, w = (AREA.x1 - AREA.x0) / cols, h = (AREA.y1 - AREA.y0) / 2, per = 2 * cols - 1, list = [...patMark], out = [sheet];   // the last place is the title block's
@@ -2598,6 +2645,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   const views = (pre, more) => [   // the plans and elevations: marked, and once more for approval
     ...[...state.levels].sort((a, b) => a.z - b.z).flatMap((lv, i) => make(pre + 'plan:' + lv.name, { kind: 'plan' }, () => planSheet(state, built, marks, lv, i), more)),
     ...['y', 'x'].flatMap((ax) => state.grids[ax].flatMap((g) => make(pre + 'elevation:' + ax + ':' + g.label, { kind: 'elevation' }, () => elevationSheet(state, built, marks, g, ax), more))),
+    ...elevationsOf(state).flatMap((E) => make(pre + 'elevation:' + E.name, { kind: 'elevation' }, () => elevationSheet(state, built, marks, E, null), more)),
   ];
   raw.push(...views(''));
   raw.push(...make('anchor', { kind: 'anchor' }, () => anchorSheet(state, built, marks, raw.length)));

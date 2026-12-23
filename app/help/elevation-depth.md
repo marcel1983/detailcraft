@@ -10,13 +10,13 @@ An elevation looks at one grid line and shows the members within a depth of it, 
 
 ## One elevation
 
-1. Choose {{ui:Elevation}} and pick the lettered grid line.
+1. Choose {{ui:Elevation}} and pick the grid line, lettered or numbered, or a [named plane](topic:work-planes).
 2. In the {{ui:Depth}} box in the view bar, type the distance in millimeters, for example `2500`, and press {{key:Enter}}. The view is cut again at once.
 3. Empty the box to go back to the project default.
 
 ## Every elevation, and the numbered lines
 
-In the {{ui:Model}} panel, under {{ui:Grids}}, {{ui:Elevation depth, default}} sets the default for the whole project. Under it is a box for each elevation, lettered lines first and then numbered lines (the elevation drawings include both; the view shows the lettered ones). An empty box uses the default. Choose {{ui:Apply depths}}.
+In the {{ui:Model}} panel, under {{ui:Grids}}, {{ui:Elevation depth, default}} sets the default for the whole project. Under it is a box for each elevation, lettered lines first, then numbered lines, then the lines of [further grids](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid). An empty box uses the default. Choose {{ui:Apply depths}}.
 
 Depths from 50 mm to 100,000 mm are accepted; 500 to 3000 is usual. A value that is not a number says so and changes nothing. Each change is one undo step.
 

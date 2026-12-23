@@ -10,6 +10,7 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { readNum } from './numtext.js';
+import { readPoint } from './point-input.js';
 import { plateShapes, snapPoint, SPOT_TOL, fmt } from './weld-list.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -57,14 +58,18 @@ export function mountFreeUi(ctx) {
   function typePoints(text) {
     const rows = String(text).split(/[;\n]+/).map((s) => s.trim()).filter(Boolean);
     if (!rows.length) { print(tr('free.err.type')); return false; }
-    const pts = [];
+    const pts = [], P = ST.view?.free?.plane || null; let base = null;
     for (const row of rows) {
+      if (row.startsWith('@')) {   // from the point before it
+        const r = readPoint(row, { plane: P, base }); if (r.why) { print(tr('point.err.' + r.why, r.fills)); return false; }
+        pts.push({ p: r.p, axis: null }); base = r.p; continue;
+      }
       const cells = row.split(',').map((s) => s.trim()), nums = cells.map((c) => readNum(c));
       const n = nums.length;
       if (nums.some((x) => !x.ok) || (n !== 3 && !(ST.tool === 'bolt' && n === 6))) { print(tr('free.err.line', { line: row })); return false; }
       const v = nums.map((x) => x.value);
       if (n === 6 && Math.hypot(v[3], v[4], v[5]) < 1e-9) { print(tr('free.err.axis', { line: row })); return false; }
-      pts.push({ p: v.slice(0, 3), axis: n === 6 ? v.slice(3) : null });
+      pts.push({ p: v.slice(0, 3), axis: n === 6 ? v.slice(3) : null }); base = v.slice(0, 3);
     }
     if (ST.tool === 'weld') { let done = 0; for (const q of pts) if (placeWeld({ p: q.p })) done++; return done > 0; }
     const ids = addBolts(pts.map((q) => boltAt(q.p, q.axis)));

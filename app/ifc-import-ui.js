@@ -34,7 +34,7 @@ export function mountIfcImport(ctx) {
       setModel(m);
       setTool('select');
       const n = state.members.length;
-      print(tr('app.ifc.imported', { file: file.name, n, levels: state.levels.length, grids: state.grids.x.length + state.grids.y.length, other: report.notConverted.reduce((t, r) => t + r.n, 0) }));
+      print(tr('app.ifc.imported', { file: file.name, n, levels: state.levels.length, grids: report.grids, other: report.notConverted.reduce((t, r) => t + r.n, 0) }));
       showImportReport(file.name, report);
     } catch (err) { print(tr('app.ifc.error', { file: file.name, error: String(err.message || err) })); await refuseFile(file); }
   }

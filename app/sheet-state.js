@@ -66,7 +66,7 @@ export function cleanAnchor(a) {
     return { t: 'part', part: a.part, mark: words(a.mark, 30), p, from: a.from === 'end' ? 'end' : 'start', asm, ...(words(a.piece, 60) ? { piece: words(a.piece, 60) } : {}), ...(HEX.test(a.sig) ? { sig: a.sig } : {}) };
   }
   if (a.t === 'view') { const view = words(a.view, 80), m = vec(a.m, 2); return view && m ? { t: 'view', view, m } : null; }
-  if (a.t === 'grid') { const x = words(a.x, 8), y = words(a.y, 8), z = num(a.z ?? 0, -1e7, 1e7); return (x || y) && z !== null ? { t: 'grid', ...said({ x, y }), z } : null; }
+  if (a.t === 'grid') { const x = words(a.x, 8), y = words(a.y, 8), z = num(a.z ?? 0, -1e7, 1e7); return (x || y) && z !== null ? { t: 'grid', ...(typeof a.g === 'string' && /^a\d{1,20}$/.test(a.g) ? { g: a.g } : {}), ...said({ x, y }), z } : null; }
   if (a.t === 'paper') { const at = vec(a.at, 2, 5000); return at ? { t: 'paper', at } : null; }
   return null;
 }

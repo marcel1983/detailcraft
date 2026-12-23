@@ -41,6 +41,9 @@ import { letterOf } from './node-sections.js';
 import { optionsFor } from './sheet-context.js';
 import { sheetOf, onOf, resolveAnchor, partAnchor, toModel, toPaper } from './sheet-anchor.js';
 import { applyEdits } from './dim-adjust.js';
+import { elevationOf, furtherIn, cutTo } from './elevations.js';
+import { gridFor } from './site-places.js';
+import { gridLocal } from './grids.js';
 import { cellParts, cellBoxes } from './part-sheets.js';
 import { t } from './i18n.js';
 
@@ -84,6 +87,7 @@ function baseOf(sheetId, ctx, view = '') {
       return { ...world, band: [lv[k].z - (k > 0 ? Math.min(1000, (lv[k].z - lv[k - 1].z) / 2) : 1000), lv[k].z + (k < lv.length - 1 ? Math.min(1000, (lv[k + 1].z - lv[k].z) / 2) : 1000)], title: t('sheet.plan.title', { level: name }) };
     }
     if (kind === 'elevation') {
+      const E = /^[ap]\d/.test(name) ? elevationOf(state, name) : null; if (E) return { ...world, band: [E.at - E.depth, E.at + E.depth], title: t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }) };
       const axis = name[0], g = state.grids[axis]?.find((q) => q.label === name.slice(2)), d = g && elevDepthOf(state, g);
       if (!g) return null;
       return { ...world, band: axis === 'y' ? [-g.at - d, -g.at + d] : [g.at - d, g.at + d], title: t('sheet.elev.title', { grid: g.label }) };   // along N, toward the eye
@@ -256,11 +260,14 @@ function cellOf(v, n) {
 }
 /** The grid lines and levels a view shows as lines: { grids: [{ label, x }] upright ones, rows: [{ label, y }] level ones, levels: [{ name, z, y }] }. */
 function axesOf(v) {
-  const out = { grids: [], rows: [], levels: [] };
+  const out = { grids: [], rows: [], levels: [], slant: [] };
   if (v.B.space !== 'world' || !v.state) return out;
   const inside = (q, a, b) => q >= a - 1 && q <= b + 1;
   for (const [axis, k] of [['x', 0], ['y', 1]]) if (Math.abs(v.R[k]) > 0.999) for (const g of v.state.grids[axis]) { const x = (g.at - v.o[k]) * v.R[k]; if (inside(x, v.win[0], v.win[1])) out.grids.push({ label: g.label, x }); }
   if (Math.abs(v.N[2]) > 0.999) for (const [axis, k] of [['x', 0], ['y', 1]]) if (Math.abs(v.U[k]) > 0.999) for (const g of v.state.grids[axis]) { const y = (g.at - v.o[k]) * v.U[k]; if (inside(y, v.win[2], v.win[3])) out.rows.push({ label: g.label, y }); }
+  if (v.state.moreGrids) for (const l of furtherIn(v.state, v)) {   // the lines of further grids: upright ones, level ones, and on a plan at any slant (elevations.js)
+    if (l.x !== undefined) { if (inside(l.x, v.win[0], v.win[1])) out.grids.push(l); } else if (l.y !== undefined) { if (inside(l.y, v.win[2], v.win[3])) out.rows.push(l); } else out.slant.push(l);
+  }
   if (v.U[2] > 0.999) for (const l of v.state.levels) { const y = l.z - v.o[2]; if (inside(y, v.win[2], v.win[3])) out.levels.push({ name: l.name, z: l.z, y }); }
   return out;
 }
@@ -368,6 +375,7 @@ function drawView(S, v, n, at, id, ctx) {
     const apart = (list, at, gap) => { let last = -Infinity; return [...list].sort((a, b) => at(a) - at(b)).filter((q) => { if (at(q) - last < gap) return false; last = at(q); return true; }); };   // no bubble on another where they are close at this scale
     for (const g of apart(A.grids, (g) => X(g.x), 8.5)) { S.P([[X(g.x), box.y0 - 2], [X(g.x), box.y1 + 4]], STYLE.grid); kit.gridBubble(S, [X(g.x), box.y1 + 8], g.label); }
     for (const g of apart(A.rows, (g) => Y(g.y), 8.5)) { S.P([[box.x0 - 4, Y(g.y)], [box.x1 + 2, Y(g.y)]], STYLE.grid); kit.gridBubble(S, [box.x0 - 8, Y(g.y)], g.label); }
+    for (const l of A.slant) for (const run of cutTo(l.pts, win)) { const pts = run.map(M), q = pts[pts.length - 1]; P(pts, STYLE.grid); S.labelFree(l.label, [[q[0] - 1, q[1] - 3, { align: 'right' }], [q[0] + 1, q[1] + 1, {}], [q[0] - 1, q[1] + 1, { align: 'right' }], [q[0] + 1, q[1] - 3, {}]], 2.5); }
     for (const l of apart(A.levels, (l) => Y(l.y), 6)) {
       const y = Y(l.y), x = box.x1;
       S.P([[box.x0 - 2, y], [x + 4, y]], STYLE.level); S.P([[x + 4, y], [x + 6, y + 2], [x + 2, y + 2]], { w: 0.25, closed: true });
@@ -882,6 +890,8 @@ export function newSection(sheet, id, [p, q], dir, o, ctx) {
   } else if (big) {
     const mid = add(s.look.o, add(mul(s.look.R, (a[0] + b[0]) / 2), mul(s.look.U, (a[1] + b[1]) / 2))), way = add(mul(s.look.R, -(b[1] - a[1]) / L), mul(s.look.U, (b[0] - a[0]) / L));
     const near = (axis, k) => (Math.abs(way[k]) > 0.02 ? ctx.state.grids[axis].reduce((m, g) => (!m || Math.abs(g.at - mid[k]) < Math.abs(m.at - mid[k]) ? g : m), null)?.label : ''), at = { t: 'grid', x: near('x', 0) || '', y: near('y', 1) || '', z: 0 };
+    const G = ctx.state.moreGrids?.length ? gridFor(ctx.state, mid, mid) : null;
+    if (G && !G.main) { const [s, w] = gridLocal(G, mid), by = (row, v) => row.reduce((m, g) => (Math.abs(g.at - v) < Math.abs(m.at - v) ? g : m)).label; Object.assign(at, { g: G.id, x: by(G.x, s), y: by(G.y, w) }); }   // a further grid
     const now = at.x || at.y ? resolveAnchor(at, id, [V], ctx) : null;
     if (now?.ok) { c = at; zero = now.at; }
   }

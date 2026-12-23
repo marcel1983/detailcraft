@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 24ee623e
+from: d7c31fdd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -48,7 +48,7 @@ Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Editar}} › {{ui:M
 
 - En {{ui:3D}} y {{ui:Planta}} las piezas se mueven por el nivel. Mantenga pulsado {{key:Mod}} al empezar el arrastre en {{ui:3D}} para moverlas arriba y abajo.
 - En {{ui:Alzado}} se mueven dentro del alzado: a lo largo de la línea de eje y arriba y abajo.
-- La pieza que sostiene se ajusta a una intersección de ejes cuando su extremo queda a pocos píxeles de una (la intersección se ilumina y la barra de estado la nombra). En otro caso, el movimiento va en pasos de 10 mm.
+- La pieza que sostiene se ajusta a una intersección de rejilla u otro [lugar del acero](topic:work-planes) cuando su extremo queda a pocos píxeles de uno (el lugar se ilumina y la barra de estado la nombra). En otro caso, el movimiento va en pasos de 10 mm.
 - Pulsar sobre una pieza no seleccionada sigue girando o desplazando la vista, así que un arrastre nunca mueve algo por accidente.
 - El arrastre es un paso de deshacer, como {{ui:Mover}}. Las uniones siguen a sus elementos.
 
@@ -76,7 +76,7 @@ Una longitud se puede escribir con su unidad, y se convierte a milímetros: pies
 
 Seleccione elementos y zapatas (incluso uno solo), y use **Mover, girar, simetría** en el panel {{ui:Propiedades}}. Las uniones no se mueven por sí solas: siguen a sus elementos. Si mueve una viga pero no su pilar, la barra de estado indica cuántas uniones unen ahora un elemento movido con uno que no se movió, y [Problemas](topic:troubleshooting) indica si ya no encajan.
 
-- **Mover:** escriba x, y y z en milímetros y elija {{ui:Mover}}. O elija {{ui:Elegir dos puntos}} (o pulse {{key:M}}): haga clic en la intersección de ejes desde la que mover y después en la de destino. Un contorno de trazos sigue al puntero.
+- **Mover:** escriba x, y y z en milímetros y elija {{ui:Mover}}. O elija {{ui:Elegir dos puntos}} (o pulse {{key:M}}): haga clic en el punto desde el que mover y después en el de destino, o [escríbalo](topic:work-planes). Un contorno de trazos sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección, o una intersección de ejes. Los pilares giran con el marco.
 - **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un pórtico dibujado de pie se puede tumbar con 90 o -90, y una cercha dibujada tumbada se puede levantar. Las secciones giran con sus elementos. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado indica cuántas. Las uniones siguen a sus elementos, pero la mayoría necesita un pilar vertical o una viga a nivel: [Problemas](topic:troubleshooting) indica cuáles ya no encajan.
 - **Simetría:** elija un eje. La imagen especular es el mismo perfil girado al otro lado: un perfil en I conserva sus alas, un perfil en U mira al otro lado (su parte superior e inferior se intercambian), y los agujeros y rebajes van con la pieza.

@@ -2,7 +2,7 @@
 title: Teclas y acciones del ratón
 summary: Cada atajo de teclado y cada acción del ratón, trackpad y pantalla táctil en DetailCraft, según el código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 6a32102e
+from: 061f5341
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Command; en los demás equipos es Ctrl.
@@ -20,7 +20,7 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o de nú
 | {{key:P}} | {{ui:Placa}} |
 | {{key:F}} | {{ui:Zapata}} |
 | {{key:S}} | {{ui:Escalera}} |
-| {{key:M}} | Desplaza la selección al designar dos intersecciones de ejes ([Seleccionar por ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
+| {{key:M}} | Desplaza la selección al designar dos puntos ([Seleccionar por ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | {{key:Esc}} | Suelta la ventana de selección que se está arrastrando, o devuelve las piezas arrastradas a su sitio; cancela un desplazamiento, el primer punto de una viga, un contraviento o una placa, o un pegado; púlselo de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quita la selección. Con el menú {{ui:Más}} abierto, lo cierra |
 | {{key:Delete}} o {{key:Backspace}} | Elimina la selección (todo lo seleccionado, en un solo paso de deshacer) |
 
@@ -119,7 +119,7 @@ Los atajos llegan a DetailCraft solo cuando la página tiene el teclado. Si una 
 
 ## Dónde está Desplazar
 
-{{ui:Desplazar}} está en el menú {{ui:Más}} del grupo {{ui:Edición}}, y su tecla es {{key:M}}: haga clic en la intersección desde la que mueve y después en la de destino. También puede arrastrar una pieza seleccionada por el nivel (mantenga {{key:Mod}} presionada para arrastrar hacia arriba y abajo), o editar su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
+{{ui:Desplazar}} está en el menú {{ui:Más}} del grupo {{ui:Edición}}, y su tecla es {{key:M}}: haga clic en el punto desde el que mueve y después en el de destino. También puede arrastrar una pieza seleccionada por el nivel (mantenga {{key:Mod}} presionada para arrastrar hacia arriba y abajo), o editar su {{ui:Inicio}} y su {{ui:Final}} en {{ui:Propiedades}}.
 
 ## Cuando aparece la tarjeta de trabajo
 

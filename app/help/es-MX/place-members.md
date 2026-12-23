@@ -2,10 +2,10 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: f617cbfa
+from: ebacb4db
 ---
 
-Los miembros se colocan en las intersecciones de los ejes: una columna en una, una viga o un contraviento entre dos. Configure primero los [ejes y niveles](topic:grids-and-levels).
+Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels).
 
 ## Elija una herramienta y sus opciones
 
@@ -46,11 +46,11 @@ Si no hay un nivel por encima del que hizo clic, la barra de estado dice "No hay
 
 Un contraviento va entre dos intersecciones en niveles distintos, así que es más fácil en {{ui:Elevación}}.
 
-1. Elija {{ui:Elevación}} y seleccione la línea de eje con letra en la que está el contraviento.
+1. Elija {{ui:Elevación}} y seleccione el eje en el que está el contraviento, con letra o numerado.
 2. Elija {{ui:Contraviento}}.
 3. Haga clic en el extremo inferior y luego en el superior.
 
-Las elevaciones solo existen para los ejes con letra. Para un contraviento en un marco a lo largo de un eje numerado (de A a B), use {{ui:3D}} o el formulario {{ui:Agregar por ejes}} de abajo.
+Para un marco inclinado, tome un [plano de trabajo](topic:work-planes) y elija {{ui:Verlo de frente}}.
 
 :::touch
 En una pantalla táctil, toque cerca de la intersección: un toque elige el punto más cercano dentro de una distancia corta y no hace nada si no hay ningún punto cerca. No hay resaltado antes de tocar, así que revise el mensaje de la barra de estado después de cada toque. Arrastrar con un dedo gira o desplaza la vista en lugar de colocar.

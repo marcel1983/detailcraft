@@ -36,6 +36,9 @@
  *     the steel (2 mm below the level, no depth writes, drawn first), at the picture's opacity; picked last (anything else
  *     in front wins); selected = a blue outline. v.pictureSrc = (hash) → PNG data URL (the Model keeps the PNGs, not the
  *     state); textures are kept by hash between rebuilds and let go when no picture uses them.
+ *   An elevation of a numbered line, of a line of a further grid or of a named plane comes as modeOpts.plane (work-plane.js) in place of modeOpts.grid.
+ *   v.workPlane = { …PLANE, name } | null is drawn, and a drag in 3D stays in it; v.snapper(x, y, touch) → { p, kind } | null says what the pointer
+ *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
 import { copeDepthAt, copeSloped } from './cope.js';
@@ -53,6 +56,8 @@ import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { snapOffset } from './transform.js';
+import { drawMoreGrids, drawWorkPlane, drawElevationMarks, planeCuts, shownSpan } from './view3d-planes.js';   // the further grids, the work plane, elevations of any plane
+import { snapIn, fromPlane, toPlane } from './work-plane.js';
 import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu style's wheel and buttons (input-detailcraft.js)
 import { slotDir } from './slot.js';
 import { holeSpot } from './profiles.js';
@@ -90,6 +95,7 @@ export class View3D {
     this.root.scale.setScalar(MM);
     this.root.updateMatrixWorld();   // a model opened before the first frame is drawn is measured with it
     this.scene.add(this.root);
+    this.elevMarks = new THREE.Group(); this.elevMarks.scale.setScalar(MM); this.scene.add(this.elevMarks);   // view3d-planes.js
     this.overlay = new THREE.Group();
     this.overlay.scale.setScalar(MM);
     this.scene.add(this.overlay);
@@ -157,6 +163,7 @@ export class View3D {
   cutPlanes() {
     if (this.mode === 'plan' && this.modeOpts.level) return [{ n: [0, 0, -1], d: this.modeOpts.level.z + 1500 }];
     if (this.mode === 'elevation' && this.modeOpts.grid) { const y = this.modeOpts.grid.at, dp = this.elevDepth(); return [{ n: [0, -1, 0], d: y + dp }, { n: [0, 1, 0], d: -(y - dp) }]; }   // DC.132: the elevation's depth
+    if (this.mode === 'elevation' && this.modeOpts.plane) return planeCuts(this.modeOpts.plane, this.elevDepth());
     return [];
   }
 
@@ -284,20 +291,24 @@ export class View3D {
       const x0 = gx[0].at - pad, x1 = gx[gx.length - 1].at + pad, y0 = gy[0].at - pad, y1 = gy[gy.length - 1].at + pad;
       levels.forEach((lv, i) => {
         const pts = [];
+        if (!state.gridLevels || state.gridLevels.includes(lv.name)) {
         for (const g of gx) pts.push(g.at, y0, lv.z, g.at, y1, lv.z);
         for (const g of gy) pts.push(x0, g.at, lv.z, x1, g.at, lv.z);
+        }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-        this.root.add(new THREE.LineSegments(geo, i === 0 ? this.mats.grid : this.mats.gridFaint));
+        const gl = new THREE.LineSegments(geo, i === 0 ? this.mats.grid : this.mats.gridFaint); gl.userData.gridMark = true; this.root.add(gl);
         const lab = this.label(lv.name + ' (' + Math.round(lv.z) + ')', [x1 + 300, y0, lv.z], 'start');
         lab.userData.levelZ = lv.z;   // FX.1182: the plan's cut does not clip a sprite, so applyClipping hides the labels of levels above the cut
-        this.root.add(lab);
+        lab.userData.gridMark = true; this.root.add(lab);
       });
       const z0 = levels[0].z;
-      for (const g of gx) { this.root.add(this.bubble(g.label, [g.at, y0 - 700, z0])); }
-      for (const g of gy) { this.root.add(this.bubble(g.label, [x0 - 700, g.at, z0])); }
+      const mark = (b) => { b.userData.gridMark = true; this.root.add(b); };
+      for (const g of gx) mark(this.bubble(g.label, [g.at, y0 - 700, z0]));
+      for (const g of gy) mark(this.bubble(g.label, [x0 - 700, g.at, z0]));
       this.box.expandByPoint(new THREE.Vector3(x0, y0, levels[0].z)).expandByPoint(new THREE.Vector3(x1, y1, levels[levels.length - 1].z));
     }
+    if (state.moreGrids) drawMoreGrids(this, state);
     // nodes
     this.nodeList = gridNodes(state);
     if (this.nodeList.length) {
@@ -556,7 +567,7 @@ export class View3D {
 
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
-    return JSON.stringify([state.grids, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
+    return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
       [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode]);
   }
 
@@ -847,7 +858,7 @@ export class View3D {
     ctx.fillStyle = this.colors.sheet2;
     ctx.beginPath(); ctx.arc(48, 48, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = this.colors.ink;
-    ctx.font = '700 ' + (text.length > 2 ? 30 : 44) + 'px system-ui, sans-serif';   // i18n-ignore (a CSS font)
+    ctx.font = '700 ' + (text.length > 4 ? Math.max(13, Math.floor(125 / text.length)) : text.length > 2 ? 30 : 44) + 'px system-ui, sans-serif';   // i18n-ignore (a CSS font)
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, 48, 50);
     const tex = new THREE.CanvasTexture(c);
@@ -890,7 +901,7 @@ export class View3D {
     this.mode = mode; this.modeOpts = opts;
     this.camera = mode === '3d' ? this.persp : this.ortho;
     if (mode === 'plan') this.ortho.up.set(0, 1, 0);
-    if (mode === 'elevation') this.ortho.up.set(0, 0, 1);
+    if (mode === 'elevation') this.ortho.up.set(...(opts.plane && !opts.grid ? opts.plane.v : [0, 0, 1]));
     this.makeControls();
     this.applyClipping();
     this.fit();
@@ -901,11 +912,12 @@ export class View3D {
     if (this.mode === 'elevation' && this.modeOpts.grid) {
       const y = this.modeOpts.grid.at, dp = this.elevDepth();   // DC.132
       planes.push(new THREE.Plane(new THREE.Vector3(0, -1, 0), (y + dp) * MM), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(y - dp) * MM));
-    }
+    } else if (this.mode === 'elevation' && this.modeOpts.plane) for (const c of this.cutPlanes()) planes.push(new THREE.Plane(new THREE.Vector3(...c.n), c.d * MM));
     this.clipPlanes = planes;
     this.syncLevelLabels();
-    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    drawElevationMarks(this);
     this.render();
   }
 
@@ -920,6 +932,7 @@ export class View3D {
     const list = this.nodeList || [];
     if (this.mode === 'plan' && this.modeOpts.level) return list.filter((n) => Math.abs(n.p[2] - this.modeOpts.level.z) < 0.5);
     if (this.mode === 'elevation' && this.modeOpts.grid) return list.filter((n) => Math.abs(n.p[1] - this.modeOpts.grid.at) < 0.5);
+    if (this.mode === 'elevation' && this.modeOpts.plane) return list.filter((n) => Math.abs(toPlane(this.modeOpts.plane, n.p)[2]) < 0.5);
     return list;
   }
 
@@ -936,8 +949,11 @@ export class View3D {
       this.persp.position.copy(c).addScaledVector(d, dist);
       this.controls.target.copy(c);
     } else {
-      const plan = this.mode === 'plan';
-      if (plan) {
+      const plan = this.mode === 'plan', P = this.mode === 'elevation' && !this.modeOpts.grid ? this.modeOpts.plane : null, S = P && shownSpan(this, P);
+      if (P) {
+        const o = fromPlane(P, S.mid[0], S.mid[1]).map((v) => v * MM);
+        this.controls.target.set(...o); this.ortho.position.set(...o.map((v, i) => v + P.n[i] * 100));
+      } else if (plan) {
         const z = (this.modeOpts.level?.z ?? 0) * MM;
         this.ortho.position.set(c.x, c.y, z + 100);
         this.controls.target.set(c.x, c.y, z);
@@ -946,7 +962,7 @@ export class View3D {
         this.ortho.position.set(c.x, y - 100, c.z);
         this.controls.target.set(c.x, y, c.z);
       }
-      this.orthoSpan = plan ? [size.x, size.y] : [size.x, Math.max(size.z, 1)];
+      this.orthoSpan = P ? [S.w * MM, Math.max(S.h * MM, 1)] : plan ? [size.x, size.y] : [size.x, Math.max(size.z, 1)];
       this.fitOrtho(true);
     }
     this.controls.update();
@@ -1005,6 +1021,7 @@ export class View3D {
   }
 
   nearestNode(px, py, touch = false) {
+    if (this.snapper) return this.snapper(px, py, touch);   // snap-ui.js
     if (this.free) return this.freePoint(px, py, touch);   // FX.852: a point anywhere on a plane
     let best = null, bd = touch ? SNAP_TOUCH : SNAP_PX;
     const toScreen = this.screenFn();   // PERF.81
@@ -1045,7 +1062,11 @@ export class View3D {
   }
   drawOverlay() {
     this.clearGroup(this.overlay);
-    if (this.placing && this.hoverNode && !this.free) {
+    if (this.workPlane) drawWorkPlane(this);
+    if (this.placing && this.hoverNode && !this.free && this.hoverNode.kind && this.hoverNode.kind !== 'grid') {   // on the steel: a dot that keeps its size on the screen
+      const d = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(this.hoverNode.p)]), new THREE.PointsMaterial({ color: this.mats.hover.color, size: 12, sizeAttenuation: false, depthTest: false }));
+      d.renderOrder = 21; this.overlay.add(d);
+    } else if (this.placing && this.hoverNode && !this.free) {
       const s = new THREE.Mesh(new THREE.SphereGeometry(140, 16, 12), this.mats.hover);
       s.position.set(...this.hoverNode.p);
       s.renderOrder = 20;
@@ -1310,7 +1331,8 @@ export class View3D {
             const mask = this.mode === 'elevation' ? [1, 0, 1] : vertical ? [0, 0, 1] : [1, 1, 0];
             let n = this.mode === 'elevation' ? [0, 1, 0] : [0, 0, 1];
             if (vertical) { const d = new THREE.Vector3(); this.camera.getWorldDirection(d); n = [d.x, d.y, 0]; if (Math.hypot(n[0], n[1]) < 1e-6) n = [0, 1, 0]; }
-            drag = { id: e.pointerId, start: { x: l.x, y: l.y }, grab: hit.point, n, mask, points: got.points, ref: hit.ref, moved: false, api: grip ? api : this.dragParts };
+            const plane = this.mode === 'elevation' ? (this.modeOpts.grid ? null : this.modeOpts.plane) : this.mode === '3d' && !vertical ? this.workPlane : null; if (plane) n = plane.n;
+            drag = { id: e.pointerId, start: { x: l.x, y: l.y }, grab: hit.point, n, mask, plane, points: got.points, ref: hit.ref, moved: false, api: grip ? api : this.dragParts };
             this.partDrag = { ghost: got.ghost, offset: [0, 0, 0], node: null, moved: false, endOnly: !!grip, grip };
             e.stopImmediatePropagation();
             try { this.canvas.setPointerCapture(e.pointerId); } catch { /* fine */ }
@@ -1346,9 +1368,9 @@ export class View3D {
         if (!drag.moved) return;
         const q = this.rayPlane(l, drag.n, drag.grab);
         if (!q) return;
-        const raw = [0, 1, 2].map((i) => (drag.mask[i] ? q[i] - drag.grab[i] : 0));
+        const raw = [0, 1, 2].map((i) => (drag.mask[i] || drag.plane ? q[i] - drag.grab[i] : 0));
         const nodes = this.activeNodes().map((nd) => nd.p);
-        const r = snapOffset(raw, drag.points, nodes, this.screenFn(), { mask: drag.mask, px: SNAP_PX });   // PERF.81: one rectangle read, not one per projection
+        const r = drag.plane ? snapIn(drag.plane, raw, drag.points, [...nodes, ...(this.dragSpots?.() || [])], this.screenFn(), { px: SNAP_PX }) : snapOffset(raw, drag.points, nodes, this.screenFn(), { mask: drag.mask, px: SNAP_PX });   // PERF.81: one rectangle read, not one per projection
         this.partDrag.offset = r.offset; this.partDrag.node = r.node;
         drag.api.move(r.offset, r.node);
         this.drawOverlay();

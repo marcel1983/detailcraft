@@ -10,10 +10,14 @@ import { commitBoxes } from './num-box.js';
 import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, transformRefs, plantMoves } from './transform.js';
 import { pointAt } from './model.js';
 import { copyClip, readClip, pasteInto } from './clipboard.js';
+import { straightLines, gridsOf } from './grids.js';
 import { arrayXfs, arrayInto, ARRAY_MAX_PARTS } from './array.js';
 
 /** Before n members leave the rack or platform that made them (moved, turned, stretched or changed without the rest of it): asked. */
 export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many', { n }));
+
+/** A crossing of the grids in plan, on whatever level its grid stands. */
+const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);
 
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm } = ctx;
@@ -31,7 +35,7 @@ export function mountXf(ctx) {
     const row = el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => { const i = numIn(0, (v) => { off[k] = v; }, { id: 'dc-xfoff' + k }); i.setAttribute('aria-label', tr('xf.move.axis', { axis: 'xyz'[k] })); return i; }));
     const mv = el('form', { className: 'dc-props', dataset: { xfMove: '' } }, el('span', { className: 'k' }, tr('xf.move.sub')), row,
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.move.go')),
-        el('button', { type: 'button', className: 'btn-line btn-sm-dc', title: tr('xf.move.pick.title'), onclick: () => setTool('move') }, tr('xf.move.pick'))));
+        el('button', { type: 'button', className: 'btn-line btn-sm-dc', title: tr('xf.move.pick.title'), onclick: () => { ctx.startMove(keep.checked); } }, tr('xf.move.pick'))));
     mv.addEventListener('submit', (e) => {
       e.preventDefault();
       if (!commitBoxes(mv)) return;
@@ -42,6 +46,7 @@ export function mountXf(ctx) {
     // rotate in plan about the selection's middle or a grid intersection
     const nodesO = [['', tr('xf.rotate.middle')]];
     for (const gy of s.grids.y) for (const gx of s.grids.x) nodesO.push([gy.label + '/' + gx.label, gy.label + '/' + gx.label]);
+    for (const G of s.moreGrids ? gridsOf(s) : []) if (!G.main) for (const gy of G.y) for (const gx of G.x) { const n = G.pre + gy.label + '/' + G.pre + gx.label; nodesO.push([n, n]); }
     let deg = 90, about = '';
     const ro = el('form', { className: 'dc-props', dataset: { xfRotate: '' } },
       el('span', { className: 'span dc-sub2' }, tr('xf.rotate.sub')),
@@ -52,7 +57,7 @@ export function mountXf(ctx) {
       e.preventDefault();
       if (!commitBoxes(ro)) return;
       let c;
-      if (about) { const [gy, gx] = about.split('/'); const p = pointAt(s, gy, gx, s.levels[0].name); c = p && [p[0], p[1]]; }
+      if (about) { const [gy, gx] = about.split('/'); const p = crossing(s, gy, gx); c = p && [p[0], p[1]]; }
       else { const m = selectionCenter(s, own); c = m && [m[0], m[1]]; }
       if (!c) return;
       let xf;
@@ -81,7 +86,7 @@ export function mountXf(ctx) {
       runXf(own, xf, keep.checked, { kind: 'axis', deg: adeg, about: tr('xf.axis.' + axis + '.short') });
     });
     // mirror in a grid line
-    const linesO = [...s.grids.y.map((g) => ['y:' + g.label, tr('xf.mirror.grid', { label: g.label })]), ...s.grids.x.map((g) => ['x:' + g.label, tr('xf.mirror.grid', { label: g.label })])];
+    const linesO = straightLines(s).sort((a, b) => (!a.grid && !b.grid ? (a.axis === b.axis ? 0 : a.axis === 'y' ? -1 : 1) : 0)).map((l) => [l.key, tr('xf.mirror.grid', { label: l.say })]);
     const parts = [ro, ax];
     if (linesO.length) {
       let line = linesO[0][0];
@@ -91,11 +96,9 @@ export function mountXf(ctx) {
         el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.mirror.go'))));
       mi.addEventListener('submit', (e) => {
         e.preventDefault();
-        const [ax, label] = [line.slice(0, 1), line.slice(2)];
-        const g = (ax === 'x' ? s.grids.x : s.grids.y).find((q) => q.label === label);
-        if (!g) return;
-        const xf = ax === 'x' ? mirrorXf([g.at, 0], [g.at, 1]) : mirrorXf([0, g.at], [1, g.at]);
-        runXf(own, xf, keep.checked, { kind: 'mirror', line: label });
+        const l = straightLines(s).find((q) => q.key === line);
+        if (!l) return;
+        runXf(own, mirrorXf(l.o, [l.o[0] + l.d[0], l.o[1] + l.d[1]]), keep.checked, { kind: 'mirror', line: l.say });
       });
       parts.push(mi);
     }
@@ -130,7 +133,7 @@ export function mountXf(ctx) {
       let step;
       if (kind === 'turn') {
         let c;
-        if (about) { const [gy, gx] = about.split('/'); const p = pointAt(s, gy, gx, s.levels[0].name); c = p && [p[0], p[1]]; }
+        if (about) { const [gy, gx] = about.split('/'); const p = crossing(s, gy, gx); c = p && [p[0], p[1]]; }
         else { const m = selectionCenter(s, own); c = m && [m[0], m[1]]; }
         if (!c) return;
         step = { center: c, deg };
