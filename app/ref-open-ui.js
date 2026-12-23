@@ -3,7 +3,7 @@
  * ref-open-ui.js — the window that shows a drawing before it is laid under the model: a picture of it, its page or layout, its unit or scale and the size it would have, where it goes,
  * whether the file is kept in the model, and what of it will not be shown. Nothing is assumed: a drawing that does not say its unit, and every PDF, waits until it is chosen.
  *
- *   openRefDialog(ctx, bytes, name, { was }) → Promise<{ rec, after } | null>     rec: a record for ref-state.js without its id; after: 'scale' | 'plane' | '' what to click next
+ *   openRefDialog(ctx, bytes, name, { was }) → Promise<{ rec, after, flat } | null>     rec: a record for ref-state.js without its id; flat: the drawing as read; after: 'scale' | 'plane' | '' what to click next
  *     ctx: { ST, root, restoreFocus, load(bytes, { sheet, page }) → flat, words(e) }     was: the record of the background this is a newer revision of
  *   noteText(n) → the sentence of a note
  */
@@ -91,11 +91,11 @@ export function openRefDialog(ctx, bytes, name, { was = null } = {}) {
         hash = M.refFiles.put(packed);
       }
       const base = { name, kind: f.kind, mark, hash, ...(isPdf() ? { page } : sheet ? { sheet } : {}) };
-      if (was) { const { _unitMm, id, ...r } = was, q = was.k / k; result = { rec: { ...r, ...base, sheet: sheet || undefined, page: isPdf() ? page : undefined, k, bx: r.bx * q, by: r.by * q, was: { name: r.name, mark: r.mark, hash: r.hash, page: r.page, sheet: r.sheet, k: r.k } }, after: '' }; dlg.close(); return; }
+      if (was) { const { _unitMm, id, ...r } = was, q = was.k / k; result = { rec: { ...r, ...base, sheet: sheet || undefined, page: isPdf() ? page : undefined, k, bx: r.bx * q, by: r.by * q, was: { name: r.name, mark: r.mark, hash: r.hash, page: r.page, sheet: r.sheet, k: r.k } }, after: '', flat: f }; dlg.close(); return; }
       const B = (isPdf() ? f.box : f.main) || [0, 0, 0, 0], bx = (B[0] + B[2]) / 2, by = (B[1] + B[3]) / 2, plane = places.find((p) => p[0] === where)?.[2] || planeOfLevel(0), side = lieOn({ plane }), mid = (l) => (l.length ? (l[0].at + l[l.length - 1].at) / 2 : 0);
       let x = bx * k, y = by * k; if (at === 'middle' || where === '3p') { if (side.kind === 'grid') { x = mid(side.axis === 'y' ? st.grids.x : st.grids.y) * (side.side ? -1 : 1); y = (B[3] - B[1]) / 2 * k + (st.levels[0]?.z || 0); } else { x = mid(st.grids.x); y = mid(st.grids.y); } }
       if (Math.abs(x) > 9e6 || Math.abs(y) > 9e6) { say(tr('bg.err.far'), true); go.disabled = false; return; }
-      result = { rec: { ...base, plane, bx, by, x, y, rot: 0, k, opacity: 0.7 }, after: where === '3p' ? 'plane' : later ? 'scale' : '', later }; dlg.close();
+      result = { rec: { ...base, plane, bx, by, x, y, rot: 0, k, opacity: 0.7 }, after: where === '3p' ? 'plane' : later ? 'scale' : '', later, flat: f }; dlg.close();
     });
     dlg.addEventListener('close', () => { busy++; dlg.remove(); ctx.restoreFocus(); done(result); });
     ST.lastFocus = document.activeElement; root.append(dlg); dlg.showModal(); void read();

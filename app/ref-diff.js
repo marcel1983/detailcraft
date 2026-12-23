@@ -9,7 +9,7 @@
  *       places: [{ box, gone, added, words }] (units of `now`), more }
  *     k: mm per unit of each (a revision may be in other units); tol: mm two lines may be apart and still be the same (1 by default)
  *   membersOnGone(state, r, was, now, diff, kWas) → [member ids] that lie on a line that is gone
- * A line is looked for on its own layer when the other drawing has that layer too: a beam taken away is gone even though a grid line still runs there. The same line on another layer is the same.
+ * A line is looked for on its own layer when the other drawing has that layer too: a beam taken away is gone even though a grid line still runs there. The same line on another layer is the same. Where there are no layers, the color stands for them.
  * A line that is only cut in two, joined, or longer than it was is not "gone" where the other drawing still has it; what is new of it is told as new.
  */
 import { RefIndex } from './ref-index.js';
@@ -26,10 +26,11 @@ function covered(xy, i, ix, tol, mate) {
   }
   return true;
 }
-/** Whether the line j of b may stand for the line i of a: on the layer of the same name, when b draws on it. */
+/** What each line is drawn with: its layer, or its color where there are no layers (most PDF). */
+const pens = (f) => { const up = f.layers.map((l) => (l.name || '').toUpperCase()), o = new Array(f.n); for (let i = 0; i < f.n; i++) o[i] = up[f.lay[i]] || '\u0000' + f.rgb[i]; return o; };
+/** Whether the line j of b may stand for the line i of a: with the same pen, when b draws on it. */
 function mates(a, b) {
-  const by = new Map(), drawn = new Uint8Array(b.layers.length); for (let j = 0; j < b.n; j++) drawn[b.lay[j]] = 1; b.layers.forEach((l, j) => { if (l.name && drawn[j]) by.set(l.name.toUpperCase(), j); });
-  const to = a.layers.map((l) => by.get((l.name || '').toUpperCase()) ?? -1); return (i, j) => to[a.lay[i]] < 0 || to[a.lay[i]] === b.lay[j];
+  const A = pens(a), B = pens(b), drawn = new Set(B); return (i, j) => A[i] === B[j] || !drawn.has(A[i]);
 }
 /** `twin`: is told every line of b that takes the place of one of a, once. */
 function unmatched(a, b, tol, dx = 0, dy = 0, mate = () => true, twin = null) {
@@ -59,7 +60,7 @@ function shiftOf(a, b, tol) {
 }
 export function compareDrawings(was0, now0, { kWas = 1, kNow = 1, tol = 1 } = {}) {
   const was = scaled(was0, kWas), now = scaled(now0, kNow), iw = new RefIndex(was), inn = new RefIndex(now), there = mates(was, now), back = mates(now, was), gone = unmatched(was, now, tol, 0, 0, there), added = unmatched(now, was, tol, 0, 0, back);
-  const up = (f) => f.layers.map((l) => (l.name || '').toUpperCase()), nw = up(was), nn = up(now), lone = unmatched(now, was, tol, 0, 0, (i, j) => nn[now.lay[i]] === nw[was.lay[j]]);
+  const nw = pens(was), nn = pens(now), lone = unmatched(now, was, tol, 0, 0, (i, j) => nn[i] === nw[j]);
   const moved = unmatched(was, now, tol, 0, 0, (i, j) => gone[i] && lone[j], (j) => { lone[j] = added[j] = 0; }); for (let i = 0; i < was.n; i++) if (gone[i] && !moved[i]) gone[i] = 0;   // only its layer changed
   let shift = null; const g0 = count(gone);
   if (g0 > 0.5 * was.n && was.n > 3) { const d = shiftOf(was, now, tol); if (d && count(unmatched(was, now, tol * 1.5, ...d)) < 0.4 * g0) shift = d.map((v) => v / kNow); }

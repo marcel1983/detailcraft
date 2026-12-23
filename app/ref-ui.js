@@ -42,7 +42,7 @@ export function mountRefUi(ctx) {
       const b = await bytesOf(f); if (!b) continue;
       const mark = refMark(b), waits = list().filter((r) => (r.mark === mark || r.was?.mark === mark) && !store.bytes(r.mark === mark ? r : r.was) && store.look(r.mark === mark ? r : r.was).state === 'none');
       if (waits.length) { store.give(b); layer?.sync(); show(waits[0].id); print(tr('bg.given', { name: f.name, n: waits.length })); continue; }
-      const got = await openRefDialog(D(), b, f.name); if (!got) continue; store.give(b);
+      const got = await openRefDialog(D(), b, f.name); if (!got) continue; store.give(b, got.flat, got.rec);
       const id = ctx.edit(tr('bg.undo.add', { name: f.name }), (tx) => addBackground(tx, got.rec)); if (!id) continue;
       show(id); const r = rec(id); see(r); if (layer && !got.after) { layer.sync(); const e = store.look(r); if (e.flat?.main) layer.focus(r, e.flat.main); }
       print(tr('bg.added', { name: f.name })); if (got.after) { begin({ kind: got.after, id, later: got.later }); if (files.length > 1) { print(tr('bg.one-by-one')); return; } }
@@ -58,7 +58,7 @@ export function mountRefUi(ctx) {
     if (r0.locked) { print(tr('bg.err.locked', { name: name(r0) })); return; }
     if (!bytes) { const f = await choose(); if (!f) return; bytes = await bytesOf(f[0]); file = f[0].name; if (!bytes) return; }
     if (refMark(bytes) === r0.mark && !(store.look(r0).flat?.pages > 1)) { store.give(bytes); print(tr('bg.same-file', { name: name(r0) })); return; }
-    const got = await openRefDialog(D(), bytes, file, { was: { ...r0, _unitMm: store.look(r0).flat?.unitMm || null } }); if (!got) return; store.give(bytes);
+    const got = await openRefDialog(D(), bytes, file, { was: { ...r0, _unitMm: store.look(r0).flat?.unitMm || null } }); if (!got) return; store.give(bytes, got.flat, got.rec);
     const r = rec(r0.id); if (!r || !change('bg.undo.replace', r, got.rec)) return; if (layer) { layer.compare = r.id; layer.sync(); } show(r.id); print(tr('bg.replaced', { name: file }));
   }
   /** Shows the view a background is seen in, when it is not in this one. */
@@ -70,7 +70,7 @@ export function mountRefUi(ctx) {
 
   // ---- the tool ----
   const STEPS = { move: ['own', 'any'], line: ['own', 'any', 'own', 'any'], scale: ['own', 'own'], plane: ['any', 'any', 'any'], lines: ['line'], box: ['plane', 'plane'] };
-  function begin(j) { const r = rec(j.id); if (!r || !ST.view) return; if (r.locked && !['lines', 'box'].includes(j.kind)) { print(tr('bg.err.locked', { name: name(r) })); return; } if (j.kind === 'plane') { if (ST.view.mode !== '3d') ctx.setView('3d'); } else see(r); ctx.setTool('background'); job = { ...j, pts: [] }; ctx.renderProps(); print(say()); again(); }
+  function begin(j) { const r = rec(j.id); if (!r || !ST.view) return; if (r.locked && !['lines', 'box'].includes(j.kind)) { print(tr('bg.err.locked', { name: name(r) })); return; } if (j.kind === 'plane') { if (ST.view.mode !== '3d') ctx.setView('3d'); } else see(r); if (j.kind === 'scale' && j.later) { layer.sync(); const f = store.look(rec(j.id)).flat; if (f?.main) layer.focus(rec(j.id), f.main); } ctx.setTool('background'); job = { ...j, pts: [] }; ctx.renderProps(); print(say()); again(); }
   function toolStarted(t) { job = null; layer?.cursor(); if (ST.view && t === 'background') ST.view.partPick = { click, move }; else if (ST.view?.partPick?.click === click) ST.view.partPick = null; if (t !== 'background') again(); }
   const say = () => (job ? tr('bg.say.' + job.kind + '.' + (job.pts.length + 1), { name: name(rec(job.id) || {}) }) : '');
   function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); layer.cursor(job.pts, job.pts.length > 1); ctx.renderProps(); print(say()); return true; } const was = job; ctx.setTool('select'); print(tr(was.kind === 'lines' || was.kind === 'box' ? 'bg.say.stop' : 'bg.say.cancel')); return true; }
@@ -85,7 +85,7 @@ export function mountRefUi(ctx) {
   }
   function move(l) {
     if (!job || !layer) return; const how = STEPS[job.kind][job.pts.length]; if (!l) { layer.cursor(job.pts, job.pts.length > 1); return; }
-    if (how === 'line') { const h = layer.lineAt(l, job.id); const f = h && store.look(h.r).flat; layer.cursor(h ? [0, 2].map((q) => place(h.r).at([f.xy[4 * h.i + q], f.xy[4 * h.i + q + 1]])) : [], !!h); return; }
+    if (how === 'line') { const h = layer.lineAt(l, job.id), f = h && store.look(h.r).flat; layer.cursor(h ? [0, 2].map((q) => place(h.r).at([f.xy[4 * h.i + q], f.xy[4 * h.i + q + 1]])) : [], !!h); return; }
     const p = pointAt(l, how); if (!p) { layer.cursor(job.pts, false); return; }
     if (job.kind === 'box' && job.pts.length) { const r = rec(job.id), P = place(r), a = P.back(job.pts[0]), b = P.back(p); layer.cursor([a, [b[0], a[1]], b, [a[0], b[1]]].map(P.at), 'box'); return; }
     layer.cursor([...job.pts, p], job.pts.length % 2 === 1 || job.kind === 'plane');

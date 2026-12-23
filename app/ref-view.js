@@ -78,7 +78,7 @@ export class RefLayer {
     const tint = (v) => { if (r.gray || v < 0) return ink; let c = memo.get(v); if (!c) { c = new THREE.Color().setHex(v); const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (!dark && y > 0.18) c.multiplyScalar(0.18 / y); if (dark && y < 0.22) c.lerp(new THREE.Color(1, 1, 1), (0.22 - y) / (1 - y)); memo.set(v, c); } return c; };   // yellow on white paper, or dark blue on a dark sheet, would not be seen
     const add = (o) => { if (o) g.add(o); };
     const red = rgbOf(dark ? '#ff6b6b' : '#c00020'), green = rgbOf(dark ? '#39d98a' : '#00803c'), at = (t) => Math.round(t.x * 1e3) + ',' + Math.round(t.y * 1e3), news = new Set(cmp?.diff.words.filter((w) => w.now !== null).map(at)), isNew = (t) => news.has(at(t));
-    if (flat.raster) void this.paint(r, e, it, cmp ? 0.35 : 1, dark, shown);
+    if (flat.raster) { void this.paint(r, e, it, cmp ? 0.35 : 1, dark, shown); const w = cmp && wordsMesh(THREE, flat.texts.filter(isNew), () => [green.r, green.g, green.b], [r.bx, r.by]); if (w) { w.mesh.userData = { dim: 9, front: true }; add(w.mesh); } }
     else {
       add(this.segs(r, flat, (i, l) => shown[l] && !cmp?.diff.added[i], cmp ? () => faint : (i) => tint(flat.rgb[i]), { dim: cmp ? 0.8 : 1 }));
       const w = wordsMesh(THREE, flat.texts.filter((t) => shown[t.lay]), (t) => { const c = cmp ? (isNew(t) ? green : faint) : tint(t.rgb); return [c.r, c.g, c.b]; }, [r.bx, r.by]); if (w) { w.mesh.userData.dim = 1; add(w.mesh); } this.left.set(r.id, w?.left || 0);

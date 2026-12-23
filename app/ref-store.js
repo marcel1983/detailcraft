@@ -4,7 +4,7 @@
  * a linked one is what the person gave in this session (`give`), told by its mark. No DOM.
  *
  *   createRefStore({ model: () => Model, changed(), load = loadDrawing, words = refWords }) →
- *     give(bytes) → mark                  has it for every record with that mark
+ *     give(bytes, flat?, file?) → mark    has it for every record with that mark; flat: what was already read of it, for the page or layout of `file`
  *     bytes(file) → bytes | null          file: a background, or its `was`
  *     look(file) → { state: 'ok' | 'wait' | 'none' | 'bad', flat, bytes, why }     'none': the file is not here
  *     index(file) → RefIndex over the layers shown now (its record's switches)
@@ -21,7 +21,7 @@ const KEPT = 40;
 export function createRefStore({ model, changed, load = loadDrawing, words = refWords }) {
   const files = new Map(), read = new Map(), indexes = new WeakMap(), diffs = new Map();
   const keyOf = (f) => [f.mark, f.page || 0, f.sheet || ''].join('|');
-  function give(bytes) { const m = refMark(bytes); files.set(m, bytes); for (const [k, e] of read) if (k.startsWith(m + '|') && e.state !== 'ok') read.delete(k); return m; }
+  function give(bytes, flat = null, f = {}) { const m = refMark(bytes); files.set(m, bytes); if (flat) read.set(keyOf({ ...f, mark: m }), { state: 'ok', flat, bytes, why: '' }); for (const [k, e] of read) if (k.startsWith(m + '|') && e.state !== 'ok') read.delete(k); return m; }
   function look(f) {
     const k = keyOf(f), had = read.get(k), inModel = f.hash && model().refFiles.has(f.hash);
     if (had && !(had.state === 'none' && (files.has(f.mark) || inModel))) return had;
