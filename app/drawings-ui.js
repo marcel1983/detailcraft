@@ -145,6 +145,7 @@ export function mountDrawings(ctx) {
       for (const p of pics) m.issueCopies.put(p);
       for (const some of batchesOf(list, copies, m.editRoom, pics)) if (!edit(tr('issue.undo'), (tx) => { tx.addIssues(some); tx.keepMarks(keep(some)); })) { o.show(); return; }
       o.show(set);
+      void ctx.issuedNow?.(list);   // a version of the model kept with the issue, when that is asked for (ver-ui.js)
       print((list.length === 1 ? tr('issue.done.one', { number: list[0].number, rev: list[0].rev }) : tr('issue.done.all', { n: list.length })) + (full ? ' ' + tr('issue.copy.full', { n: full }) : ''));
     } finally { issuing = false; }
   }

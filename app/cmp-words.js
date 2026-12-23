@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * cmp-words.js — a comparison (cmp-diff.js, cmp-shop.js) in words, for the screen and the reports alike. No DOM.
+ *
+ *   mountWords(R, A, B) → { title(row), place(row), changes(row) → [text], state(row), how(row), effects(row) → [text], group(id), sheet(s), kgText(kg) }
+ *   sayMark(m) → text of a line of reissue().marks · sayWay(R), sayLeft() → the notes that go with every result
+ */
+import { t, has } from './i18n.js';
+import { connTitle, kindWords } from './conn-names.js';
+import { paramLabel, PARAM_CHOICES } from './connections.js';
+import { placeOf } from './site-places.js';
+import { lenText, weightText, weightUnit } from './dim-style.js';
+
+const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
+const FIELD = {
+  footings: { x: foot('cx'), y: foot('cy'), top: foot('top'), L: foot('l'), B: foot('b'), H: foot('h'), rotation: 'app.f.rotation', concrete: foot('concrete'), 'mat.barX': foot('long'), 'mat.barY': foot('short'), 'mat.sX': 'cmp.f.sx', 'mat.sY': 'cmp.f.sy', 'mat.cover': foot('cover'), 'mat.hooks': foot('hooks'), 'starters.on': foot('starters'), 'starters.bar': 'cmp.f.starter', 'starters.nx': foot('nx'), 'starters.ny': foot('ny'), 'starters.sx': foot('sx'), 'starters.sy': foot('sy'), 'starters.projection': foot('projection'), 'starters.hook': foot('hook') },
+  stairs: { x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing') },
+  bolts: { d: 'cmp.f.d', length: 'cmp.k.cut', grade: 'cmp.f.grade' }, welds: { size: 'cmp.f.size', type: 'cmp.f.type', sizeFar: 'cmp.f.far', len: 'cmp.f.len', pitch: 'cmp.f.pitch', sides: 'cmp.f.sides' }, levels: { z: 'cmp.f.z', name: 'app.f.name' }, grids: { at: 'cmp.f.at', label: 'app.f.name', depth: 'cmp.f.depth' }, phases: { name: 'app.f.name' },
+};
+const ANY = { phase: 'cmp.k.phase', name: 'app.f.name', label: 'app.f.name', hidden: 'cmp.f.hidden' }, PLAIN = new Set(['rotation', 'dir', 'starters.nx', 'starters.ny', 'n']);
+const num = (v) => String(Math.round(v * 1000) / 1000), mm = (v) => (Number.isFinite(v) ? lenText(Math.round(v * 10) / 10) : String(v)), signed = (v) => (v > 0 ? '+' : '\u2212') + mm(Math.abs(v)), none = () => t('cmp.none'), val = (v) => (v === null || v === undefined || v === '' ? none() : typeof v === 'boolean' ? t(v ? 'cmp.yes' : 'cmp.no') : typeof v === 'number' ? num(v) : String(v).slice(0, 80));
+export const kgText = (kg, sign = false) => (sign ? (kg > 0 ? '+' : kg < 0 ? '\u2212' : '') : '') + weightText(sign ? Math.abs(kg) : kg) + ' ' + weightUnit();
+const by = (d) => ['x', 'y', 'z'].map((a, i) => (Math.abs(d[i]) > 0.5 ? a + ' ' + signed(d[i]) : '')).filter(Boolean).join(', ');
+const pair = (label, a, b) => t('cmp.pair', { what: label, a, b });
+
+export function sayWay(R) { const out = [t(R.match.way === 'ids' ? 'cmp.way.ids' : 'cmp.way.place')], n = {}; for (const l of ['members', 'connections']) for (const p of R.match.lists[l].pairs) n[p.how] = (n[p.how] || 0) + 1; if (R.match.way === 'ids') { const k = (n.place || 0) + (n.line || 0) + (n.near || 0); if (k) out.push(t('cmp.way.some', { n: k })); } else if (n.line || n.near) out.push(t('cmp.way.loose', { n: (n.line || 0) + (n.near || 0) })); if (R.match.shift) out.push(t('cmp.shift', { by: by(R.match.shift) })); return out; }
+export const sayLeft = () => t('cmp.left');
+export const sayMark = (m) => (m.state === 'changed' ? (m.was ? t('cmp.m.swapped', { mark: m.mark, was: m.was }) : t('cmp.m.changed', { mark: m.mark })) : m.state === 'renamed' ? t('cmp.m.renamed', { was: m.was, mark: m.mark }) : m.state === 'count' ? t('cmp.m.count', { mark: m.mark, a: m.na, b: m.nb }) : m.state === 'new' ? t('cmp.m.new', { mark: m.mark, n: m.nb }) : t('cmp.m.gone', { mark: m.was, n: m.na }));
+
+export function mountWords(R, A, B) {
+  const S = (r) => (r.state === 'gone' ? A : B), rec = (r) => r.b || r.a, prof = (l, s) => l.map(([n, role, p, m, len]) => `${n} × ${role} ${p}, ${mm(len)}, ${m}`).join('; ') || none(), kind = (k) => (has('weld.kind.' + k) ? t('weld.kind.' + k) : k);
+  const boltText = (l) => l.map(([n, d, len, g, k]) => `${n} × ${k === 'ANCHORBOLT' ? t('cmp.rod') + ' ' : ''}${mm(d)} × ${mm(len)} ${g}`.trim()).join('; ') || none(), weldText = (l) => l.map(([n, k, size, w]) => `${n} × ${kind(k)}${size === '' ? '' : ' ' + mm(size)}${has(w) ? ' (' + t(w) + ')' : ''}`).join('; ') || none();
+  const choice = (p, v) => { const k = 'app.conn.choice.' + p.toLowerCase() + '.' + v; return PARAM_CHOICES[p] && has(k) ? t(k) : val(v); }, shape = (v) => (v ? t('cmp.yes') : none());
+  function change(c, r) {
+    switch (c.k) {
+      case 'moved': return t('cmp.moved', { by: by(c.by) }); case 'start': return t('cmp.start', { by: by(c.by) }); case 'end': return t('cmp.end', { by: by(c.by) });
+      case 'type': return pair(t('cmp.k.type'), t('app.type.' + c.a), t('app.type.' + c.b)); case 'position': return pair(t('cmp.k.position'), t('app.pos.' + c.a), t('app.pos.' + c.b));
+      case 'rotation': return pair(t('cmp.k.rotation'), num(c.a) + '°', num(c.b) + '°'); case 'cut': return pair(t('cmp.k.cut'), mm(c.a), mm(c.b)) + ' (' + signed(c.b - c.a) + ')';
+      case 'holes': return t('cmp.holes', { a: c.a, b: c.b }) + ': ' + ['added', 'gone', 'moved', 'sized'].filter((k) => c[k]).map((k) => t('cmp.holes.' + k, { n: c[k] })).join(', ');
+      case 'cuts': return t('cmp.cuts', { a: c.a, b: c.b }); case 'preps': return t('cmp.preps', { a: c.a, b: c.b }); case 'camber': return pair(t('cmp.k.camber'), c.a?.c ? mm(c.a.c) : shape(c.a), c.b?.c ? mm(c.b.c) : shape(c.b));
+      case 'shape': case 'outline': case 'curve': case 'bends': case 'studs': case 'weld': case 'work': case 'design': case 'extra': case 'ends': case 'reversed': case 'made': case 'unmade': case 'setting': return t('cmp.is.' + c.k);
+      case 'locked': return t(c.b ? 'cmp.is.locked' : 'cmp.is.unlocked'); case 'gen': return t(c.b ? 'cmp.is.formed' : 'cmp.is.loose');
+      case 'attach': { const m = (X, id) => (id ? X.marks.partMark.get(id) || '?' : none()); return pair(t('cmp.k.attach'), m(A, c.a), m(B, c.b)); } case 'home': return pair(t('cmp.k.home'), val(c.a), val(c.b));
+      case 'mark': case 'asmMark': return pair(t('cmp.k.' + c.k), val(c.a), val(c.b)); case 'kind': return pair(t('cmp.k.kind'), kindWords(r.a), kindWords(r.b)); case 'param': return pair(paramLabel(c.type, c.p), choice(c.p, c.a), choice(c.p, c.b));
+      case 'joins': return pair(t('cmp.k.joins'), c.a.join('–'), c.b.join('–')); case 'plates': return pair(t('cmp.k.plates'), prof(c.a), prof(c.b)); case 'bolts': return pair(t('cmp.k.bolts'), boltText(c.a), boltText(c.b)); case 'welds': return pair(t('cmp.k.welds'), weldText(c.a), weldText(c.b));
+      case 'count': return ['added', 'gone', 'changed'].filter((k) => c[k]).map((k) => t('cmp.count.' + k, { n: c[k] })).join(', ') || t('cmp.is.setting');
+      case 'field': return null; default: return pair(has('cmp.k.' + c.k) ? t('cmp.k.' + c.k) : t('cmp.k.other'), val(c.a), val(c.b));
+    }
+  }
+  function changes(r) {
+    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), key = FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), v(c.a), v(c.b))); else other++; }
+    if (other) out.push(t('cmp.others', { n: other })); return out;
+  }
+  function title(r) {
+    const x = rec(r), X = S(r); if (r.list === 'members') return [t('app.type.' + x.type), r.mark || r.wasMark, x.name && x.name !== (r.mark || r.wasMark) ? '(' + x.name + ')' : ''].filter(Boolean).join(' '); if (r.list === 'connections') return connTitle(X.state, X.marks, x).split(', ')[0];
+    if (r.list === 'settings') return has('cmp.set.' + r.id) ? t('cmp.set.' + r.id) : t('cmp.set.other'); if (r.list === 'gens') return t('gen.kind.' + x.kind) + (x.rec?.name ? ' ' + x.rec.name : ''); if (r.list === 'footings') return (t('cmp.l.footings') + ' ' + (X.marks.footingMark?.get(x.id) || '')).trim();
+    return [t('cmp.l.' + r.list), r.list === 'grids' ? x.label : r.list === 'phases' ? x.n : r.list === 'bolts' ? '' : r.list === 'welds' ? x.no || '' : x.name || x.label || x.mark || ''].filter((v) => v !== '').join(' ');
+  }
+  function place(r) { const x = rec(r), X = S(r); if (r.list === 'members') return placeOf(X.state, x.start, x.end) + ', z ' + mm(Math.min(x.start[2], x.end[2])); if (r.list === 'connections') return connTitle(X.state, X.marks, x).split(', ').slice(1).join(', '); return r.at ? placeOf(X.state, r.at, r.at) : ''; }
+  const state = (r) => t(r.only ? 'cmp.s.mark' : 'cmp.s.' + (r.state === 'changed' && r.changes.length && r.changes.every((c) => c.cat === 'place' || c.cat === 'mark') ? 'moved' : r.state)), how = (r) => (r.how ? t('cmp.how.' + r.how) : '');
+  const effects = (r) => (r.only ? [] : [r.shop && t('cmp.e.shop'), r.asm && t('cmp.e.asm'), r.erect && t('cmp.e.erect'), r.weight && kgText(r.kg, true)].filter(Boolean));
+  const group = (id) => { const g = R.groups.get(id); return !g ? t('cmp.g.none') : g.state === 'gone' ? t('cmp.g.gone', { mark: g.wasMark }) : g.state === 'added' ? t('cmp.g.added', { mark: g.mark }) : g.wasMark !== g.mark ? t('cmp.g.was', { mark: g.mark, was: g.wasMark }) : t('cmp.g.mark', { mark: g.mark }); };
+  const sheet = (s) => t('cmp.sh.' + s.kind, { name: s.name }); return { title, place, changes, state, how, effects, group, sheet, kgText };
+}

@@ -9,6 +9,7 @@
  */
 import { t } from './i18n.js';
 import { topicFiles } from './bcf-rec.js';
+import { versionFiles } from './ver-rec.js';
 import { cleanBackground, readRefFiles, fileHash, MAX_BACKGROUNDS } from './ref-rec.js';
 
 const LOOK = new Set(['hidden', 'opacity', 'gray', 'over', 'on', 'off', 'locked', 'hash']);
@@ -52,7 +53,7 @@ export function readBackgrounds(j) {
 }
 const laidUnder = (s) => [...new Set([...(s.backgrounds || []), ...(s.refModels || [])].flatMap((r) => [r.hash, r.was?.hash]).filter(Boolean))];
 /** The fingerprints of the files a state names: those of its backgrounds and its reference models (rmod-rec.js), and what came with its issues (bcf-rec.js). */
-export const namedFiles = (s) => (s.topics ? [...new Set([...laidUnder(s), ...topicFiles(s)])] : laidUnder(s));
+export const namedFiles = (s) => (s.topics || s.versions ? [...new Set([...laidUnder(s), ...topicFiles(s), ...versionFiles(s)])] : laidUnder(s));
 export const keptSize = (m) => laidUnder(m.state).reduce((n, h) => n + (m.refFiles.get(h)?.length || 0), 0);
 /** How many files the backgrounds say are in the model are not in this window (too large for a live session to send). */
 export const notHere = (m) => laidUnder(m.state).filter((h) => !m.refFiles.has(h));
