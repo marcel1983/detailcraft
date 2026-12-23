@@ -57,7 +57,7 @@ near(G.instant(col(4), [0, -1], -1.5).C, 3.54, 'II.A-17A C, 4 bolts e 1½'); nea
   near(W.matchThickness({ w: 3 / 16 * IN, n: 2, fexx: 70 * KSI, fu: 65 * KSI }) / IN, 6.19 * 3 / 65, 'Eq. 9-7: 6.19 D/Fu'); near(W.line({ length: 100, w: 6, fexx: 480, angle: 90 }).Rn / W.line({ length: 100, w: 6, fexx: 480 }).Rn, 1.5, 'square to the force', 1e-9);
   // by hand: one vertical line 200 long, throat 10·0.7071, pulled 1000 N at 50 above its middle, out of its plane: 1000/A + M·100/I
   const l = [{ a: [0, 0], b: [0, 200], w: 10, n: 1 }], A = 2000 * Math.SQRT1_2; near(W.elastic(l, { Fz: 1000, Mx: 50000 }).most, 1000 / A + 50000 * 100 / (A * 200 * 200 / 12), 'a line bent out of its plane', 1e-9); ok(W.elastic(l, { My: 100 }) === null, 'a line alone holds no moment across itself');
-  ok(Math.abs(W.minFillet(6) - 3.175) < 1e-9 && Math.abs(W.minFillet(13) - 4.7625) < 1e-9 && Math.abs(W.minFillet(19) - 6.35) < 1e-9 && Math.abs(W.minFillet(25) - 7.9375) < 1e-9 && Math.abs(W.minThroat(25) - 7.9375) < 1e-9, 'Tables J2.3, J2.4'); }
+  ok(Math.abs(W.minFillet(6) - 3) < 1e-9 && Math.abs(W.minFillet(13) - 4.7625) < 1e-9 && Math.abs(W.minFillet(19) - 6) < 1e-9 && Math.abs(W.minFillet(25) - 7.9375) < 1e-9 && Math.abs(W.minThroat(25) - 7.9375) < 1e-9, 'Tables J2.3, J2.4'); }
 
 // ---- elements: II.A-17A plate ¼ × 11½ with 4 rows at 3, lev 1¼, leh 1½; W-shape elements of II.A-11A and II.A-19A
 const plate = (w, h, pts, t) => { const c = [[0, 0], [w, 0], [w, h], [0, h]].map((p) => p.map((v) => v * IN)); return { edges: c.map((p, i) => [p, c[(i + 1) % 4]]), holes: pts.map(([x, y]) => ({ x: x * IN, y: y * IN, d: h1316 })), t: t * IN }; };

@@ -178,7 +178,7 @@ function nearWall(m, sup, plate, w) {
 }
 /** The wall of a tube a plate goes through, along its weld. */
 function throughWall(C, D, { sup, w, V, N }) {
-  const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return; const dw = H.designWall(sup.part.material, k.t), l = len(sub(w.lines[0][1], w.lines[0][0])); if (dw.factor < 1) C.say('design-wall');
+  const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return; const dw = H.designWall(sup.part.material, k), l = len(sub(w.lines[0][1], w.lines[0][0])); if (dw.factor < 1) C.say('design-wall');
   C.say('thru-slots'); if (D.info.tube === 'shared') { if (C.F.V < 0) C.R.open('support', 'support', '', 'thru-shared'); else C.say('thru-shared'); }
   if (V > TINY) { const [y, r] = H.wallShear({ t: dw.t, l, n: 2, fy: st.fy, fu: st.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); }
   if (Math.abs(N) > TINY) C.R.open('wallPlastic', 'support', 'K2', 'thru-pull');
@@ -206,7 +206,7 @@ export function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
     return;
   }
   if (k.kind === 'RHS' || k.kind === 'CHS') {
-    const dw = H.designWall(sup.part.material, k.t); if (dw.factor < 1) C.say('design-wall');
+    const dw = H.designWall(sup.part.material, k); if (dw.factor < 1) C.say('design-wall');
     if (V > TINY) { const [y, r] = H.wallShear({ t: dw.t, l, n: 2, fy: st.fy, fu: st.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); }
     if (k.kind === 'CHS') { if (R > 0) C.R.open('wallMoment', 'support', 'K2-2b', 'round-moment'); if (Math.abs(N) > TINY) wallPull(C, sup, dw, st, { N, l, tp, at: P }); return; }
     const B = Math.abs(dot(m.away, sup.part.frame.u)) > 0.7 ? k.h ?? k.depth : k.b ?? k.width, q = H.shearTab({ B, t: dw.t, fy: st.fy, fu: st.fu, lp: l });
@@ -283,7 +283,7 @@ defineCheck('clipangle', (C, D) => {
 export const backOf = (part, m) => { const k = part.profile, w = (k.width ?? k.b) / 2, h = (k.depth ?? k.d) / 2; return Math.min(...[[w, h], [w, -h], [-w, h], [-w, -h]].map(([u, v]) => dot(sub(toWorld(part.frame, 0, u, v, part.voff || 0), m.on(0)), m.away))); };
 /** Two angles whose legs on the support are welded down their toes: the shear with the turning of each leg on the support (Manual, Part 8, Eq. 8-18), and the support beside the welds. */
 function angleWelds(C, D, { angles, sup, m, V, N, t }) {
-  const c = D.conn, k = angles.length, L = angles[0].part.length, w = weldsOf(D, angles[0].id, c.column)[0], ss = steel(C, c.column, 'support'), sk = sup.prof, tube = sk.kind === 'RHS' || sk.kind === 'CHS', dw = tube ? H.designWall(sup.part.material, sk.t) : null, st = steel(C, angles[0].id, 'angle-support-leg');
+  const c = D.conn, k = angles.length, L = angles[0].part.length, w = weldsOf(D, angles[0].id, c.column)[0], ss = steel(C, c.column, 'support'), sk = sup.prof, tube = sk.kind === 'RHS' || sk.kind === 'CHS', dw = tube ? H.designWall(sup.part.material, sk) : null, st = steel(C, angles[0].id, 'angle-support-leg');
   if (!w) return C.R.open('weld', 'weld-support', 'J2-4', 'not-built'); if (!(w.size > 0)) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-size');
   if (dw?.factor < 1) C.say('design-wall'); weldSizes(C, w, 'weld-support', t);
   if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n'); if (V < TINY) return;
@@ -527,7 +527,7 @@ defineCheck('gusset', (C, D) => {
 });
 /** The slotted end of a tube on a plate: its four fillets, the tube with its slot, and the plate beside them. Gives back where the force is in the plate (whitmoreRows). */
 export function tubeOnPlate(C, D, { id, end, m, kn, pl, place, N, sheetN }) {
-  const k = m.prof, d = m.away, bs = steel(C, id, 'brace'), pst = steel(C, pl.id, place), tPl = pl.prof.t, dw = H.designWall(m.p.part.material, k.t), t = dw.t, l = kn ? kn.weld.length / 4 : 0; if (dw.factor < 1) C.say('design-wall');
+  const k = m.prof, d = m.away, bs = steel(C, id, 'brace'), pst = steel(C, pl.id, place), tPl = pl.prof.t, dw = H.designWall(m.p.part.material, k), t = dw.t, l = kn ? kn.weld.length / 4 : 0; if (dw.factor < 1) C.say('design-wall');
   if (!kn) { C.R.open('weld', 'weld-tube', 'J2-4', 'not-built'); return null; }
   if (!(kn.size > 0)) C.R.open('weld', 'weld-tube', 'J2-4', 'weld-size'); else { C.R.limit('weldMin', 'weld-tube', 'J2.4', kn.size, W.minFillet(Math.min(k.t, tPl)), { unit: 'mm', least: true, inputs: [['t', Math.min(k.t, tPl), 'mm']] }); C.R.add('weld', 'weld-tube', W.line({ length: l, w: kn.size, n: 4, fexx: C.o.fexx }), Math.abs(N)); }
   const Ag = k.area * (t / k.t), D0 = k.kind === 'CHS' ? k.depth : 0, across = tubeAcross(m, sheetN);
@@ -563,8 +563,9 @@ export function edgePlate(C, { st, tp, Lg, Va, Na, Ma, place = 'gusset-edge' }) 
 /** What a gusset's edge does to the member it stands on: Neq square to it (over 0 pulls), Va along it, Lg long, about wc. along: the way it runs; sheetN: square to the gusset; size: of its fillets. */
 export function edgeOnSupport(C, { sup, sheetN, along, wc, Lg, Va, Neq, tp, size, place = 'support' }) {
   const sk = sup.prof, webPlane = Math.abs(dot(sheetN, sup.part.frame.u)) > 0.99, atWeb = sk.kind === 'I' && webPlane && Math.abs(atFace(sup.part, 'web', wc)[1]) > sk.d / 2 - 1.5 * sk.tf;
-  if (atWeb) { webForces(C, sup.id, place, { P: Neq, lb: Lg, at: wc, wide: tp + 2 * size }); const ss = steel(C, sup.id, place); if (ss) C.R.add('webShear', place, EL.grossShear({ A: Lg * sk.tw, fy: ss.fy }), Va); }
-  else if (sk.kind === 'RHS' || sk.kind === 'CHS') { const dw = H.designWall(sup.part.material, sk.t), ss = steel(C, sup.id, place); if (ss) { if (Math.abs(dot(along, sup.part.frame.x)) > 0.99) { wallPull(C, sup, dw, ss, { N: Neq, l: Lg, tp, at: wc }); const [y, x] = H.wallShear({ t: dw.t, l: Lg, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', place, y, Va); C.R.add('wallShearRupture', place, x, Va); } else C.R.open('support', place, 'K2-1a', 'support-shape'); } }
+  if (atWeb) { webForces(C, sup.id, place, { P: Neq, lb: Lg, at: wc, wide: tp <= sk.tw + 2 * (sk.r || 0) ? 0 : tp + 2 * size });   // over the web and its fillets a pull goes straight into the web: J10.1 is for one that is brought across the flange
+   const ss = steel(C, sup.id, place); if (ss) C.R.add('webShear', place, EL.grossShear({ A: Lg * sk.tw, fy: ss.fy }), Va); }
+  else if (sk.kind === 'RHS' || sk.kind === 'CHS') { const dw = H.designWall(sup.part.material, sk), ss = steel(C, sup.id, place); if (ss) { if (Math.abs(dot(along, sup.part.frame.x)) > 0.99) { wallPull(C, sup, dw, ss, { N: Neq, l: Lg, tp, at: wc }); const [y, x] = H.wallShear({ t: dw.t, l: Lg, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', place, y, Va); C.R.add('wallShearRupture', place, x, Va); } else C.R.open('support', place, 'K2-1a', 'support-shape'); } }
   else C.R.open('support', place, 'J10', 'support-web');
 }
 /** From the back of an angle's bolted leg to its center of gravity. */

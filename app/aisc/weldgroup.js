@@ -18,7 +18,7 @@ const R2 = Math.SQRT1_2;
 export const throatOf = (s) => (s.throat > 0 ? s.throat : s.w * R2);
 export const KSI70 = 70 * 6.894757293168;   // MPa: E70, which the Manual's tables are made for
 
-export function minFillet(t) { return t <= 6.4 ? IN / 8 : t <= IN / 2 + 0.31 ? IN * 3 / 16 : t <= IN * 3 / 4 + 0.01 ? IN / 4 : IN * 5 / 16; }
+export function minFillet(t) { return t <= 6.4 ? 3 : t <= IN / 2 + 0.31 ? IN * 3 / 16 : t <= IN * 3 / 4 + 0.01 ? 6 : IN * 5 / 16; }   // the table's own metric sizes 3 and 6 are under 1/8 and 1/4 in.: both are right
 export function minThroat(t) { for (const [to, e] of [[1 / 4, 1 / 8], [1 / 2, 3 / 16], [3 / 4, 1 / 4], [3 / 2, 5 / 16], [9 / 4, 3 / 8], [6, 1 / 2]]) if (t <= to * IN + 0.31) return e * IN; return IN * 5 / 8; }
 export const maxFillet = (t) => (t < 6.3 ? t : t - 1.6);
 export const endLoaded = (L, w) => (L <= 100 * w ? 1 : L > 300 * w ? 180 * w / L : Math.min(1, 1.2 - 0.002 * L / w));

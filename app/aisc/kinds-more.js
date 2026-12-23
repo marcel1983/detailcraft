@@ -65,7 +65,7 @@ defineCheck('tee', (C, D) => {
       if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n');
       if (V > TINY) weldRows(C, { ...w, known: true, sides: 1, lines }, 'weld-support', { F: down, P: lineMiddle(lines) }, m.away, { edge: k.tf });
       if (V > TINY && fl) C.R.add('shearYield', 'tee-flange', EL.grossShear({ A: L * k.tf, fy: fl.fy }), V / 2);
-      if (V > TINY && ss) { if (tube) { const dw = H.designWall(sup.part.material, sup.prof.t); if (dw.factor < 1) C.say('design-wall'); const [y, r] = H.wallShear({ t: dw.t, l: L, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); } else C.R.add('baseShear', 'support', EL.netShear({ A: 2 * L * thickAt(sup, m), fu: ss.fu }), V); }
+      if (V > TINY && ss) { if (tube) { const dw = H.designWall(sup.part.material, sup.prof); if (dw.factor < 1) C.say('design-wall'); const [y, r] = H.wallShear({ t: dw.t, l: L, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); } else C.R.add('baseShear', 'support', EL.netShear({ A: 2 * L * thickAt(sup, m), fu: ss.fu }), V); }
     }
   }
   // how the beam's end turns: by the bolts in the stem moving (9-53), else by the flange bending before its weld or its bolts break (9-51, 9-52)

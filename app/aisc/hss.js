@@ -3,7 +3,7 @@
  * aisc/hss.js — the wall of a tube a plate is welded to, and the slotted end of a tube on a plate: ANSI/AISC 360-22 Chapter K, J3.11, D3, and the AISC Manual, Parts 9 and 10.
  * No DOM. N, mm, MPa. t is the design wall (B4.2: 0.93 of the nominal where the standard asks for it; designWall says so).
  *
- *   designWall(grade, tNominal) → { t, factor }
+ *   designWall(grade, prof) → { t, factor }
  *   shearTab({ B, t, fy, fu, lp }) → { S: the moment R·e the wall holds (Manual Eq. 10-10) | null, slender, limit }         a single plate on a rectangular tube's face
  *   transverse({ round, D, B, t, fy, Bp, tp, fyp, Qf, lend }) → S          a plate across the tube, pulling square to it (K2-1a; K1-1 the plate's own effective width)
  *   longitudinal({ round, D, B, H, t, fy, lb, tp, Qf, lend }) → S           a plate along the tube (K2-2a; on a flat wall the yield lines of Manual Eq. 9-44)
@@ -12,8 +12,8 @@
  */
 import { S, E, YIELD, SHEAR, RUPTURE } from './strength.js';
 
-/** Tubes to A1085 and A1065 have the wall they are named by; the rest are made thinner (B4.2). */
-export const designWall = (grade, t) => { const full = /A\s?1085|A\s?1065/i.test(grade || ''); return { t: full ? t : 0.93 * t, factor: full ? 1 : 0.93 }; };
+/** Tubes to A1085 and A1065 have the wall they are named by; the rest are made thinner (B4.2). The tables of the AISC Manual give the thinner wall already, and the area with it. */
+export const designWall = (grade, { t, source = '' }) => { const full = source === 'aisc' || /A\s?1085|A\s?1065/i.test(grade || ''); return { t: full ? t : 0.93 * t, factor: full ? 1 : 0.93 }; };
 
 export function shearTab({ B, t, fy, fu, lp }) {
   const flat = (B - 3 * t) / t, limit = 1.4 * Math.sqrt(E / fy), M = fu * t * lp * lp / 5;
