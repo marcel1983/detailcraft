@@ -7,7 +7,8 @@
  *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases } or null (not on its list)
  *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.remove(id)   its folder is put aside in removed/, nothing is deleted
  *   await P.ask(id, what, args)       a question to the project's thread, which is started when it is not running; throws { code }
- *   P.join(id, conn, user) · conn: { id, send(bytes), close(code), pause(), resume(), waiting, who, token }
+ *   await P.copyTo(id, folder) → bytes
+ *   await P.join(id, conn, lang) · conn: { id, send(bytes), close(code), pause(), resume(), waiting, who, token }
  *   await P.stop()
  * A thread that takes longer than PATIENCE for one thing, or that runs out of memory, is stopped; the project opens again from the disk, where every edit that was told to anybody is.
  */
@@ -25,7 +26,7 @@ const fail = (code, more) => Object.assign(new Error(code), { code, ...more });
 export class Projects {
   constructor(dir, { strings, say = () => {}, keep = 100, patience = PATIENCE, quiet = QUIET } = {}) {
     this.dir = makeDir(path.join(dir, 'projects')); this.removed = path.join(dir, 'removed'); this.strings = strings; this.say = say; this.keep = keep; this.patience = patience; this.quiet = quiet;
-    this.all = new Map(); this.rooms = new Map(); this.notes = [];
+    this.all = new Map(); this.rooms = new Map(); this.copying = new Map(); this.closing = new Map(); this.notes = [];
     for (const n of fs.readdirSync(this.dir)) { const p = ID.test(n) ? readJson(path.join(this.dir, n, 'project.json')) : null; if (p) this.all.set(n, { id: n, name: cleanLine(p.name, 80), made: p.made, by: p.by, people: p.people && typeof p.people === 'object' ? p.people : {} }); else if (ID.test(n)) this.notes.push({ project: n, code: 'noproject', at: new Date().toISOString() }); }
     this.timer = setInterval(() => this._watch(), 2000); this.timer.unref();
   }
@@ -83,13 +84,24 @@ export class Projects {
     return r;
   }
   _send(c, bytes) { if (!c) return; if (c.waiting > 96e6) return c.close(1013); c.joined = true; c.send(bytes); }   // it takes nothing any more: it comes back and gets the model whole
+  /** A copy of its files: by its thread when it is open, so nothing moves under it. */
+  async copyTo(id, to) {
+    if (this.rooms.has(id)) return this.ask(id, 'copyTo', { to });
+    while (this.closing.has(id) || this.copying.has(id)) await (this.closing.get(id) || this.copying.get(id));
+    if (this.rooms.has(id)) return this.ask(id, 'copyTo', { to });
+    const w = this._worker(id, this.folder(id)), job = w.ask('copyTo', { to }).finally(() => { this.copying.delete(id); void w.kill(); });
+    this.copying.set(id, job.catch(() => {}));
+    return job;
+  }
   async _room(id, lang) {
+    while (this.closing.has(id) || this.copying.has(id)) await (this.closing.get(id) || this.copying.get(id));   // one thread at a time in a folder
     let r = this.rooms.get(id);
     if (!r) {
-      if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); await this._end(idle[0]); }
+      if (this.stopped) throw fail('stopped');
+      if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
       r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r);
       r.ready = r.ask('open').then((o) => { for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
-      r.ready.catch(() => { r.kill(); if (this.rooms.get(id) === r) this.rooms.delete(id); });
+      r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();
     return r;
@@ -109,11 +121,21 @@ export class Projects {
   _watch() {
     const t = Date.now();
     for (const [id, r] of this.rooms) {
-      if (t - r.oldest() > this.patience) { this.say('project ' + id + ': took too long, started again'); for (const c of r.conns.values()) c.close(1012); r.kill(); this.rooms.delete(id); continue; }
+      if (t - r.oldest() > this.patience) { this.say('project ' + id + ': took too long, started again'); this._drop(id, r); continue; }
       for (const c of r.conns.values()) if (!c.joined && t - c.began > 15e3) c.close(1008);
       if (!r.conns.size && r.oldest() === Infinity && t - r.seen > this.quiet) void this._end(id);
     }
   }
-  async _end(id) { const r = this.rooms.get(id); if (!r) return; this.rooms.delete(id); for (const c of [...r.conns.values()]) c.close(1012); try { await Promise.race([r.ask('end'), new Promise((ok) => setTimeout(ok, 20e3).unref())]); } catch { /* it is stopped */ } await r.kill(); }
-  async stop() { clearInterval(this.timer); await Promise.all([...this.rooms.keys()].map((id) => this._end(id))); }
+  /** Its thread is stopped as it is: what counts is on the disk. */
+  _drop(id, r) { if (this.rooms.get(id) === r) this.rooms.delete(id); for (const c of [...r.conns.values()]) c.close(1012); return this._until(id, r.kill()); }
+  _until(id, job) { const p = Promise.resolve(job).catch(() => {}).then(() => { if (this.closing.get(id) === p) this.closing.delete(id); }); this.closing.set(id, p); return p; }
+  /** Closes an open project: it writes its model file first. */
+  _end(id) {
+    const r = this.rooms.get(id);
+    if (!r) return this.closing.get(id);
+    this.rooms.delete(id);
+    for (const c of [...r.conns.values()]) c.close(1012);
+    return this._until(id, (async () => { try { await Promise.race([r.ask('end'), new Promise((ok) => setTimeout(ok, 20e3).unref())]); } catch { /* it is stopped */ } await r.kill(); })());
+  }
+  async stop() { this.stopped = true; clearInterval(this.timer); await Promise.all([...this.rooms.keys()].map((id) => this._end(id))); await Promise.all(this.closing.values()); }
 }

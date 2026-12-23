@@ -334,7 +334,8 @@ export function createLiveAdapter({ host } = {}) {
     let offs = [];
     const say = (m) => { try { app.print && app.print(m); } catch { /* no message line */ } };
     const off = lv.on((c) => {
-      if (c && c.adapter === a) { a.bind(c); offs = messages(c, say); offs.push(attachPresence(c, a, presenceView(app), { t })); app.live = a; }
+      if (c && c.adapter === a) { a.bind(c); offs = app.central?.messages ? app.central.messages(c) : messages(c, say);   // central.js says why the shop's server put an edit back
+         offs.push(attachPresence(c, a, presenceView(app), { t })); app.live = a; }
       else if (!c && a.client) { offs.forEach((f) => f()); a.unbind(); app.live = null; off(); }
     });
   }

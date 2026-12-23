@@ -666,3 +666,11 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-xch-pic .dc-xch-brace { stroke: #d0761f; }
 .dc-xch-pic .dc-xch-plate { stroke: #1c8a4a; }
 @media (max-width: 52rem) { .dc-bcf-card { grid-template-columns: minmax(0, 1fr); } }
+
+/* a window that works on the shop's server (central-ui.js) */
+.dc-central[data-state="away"], .dc-central[data-state="out"] { color: var(--layer-red); border-color: currentColor; }
+.dc-central-body > * { margin: 0 0 .75rem; }
+.dc-central-body h3 { font-size: 1rem; }
+.dc-central-say { font-weight: 600; }
+.dc-central-do { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dc-central-list { max-height: 14rem; overflow: auto; padding-inline-start: 1.25rem; }

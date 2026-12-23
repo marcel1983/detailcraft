@@ -1566,6 +1566,7 @@ async function start(root) {
   const lookingIn = () => { if (!globalThis.ccClassLookIn) return false; print(tr('live.cr.nosave')); return true; };
   async function saveModel() {
     if (lookingIn()) return false;   // it must not go over the teacher's file
+    if (ST.central?.active) return ST.central.save();   // a project on the shop's server: every edit is saved there (central.js)
     ST.shellMount?.beforeSave();
     const name = safeName() + '.detailcraft';   // DC.130: was .detailcraft.json
     const was = ST.saveTarget, m = ST.model;
@@ -1947,14 +1948,15 @@ async function start(root) {
   };
   const adoc = autosave.doc({ id: 'open', name: ST.model.state.name, journal: ownJournal });
   ST.copyPending = false;
+  const onCentral = !!document.querySelector('meta[name="dc-central"]');   // central.js keeps what the server has not got
   function refreshAutosave() {
-    if (globalThis.ccClassLookIn) return;
+    if (globalThis.ccClassLookIn || (onCentral && (!ST.central || ST.central.active))) return;
     if (ST.model.dirty) { adoc.rename(ST.model.state.name); adoc.changed(); ST.copyPending = true; }
     else if (ST.copyPending) { adoc.clean(); ST.copyPending = false; }
   }
   window.detailcraftAutosave = autosave;
   // automated browsers (tests, which leave edits open mid-run) see "Recover your work?" only when they ask: ?autosave=offer
-  if (!navigator.webdriver || new URLSearchParams(location.search).get('autosave') === 'offer') autosave.offer({
+  if (!onCentral && (!navigator.webdriver || new URLSearchParams(location.search).get('autosave') === 'offer')) autosave.offer({
     onRecover: async (rec) => {
       const text = rec.data?.kind === 'chunks' ? recoverText(rec) : rec.data?.text;
       if (typeof text !== 'string') throw new Error('This copy is empty.');   // i18n-ignore: shown by the shell's dialog for a damaged copy
@@ -2132,6 +2134,10 @@ async function start(root) {
   fileHost.launchFiles().then((files) => { if (files?.[0]) openFile(files[0]); }).catch(() => {});
   // Studio Live from a link (#live=<code> on a host's LAN page, ?live=<ROOM>#<secret> from an invite): join; the model comes from the host
   if (/[#&]live=|[?&]live=/.test(location.hash + location.search)) import('./live.js').then((m) => m.joinFromPage(window.detailcraft, fileHost), (err) => print(err.message));
+  if (onCentral) Promise.all([import('./central.js'), import('./central-ui.js')]).then(async ([c, u]) => {
+    window.detailcraft.central = { saved: renderBar };
+    ST.central = await c.startCentral(window.detailcraft, fileHost, JSON.parse(document.querySelector('meta[name="dc-central"]').content)); u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print });
+  }).catch((err) => { console.error(err); print(tr('central.err.start')); });
   // another app handed a file over ("Open in DetailCraft" in BimCraft: ?handoff=<id>, 0.4 1.5 / handoff.js): open it as if dropped
   const hid = handoffParam(location.search);
   if (hid) {
