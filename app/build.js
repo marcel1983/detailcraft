@@ -40,6 +40,7 @@ import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distan
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve } from './curve.js';   // a member rolled to an arc
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
+import { sharedAll } from './erect-share.js';
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
@@ -187,6 +188,7 @@ export function build(state, opts = {}) {
   }
 
   shareBolts(bolts, problems);
+  for (const { a, b } of sharedAll(state, bolts)) problems.push({ ref: a, text: t('sj.warn.erect', { other: b }) });
 
   const parts = [];
   const byId = new Map();
