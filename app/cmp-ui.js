@@ -43,12 +43,13 @@ export function mountCompare(ctx) {
     try {
       const state = await b.load(); if (ST.model !== m) return; await pause(); const a = madeOf(state); await pause(); if (ST.model !== m) return; const t0 = performance.now(), B = now(), R = compareModels(a, B); A = a; ver = m.version;
       C = { R, W: mountWords(R, a, B), again: reissue(R, a, B), issued: sinceIssue(B), from: b.name, to: tr('cmp.now') }; const c = R.counts; print(tr('cmp.done', { name: b.name, n: c.added + c.gone + c.changed, s: ((performance.now() - t0) / 1000).toFixed(1) })); if (seen3d !== 'off') show();
-    } catch (e) { print(tr('cmp.failed', { error: e.message || String(e) })); base = null; } finally { busy = ''; again(); }
+    } catch (e) { print(tr('cmp.failed', { error: e.message || String(e) })); base = null; } finally { busy = ''; again(); toResult(); }
   }
+  const toResult = () => ctx.root.querySelector('[data-cmp-title]')?.scrollIntoView({ block: 'start' });
   const withVersion = (id) => run({ kind: 'version', id, name: V.name(id), load: async () => (await V.load(id)).state });
   async function readFile() { let files; try { files = await ctx.fileHost().openFile({ types: [{ description: 'DetailCraft', extensions: ['.detailcraft', '.json'] }] }); } catch (e) { print(tr('file.open.failed', { error: e.message || String(e) })); return null; } const f = files?.[0]; if (!f) return null; if (f.size > 400 * 1024 * 1024) { print(tr('app.file.too-big')); return null; } const m = new Model(); try { const { warnings } = m.load(await f.text()); return { model: m, name: f.name.replace(/\.(detailcraft|json)$/i, ''), warnings }; } catch (e) { print(tr('app.file.open.error', { file: f.name, error: e.message })); return null; } }
   async function withFile() { const f = await readFile(); if (f) { await run({ kind: 'file', name: f.name, load: async () => f.model.state }); if (f.warnings.length) print(f.warnings.join(' ')); } }
-  function withIssued() { onlyIssued = sinceIssue(now()); C = null; A = null; base = { kind: 'issued', name: tr('cmp.base.issued') }; ver = ST.model.version; section = 'issued'; layer()?.hide(); again(); }
+  function withIssued() { onlyIssued = sinceIssue(now()); C = null; A = null; base = { kind: 'issued', name: tr('cmp.base.issued') }; ver = ST.model.version; section = 'issued'; layer()?.hide(); again(); toResult(); }
   const redo = () => { if (base?.kind === 'issued') withIssued(); else if (base) void run(base); };
   function forget() { base = null; A = null; C = null; onlyIssued = null; picked.clear(); looked = ''; seen3d = 'off'; ST.view?.cmpLayer?.hide(); G.forget(); }
 

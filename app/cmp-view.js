@@ -52,6 +52,7 @@ export class CompareLayer {
   }
   /** The steel of the open model goes faint, or as it was. */
   fade(on) {
+    this.v.canvas.closest('.dc-stage')?.classList.toggle('is-comparing', on);   // the problem signs would cover the colors
     const M = this.v.mats; if (on) { const hide = this.on?.mode === 'old'; this.was ||= new Map(); for (const k of STEEL) { const m = M[k]; if (!m) continue; if (!this.was.has(m)) this.was.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, visible: m.visible, tint: m.color?.getHex() }); Object.assign(m, { transparent: true, opacity: FAINT, depthWrite: false, visible: !hide && !['bolt', 'hole'].includes(k), needsUpdate: true }); if (k !== 'edge') m.color?.set(CMP_COLORS.same); } }
     else if (this.was) { for (const [m, { tint, ...s }] of this.was) { Object.assign(m, s, { needsUpdate: true }); if (tint !== undefined) m.color.setHex(tint); } this.was = null; }
   }

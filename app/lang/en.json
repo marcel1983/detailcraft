@@ -11602,7 +11602,7 @@
   "cmp.base.issued": "what was issued",
   "cmp.running": "Comparing…",
   "cmp.now": "The open model",
-  "cmp.done": "Compared with {name}: {n} differences, {s} s.",
+  "cmp.done": "Compared with {name}. Differences: {n} ({s} s).",
   "cmp.failed": "Not compared: {error}",
   "cmp.stale": "The model changed since this comparison. Press Compare again.",
   "cmp.again": "Compare again",

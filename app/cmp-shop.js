@@ -15,6 +15,7 @@ import { partPrints } from './drawings.js';
 import { elevDepthOf } from './elevdepth.js';
 import { elevationsOf } from './elevations.js';
 import { membersOf } from './conn-kinds.js';
+import { printOf } from './kept-marks.js';
 
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 /** Mark → the prints of the pieces that have it, and how many they are. */
@@ -58,13 +59,15 @@ export function reissue(R, A, B) {
 
 export function sinceIssue(B) {
   const issues = B.state.issues || []; if (!issues.length) return []; const last = new Map(issues.map((x) => [x.sheet, x])), P = partPrints(B.built, B.marks, B.state.connections), kept = new Map((B.state.keptMarks || []).map((k) => [k.id, k])), rows = { part: new Map(B.marks.parts.map((r) => [r.mark, r])), asm: new Map(B.marks.assemblies.map((r) => [r.mark, r])) }, out = [];
+  // a kept mark has the form of its piece at the issue (kept-marks.js): the pieces that had it, and those that have it now, against that; and how many they are, which the drawing says
+  const formOf = (of, m) => [printOf(B.marks.forms.get(of + ':' + m) || ''), ...(B.marks.byRule?.others(of, m) || [])], markOf = { part: B.marks.partMark, asm: B.marks.asmMark }, since = (of, k, row) => { const good = new Set([k.s, ...(k.o || [])]), seen = new Map(), ok = (m) => { if (!seen.has(m)) seen.set(m, formOf(of, m).every((q) => good.has(q))); return seen.get(m); }, here = k.ids.filter((id) => B.built.byId.has(id)), lost = k.ids.filter((id) => !B.built.byId.has(id)), ids = [...new Set([...here.filter((id) => !ok(markOf[of].get(id))), ...(row && !ok(row.mark) ? row.ids : [])])]; return { ids, lost, any: !row || ids.length + lost.length > 0 || row.ids.length !== k.ids.length }; };
   for (const x of last.values()) {
     const [kind, ...rest] = x.sheet.split(':'), name = rest.join(':'), prints = x.parts || null, r = { sheet: x.sheet, number: x.number || '', rev: x.rev, date: x.date, state: 'unknown', ids: [], lost: [] };
     if (kind === 'assembly' || kind === 'shop') {
-      const of = kind === 'shop' ? 'part' : 'asm', row = rows[of].get(name), k = kept.get(of + ':' + name), pr = kind === 'shop' ? 'shop' : 'assembly'; r.marks = [name];
-      if (!row) r.state = 'gone'; else if (k) { const good = new Set([k.s, ...(k.o || [])]), bad = row.ids.filter((id) => !good.has(B.marks.print(pr, id))), away = k.ids.filter((id) => B.built.byId.has(id) && !row.ids.includes(id)), lost = k.ids.filter((id) => !B.built.byId.has(id)); r.state = bad.length || away.length || lost.length ? 'changed' : 'same'; r.ids = [...bad, ...away]; r.lost = lost; }
+      const of = kind === 'shop' ? 'part' : 'asm', row = rows[of].get(name), k = kept.get(of + ':' + name); r.marks = [name];
+      if (!row) r.state = 'gone'; else if (k) { const q = since(of, k, row); r.state = q.any ? 'changed' : 'same'; r.ids = q.ids; r.lost = q.lost; }
       else if (prints && kind === 'assembly') { const as = Object.keys(prints).some((q) => q.startsWith('part:as:')); r.state = as ? (row.ids.some((id) => ('part:as:' + B.marks.print('assembly', id).slice(0, 8)) in prints) ? 'same' : 'changed') : 'unknown'; if (r.state === 'changed') r.ids = [...row.ids]; }
-    } else if (x.covers?.length) { r.marks = [...x.covers]; const S = x.covers.map((m) => [rows.part.get(m), kept.get('part:' + m)]); r.state = S.some(([row, k]) => k && (!row || row.ids.some((id) => k.s !== B.marks.print('shop', id) && !(k.o || []).includes(B.marks.print('shop', id))))) ? 'changed' : S.every(([, k]) => k) ? 'same' : 'unknown'; r.ids = S.flatMap(([row, k]) => (k && row ? row.ids.filter((id) => k.s !== B.marks.print('shop', id)) : [])); }
+    } else if (x.covers?.length) { r.marks = [...x.covers]; const S = x.covers.map((m) => { const k = kept.get('part:' + m), row = rows.part.get(m); return k && since('part', k, row); }); r.state = S.some((q) => q?.any) ? 'changed' : S.every(Boolean) ? 'same' : 'unknown'; r.ids = S.flatMap((q) => q?.ids || []); r.lost = S.flatMap((q) => q?.lost || []); }
     else if (prints) {
       const set = kind === 'plan' || kind === 'elevation' ? P.ga : kind === 'approval' ? P.approval : P.detail; let n = 0;
       for (const [key, v] of Object.entries(prints)) { if (!/^(part|footing):[^:]+$/.test(key)) continue; n++; const id = key.slice(key.indexOf(':') + 1), now = set.get(key); if (now === undefined) r.lost.push(id); else if (now !== v) r.ids.push(id); } if (n) r.state = r.ids.length || r.lost.length ? 'changed' : 'same';
