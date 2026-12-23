@@ -23,7 +23,7 @@ export function whyText(b, label = '') {
   const what = label || t('central.edit'), by = b?.by || t('live.someone'), k = 'central.why.' + (b?.code || 'invalid');
   if (b?.code === 'right') return t('central.why.right', { what, right: t('central.right.' + (b.right || 'detail')) });
   if (b?.code === 'whole') return t('central.why.whole', { what });
-  return t(has(k) ? k : 'central.why.invalid', { what, by, phase: b?.phase || 0 });
+  return t(has(k) ? k : 'central.why.invalid', { what, by, phase: b?.phase || 0, piece: b?.what || '' });
 }
 
 // ---- work kept in the browser ----

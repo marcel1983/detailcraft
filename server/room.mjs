@@ -23,6 +23,7 @@ import { Model, readModel } from '../app/model.js';
 import { createLive } from '../app/live.js';
 import { rightsNeeded, phaseWhy, lockWhy } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
+import { prodWhy } from '../app/load-twice.js';
 import { planWhole } from '../app/ver-back.js';
 import { sum, room as diskRoom } from './disk.mjs';
 
@@ -230,7 +231,7 @@ export class Room {
     }
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
-    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || phaseWhy(who.phases, ops, now, after); return why ? 'refused' : null; });
+    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || phaseWhy(who.phases, ops, now, after) || prodWhy(ops, now, after); return why ? 'refused' : null; });
     return why || (bad ? { code: 'invalid' } : null);
   }
   /** What others wrote inside a thing since edit q. */
@@ -335,7 +336,7 @@ export class Room {
     if (!r) return null;
     const name = (key) => { const k = key.replace(/^clash:\w+:/, ''), i = k.indexOf('/'), list = k.slice(0, i), item = k.slice(i + 1).split('/')[0], x = item ? valueAt(r.P.mine.state, [list, item]) || valueAt(this.model.state, [list, item]) || valueAt(r.P.base, [list, item]) : null; return { list, id: item.slice(1), ...(x ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'sheet'].filter((f) => typeof x[f] === 'string').map((f) => [f, x[f].slice(0, 60)])) : {}) }; };
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
-    return { q: this.q, things: r.s.taken.length, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: c.what, field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), refused: r.s.refused.slice(0, 2000).map((g) => ({ what: name(g.key), ...(typeof g.why === 'string' ? { code: g.why } : g.why) })) };
+    return { q: this.q, things: r.s.taken.length, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: c.what, field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
   }
   /** Joins it. q: the state the person looked at; when somebody changed something since, the plan is shown again instead. */
   join3(id, take, q, who, label = '') {

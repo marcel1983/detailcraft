@@ -5,15 +5,18 @@
  * `base` is the model as it was when the copy was taken, `mine` the copy as it is now, `theirs` the project as it is now. What only the copy changed goes in; what only the project changed stays;
  * where both changed the same setting to something else, or one changed what the other deleted, a person decides.
  *
- *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same }
+ *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same, names: [{ list, was, now }] }
  *        a group: what the copy did to one thing. why: 'both' the same setting · 'gone' the project deleted it · 'changed' the copy deleted it and the project changed it · 'twice' two new things
  *        with one id · 'status' the copy and the project both said something of the same pieces in the shop, and it matters who said it last (cmp-made.js): the copy's word for those pieces goes in,
  *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
+ *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
+ *        already: they get another one
  *   settle(groups, check, { limit }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
  */
 import { stepsBetween } from './live.js';
 import { disagree } from './cmp-made.js';
+import { crossed, leftOn, without, marksOn, freeName } from './load-twice.js';
 
 const same = (a, b) => (a === undefined || b === undefined ? a === b : JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)));
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
@@ -30,13 +33,27 @@ export function valueAt(state, path) {
 const whatIs = (path, x) => { const id = path.find((s) => s[0] === '#')?.slice(1) || ''; return { list: path[0], id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
 
 export function joinPlan(base, mine, theirs) {
-  const groups = new Map(), clashes = new Map();
+  const groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
   let alike = 0;
   const into = (path, id, op) => { const own = path[1]?.[0] === '#' ? path[1] : path.length === 1 && id !== undefined ? '#' + id : '', key = path[0] + '/' + own; (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
   const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
   const had = new Set((base.prodLog || []).map((e) => e.id)), logOf = (s) => (s.prodLog || []).filter((e) => !had.has(e.id)), inT = new Set((theirs.prodLog || []).map((e) => e.id)), inM = new Set((mine.prodLog || []).map((e) => e.id));
   const unsure = new Map(disagree(base.prodLog || [], logOf(mine).filter((e) => !inT.has(e.id)), logOf(theirs).filter((e) => !inM.has(e.id))).map((p) => [p.id, p]));
-  for (const op of stepsBetween(base, mine)) {
+  // pieces that both sent, each on another load
+  const had0 = new Map((base.loads || []).map((l) => [l.id, leftOn(l)]));
+  for (const q of crossed(mine, theirs)) { const ids = q.ids.filter((id) => !had0.get(q.m.id)?.has(id) && !had0.get(q.t.id)?.has(id)); if (ids.length) (trucks.get(q.m.id) || trucks.set(q.m.id, { load: q.m, on: [] }).get(q.m.id)).on.push({ load: q.t, ids }); }
+  for (const x of trucks.values()) x.rest = without(x.load, x.on.flatMap((o) => o.ids));
+  const inBase = (l, id) => (base[l] || []).find((x) => x.id === id), taken = (l, id) => (theirs[l] || []).filter((x) => x.id !== id).map((x) => x.name), fresh = (list, id, name) => { const has = new Set(taken(list, id).map((s) => s.toLowerCase())); if (!has.has(String(name).toLowerCase())) return name; const now = freeName(name, [...has]); names.push({ list, was: name, now }); return now; };
+  for (let op of stepsBetween(base, mine)) {
+    if (['lots', 'bundles', 'loads'].includes(op.path[0])) {
+      if (op.o === 'add' && op.path.length === 1 && !inBase(op.path[0], op.id) && !valueAt(theirs, [op.path[0], '#' + op.id])) op = { ...op, v: { ...op.v, name: fresh(op.path[0], op.id, op.v.name) } }; else if (op.o === 'put' && op.path.length === 3 && op.path[2] === 'name') op = { ...op, v: fresh(op.path[0], op.path[1].slice(1), op.v) };
+      const x = op.path[0] === 'loads' && trucks.get(op.o === 'add' ? op.id : op.path[1]?.slice(1));
+      if (x) {   // it goes in without those pieces, unless a person says that they left on it
+        const at = ['loads', '#' + x.load.id], off = x.on.flatMap((o) => { const l = without(o.load, o.ids), p = ['loads', '#' + o.load.id]; return l ? [{ o: 'put', path: [...p, 'items'], v: l.items }, { o: 'put', path: [...p, 'snap'], v: l.snap }] : [{ o: 'del', path: ['loads'], id: o.load.id }]; }), id = 'truck:loads/#' + x.load.id, c = clashes.get(id) || { id, why: 'truck', what: { list: 'loads', id: x.load.id, name: x.load.name, n: x.on.reduce((s, o) => s + o.ids.length, 0) }, field: '', mine: { load: x.load.name, d: x.load.sent?.d || '', marks: marksOn(x.load, x.on.flatMap((o) => o.ids)) }, theirs: x.on.map((o) => ({ load: o.load.name, d: o.load.sent?.d || '' })), ops: off };
+        clash(c); const whole = op; if (op.o === 'add') { if (x.rest) { into(op.path, op.id, { ...op, v: { ...x.rest, name: op.v.name } }); c.ops = [...off, { o: 'put', path: [...at, 'items'], v: x.load.items }, { o: 'put', path: [...at, 'snap'], v: x.load.snap }]; } else c.ops = [...off, whole]; continue; }
+        if (['snap', 'items'].includes(op.path[2]) && op.path.length === 3) { if (x.rest) { into(op.path, undefined, { ...op, v: x.rest[op.path[2]] }); c.ops = [...c.ops, op]; } else c.ops = [...c.ops, op]; continue; } if (!x.rest && ['sent', 'got'].includes(op.path[2])) { c.ops = [...c.ops, op]; continue; }
+      }
+    }
     if (op.o === 'add' && op.path.length === 1 && op.path[0] === 'prodLog' && !inT.has(op.id) && [...op.v.ids, ...(op.v.to || [])].some((id) => unsure.has(id))) {
       const rest = op.v.to ? [] : op.v.ids.filter((id) => !unsure.has(id)), e = op.v, own = rest.length && rest.length < e.ids.length; if (own) into(op.path, op.id, { ...op, v: { ...e, ids: rest } });
       clash({ id: 'status:prodLog/#' + op.id, why: 'status', what: { list: 'prodLog', id: op.id, name: e.m, n: own ? e.ids.length - rest.length : e.ids.length }, field: '', mine: { k: e.k, st: e.st }, theirs: unsure.get(e.ids.find((id) => unsure.has(id)) || e.to?.find((id) => unsure.has(id)))?.theirs || [], ops: [own ? { o: 'put', path: ['prodLog', '#' + op.id, 'ids'], v: e.ids } : op] }); continue;
@@ -53,7 +70,7 @@ export function joinPlan(base, mine, theirs) {
     if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const item = at[1]?.[0] === '#' ? valueAt(theirs, at.slice(0, 2)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: at.slice(at[1]?.[0] === '#' ? 2 : 1).join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
-  return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike };
+  return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike, names };
 }
 
 const FIRST = ['phases', 'profiles', 'grids', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds'];

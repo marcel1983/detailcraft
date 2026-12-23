@@ -13,15 +13,19 @@
  *   checked(next, readModel, over) → next       throws with a plain message when a file with it would not come back as it is
  */
 import { STAY } from './ver-rec.js';
+import { SHEET_KEYS } from './sheet-state.js';
 import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
 import { sameThing } from './cmp-diff.js';
+import { getProfile, cleanCustom } from './profiles.js';
 import { t } from './i18n.js';
 
 const clone = (x) => structuredClone(x), COUNTED = ['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'profiles', 'ownConns', 'levels', 'moreGrids', 'workPlanes'];
 export function planWhole(now, old) {
   const out = {}; for (const k of Object.keys(now)) if (STAY.includes(k) || k === 'format' || k === 'version') out[k] = clone(now[k]); for (const k of Object.keys(old)) if (!STAY.includes(k) && k !== 'format' && k !== 'version') out[k] = clone(old[k]); return out;
 }
-const everyId = (s) => { const out = new Set(), walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.id === 'string') out.add(v.id); for (const k in v) if (typeof v[k] === 'object') walk(v[k]); } }; walk(s); return out; };
+/** The ids in use. The parts of the state that only speak of pieces (a load, a note on a drawing) say the ids of others: their own count, those not, so a piece that comes back has its number again. */
+const SPEAKS = new Set([...SHEET_KEYS, 'dimEdits', 'sheetSetup']);
+const everyId = (s) => { const out = new Set(), walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.id === 'string') out.add(v.id); for (const k in v) if (typeof v[k] === 'object') walk(v[k]); } }; for (const [k, v] of Object.entries(s)) if (STAY.includes(k) || SPEAKS.has(k)) { for (const x of Array.isArray(v) ? v : []) if (typeof x?.id === 'string') out.add(x.id); } else walk(v); return out; };
 
 /** Back where it was in the list, after the one it came after: of two joints that share bolts, the first has them (build.js). */
 export function into(list, x, was, id, map) { let i = was.findIndex((q) => q.id === id), at = -1; while (--i >= 0 && at < 0) { const to = map.get(was[i].id); if (to) at = list.findIndex((q) => q.id === to); } list.splice(at + 1, 0, x); }
@@ -37,7 +41,7 @@ export function planPicked(now, old, picked, match, newId) {
   const out = new Set(L('members').filter((r) => r.state === 'added').map((r) => r.id)); if (out.size) next.members = next.members.filter((m) => !out.has(m.id)); for (const m of next.members) if (m.attach && out.has(m.attach)) { delete m.attach; delete m.weld; delete m.role; note('free'); }
   const drop = new Set(L('connections').filter((r) => r.state === 'added').map((r) => r.id)); for (const c of next.connections) if (!drop.has(c.id) && membersOf(c).some((id) => out.has(id))) { drop.add(c.id); note('joints-gone', c.id); }
   // the members, with their own sections
-  const section = (name) => { const a = (old.profiles || []).find((p) => p.name.toUpperCase() === String(name).toUpperCase()); if (!a) return; const b = (next.profiles || []).find((p) => p.name.toUpperCase() === a.name.toUpperCase()); if (!b) (next.profiles ||= []).push(clone(a)); else if (!sameThing(a, b)) note('profile', a.name); }, phase = (n) => { if (n && !next.phases.some((p) => p.n === n)) { next.phases.push(clone((old.phases || []).find((p) => p.n === n) || { n, name: '' })); next.phases.sort((a, b) => a.n - b.n); } };
+  const section = (name) => { const a = (old.profiles || []).find((p) => p.name.toUpperCase() === String(name).toUpperCase()); if (!a) return; const b = (next.profiles || []).find((p) => p.name.toUpperCase() === a.name.toUpperCase()); if (!b && getProfile(a.name) && !cleanCustom(a).ok) note('profile', a.name); else if (!b) (next.profiles ||= []).push(clone(a)); else if (!sameThing(a, b)) note('profile', a.name); }, phase = (n) => { if (n && !next.phases.some((p) => p.n === n)) { next.phases.push(clone((old.phases || []).find((p) => p.n === n) || { n, name: '' })); next.phases.sort((a, b) => a.n - b.n); } };
   const tagged = new Set([...(next.gens || []), ...(next.plant || [])].map((g) => g.id)), nested = (l, mine) => (l || []).map((h) => (h.id && ids.has(h.id) && !mine.has(h.id) ? { ...h, id: give('', h.id[0]) } : h));
   for (const r of L('members')) {
     if (r.state === 'added') continue; const m = clone(r.a), here = r.state === 'changed' ? next.members.findIndex((x) => x.id === r.id) : -1, mine = new Set([...(r.b?.holes || []), ...(r.b?.cuts || []), ...(r.b?.preps || [])].map((h) => h.id)); m.id = r.state === 'changed' ? r.id : idOf.get(r.was); m.holes = nested(m.holes, mine); m.cuts = nested(m.cuts, mine); if (m.preps) m.preps = nested(m.preps, mine);

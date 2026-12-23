@@ -20,6 +20,7 @@ import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
 import { ownerOf } from './hand-welds.js';
 import { kindAsk } from './conn-kinds.js';
+import { cleanCustom } from './profiles.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
@@ -265,7 +266,8 @@ export function createLive(getModel) {
         if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
       }
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)
-      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== undefined && old !== canonical(p); });
+      const was = new Map((now.profiles || []).map((p) => [p.name.toUpperCase(), canonical(p)])), changed = (s.profiles || []).filter((p) => { const old = was.get(p.name.toUpperCase()); return old !== canonical(p); });
+      if (changed.some((p) => !was.has(p.name.toUpperCase()) && !cleanCustom(p).ok)) return 'invalid';   // a new one with the name of a catalog section would change every piece that is one: the program refuses it too
       if (changed.length) { const used = usedProfiles(now); if (changed.some((p) => used.has(p.name.toUpperCase()))) return 'invalid'; }
       return null;
     },

@@ -5,7 +5,7 @@
  *
  *   sameJob(mine, theirs, start) → null | 'uid' | 'start'     may they be merged at all: are they copies of one model (its own number, `uid`)
  *   commonVersion(mine, theirs) → the last version kept with a name that both have (ver-rec.js) | null: the start, when it was kept
- *   merge3(start, mine, theirs, choices, { version }) → { state, asks: [ask], open, took: { mine, theirs, both }, log: [{ side, list, id, what }], older }
+ *   merge3(start, mine, theirs, choices, { version }) → { state, asks: [ask], open, took: { mine, theirs, both }, log: [{ side, list, id, what }], older, names: [{ list, was, now }] }
  *     choices: Map(ask key → 'mine' | 'theirs' | 'both' | 'keep' | 'drop')     version: the start is a kept version: it does not say what there was of STAY
  *     ask = { key, why, list, id, a (start), m, t, options, choice }      why:
  *       'both'     both changed it, not in the same way         'gone'   one changed it, the other deleted it
@@ -13,7 +13,9 @@
  *       'end'      two joints at one end of a beam              'twice'  both modeled a piece at the same place
  *       'only'     in one copy only, and the start is older than the day the copies went apart: it was made in one, or deleted in the other
  *       'order'    both said something of the same pieces in the shop, and it matters who said it last: q.pieces (cmp-made.js disagree)
+ *       'truck'    both sent the same pieces, each on another load: q.pieces (their ids). They left once, so they go off the list of the other load
  *     open: how many asks have no choice yet (for those the state has `mine`, for now). older: the start is older than that day
+ *     names: loads, lots and bundles of theirs that got another name, because yours have that one
  *   A piece is asked as a whole: one person's new length and another's new holes, each right on its own, may be wrong together.
  */
 import { sameThing } from './cmp-diff.js';
@@ -23,6 +25,7 @@ import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
 import { into } from './ver-back.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { disagree, renamed, withStages } from './cmp-made.js';
+import { twiceSent, leftOn, without, freeName } from './load-twice.js';
 
 const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', ...SHEET_KEYS];
 const NOT = new Set(['format', 'version', 'seq', 'uid', 'copyOf']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
@@ -64,21 +67,30 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
   for (const [y, a] of alias) if (a.use) { const i = S.members.findIndex((m) => m.id === a.id); if (i >= 0) S.members[i] = { ...clone(a.use), id: a.id }; void y; }
   // the shop's log: what both have, then what each wrote; whose words are the last is asked where it matters
   if (S.prodLog) { const m = new Set((mine.prodLog || []).map((e) => e.id)), t = new Set((T.prodLog || []).map((e) => e.id)), of = (p, q) => S.prodLog.filter((e) => m.has(e.id) === p && t.has(e.id) === q), both = of(true, true), a = of(true, false), y = of(false, true), pieces = disagree(both, a, y); let last = 'mine'; if (pieces.length) last = ask({ key: 'order:prodLog', why: 'order', list: 'prodLog', id: '', a: null, m: a.at(-1), t: y.at(-1), options: ['mine', 'theirs'], pieces }) || 'mine'; S.prodLog = last === 'theirs' ? [...both, ...a, ...y] : [...both, ...y, ...a]; withStages(S, mine, T, B); }
+  // a piece leaves once: on whose load?
+  if (S.loads) {
+    const on = (M) => { const by = new Map((M.loads || []).map((l) => [l.id, leftOn(l)])); return (l, id) => !!by.get(l.id)?.has(id); }, m = on(mine), y = on(T);
+    for (const q of twiceSent(S)) { const ids = q.ids.filter((id) => !(m(q.a, id) && m(q.b, id)) && !(y(q.a, id) && y(q.b, id))); if (!ids.length) continue; const own = m(q.a, ids[0]) ? q.a : q.b, other = own === q.a ? q.b : q.a, c = ask({ key: `truck:${own.id}:${other.id}`, why: 'truck', list: 'loads', id: own.id, other: other.id, a: null, m: own, t: other, options: ['mine', 'theirs'], pieces: ids }); if (!c) continue;
+      const lose = c === 'mine' ? other.id : own.id; S.loads = S.loads.flatMap((l) => (l.id !== lose ? [l] : [without(l, ids)].filter(Boolean))); }
+  }
+  // two names that are the same: theirs gets another one, and it is said
+  const names = []; for (const k of ['lots', 'bundles', 'loads']) { const own = new Set((mine[k] || []).map((x) => x.id)), low = (x) => x.name.toLowerCase(); for (const x of S[k] || []) { if (own.has(x.id) && (mine[k].find((q) => q.id === x.id).name === x.name)) continue; const others = S[k].filter((q) => q !== x); if (!others.some((q) => low(q) === low(x))) continue; const now = freeName(x.name, others.map((q) => q.name)); names.push({ list: k, was: x.name, now }); x.name = now; } }
   S.levels?.sort((a, b) => a.z - b.z); S.phases?.sort((a, b) => a.n - b.n); if (S.issues) S.issues.sort((a, b) => (a.sheet === b.sheet ? (a.rev.length - b.rev.length || (a.rev < b.rev ? -1 : 1)) : 0) || String(a.date).localeCompare(String(b.date)));
 
   // ---- what no longer fits together: each thing was right in its own copy ----
   const back = (id) => mine.members.find((m) => m.id === id) || T.members.find((m) => m.id === id) || B.members.find((m) => m.id === id);
-  const needs = (list, x, ids) => { const have = new Set(S.members.map((m) => m.id)), lost = ids.filter((id) => !have.has(id) && back(id)); if (!ids.some((id) => !have.has(id))) return true; if (!lost.length) return false; const c = ask({ key: 'needs:' + list + ':' + x.id, why: 'needs', list, id: x.id, a: null, m: mine[list]?.find((q) => q.id === x.id) || null, t: T[list]?.find((q) => q.id === x.id) || null, options: ['keep', 'drop'], lost }); if (c === 'drop') return false; for (const id of lost) S.members.push(clone(back(id))); return true; };
+  const have = new Set(S.members.map((m) => m.id)), needs = (list, x, ids) => { const lost = ids.filter((id) => !have.has(id) && back(id)); if (!ids.some((id) => !have.has(id))) return true; if (!lost.length) return false; const c = ask({ key: 'needs:' + list + ':' + x.id, why: 'needs', list, id: x.id, a: null, m: mine[list]?.find((q) => q.id === x.id) || null, t: T[list]?.find((q) => q.id === x.id) || null, options: ['keep', 'drop'], lost }); if (c === 'drop') return false; for (const id of lost) { S.members.push(clone(back(id))); have.add(id); } return true; };
   for (let i = 0; i < S.members.length; i++) { const m = S.members[i]; if (m.attach && !needs('members', m, [m.attach])) { delete m.attach; delete m.weld; delete m.role; } }
   S.connections = S.connections.filter((c) => needs('connections', c, membersOf(c)));
   // a member that stays though one of them deleted it: what went with it there, and only because of it, stays too
-  const lostIn = (M) => { const have = new Set(M.members.map((m) => m.id)); return (id) => B.members.some((m) => m.id === id) && !have.has(id); }, self = { get: (id) => id }, wayBack = (k, of) => { for (const a of B[k] || []) { if (S[k]?.some((x) => x.id === a.id)) continue; const x = mine[k]?.find((q) => q.id === a.id), y = T[k]?.find((q) => q.id === a.id); if (!x === !y || !sameThing(a, x || y)) continue; const gone = lostIn(x ? T : mine), ids = of(a), i = log.findIndex((q) => q.list === k && q.id === a.id && q.what === 'gone'); if (!ids.some(gone) || !ids.every((id) => S.members.some((m) => m.id === id) || S.connections.some((c) => c.id === id))) continue; into(S[k] ||= [], clone(x || y), B[k], a.id, self); if (i >= 0) { took[log[i].side]--; log.splice(i, 1); } } };
-  if (S.members.some((m) => lostIn(mine)(m.id) || lostIn(T)(m.id))) { wayBack('members', (m) => (m.attach ? [m.attach] : [])); wayBack('connections', membersOf); wayBack('welds', (w) => w.on.map((id) => id.split('.')[0])); }
+  const inB = new Set(B.members.map((m) => m.id)), lostIn = (M) => { const has = new Set(M.members.map((m) => m.id)); return (id) => inB.has(id) && !has.has(id); }, lostMine = lostIn(mine), lostT = lostIn(T), self = { get: (id) => id }, byId = (l) => new Map((l || []).map((q) => [q.id, q]));
+  const wayBack = (k, of) => { const here = byId(S[k]), m = byId(mine[k]), t = byId(T[k]); for (const a of B[k] || []) { if (here.has(a.id)) continue; const x = m.get(a.id), y = t.get(a.id); if (!x === !y || !sameThing(a, x || y)) continue; const gone = x ? lostT : lostMine, ids = of(a); if (!ids.some(gone) || !ids.every((id) => have.has(id) || S.connections.some((c) => c.id === id))) continue; const z = clone(x || y), i = log.findIndex((q) => q.list === k && q.id === a.id && q.what === 'gone'); into(S[k] ||= [], z, B[k], a.id, self); here.set(a.id, z); if (k === 'members') have.add(a.id); if (i >= 0) { took[log[i].side]--; log.splice(i, 1); } } };
+  if (S.members.some((m) => lostMine(m.id) || lostT(m.id))) { wayBack('members', (m) => (m.attach ? [m.attach] : [])); wayBack('connections', membersOf); wayBack('welds', (w) => w.on.map((id) => id.split('.')[0])); }
   const held = new Map(), out = new Set(); for (const c of S.connections) for (const k of kindAsk(c, 'takes', c) || []) { const o = held.get(k); if (!o || out.has(o.id)) { held.set(k, c); continue; } const m = mine.connections.some((x) => x.id === o.id) ? o : c, y = m === o ? c : o; if (out.has(c.id)) continue; const ch = ask({ key: 'end:' + [o.id, c.id].sort().join(':'), why: 'end', list: 'connections', id: m.id, other: y.id, a: null, m, t: y, options: ['mine', 'theirs'] }), go = ch === 'theirs' ? m : y; out.add(go.id); held.set(k, go === m ? y : m); }
   if (out.size) S.connections = S.connections.filter((c) => !out.has(c.id));
-  if (S.welds) { const have = new Set([...S.members, ...S.connections, ...(S.stairs || []), ...(S.plant || [])].map((x) => x.id)); S.welds = S.welds.filter((w) => { if (w.on.every((id) => have.has(id.split('.')[0]))) return true; note('mine', 'welds', w.id, 'gone'); return false; }); const nos = new Set(); for (const w of S.welds) { if (nos.has(w.no)) w.no = 1 + Math.max(...S.welds.map((q) => q.no || 0)); nos.add(w.no); } if (!S.welds.length) delete S.welds; }
+  if (S.welds) { const has = new Set([...S.members, ...S.connections, ...(S.stairs || []), ...(S.plant || [])].map((x) => x.id)); S.welds = S.welds.filter((w) => { if (w.on.every((id) => has.has(id.split('.')[0]))) return true; note('mine', 'welds', w.id, 'gone'); return false; }); const nos = new Set(); for (const w of S.welds) { if (nos.has(w.no)) w.no = 1 + Math.max(...S.welds.map((q) => q.no || 0)); nos.add(w.no); } if (!S.welds.length) delete S.welds; }
   { const tags = new Set([...(S.gens || []), ...(S.plant || [])].map((g) => g.id)); for (const m of S.members) if (m.gen && !tags.has(m.gen.split(':')[0])) delete m.gen; const used = new Set((S.phases || []).map((p) => p.n)); for (const x of [...S.members, ...(S.footings || []), ...(S.stairs || [])]) if (x.phase && !used.has(x.phase)) { used.add(x.phase); S.phases.push({ n: x.phase, name: '' }); } S.phases?.sort((a, b) => a.n - b.n); }
-  return { state: S, asks, open: asks.filter((q) => !q.choice).length, took, log, older };
+  return { state: S, asks, open: asks.filter((q) => !q.choice).length, took, log, older, names };
 }
 
 /** The texts of the other copy that the merged state names (issued sheets, pictures, files, versions), put in this model's stores. */

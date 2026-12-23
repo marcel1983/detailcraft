@@ -4,7 +4,7 @@
  *
  *   ctx: { state, built, marks, pieces: [piece] (prod-state.js), prog, revs, homes (prod-part.js) }
  *   thingsOf(ctx, ids) → Map(id → thing) of load-fit.js
- *   placed(ctx, load) → { laid, res, bad } a load as it is now: check() of load-fit.js, and gone · changed · other (on another load) · sent · twice · empty · bundle (a bundle whose pieces are gone)
+ *   placed(ctx, load) → { laid, res, bad } a load as it is now: check() of load-fit.js, and gone · changed · other (on another load) · sent · twice · empty · bundle (a bundle whose pieces are gone) · double (of one that was sent: left on another too)
  *   listOf(ctx, load) → { rows: [{ id, no, mark, name, pos: [..], n, len, kg, total, size, of? }], bolts, kg, all, n (pieces), frozen }      equal pieces in one row; of a load that was sent, as it was then
  *   remaining(ctx) → { rows: [{ mark, name, n, sent, got, planned, left, kg, leftKg, loads }], n, kg, leftN, leftKg, sentKg }
  *   putLoad(tx, raw) → id · dropLoad(tx, id) · sendLoad(tx, ctx, id, more) · unsend(tx, ctx, id, more) · receive(tx, ctx, id, more, missing ids) · unreceive(…) · putBundle(tx, raw) → id · dropBundle(tx, id)      refused in words
@@ -15,6 +15,7 @@ import { looseNuts } from './gen-shop.js';
 import { compare, mark, takeBack, entryOf } from './prod-state.js';
 import { partOf, boltRows } from './prod-part.js';
 import { thingsFor, settle, check, outlineOf } from './load-fit.js';
+import { twiceSent, leftOn } from './load-twice.js';
 import { cleanLoad, cleanBundle, newId, putList, stagesOf, word, MAX } from './prod-rec.js';
 
 const mapOf = (list) => new Map((list || []).map((x) => [x.id, x]));
@@ -25,10 +26,17 @@ export function onLoads(state) {
   for (const l of state.loads || []) if (l.snap) l.snap.rows.forEach((r) => (r.of || [r]).forEach((q) => { if (came(l, q.id)) add(q.id, l); })); else l.items.forEach((q) => (bundles.get(q.id)?.ids || [q.id]).forEach((id) => add(id, l)));
   return out;
 }
+const TWICE = new WeakMap();   // the list of loads → what of it left twice: the same list is asked about for each load
+/** What left on this load and on another one too. */
+function doubles(state, load) {
+  let all = TWICE.get(state.loads); if (!all) TWICE.set(state.loads, all = twiceSent(state)); const out = [];
+  for (const q of all) { const other = q.a.id === load.id ? q.b : q.b.id === load.id ? q.a : null; if (!other) continue; const row = (id) => load.snap.rows.find((r) => r.id === id || r.of?.some((x) => x.id === id)); for (const id of q.ids) { const r = row(id), p = r.of?.find((x) => x.id === id) || r; out.push({ k: 'double', id: r.id, mark: p.pos || p.m, load: other.name }); } }
+  return out;
+}
 export function placed(ctx, load) {
   if (load.snap) {   // as it left
     const at = mapOf(load.items), laid = load.snap.rows.map((r) => { const q = at.get(r.id) || { id: r.id, x: 0, y: 0 }; return { item: q, thing: { id: r.id, mark: r.pos || r.m, kg: r.kg, ids: r.of ? r.of.map((x) => x.id) : [r.id] }, x0: q.x, x1: q.x + r.l, y0: q.y, y1: q.y + r.w, z0: r.z, z1: r.z + r.h, held: true }; }), kg = laid.reduce((s, q) => s + q.thing.kg, 0);
-    return { laid, res: { kg, all: kg + load.extra, cg: load.snap.cg || null, top: Math.max(0, ...laid.map((q) => q.z1)), long: Math.max(0, ...laid.map((q) => q.x1)), bad: [] }, bad: [] };
+    return { laid, res: { kg, all: kg + load.extra, cg: load.snap.cg || null, top: Math.max(0, ...laid.map((q) => q.z1)), long: Math.max(0, ...laid.map((q) => q.x1)), bad: [] }, bad: doubles(ctx.state, load) };
   }
   const things = thingsOf(ctx, load.items.map((q) => q.id)), laid = settle(load, things), res = check(load, laid), bad = [...res.bad], on = onLoads(ctx.state), here = mapOf(ctx.pieces), bundles = mapOf(ctx.state.bundles), seen = new Set();
   for (const q of load.items) {
@@ -99,12 +107,14 @@ export function sendLoad(tx, ctx, id, more = {}) {
   return stage(tx.s, 'shipped') ? mark(tx, ctx, ids, ['shipped'], { ...what(more), note: [t('prod.load') + ' ' + l.name, more.note].filter(Boolean).join(' · ') }) : 0;
 }
 export const idsOf = (l) => (l.snap ? l.snap.rows.flatMap((r) => (r.of ? r.of.map((q) => q.id) : [r.id])) : []);
+/** What left on another load too: that it left stays true when this one is taken back, or came without it. */
+const elsewhere = (state, l) => new Set((state.loads || []).filter((x) => x.id !== l.id && x.snap).flatMap((x) => [...leftOn(x)]));
 export function unsend(tx, ctx, id, more = {}) {
-  const l = loadOf(tx, id); if (l.got) throw new Error(t('prod.load.err.got', { name: l.name })); const ids = idsOf(l); swap(tx, id, ({ snap, sent, got, ...x }) => { void snap; void sent; void got; return x; }); return takeBack(tx, ctx, ids, ['shipped'], what(more));
+  const l = loadOf(tx, id); if (l.got) throw new Error(t('prod.load.err.got', { name: l.name })); const ids = idsOf(l).filter((x) => !elsewhere(tx.s, l).has(x)); swap(tx, id, ({ snap, sent, got, ...x }) => { void snap; void sent; void got; return x; }); return takeBack(tx, ctx, ids, ['shipped'], what(more));
 }
 export function receive(tx, ctx, id, more = {}, missing = []) {
   const l = loadOf(tx, id); if (!l.snap) throw new Error(t('prod.load.err.not-sent', { name: l.name })); if (l.got) throw new Error(t('prod.load.err.got', { name: l.name })); const ids = idsOf(l), miss = ids.filter((x) => missing.includes(x)); swap(tx, id, (x) => ({ ...x, got: { ...what(more), ...(miss.length ? { miss } : {}) } }));
-  const said = { ...what(more), note: [t('prod.load') + ' ' + l.name, more.note].filter(Boolean).join(' · ') }; if (miss.length) takeBack(tx, ctx, miss, ['shipped'], said);   // not shipped after all: it can go on another load
+  const said = { ...what(more), note: [t('prod.load') + ' ' + l.name, more.note].filter(Boolean).join(' · ') }; if (miss.length) { const also = elsewhere(tx.s, l); takeBack(tx, ctx, miss.filter((x) => !also.has(x)), ['shipped'], said); }   // not shipped after all: it can go on another load
   return stage(tx.s, 'received') ? mark(tx, ctx, ids.filter((x) => !miss.includes(x)), ['received'], said) : 0;
 }
 export function unreceive(tx, ctx, id, more = {}) {
@@ -123,7 +133,7 @@ export function bundleSize(ctx, ids) {
   const up = (v) => Math.ceil(v / 10) * 10; return { l: up(Math.max(...box.map((q) => q.l))), w: up(w), h: up(h) };
 }
 export function bundleFaults(ctx, b, len = String) {
-  const here = mapOf(ctx.pieces), list = b.ids.map((id) => here.get(id)), out = [], live = list.filter(Boolean); if (live.length < list.length) out.push(t('prod.bundle.gone', { n: list.length - live.length })); if (!live.length) return out;
+  const here = mapOf(ctx.pieces), list = b.ids.map((id) => here.get(id)), out = [], live = list.filter(Boolean); if (live.length < list.length) out.push(t('prod.bundle.gone', { n: list.length - live.length })); for (const o of ctx.state.bundles || []) { const both = o.id !== b.id ? live.filter((p) => o.ids.includes(p.id)) : []; if (both.length) out.push(t('prod.bundle.two', { list: both.slice(0, 6).map((p) => p.pos).join(', '), name: o.name })); } if (!live.length) return out;
   const box = live.map((p) => ({ p, ...outlineOf(p, ctx.built) })), long = box.find((q) => q.l > b.l + 0.5), wide = box.find((q) => Math.min(q.w, q.h) > Math.min(b.w, b.h) + 0.5 || Math.max(q.w, q.h) > Math.max(b.w, b.h) + 0.5);
   if (long) out.push(t('prod.bundle.long', { mark: long.p.pos, is: len(long.l), max: len(b.l) })); if (wide) out.push(t('prod.bundle.wide', { mark: wide.p.pos })); return out;
 }
