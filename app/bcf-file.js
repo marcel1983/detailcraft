@@ -19,7 +19,8 @@ export { BcfError };
 
 export const LIMITS = { file: 200e6, entries: 20000, picture: 40e6, all: 400e6, folder: 120e6 };
 const enc = new TextEncoder(), dec = new TextDecoder();
-async function bounded(index, name, max) {
+/** One file of a zip, unpacked with a running limit. */
+export async function bounded(index, name, max) {
   const e = index.entries.get(name), fail = (c) => { throw new BcfError(c, name.slice(0, 80)); };
   if (e.flags & 1) fail('locked'); if (e.usize > max || e.csize > max) fail('big');
   const h = await index.src.read(e.lho, e.lho + 30), v = new DataView(h.buffer, h.byteOffset, h.byteLength); if (h.length < 30 || v.getUint32(0, true) !== 0x04034b50) fail('zip');

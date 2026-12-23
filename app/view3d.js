@@ -230,6 +230,12 @@ export class View3D {
     this.render();
   }
 
+  /** The material of a part: by what it is, or the color something else gives it (partColor(part) → '#rrggbb' | '' : prod-ui.js, by its stage in the shop); paintKey says when those colors change. */
+  matOf(p) {
+    const c = this.partColor?.(p); if (!c) return p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+    const k = 'paint' + c; if (!this.mats[k]) this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); return k;
+  }
+
   /** FX.1116: the bars' material by display mode (the bar lines and lap marks are made again from it). */
   styleBars() {
     delete this.mats.barLine; delete this.mats.lapMark;
@@ -333,7 +339,7 @@ export class View3D {
     for (const p of built.parts) {
       if (!shown(p.phase)) continue;
       const ent = this.partEntry(p), geo = ent.geo;   // 0.10 PERF.36: one geometry (and its edges) per profile, length and cuts, shared by the parts that are alike and kept between rebuilds
-      const matKey = p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+      const matKey = this.matOf(p);
       const f = p.frame;
       const basis = new THREE.Matrix4().makeBasis(v3(f.u), v3(f.v), v3(f.x));
       basis.setPosition(new THREE.Vector3(...f.o).addScaledVector(v3(f.v), p.voff));
@@ -571,7 +577,7 @@ export class View3D {
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
     return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
-      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode]);
+      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : [])]);
   }
 
   /**
@@ -602,7 +608,7 @@ export class View3D {
     const needBy = new Map();
     for (const p of add) {
       const ent = this.partEntry(p);
-      const matKey = p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
+      const matKey = this.matOf(p);
       const bm = inc.byMat.get(matKey);
       if (!bm) return false;
       const nb = needBy.get(bm) || { inst: 0, v: 0, i: 0, geos: new Set() };

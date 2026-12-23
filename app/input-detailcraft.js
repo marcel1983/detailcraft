@@ -101,6 +101,8 @@ export const COMMANDS = [
   C('output.nc', 'output', 'bi-gear-wide-connected', T('nc')),
   C('output.nc-send', 'output', 'bi-send', T('nc-send')),   // 0.8 round 3 (EG.40)
   C('output.markrules', 'output', 'bi-tags', M('data-output-menu', 'markrules')),   // mark-rules-ui.js
+  C('output.production', 'output', 'bi-list-check', M('data-output-menu', 'production')),   // prod-ui.js
+  C('output.loads', 'output', 'bi-truck', M('data-output-menu', 'loads')),   // loads-ui.js
   C('output.bom', 'output', 'bi-list-columns', T('bom')),
   C('output.shop', 'output', 'bi-file-earmark-ruled', T('shop')),
   C('output.drawings', 'output', 'bi-files', T('drawings')),

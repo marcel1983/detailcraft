@@ -327,5 +327,5 @@ export function mountDrawings(ctx) {
 
   /** The set again after the title block changed, when a drawings window is open. */
   function refreshDrawings() { if (ui.dwg.open && fillDrawings(Number(ui.dwgSheet.value) || 0)) dwgAdj.shown(); if (ui.shop.open && shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0)) drawShop(); }
-  return { refreshDrawings, makeDrawings, exportSet, openDrawings, openShop, drawList, askChange: rules.askChange };
+  return { refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange: rules.askChange };
 }

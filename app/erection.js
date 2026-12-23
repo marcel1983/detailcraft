@@ -100,7 +100,7 @@ function boxOf(p) {
 }
 
 /** A part's boxes: one, or for a rolled part (curve.js) a row of them along its arc; ends cut at an angle are taken square, as in boxOf. */
-function boxesOf(p) {
+export function boxesOf(p) {
   const box = boxOf(p);
   if (!p.curve) return [box];
   const at = (x, u, v) => rolledPoint({ ...p, voff: 0, endCuts: null }, x, u, v), xs = stations(p.curve, 0, p.length);
@@ -110,7 +110,7 @@ function boxesOf(p) {
   });
 }
 /** The middle of a part's boxes: a rolled part's is off the line between its ends, toward its arc (its boxes are of one length). */
-const middleOf = (boxes) => [0, 1, 2].map((i) => boxes.reduce((t, b) => t + (b.a[i] + b.b[i]) / 2, 0) / boxes.length);
+export const middleOf = (boxes) => [0, 1, 2].map((i) => boxes.reduce((t, b) => t + (b.a[i] + b.b[i]) / 2, 0) / boxes.length);
 
 /** The highest point of a part's box: its line can be along the section's middle or bottom, not only its top. */
 const topOf = (b) => Math.max(b.a[2], b.b[2]) + b.v[2] * b.voff + Math.abs(b.u[2]) * b.w / 2 + Math.abs(b.v[2]) * b.d / 2;

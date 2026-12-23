@@ -8,6 +8,8 @@ keywords: phase, phases, phase manager, erection sequence, delivery, lot, sequen
 
 A phase is a group of parts that are made, delivered or erected together: an erection sequence, a delivery, a lot. Every member and footing is in one phase. A connection is in the phase of its main member: the beam of an end plate, the column of a base plate. A new model has one phase.
 
+To follow what is done to each piece, or to split a phase in lots for the shop, see [Follow production](topic:production).
+
 ## The Phases panel
 
 The {{ui:Phases}} section of the {{ui:Model}} panel lists every phase:

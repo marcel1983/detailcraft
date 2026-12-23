@@ -83,15 +83,17 @@ export function mountExports(ctx) {
   /** Where this computer keeps the choices of each NC machine (nc-machine.js); none in a test. */
   const ncStore = () => { try { return globalThis.localStorage || null; } catch { return null; } };
   /** The NC files of every part that can have one, by the machine that is set (nc-set.js ncSet); with shop splices in the cut list, also one for each piece to saw. */
-  function ncFiles(opt = optionsNow(ncStore())) {
+  function ncFiles(opt = optionsNow(ncStore()), { built, marks } = ctx) {
     const order = ctx.model.state.name, write = (part, info) => ncFile(part, info, opt).text || null;
-    return ncSet({ built: ctx.built, marks: ctx.marks, order, opt, pieces: ctx.settings.nest.splice ? spliceNc(nestResult(), ctx.built, ctx.marks, { order, write }) : null });
+    return ncSet({ built, marks, order, opt, pieces: ctx.settings.nest.splice ? spliceNc(nestResult(undefined, { built, marks }), built, marks, { order, write }) : null });
   }
   // 0.8 round 3 (EG.40): "Send NC to a machine…". Studio's desktop shell offers `window.ccSendToMachine({ app, kind, files: [{ name, bytes }], note }) → Promise<{ ok, sent, error? }>`
   // (the dialog that picks the machine, studio_PART_3) and the bridge `cadcraftDesktop.machines`; without both the button stays hidden. Files are uploaded, never started from here.
   const machinesReady = () => !!(window.ccSendToMachine && window.cadcraftDesktop && window.cadcraftDesktop.machines);
   /** What the person is told about the marks with no file, with no plate outlines and with no part mark in it. */
   const ncNotes = (made) => [['skipped2', made.skipped], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
+  /** The NC files of some of the pieces (a lot: prod-part.js) and what is to be said of them. */
+  const ncOf = (part) => { const made = ncFiles(undefined, part); return { files: made.files, notes: ncNotes(made) + ncMachine() }; };
   async function sendNc() {
     if (!machinesReady()) { print(tr('ncsend.none')); return; }
     const made = ncFiles(), { files } = made;
@@ -204,5 +206,5 @@ export function mountExports(ctx) {
     print(tr('app.export.bending', { n: ctx.schedule.rows.length }));
   }
 
-  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending };
+  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
 }
