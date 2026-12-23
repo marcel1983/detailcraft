@@ -1350,7 +1350,7 @@ async function start(root) {
     get fileHost() { return fileHost; }, download: (...a) => download(...a),
     get openShop() { return openShop; },
     get r1() { return r1; },
-    get mm() { return mm; },
+    get mm() { return mm; }, get refresh() { return refresh; },
   });
 
   const { footingProps, footingForm, stairForm, stairProps } = mountFootingStair({

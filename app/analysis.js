@@ -64,6 +64,8 @@ const shapeOf = (p) => {
   if (p.kind === 'I' && p.d > 0 && p.bf > 0 && p.tw > 0 && p.tf > 0) return { kind: 'I', d: p.d, bf: p.bf, tw: p.tw, tf: p.tf, r: p.r || 0, ...(own ? { welded: true } : {}) };
   return own ? null : hollowRecord(p);
 };
+/** A section's properties; two angles back to back are told as one outline, and twist as two. */
+const propsOf = (p) => { const s = sectionOf({ ...p, loops: outline(p, 16) }); return p.kind === '2L' ? { ...s, J: 2 * sectionOf({ ...p.leg, loops: outline(p.leg, 16) }).J } : s; };
 export const ANALYSIS_DEFAULTS = (tr = t) => defaultAnalysis(tr);
 export { cleanAnalysis };   // shared with BimCraft (frame/frame-panel.js)
 
@@ -125,7 +127,7 @@ export function frameOf(state, analysis) {
   const secOf = (p, f = 1) => {
     const key = p.name.toUpperCase() + (f === 1 ? '' : '|' + f);
     if (!sections.has(key)) {
-      const s = sectionOf({ ...p, loops: outline(p, 16) });   // fillets in 16 steps: I to 0.01 %
+      const s = propsOf(p);   // fillets in 16 steps: I to 0.01 %
       if (f !== 1) { s.Iy *= f; s.Iz *= f; }                   // cracked concrete (ACI 318-19 6.6.3.1.1): bending stiffness only
       sections.set(key, { id: 's' + (sections.size + 1), ...s, shape: shapeOf(p) });
     }
@@ -329,7 +331,7 @@ export function sectionsOf(state) {
     if (seen.has(key)) continue;
     const p = getProfile(m.profile, state.profiles || []);
     if (!p || !p.loops) continue;
-    const s = sectionOf({ ...p, loops: outline(p, 16) });
+    const s = propsOf(p);
     seen.set(key, { name: p.name, A: s.A, Iy: s.Iy, Iz: s.Iz });
   }
   return [...seen.values()];

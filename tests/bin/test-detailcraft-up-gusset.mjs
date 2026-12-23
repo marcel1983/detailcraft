@@ -71,7 +71,7 @@ for (const tubeSide of [0, 1]) {
 
 // a round tube, a rectangular one, one leaving downward, one on a web and an end of its own: all go together
 for (const [profile, o] of [['HSS5.000x0.250', {}], ['HSS8x4x1/4', {}], ['HSS6x6x1/4', { start: [0, 0, 3500], end: [4000, 0, 500] }], ['HSS6x6x1/4', { start: [0, 0, 1000], end: [0, 3000, 4000] }]]) {
-  const { m, id, b } = joint(profile, T1, o);
+  const { m, id, b } = joint(profile, { ...T1, ...(profile === 'HSS8x4x1/4' ? { lap: 205 } : {}) }, o);   // a lap no shorter than the tube is deep: a shorter one is said
   ok(through(b, id.j) && b.bolts.filter((x) => x.conn === id.j).length === 6 && !text(b, id.j) && !Cl.clashCheck(m.state, b).clashes.length, profile + ' ' + JSON.stringify(o) + ' ' + text(b, id.j));
 }
 near(joint('HSS8x4x1/4', T1).b.parts.find((p) => p.role === 'Plate in the brace\'s end').profile.b, 220, 1e-6, 'a tube 203.2 across the gusset: 203.2 + 12, to the next 5');

@@ -569,7 +569,7 @@ function shapedDrawing(part, info, g) {
   for (const h of part.holes) { const d = holeSize(h, sizeText); groups.set(d, (groups.get(d) || 0) + 1); }
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
-  for (const h of part.holes.slice(0, 8)) { ny -= 3.8; T(t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) }), nx0, ny, 2.2); }
+  ny = holeList(part.holes.map((h) => t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) })), { T, x: nx0, y: ny, right: SHEET.w - 12, low: 68 + 45 });
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
   for (const line of info.weldLines || []) { ny -= 4.2; T(line, nx0, ny, 2.2); }
   if (moreWelds) { ny -= 4.5; T(t('shopdwg.weld.more', { n: moreWelds }), nx0, ny, 2.5); }
@@ -581,6 +581,17 @@ function shapedDrawing(part, info, g) {
   prepBlock({ part, mark: info.mark, T, P, x: nx0, y: ny - 6, minY: 68 });   // FX.1153 + FX.1154
 
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, scale: { length: n, depth: n }, title: (ctx, id) => titleBlock(part, { ...info, scale: ratio(n) }, { ...g, ctx, id }) };
+}
+/**
+ * Where each hole of a plate is, a line for each: eight under each other, or in columns to `right` as long as they need to be. What does not fit over `low`
+ * (the notes and the title block have to go under it) is counted, with where to find it. → the y of the lowest line
+ */
+function holeList(lines, { T, x, y, right, low }) {
+  const H = 2.2, step = 3.8, wide = Math.max(0, ...lines.map((s) => textWidth(s, H))) + 5, cols = Math.max(1, Math.floor((right - x + 5) / wide)), most = Math.max(8, Math.floor((y - low) / step));
+  const rows = Math.min(most, Math.max(8, Math.ceil(lines.length / cols))), shown = lines.length <= rows * cols ? lines.length : rows * cols - 1;
+  lines.slice(0, shown).forEach((s, i) => T(s, x + Math.floor(i / rows) * wide, y - step * (i % rows + 1), H));
+  if (shown < lines.length) T(t('shopdwg.holes.more', { n: lines.length - shown }), x, y - step * (rows + 1), H);
+  return y - step * (shown < lines.length ? rows + 1 : Math.min(rows, shown));
 }
 /** A sheet's thickness or bend radius: gauges are hundredths of a millimeter apart, and sixteenths of an inch would lose them. */
 const gauge = (v) => (dimStyle().units === 'ftin' ? (v / 25.4).toFixed(3) + '"' : String(Math.round(v * 100) / 100 + 0));

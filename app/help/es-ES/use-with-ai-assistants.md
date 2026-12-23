@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Permita que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, añada piezas y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
-from: eadf318b
+from: 959cfa8c
 ---
 
 ## Qué aprenderá
@@ -56,7 +56,7 @@ Todas las longitudes están en milímetros, y los puntos `[x, y, z]` tienen z ha
 | `member_add` | Editar | Una viga, pilar, riostra o chapa entre dos puntos, con la contraflecha y conectores de perno de una viga |
 | `connection_add` | Editar | Placas de testa, placas de cortante, placas de base, empalmes o cartelas donde se encuentran las piezas indicadas, igual que hacen los botones de {{ui:Conectar}} |
 | `connection_get` | Leer | Una conexión por id: su tipo, los elementos que une y todos sus parámetros tal como los muestra el panel de la derecha (milímetros, calidades); use estos nombres con `connection_set` |
-| `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como hace el panel de la derecha. Los nombres que no conoce para esa conexión se listan como ignorados, y vuelven los problemas encontrados en las conexiones cambiadas |
+| `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como hace el panel de la derecha; en una [cartela de arriostramiento](topic:bracing-gussets) también la fuerza y los ajustes propios de cada diagonal. Los nombres que no conoce para esa conexión se listan como ignorados, y vuelven los problemas encontrados en las conexiones cambiadas |
 | `connection_delete` | Editar | Elimina conexiones por id; los elementos permanecen |
 | `member_set` | Editar | Cambia un elemento: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre, fase, contraflecha y conectores de perno de una viga. Los campos omitidos se conservan |
 | `member_delete` | Editar | Elimina elementos por id; sus conexiones se van con ellos |

@@ -14,6 +14,7 @@
  *     cause  'end'      a member runs on into another and has no connection at that end
  *            'square'   a sloped member's square end with a plate on it: its corner goes past the plate
  *            'cross'    two braces that cross away from their ends
+ *            'joint'    parts of one connection, with each other or with a member it joins: its sizes do not fit there
  *            'member'   two members, 'plate' a plate is in it, 'concrete' a footing, 'bolt' a bolt
  *     fix    null, or what clears it: { kind: 'connect', conn } · { kind: 'shorten', member, end, by } · { kind: 'shift', member, by, vec } · { kind: 'plumb', member, end }
  *     advice the key of what to do by hand when there is no fix
@@ -102,8 +103,8 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
 }
 
 // ---- review ----
-const GRAVE = ['concrete', 'member', 'square', 'end', 'bolt', 'plate', 'cross'];
-const ADVICE = { end: 'clash.do.end', square: 'clash.do.square', cross: 'clash.do.cross', member: 'clash.do.member', plate: 'clash.do.plate', concrete: 'clash.do.concrete', bolt: 'clash.do.bolt' };
+const GRAVE = ['concrete', 'member', 'square', 'end', 'joint', 'bolt', 'plate', 'cross'];
+const ADVICE = { end: 'clash.do.end', square: 'clash.do.square', cross: 'clash.do.cross', member: 'clash.do.member', plate: 'clash.do.plate', concrete: 'clash.do.concrete', bolt: 'clash.do.bolt', joint: 'clash.do.joint' };
 
 export function reviewClashes(state, built, marks, clashes, { tol = 1, gap = 5 } = {}) {
   const ctx = context(state, built, marks, tol, gap), places = new Map();
@@ -156,6 +157,7 @@ const loose = (p) => p && p.member && (p.type === 'beam' || p.type === 'brace');
 
 function causeOf(ctx, c) {
   if (c.kind === 'bolt') return { cause: 'bolt' };
+  if (c.own) return { cause: 'joint' };
   const A = ctx.built.byId.get(c.aPart), B = ctx.built.byId.get(c.bPart);
   if (!A || !B) return { cause: 'concrete' };
   const at = [A, B].map((p) => (loose(p) ? endAt(p, c.at) : null));
