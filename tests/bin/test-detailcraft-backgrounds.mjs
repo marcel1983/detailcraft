@@ -173,7 +173,7 @@ eq(['AC1032xx', 'AC1009', '%PDF-1.7', '\ufeff0\nSECTION\n', '  0\r\nSECTION\r\n'
 
 { // the words the screens use are there, in the three languages; the store reads a file once and tells one that is missing or is another
   const files = fs.readdirSync(APP).filter((f) => /^ref-.*\.js$/.test(f)), used = new Set(files.flatMap((f) => [...fs.readFileSync(path.join(APP, f), 'utf8').matchAll(/'(bg\.[\w.-]*[\w])'(?! \+)/g)].map((m) => m[1]))), langs = ['en', 'es-MX', 'es-ES'].map((l) => [l, strings(l)]);
-  ok(used.size > 60, 'the words were found', used.size); for (const [l, w] of langs) eq([...used].filter((k) => !(k in w)), [], 'every word is in ' + l);
+  ok(used.size > 60, 'the words were found', used.size); for (const [l, w] of langs) eq([...used].filter((k) => !(k in w) && !(k + '0' in w && k + '1' in w)), [], 'every word is in ' + l);
   const en = langs[0][1], holes = (x) => [...String(x).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(); for (const [l, w] of langs.slice(1)) eq(Object.keys(en).filter((k) => k.startsWith('bg.') && (!(k in w) || holes(w[k]) !== holes(en[k]))), [], 'the same places to fill in, in ' + l);
   const { createRefStore } = await load('ref-store.js'), m = new Md.Model(Md.starterState('x')), bytes = enc(dxf({ ents: line(0, 0, 100, 100), header: mm })); let reads = 0;
   const st = createRefStore({ model: () => m, changed() {}, words: (e) => String(e?.key || 'bad'), load: async (b) => { reads++; return R.readDrawing ? R.readDrawing(b) : { layers: [], n: 0 }; } }), f = { mark: C.refMark(bytes), hash: '' }, wait = () => new Promise((r) => setTimeout(r, 20));
