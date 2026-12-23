@@ -7,7 +7,7 @@
  *   planPicked(now, old, rows, match, newId) → { state, also: [rows], notes: [{ k, n, names? }] }
  *     rows: of a comparison (cmp-diff.js) with `old` as what was before; match: its R.match; newId(prefix) → an id nobody has
  *     also: rows nobody picked that have to come too (the members of a joint, the main part of a built-up piece)
- *     notes: 'joints-gone' joints that go because their member does · 'joints-replaced' joints of today at an end that a joint brought back takes · 'profile' a section with the same name and other sizes:
+ *     notes: 'joints-gone' joints that go because their member does · 'joints-left' joints the version had on a member that comes back, which nobody picked · 'joints-replaced' joints of today at an end that a joint brought back takes · 'profile' a section with the same name and other sizes:
  *       today's is used · 'own' the same of the user's connections · 'weld' welds whose parts are not there · 'form' forms, which only come back with the whole version · 'free' pieces welded to one that goes
  *   putState(tx, next)                          makes it the model, in the edit that is open
  *   checked(next, readModel, over) → next       throws with a plain message when a file with it would not come back as it is
@@ -51,6 +51,7 @@ export function planPicked(now, old, picked, match, newId) {
     const takes = new Set(kindAsk(c, 'takes', c) || []); for (const o of next.connections) if (o.id !== c.id && !drop.has(o.id) && (kindAsk(o, 'takes', o) || []).some((k) => takes.has(k)) && !L('connections').some((q) => q.state === 'changed' && q.id === o.id)) { drop.add(o.id); note('joints-replaced', o.id); }
     const at = next.connections.findIndex((x) => x.id === c.id); if (at >= 0) next.connections[at] = c; else into(next.connections, c, old.connections, r.was, connOf);
   }
+  const back = new Set(L('members').filter((r) => r.state === 'gone').map((r) => r.was)); for (const r of all) if (r.list === 'connections' && r.state === 'gone' && !want.has(r) && membersOf(r.a).some((id) => back.has(id))) note('joints-left', r.was);
   if (drop.size) next.connections = next.connections.filter((c) => !drop.has(c.id));
   if (next.welds) { const have = new Set([...next.members, ...next.connections, ...(next.stairs || []), ...(next.plant || [])].map((x) => x.id)), was = next.welds.length; next.welds = next.welds.filter((w) => w.on.every((id) => have.has(String(id).split('.')[0]))); for (let i = next.welds.length; i < was; i++) note('weld'); }
 

@@ -52,8 +52,8 @@ export class CompareLayer {
   }
   /** The steel of the open model goes faint, or as it was. */
   fade(on) {
-    const M = this.v.mats; if (on) { const hide = this.on?.mode === 'old'; this.was ||= new Map(); for (const k of STEEL) { const m = M[k]; if (!m) continue; if (!this.was.has(m)) this.was.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, visible: m.visible }); Object.assign(m, { transparent: true, opacity: k === 'edge' ? FAINT : FAINT, depthWrite: false, visible: !hide && !['bolt', 'hole'].includes(k), needsUpdate: true }); } }
-    else if (this.was) { for (const [m, s] of this.was) Object.assign(m, s, { needsUpdate: true }); this.was = null; }
+    const M = this.v.mats; if (on) { const hide = this.on?.mode === 'old'; this.was ||= new Map(); for (const k of STEEL) { const m = M[k]; if (!m) continue; if (!this.was.has(m)) this.was.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, visible: m.visible, tint: m.color?.getHex() }); Object.assign(m, { transparent: true, opacity: FAINT, depthWrite: false, visible: !hide && !['bolt', 'hole'].includes(k), needsUpdate: true }); if (k !== 'edge') m.color?.set(CMP_COLORS.same); } }
+    else if (this.was) { for (const [m, { tint, ...s }] of this.was) { Object.assign(m, s, { needsUpdate: true }); if (tint !== undefined) m.color.setHex(tint); } this.was = null; }
   }
   themed() { if (this.on) { this.was = null; const o = this.on; this.show(o); } }
   clear() { const free = (o) => { if (o.isBatchedMesh) o.dispose(); else o.geometry?.dispose(); o.material?.dispose(); }; for (const o of [...this.root.children]) { this.root.remove(o); free(o); } this.pickMesh = null; this.box.makeEmpty(); this.fade(false); }

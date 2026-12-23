@@ -29,7 +29,7 @@ export async function openVersion(text, readModel) {
 export function cleanVersion(raw) {
   if (!raw || typeof raw !== 'object' || !HASH.test(raw.hash)) return null; const name = line(raw.name, 80), date = String(raw.date ?? ''); if (!name) return null;
   const note = line(raw.note, 500), by = line(raw.by, 80), n = raw.n || {};
-  return { name, ...(note ? { note } : {}), ...(by ? { by } : {}), date: /^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(date) ? date : '', hash: raw.hash, n: { members: count(n.members), conns: count(n.conns), kg: count(n.kg) }, ...(raw.issue === true ? { issue: true } : {}) };
+  return { name, ...(note ? { note } : {}), ...(by ? { by } : {}), date: /^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(date) ? date : '', hash: raw.hash, n: { members: count(n.members), conns: count(n.conns), kg: Math.round(Math.min(1e9, Math.max(0, Number(n.kg) || 0)) * 10) / 10 }, ...(raw.issue === true ? { issue: true } : {}) };
 }
 export function readVersions(j, have, uid) {
   const raw = Array.isArray(j.versions) ? j.versions : [], out = []; let dropped = Math.max(0, raw.length - MAX_VERSIONS), lost = 0;

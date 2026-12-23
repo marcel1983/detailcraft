@@ -11952,6 +11952,7 @@
   "ver.pick.done": "Brought back: {n}. Ctrl+Z takes it back.",
   "ver.pick.shift": "The whole model stands elsewhere than in that version, so single pieces would come back at the wrong place. Bring back the whole version.",
   "ver.note.joints-gone": "Connections that go because their member goes: {n} ({names}).",
+  "ver.note.joints-left": "Connections the version had on them that you did not pick, so they do not come: {n} ({names}).",
   "ver.note.joints-replaced": "Connections of today that give way to the ones brought back: {n} ({names}).",
   "ver.note.profile": "Own sections with the same name and other sizes ({names}): the sizes of today are used.",
   "ver.note.own": "Connections of yours that changed since ({names}): the ones of today are used.",

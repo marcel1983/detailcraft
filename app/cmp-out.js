@@ -38,7 +38,7 @@ function wrap(s, w, h) {
 }
 export function comparePages(tables, { title = '', paper = 'A4', date = '', model = '' } = {}) {
   const [W, H] = /^ANSI|^ARCH/i.test(paper) ? [279.4, 215.9] : [297, 210], M = 12, h = 2.5, line = 3.7, pages = []; let pg, y;
-  const text = (s, x, size, o = {}) => pg.items.push({ k: 'text', x, y, s: String(s), h: size, align: 'left', rot: 0, bold: false, ...o }), rule = (yy, w = 0.13) => pg.items.push({ k: 'path', pts: [[M, yy], [W - M, yy]], closed: false, w, dash: null, fill: false });
+  const text = (s, x, size, o = {}) => pg.items.push({ k: 'text', x, y, s: String(s).replace(/\u2192/g, '->').replace(/\u2212/g, '-'), h: size, align: 'left', rot: 0, bold: false, ...o }), rule = (yy, w = 0.13) => pg.items.push({ k: 'path', pts: [[M, yy], [W - M, yy]], closed: false, w, dash: null, fill: false });
   const page = () => { pg = { w: W, h: H, items: [] }; pages.push(pg); y = H - M - 3; text(title, M, 3.8, { bold: true }); text([model, date].filter(Boolean).join('   '), W - M, 2.8, { align: 'right' }); y -= 3; rule(y, 0.35); y -= 7; }; page();
   for (const T of tables) {
     const n = T.rows[0].length, num = new Set(T.numeric), room = W - 2 * M, want = T.rows[0].map((_, c) => Math.min(T.key === 'changes' && c === 4 ? 110 : 62, Math.max(...T.rows.slice(0, 400).map((r, i) => Math.max(...String(r[c] ?? '').split('\n').map((s) => textWidth(s, h, i === 0))))) + 3)), all = want.reduce((a, b) => a + b, 0);

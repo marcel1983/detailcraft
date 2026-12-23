@@ -11847,6 +11847,7 @@
   "ver.pick.done": "Recuperadas: {n}. Con Ctrl+Z se deshace.",
   "ver.pick.shift": "Todo el modelo está en otro lugar que en esa versión, así que las piezas sueltas volverían al lugar equivocado. Recupere la versión completa.",
   "ver.note.joints-gone": "Conexiones que se quitan porque se quita su pieza: {n} ({names}).",
+  "ver.note.joints-left": "Conexiones que tenían en la versión y que no eligió, así que no vienen: {n} ({names}).",
   "ver.note.joints-replaced": "Conexiones de hoy que ceden su lugar a las recuperadas: {n} ({names}).",
   "ver.note.profile": "Secciones propias con el mismo nombre y otras medidas ({names}): se usan las medidas de hoy.",
   "ver.note.own": "Conexiones suyas que cambiaron después ({names}): se usan las de hoy.",
