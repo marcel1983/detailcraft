@@ -59,7 +59,7 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus }) {
       sec('equal', hint('equal.hint'), ...['grade', 'finish', 'camber'].map((k) => check(tr('mrule.' + k), d[k], (v) => { d[k] = v; })), choice(tr('mrule.holes'), 'holes', HOLE_STEPS.map((v) => [v, v + ' mm']), d.holes, (v) => { d.holes = Number(v); })),
       sec('series', hint('series.hint'), el('table', { className: 'dc-table dc-mrule-series' }, el('thead', {}, el('tr', {}, th('kind'), th('part-pre'), th('part-start'), th('asm-pre'), th('asm-start'))),
         el('tbody', {}, ...KINDS.map((k) => el('tr', {}, el('th', { scope: 'row' }, kindWord(k)), ...two(d.base.part[k], 'part', k, kindWord(k)), ...two(d.base.asm[k], 'asm', k, kindWord(k)))),
-          el('tr', {}, el('th', { scope: 'row' }, tr('mrule.foot')), ...two(d.base.foot, 'part', 'foot', tr('mrule.foot')), el('td', { colSpan: 2 }))))),
+          el('tr', {}, el('th', { scope: 'row' }, tr('mrule.foot')), ...two(d.base.foot, 'part', 'foot', tr('mrule.foot')), el('td', { colSpan: 2, className: 'dc-note' }, tr('mrule.foot.hint')))))),
       sec('rows', hint('rows.hint'), ...d.rows.map(rowForm), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { mrule: 'row-add' }, disabled: d.rows.length >= MAX_ROWS, onclick: () => { d.rows.push({ of: 'part', pre: '', start: 1 }); fill(); later(); F.form.querySelector('.dc-mrule-special:last-of-type select')?.focus(); } }, tr('mrule.row.add'))));
   }
   function rowForm(r, i) {

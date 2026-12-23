@@ -77,7 +77,6 @@ export function planNumbering(state, built, marks, next, { release = false } = {
     (R.rows || []).forEach((r, i) => { if (!used.has(r.of + '|' + i)) notes.push({ key: 'unused', n: i + 1 }); });
     const list = [...used], over = new Set();
     for (const [k, u] of list) for (const [q, v] of list) if (k !== q && k.split('|')[0] === q.split('|')[0] && u.ser.pre.toLowerCase() === v.ser.pre.toLowerCase() && u.ser.start < v.ser.start && u.last >= v.ser.start) { const pre = u.ser.pre + v.ser.start; if (!over.has(pre)) { over.add(pre); notes.push({ key: 'over', from: u.ser.pre + u.ser.start, to: pre }); } }
-    if (R.main !== 'asm') { const low = new Map([...now.partMark.values()].map((m) => [m.toLowerCase(), m])), two = [...now.asmMark.values()].find((m) => low.has(m.toLowerCase())); if (two) notes.push({ key: 'case', a: low.get(two.toLowerCase()), b: two }); }
   }
   return { numbering, kept: keep, marks: now, changes, stay: release ? (state.keptMarks || []).length : keep.length, issued, used, notes };
 }

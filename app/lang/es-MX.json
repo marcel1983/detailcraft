@@ -9430,15 +9430,30 @@
   "mrule.bad.start": "El primer número es un entero de 1 a {max}.",
   "mrule.bad.phases": "Escriba las fases con números: 2 o 4-6, separadas por comas.",
   "mrule.view": "Marcas viejas y nuevas",
-  "mrule.release": "Cambiar también las {n} marcas fijas",
+  "mrule.release": {
+    "one": "Cambiar también la marca fija",
+    "other": "Cambiar también las {n} marcas fijas"
+  },
   "mrule.release.hint": "Déjelo sin marcar si esos planos ya están en el taller.",
-  "mrule.stay": "{n} marcas fijas o emitidas se quedan como están.",
-  "mrule.issued": "{n} planos emitidos quedarían con otra marca: {list}.",
+  "mrule.stay": {
+    "one": "{n} marca fija o emitida se queda como está.",
+    "other": "{n} marcas fijas o emitidas se quedan como están."
+  },
+  "mrule.issued": {
+    "one": "{n} plano emitido quedaría con otra marca: {list}.",
+    "other": "{n} planos emitidos quedarían con otra marca: {list}."
+  },
   "mrule.issued.ask": "El taller puede estar ya trabajando con las marcas viejas. ¿Cambiarlas de todos modos?",
   "mrule.issued.yes": "Cambiarlas",
-  "mrule.changes": "Cambian {n} marcas, en {pieces} piezas.",
+  "mrule.changes": {
+    "one": "Cambia {n} marca (piezas: {pieces}).",
+    "other": "Cambian {n} marcas (piezas: {pieces})."
+  },
   "mrule.nochange": "No cambia ninguna marca.",
-  "mrule.more": "Hay {n} más que no se listan aquí.",
+  "mrule.more": {
+    "one": "Hay {n} más que no se lista aquí.",
+    "other": "Hay {n} más que no se listan aquí."
+  },
   "mrule.vcol.of": "Qué",
   "mrule.vcol.old": "Vieja",
   "mrule.vcol.new": "Nueva",
@@ -9446,17 +9461,22 @@
   "mrule.vcol.what": "Perfil",
   "mrule.note.unused": "La serie especial {n} no le toca a ninguna pieza, o una fila de arriba se las lleva todas.",
   "mrule.note.over": "La serie desde {from} ya alcanzó a la que empieza en {to}. Ninguna marca se repite, pero deje más espacio entre ellas.",
-  "mrule.note.case": "Marcas como {a} y {b} solo se distinguen por las mayúsculas. A los archivos que chocarían se les agrega un número en el nombre; otro prefijo se lee mejor.",
   "mrule.note.sheets": "Lo que se escribe sobre los lugares también cambia en planos ya emitidos: pedirán una revisión nueva.",
   "mrule.reset": "Marcas habituales",
   "mrule.cancel": "Cancelar",
   "mrule.apply": "Aplicar",
   "mrule.undo": "Reglas de marcas",
   "mrule.moved": "El modelo cambió mientras esto estaba abierto. La lista ya está al día: revísela otra vez y luego aplique.",
-  "mrule.done": "Reglas de marcas aplicadas: cambiaron {n} marcas. Deshacer recupera las viejas.",
+  "mrule.done": {
+    "one": "Reglas de marcas aplicadas: cambió {n} marca. Deshacer recupera la vieja.",
+    "other": "Reglas de marcas aplicadas: cambiaron {n} marcas. Deshacer recupera las viejas."
+  },
   "mrule.done.none": "Reglas de marcas aplicadas. No cambió ninguna marca.",
   "mrule.warn.file": "Algunas reglas de marcas del archivo no se pudieron leer y se dejaron fuera. Revíselas en Salida › Más › Reglas de marcas.",
-  "mrule.older": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, los acabados se dejan fuera y {n} piezas llevan otra marca que aquí. Este modelo queda como está.",
+  "mrule.older": {
+    "one": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, los acabados se dejan fuera y {n} pieza lleva otra marca que aquí. Este modelo queda como está.",
+    "other": "La versión 0.10 no tiene reglas de marcas ni acabados. En la copia las marcas siguen prefijos simples, los acabados se dejan fuera y {n} piezas llevan otra marca que aquí. Este modelo queda como está."
+  },
   "mrule.older.yes": "Guardar la copia",
   "mrule.files": "Windows no distingue algunos nombres de archivo, así que se renombraron: {list}. La marca dentro de cada archivo es la correcta.",
   "mrule.f.finish": "Acabado",
@@ -9466,7 +9486,7 @@
   "many.finish": "Acabado",
   "edit.err.join-finish": "No tienen el mismo acabado.",
   "sheet.places.pos": "Pieza",
-  "mrule.sheet.of": "{n} de {what}",
+  "mrule.sheet.of": "{what} ×{n}",
   "mrule.sheet.bare": "sin acabado",
   "mrule.sheet.straight": "sin contraflecha",
   "mrule.sheet.finish": "Acabado: {finish}",
@@ -9484,5 +9504,6 @@
   "mrule.site.profile": "Perfil",
   "mrule.site.material": "Material",
   "mrule.site.finish": "Acabado",
-  "mrule.site.weight": "Peso (kg)"
+  "mrule.site.weight": "Peso (kg)",
+  "mrule.foot.hint": "Las zapatas no llevan separador ni cifras."
 }

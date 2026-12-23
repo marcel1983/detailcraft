@@ -9535,15 +9535,30 @@
   "mrule.bad.start": "The first number is a whole number from 1 to {max}.",
   "mrule.bad.phases": "Write phases as numbers: 2 or 4-6, with commas between them.",
   "mrule.view": "Old and new marks",
-  "mrule.release": "Change the {n} kept marks too",
+  "mrule.release": {
+    "one": "Change the kept mark too",
+    "other": "Change the {n} kept marks too"
+  },
   "mrule.release.hint": "Leave this off if those drawings are already in the shop.",
-  "mrule.stay": "{n} kept or issued marks stay as they are.",
-  "mrule.issued": "{n} issued drawings would have another mark: {list}.",
+  "mrule.stay": {
+    "one": "{n} kept or issued mark stays as it is.",
+    "other": "{n} kept or issued marks stay as they are."
+  },
+  "mrule.issued": {
+    "one": "{n} issued drawing would have another mark: {list}.",
+    "other": "{n} issued drawings would have another mark: {list}."
+  },
   "mrule.issued.ask": "The shop may already be working with the old marks. Change them all the same?",
   "mrule.issued.yes": "Change them",
-  "mrule.changes": "{n} marks change, on {pieces} pieces.",
+  "mrule.changes": {
+    "one": "{n} mark changes (pieces: {pieces}).",
+    "other": "{n} marks change (pieces: {pieces})."
+  },
   "mrule.nochange": "No mark changes.",
-  "mrule.more": "{n} more are not listed here.",
+  "mrule.more": {
+    "one": "{n} more is not listed here.",
+    "other": "{n} more are not listed here."
+  },
   "mrule.vcol.of": "What",
   "mrule.vcol.old": "Old",
   "mrule.vcol.new": "New",
@@ -9551,17 +9566,22 @@
   "mrule.vcol.what": "Profile",
   "mrule.note.unused": "Special series {n} fits no piece, or a row above it takes them all.",
   "mrule.note.over": "The series from {from} has run into the one from {to}. No mark is given twice, but leave more room between them.",
-  "mrule.note.case": "Marks such as {a} and {b} differ only in capital letters. Files that would clash get a number added to their name; another prefix is easier to read.",
   "mrule.note.sheets": "What is written about places also changes on drawings already issued: they will ask for a new revision.",
   "mrule.reset": "Usual marks",
   "mrule.cancel": "Cancel",
   "mrule.apply": "Apply",
   "mrule.undo": "Mark rules",
   "mrule.moved": "The model changed while this was open. The list is up to date now: look at it again, then apply.",
-  "mrule.done": "Mark rules applied: {n} marks changed. Undo brings the old ones back.",
+  "mrule.done": {
+    "one": "Mark rules applied: {n} mark changed. Undo brings the old one back.",
+    "other": "Mark rules applied: {n} marks changed. Undo brings the old ones back."
+  },
   "mrule.done.none": "Mark rules applied. No mark changed.",
   "mrule.warn.file": "Some mark rules in the file could not be read and were left out. Check them in Output › More › Mark rules.",
-  "mrule.older": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, the finishes are left out, and {n} pieces have another mark than here. This model stays as it is.",
+  "mrule.older": {
+    "one": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, the finishes are left out, and {n} piece has another mark than here. This model stays as it is.",
+    "other": "Version 0.10 has no mark rules and no finish. In the copy the marks follow plain prefixes, the finishes are left out, and {n} pieces have another mark than here. This model stays as it is."
+  },
   "mrule.older.yes": "Save the copy",
   "mrule.files": "Windows cannot tell some file names apart, so these were renamed: {list}. The mark inside each file is right.",
   "mrule.f.finish": "Finish",
@@ -9571,7 +9591,7 @@
   "many.finish": "Finish",
   "edit.err.join-finish": "They do not have the same finish.",
   "sheet.places.pos": "Piece",
-  "mrule.sheet.of": "{n} of {what}",
+  "mrule.sheet.of": "{what} ×{n}",
   "mrule.sheet.bare": "no finish",
   "mrule.sheet.straight": "no camber",
   "mrule.sheet.finish": "Finish: {finish}",
@@ -9589,5 +9609,6 @@
   "mrule.site.profile": "Profile",
   "mrule.site.material": "Material",
   "mrule.site.finish": "Finish",
-  "mrule.site.weight": "Weight (kg)"
+  "mrule.site.weight": "Weight (kg)",
+  "mrule.foot.hint": "Footings take no separator and no digits."
 }

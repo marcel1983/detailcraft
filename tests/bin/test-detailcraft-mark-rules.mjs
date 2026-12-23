@@ -101,5 +101,53 @@ eq(R.schemeOf({ v: 1, base: { part: { beam: { pre: 'v', start: 5 } } } }), null,
 // ---- file names ----
 eq(F.distinctNames([{ name: 'b1.nc1' }, { name: 'B1.nc1' }, { name: 'B1 (2).nc1' }, { name: 'COM1.dxf' }, { name: 'x.nc1' }]).files.map((f) => f.name), ['b1.nc1', 'B1 (3).nc1', 'B1 (2).nc1', 'COM1 (2).dxf', 'x.nc1'], 'names Windows can tell apart');
 
+// ---- many rules on the sample frame, with some marks kept: what was kept stays, no mark is given twice, the preview is what comes ----
+const { sampleModel } = await load('sample.js'), sampleState = () => { const q = sampleModel(); return structuredClone(q.state || q); };
+{
+  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; }, any = (l) => l[rnd(l.length)];
+  const some = () => { const r = { v: 1, base: { part: {}, asm: {} }, rows: [] }; for (const of of ['part', 'asm']) for (const k of R.KINDS) if (!rnd(3)) r.base[of][k] = { pre: any(['B', 'b', '', 'X1', 'P', 'c', 'V-']), start: any([1, 1, 10, 501]) };
+    for (let i = rnd(4); i--;) r.rows.push({ of: any(['part', 'asm']), pre: any(['Z', 'b', 'B', '', 'C']), start: any([1, 2, 100]), ...(rnd(2) ? { kinds: [any(R.KINDS)] } : {}), ...(rnd(3) ? {} : { profile: any(['W*', 'HSS*', 'PL2*']) }) });
+    return { ...r, sep: any(R.SEPS), pad: rnd(4), main: any(['', 'asm']), order: any(R.ORDERS), pos: !!rnd(2), loc: !!rnd(2), grade: !!rnd(2), camber: !!rnd(2), finish: !!rnd(2), holes: any([1, 2, 5]) }; };
+  for (let run = 0; run < 60; run++) {
+    const m = new Md.Model(sampleState()); let w = look(m), all = true, stay = true, twice = false, same = true;
+    for (let step = 0; step < 3; step++) {
+      const kept = K.keptFrom(w.marks, m.state.footings).filter(() => !rnd(3)), was = Object.fromEntries([['part', w.marks.partMark], ['asm', w.marks.asmMark]]);
+      m.change('keep', (tx) => tx.keepMarks(kept)); const w0 = look(m); for (const [k, id, v] of ['partMark', 'asmMark'].flatMap((q) => [...w.marks[q]].map((e) => [q, ...e]))) if (w0.marks[k].get(id) !== v) { all = false; if (process.env.SHOW) console.log('kept', run, step, k, id, v, w0.marks[k].get(id), JSON.stringify(m.state.numbering), JSON.stringify(m.state.keptMarks.map((q) => q.id))); }
+      const plan = P.planNumbering(m.state, w0.built, w0.marks, { rules: some() }); m.change('go', (tx) => P.applyPlan(tx, plan)); w = look(reopen(m));
+      same &&= JSON.stringify([...w.marks.partMark, ...w.marks.asmMark, ...w.marks.footingMark]) === JSON.stringify([...plan.marks.partMark, ...plan.marks.asmMark, ...plan.marks.footingMark]);
+      for (const k of kept) { const of = k.id.split(':')[0], now = { part: w.marks.partMark, asm: w.marks.asmMark, foot: w.marks.footingMark }[of]; for (const id of k.ids) if (now.get(id) !== k.m) { stay = false; if (process.env.SHOW) console.log(run, step, k.id, id, was[of]?.get(id), now.get(id), JSON.stringify(m.state.numbering)); } }
+      const P1 = w.marks.parts.map((r) => r.mark.toLowerCase()), A1 = w.marks.assemblies.map((r) => r.mark.toLowerCase()); twice ||= new Set(P1).size !== P1.length || new Set(A1).size !== A1.length;
+      const asm = new Map(w.marks.assemblies.map((r) => [r.mark, r])), rules = m.state.numbering.rules; if (rules) for (const r of w.marks.parts) if (asm.has(r.mark)) twice ||= rules.main !== 'asm' && !kept.length || (rules.main === 'asm' && !r.ids.every((id) => w.marks.asmOf.get(id) === id) );
+    }
+    ok(all && stay && !twice && same, `run ${run}: ${JSON.stringify({ all, stay, twice, same })}`);
+  }
+}
+// ---- a file from anywhere ----
+{
+  const j = JSON.parse(new Md.Model(sampleState()).toJSON()); j.version = 10; j.members[0].finish = 'x'.repeat(500) + '\u0000<b>'; j.keptMarks = [{ id: 'part:b1', m: 'b1', p: 1, s: '0123456789ABCDEF', ids: ['m1', '__proto__', 5], f: 'nope', n: [1, 'a', 3], o: ['x', '0123456789ABCDEF'] }, { id: 'part:<i>', m: '<i>', s: '0123456789ABCDEF', ids: [] }];
+  j.numbering = { rules: { v: 1, rows: [...Array.from({ length: 100000 }, () => ({ of: 'part', pre: '<x>' })), { of: 'part', pre: 'Q', profile: '*'.repeat(1e5) }], base: { part: { __proto__: { pre: 'A' }, constructor: { pre: 'Z', start: 1 }, beam: { pre: 5, start: 'x' } } } } };
+  const r = Md.readModel(JSON.stringify(j)); ok(r.warnings.length > 0, 'what cannot be read is said'); ok(r.state.members[0].finish.length <= R.FINISH_LEN && !r.state.numbering.rules.base && !('f' in r.state.keptMarks[0]) && !('n' in r.state.keptMarks[0]) && r.state.keptMarks.length === 1, 'and left out');
+  const v = JSON.parse(new Md.Model(sampleState()).toJSON()); v.version = 11; let no = ''; try { Md.readModel(JSON.stringify(v)); } catch (e) { no = e.message; } ok(!!no, 'a later file is refused');
+}
+// ---- the template, and the copy for a build without rules ----
+{
+  const T = await load('project-template.js'), rules = R.cleanRules({ v: 1, base: { part: { beam: { pre: 'v', start: 100 } } }, main: 'asm' });
+  const a = T.templateOf({}, { rules }), b = T.cleanTemplate(JSON.parse(JSON.stringify(a))); eq([a.version, b.numbering.rules, T.templateOf({}, { scheme: null }).version, T.templateOf({}, { rules: { v: 1, pad: 2 } }).numbering], [2, rules, 1, { scheme: { part: {}, asm: {}, pad: 2 } }], 'rules in a template, and a plain one as every build reads it');
+  const m = new Md.Model(sampleState()); m.change('f', (tx) => tx.updateMember(m.state.members[0].id, { finish: 'Primer' })); rule(m, { ...rules, sep: '-', pos: true });
+  const { built, marks } = look(m), o = P.withoutRules(m.state, built, marks), c = new Md.Model(o.state); ok(JSON.parse(c.toJSON()).version < 10 && o.n > 0 && m.state.members[0].finish === 'Primer', 'the copy needs no version 10, says how many differ, and the model is left alone');
+  eq(P.withoutRules(sampleState(), built, marks), null, 'nothing to take out of a plain model');
+}
+// ---- every output says the same mark ----
+{
+  const m = new Md.Model(sampleState()); m.change('f', (tx) => { tx.updateMember(m.state.members[0].id, { material: 'A36' }); });
+  const { built, marks } = rule(m, { base: { asm: { column: { pre: 'COL', start: 7 } } }, main: 'asm', sep: '-', pad: 2, pos: true, loc: true, grade: false });
+  const D = await load('drawings.js'), Sh = await load('shop.js'), { writeIfc } = await load('ifc.js'), { kissFile } = await load('kiss.js'), { cutFiles } = await load('cutfile.js'), { listSheets } = await load('lists-xlsx.js'), { cutList } = await load('nest.js').then((n) => ({ cutList: n }));
+  const words = (s) => s.sheets.flatMap((q) => q.items || q.S?.items || []).filter((i) => i.k === 'text').map((i) => i.s), dw = D.drawingSet(m.state, built, marks, {}), W1 = words(dw), sh = Sh.shopSet(built, marks, { state: m.state }), W2 = words(sh), a = marks.assemblies.find((r) => r.ids.includes(m.state.members[0].id));
+  ok(!!a && W1.some((s) => s.startsWith(a.mark + '/2')) && dw.sheets.some((q) => q.id === 'assembly:' + a.mark), 'plans and assembly drawings: ' + a?.mark); ok(sh.sheets.some((q) => q.number === a.mark) && W2.some((s) => s.includes(a.mark + '/1')), 'part drawings with where they go'); ok(W2.some((s) => /several steel grades/.test(s)) && W1.some((s) => /several steel grades/.test(s)), 'mixed grades are said');
+  const kiss = kissFile(m.state, built, marks, { metric: true }), txt = kiss.text || kiss.data || String(kiss); ok(txt.includes('A-' + a.mark), 'KISS'); const ifc = writeIfc(m.state, built, marks); ok(String(ifc).includes("'" + a.mark + "/2'") && /'Location'/.test(String(ifc)), 'IFC');
+  ok(cutFiles(built, marks).every((f) => marks.parts.some((r) => f.name.startsWith(r.mark + ' '))), 'cutting files');
+  const pieces = cutList.piecesFromMarks(marks, built).filter((q) => q.mark === a.mark); ok(pieces.length === 2 && pieces.reduce((n, q) => n + q.count, 0) === marks.parts.find((r) => r.mark === a.mark).count && pieces.every((q) => !q.material.includes('/')), 'steel is bought by its own grade');
+}
+
 console.log(`mark rules: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
