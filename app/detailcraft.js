@@ -1360,7 +1360,7 @@ async function start(root) {
   const ownUi = mountOwnUi({ ST, print, edit, ask: (o) => ask(o), root, restoreFocus: () => restoreFocus(), selected, setSelection, field, selectIn, materialOptions, profileOptions, download: (...a) => download(...a), fileHost: () => fileHost });
   if (ST.view) mountViewMenu({
     canvas: ui.canvas, root,
-    pickAt: (e) => { if (ST.tool !== 'select') return; const r = ui.canvas.getBoundingClientRect(), hit = ST.view.pickRef({ x: e.clientX - r.left, y: e.clientY - r.top })?.ref; if (hit && !selected().some((x) => refKey(x) === refKey(hit))) select(hit); },
+    pickAt: (e) => { if (ST.tool !== 'select') return; const r = ui.canvas.getBoundingClientRect(), hit = ST.view.pickRef({ x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height })?.ref; if (hit && !selected().some((x) => refKey(x) === refKey(hit))) select(hit); },
     items: () => {
       if (ST.tool !== 'select') return [];
       const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });

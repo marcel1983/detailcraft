@@ -12,16 +12,17 @@ import { placeType, sameOwn } from './own-def.js';
 import { useCount } from './own-use.js';
 import { fromModel, libraryText, readLibrary, readKept, keep, forget, compareOwn, takeIn } from './own-library.js';
 import { sampleBase, tryAt, placesFor, titleOf } from './own-trial.js';
-import { jointPicture } from './own-picture.js';
+import { jointPicture, bestSide } from './own-picture.js';
 import { drawJoint } from './own-picture-ui.js';
 import { groupPlaces } from './own-edit-try.js';
 
+const small = (tried) => jointPicture(tried, { yaw: bestSide(tried).yaw });
 export function mountOwnList(ctx) {
   const { ST, print, root } = ctx, btn = (label, onclick, more = {}) => el('button', { type: 'button', className: (more.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc' + (more.danger ? ' btn-danger' : ''), disabled: !!more.off, title: more.title, dataset: more.data || {}, onclick }, label);
   const pics = new Map();   // the small picture of each, by its uid and content
   function thumb(own, profiles) {
     const k = own.uid + ':' + own.rev + ':' + JSON.stringify(own).length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'dc-own-thumb'); svg.setAttribute('aria-hidden', 'true');
-    if (!pics.has(k)) { let p = null; try { const b = sampleBase({ ...ST.model.state, profiles }, own); p = b && jointPicture(tryAt(b, own), {}); } catch { /* no picture then */ } pics.set(k, p); }
+    if (!pics.has(k)) { let p = null; try { const b = sampleBase({ ...ST.model.state, profiles }, own); p = b && small(tryAt(b, own)); } catch { /* no picture then */ } pics.set(k, p); }
     drawJoint(svg, pics.get(k)); return svg;
   }
   function open(placing = null) {
@@ -60,7 +61,7 @@ export function mountOwnList(ctx) {
       const st = ST.model.state, marked = ctx.selected().filter((r) => r.kind === 'member').map((r) => r.id), some = marked.some((id) => ST.model.member(id)); if (ids === null) ids = some; const all = placesFor(st, own, ids ? marked : null).filter((p) => p.where !== 'other' || ids), can = all.filter((p) => !p.why), key = (j) => JSON.stringify(j), n = can.filter((p) => !off.has(key(p.place))).length;
       h.textContent = tr('own.put.title', { name: own.name }); const out = [el('p', { className: 'dc-note' }, tr('own.place.' + own.place) + ' ' + tr('own.strength'))];
       const radio = (v, label, dis) => { const r = el('input', { type: 'radio', name: 'dc-own-scope', id: 'dc-own-scope-' + v, checked: ids === !!v, disabled: dis }); r.addEventListener('change', () => { ids = !!v; draw(); }); return el('label', { className: 'dc-own-tick', for: r.id }, r, ' ', label); };
-      out.push(radio(1, tr('own.put.marked', { n: marked.length }), !some), radio(0, tr('own.put.all')));
+      out.push(radio(1, some ? tr('own.put.marked', { n: marked.length }) : tr('own.put.marked.none'), !some), radio(0, tr('own.put.all')));
       const sides = own.place === 'foot' || own.place === 'top' ? [0, 1, 2, 3] : [0, 1], s = el('select', { id: 'dc-own-side', className: 'dc-select' }, ...sides.map((q) => el('option', { value: String(q) }, tr('own.side.' + q)))); s.value = String(side); s.addEventListener('change', () => { side = Number(s.value); });
       out.push(el('div', { className: 'dc-own-row' }, el('label', { for: 'dc-own-side' }, tr('own.side')), el('div', { className: 'dc-own-in' }, s)));
       if (!all.length) out.push(el('p', { className: 'dc-note', dataset: { ownNoPlace: '' } }, tr(ids ? 'own.put.none.marked' : 'own.put.none')));

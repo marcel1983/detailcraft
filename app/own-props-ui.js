@@ -27,7 +27,7 @@ export function mountOwnProps(ctx) {
   }
   function block(conns) {
     const c = conns[0], own = ownOf(ST.model.state, c); if (!own || conns.some((x) => x.extra?.own !== own.id)) return [];
-    const box = el('div', { className: 'dc-props dc-block', dataset: { ownNums: '' } }, el('p', { className: 'dc-sub' }, tr('own.p.nums'))), can = own.nums.filter((n) => !n.hide), here = worked(c, own, c.extra.set || {});
+    const box = el('div', { className: 'dc-props dc-block', dataset: { ownNums: '' } }, el('p', { className: 'dc-sub' }, tr(conns.length > 1 ? 'own.p.nums.many' : 'own.p.nums'))), can = own.nums.filter((n) => !n.hide), here = worked(c, own, c.extra.set || {});
     const put = (key, v) => {
       const next = conns.map((x) => { const { set, ...rest } = x.extra, s = { ...(set || {}) }; if (v === null) delete s[key]; else s[key] = v; return { x, s, extra: { ...rest, ...(Object.keys(s).length ? { set: s } : {}) } }; });
       for (const q of next) { const w = worked(q.x, own, q.s); if (w.error) return w.error; }
@@ -38,7 +38,7 @@ export function mountOwnProps(ctx) {
       const vals = conns.map((x) => x.extra.set?.[n.key]), same = vals.every((v) => v === vals[0]), def = here.names?.get(n.key), i = el('input', { type: 'text', className: 'dc-input dc-num', value: same && vals[0] !== undefined ? String(vals[0]) : '', placeholder: same ? show(c.extra.set?.[n.key] === undefined ? def : typeof n.v === 'number' ? n.v : null) : tr('many.varies'), autocomplete: 'off', spellcheck: false, dataset: { ownSet: n.key }, title: tr('own.p.empty') });
       i.addEventListener('change', () => {
         const s = i.value.trim(); let why = '';
-        if (!s) why = put(n.key, null); else { const r = readNum(s); why = r.ok ? put(n.key, Math.round(r.value * 1e4) / 1e4) : tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }); }
+        if (!s) why = put(n.key, null); else { const r = readNum(s); why = r.ok ? put(n.key, Math.round(r.value * 1e4) / 1e4) : /^(char|length|extra|number)$/.test(r.code) ? tr('own.fix.length', { text: s.slice(0, 40) }) : tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }); }
         if (why) { i.setAttribute('aria-invalid', 'true'); print(why); let p = i.parentElement.querySelector('.dc-own-why'); if (!p) { p = el('p', { className: 'dc-own-why span' }); i.after(p); } p.textContent = why; } else { i.removeAttribute('aria-invalid'); i.parentElement?.querySelector('.dc-own-why')?.remove(); }
       });
       box.append(...field(n.name + (vals.some((v) => v !== undefined) ? ' *' : ''), i));

@@ -494,3 +494,4 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 }
 .dc-own-spare { grid-column: 1 / -1; margin: 0; }
 [data-own-set]::placeholder, .dc-own ::placeholder { color: var(--ink-2); opacity: .7; }
+.dc-own-thumb .dc-own-line { stroke-width: .6; }

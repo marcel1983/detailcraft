@@ -135,14 +135,14 @@ export function mountToolOptions(ctx) {
     for (const [k, v] of rows) if (v !== '') dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, String(v)));
     const copyable = mem.length + foots.length > 0;
     const cobjs = conns.map((id) => ST.model.connection(id)).filter(Boolean);
-    const tplBlock = cobjs.length > 1 && cobjs.every((c) => c.type === cobjs[0].type) ? cobjs[0].extra?.own ? ctx.ownBlock(cobjs) : [ctx.templateBlock(cobjs)] : [];   // 0.14 MW.502: Use a template on every selected joint of one kind
+    const tplBlock = cobjs.length > 1 && cobjs.every((c) => c.type === cobjs[0].type) ? cobjs[0].extra?.own ? [] : [ctx.templateBlock(cobjs)] : [], ownBlock = cobjs.length > 1 && !mem.length && cobjs[0].extra?.own ? ctx.ownBlock(cobjs) : [];   // the user's own: own-props-ui.js   // 0.14 MW.502: Use a template on every selected joint of one kind
     const acts = el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('copy'), disabled: !copyable }, tr('app.btn.copy')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('duplicate'), disabled: !copyable }, tr('app.btn.duplicate')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     const phs = new Set([...mem.map((m) => m.phase || 1), ...foots.map((id) => ST.model.footing(id)?.phase || 1)]);
     const phaseRow = mem.length + foots.length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, phs.size === 1 ? [...phs][0] : null))] : [];
-    return [dl, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
+    return [dl, ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }
 
   return { profileOptions, materialOptions, positionOptions, toolOptions, addByGridForm, pasteOptions, multiProps };

@@ -25,7 +25,7 @@ export function trySteps(X, F) {
   const page = () => {
     const own = X.own(), state = ctx.ST.model.state, out = [], head = (k) => el('h3', { className: 'dc-sub' }, tr(k)), note = (s, cls = '') => el('p', { className: 'dc-note ' + cls }, s);
     // other members
-    const all = placesFor(state, own).slice(0, MOST), free = all.filter((p) => p.where === 'free'), key = (i) => 'at' + i;
+    const all = placesFor(state, own).slice(0, MOST), free = all.filter((p) => p.where === 'free'), taken = all.filter((p) => p.where === 'taken').length, key = (i) => 'at' + i;
     const base = () => { if (spot === 'first') return [X.firstBase, X.firstWhere]; if (spot === 'sample') return [sampleBase(state, own), tr('own.try.sample')]; const p = free[Number(spot.slice(2))]?.place; if (!p) return [X.firstBase, X.firstWhere]; const c = { type: placeType(own.place), ...p, extra: { own: 'd1' } }; return [baseOf(state, c), ctx.joint(c)]; };
     const put = () => { const [b, where] = base(), names = Object.values(sizes).filter(Boolean); if (b) X.setBase(withSizes(b, own, sizes), where + (names.length ? ' ' + tr('own.try.with', { list: names.join(', ') }) : '')); };
     out.push(head('own.try.head'), F.row(tr('own.try.at'), F.choice('try-at', [['first', X.firstWhere], ...(X.firstWhere === tr('own.try.sample') ? [] : [['sample', tr('own.try.sample')]]), ...free.slice(0, 60).map((p, i) => [key(i), ctx.joint({ type: placeType(own.place), ...p.place, extra: {} })])], spot, (v) => { spot = v; sizes = {}; put(); }), X.fid('try-at')));
@@ -51,7 +51,7 @@ export function trySteps(X, F) {
     }
     // everywhere else
     out.push(head('own.try.places')); if (!all.length) out.push(note(tr('own.try.places.none')));
-    out.push(el('ul', { className: 'dc-msgs', dataset: { ownPlaces: '' } }, ...groupPlaces(state, all).slice(0, 40).map((g) => el('li', { className: g.why ? '' : 'is-ok' }, g.text + ': ' + tr('own.places.n', { n: g.list.length }) + '. ' + (g.why || tr('own.places.ok'))))));
+    out.push(el('ul', { className: 'dc-msgs', dataset: { ownPlaces: '' } }, ...groupPlaces(state, all.filter((p) => p.where !== 'taken')).slice(0, 40).map((g) => el('li', { className: g.why ? '' : 'is-ok' }, g.text + ': ' + tr('own.places.n', { n: g.list.length }) + '. ' + (g.why || tr('own.places.ok')))), ...(taken ? [el('li', {}, tr('own.places.taken', { n: taken }))] : [])));
     if (all.length === MOST) out.push(note(tr('own.try.places.most', { n: MOST })));
     out.push(F.tick('keep', tr('own.ed.keep'), options.keep, (v) => { options.keep = v; }), note(tr('own.strength')));
     return out;
