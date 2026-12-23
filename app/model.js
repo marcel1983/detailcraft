@@ -225,7 +225,7 @@ export function starterState(name = t('model.name.untitled')) {
 export function gridsFromSpacings(xLabels, xSpacings, yLabels, ySpacings) {
   const axis = (labels, spacings, which) => {
     const ls = String(labels).split(/[\s,]+/).filter(Boolean);
-    const ss = String(spacings).split(/[\s,]+/).filter(Boolean).map(Number);
+    const ss = String(spacings).split(/[\s,]+/).filter(Boolean).flatMap((w) => { const m = /^(\d{1,2})[x*](\d.*)$/i.exec(w); return m ? Array(Number(m[1])).fill(Number(m[2])) : [Number(w)]; });   // 3x6000: three of 6000
     if (ls.length > 60) throw new Error(t('model.err.grid-max', { max: 60 }));
     if (ls.length && ss.length !== ls.length - 1) throw new Error(t('model.err.grid-spacings', { which, n: Math.max(0, ls.length - 1) }));
     if (ss.some((v) => !Number.isFinite(v) || v <= 0 || v > 200000)) throw new Error(t('model.err.grid-positive', { which }));

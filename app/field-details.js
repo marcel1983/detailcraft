@@ -89,7 +89,7 @@ const isBar = (p) => p.profile.kind === 'CHS';
 const NEAR = 500;   // mm: farther apart, two welds are two joints
 function weldedJoints(state, built, marks, bolted) {
   const shown = new Map(state.connections.map((c) => [c.id, looks(c)])), out = [], asm = (id) => marks.asmOf.get(id) || id;
-  const barOf = (id) => isBar(built.byId.get(id));   // a baluster, a rail: itself, not the main part of its assembly, which may be far away
+  const barOf = (id) => isBar(built.byId.get(id)) || built.forms?.one.has(id);   // a baluster, a rail, a panel of a stringer made in one: itself, not the main part of its assembly, which may be far away
   for (const w of built.welds) {
     if (!w.hand || (w.conn && shown.get(w.conn)) || asm(w.between[0]) === asm(w.between[1])) continue;
     const key = w.between.map(asm).sort().join('|'), at = handTip(w), near = (c) => c.key === key && c.welds.some((q) => len(sub(handTip(q), at)) < NEAR);

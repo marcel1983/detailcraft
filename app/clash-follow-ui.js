@@ -56,7 +56,7 @@ export function mountClashFollow(ctx) {
   // ---- seeing one ----
   function go(x, quiet = false) {
     const v = ST.view; if (!v) return; if (!quiet) { if (ST.tool !== 'select') ctx.setTool('select'); if (v.mode !== '3d') ctx.setView('3d'); at = x.id; }
-    if (!quiet) ctx.setSelection([x.a, x.b].map((p) => p.ref).filter((r) => r.kind !== 'refmodel' && ctx.exists(r))); v.modelLayer?.clash([x.a, x.b].map((p, i) => [p.mesh(), COLORS[i]])); v.focusPoint(x.at, spanOf(x)); if (!quiet) { print(sayPiece(x.a) + ' – ' + sayPiece(x.b) + ': ' + sayWhat(x)); again(); }
+    if (!quiet) ctx.setSelection([x.a, x.b].map((p) => p.ref).filter((r) => r.kind !== 'refmodel' && ctx.exists(r))); v.modelLayer?.clash([x.a, x.b].map((p, i) => [p.mesh(), COLORS[i]])); v.focusPoint(x.at, spanOf(x)); if (!quiet) { globalThis.ccShellPhone?.close(); print(sayPiece(x.a) + ' – ' + sayPiece(x.b) + ': ' + sayWhat(x)); again(); }
   }
   /** The view from the camera the exchange gives, as a JPEG; the view is put back by who asked. */
   async function shoot(x, w = 640, h = 432) {

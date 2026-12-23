@@ -51,7 +51,7 @@ export function mountClash(ctx) {
         el('td', {}, g.parts.slice(0, 4).map(([a, b]) => (a === '*' ? tr('clash.bolt') : a) + ' · ' + b).join(', ') + (g.parts.length > 4 ? ' …' : '')),
         el('td', { className: 'n' }, String(g.depth)), el('td', {}, nodeName(ctx.model.state, g.at)),
         el('td', {}, fix ? fixText(fix) : FIXABLE.has(cause) ? tr('clash.fix.byhand') : ''),
-        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); print(tr('clash.shown', { a: c.kind === 'bolt' ? tr('clash.bolt') : refLabel(c.a, c.aPart), b: refLabel(c.b, c.bPart), d: c.depth })); } }, tr('clash.show')),
+        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); globalThis.ccShellPhone?.close(); print(tr('clash.shown', { a: c.kind === 'bolt' ? tr('clash.bolt') : refLabel(c.a, c.aPart), b: refLabel(c.b, c.bPart), d: c.depth })); } }, tr('clash.show')),
           fix ? ' ' : null, fix ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { clashFix: cause }, title: g.places.length > 1 ? tr('clash.fix.places', { n: g.places.length }) : '', onclick: () => make(g.places) }, tr('clash.fix.make')) : null));
     });
     return [

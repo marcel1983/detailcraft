@@ -117,7 +117,7 @@ export function mountGen(ctx) {
           return [el('div', { className: 'dc-props' }, ...field(tr('gen.on.label'), sel)), ...(moved ? [el('p', { className: 'dc-note is-warn', dataset: { genMoved: '' } }, tr('gen.on.moved') + ' ', btn('gen.on.again', { genAgain: '' }, () => take(draft.on)))] : [])];
         }
         if (kind !== 'truss') return [];
-        const all = new Map(); for (const q of nodes(s)) { const name = [q.gx, q.gy].filter(Boolean).join('-') + (q.grid ? ' (' + (gridsOf(s).find((g) => g.id === q.grid)?.name || '') + ')' : ''); if (!all.has(name) && all.size < 2000) all.set(name, q.p); }
+        const all = new Map(); for (const q of nodes(s)) { const name = [q.gy, q.gx].filter(Boolean).join('/') + (q.grid ? ' (' + (gridsOf(s).find((g) => g.id === q.grid)?.name || '') + ')' : ''); if (!all.has(name) && all.size < 2000) all.set(name, q.p); }
         if (all.size < 2) return [];
         const opts = [['', tr('gen.between.pick')], ...[...all.keys()].map((k) => [k, k])], go = () => { const p = all.get(from.value), q = all.get(to.value); if (!p || !q || p === q) return; const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 500) return; Object.assign(draft, { ox: p[0], oy: p[1], angle: ((Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI) % 360 + 360) % 360, span: Math.round(L * 1000) / 1000 }); draft.panels = /^\s*\d{1,2}\s*$/.test(draft.panels) ? draft.panels : String(Math.max(2, 2 * Math.round(L / 3000))); keepAt = [from.value, to.value]; fill(); soon(); };
         const from = selectIn(opts, keepAt[0], go), to = selectIn(opts, keepAt[1], go); from.dataset.genFrom = ''; to.dataset.genTo = '';
@@ -160,7 +160,7 @@ export function mountGen(ctx) {
         if (kind === 'portal') rows.push(['gen.out.ridge', lenText(st.ridge)], ['gen.out.clear', lenText(st.clear)]);
         if (kind === 'spiral') { rows.push(['gen.out.risers', tr('gen.out.risers.v', { n: st.n, r: lenText(st.riser) })], ['gen.out.turn', tr('gen.out.deg', { a: String(st.turn) })], ['gen.out.going', tr('gen.out.going.v', { g: lenText(st.going), r: lenText(st.walk) })], ['gen.out.width', lenText(st.width)]); if (st.head) rows.push(['gen.out.head', lenText(st.head)]); if (st.railRoll) rows.push(['gen.out.roll', tr('gen.out.roll.v', { r: lenText(st.railRoll.R), p: lenText(st.railRoll.plan), a: String(Math.round(st.railRoll.pitch * 10) / 10), l: lenText(st.railRoll.length) })]); if (st.stringer) rows.push(['gen.out.unfold', tr('gen.out.unfold.v', { l: lenText(st.stringer.length), h: lenText(st.stringer.rise), d: lenText(st.stringer.depth) })]); }
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
-        const c = kind === 'spiral' && SPIRAL_RULES[r.rule]?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, `${c.ref}: ${c.says} (${tr('plant.checked.' + c.checked)})`)] : []));
+        const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
         draw(); clashing(T);
       }
