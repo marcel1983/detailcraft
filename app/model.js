@@ -79,6 +79,7 @@
  *   weldQc: { cls, conn: {id:{cls,treatment}}, asm: {main part id:{…}}, treatments }   (MW.659, weld-list.js) what a person says about the derived welds;
  *   welds: [{ id 'y<n>', no, on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
+ *   copyOf: { project, q }   only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
  *   seq: next id number
  * }
  * Members and footings carry `phase` (a number in phases; 1 when a version 1 file is opened). A connection is in the
@@ -142,6 +143,7 @@ import { cleanRules as cleanClashRules } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { readRefFiles, fileHash } from './ref-rec.js';
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
+import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -1672,6 +1674,7 @@ export function readModel(text) {
     if (w.list.length) s.workPlanes = w.list;
     if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
     if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
+  { const c = cleanCopyOf(j.copyOf); if (c) s.copyOf = c; }
   const refs = readBackgrounds(j), refTexts = refs.list.length ? refs.files : j.refModels || j.topics ? readRefFiles(j.refFiles) : [], haveFiles = new Set(refTexts.map(fileHash)), others = readRefModels(j, haveFiles);   // drawings laid under the model; their files are kept by the Model, outside the state
   if (refs.list.length) s.backgrounds = refs.list;
   if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));

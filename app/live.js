@@ -52,7 +52,7 @@ const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d
 const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
   lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', gens: 'id', ...SHEETS },
-  personal: ['seq'],
+  personal: ['seq', 'copyOf'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
   refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') parts(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v);
@@ -90,7 +90,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'pictures', 'backgrounds', 'refModels', 'topics', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'topics', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -124,6 +124,10 @@ function readBack(s) {
   if (cleanIdsRef(s.ids)) out.ids = s.ids;
   return { state: out, bad };
 }
+
+/** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
+export const stepsBetween = (a, b) => CORE.diff(whole(a), whole(b));
+export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 
 export function createLive(getModel) {
   let client = null, g = 0, queued = false, bound = null;
@@ -225,8 +229,8 @@ export function createLive(getModel) {
     },
     sheetLabel() { return t('live.where.model'); },
     /** The host's checks: the model with the edit in it reads as a file does, nothing refused or changed that was not before; and every member a
-     *  connection, bolt group or stair names is in it, and no custom profile in use changed. */
-    validate(ops) {
+     *  connection, bolt group or stair names is in it, and no custom profile in use changed. `see(after, now)`: one more look, by the shop's server (server/room.mjs), → a reason or null. */
+    validate(ops, see = null) {
       if (!Array.isArray(ops) || !ops.every((op) => op && typeof op === 'object' && pathOk(op))) return 'invalid';
       const now = M().state;
       let s;
@@ -234,6 +238,7 @@ export function createLive(getModel) {
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
+        const why = see?.(s, now); if (why) return why;
       } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? parts(v).some(bad) : false);
@@ -268,7 +273,11 @@ export function createLive(getModel) {
       claimIds();
       m.version++; m.emit('load');
     },
-    hash() { const s = JSON.parse(JSON.stringify(M().state)); delete s.seq; return canonical(s); },
+    /** The texts the state names by hash and this window has not got; and some of them, given from elsewhere (central.js: they do not all fit in an edit). */
+    lacking() { const m = M(), s = m.state, out = new Set(); if (s.ids?.hash && !m.idsTexts.has(s.ids.hash)) out.add(s.ids.hash); for (const p of s.pictures || []) if (p.hash && !m.pictureSrcs.has(p.hash)) out.add(p.hash); for (const h of namedFiles(s)) if (h && !m.refFiles.has(h)) out.add(h); for (const h of m.namedCopies()) if (!m.issueCopies.has(h)) out.add(h); return [...out]; },
+    give(texts) { keepTexts(texts); changed(); },
+    textOf(h) { const m = M(); return m.idsTexts.get(h) || m.pictureSrcs.get(h) || m.refFiles.get(h) || m.issueCopies.get(h) || null; },
+    hash() { const s = JSON.parse(JSON.stringify(M().state)); delete s.seq; delete s.copyOf; return canonical(s); },
     bind(c) {
       client = c;
       const m = bound = getModel();
