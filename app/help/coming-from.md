@@ -35,6 +35,8 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
 | NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. {{ui:Check NC files…}} shows each one as it is read back, says which parts get none and why, and keeps the choices of each machine ([Check each file](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | IFC export | {{ui:IFC}}: IFC 4.3 or IFC4 of the whole model, with rebar |
+| SDNF, CIS/2 and STEP files | {{ui:Steel for other programs…}} writes the three, whole model, phase or selection; SDNF and CIS/2 are read too, with a table for the section names ([Send steel to other programs, and read theirs](topic:exchange-steel)) |
+| BCF issues in a coordination program | {{ui:Issues with other trades (BCF)…}}: read, go to the view, answer, write back, versions 2.1 and 3.0 ([Exchange issues with other trades](topic:coordination-issues)) |
 | Rebar in any concrete part | Pad footings with a bottom mat and starter bars, and rectangular beams, columns, slabs and walls in the {{ui:Concrete}} tab ([Detail reinforced concrete](topic:reinforced-concrete)) |
 | Model saved in a project folder, multi-user | One `.detailcraft` file on your computer. Several people can work on one model at once in a TeamWork session ([Detail one structure together, live](topic:work-live)) |
 | Undo history | {{key:Mod+Z}} and {{key:Mod+Y}}, up to 200 steps, kept until you open or start another model |

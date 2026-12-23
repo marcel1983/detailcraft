@@ -90,6 +90,7 @@ import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
 import { mountRefUi } from './ref-ui.js';   // the drawings laid under the model
@@ -857,6 +858,8 @@ async function start(root) {
       case 'shop': return openShop();
       case 'drawings': return openDrawings();
       case 'kiss': return exportKiss();
+      case 'exchange': return void exchange('out');   // xch-ui.js: solids, SDNF and CIS/2 for other programs
+      case 'bcf': ST.bcfUi.show(); ui.report.focus(); return;
       case 'weldlist': ST.reportTab = 'welds'; renderReport(); ui.report.focus(); print(tr('weld.tab.opened')); return;   // MW.659
       case 'report': ST.reportTab = 'phases'; renderReport(); ui.report.focus(); print(tr('rep.opened')); return;
       case 'fit': return ST.view?.fit();
@@ -1482,6 +1485,7 @@ async function start(root) {
   ST.supply = mountSupply({ getModel: () => ST.model, edit, print, nest: nestResult, built: () => ST.built, rerender: renderReport, setProblems: (list) => ST.supplySet?.(list) });
   ST.refUi = mountRefUi({ ST, planesUi, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), setSelection, download, safeName, numIn, name: (id) => ST.marks?.partMark.get(id) || id, selects: { level: ui.vlevel, grid: ui.vgrid } });
   ST.rmUi = mountRmodUi({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn });
+  ST.bcfUi = mountBcf({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, setSelection, selected, refForPart, renderReport, download, safeName });   // the Coordination tab
   ST.framing = mountFraming({ getModel: () => ST.model, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => ST.frmSet?.(list) });
   ST.corbel = mountCorbel({ getModel: () => ST.model, edit, print, rerender: renderReport, setProblems: (list) => ST.cbSet?.(list) });   // MW.1055
   ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
@@ -1507,10 +1511,11 @@ async function start(root) {
   // the shell's host adapter: the browser's picker and downloads, or the desktop's dialogs (saving in place there)
   const fileHost = getHost({ app: 'detailcraft' });
   const MODEL_TYPES = [{ description: 'DetailCraft', extensions: ['.detailcraft'] }];   // i18n-ignore: a file type label the OS shows   // DC.130: Save writes .detailcraft (the same JSON inside)
-  const IFC_TYPES = [{ description: 'IFC', extensions: ['.ifc'] }];             // i18n-ignore
+  const STEEL_IN = ['.sdn', '.sdnf', '.sdf', '.stp', '.step', '.p21'];   // xch-in-ui.js
+  const IFC_TYPES = [{ description: 'IFC, SDNF, CIS/2, BCF', extensions: ['.ifc', ...STEEL_IN, '.bcf', '.bcfzip'] }];             // i18n-ignore
   /** Open's file types, plus what add-on importers read (window.ccAddons.importers()). */
   const openTypes = () => { const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))]; return ext.length ? [...OPEN_TYPES, { description: 'Add-on files', extensions: ext }] : OPEN_TYPES; };   // i18n-ignore
-  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip', '.step', '.stp', '.obj', '.stl'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
+  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip', ...STEEL_IN, '.obj', '.stl', '.bcf', '.bcfzip'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
   ST.saveTarget = null;               // the HostFile the open model came from, when it can be written in place
   /** Every export and download: a copy (the browser downloads it; the desktop asks where). Resolves true when it was saved: only then say so. */
   let downloads = 0;   // how many were saved: an assistant's export is told so only then
@@ -1597,7 +1602,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1671,6 +1676,8 @@ async function start(root) {
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
     if (/\.(step|stp|obj|stl)$/i.test(file.name) && ST.rmUi) return ST.rmUi.open([file]);   // solids of another trade go beside the steel; the model stays
     { const imp = window.ccAddons?.importerFor?.(file.name); if (imp) return openFromAddon(file, imp); }   // 0.12: an add-on that reads this kind of file (api.files.importer) is asked before the app refuses it, as BimCraft does
+    if (/\.(sdn|sdnf|sdf|stp|step|p21)$/i.test(file.name)) return exchange('in', file);
+    if (/\.(bcf|bcfzip)$/i.test(file.name)) return ST.bcfUi.read(file);
     if (/\.(dxf|dwg|pdf)$/i.test(file.name) && ST.refUi) return ST.refUi.open([file]);   // a drawing goes under the model; the model stays
     if (!/\.(detailcraft|json)$/i.test(file.name)) { print(tr('app.file.wrong-type.native')); await refuseFile(file); return; }   // DC.130: the new name or an older .json (m.load checks the content)
     if (file.size > 400 * 1024 * 1024) { print(tr('app.file.too-big')); await refuseFile(file); return; }   // PERF.20 (scale-11): one string still fits at 400 MB; the model keeps its first 20,000 members and says so in a warning
@@ -1710,7 +1717,7 @@ async function start(root) {
   ST.clashRes = null;
   ST.clashTol = 1;
   const { clashPanel } = mountClash({
-    hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit,
+    hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit, makeIssues: (clashes) => ST.bcfUi.addClashes(clashes),
     follow: () => ST.clashFollow,
     get model() { return ST.model; },
     get clashRes() { return ST.clashRes; }, set clashRes(v) { ST.clashRes = v; },
@@ -1756,6 +1763,11 @@ async function start(root) {
     return out;
   }
 
+  const xchUi = {};   // steel to and from other programs: read in on first use
+  async function exchange(way, file) {
+    if (way === 'out') { xchUi.out ||= (await import('./xch-ui.js')).mountXchOut({ ST, root, print, restoreFocus, download, safeName, selected }); return xchUi.out.open(); }
+    xchUi.in ||= (await import('./xch-in-ui.js')).mountXchIn({ ST, root, print, edit, restoreFocus, bytesOf, setTool, setSelection, refuse: refuseFile }); return xchUi.in.read(file);
+  }
   let ifcImp = null;   // 0.15 PERF.51: mounted on the first IFC file (the module is read then), once
   const openIfc = async (file) => {
     ifcImp ||= (await import('./ifc-import-ui.js')).mountIfcImport({

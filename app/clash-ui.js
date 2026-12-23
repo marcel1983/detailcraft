@@ -87,6 +87,7 @@ export function mountClash(ctx) {
       for (const g of ctx.clashRes.groups) { if (!by.has(g.cause)) by.set(g.cause, []); by.get(g.cause).push(g); }
       for (const [cause, groups] of by) out.push(...section(cause, groups));
     }
+    if (ctx.makeIssues && ctx.clashRes.clashes.length && ctx.clashRes.version === ctx.model.version) head.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { clashIssues: '' }, onclick: () => ctx.makeIssues(ctx.clashRes.clashes) }, tr('bcf.clash.make')));   // bcf-from.js
     out.push(el('p', { className: 'dc-note' }, tr('clash.note') + (ctx.clashRes.hidden ? ' ' + tr('clash.hidden') : '')));
     return out;
   }

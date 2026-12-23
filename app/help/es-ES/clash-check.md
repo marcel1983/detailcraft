@@ -86,6 +86,10 @@ Una diagonal o una viga que entra en un pilar sin unión entre ambos **sí** es 
 
 Las chapas y los angulares de una unión pueden tocar sus barras y tocarse entre sí, nada más. Donde se meten en ellas, como una chapa de testa en el acuerdo entre el alma y el ala de un pilar, o dos angulares más anchos que el espacio entre sus alas, la lista dice {{ui:Piezas de una misma unión}}. Cambie las medidas de la unión hasta que sus piezas solo se toquen.
 
+## Enviar interferencias a otras especialidades
+
+{{ui:Crear incidencias (BCF)}}, junto a {{ui:Comprobar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
+
 ## Conviene saber
 
 - El solapamiento mide la profundidad dentro del material, así que un miembro que entra en el alma o en el ala delgada de un pilar muestra solo unos pocos milímetros aunque entre mucho.

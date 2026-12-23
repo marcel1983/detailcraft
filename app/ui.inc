@@ -53,6 +53,8 @@ $__groupMore = [
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
+        ['exchange', Lang::t('xch.menu'), Lang::t('xch.menu.title')],   // xch-ui.js
+        ['bcf', Lang::t('bcf.menu'), Lang::t('bcf.menu.title')],   // bcf-ui.js
         ['nc-check', Lang::t('ncui.menu'), Lang::t('ncui.menu.title')],   // nc-ui.js
         ['cutdxf', Lang::t('page.tool.cutdxf'), Lang::t('page.tool.cutdxf.title')],   // FX.852
         ['ids', Lang::t('ids.menu'), Lang::t('ids.menu.title')],   // 0.7.1 71.25: Check against IDS… (ids-ui.js); in More so the toolbar stays one row
@@ -157,7 +159,7 @@ $__tools = [
         </div>
       </div>
     <?php endforeach; ?>
-    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,.dxf,.dwg,.pdf,.step,.stp,.obj,.stl,application/json" tabindex="-1" aria-hidden="true" data-file>
+    <input type="file" class="visually-hidden" accept=".detailcraft,.json,.ifc,.ccbundle,.zip,.dxf,.dwg,.pdf,.sdn,.sdnf,.sdf,.stp,.step,.p21,.obj,.stl,.bcf,.bcfzip,application/json" tabindex="-1" aria-hidden="true" data-file>
   </div>
 
   <aside class="dc-panel dc-left" aria-label="<?= Lang::e('page.left.model') ?>">
@@ -302,6 +304,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="topics" tabindex="-1"><?= Lang::e('bcf.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>
