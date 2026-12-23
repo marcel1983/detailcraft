@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: 8ced06f7
+from: 0163d152
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -56,13 +56,35 @@ De forma predeterminada la columna se suelda a la placa con filetes todo alreded
 Las cuatro opciones están desactivadas en una placa base nueva y en las placas base de modelos creados antes de DetailCraft 0.4.
 
 - **Separación de mortero.** La placa queda a esta distancia sobre la parte superior del concreto, y las varillas se alargan en la misma medida. AISC Design Guide 1 (2.10) sugiere 1 in. sobre piso terminado y de 1½ a 2 in. sobre una zapata o pedestal; más para placas grandes y placas con dentellón de cortante.
-- **Atiesadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa, como rectángulos (todavía sin chaflán ni conicidad). **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo, de te o formada en frío no se hacen.
-- **Dentellón de cortante.** Placa soldada en todo su perímetro bajo la placa base, alineada con el peralte de la columna y centrada. DetailCraft advierte si no es más profundo que la separación de mortero. No corta el hueco en la zapata; por esa razón, la [verificación de interferencias](topic:clash-check) deja fuera el dentellón y la zapata.
-- **Arandelas de placa.** Una arandela cuadrada de placa en cada varilla, apoyada sobre la placa base, que aparece en el ensamble de la columna como suelta (se envía con la columna, no soldada: Design Guide 1, 2.6). Con medida y espesor 0, DetailCraft toma la arandela mínima de AISC Design Guide 1, 2.ª ed., Tabla 2.3, para la varilla; una varilla métrica toma la siguiente medida en pulgadas (una varilla M20 usa la fila de 7/8 in.: 2½ in. × 5/16 in.). El panel de propiedades muestra la medida usada. El agujero de la arandela es el diámetro de la varilla + 1/16 in.: esa es una decisión de DetailCraft, la tabla no la indica. DetailCraft advierte cuando las varillas podrían no sobresalir lo suficiente para la arandela y una tuerca (saliente menor que el espesor de la arandela + el diámetro de la varilla).
+- **Atiesadores.** Placas verticales soldadas a la columna y a la placa, desde la cara de la columna hasta el borde de la placa. {{ui:Altura del atiesador en el borde de la placa (mm)}} los hace bajar hacia el borde, y {{ui:Recorte de la esquina del atiesador (mm)}} libra la soldadura de la esquina. **2** quedan alineados con el alma, más allá de cada patín; **4** agregan dos perpendiculares al alma, entre los patines, hasta los lados de la placa. En una columna de tubo, quedan en el centro de cada cara, o dos en cada una con {{ui:Dos atiesadores por pared, separados (mm)}}; alrededor de un tubo redondo, {{ui:Atiesadores alrededor del tubo}} reparte los que quiera. Cada uno se suelda a la columna y a la placa por ambos lados. En una columna de ángulo, de te o formada en frío no se hacen.
+- **Dentellón de cortante.** Placa soldada en todo su perímetro bajo la placa base, a lo largo del peralte de la columna o a través de él, centrada. DetailCraft advierte si no es más profundo que la separación de mortero. {{ui:Holgura del hueco alrededor de la llave (mm)}} hace el hueco en la zapata a la que está unida la placa base. La [verificación de interferencias](topic:clash-check) deja fuera el dentellón y la zapata.
+- **Arandelas de placa.** Una arandela cuadrada de placa en cada varilla, apoyada sobre la placa base, que aparece en el ensamble de la columna como suelta (se envía con la columna: Design Guide 1, 2.6). {{ui:Soldadura de rondanas de placa (mm)}} las suelda en obra. Con medida y espesor 0, DetailCraft toma la arandela mínima de AISC Design Guide 1, 2.ª ed., Tabla 2.3, para la varilla; una varilla métrica toma la siguiente medida en pulgadas (una varilla M20 usa la fila de 7/8 in.: 2½ in. × 5/16 in.). El panel de propiedades muestra la medida usada. El agujero de la arandela es el diámetro de la varilla + 1/16 in.: esa es una decisión de DetailCraft, la tabla no la indica. DetailCraft advierte cuando las varillas podrían no sobresalir lo suficiente para la arandela y una tuerca (saliente menor que el espesor de la arandela + el diámetro de la varilla).
 
 La Design Guide 1, Tabla 2.3, también recomienda el agujero de la varilla en la placa: 1-5/16 in. para una varilla de ¾ in., 1-9/16 in. para ⅞ in., 1-13/16 in. para 1 in. DetailCraft no cambia el tamaño de su agujero.
 
 También aparecen advertencias cuando los agujeros de varilla están a menos de 1.2 × el diámetro del agujero del borde de la placa, cuando las varillas caen dentro del contorno de la columna o cuando la placa es más pequeña que la columna.
+
+## Otras distribuciones de anclas y placas redondas
+
+{{ui:Distribución de anclas}} dice dónde van las anclas:
+
+| Distribución | Qué se escribe |
+|---|---|
+| {{ui:Cuatro anclas}} | Las dos separaciones de arriba |
+| {{ui:Hileras, todas llenas}} | Cuántas a lo largo y a lo ancho, y las dos separaciones, ahora de un ancla a la siguiente |
+| {{ui:Hileras, solo en el contorno}} | Lo mismo, sin las de adentro |
+| {{ui:En círculo}} | Cuántas, el diámetro del círculo y el ángulo de la primera |
+| {{ui:Escritas una por una}} | La posición de cada una en {{ui:Anclas y agujeros por posición}}, desde el centro de la columna |
+
+{{ui:Contorno de la placa}} hace redonda la placa, con el largo de la placa como diámetro. Los agujeros de mortero también se escriben por posición: x, y y diámetro. Una placa de más de 600 mm de ancho o con llave de cortante que no los tenga recibe una advertencia (Design Guide 1).
+
+Un ancla que se sale de la placa, que choca con la columna, un atiesador u otra ancla, o que queda dentro de un tubo se indica con su posición. No se mueve nada.
+
+El plano de anclas las traza donde realmente están. Cuando una placa base tiene algo más que las cuatro anclas de siempre, una segunda lámina, **Distribuciones de anclas**, dibuja cada distribución una vez con sus cotas.
+
+## Nivelación
+
+{{ui:Nivelación}} agrega una tuerca de nivelación y su rondana bajo la placa en cada ancla, o una placa de nivelación delgada y suelta. Las dos necesitan espacio en el mortero, y una advertencia dice cuándo falta.
 
 ## Copiarla a columnas similares
 
@@ -72,4 +94,12 @@ También aparecen advertencias cuando los agujeros de varilla están a menos de 
 
 ## Placas base y zapatas
 
-Una placa base no necesita una zapata, y una zapata no conoce la placa base que está sobre ella: las varillas de anclaje no se amarran a las varillas de la zapata. Coloque zapatas con {{ui:Zapata}}; vea [Colocar zapatas con varillas de refuerzo](topic:footings-and-rebar).
+Una placa base no necesita una zapata, y DetailCraft nunca hace una para ella. Coloque zapatas con {{ui:Zapata}}; vea [Colocar zapatas con varillas de refuerzo](topic:footings-and-rebar).
+
+Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} en el panel de la placa base, o use {{ui:Unir placas base a zapatas}} en el menú {{ui:Más}} del grupo {{ui:Conectar}} para todas las que tienen exactamente una zapata bajo su columna. DetailCraft dice entonces cuándo:
+
+- la parte superior de la zapata no está en la cara inferior del mortero; {{ui:Colocar la zapata bajo esta columna}} la mueve ahí cuando usted lo pide;
+- la placa o el hueco se salen de la zapata, o las anclas salen por debajo o entran en su recubrimiento;
+- las anclas, el hueco o la placa chocan con las varillas de la zapata.
+
+No se revisa cómo sujeta el concreto a las anclas. Las varillas que cruzan el hueco se indican, no se cortan.

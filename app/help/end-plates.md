@@ -120,6 +120,8 @@ A stiffener is as long as the clear distance between the column flanges. It belo
 
 Stiffeners are for a beam into a column flange. At a joint to a column web none are added, and the Problems tab says so. If two beams frame into the column at one level, turn the stiffeners on at one of the two joints only. DetailCraft does not check the strength of the stiffened column.
 
+Stiffeners at one flange only, shorter ones, and doubler plates on the column's web are in [Stiffeners and doublers in the column](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
+
 ## Keep a connection's settings as a template
 
 Select a connection and use the **Templates** block in the Details panel. The full steps are in [Connection templates](topic:connection-templates).

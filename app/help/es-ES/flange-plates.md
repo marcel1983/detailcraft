@@ -4,10 +4,12 @@ summary: Haga rígido el extremo de una viga con una chapa en cada ala y una en 
 section: tasks
 order: 31
 keywords: unión a momento, momento, rígido, chapa de ala, chapas de ala, chapa de ala atornillada, eje débil, alma de pilar, cartela de cortante, chapa de refuerzo, conectar
-from: 1b713570
+from: de32477d
 ---
 
 Las chapas de ala llevan la flexión de la viga al pilar: una chapa se apoya en el ala superior y otra bajo el ala inferior, y una cartela de cortante sujeta el alma. Las tres se sueldan al pilar en el taller y se atornillan a la viga en obra.
+
+Para soldar al pilar las propias alas de la viga, consulte [Alas de viga soldadas](topic:welded-beam-flanges).
 
 ## Dónde funciona
 
@@ -78,6 +80,6 @@ El detalle de obra de una unión a momento muestra también sus soldaduras de ta
 - Las chapas están en el conjunto del pilar. La viga solo tiene agujeros, en las dos alas y en el alma.
 - Las chapas se apoyan directamente en las alas: no hay holgura para calzos. Si el fabricante quiere una, pónganse de acuerdo y anótelo en el plano.
 - En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga es rígido.
-- DetailCraft no comprueba la resistencia: ni las chapas, ni los tornillos, ni las soldaduras, ni el pilar. En el ala de un pilar suelen hacer falta rigidizadores alineados con las chapas y no se añaden. Haga que el ingeniero calcule la unión.
+- DetailCraft no comprueba la resistencia: ni las chapas, ni los tornillos, ni las soldaduras, ni el pilar. En el ala de un pilar suelen hacer falta rigidizadores alineados con las chapas: actívelos con {{ui:Rigidizadores del pilar}} ([Rigidizadores y placas de refuerzo](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column)). Haga que el ingeniero calcule la unión.
 - Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una tuerca no deja libre el alma de la viga o cuándo la chapa del alma choca con las chapas de ala. Ejecute [Constructibilidad](topic:constructability) para la llave.
 - Las vigas sesgadas en planta se rechazan.

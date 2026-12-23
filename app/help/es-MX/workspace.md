@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 34445ea1
+from: 0b491046
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -23,7 +23,7 @@ La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Edición}} va
 |---|---|---|
 | {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Guardar para 0.10}}, {{ui:Cerrar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` anterior) o un archivo IFC, guardan uno (o una copia para la versión 0.10 y anteriores), lo cierran o abren el marco de ejemplo |
 | {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Viga}}, {{ui:Columna}}, {{ui:Contraviento}}, {{ui:Placa}}, {{ui:Zapata}}, {{ui:Escalera}}, {{ui:Acero de planta}}, y en {{ui:Más}}: {{ui:Placa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Perno individual}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. {{ui:Acero de planta}} abre una ventana para racks de tuberías, plataformas, barandales y escaleras marinas |
-| {{ui:Conectar}} | {{ui:Placas de extremo}}, {{ui:Placa base}}, y en {{ui:Más}}: {{ui:Placas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Placas de patín}}, {{ui:Placas de larguero}}, {{ui:Empalme}}, {{ui:Placa de nudo}}, {{ui:Inglete}}, {{ui:Similares}} | Agregan una conexión a los miembros seleccionados, o copian la conexión seleccionada a cada junta igual |
+| {{ui:Conectar}} | {{ui:Placas de extremo}}, {{ui:Placa base}}, y en {{ui:Más}}: {{ui:Placas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Placas de patín}}, {{ui:Soldar patines de viga}}, {{ui:Placas de larguero}}, {{ui:Empalme}}, {{ui:Placa de nudo}}, {{ui:Unir placas base a zapatas}}, {{ui:Inglete}}, {{ui:Placas de momento sobre viga principal}}, {{ui:Similares}} | Agregan una conexión a los miembros seleccionados, o copian la conexión seleccionada a cada junta igual |
 | {{ui:Edición}} | {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Más}} | Retroceden y avanzan entre las ediciones; copian la selección y la pegan. {{ui:Más}} abre un menú con {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Desplazar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla; [Mis objetos](topic:my-objects); {{ui:Recortar o extender…}}, {{ui:Dividir…}}, {{ui:Unir en uno}} y {{ui:Matriz de agujeros…}}; {{ui:Seleccionar similares}}, la selección por material, fase o ensamble y {{ui:Seleccionar por propiedades…}}; y {{ui:Bloquear}} y {{ui:Desbloquear}} |
 | {{ui:Salida}} | {{ui:IFC}}, {{ui:USD}}, {{ui:Archivos NC}}, {{ui:Materiales}}, {{ui:Plano de taller}}, {{ui:Planos}}, y en {{ui:Más}}: {{ui:Doblado}}, {{ui:Planos de armado}}, {{ui:Lista de malla (CSV)}}, {{ui:Lista de soldaduras y soldaduras por puntos}}, {{ui:Reporte de peso por fase}}, {{ui:Archivo KISS para software de fabricación}}, {{ui:Archivos de corte (DXF)}}, {{ui:Comprobar con IDS…}} | Descargan una exportación, abren las hojas de planos o comprueban el modelo con un IDS |
 
