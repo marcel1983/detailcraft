@@ -4,7 +4,7 @@ summary: Corte el extremo de un elemento a plomo, o en ángulo en el plano del a
 section: tasks
 order: 46
 keywords: boca de pez, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga con pendiente, par, corte
-from: 093d90ff
+from: 7f1fd0a3
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -42,13 +42,13 @@ Los números se guardan en el elemento, así que el corte se conserva si el otro
 - La longitud de la pieza va de punta larga a punta larga.
 - Avisos: un tubo más ancho que el tubo en el que asienta, y una pared que pasa al lado del otro tubo porque los dos están demasiado separados.
 
-El corte sigue el exterior del tubo que se corta; el bisel para soldar a través de la pared lo hace el soldador. El otro tubo no se corta. El archivo NC no se escribe para un tubo redondo con boca de pez, y el archivo IFC lleva ese extremo a escuadra en su punta larga.
+El corte sigue el exterior del tubo que se corta; el bisel para soldar a través de la pared lo hace el soldador. El otro tubo no se corta. El [archivo NC](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) lleva el tubo desarrollado con la curva del corte, y el archivo IFC lleva ese extremo a escuadra en su punta larga.
 
 ## Dónde aparece
 
 - **Plano de taller:** el extremo tal como se corta, con la distancia de cada esquina al extremo de la pieza. Con un ángulo a través de las alas hay también una vista desde arriba. Una nota da los dos ángulos y las esquinas.
 - **Plano de conjunto:** la misma nota.
-- **Archivo NC (DSTV):** los ángulos de sierra, en perfiles en I. Otras secciones con un extremo cortado se rechazan con el motivo; envíe el plano en su lugar.
+- **Archivo NC (DSTV):** los ángulos de sierra en la cabecera, y contornos que siguen el corte, en cualquier sección. Una C o Z conformada en frío lleva en su lugar un plano para el corte.
 - **IFC:** sale como un recorte, y los extremos cortados de un archivo que importe vuelven como estos cortes.
 - La [comprobación de interferencias](topic:clash-check) ve el extremo tal como se corta, y propone un corte a plomo donde el extremo a escuadra de una viga con pendiente se pasa de su chapa de testa.
 

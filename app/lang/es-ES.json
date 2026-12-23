@@ -9389,7 +9389,7 @@
   "nc.why.hole-out": "{profile}: un taladro queda fuera del acero que dejan los cortes. Muévalo o quítelo.",
   "nc.why.cuts-off": "{profile} tiene ranuras, agujeros de acceso, taladros en un tubo redondo o extremos en ángulo, y las opciones de esta máquina dejan fuera esas piezas.",
   "nc.why.sections-off": "{profile} es un canal o Z conformado en frío, y las opciones de esta máquina los dejan fuera. Pídalo con su plano de taller.",
-  "nc.why.rolled-cuts": "{profile} va curvado y tiene ranuras o extremos en ángulo: no se calcula dónde quedan en la barra recta. Córtelos después de curvar, con el plano de taller.",
+  "nc.why.rolled-cuts": "{profile} va curvado y tiene ranuras, o un extremo cortado para asentar en otro tubo: no se calcula dónde quedan en la barra recta. Córtelos después de curvar, con el plano de taller.",
   "nc1.unrolled": "DESARROLLADO, Y=0 A {deg} GRADOS DE ARRIBA",
   "nc1.roll.at": "POR FUERA DE LA CURVA EN Y {y}",
   "nc1.bevel": "BISEL {end} {angle} GRADOS {way}",

@@ -65,7 +65,7 @@ All exports use the model name. Choose them in the {{ui:Output}} group; some are
 | Button | File | What is in it |
 |---|---|---|
 | {{ui:IFC}} | `<name>.ifc` | IFC 4.3 or IFC4, which you pick: storeys, grids, every steel part as a profile extrusion with its holes and copes, assemblies, bolts and anchor rods, footings and every bar. See [Export IFC](topic:ifc-export). |
-| {{ui:NC files}} | `<name> NC.zip` | One DSTV `.nc1` file per part mark. See [Send NC files to the shop](topic:nc-export). |
+| {{ui:NC files}} | `<name> NC.zip` | One DSTV `.nc1` file per part mark; {{ui:Check NC files…}} shows each one and keeps the choices of each machine. See [Send NC files to the shop](topic:nc-export). |
 | {{ui:BOM}} | `<name> BOM.csv` | Three tables in one file: parts, assemblies, and bolts and anchor rods. See [Marks and the bill of materials](topic:marks-and-bom). |
 | {{ui:Every list as an Excel workbook}} | `<name> lists.xlsx` | Every list on its own sheet, with the numbers as numbers: parts, assemblies, bolts, weights by phase, welds, cut list, plates. See [Marks and the bill of materials](topic:marks-and-bom#download-it). |
 | {{ui:Bending}} | `<name> bending schedule.csv` | Every bar mark in the footings. See [Footings and rebar](topic:footings-and-rebar). |

@@ -4,13 +4,14 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 564f33f9
+from: ab4d8057
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
 
+- **Archivos NC para las piezas que no tenían, y una ventana para revisarlos.** Los tubos con ranuras, los tubos redondos con agujeros, bocas de pescado y extremos en ángulo (desarrollados), los agujeros de acceso para soldar, los extremos en ángulo en cualquier sección, y las C y Z formadas en frío ya tienen su archivo DSTV. {{ui:Revisar archivos NC…}} muestra cada archivo tal como se lee, dice qué deja fuera y guarda qué acepta cada máquina. Pruebe primero cada tipo en la máquina real. Vea [Enviar archivos NC al taller](topic:nc-export).
 - **Diga de qué tipo de informe se trata, y adjunte el registro y una copia del archivo.** {{ui:Informar de un problema}} (en {{ui:Acerca de}}) tiene tres opciones encima del texto, {{ui:Un problema}}, {{ui:Una idea}} y {{ui:Una pregunta}}, y dos casillas: {{ui:Adjuntar el registro de actividad}} (con {{ui:Ver lo que se envía}}) y {{ui:Adjuntar una copia del archivo abierto}} (su archivo de modelo abierto, con su tamaño). Van en un solo zip que solo ve nuestro personal y se conserva 14 días; no se envía nada hasta que elija {{ui:Enviar}}.
 - **Tamaño de la interfaz: Automático.** {{ui:Configuración}} › {{ui:General}} › {{ui:Tamaño de la interfaz}} tiene una última opción nueva, {{ui:Automático}}: las barras, los paneles, los cuadros de diálogo y la barra táctil toman su tamaño del ancho de su pantalla (90 % en una portátil de 13 pulgadas, 100 % en un monitor de 1920, 120 % desde 2400 puntos, 130 % desde 3200), una línea bajo la lista dice cuál, y el tamaño cambia cuando pasa la ventana a otra pantalla. Un tamaño que haya elegido antes nunca cambia. Todas las aplicaciones siguen esa elección.
 - **DetailCraft: revise una ménsula de concreto según ACI 318-19**: fricción por cortante, acero principal de tensión, estribos cerrados y apoyo bajo la placa, con su sección dibujada a escala. Vea [Revisiones de ménsulas](topic:corbels).

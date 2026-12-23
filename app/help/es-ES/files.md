@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 0833f5ab
+from: 688b356b
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -64,7 +64,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | Botón | Archivo | Contenido |
 |---|---|---|
 | {{ui:IFC}} | `<nombre>.ifc` | IFC 4.3 o IFC4, a su elección: niveles, rejillas, cada pieza de acero como extrusión de perfil con sus agujeros y recortes, conjuntos, tornillos y barras de anclaje, zapatas y todas las barras de armadura. Consulte [Exportar IFC](topic:ifc-export). |
-| {{ui:Archivos NC}} | `<nombre> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza. Consulte [Enviar archivos NC al taller](topic:nc-export). |
+| {{ui:Archivos NC}} | `<nombre> NC.zip` | Un archivo DSTV `.nc1` por cada marca de pieza; {{ui:Revisar archivos NC…}} muestra cada uno y guarda las opciones de cada máquina. Consulte [Enviar archivos NC al taller](topic:nc-export). |
 | {{ui:Lista}} | `<nombre> BOM.csv` | Tres tablas en un solo archivo: piezas, conjuntos, y tornillos y barras de anclaje. Consulte [Marcas y lista de materiales](topic:marks-and-bom). |
 | {{ui:Todas las listas en un libro de Excel}} | `<nombre> listas.xlsx` | Cada lista en su hoja, con los números como números: piezas, conjuntos, tornillos, pesos por fase, soldaduras, lista de corte y chapas. Consulte [Marcas y lista de materiales](topic:marks-and-bom#download-it). |
 | {{ui:Doblado}} | `<nombre> bending schedule.csv` | Cada marca de barra de las zapatas. Consulte [Zapatas y armadura](topic:footings-and-rebar). |

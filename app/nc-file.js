@@ -39,11 +39,10 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   if (cold && !opt.sections) return { why: t('nc.why.sections-off', { profile: part0.profileName }) };
   if (!cold && base && ncRefusal({ ...part0, cuts: [], endCuts: null, ...(k === 'CHS' ? { holes: [] } : {}) })) return { why: base };   // not for its cuts
   if (k === 'CHS' && (part0.holes || []).some((h) => missesSteel(part0.profile, h))) return { why: t('nc.refusal.hole-face', { profile: part0.profileName }) };
-  const round = k === 'CHS' && (needsUnroll(part0) || opt.round), bevels = opt.bevels && !!part0.endBevels;
+  const bevels = opt.bevels && !!part0.endBevels, round = k === 'CHS' && (needsUnroll(part0) || opt.round || bevels);
   if (base && !cold && !opt.cuts) return { why: t('nc.why.cuts-off', { profile: part0.profileName }) };
   const part = straight(part0), more = {}, has = {};
-  if (part.rolled && cuts.length) return { why: t('nc.why.rolled-cuts', { profile: part0.profileName }) };
-  if (part.rolled && cold && part.endCuts) return { why: t('nc.why.rolled-cuts', { profile: part0.profileName }) };
+  if (part.rolled && (cuts.length || Object.values(part.endCuts || {}).some((c) => c?.saddle))) return { why: t('nc.why.rolled-cuts', { profile: part0.profileName }) };
 
   let S = null;
   if (cold) { S = sectionFile(part); if (part.rolled) more.roll = [t(part.rolled.side > 0 ? 'nc1.roll.out' : 'nc1.roll.in', { face: part.rolled.axis === 'weak' ? 'v' : 'u' })]; }

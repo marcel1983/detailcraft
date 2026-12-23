@@ -9487,7 +9487,7 @@
   "nc.why.hole-out": "{profile}: a hole is outside the steel that the cuts leave. Move it or remove it.",
   "nc.why.cuts-off": "{profile} has slots, access holes, holes round a tube or ends at an angle, and this machine's choices leave those pieces out.",
   "nc.why.sections-off": "{profile} is a cold-formed channel or Z, and this machine's choices leave those out. Order it from its shop drawing.",
-  "nc.why.rolled-cuts": "{profile} is rolled to a curve and has slots or slanted ends: where they are on the straight bar is not worked out. Cut them after rolling, from the shop drawing.",
+  "nc.why.rolled-cuts": "{profile} is rolled to a curve and has slots, or an end cut to sit on another tube: where they are on the straight bar is not worked out. Cut them after rolling, from the shop drawing.",
   "nc1.unrolled": "UNROLLED, Y=0 AT {deg} DEG FROM TOP BY FRONT",
   "nc1.roll.at": "OUTSIDE OF THE BEND AT Y {y}",
   "nc1.bevel": "BEVEL {end} {angle}DEG {way}",

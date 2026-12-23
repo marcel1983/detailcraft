@@ -57,13 +57,13 @@ const YZ = { I: (q, u, v) => [v + q.d / 2, q.bf / 2 - u], RHS: (q, u, v) => [v +
 /** A point just under the outside of a wall (where the outlines are), away from a tube's round corners. */
 function spot(q) {
   const e = 0.2, s = pick([-1, 1]);
-  if (q.kind === 'I') return pick([0, 1]) ? [0, R(-1, 1) * (q.d / 2 - q.tf)] : [R(-1, 1) * q.bf / 2, s * (q.d / 2 - e)];
+  if (q.kind === 'I') return pick([0, 1]) ? [0, R(-1, 1) * (q.d / 2 - q.tf)] : [R(-0.998, 0.998) * q.bf / 2, s * (q.d / 2 - e)];
   if (q.kind === 'RHS') { const f = (w) => R(-1, 1) * (w / 2 - (q.ro || q.t)); return pick([0, 1]) ? [s * (q.b / 2 - e), f(q.h)] : [f(q.b), s * (q.h / 2 - e)]; }
   if (q.kind === 'CHS') { const a = R(0, 2 * Math.PI); return [(q.D / 2 - e) * Math.cos(a), (q.D / 2 - e) * Math.sin(a)]; }
-  if (q.kind === 'C') return pick([0, 1]) ? [-q.bf / 2 + e, R(-1, 1) * (q.d / 2 - q.tf)] : [R(-1, 1) * q.bf / 2, s * (q.d / 2 - e)];
-  if (q.kind === 'L') { const h = q.h ?? q.b; return pick([0, 1]) ? [R(-1, 1) * q.b / 2, -h / 2 + e] : [-q.b / 2 + e, R(q.t - h / 2, h / 2)]; }
-  if (q.kind === 'T') return pick([0, 1]) ? [R(-1, 1) * q.bf / 2, q.d / 2 - e] : [0, R(-q.d / 2, q.d / 2 - q.tf)];
-  if (q.kind === 'PL') return [R(-1, 1) * q.b / 2, R(-0.4, 0.4) * q.t];
+  if (q.kind === 'C') return pick([0, 1]) ? [-q.bf / 2 + e, R(-1, 1) * (q.d / 2 - q.tf)] : [R(-0.998, 0.998) * q.bf / 2, s * (q.d / 2 - e)];
+  if (q.kind === 'L') { const h = q.h ?? q.b; return pick([0, 1]) ? [R(-0.998, 0.998) * q.b / 2, -h / 2 + e] : [-q.b / 2 + e, R(q.t - h / 2, h / 2)]; }
+  if (q.kind === 'T') return pick([0, 1]) ? [R(-0.998, 0.998) * q.bf / 2, q.d / 2 - e] : [0, R(-q.d / 2, q.d / 2 - q.tf)];
+  if (q.kind === 'PL') return [R(-0.998, 0.998) * q.b / 2, R(-0.4, 0.4) * q.t];
   for (;;) { const u = R(-1, 1) * q.width / 2, v = R(-1, 1) * q.depth / 2; if (inLoops(q.loops, u, v)) return [u, v]; }
 }
 const JOG = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([a, b]) => [a * 0.6, b * 0.6]);
@@ -141,7 +141,7 @@ ok(Object.keys(NAMES).every((k) => tally[k] >= N / 40), 'every kind of section h
 
 // ---------------------------------------------------------------------------
 // 2. worked by hand
-const file = (p, opt = L.NC_DEFAULTS, more = {}) => L.ncFile(p, { ...info, ...more }, opt), block = (text, type) => text.split('\r\n').reduce((s, l) => { if (/^[A-Z][A-Z0-9]$/.test(l)) s.on = l === type && s.push([]); else if (s.on) s.at(-1).push(l.trim().replace(/\s+/g, ' ')); return s; }, []);
+const file = (p, opt = L.NC_DEFAULTS, more = {}) => { const f = L.ncFile(p, { ...info, ...more }, opt); return f.why ? { text: '', ...f } : f; }, block = (text, type) => text.split('\r\n').reduce((s, l) => { if (/^[A-Z][A-Z0-9]$/.test(l)) s.on = l === type && s.push([]); else if (s.on) s.at(-1).push(l.trim().replace(/\s+/g, ' ')); return s; }, []);
 const one = (profile, make = () => {}, o = {}) => { const { b, out, m } = model((tx) => { const id = tx.addMember({ type: 'beam', profile, start: [0, 0, 0], end: [1000, 0, 0], position: 'middle', ...o }); make(tx, id); return id; }); return { p: b.byId.get(out), b, m, id: out }; };
 {   // a knife plate's slot, 14 wide and 200 long, in the middle of the side walls of a HSS6x4x1/4 (152.4 x 101.6): 69.2 to 83.2 from the bottom
   const { p } = one('HSS6x4x1/4', (tx, id) => tx.addCut(id, { kind: 'endslot', end: 'start', plane: 'u', offset: 0, width: 14, length: 200 })), f = file(p), ak = block(f.text, 'AK');
@@ -205,6 +205,29 @@ const one = (profile, make = () => {}, o = {}) => { const { b, out, m } = model(
 }
 {   // the unrolled tube at full size
   const t = one('HSS4.000x0.250', (tx, id) => { tx.addHole(id, { face: 'top', x: 300, y: 0, d: 14 }); tx.addCut(id, { kind: 'saddle', end: 'end', d: 152.4, angle: 60, turn: 0, offset: 0, shift: 90, gap: 0 }); }).p, d = L.flatDxf(t, 'p1'); ok(d.kind === 'tube' && /CIRCLE/.test(d.data) && (d.data.match(/VERTEX/g) || []).length > 100, 'a drawing to wrap round it'); ok(L.flatDxf(one('W12x26').p) === null && L.flatDxf(one('PL10x200').p).kind === 'plate', 'plates too, a beam has none');
+}
+
+{   // tube ends beveled for a groove weld: every wall, from outside
+  for (const nm of ['HSS6x4x1/4', 'HSS4.000x0.250']) { const { p } = one(nm), g = { kind: 'cjp', angle: 30, depth: 0 }, f = file({ ...p, endBevels: { start: g, end: g } }, FULL), s = (ok(!f.why, nm + " beveled", f.why), solid(f.text)), all = [...s.walls.values()].flatMap((w) => w.prep); ok(all.length >= (p.profile.kind === 'RHS' ? 8 : 2) && all.every((e) => e.v[0] === 30 && e.v[1] === 0 && Math.abs(e.a[0] - e.b[0]) < 0.01 && (e.a[0] === 0 || e.a[0] === 1000)), nm + ': beveled all round, both ends', JSON.stringify(all.slice(0, 3))); ok(f.has.bevels > 0 && !f.has.left.includes('bevels'), nm + ': and nothing left out'); }
+}
+{   // rolled: straight in the file at its developed length, its holes where they are along it
+  const { p } = one('HSS4.000x0.250', (tx, id) => { tx.updateMember(id, { curve: { rise: 120, axis: 'strong' } }); tx.addHole(id, { face: 'web', x: 250, y: 0, d: 14 }); }), f = file(p), st = L.straight(p); if (!ok(!f.why, 'a rolled tube', f.why)) process.exit(1); const s = solid(f.text);
+  ok(Math.abs(s.L - st.length) < 0.01 && s.L > 1000 && s.walls.get('v').bo.every((q) => Math.abs(q.x - st.holes[0].x) < 0.01) && /OUTSIDE OF THE BEND AT Y \d+/.test(f.text) && f.has.left.includes('rolled'), 'a rolled tube with a hole', f.text.slice(0, 500));
+  const at = one('HSS4.000x0.250', (tx, id) => { tx.updateMember(id, { curve: { rise: 120, axis: 'strong' } }); tx.addCut(id, { kind: 'saddle', end: 'end', d: 152.4, angle: 60, turn: 0, offset: 0, shift: 90, gap: 0 }); }).p; ok(/rolled to a curve/.test(file(at).why), 'cut to sit on another tube it is refused: where the cut is on the straight bar is not worked out', file(at).why);
+  const lean = one('C8x11.5', (tx, id) => { tx.updateMember(id, { curve: { rise: 60, axis: 'strong' } }); tx.addCut(id, { kind: 'skew', end: 'end', web: 20, flange: 0, back: 0 }); }).p, was = L.straight(lean); compare({ ...was, curve: undefined }, file(lean).text, 'a rolled channel with a slanted end, on the straight bar');
+}
+{   // through the app's own export, by the machine that is set on this computer
+  const { mountExports } = await load('export-ui.js'), { b, m } = one('HSS4.000x0.250', (tx, id) => tx.addHole(id, { face: 'top', x: 300, y: 0, d: 14 })), marks = L.markParts(b), said = [], saved = [], was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = { v: null, getItem() { return this.v; }, setItem(k, v) { this.v = v; } }; Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true }); globalThis.window ||= {}; globalThis.window.ccAddons = undefined;
+  const ex = mountExports({ built: b, marks, model: m, settings: { nest: {} }, print: (t) => said.push(t), safeName: () => 'x', nestResult: () => null, download: async (name, data) => { saved.push([name, Buffer.from(await data.arrayBuffer()).toString('latin1')]); return true; } });
+  await ex.exportNc(); L.writeMachines(store, { list: [{ name: 'Line 1', opt: { ...L.NC_DEFAULTS, name: 'J7_{mark}', ext: 'nc', sign: false } }], now: 'Line 1' }); await ex.exportNc(); L.writeMachines(store, { list: [{ name: 'Old', opt: { ...L.NC_DEFAULTS, cuts: false } }], now: 'Old' }); await ex.exportNc();
+  ok(/b1\.nc1/.test(saved[0][1]) && /UNROLLED/.test(saved[0][1]) && !/Made for/.test(said[0]), 'the usual files', said[0]); ok(saved[1][1].includes('J7_b1.nc') && !/\r\nSI\r\n/.test(saved[1][1]) && /Made for Line 1/.test(said[1]) && !/Without the part mark/.test(said[1]), 'the machine\'s own', said[1]); ok(saved.length === 2 && /None of the parts/.test(said[2]), 'and none it cannot take', said[2]);
+  if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete globalThis.localStorage;
+}
+{   // files damaged at random: read or refused in words, never slow, never anything but numbers in the picture
+  const good = ['HSS6x4x1/4', NAMES.Z[0], 'HSS4.000x0.250'].map((n) => file(one(n, (tx, id) => tx.addHole(id, { face: 'web', x: 300, y: 0, d: 14 })).p, FULL).text), bits = ['-', '9e99', 'NaN', 'v', '\r\n', 'AK', 'BO\r\n', '0', '-1', '1e6', "'", 'EN', 'PR\r\n', '\u202e', '99999999999']; let bad = '', t0 = Date.now();
+  for (let i = 0; i < 1500 && !bad; i++) { let f = pick(good); for (let k = int(1, 5); k--;) { const at = int(0, f.length); f = f.slice(0, at) + pick(bits) + f.slice(at + int(0, 9)); } try { const v = L.viewOf(f); if (![...v.faces.flatMap((x) => [...x.outer.flat(), ...x.inner.flat(), ...x.marks.flatMap((q) => q.pts), ...x.holes.map((h) => [h.x, h.y, h.d, x.w])]), ...v.section.flat()].flat().every(Number.isFinite)) bad = 'not a number: ' + f; } catch (e) { if (!/file|NC1/i.test(e.message) || /undefined|null|not a function/.test(e.message)) bad = e.stack; } }
+  ok(!bad && Date.now() - t0 < 20000, 'damaged files', bad);
 }
 
 // ---------------------------------------------------------------------------

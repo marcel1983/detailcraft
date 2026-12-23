@@ -2,7 +2,7 @@
 title: Colocar placas y añadir perfiles a medida
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones de tipo I, U, cantonera, T, C o Z conformada en frío, tubo o pletina.
 keywords: placa, plana, perfil a medida, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: cd2f6c42
+from: d78b8248
 ---
 
 ## Colocar una placa
@@ -63,8 +63,8 @@ DetailCraft comprueba que la forma pueda existir. Verá mensajes como «El alma 
 - Masa por metro a partir del área × 7850 kg/m³ (los tamaños del catálogo usan el peso publicado).
 - Los perfiles en I a medida reciben agujeros, recortes, placas de extremo, archivos NC y planos de taller, como los perfiles en I del catálogo.
 - Las pletinas a medida se comportan como placas.
-- Los perfiles en T a medida reciben agujeros en el alma y el ala, recortes, archivos NC y planos de taller. Las C y Z conformadas en frío reciben agujeros y planos de taller, pero no recortes ni archivo NC.
-- Los perfiles en U, las cantoneras y los tubos a medida reciben agujeros, y los perfiles en U y los tubos rectangulares también recortes. Un tubo redondo con agujeros se queda sin archivo NC.
+- Los perfiles en T a medida reciben agujeros en el alma y el ala, recortes, archivos NC y planos de taller. Las C y Z conformadas en frío reciben agujeros, planos de taller y archivos NC (como sección especial, para máquinas que las aceptan), pero no recortes.
+- Los perfiles en U, las cantoneras y los tubos a medida reciben agujeros, y los perfiles en U y los tubos rectangulares también recortes. Un tubo redondo con agujeros va desarrollado en su archivo NC.
 
 ### Editar o quitar un perfil a medida
 

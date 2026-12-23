@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 198b10db
+from: f25ae001
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -30,7 +30,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Herramientas de corte, ajuste y corte poligonal | Entallas (superiores o inferiores, en cualquier extremo) en perfiles en I, perfiles en U y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de unión son automáticos |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas en CSV. Su diseño es fijo |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, alzados y planos de conjunto, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o añadir cotas en ellos; nada más de una hoja se edita |
-| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. Algunas formas se quedan sin archivo ([Qué no se escribe](topic:nc-export#what-is-not-written)) |
+| Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con armaduras |
 | Armadura en cualquier pieza de hormigón | Zapatas aisladas con emparrillado inferior y barras de arranque, y vigas, pilares, losas y muros rectangulares en la pestaña {{ui:Hormigón}} ([Detallar vigas, pilares, losas y muros de hormigón armado](topic:reinforced-concrete)) |
 | Modelo guardado en una carpeta de proyecto, con varios usuarios | Un archivo `.detailcraft` en su ordenador. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en equipo con TeamWork](topic:work-live)) |
