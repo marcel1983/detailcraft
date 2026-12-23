@@ -10350,7 +10350,7 @@
   },
   "bcf.read.project": "Proyecto en el archivo: {name}.",
   "bcf.read.pieces": "{here} de las {n} piezas que señalan sus vistas están en este modelo.",
-  "bcf.read.nopieces": "Ninguna de las {n} piezas que señalan sus vistas está en este modelo. Las vistas igual abren en su lugar. Las piezas se encuentran por los identificadores del archivo IFC hecho de este modelo.",
+  "bcf.read.nopieces": "Piezas que señalan sus vistas: {n}. Ninguna está en este modelo. Las vistas igual abren en su lugar. Las piezas se encuentran por los identificadores del archivo IFC hecho de este modelo.",
   "bcf.read.notes": "Lo que no se entendió o quedó fuera",
   "bcf.read.keep": "Lo que esta aplicación no usa (enlaces, documentos, planos de corte, colores y lo que otros programas añaden) se guarda dentro del modelo y vuelve en el archivo que escriba.",
   "bcf.read.go": {

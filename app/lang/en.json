@@ -10448,7 +10448,7 @@
   },
   "bcf.read.project": "Project in the file: {name}.",
   "bcf.read.pieces": "{here} of the {n} pieces its views point at are in this model.",
-  "bcf.read.nopieces": "None of the {n} pieces its views point at is in this model. The views still open at their place. Pieces are found by the ids of the IFC file made from this model.",
+  "bcf.read.nopieces": "Pieces its views point at: {n}. None of them is in this model. The views still open at their place. Pieces are found by the ids of the IFC file made from this model.",
   "bcf.read.notes": "What was not understood or left out",
   "bcf.read.keep": "What this app does not use (links, documents, clipping planes, colors and what other programs add) is kept inside the model and goes back in the file you write.",
   "bcf.read.go": {
