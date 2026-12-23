@@ -25,7 +25,7 @@ import { rightsNeeded, phaseWhy, lockWhy } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { sum, room as diskRoom } from './disk.mjs';
 
-export const LIMITS = Object.freeze({ ops: 100000, nodes: 3e6, depth: 40, away: 60e3, log: 2000, rollEdits: 200, rollBytes: 20e6, rollAge: 1800e3, presence: 8192, text: 48e6, freeDisk: 30e6 });
+export const LIMITS = Object.freeze({ ops: 100000, nodes: 3e6, depth: 40, away: 8e3, log: 2000, rollEdits: 200, rollBytes: 20e6, rollAge: 1800e3, presence: 8192, text: 48e6, freeDisk: 30e6 });
 const CLOSED = new Set(['format', 'version', 'formatVersion', 'seq', 'copyOf']);
 const BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
 const token = () => crypto.randomBytes(24).toString('base64url');

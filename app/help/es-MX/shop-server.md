@@ -1,8 +1,8 @@
 ---
-title: "El servidor del taller: un modelo para todos, con permisos"
+title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: db644299
+from: e8cc2438
 ---
 
 ## Qué aprenderá

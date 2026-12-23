@@ -1,5 +1,5 @@
 ---
-title: "The shop's server: one model for everybody, with permissions"
+title: The shop's server: one model for everybody, with permissions
 summary: Keep the models on one computer of the shop, give each person a name, a password and only the rights they need, work on together, go on without connection, and get back to an earlier version. How to install it, open it to the network, back it up and move it.
 section: tasks
 order: 136

@@ -14,7 +14,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), H
 const app = (f) => import(pathToFileURL(path.join(HERE, 'app', f)).href), srv = (f) => import(pathToFileURL(path.join(HERE, 'server', f)).href);
 const { strings, appPage, pickLang, hashes, translate } = await srv('page.mjs');
 const I18n = await app('i18n.js'); I18n.init({ strings: strings('en') });
-const { Model, starterState } = await app('model.js'), { createLive } = await app('live.js'), { LiveClient, pack, unpack } = await app('live-client.js');
+const { Model, starterState } = await app('model.js'), { createLive } = await app('live.js'), { LiveClient, pack } = await app('live-client.js'), { Kept, offlineUndo, whyText } = await app('central.js');
 const { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig, goodHost, addresses } = await srv('config.mjs'), { frame, answerKey } = await srv('ws.mjs');
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x !== undefined ? ' — ' + JSON.stringify(x)?.slice(0, 600) : '')); } };
@@ -121,9 +121,9 @@ class WS {   // enough of the browser's
 const URL_ = `ws://${HOST}/ws/${P}`, cookie = (as) => ({ Cookie: 'dc_session=' + as.cookie });
 async function person(as, token = as.token, extra = {}) {
   const m = new Model(starterState('own')), live = createLive(() => m), says = [], refused = [];
-  function Sock(url) { return new WS(url, { ...cookie(as), ...extra }); }
-  const c = new LiveClient({ adapter: live, url: URL_, WebSocket: Sock, name: 'whatever he says', proof: { t: token } }); c.on('warn', (b) => says.push(b)); c.on('refused', (r) => refused.push(r)); live.bind(c); c.connect(); await until(() => c.status === 'live' || c.final, 6000);
-  return { m, live, c, says, refused, end: () => { c.leave(); live.unbind(); } };
+  let cut = false; function Sock(url) { return new WS(cut ? url.replace(/:\d+/, ':1') : url, { ...cookie(as), ...extra }); }
+  const c = new LiveClient({ adapter: live, url: URL_, WebSocket: Sock, name: 'whatever he says', proof: { t: token, away: null } }); c.on('warn', (b) => says.push(b)); c.on('refused', (r) => refused.push(r)); live.bind(c); c.connect(); await until(() => c.status === 'live' || c.final, 6000);
+  return { m, live, c, says, refused, cut(on) { cut = on; if (on) c.conn?.t?.close?.(); }, end: () => { c.leave(); live.unbind(); } };
 }
 {
   const a = await person(B), d = await person(D); ok(a.c.status === 'live' && d.c.status === 'live' && a.m.state.members.length === 4, 'in over a real line', [a.c.status, d.c.status]);
@@ -160,6 +160,23 @@ async function person(as, token = as.token, extra = {}) {
   const st = (await ask('/api/state', { as: B })).j; ok(st.projects[0].bytes > 1000 && st.disk && st.copies.list.length === 2 && st.projects[0].in.length === 2 && !JSON.stringify(st).includes('scrypt'), 'the state');
   // a thread that dies
   const room = projects.rooms.get(P); const n = a.c.q; await room.w.terminate(); ok(await until(() => a.c.status === 'live' && projects.rooms.get(P) && projects.rooms.get(P) !== room, 9000) && a.c.q === n, 'when the thread of a project dies it opens again as it was', [a.c.status, a.c.q, n]);
+  // the line is lost: go on, undo, and come back
+  const same = (x) => x.m.toJSON().replace(/"seq": ?\d+/, '');
+  {
+    const id = (i) => a.m.state.members[i].id, prof = (x, i) => x.m.member(id(i)).profile, u = offlineUndo(k.m, k.c, () => k.c.status !== 'live'), set = (i, p) => k.m.change('P' + p, (tx) => tx.updateMember(id(i), { profile: p })), w0 = prof(k, 3);
+    const gone = Date.now(), q0 = k.c.q; k.cut(true); ok(await until(() => k.c.status !== 'live'), 'the line is lost', k.c.status); u.gone();
+    set(0, 'W12X26'); set(2, 'W12X35'); set(3, 'W12X40'); ok(k.c.pending.length === 3 && k.m.canUndo && k.m.undo() === 'PW12X40' && prof(k, 3) === w0 && k.m.canRedo && k.m.redo() === 'PW12X40' && prof(k, 3) === 'W12X40' && k.m.undo() && k.c.pending.length === 2, 'undo and redo without the server', [k.c.pending.length, prof(k, 3)]);
+    // kept in the browser, and found by the next window only when this one is gone
+    const all = new Map(), box = { list: async () => [...all.values()], put: async (r) => { all.set(r.id, structuredClone(r)); }, drop: async (x) => { all.delete(x); } }, flag = new Map(), flags = { getItem: (x) => flag.get(x) ?? null, setItem: (x, v) => flag.set(x, v), removeItem: (x) => flag.delete(x) }; let now = 1e12;
+    const who = { project: P, user: dan.id }, opt = { now: () => now, wait: (f) => f(), flags }, K = new Kept(box, who, opt), K2 = new Kept(box, who, opt); K.note(k.c, () => 'the model'); await K.job; const r = [...all.values()][0];
+    ok(r.pending.length === 2 && r.copy === 'the model' && !JSON.stringify(r).includes(D.cookie), 'what waits is kept'); ok((await K2.left()).length === 0, 'an open window keeps its own'); now += 20e3; ok((await K2.left()).length === 1 && (await new Kept(box, { ...who, user: eva.id }, opt).left()).length === 0 && (await new Kept(box, { ...who, project: 'x' }, opt).left()).length === 0, 'one that is gone leaves it to the same person, in the same project');
+    now -= 20e3; K.closing(); ok((await K2.left()).length === 1, 'closed on purpose, at once'); K2.take(r); ok(flag.size === 0 && (await K2.left()).length === 0, 'and only once');
+    const bad = new Kept({ ...box, put: async () => { throw new Error('full'); } }, who, opt), say = console.warn; console.warn = () => {}; bad.note(k.c); await bad.job; console.warn = say; ok(bad.failed, 'a browser that can keep nothing says so');
+    // meanwhile somebody changes one of the two
+    a.m.change('Other', (tx) => tx.updateMember(id(2), { profile: 'W16X40' })); await until(() => !a.c.pending.length); const n0 = k.refused.length; k.c.o.proof.away = { q: q0, n: k.c.n }; await wait(Math.max(0, 8500 - (Date.now() - gone))); k.cut(false);
+    ok(await until(() => k.c.status === 'live' && !k.c.pending.length, 20000), 'back again', [k.c.status, k.c.pending.length]); u.back(); ok(await until(() => prof(a, 0) === 'W12X26' && prof(k, 2) === 'W16X40' && k.refused.length === n0 + 1) && prof(a, 2) === 'W16X40' && same(k) === same(a), 'what does not clash goes in, what does is put back, and both see the same', [prof(a, 0), prof(k, 2), k.refused.length - n0]);
+    const w = k.says.filter((x) => x.dc === 'why').at(-1); ok(w?.code === 'changed' && whyText(w, 'PW12X35').includes('The boss changed the same thing'), 'with who did it', w); K.note(k.c); await K.job; ok(all.size === 0, 'and nothing is left in the browser');
+  }
   a.end(); k.end(); ok(await until(() => !projects.rooms.size, 9000), 'a project nobody is in is closed after a while');
   ok(!log.some((s) => PW.some((p) => s.includes(p)) || s.includes(B.cookie) || s.includes(B.token)), 'no password and no secret in the log'); ok(log.some((s) => /dan signed in from 127/.test(s)) && !log.some((s) => /^error/.test(s)), 'and what is there', log.filter((s) => /error|trouble/i.test(s)).slice(0, 3));
   ok((await post(`/api/p/${P}/remove`, { name: 'Bodega <b>1</b>' }, B)).status === 200 && fs.readdirSync(path.join(DIR, 'removed')).length === 1 && !(await ask('/api/projects', { as: B })).j.projects.length, 'a project taken off is put aside, not deleted');
