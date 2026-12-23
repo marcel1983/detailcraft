@@ -11711,6 +11711,8 @@
   "cmp.a.new": "Plano nuevo",
   "cmp.a.gone": "Retirar",
   "cmp.a.renamed": "Otra marca, misma pieza",
+  "cmp.a.remarked": "Volver a dibujar: tiene otras marcas de pieza",
+  "cmp.a.count": "Volver a dibujar: otra cantidad de piezas",
   "cmp.i.changed": "Cambió desde entonces",
   "cmp.i.gone": "Ya no está en el modelo",
   "cmp.i.same": "Como se emitió",

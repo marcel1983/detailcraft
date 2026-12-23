@@ -23,6 +23,8 @@ export function planWhole(now, old) {
 }
 const everyId = (s) => { const out = new Set(), walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.id === 'string') out.add(v.id); for (const k in v) if (typeof v[k] === 'object') walk(v[k]); } }; walk(s); return out; };
 
+/** Back where it was in the list, after the one it came after: of two joints that share bolts, the first has them (build.js). */
+function into(list, x, was, id, map) { let i = was.findIndex((q) => q.id === id), at = -1; while (--i >= 0 && at < 0) { const to = map.get(was[i].id); if (to) at = list.findIndex((q) => q.id === to); } list.splice(at + 1, 0, x); }
 export function planPicked(now, old, picked, match, newId) {
   const next = clone(now), ids = everyId(now), notes = new Map(), also = [], want = new Set(picked), note = (k, name) => { const e = notes.get(k) || notes.set(k, { k, n: 0, names: [] }).get(k); e.n++; if (name && e.names.length < 12) e.names.push(name); };
   const all = match.rows || picked, goneM = new Map(all.filter((r) => r.list === 'members' && r.state === 'gone').map((r) => [r.was, r])), pull = (id) => { const r = goneM.get(id); if (r && !want.has(r)) { want.add(r); also.push(r); if (r.a.attach) pull(r.a.attach); } };
@@ -39,7 +41,7 @@ export function planPicked(now, old, picked, match, newId) {
   const tagged = new Set([...(next.gens || []), ...(next.plant || [])].map((g) => g.id)), nested = (l, mine) => (l || []).map((h) => (h.id && ids.has(h.id) && !mine.has(h.id) ? { ...h, id: give('', h.id[0]) } : h));
   for (const r of L('members')) {
     if (r.state === 'added') continue; const m = clone(r.a), here = r.state === 'changed' ? next.members.findIndex((x) => x.id === r.id) : -1, mine = new Set([...(r.b?.holes || []), ...(r.b?.cuts || []), ...(r.b?.preps || [])].map((h) => h.id)); m.id = r.state === 'changed' ? r.id : idOf.get(r.was); m.holes = nested(m.holes, mine); m.cuts = nested(m.cuts, mine); if (m.preps) m.preps = nested(m.preps, mine);
-    if (m.attach) { const to = idOf.get(m.attach); if (to && next.members.some((x) => x.id === to) || to && L('members').some((q) => idOf.get(q.was) === to)) m.attach = to; else { delete m.attach; delete m.weld; delete m.role; note('free'); } } if (m.gen && !tagged.has(m.gen.split(':')[0])) delete m.gen; section(m.profile); phase(m.phase); if (here >= 0) next.members[here] = m; else next.members.push(m);
+    if (m.attach) { const to = idOf.get(m.attach); if (to && next.members.some((x) => x.id === to) || to && L('members').some((q) => idOf.get(q.was) === to)) m.attach = to; else { delete m.attach; delete m.weld; delete m.role; note('free'); } } if (m.gen && !tagged.has(m.gen.split(':')[0])) delete m.gen; section(m.profile); phase(m.phase); if (here >= 0) next.members[here] = m; else into(next.members, m, old.members, r.was, idOf);
   }
   // the joints; one of today that holds the same end gives way
   for (const r of L('connections')) {
@@ -47,7 +49,7 @@ export function planPicked(now, old, picked, match, newId) {
     if (c.extra) { const own = (old.ownConns || []).find((d) => d.id === c.extra.own); if (own) { const b = (next.ownConns || []).find((d) => d.id === own.id || d.name === own.name); if (!b) (next.ownConns ||= []).push(clone(own)); else { c.extra.own = b.id; if (!sameThing({ ...own, id: 0 }, { ...b, id: 0 })) note('own', own.name); } } const x = mapExtra(c, { member: (id) => idOf.get(id) || (next.members.some((m) => m.id === id) ? id : undefined), conn: (id) => connOf.get(id), footing: (id) => feet.get(id) }); if (x) c.extra = x; else delete c.extra; }
     if (!membersOf(c).every((id) => next.members.some((m) => m.id === id))) { note('joints-gone', c.id); continue; }
     const takes = new Set(kindAsk(c, 'takes', c) || []); for (const o of next.connections) if (o.id !== c.id && !drop.has(o.id) && (kindAsk(o, 'takes', o) || []).some((k) => takes.has(k)) && !L('connections').some((q) => q.state === 'changed' && q.id === o.id)) { drop.add(o.id); note('joints-replaced', o.id); }
-    const at = next.connections.findIndex((x) => x.id === c.id); if (at >= 0) next.connections[at] = c; else next.connections.push(c);
+    const at = next.connections.findIndex((x) => x.id === c.id); if (at >= 0) next.connections[at] = c; else into(next.connections, c, old.connections, r.was, connOf);
   }
   if (drop.size) next.connections = next.connections.filter((c) => !drop.has(c.id));
   if (next.welds) { const have = new Set([...next.members, ...next.connections, ...(next.stairs || []), ...(next.plant || [])].map((x) => x.id)), was = next.welds.length; next.welds = next.welds.filter((w) => w.on.every((id) => have.has(String(id).split('.')[0]))); for (let i = next.welds.length; i < was; i++) note('weld'); }

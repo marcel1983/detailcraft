@@ -11809,6 +11809,8 @@
   "cmp.a.new": "New drawing",
   "cmp.a.gone": "Withdraw",
   "cmp.a.renamed": "Other mark, same piece",
+  "cmp.a.remarked": "Draw again: part marks on it are others",
+  "cmp.a.count": "Draw again: another number of pieces",
   "cmp.i.changed": "Changed since",
   "cmp.i.gone": "No longer in the model",
   "cmp.i.same": "As issued",

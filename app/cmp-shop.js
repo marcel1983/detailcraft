@@ -3,7 +3,7 @@
  * cmp-shop.js — what a change of the model means for what was drawn, cut and listed: which drawings, NC files and lists to issue again, and which pieces that were issued are other
  * pieces now. No DOM.
  *
- *   reissue(R, A, B) → { marks: [{ of: 'part' | 'asm', mark, was, state: 'changed' | 'new' | 'gone' | 'renamed', na, nb }], sheets: [{ id, kind, name, state, rev, date, n }], nc: [the marks of parts whose file is another one], lists: [keys] }
+ *   reissue(R, A, B) → { marks: [{ of: 'part' | 'asm', mark, was, state: 'changed' | 'new' | 'gone' | 'renamed', na, nb }], sheets: [{ id, kind, name, state (also 'remarked': the same steel with other part marks on it; 'count': another number of pieces, which the drawing says), rev, date, n }], nc: [the marks of parts whose file is another one], lists: [keys] }
  *     R: compareModels (cmp-diff.js). rev, date: the last issue of that drawing, '' when it never was issued
  *     A mark says 'changed' when the piece that has it is not the one that had it; 'renamed' when the piece is the same and only its mark is another
  *   sinceIssue(B) → [{ sheet, number, rev, date, state: 'same' | 'changed' | 'gone' | 'unknown', marks?: [mark], ids: [part ids that changed], lost: [part ids that are gone] }]     every drawing that was issued, against the model now
@@ -14,6 +14,7 @@
 import { partPrints } from './drawings.js';
 import { elevDepthOf } from './elevdepth.js';
 import { elevationsOf } from './elevations.js';
+import { membersOf } from './conn-kinds.js';
 
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 /** Mark → the prints of the pieces that have it, and how many they are. */
@@ -33,10 +34,14 @@ function reach(S, m, N) { const p = S.built.byId.get(m.id)?.profile, h = (p ? Ma
 const at0 = (p, N) => (p ? p[0] * N[0] + p[1] * N[1] + p[2] * N[2] : 0);
 
 export function reissue(R, A, B) {
+  [A, B] = [A, B].map((S) => ({ ...S, conns: new Map(S.state.connections.map((c) => [c.id, c])) }));
   const last = new Map((B.state.issues || []).map((x) => [x.sheet, x])), rev = (id) => { const x = last.get(id); return { rev: x?.rev || '', date: x?.date || '' }; };
   const parts = markStates(A, B, 'part'), asms = markStates(A, B, 'asm'), marks = [...asms, ...parts], sheets = [], add = (id, kind, name, state, n) => sheets.push({ id, kind, name, state, n, ...rev(id) });
-  for (const x of asms) if (x.state !== 'count' && x.state !== 'gone-name') add('assembly:' + (x.mark || x.was), 'assembly', x.mark || x.was, x.state, x.nb || x.na); else if (x.state === 'gone-name') add('assembly:' + x.was, 'assembly', x.was, 'gone', x.na);
-  for (const x of parts) if (x.state !== 'count') add('shop:' + (x.mark || x.was), 'part', x.mark || x.was, x.state === 'gone-name' ? 'gone' : x.state, x.nb || x.na);
+  for (const x of asms) if (x.state !== 'gone-name') add('assembly:' + (x.mark || x.was), 'assembly', x.mark || x.was, x.state, x.nb || x.na); else add('assembly:' + x.was, 'assembly', x.was, 'gone', x.na);
+  for (const x of parts) add('shop:' + (x.mark || x.was), 'part', x.mark || x.was, x.state === 'gone-name' ? 'gone' : x.state, x.nb || x.na);
+  // an assembly that is the same steel, with other part marks written on it
+  const inside = (S) => { const m = new Map(); for (const [id, g] of S.marks.asmOf) (m.get(g) || m.set(g, []).get(g)).push(S.marks.partMark.get(id) || ''); const out = new Map(); for (const r of S.marks.assemblies) out.set(r.mark, (m.get(r.ids[0]) || []).sort().join()); return out; }, inA = inside(A), inB = inside(B), told = new Map(asms.map((x) => [x.mark || x.was, x]));
+  for (const r of B.marks.assemblies) if (!told.has(r.mark) && inA.has(r.mark) && inA.get(r.mark) !== inB.get(r.mark)) add('assembly:' + r.mark, 'assembly', r.mark, 'remarked', r.ids.length);
   // plans and elevations: what is drawn on them of a piece is its section, place, turn and assembly mark
   const seen = R.rows.filter((r) => r.list === 'members' && (r.state !== 'changed' || r.changes.some((c) => ['section', 'material', 'length', 'place', 'turn', 'cuts'].includes(c.cat) || ['asmMark', 'studs', 'made', 'unmade', 'home', 'attach', 'finish'].includes(c.k)))), feet = R.rows.filter((r) => ['footings', 'stairs', 'rc'].includes(r.list) && r.at), grids = R.rows.filter((r) => r.list === 'grids' || r.list === 'moreGrids'), levels = R.rows.filter((r) => r.list === 'levels');
   const hits = (N, lo, hi) => { let n = 0; for (const r of seen) if ([[A, r.a], [B, r.b]].some(([S, m]) => { const q = m && reach(S, m, N); return q && q[1] >= lo && q[0] <= hi; })) n++; for (const r of feet) { const z = at0(r.at, N); if (z >= lo - 1500 && z <= hi + 1500) n++; } return n; };
@@ -44,7 +49,7 @@ export function reissue(R, A, B) {
   for (const l of A.state.levels) if (!lv.some((q) => q.name === l.name)) add('plan:' + l.name, 'plan', l.name, 'gone', 0);
   for (const [axis, N] of [['y', [0, 1, 0]], ['x', [1, 0, 0]]]) { const old = new Set(A.state.grids[axis].map((g) => g.label)), cross = grids.some((r) => (r.b || r.a).axis !== axis) || levels.length > 0; for (const g of B.state.grids[axis]) { const d = elevDepthOf(B.state, g), n = hits(N, g.at - d, g.at + d); if (n || cross || grids.some((r) => r.b?.axis === axis && r.b.label === g.label)) add('elevation:' + axis + ':' + g.label, 'elevation', g.label, old.has(g.label) ? 'changed' : 'new', n); } for (const g of A.state.grids[axis]) if (!B.state.grids[axis].some((q) => q.label === g.label)) add('elevation:' + axis + ':' + g.label, 'elevation', g.label, 'gone', 0); }
   for (const E of elevationsOf(B.state)) { if (E.kind === 'ray' || !E.N || !Number.isFinite(E.at)) { if (seen.length || grids.length) add('elevation:' + E.name, 'elevation', E.label || E.name, 'changed', seen.length); continue; } const n = hits(E.N, E.at - E.depth, E.at + E.depth); if (n || grids.length || levels.length) add('elevation:' + E.name, 'elevation', E.label || E.name, 'changed', n); }
-  const conns = R.rows.filter((r) => r.list === 'connections' && r.only !== 'mark'), foot = R.rows.filter((r) => r.list === 'footings' || (r.list === 'connections' && r.only !== 'mark' && (r.a || r.b).type === 'baseplate')); if (foot.length) add('anchor', 'anchor', '', 'changed', foot.length); if (conns.length) add('field:1', 'field', '', 'changed', conns.length);
+  const conns = R.rows.filter((r) => r.list === 'connections' && r.only !== 'mark'), onRods = new Set([A, B].flatMap((S) => S.built.bolts.filter((b) => b.kind === 'ANCHORBOLT').flatMap((b) => { const c = S.conns.get(b.conn); return c ? membersOf(c) : []; }))), foot = R.rows.filter((r) => r.list === 'footings' || (r.list === 'connections' && r.only !== 'mark' && (r.a || r.b).type === 'baseplate') || (r.list === 'members' && (onRods.has(r.id) || onRods.has(r.was)) && seen.includes(r))); if (foot.length || grids.length) add('anchor', 'anchor', '', 'changed', foot.length); const named = R.rows.filter((r) => r.list === 'members' && r.changes.some((c) => c.k === 'mark' || c.k === 'asmMark')); if (conns.length || named.length) add('field:1', 'field', '', 'changed', conns.length);
   for (const r of R.rows) if (r.list === 'stairs' || r.list === 'gens') if ((r.b || r.a).gen !== false) add((r.list === 'stairs' ? 'stair:' : 'gen:') + (r.id || r.was), r.list === 'stairs' ? 'stair' : 'gen', (r.b || r.a).name || (r.b || r.a).rec?.name || (r.b || r.a).kind || '', r.state === 'added' ? 'new' : r.state === 'gone' ? 'gone' : 'changed', 1);
   const nc = parts.filter((x) => !['count', 'gone-name'].includes(x.state)), lists = [], real = R.rows.filter((r) => r.only !== 'mark'), steel = parts.length > 0, bolts = conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.k === 'bolts')) || R.rows.some((r) => r.list === 'bolts');
   if (steel) lists.push('parts', 'cut'); if (asms.length) lists.push('assemblies'); if (bolts) lists.push('bolts'); if (conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.cat === 'welds')) || R.rows.some((r) => r.list === 'welds')) lists.push('welds'); if (real.some((r) => r.erect) || asms.length) lists.push('erection'); if (R.rows.some((r) => r.list === 'footings' || r.list === 'rc')) lists.push('rebar');
