@@ -53,15 +53,18 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   box.append(grid);
 
   // the load cases
+  const braces = conn.braces || [], pull = (c, id) => c?.braces?.[id] ?? (braces.length === 1 ? c?.N : undefined) ?? conn.extra?.braces?.[id]?.P ?? 0;   // a gusset: a force for each brace
   const setCase = (i, patch) => save({ cases: cases.map((c, k) => (k === i ? { ...c, ...patch, ...('name' in patch ? {} : { src: undefined }) } : c)) });   // a force typed over is not the frame's any more
   cases.forEach((c, i) => {
     const one = el('fieldset', { className: 'dc-aisc-case', 'data-aisc-case': i }, el('legend', {}, c.name || t('aisc.case.new', { n: i + 1 }))), g = el('div', { className: 'dc-props' });
     g.append(...field(t('aisc.case.name'), textIn(c.name, (name) => setCase(i, { name }), { max: 40 })));
-    for (const k of ['V', 'N', 'M', 'H', 'Mz', 'T']) { if ((k === 'Mz' || k === 'T') && !c[k]) continue; const kind = R.caseKind(k); g.append(...field(t('aisc.case.' + k, { u: R.typedName(kind, set) }), numIn(Math.round(R.toShown(c[k] || 0, kind, set) * 1000) / 1000, (x) => setCase(i, { [k]: R.fromShown(x, kind, set) })))); }
+    const force = (label, v, put) => g.append(...field(label, numIn(Math.round(R.toShown(v || 0, 'force', set) * 1000) / 1000, (x) => put(R.fromShown(x, 'force', set)))));
+    if (braces.length) braces.forEach((b) => force(t('aisc.case.brace', { name: state.members.find((m) => m.id === b.id)?.name || b.id, u: R.typedName('force', set) }), pull(c, b.id), (x) => setCase(i, { braces: { ...Object.fromEntries(braces.map((q) => [q.id, pull(c, q.id)])), [b.id]: x }, N: undefined })));
+    else for (const k of ['V', 'N', 'M', 'H', 'Mz', 'T']) { if ((k === 'Mz' || k === 'T') && !c[k]) continue; const kind = R.caseKind(k); g.append(...field(t('aisc.case.' + k, { u: R.typedName(kind, set) }), numIn(Math.round(R.toShown(c[k] || 0, kind, set) * 1000) / 1000, (x) => setCase(i, { [k]: R.fromShown(x, kind, set) })))); }
     one.append(g, el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-del': i, 'aria-label': t('aisc.case.del') + ': ' + (c.name || t('aisc.case.new', { n: i + 1 })), onclick: () => save({ cases: cases.filter((_, k) => k !== i) }) }, t('aisc.case.del'))));
     box.append(one);
   });
-  const add = () => { if (cases.length >= MAX) return print(t('aisc.case.max', { n: MAX })); save({ cases: [...cases, { name: t('aisc.case.new', { n: cases.length + 1 }), V: 0 }] }); };
+  const add = () => { if (cases.length >= MAX) return print(t('aisc.case.max', { n: MAX })); save({ cases: [...cases, { name: t('aisc.case.new', { n: cases.length + 1 }), ...(braces.length ? { braces: Object.fromEntries(braces.map((b) => [b.id, pull(null, b.id)])) } : { V: 0 }) }] }); };
   const method = d.method || 'LRFD';
   const solved = () => {
     const r = ST.analysis?.result; if (!r || r.error || !r.sol?.ok) return print(t('aisc.solved.none'));
@@ -71,22 +74,23 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
     const keep = worstCases(state, conn, ST.built, s.cases, MAX); if (save({ method, cases: keep }) !== false) print(t('aisc.solved.done', { n: keep.length, of: s.of }));
   };
   box.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-add': '', onclick: add }, t('aisc.case.add')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-solved': '', title: t('aisc.solved.title', { m: method }), onclick: solved }, t('aisc.solved'))));
-  if (cases.length) box.append(el('p', { className: 'dc-note' }, t('aisc.case.signs')));
+  if (cases.length) box.append(el('p', { className: 'dc-note' }, t(braces.length ? 'aisc.case.signs-brace' : 'aisc.case.signs')));
 
   // the answer
-  const res = checkCases(state, conn, ST.built, cases, { version: ST.model.version }), s = res.summary, many = cases.length > 1, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
+  const res = checkCases(state, conn, ST.built, cases, { version: ST.model.version }), s = res.summary, many = cases.length > 1, asked = res.cases.length > 0, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
   publish?.(conn.id, aiscProblems(conn, res, set));
   box.append(el('p', { className: 'dc-note dc-joint-verdict ' + (s.status === 'ok' ? 'is-pass' : s.status === 'fail' ? 'is-hard is-fail' : 'is-open'), 'data-aisc-state': s.status, 'data-aisc-open': s.open },
     [t('aisc.st.' + s.status) + '.', g ? t('aisc.sum.worst', { r: R.ratioText(s.worst), ls: R.lsText(g, t), place: R.placeText(g, t) }) : t('aisc.sum.none'), g && many && g.caseName ? t('aisc.sum.case', { name: g.caseName }) : '', s.open ? t('aisc.all.open', { n: s.open }) + '.' : ''].filter(Boolean).join(' ')));
   if (s.done) box.append(el('div', { className: 'dc-joint-scroll', 'data-joint-scroll': '' }, rowsTable(res, set, many)));
   if (open.length) box.append(el('p', { className: 'dc-sub' }, t('aisc.open.title')), el('ul', { className: 'dc-msgs', 'data-aisc-opens': '' }, ...open.map((r) => el('li', { 'data-aisc-why': r.why }, R.lsText(r, t) + ', ' + R.placeText(r, t) + ': ' + R.whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + r.caseName + ')' : '')))));
-  if (res.assume.length && cases.length) box.append(el('details', { className: 'dc-aisc-assume' }, el('summary', {}, t('aisc.assume.title') + ' (' + res.assume.length + ')'), el('ul', { className: 'dc-msgs' }, ...res.assume.map((a) => el('li', {}, R.assumeText(a, t))))));
+  if (asked && !cases.length) box.append(el('p', { className: 'dc-note', 'data-aisc-own': '' }, t('aisc.case.own')));
+  if (res.assume.length && asked) box.append(el('details', { className: 'dc-aisc-assume' }, el('summary', {}, t('aisc.assume.title') + ' (' + res.assume.length + ')'), el('ul', { className: 'dc-msgs' }, ...res.assume.map((a) => el('li', {}, R.assumeText(a, t))))));
 
   const opts = () => ({ state, conn, built: ST.built, res, t, set, date: localDay(), name: ctx.fileName?.() || '' }), name = () => [ctx.fileName?.(), conn.id, t('aisc.file')].filter(Boolean).join('-');
   const pdf = async () => { const q = R.strengthPdf(opts()); if ((await ctx.download(name() + '.pdf', q.bytes, 'application/pdf')) === false) return; print(q.missing ? t('aisc.missing', { n: q.missing }) : t('aisc.done.pdf')); };
   const csv = async () => { if ((await ctx.download(name() + '.csv', '﻿' + R.strengthCsv(opts()), 'text/csv')) !== false) print(t('aisc.done.csv')); };
   const acts = el('div', { className: 'dc-actions' });
-  if (cases.length) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-pdf': '', onclick: pdf }, t('aisc.pdf')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-csv': '', onclick: csv }, t('aisc.csv')));
+  if (asked) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-pdf': '', onclick: pdf }, t('aisc.pdf')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-csv': '', onclick: csv }, t('aisc.csv')));
   if (useEn) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-joint-use-en': '', title: t('aisc.use-en.title'), onclick: useEn }, t('aisc.use-en')));
   if (acts.childNodes.length) box.append(acts);
   return box;

@@ -25,6 +25,7 @@ export function combosFor(frame, sol, method) {
 }
 
 export function placeOf(state, conn) {
+  if (conn.braces?.length) return [conn.braces[0].id, conn.braces[0].end];
   const [first] = endsOf(conn); if (first?.[1]) return first;
   const id = conn.column && state.members.some((m) => m.id === conn.column) ? conn.column : null, end = id && endAt(state, conn, id);
   return end ? [id, end] : null;
@@ -38,12 +39,18 @@ export function forcesOf(state, frame, sol, combo, [id, which], D) {
   return { V: r4(-dot(F, m.up) / 1e3), N: r4(dot(F, m.away) / 1e3), M: r4(dot(Q, cross(m.up, m.away)) / 1e6), H: r4(dot(F, m.u) / 1e3), Mz: r4(dot(Q, m.up) / 1e6), T: r4(dot(Q, m.away) / 1e6) };
 }
 
+/** A gusset with braces: what each brace pulls with (kN), when all of them are in the frame. */
+function braceForces(state, frame, sol, combo, conn, D) {
+  const own = conn.braces.map((b) => [b.id, forcesOf(state, frame, sol, combo, [b.id, b.end], D)?.N]);
+  return own.every(([, v]) => v !== undefined) ? { braces: Object.fromEntries(own) } : null;
+}
+
 export function solvedCases(state, conn, built, frame, sol, method) {
   const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length) return { cases: [], of: 0, why: 'not-in-analysis' };
   if (!combos.length) return { cases: [], of: 0, why: 'no-combos' };
   const D = describe(state, conn, built), seen = new Set(), cases = [];
   for (const cb of combos) {
-    const f = forcesOf(state, frame, sol, cb, at, D); if (!f) continue; const key = JSON.stringify(f); if (seen.has(key)) continue; seen.add(key);
+    const f = conn.braces?.length ? braceForces(state, frame, sol, cb, conn, D) : forcesOf(state, frame, sol, cb, at, D); if (!f) continue; const key = JSON.stringify(f); if (seen.has(key)) continue; seen.add(key);
     cases.push({ name: cb.name || cb.id, ...Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== 0 || k === 'V')) });
   }
   const real = cases.filter((c) => !idle(c)), h = real.length ? frameHash(frame.model) : ''; if (real.length) return { cases: real.map((c) => ({ ...c, src: { h, m: method === 'ASD' ? 'ASD' : 'LRFD' } })), of: combos.length, why: null };   // a combination that leaves the joint alone asks nothing of it

@@ -29,18 +29,19 @@ const productOf = (prof, own) => (prof.kind === 'PL' ? 'plate' : prof.kind === '
 const thickOf = (k) => k.tf || k.t || k.tw || 0;
 
 export function describe(state, conn, built) {
+  const also = conn.extra?.shareWith || null, ours = (id) => id === conn.id || (also !== null && id === also);   // a plate that another connection of the pair makes for both (a through-plate): its plate and its welds are this one's too
   const parts = new Map(), put = (id) => {
     if (parts.has(id)) return parts.get(id);
     const part = built.byId.get(id); if (!part) return null;
-    const prof = part.profile, p = { id, part, prof, own: part.conn === conn.id, name: prof.name, member: part.member || null, formed: !!(part.curve || part.bends?.list?.length || part.bends?.length), mat: materialOf(part.material, { product: productOf(prof), thickness: thickOf(prof) }) };
+    const prof = part.profile, p = { id, part, prof, own: ours(part.conn), name: prof.name, member: part.member || null, formed: !!(part.curve || part.bends?.list?.length || part.bends?.length), mat: materialOf(part.material, { product: productOf(prof), thickness: thickOf(prof) }) };
     parts.set(id, p); return p;
   };
-  for (const p of built.parts) if (p.conn === conn.id) put(p.id);
+  for (const p of built.parts) if (ours(p.conn)) put(p.id);
   const mine = built.bolts.filter((b) => b.conn === conn.id || b.also === conn.id), list = new Map(mine.map((b) => [b, []])), set = new Set(mine);
   if (mine.length) for (const q of boltedHoles(built, (b) => set.has(b))) { const s = dot(sub(q.at, q.bolt.head), q.bolt.axis); put(q.part.id); list.get(q.bolt).push({ id: q.part.id, part: q.part, h: q.h, face: q.h.face, t: q.t, s, at: q.at }); }
   const groups = new Map();
   for (const [bolt, through] of list) {
-    const plies = through.filter((q) => !q.part.conn || q.part.conn === conn.id), shared = plies.length < through.length;
+    const plies = through.filter((q) => !q.part.conn || ours(q.part.conn)), shared = plies.length < through.length;
     plies.sort((a, b) => a.s - b.s); const key = plies.map((q) => q.id + ':' + q.face + (q.h.wall || '')).join('|') + '/' + bolt.d + bolt.grade;
     // the same parts from the other side are the same joint
     const back = plies.slice().reverse().map((q) => q.id + ':' + q.face + (q.h.wall || '')).join('|') + '/' + bolt.d + bolt.grade, g = groups.get(key) || groups.get(back);
@@ -57,14 +58,14 @@ export function describe(state, conn, built) {
   }
   const memberOf = (id) => state.members.find((m) => m.id === id) || null, welds = [];
   for (const w of built.welds) {
-    const mineW = w.conn === conn.id, hand = w.hand && w.between.some((id) => parts.get(id)?.own); if (!mineW && !hand) continue;
+    const mineW = ours(w.conn), hand = w.hand && w.between.some((id) => parts.get(id)?.own); if (!mineW && !hand) continue;
     const a = put(w.between[0]), b = put(w.between[1]); if (!a || !b) continue;
     welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...weldLinesOf(w, a.part, b.part, memberOf) });
   }
   const ids = kindIds(conn); for (const id of ids) put(id);
   return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p)) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
 }
-const kindIds = (c) => (kindOfType(c.type)?.ids || []).map((k) => c[k]).filter(Boolean);
+const kindIds = (c) => [...(kindOfType(c.type)?.ids || []).map((k) => c[k]), ...(c.braces || []).map((b) => b.id)].filter(Boolean);
 
 /**
  * A weld's lines in the model. By hand: its own path. A connection's: the edges of the plate that touch the other part, which must come to the length the weld is

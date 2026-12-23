@@ -15,18 +15,19 @@
 import { describe } from './describe.js';
 import { context, boltFit, idle } from './joints.js';
 import { checkOf } from './kinds.js';
+import './kinds-more.js';
 import { summary } from './strength.js';
-import { membersOf } from '../conn-kinds.js';
+import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
 
 export function checkJoint(state, conn, built, force, { method = null, D = null } = {}) {
   force ||= {};
-  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type);
+  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
   if (d.preferred.length) C.say('preferred', { text: d.preferred.join(' ') });
   if (idle(force)) C.R.open('joint', 'joint', '', 'no-force');
   if (!fn) C.R.open('joint', 'joint', '', 'kind');
-  else if (!d.parts.size || !built.parts.some((p) => p.conn === conn.id)) C.R.open('joint', 'joint', '', 'not-built');
+  else if (!d.parts.size || ![...d.parts.values()].some((p) => p.own) && !d.welds.some((w) => !w.hand)) C.R.open('joint', 'joint', '', 'not-built');
   else {
     fn(C, d); boltFit(C, d);
     // welds put in by hand on the connection's plates are not in the recipes
@@ -42,6 +43,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
 
 export function checkCases(state, conn, built, cases, { method = null, version = null } = {}) {
   const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built);
+  if (!cases?.length) cases = kindAsk(conn, 'cases', conn) || [];
   if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); return { method: how, cases: [], worst: null, rows: C.R.rows, summary: summary(C.R.rows), assume: [] }; }
   const took = cases.filter((c) => c.src), old = took.length > 0 && ((h) => took.some((c) => c.src.h !== h))(frameNow(state, version)), other = took.find((c) => c.src.m !== how);
   const all = cases.map((c) => ({ name: c.name || '', ...checkJoint(state, conn, built, c, { method: how, D }) })), rows = [], at = new Map(), assume = new Map();

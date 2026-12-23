@@ -35,7 +35,7 @@ export function context(D, { method = 'LRFD', force = {} } = {}) {
   if (d.deform === undefined) say('deform');
   const o = { thread: d.thread || 'N', fexx: d.fexx > 0 ? d.fexx : 70 * KSI, deform: d.deform !== false, weldMethod: d.weldMethod || 'elastic', boltMethod: d.boltMethod || 'ic', slip: d.slip || null, fc: d.fc || null, a2: d.a2 || null, pr: d.pr >= 0 ? d.pr * 1e3 : null };
   const F = { V: (force.V || 0) * 1e3, N: (force.N || 0) * 1e3, M: (force.M || 0) * 1e6, H: (force.H || 0) * 1e3 };
-  return { D, R: rowMaker(method), method, force, F, o, assume, say, used: new Set(), own: (key) => D.parts.get(D.conn.id + '.' + key) || null };
+  return { D, R: rowMaker(method), method, force, F, o, assume, say, used: new Set(), own: (key) => D.parts.get(D.conn.id + '.' + key) || (D.conn.extra?.shareWith && D.parts.get(D.conn.extra.shareWith + '.' + key)) || null };
 }
 
 const told = (C, id, place, m) => { C.R.open('material', place, '', 'grade', { grade: C.D.parts.get(id)?.part.material || '', reason: m?.reason || 'grade' }); return null; };
@@ -68,7 +68,7 @@ export function share(C, g, L) {
 }
 
 const FORCE = { V: 1e-3, N: 1e-3, H: 1e-3, M: 1e-3, Mz: 1e-3, T: 1e-3 };   // kN, kN·m: TINY and 1000 N·mm
-export const idle = (force) => !Object.entries(FORCE).some(([k, least]) => Math.abs(force?.[k] || 0) >= least);
+export const idle = (force) => !Object.entries(FORCE).some(([k, least]) => Math.abs(force?.[k] || 0) >= least) && !Object.values(force?.braces || {}).some((v) => Math.abs(v) >= 1e-3);
 
 const NUT = 0.95;   // of the bolt's diameter: a heavy hex nut is 0.97 d to 1.03 d high, and its outer face is flush with the bolt's end at least (RCSC)
 export function boltFit(C, D) {
@@ -218,7 +218,7 @@ export function weldRows(C, w, place, { F, P, M = [0, 0, 0] }, n, { sizes = true
     return { q, L, segs };
   }
   const e = W.elastic(segs, L); if (!e) { R.open('weld', place, 'J2-4', 'weld-moment'); return null; }
-  const most = Math.max(e.most, ductile > 1 ? ductile * (e.most + e.least) / 2 : 0), s = W.elasticLimit(C.o.fexx), tens = throat && Math.abs(L.Fz) > TINY;   // a partial penetration weld that is pulled: Table J2.5, 0.80 / 1.88
+  const most = Math.max(e.most, ductile > 1 ? ductile * (e.most + e.least) / 2 : 0), s = W.elasticLimit(C.o.fexx), tens = throat && Math.abs(L.Fz) + Math.abs(L.Mx) + Math.abs(L.My) > TINY && P2 < TINY && Math.abs(L.Mz) < 1000;   // a partial penetration weld that is only pulled: Table J2.5, 0.80 / 1.88; with shear in it, the shear's 0.75 / 2.00
   R.add('weld', place, S(s.eq, s.Rn, ...(tens ? [0.8, 1.88] : RUPTURE), [[throat ? 'E' : 'w', w.size, 'mm'], ['l', e.length, 'mm'], ...s.inputs]), most, { unit: 'MPa', note: most > e.most ? 'ductile' : 'elastic' });
   return { q, L, segs, most: e.most };
 }

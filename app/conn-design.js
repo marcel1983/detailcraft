@@ -2,7 +2,7 @@
 /**
  * conn-design.js — what a person gives for the strength check of a connection (`c.design`), read as strictly as a file. No DOM, no import.
  *
- *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H, Mz, T, src }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2, pr }
+ *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H, Mz, T, braces: { <brace id>: N }, src }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2, pr }
  *
  * Every field may be missing: the check then says what it takes. Forces in kN and kN·m, N under 0 in compression; fexx and fc (the concrete under a base plate) in MPa, a2 (the
  * concrete's area that spreads the load, AISC 360-22 J8) in mm²; pr, the greatest axial force in the column at a moment connection, in kN. src { h, m }: a case taken from a solved
@@ -14,6 +14,8 @@ const text = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').t
 const num = (v) => { const n = v === null || v === '' || typeof v === 'object' ? NaN : Number(v); return Number.isFinite(n) && Math.abs(n) <= MOST ? n + 0 : null; };
 const FORCES = ['V', 'N', 'M', 'H', 'Mz', 'T'];   // Mz (about the weak axis) and T (twist) come from a solved frame only: no kind is checked for them, and a check says so
 
+/** The force of each brace of a gusset with several (kind 'bracing'), kN, tension positive. */
+const perBrace = (o) => { const l = o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([k]) => /^[A-Za-z][\w-]{0,39}$/.test(k)).slice(0, 12).map(([k, v]) => [k, num(v)]).filter(([, v]) => v !== null) : []; return l.length ? { braces: Object.fromEntries(l) } : {}; };
 const source = (s) => (s && typeof s === 'object' && /^[0-9a-f]{8}$/.test(s.h) && (s.m === 'LRFD' || s.m === 'ASD') ? { src: { h: s.h, m: s.m } } : {});
 
 /** The check data (untrusted), or null when there is none. Reading what it gives back gives the same. */
@@ -22,7 +24,7 @@ export function cleanDesign(raw) {
   const out = {};
   if (raw.method === 'LRFD' || raw.method === 'ASD') out.method = raw.method;
   if (Array.isArray(raw.cases)) {
-    const cases = raw.cases.slice(0, MAX_CASES).filter((x) => x && typeof x === 'object').map((x) => ({ name: text(x.name, 40), ...Object.fromEntries(FORCES.map((k) => [k, num(x[k])]).filter(([, v]) => v !== null)), ...source(x.src) })).filter((x) => FORCES.some((k) => k in x));
+    const cases = raw.cases.slice(0, MAX_CASES).filter((x) => x && typeof x === 'object').map((x) => ({ name: text(x.name, 40), ...Object.fromEntries(FORCES.map((k) => [k, num(x[k])]).filter(([, v]) => v !== null)), ...perBrace(x.braces), ...source(x.src) })).filter((x) => x.braces || FORCES.some((k) => k in x));
     if (cases.length) out.cases = cases;
   }
   if (raw.thread === 'N' || raw.thread === 'X') out.thread = raw.thread;

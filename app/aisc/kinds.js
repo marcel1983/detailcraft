@@ -22,9 +22,13 @@ import * as BP from './base.js';
 import * as FF from './flange-forces.js';
 import * as GU from './gusset.js';
 
-const CHECKS = new Map();
-export function defineCheck(type, fn) { if (CHECKS.has(type)) throw new Error('aisc: "' + type + '" has two checks'); CHECKS.set(type, fn); }
-export const checkOf = (type) => CHECKS.get(type) || null;
+const CHECKS = new Map(), WAYS = new Map();
+/** when(c): for the connections of the kind that are made this way only (a method of extendKind); the kind's own check is for the rest. */
+export function defineCheck(type, fn, when = null) {
+  if (when) { (WAYS.get(type) || WAYS.set(type, []).get(type)).push({ fn, when }); return; }
+  if (CHECKS.has(type)) throw new Error('aisc: "' + type + '" has two checks'); CHECKS.set(type, fn);
+}
+export const checkOf = (type, conn = null) => (conn && WAYS.get(type)?.find((w) => w.when(conn))?.fn) || CHECKS.get(type) || null;
 
 // ---------------------------------------------------------------------------------------------------------------- a member's end
 
@@ -34,50 +38,50 @@ export function endOfMember(D, id, end) {
   return { p, prof: p.prof, f, away: end === 'end' ? mul(f.x, -1) : f.x, up: f.v, u: f.u, on: (s) => toWorld(f, s, 0, 0, v0), s: (q) => dot(sub(q, toWorld(f, 0, 0, 0, v0)), f.x) };
 }
 /** The force and the moment a member's end puts on its joint. */
-const forceOf = (C, m) => ({ F: add(add(mul(m.away, C.F.N), mul(m.up, -C.F.V)), mul(m.u, C.F.H)), M: mul(cross(m.up, m.away), C.F.M) });
-const uses = (C, list) => { for (const k of ['V', 'N', 'M', 'H']) if (Math.abs(C.F[k]) > (k === 'M' ? 1000 : TINY) && !list.includes(k)) C.R.open('force' + k, 'joint', '', 'force-' + k.toLowerCase()); };
-const groupOf = (D, a, b) => D.groups.filter((g) => g.ids.includes(a) && g.ids.includes(b));
-const weldsOf = (D, a, b) => D.welds.filter((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a));
-const holesOf = (g, id) => g.bolts.flatMap((b) => b.plies.filter((q) => q.id === id).map((q) => q.h)), faceOf = (g, id) => g.bolts[0].plies.find((q) => q.id === id)?.face;
-const kOf = (k) => k.tf + (k.r || 0);
+export const forceOf = (C, m) => ({ F: add(add(mul(m.away, C.F.N), mul(m.up, -C.F.V)), mul(m.u, C.F.H)), M: mul(cross(m.up, m.away), C.F.M) });
+export const uses = (C, list) => { for (const k of ['V', 'N', 'M', 'H']) if (Math.abs(C.F[k]) > (k === 'M' ? 1000 : TINY) && !list.includes(k)) C.R.open('force' + k, 'joint', '', 'force-' + k.toLowerCase()); };
+export const groupOf = (D, a, b) => D.groups.filter((g) => g.ids.includes(a) && g.ids.includes(b));
+export const weldsOf = (D, a, b) => D.welds.filter((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a));
+export const holesOf = (g, id) => g.bolts.flatMap((b) => b.plies.filter((q) => q.id === id).map((q) => q.h)), faceOf = (g, id) => g.bolts[0].plies.find((q) => q.id === id)?.face;
+export const kOf = (k) => k.tf + (k.r || 0);
 /** From a point on a member to its nearer end. */
-const toEnd = (part, q) => { const x = dot(sub(q, toWorld(part.frame, 0, 0, 0, part.voff || 0)), part.frame.x); return Math.min(x, part.length - x); };
+export const toEnd = (part, q) => { const x = dot(sub(q, toWorld(part.frame, 0, 0, 0, part.voff || 0)), part.frame.x); return Math.min(x, part.length - x); };
 
 /** What a load through its web, in its plane, does to a beam or a column of I section: yielding, crippling, and the flange's bending when it is pulled. P > 0 pulls. */
-function webForces(C, id, place, { P, lb, at, wide = 0, pair = false }) {
+export function webForces(C, id, place, { P, lb, at, wide = 0, pair = false }) {
   const m = C.D.parts.get(id), k = m.prof, st = steel(C, id, place); if (!st || Math.abs(P) < TINY) return;
   const end = toEnd(m.part, at), o = { fyw: st.fy, fyf: st.fy, tw: k.tw, tf: k.tf, d: k.d, bf: k.bf, k: kOf(k), lb, end };
   // the connection's own stiffeners take what is over: how much, and what they and their welds hold, is not coded, so that is told and not failed
-  const stiff = [...C.D.parts.keys()].some((q) => q.startsWith(C.D.conn.id + '.cs')), put = (key, s) => { if (s) { if (stiff && Math.abs(P) > available(C.method, s)) C.R.open(key, place, s.eq, 'stiffened'); else C.R.add(key, place, s, Math.abs(P)); } };
+  const stiff = [...C.D.parts.keys()].some((q) => q.startsWith(C.D.conn.id + '.cs') || q.startsWith(C.D.conn.id + '.db')), put = (key, s) => { if (s) { if (stiff && Math.abs(P) > available(C.method, s)) C.R.open(key, place, s.eq, 'stiffened'); else C.R.add(key, place, s, Math.abs(P)); } };
   if (P > 0 && wide) put('flangeBending', FF.localBending({ ...o, b: wide }));
   put('webYielding', FF.webYielding(o));
   if (P < 0) { put('webCrippling', FF.webCrippling(o)); if (pair) put('webBuckling', FF.webBuckling({ ...o, h: k.d - 2 * kOf(k) })); }
 }
 /** A flange or a web that bolts pull: prying by the distance from its web. */
-function pulledFlange(g, id, D) {
+export function pulledFlange(g, id, D) {
   const p = D.parts.get(id), k = p?.prof, face = faceOf(g, id); if (!k || k.kind !== 'I' || face === 'web') return null;
   const hs = holesOf(g, id), y = Math.min(...hs.map((h) => Math.abs(h.y))), t = k.tf, xs = [...new Set(hs.map((h) => Math.round(h.x)))].sort((a, b) => a - b), s = spacing(xs);
   return { id, place: 'support-flange', t, b: y - k.tw / 2, a: k.bf / 2 - Math.max(...hs.map((h) => Math.abs(h.y))), before: s / 2, after: Math.min(s / 2, Math.max(0, Math.min(xs[0], p.part.length - xs[xs.length - 1]))), dh: Math.max(...hs.map((h) => h.d)) };
 }
-const spacing = (xs) => (xs.length > 1 ? Math.min(...xs.slice(1).map((v, i) => v - xs[i])) : Infinity);
+export const spacing = (xs) => (xs.length > 1 ? Math.min(...xs.slice(1).map((v, i) => v - xs[i])) : Infinity);
 
-const extentAlong = (g, dir) => { const s = g.bolts.map((b) => dot(b.at, dir)); return Math.max(...s) - Math.min(...s); };
+export const extentAlong = (g, dir) => { const s = g.bolts.map((b) => dot(b.at, dir)); return Math.max(...s) - Math.min(...s); };
 /** From the face of an I section's web to the center of gravity of the half of the section on that side. */
 const halfCentre = (k) => { const hw = k.d - 2 * k.tf; return (2 * k.bf / 2 * k.tf * k.bf / 4 + hw * k.tw * k.tw / 8) / (k.bf * k.tf + hw * k.tw / 2) - k.tw / 2; };
 /**
  * A beam pulled by its web alone, or by all of its parts (all: a splice): what the holes leave of its section, with the shear lag of Table D3.1. The part of the area that is held is
  * always enough of a U (D3), and a web with bolts one behind another has case 2. l: the length of the joint along the beam.
  */
-function memberPull(C, m, N, { out = 0, l = 0, held: Aw = null, all = false, U: given = 0 }) {
+export function memberPull(C, m, N, { out = 0, l = 0, held: Aw = null, all = false, U: given = 0 }) {
   if (N < TINY) return null; const k = m.prof, st = steel(C, m.p.id, 'member-section'); if (!st) return null;
   const U = all ? 1 : Math.max(given, (Aw ?? (k.d - 2 * k.tf) * k.tw) / k.area, k.kind === 'I' && l > 0 && Aw === null ? 1 - halfCentre(k) / l : 0), s = EL.netTension({ A: k.area - out, fu: st.fu, U });
   C.R.add('tensionYield', 'member-section', EL.grossTension({ A: k.area, fy: st.fy }), N); C.R.add('tensionRupture', 'member-section', { ...s, inputs: [...s.inputs, ...(l > 0 && !all ? [['l', l, 'mm']] : [])] }, N); return s;
 }
 /** What the holes of a group take out of a web or a flange, mm². */
-const holesOut = (part, face, hs, u) => { if (!hs.length) return 0; const A = EL.across({ edges: [], holes: [] }, hs, onFace(part, face, u)), w = 1e5; return (w - EL.netWidth(A, w).net) * thick(part, face); };
+export const holesOut = (part, face, hs, u) => { if (!hs.length) return 0; const A = EL.across({ edges: [], holes: [] }, hs, onFace(part, face, u)), w = 1e5; return (w - EL.netWidth(A, w).net) * thick(part, face); };
 
 /** The web of a beam at its bolts or its weld: block shear, shear on what the cope and the holes leave, and its bending at the cope. lc: how long the connection is along the beam's depth; lap: what an angle's weld covers of the web { deep, wide } and where its lower end is. */
-function beamWeb(C, m, g, F, e0, { lc = 0, lap = null } = {}) {
+export function beamWeb(C, m, g, F, e0, { lc = 0, lap = null } = {}) {
   const D = C.D, part = m.p.part, k = m.prof, st = steel(C, m.p.id, 'beam-web'); if (!st) return;
   const V = Math.abs(C.F.V), end = m.away === m.f.x ? 'start' : 'end', copes = (part.cuts || []).filter((c) => c.kind === 'cope' && c.end === end), of = (s) => copes.find((c) => c.side === s) || null, top = of('top'), bot = of('bottom');
   const dc = (c) => (c ? Math.max(c.depth, c.depthIn || 0) : 0), hc = k.d - dc(top) - dc(bot);
@@ -112,14 +116,15 @@ function beamWeb(C, m, g, F, e0, { lc = 0, lap = null } = {}) {
 /** Square to a plate. */
 const pn = (p) => p.part.frame.v;
 /** The plate and the web lie side by side: that small lap is left out, as in the Manual's method, so the force runs in the plate's own plane. */
-function shearTab(C, D, { concentric = false } = {}) {
+export function shearTab(C, D, { concentric = false } = {}) {
   const c = D.conn, plate = C.own('plate'), m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column);
   if (!plate || !m || !sup) return C.R.open('joint', 'joint', '', 'not-built');
   if (!['I', 'C'].includes(m.prof.kind)) return C.R.open('joint', 'joint', '', 'shape');
   if (!concentric) uses(C, ['V', 'N', 'H']);
-  const g = groupOf(D, plate.id, c.beam)[0]; let w = weldsOf(D, plate.id, c.column).find((x) => !x.hand) || weldsOf(D, plate.id, c.column)[0];
+  const g = groupOf(D, plate.id, c.beam)[0], thru = !concentric && D.params.tubeWay === 2; let w = weldsOf(D, plate.id, c.column).find((x) => !x.hand) || weldsOf(D, plate.id, c.column)[0];
   if (!g) return C.R.open('boltShear', 'bolts', 'J3-1', 'no-bolts');
   if (Math.abs(C.F.H) > TINY) C.R.open('plateWeak', 'plate', '', 'force-h');
+  if (thru && w) w = nearWall(m, sup, plate, w);
   if (!w || !w.lines.length) { C.R.open('weld', 'weld-support', 'J2-4', 'weld-lines'); w = { ...(w || { kind: 'none', size: 0 }), lines: [nearEdge(plate.part, m.away)], lost: true }; }   // the plate, its bolts and the beam still have their rows
   const wc = lineMiddle(w.lines), P0 = m.on(m.s(wc)), P = add(P0, mul(pn(plate), dot(sub(wc, P0), pn(plate)))), F = add(mul(m.away, concentric ? 0 : C.F.N), mul(m.up, -C.F.V)), V = Math.abs(C.F.V), N = concentric ? 0 : C.F.N;
   const pl = plate.part, st = steel(C, plate.id, 'plate'), tp = plate.prof.t, holes = holesOf(g, plate.id), up2 = onFace(pl, 'plate', m.up), A = EL.across({ edges: [], holes: [] }, holes, up2), nl = A.lines.length, d = g.d;
@@ -157,9 +162,26 @@ function shearTab(C, D, { concentric = false } = {}) {
   if (w.kind === 'fillet' && !concentric && st) { if (st.fy <= 50 * KSI + 0.5) { if (w.size > 0) C.R.limit('weldDuctile', 'weld-support', 'M 10', w.size, k58 * tp, { unit: 'mm', least: true, note: w.size < k58 * tp - 1e-6 ? 'weld-58' : null, vars: { mm: { w: k58 * tp, t: w.size / k58 } }, inputs: [['t_p', tp, 'mm'], ['F_{EXX}', C.o.fexx, 'MPa']] }); } else C.R.open('weldDuctile', 'weld-support', 'M 10', 'st-steel'); }
   if (w.lost) { C.R.open('support', 'support', '', 'weld-lines'); return tabBeam(); }
   const along = norm(sub(w.lines[0][1], w.lines[0][0]));   // the face it is on: square to the plate, whatever the beam's slope or skew
+  if (thru) {   // both walls hold the plate: the near one takes the shear and its lever over the far one (Manual, Part 10; the plate's other end is not needed for it)
+    const most = 1 + e / w.apart; C.say('thru-couple'); weldRows(C, w, 'weld-support', { F: add(mul(m.up, -C.F.V * most), mul(m.away, N)), P: wc }, norm(cross(along, pn(plate))));
+    tabBeam(); return throughWall(C, D, { sup, w, V: V * most, N });
+  }
   weldRows(C, w, 'weld-support', { F, P }, norm(cross(along, pn(plate))));
   tabBeam();
   tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R: conventional || concentric ? V * (conventional ? a : 0) : V * e });
+}
+/** The weld of a plate that goes through a tube, at the wall on the beam's side: its lines on both sides of the plate, and how far apart the two walls are. */
+function nearWall(m, sup, plate, w) {
+  const k = sup.prof, B = k.kind === 'CHS' ? k.depth : Math.abs(dot(m.away, sup.part.frame.u)) > 0.7 ? k.b ?? k.width : k.h ?? k.depth, f = sup.part.frame, O = toWorld(f, dot(sub(m.on(0), f.o), f.x), 0, 0, sup.part.voff || 0), q = add(O, mul(m.away, B / 2)), on = add(q, mul(pn(plate), dot(sub(plate.part.frame.o, q), pn(plate))));
+  const c = chord(plate.part, 'plate', atFace(plate.part, 'plate', on), onFace(plate.part, 'plate', f.x)); if (!c) return { ...w, lines: [], apart: B };
+  return { ...w, lines: [[add(on, mul(f.x, c.a)), add(on, mul(f.x, c.b))]], sides: 2, known: Math.abs(2 * c.width - w.weld.length) <= Math.max(10, 0.05 * w.weld.length), apart: B };
+}
+/** The wall of a tube a plate goes through, along its weld. */
+function throughWall(C, D, { sup, w, V, N }) {
+  const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return; const dw = H.designWall(sup.part.material, k.t), l = len(sub(w.lines[0][1], w.lines[0][0])); if (dw.factor < 1) C.say('design-wall');
+  C.say('thru-slots'); if (D.info.tube === 'shared') { if (C.F.V < 0) C.R.open('support', 'support', '', 'thru-shared'); else C.say('thru-shared'); }
+  if (V > TINY) { const [y, r] = H.wallShear({ t: dw.t, l, n: 2, fy: st.fy, fu: st.fu }); C.R.add('wallShearYield', 'support', y, V); C.R.add('wallShearRupture', 'support', r, V); }
+  if (Math.abs(N) > TINY) C.R.open('wallPlastic', 'support', 'K2', 'thru-pull');
 }
 /** The edge of a flat plate that is farthest against `away`: where it would meet its support. */
 function nearEdge(p, away) {
@@ -167,12 +189,12 @@ function nearEdge(p, away) {
   return side.reduce((b, e) => (dot(add(...e), away) < dot(add(...b), away) ? e : b));
 }
 const onAxes = (g, F) => [dot(F, g.e1), dot(F, g.e2)];
-const lineMiddle = (lines) => { const L = lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0); return mul(lines.reduce((s, [p, q]) => add(s, mul(add(p, q), len(sub(q, p)) / 2)), [0, 0, 0]), 1 / L); };
+export const lineMiddle = (lines) => { const L = lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0); return mul(lines.reduce((s, [p, q]) => add(s, mul(add(p, q), len(sub(q, p)) / 2)), [0, 0, 0]), 1 / L); };
 /** From a hole to the free edge at either side, along the member: the nearer one. Infinity: none (the weld is there). */
-function sideEdge(D, q, axis) { const sh = shapeOf(q.part, q.face, held(D, q.id)), u = onFace(q.part, q.face, axis), L = Math.hypot(...u), p = [q.h.x, q.h.y], both = [1, -1].map((s) => EL.toEdge(sh.edges, p, [u[0] * s / L, u[1] * s / L])).filter((v) => v !== null); return both.length ? Math.min(...both) : Infinity; }
+export function sideEdge(D, q, axis) { const sh = shapeOf(q.part, q.face, held(D, q.id)), u = onFace(q.part, q.face, axis), L = Math.hypot(...u), p = [q.h.x, q.h.y], both = [1, -1].map((s) => EL.toEdge(sh.edges, p, [u[0] * s / L, u[1] * s / L])).filter((v) => v !== null); return both.length ? Math.min(...both) : Infinity; }
 
 /** What a tab does to the steel it is welded to. R: the moment it brings to a tube's wall. */
-function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
+export function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
   if (D.params.pad > 0) C.R.open('support', 'support', 'J10', 'pad');
   const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return;
   const l = w.lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0), tp = plate.prof.t, c = lineMiddle(w.lines);
@@ -196,7 +218,7 @@ function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
   C.R.open('support', 'support', '', 'support-shape');
 }
 /** A plate along a tube, square to its wall. */
-function wallPull(C, sup, dw, st, { N, l, tp, at }) {
+export function wallPull(C, sup, dw, st, { N, l, tp, at }) {
   const k = sup.prof, lend = toEnd(sup.part, at) - l / 2, eq = k.kind === 'CHS' ? 'K2-2a' : 'M 9-44', D = k.depth || k.d;
   if (k.kind === 'CHS') { const bad = H.roundLimits({ D, t: dw.t, fy: st.fy, fu: st.fu }); if (bad) return C.R.open('wallPlastic', 'support', eq, bad); }
   // the stress along the tube itself is not known here: with none (Qf 1), and with the tube at its yield (U 1: Qf 0.4, K1-3)
@@ -215,8 +237,8 @@ defineCheck('clipangle', (C, D) => {
   if (C.own('seat')) return seat(C, D, m, sup);
   const angles = [C.own('angle1'), C.own('angle2')].filter(Boolean); if (!angles.length) return C.R.open('joint', 'joint', '', 'not-built');
   uses(C, ['V', 'N']);
-  const k = angles.length, a0 = angles[0].prof, t = a0.t, F = add(mul(m.away, C.F.N), mul(m.up, -C.F.V)), V = Math.abs(C.F.V), N = C.F.N, gc = groupOf(D, angles[0].id, c.column)[0]; if (!gc) return C.R.open('boltShear', 'bolts-support', 'J3-1', 'no-bolts');
-  const face = dot(sub(gc.bolts[0].plies.find((q) => q.id === angles[0].id).at, m.on(0)), m.away) - t / 2, P = add(m.on(0), mul(m.away, face)), st = steel(C, angles[0].id, 'angle');
+  const k = angles.length, a0 = angles[0].prof, t = a0.t, F = add(mul(m.away, C.F.N), mul(m.up, -C.F.V)), V = Math.abs(C.F.V), N = C.F.N, gc = groupOf(D, angles[0].id, c.column)[0], onWeld = p.colJoin === 1 || p.colJoin === 2; if (!gc && !onWeld) return C.R.open('boltShear', 'bolts-support', 'J3-1', 'no-bolts');
+  const face = gc ? dot(sub(gc.bolts[0].plies.find((q) => q.id === angles[0].id).at, m.on(0)), m.away) - t / 2 : backOf(angles[0].part, m), P = add(m.on(0), mul(m.away, face)), st = steel(C, angles[0].id, 'angle');
   C.say(k === 2 ? 'ca-two' : 'ca-one');
   C.R.limit('angleThickMax', 'angle', 'M 10', t, 0.625 * IN, { unit: 'mm' });
   // the leg on the beam's web
@@ -243,6 +265,7 @@ defineCheck('clipangle', (C, D) => {
     beamWeb(C, m, null, F, P, { lc: f.length, lap: { deep: f.length, wide: legOn(angles[0], m.away) - (p.gap || 0), foot } }); memberPull(C, m, N, { held: (m.prof.d - 2 * m.prof.tf) * m.prof.tw });
   }
   // the legs on the support
+  if (onWeld) return angleWelds(C, D, { angles, sup, m, V, N, t });
   const eOut = k === 1 ? Math.abs(dot(sub(gc.c, m.on(0)), m.u)) : 0;
   for (const one of angles) {
     const g = groupOf(D, one.id, c.column)[0]; if (!g) { C.R.open('boltShear', 'bolts-support', 'J3-1', 'no-bolts'); continue; }
@@ -256,11 +279,28 @@ defineCheck('clipangle', (C, D) => {
     } else if (N < -TINY) { if (faceOf(g, c.column) === 'web') C.R.open('webPlastic', 'support', 'M 9-45', 'support-web'); else webForces(C, c.column, 'support', { P: N, lb: angles[0].part.length, at: P }); }
   }
 });
+/** How far out of a joint a section's back is: the least of its corners along the member. */
+export const backOf = (part, m) => { const k = part.profile, w = (k.width ?? k.b) / 2, h = (k.depth ?? k.d) / 2; return Math.min(...[[w, h], [w, -h], [-w, h], [-w, -h]].map(([u, v]) => dot(sub(toWorld(part.frame, 0, u, v, part.voff || 0), m.on(0)), m.away))); };
+/** Two angles whose legs on the support are welded down their toes: the shear with the turning of each leg on the support (Manual, Part 8, Eq. 8-18), and the support beside the welds. */
+function angleWelds(C, D, { angles, sup, m, V, N, t }) {
+  const c = D.conn, k = angles.length, L = angles[0].part.length, w = weldsOf(D, angles[0].id, c.column)[0], ss = steel(C, c.column, 'support'), sk = sup.prof, tube = sk.kind === 'RHS' || sk.kind === 'CHS', dw = tube ? H.designWall(sup.part.material, sk.t) : null, st = steel(C, angles[0].id, 'angle-support-leg');
+  if (!w) return C.R.open('weld', 'weld-support', 'J2-4', 'not-built'); if (!(w.size > 0)) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-size');
+  if (dw?.factor < 1) C.say('design-wall'); weldSizes(C, w, 'weld-support', t);
+  if (Math.abs(N) > TINY) C.R.open('weld', 'weld-support', 'J2-4', 'force-n'); if (V < TINY) return;
+  if (k === 1) C.R.open('weld', 'weld-support', 'J2-4', 'one-angle-weld');
+  else { const e = legOn(angles[0], m.u); C.R.add('weld', 'weld-support', S('M 8-18', 2 * 0.6 * C.o.fexx * w.size * Math.SQRT1_2 * L / Math.sqrt(1 + 12.96 * (e / L) ** 2), ...RUPTURE, [['F_{EXX}', C.o.fexx, 'MPa'], ['w', w.size, 'mm'], ['l', L, 'mm'], ['e', e, 'mm']]), V); }
+  if (st) C.R.add('shearYield', 'angle-support-leg', EL.grossShear({ A: L * t, fy: st.fy }), V / k);
+  if (!ss) return;
+  if (tube) { const [y, r] = H.wallShear({ t: dw.t, l: L, n: 1, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, V / k); C.R.add('wallShearRupture', 'support', r, V / k); if (k > 1) C.R.limit('baseThick', 'support', 'M 9-7', dw.t, W.matchThickness({ w: w.size, n: 1, fexx: C.o.fexx, fu: ss.fu }) * Math.min(1, worstOf(C, 'weld', 'weld-support')), { unit: 'mm', least: true, inputs: [['w', w.size, 'mm'], ['F_u', ss.fu, 'MPa']] }); }
+  else C.R.add('baseShear', 'support', EL.netShear({ A: L * thickAt(sup, m), fu: ss.fu }), V / k);
+}
+/** The thickness of an I section a beam comes up to: its flange, or its web from the side. */
+export const thickAt = (sup, m) => (sup.prof.kind !== 'I' ? sup.prof.t : Math.abs(dot(m.away, sup.part.frame.u)) > 0.7 ? sup.prof.tw : sup.prof.tf);
 /** The metal between the two fillets of a T is as strong as what is asked of them (Manual Eq. 9-6). */
-const baseMetal = (C, place, weld, w, t, st) => C.R.limit('baseThick', place, 'M 9-6', t, W.matchThickness({ w: w.size, n: 2, fexx: C.o.fexx, fu: st.fu }) * Math.min(1, worstOf(C, 'weld', weld)), { unit: 'mm', least: true, inputs: [['w', w.size, 'mm'], ['F_u', st.fu, 'MPa']] });
-const worstOf = (C, id, place) => Math.max(0, ...C.R.rows.filter((r) => r.id === id && r.place === place && r.ratio !== null).map((r) => r.ratio));
+export const baseMetal = (C, place, weld, w, t, st) => C.R.limit('baseThick', place, 'M 9-6', t, W.matchThickness({ w: w.size, n: 2, fexx: C.o.fexx, fu: st.fu }) * Math.min(1, worstOf(C, 'weld', weld)), { unit: 'mm', least: true, inputs: [['w', w.size, 'mm'], ['F_u', st.fu, 'MPa']] });
+export const worstOf = (C, id, place) => Math.max(0, ...C.R.rows.filter((r) => r.id === id && r.place === place && r.ratio !== null).map((r) => r.ratio));
 /** The length of an angle's leg that runs along a direction. */
-const legOn = (a, dir) => (Math.abs(dot(a.part.frame.u, dir)) > 0.7 ? a.prof.b : a.prof.h ?? a.prof.b);
+export const legOn = (a, dir) => (Math.abs(dot(a.part.frame.u, dir)) > 0.7 ? a.prof.b : a.prof.h ?? a.prof.b);
 
 /** An unstiffened seat (Manual, Part 10): the angle under the beam carries all of it, the one at the top only holds the beam up. */
 function seat(C, D, m, sup) {
@@ -284,7 +324,7 @@ function seat(C, D, m, sup) {
 // ---------------------------------------------------------------------------------------------------------------- end plate
 
 /** The lines of a fillet all round the end of a section, on a plane at `at`: both sides of the flanges and the web, or the outside of a tube. what: 'web' | 'flanges' | 'all'. */
-function endLines(m, at, what = 'all') {
+export function endLines(m, at, what = 'all') {
   const k = m.prof, q = (u, v) => add(at, add(mul(m.u, u), mul(m.up, v))), out = [];
   if (k.kind === 'I') {
     const r = k.r || 0, w = k.tw / 2;
@@ -352,19 +392,24 @@ defineCheck('moment', (C, D) => {
     if (!onFlange) { C.R.open('support', 'support', 'J10', 'support-web'); continue; }
     webForces(C, c.column, 'support', { P: Fp, lb: pl.prof.t + (w.kind === 'fillet' ? 2 * w.size : 0), at: wc, wide: pl.prof.b, pair: true });
   }
-  const st = steel(C, c.column, 'support'), q = sup.prof;
+  panel(C, D, { sup, m, most });
+  shearTab(C, D, { concentric: true });
+});
+/** The column's web between the two flange forces. most: the greater of them. */
+export function panel(C, D, { sup, m, most }) {
+  const c = D.conn, st = steel(C, c.column, 'support'), q = sup.prof;
   if (st && q.kind === 'I' && D.info.face !== 'web' && most > TINY) {
-    const Py = st.fy * q.area, zone = (Pr) => FF.panelZone({ fy: st.fy, dc: q.d, tw: q.tw, Py, Pr, method: C.method }), over = (s) => most > available(C.method, s), most1 = zone(C.method === 'ASD' ? Py / 1.6 : Py), none = zone(0);
-    if (C.o.pr !== null) C.R.add('panelZone', 'support', zone(C.o.pr), most);
+    const Py = st.fy * q.area, zone = (Pr) => FF.panelZone({ fy: st.fy, dc: q.d, tw: q.tw, Py, Pr, method: C.method }), over = (s) => most > available(C.method, s), dbl = !!C.own('db1'), most1 = zone(C.method === 'ASD' ? Py / 1.6 : Py), none = zone(0);
+    if (dbl && over(C.o.pr !== null ? zone(C.o.pr) : most1)) C.R.open('panelZone', 'support', 'J10-9', 'doubler');   // enough without it, or not counted
+    else if (C.o.pr !== null) C.R.add('panelZone', 'support', zone(C.o.pr), most);
     else if (over(none)) C.R.add('panelZone', 'support', none, most);
     else if (!over(most1)) { C.say('panel-full'); C.R.add('panelZone', 'support', most1, most); }   // it holds even with the column at its yield
     else { C.R.add('panelZone', 'support', none, most); C.R.open('panelZone', 'support', 'J10-10', 'panel-axial'); }
     if (beside(D, c, m, sup)) C.R.open('panelZone', 'support', 'J10-9', 'panel-other');
   }
-  shearTab(C, D, { concentric: true });
-});
+}
 /** Does another beam bring a moment to the same piece of the column? */
-function beside(D, c, m, sup) {
+export function beside(D, c, m, sup) {
   const x = sup.part.frame.x, at = (q) => dot(q, x), z = at(m.on(0));
   return D.state.connections.some((o) => {
     if (o === c || o.id === c.id || o.column !== c.column || !kindHas(o, 'beamEnd') || kindAsk(o, 'analysis', o) === 'pinned') return false;
@@ -373,9 +418,9 @@ function beside(D, c, m, sup) {
   });
 }
 /** Whitmore's width at the last row of a bolt group, along `dir`. */
-function spread(g, dir) { const u = norm(sub(dir, mul(g.n, dot(dir, g.n)))), a = [dot(u, g.e1), dot(u, g.e2)], s = g.pts.map((q) => q[0] * a[0] + q[1] * a[1]), w = g.pts.map((q) => -q[0] * a[1] + q[1] * a[0]); return Math.max(...w) - Math.min(...w) + 2 * (Math.max(...s) - Math.min(...s)) * Math.tan(Math.PI / 6); }
+export function spread(g, dir) { const u = norm(sub(dir, mul(g.n, dot(dir, g.n)))), a = [dot(u, g.e1), dot(u, g.e2)], s = g.pts.map((q) => q[0] * a[0] + q[1] * a[1]), w = g.pts.map((q) => -q[0] * a[1] + q[1] * a[0]); return Math.max(...w) - Math.min(...w) + 2 * (Math.max(...s) - Math.min(...s)) * Math.tan(Math.PI / 6); }
 /** The beam's flange at its bolts when it is pulled: block shear, and the bending strength its holes leave (F13.1). */
-function beamFlange(C, D, m, g, F, sg, pull = null) {
+export function beamFlange(C, D, m, g, F, sg, pull = null) {
   const st = steel(C, m.p.id, 'beam-flange'), k = m.prof; if (!st) return; const hs = holesOf(g, m.p.id), face = faceOf(g, m.p.id), sh = shapeOf(m.p.part, face), d2 = onFace(m.p.part, face, mul(m.away, -1));
   const b = EL.blockPaths(sh, hs, d2, { t: k.tf, fy: st.fy, fu: st.fu }).find((x) => x.path === 'LL'); if (!b) C.R.open('blockShear', 'beam-flange', 'J4-5', 'shape'); else C.R.add('blockShear', 'beam-flange', b, F, { note: 'path-' + b.path.toLowerCase() });   // the web holds what is between the two lines
   if (Math.abs(C.F.M) < 1000 || sg * C.F.M < 0) return;
@@ -384,19 +429,20 @@ function beamFlange(C, D, m, g, F, sg, pull = null) {
   if (pull && C.F.N > TINY) { const Mc = Math.min(0.9 * k_Z(k) * st.fy, st.fu * Afn < Y * st.fy * Afg ? 0.9 * st.fu * Afn / Afg * Sx : Infinity) / (C.method === 'ASD' ? 0.9 * 1.67 : 1), Pc = available(C.method, pull); C.R.limit('flangeTogether', 'beam-flange', 'H4-1', C.F.N / Pc + Math.abs(C.F.M) / Mc, 1, { inputs: [['P_r', C.F.N, 'N'], ['P_c', Pc, 'N'], ['M_r', Math.abs(C.F.M), 'Nmm'], ['M_c', Mc, 'Nmm']] }); }
   if (st.fu * Afn < Y * st.fy * Afg) C.R.add('flangeHoles', 'beam-flange', S('F13-1', st.fu * Afn / Afg * Sx, ...YIELD, inputs), Math.abs(C.F.M), { unit: 'Nmm' });
 }
-const k_Z = (k) => k.bf * k.tf * (k.d - k.tf) + k.tw * (k.d - 2 * k.tf) ** 2 / 4;   // without the fillets
+export const k_Z = (k) => k.bf * k.tf * (k.d - k.tf) + k.tw * (k.d - 2 * k.tf) ** 2 / 4;   // without the fillets
 const inertia = (k) => (k.bf * k.d ** 3 - (k.bf - k.tw) * (k.d - 2 * k.tf) ** 3) / 12;   // without the fillets: a little under the section's
 
 // ---------------------------------------------------------------------------------------------------------------- splice
 
 defineCheck('splice', (C, D) => {
-  const c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
-  uses(C, ['V', 'N', 'M']); const k = a.prof, Af = k.bf * k.tf, d = k.d; C.say(ft ? 'splice-share' : 'splice-web');
-  const joint = lineOfSplice(D, a, bEnd), nf = ft && fb ? C.F.N * Af / k.area : 0, nw = C.F.N - 2 * nf;
+  if (D.params.spWay === 1 && ['RHS', 'CHS'].includes(D.parts.get(D.conn.a)?.prof.kind)) return weldedTube(C, D);
+  const flanges = D.params.spWay === 1 ? D.welds.filter((w) => w.kind === 'pjp' && !w.hand) : [], c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
+  uses(C, ['V', 'N', 'M']); const k = a.prof, Af = k.bf * k.tf, d = k.d; C.say(ft || flanges.length ? 'splice-share' : 'splice-web');
+  const joint = lineOfSplice(D, a, bEnd), nf = (ft && fb) || flanges.length === 2 ? C.F.N * Af / k.area : 0, nw = C.F.N - 2 * nf;
   // each piece pulled: what the holes of its flanges and its web leave of it
   const pulled = [[c.a, a], [c.b, endOfMember(D, c.b, dot(bEnd.part.frame.x, a.away) < 0 ? 'start' : 'end')]].map(([id, m]) => {
     const at = [ft, fb, w1].filter(Boolean).map((q) => groupOf(D, q.id, id)[0]).filter(Boolean), out = at.reduce((s, g) => s + holesOut(m.p.part, faceOf(g, id), holesOf(g, id), m.away), 0), web = w1 && groupOf(D, w1.id, id)[0];
-    return [id, memberPull(C, m, C.F.N, ft && fb && w1 ? { out, all: true } : w1 && web ? { out, l: extentAlong(web, m.away) } : { out, held: 2 * Af })];
+    return [id, memberPull(C, m, C.F.N, ((ft && fb) || flanges.length === 2) && w1 ? { out, all: true } : w1 && web ? { out, l: extentAlong(web, m.away) } : { out, held: 2 * Af })];
   });
   for (const [pl, sg, name] of [[ft, 1, 'top'], [fb, -1, 'bottom']]) {
     if (!pl) continue; const Fb = sg * C.F.M / d + nf, Fp = sg * C.F.M / (d + pl.prof.t) + nf; if (Math.abs(Fb) < TINY) { for (const g of D.groups) if (g.ids.includes(pl.id)) C.used.add(g); continue; } const place = 'plate-' + name;
@@ -407,8 +453,14 @@ defineCheck('splice', (C, D) => {
       if (Fb > 0) { const m = id === c.a ? a : endOfMember(D, id, dot(D.parts.get(id).part.frame.x, dir) > 0 ? 'start' : 'end'); beamFlange(C, D, m, g, Fb, sg, pulled.find((q) => q[0] === id)[1]); }
     }
   }
+  if (flanges.length === 1 || (D.params.spWay === 1 && !flanges.length)) C.R.open('weld', 'weld-flange', 'J2-4', 'not-built');
+  for (const w of flanges) {   // partial penetration welds of the flanges: all that a flange has, pulled or pushed, goes through the throat
+    const up = dot(w.weld.open, a.up) > 0 ? 1 : -1, F = up * C.F.M / (d - k.tf) + nf, at = w.weld.tip, half = w.weld.length / 2, fl = steel(C, c.a, 'beam-flange'); C.say('pjp-press');
+    weldRows(C, { ...w, known: true, sides: 1, lines: [[add(at, mul(a.u, -half)), add(at, mul(a.u, half))]] }, 'weld-flange', { F: mul(a.away, F), P: at }, a.away);
+    if (fl && w.size > 0 && Math.abs(F) > TINY) C.R.add('baseTension', 'beam-flange', EL.netTension({ A: w.size * w.weld.length, fu: fl.fu }), Math.abs(F));
+  }
   if (!w1) { if (Math.abs(C.F.V) > TINY) C.R.open('plateShear', 'plate-web', '', 'splice-no-web'); return; }
-  const V = Math.abs(C.F.V), Mw = ft ? 0 : C.F.M;
+  const V = Math.abs(C.F.V), Mw = ft || flanges.length === 2 ? 0 : C.F.M;
   for (const [id, dir] of [[c.a, a.away], [c.b, mul(a.away, -1)]]) {
     const g = groupOf(D, w1.id, id)[0]; if (!g) { C.R.open('boltShear', 'bolts-web', 'J3-1', 'no-bolts'); continue; }
     const sg = id === c.a ? 1 : -1, F = add(mul(a.up, -C.F.V * sg), mul(dir, nw)), M = mul(cross(a.up, a.away), Mw * sg), hs = holesOf(g, w1.id), n = w2 ? 2 : 1, e = Math.abs(dot(sub(g.c, joint), dir));
@@ -428,6 +480,13 @@ defineCheck('splice', (C, D) => {
     if (st && ch && Mp > 1000) { const mc = EL.plateBending({ t: w1.prof.t, d: ch.width, Lb: 0, fy: st.fy }); C.R.add('flexYield', 'plate-web', mc, Mp, { unit: 'Nmm' }); const col = holesOf({ bolts: g.bolts.filter((b) => Math.abs(Math.abs(dot(sub(b.at, joint), dir)) - far) < 1) }, w1.id), u2 = onFace(w1.part, 'plate', a.up), p0 = atFace(w1.part, 'plate', near.at); C.R.add('flexRupture', 'plate-web', EL.netBending({ Znet: EL.netModulus(w1.prof.t, ch.a, ch.b, col.map((h) => ({ y: (h.x - p0[0]) * u2[0] + (h.y - p0[1]) * u2[1], w: EL.netHole(h) }))), fu: st.fu }), Mp, { unit: 'Nmm' }); }
   }
 });
+/** Two tubes butt welded all round, with partial penetration. */
+function weldedTube(C, D) {
+  const c = D.conn, a = endOfMember(D, c.a, c.aEnd), w = D.welds.find((x) => x.kind === 'pjp' && !x.hand), st = a && steel(C, c.a, 'member-section'); if (!a || !w) return C.R.open('weld', 'weld-member', 'J2-4', 'not-built'); uses(C, ['V', 'N', 'M', 'H']);
+  const at = a.on(a.away === a.f.x ? 0 : a.p.part.length), lines = endLines(a, at), f = { F: add(add(mul(a.away, C.F.N), mul(a.up, -C.F.V)), mul(a.u, C.F.H)), P: at, M: mul(cross(a.up, a.away), C.F.M) }; if (!lines) return C.R.open('weld', 'weld-member', 'J2-4', 'shape');
+  C.say('pjp-press'); const r = weldRows(C, { ...w, known: true, sides: 1, lines }, 'weld-member', f, a.away);
+  if (r?.most && st) C.R.add('baseTension', 'member-section', S('J4-2', st.fu, ...RUPTURE, [['F_u', st.fu, 'MPa'], ['E', w.size, 'mm']]), r.most, { unit: 'MPa' });
+}
 /** The middle of the joint, on the first piece's line. */
 function lineOfSplice(D, a, b) { const f = a.p.part, tip = a.away === a.f.x ? 0 : f.length, q = a.on(tip), g = b.part, e = [0, g.length].map((s) => toWorld(g.frame, s, 0, 0, g.voff || 0)).sort((x, y) => len(sub(x, q)) - len(sub(y, q)))[0]; return add(q, mul(a.away, dot(sub(e, q), a.away) / 2)); }
 const joint2 = (joint, g, a) => add(joint, mul(a.up, dot(sub(g.c, joint), a.up)));
@@ -451,30 +510,9 @@ defineCheck('gusset', (C, D) => {
     whit = { back, front, half: (Math.max(...w) - Math.min(...w)) / 2, holes: holesOf(g, gu.id) };
   }
   if (tube) {
-    const kn = weldsOf(D, main === own ? own.id : gu.id, c.brace)[0], t = H.designWall(D.parts.get(c.brace).part.material, k.t).t, tPl = own ? own.prof.t : tp, place = own ? 'tube-plate' : 'gusset', l = kn ? kn.weld.length / 4 : 0; if (H.designWall(D.parts.get(c.brace).part.material, k.t).factor < 1) C.say('design-wall');
-    if (!kn) C.R.open('weld', 'weld-tube', 'J2-4', 'not-built');
-    else {
-      if (!(kn.size > 0)) C.R.open('weld', 'weld-tube', 'J2-4', 'weld-size'); else { C.R.limit('weldMin', 'weld-tube', 'J2.4', kn.size, W.minFillet(Math.min(k.t, tPl)), { unit: 'mm', least: true, inputs: [['t', Math.min(k.t, tPl), 'mm']] }); C.R.add('weld', 'weld-tube', W.line({ length: l, w: kn.size, n: 4, fexx: C.o.fexx }), Math.abs(N)); }
-      const Ag = k.area * (t / k.t), D0 = k.kind === 'CHS' ? k.depth : 0, across = tubeAcross(m, sheetN), pst = own ? steel(C, own.id, place) : st;
-      if (bs) {
-        const real = (D.parts.get(c.brace).part.cuts || []).find((q) => q.kind === 'endslot' && q.end === c.end), slot = Math.max(real?.width || 0, tPl + (real ? 0 : IN / 8)), An = Ag - 2 * slot * t, lag = H.slotLag({ round: k.kind === 'CHS', D: D0, t, B: across.out, H: across.along, l, tp: tPl }); if (!real) C.say('slot-gap');
-        if (N > 0) { C.R.add('tensionYield', 'brace', EL.grossTension({ A: Ag, fy: bs.fy }), N); C.R.add('tensionRupture', 'brace', { ...EL.netTension({ A: An, fu: bs.fu, U: lag.U }), inputs: [['F_u', bs.fu, 'MPa'], ['A_n', An, 'mm2'], ['\\bar{x}', lag.xbar, 'mm'], ['l', l, 'mm'], ['U', lag.U, '']] }, N); }
-        C.R.add('baseShear', 'brace', EL.netShear({ A: 4 * l * t, fu: bs.fu }), Math.abs(N));
-      }
-      if (pst) { C.R.add('baseShear', place, EL.netShear({ A: 2 * l * tPl, fu: pst.fu }), Math.abs(N)); if (N > 0) { const Agv = 2 * l * tPl, Ant = across.along * tPl; C.R.add('blockShear', place, S('J4-5', Math.min(0.6 * pst.fu, 0.6 * pst.fy) * Agv + pst.fu * Ant, ...RUPTURE, [['A_{gv}', Agv, 'mm2'], ['A_{nv}', Agv, 'mm2'], ['A_{nt}', Ant, 'mm2'], ['U_{bs}', 1, '']], {}), N); } }
-      if (!own) { const tip = add(m.on(m.away === m.f.x ? 0 : m.p.part.length), [0, 0, 0]), on = (q) => sub(q, mul(sheetN, dot(sub(q, gu.part.frame.o), sheetN))); whit = { back: on(add(tip, mul(d, l))), front: on(tip), half: across.along / 2, holes: [] }; }
-    }
+    const w = tubeOnPlate(C, D, { id: c.brace, end: c.end, m, kn: weldsOf(D, main === own ? own.id : gu.id, c.brace)[0], pl: own || gu, place: own ? 'tube-plate' : 'gusset', N, sheetN }); if (w && !own) whit = w;
   }
-  if (!st) { /* told */ } else if (!whit) C.R.open('whitmore', 'gusset', 'M 9', 'shape');
-  else {
-    const u = onFace(gu.part, 'plate', mul(d, -1)), L = Math.hypot(...u), u1 = [u[0] / L, u[1] / L], loops = D.outline(gu.part), wh = GU.whitmore({ outline: loops, back: atFace(gu.part, 'plate', whit.back), front: atFace(gu.part, 'plate', whit.front), half: whit.half, u: u1 });
-    if (!wh) C.R.open('whitmore', 'gusset', 'M 9', 'shape');
-    else {
-      const extra = [['L_w', wh.width, 'mm'], ['L_{w,cut}', wh.cut, 'mm']];
-      if (N > 0) { const s = EL.grossTension({ A: wh.width * tp, fy: st.fy }); C.R.add('whitmore', 'gusset', { ...s, inputs: [...s.inputs, ...extra] }, N); if (g) { const A = EL.across({ edges: [], holes: [] }, whit.holes, u1.map((v) => -v)), net = EL.netWidth(A, wh.width).net; C.R.add('tensionRupture', 'gusset', EL.netTension({ A: net * tp, fu: st.fu }), N); blockRow(C, { place: 'gusset', sh: shapeOf(gu.part, 'plate', held(D, gu.id)), holes: whit.holes, d2: onFace(gu.part, 'plate', d), t: tp, mat: st, F: N }); } }
-      else { const held = lines.map((l) => l.map((q) => atFace(gu.part, 'plate', q))), le = held.length ? GU.lengths({ edges: held, w: wh, u: u1 }) : { avg: null }; if (le.avg === null) C.R.open('buckling', 'gusset', 'E3', 'gusset-length'); else { C.say('gusset-k'); if (le.beyond) C.say('gusset-beyond'); C.R.add('buckling', 'gusset', GU.buckling({ t: tp, width: wh.width, L: le.avg, K: 1.2, fy: st.fy }), -N); } if (g) C.R.add('compression', 'gusset', EL.compression({ A: wh.width * tp, r: tp / Math.sqrt(12), Lc: 0, fy: st.fy }), -N); }
-    }
-  }
+  whitmoreRows(C, D, { gu, whit, N, d, g, lines, K: 1.2 });
   // at the support: the weld, the plate beside it, and what holds it
   if (!ws) return C.R.open('weld', 'weld-support', 'J2-4', 'not-built');
   if (!lines.length) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-lines');
@@ -482,18 +520,57 @@ defineCheck('gusset', (C, D) => {
   if (!q) return C.R.open('weld', 'weld-support', 'J2-4', 'weld-plane');
   // the force runs in the gusset's own plane; how far the brace is to one side of it is left out, as in the Manual's method
   const P = sub(P0, mul(sheetN, dot(sub(P0, wc), sheetN))), pl = weldPlane(lines, q); weldRows(C, ws, 'weld-support', { F, P }, q, { ductile: 1.25 }); if (!pl) return; const load = loadAt(pl, { F, P }), Lg = lines.reduce((s, [a, b]) => s + len(sub(b, a)), 0), Va = Math.hypot(load.Fx, load.Fy), Na = load.Fz, Ma = Math.hypot(load.Mx, load.My);
-  if (st) { const vc = available(C.method, EL.grossShear({ A: Lg * tp, fy: st.fy })), pc = available(C.method, EL.grossTension({ A: Lg * tp, fy: st.fy })), mc = available(C.method, EL.plateBending({ t: tp, d: Lg, Lb: 0, fy: st.fy })); C.R.limit('plateTogether', 'gusset-edge', 'M 9-1', Ma / mc + (Na / pc) ** 2 + (Va / vc) ** 4, 1, { inputs: [['l', Lg, 'mm'], ['V_r', Va, 'N'], ['P_r', Math.abs(Na), 'N'], ['M_r', Ma, 'Nmm'], ['V_c', vc, 'N'], ['P_c', pc, 'N'], ['M_c', mc, 'Nmm']] }); }
+  if (st) edgePlate(C, { st, tp, Lg, Va, Na, Ma });
   if (st && ws.size > 0) baseMetal(C, 'gusset-edge', 'weld-support', ws, tp, st);
-  const Neq = Math.sign(Na || 1) * (Math.abs(Na) + 4 * Ma / Lg), sk = sup.prof, webPlane = Math.abs(dot(sheetN, sup.part.frame.u)) > 0.99, atWeb = sk.kind === 'I' && webPlane && Math.abs(atFace(sup.part, 'web', wc)[1]) > sk.d / 2 - 1.5 * sk.tf;
   C.say('gusset-moment');
-  if (atWeb) { webForces(C, c.support, 'support', { P: Neq, lb: Lg, at: wc, wide: tp + 2 * ws.size }); const ss = steel(C, c.support, 'support'); if (ss) C.R.add('webShear', 'support', EL.grossShear({ A: Lg * sk.tw, fy: ss.fy }), Va); }
-  else if (sk.kind === 'RHS' || sk.kind === 'CHS') { const dw = H.designWall(sup.part.material, sk.t), ss = steel(C, c.support, 'support'); if (ss) { if (Math.abs(dot(along, sup.part.frame.x)) > 0.99) { wallPull(C, sup, dw, ss, { N: Neq, l: Lg, tp, at: wc }); const [y, x] = H.wallShear({ t: dw.t, l: Lg, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', 'support', y, Va); C.R.add('wallShearRupture', 'support', x, Va); } else C.R.open('support', 'support', 'K2-1a', 'support-shape'); } }
-  else C.R.open('support', 'support', 'J10', 'support-web');
+  edgeOnSupport(C, { sup, sheetN, along, wc, Lg, Va, Neq: Math.sign(Na || 1) * (Math.abs(Na) + 4 * Ma / Lg), tp, size: ws.size });
 });
+/** The slotted end of a tube on a plate: its four fillets, the tube with its slot, and the plate beside them. Gives back where the force is in the plate (whitmoreRows). */
+export function tubeOnPlate(C, D, { id, end, m, kn, pl, place, N, sheetN }) {
+  const k = m.prof, d = m.away, bs = steel(C, id, 'brace'), pst = steel(C, pl.id, place), tPl = pl.prof.t, dw = H.designWall(m.p.part.material, k.t), t = dw.t, l = kn ? kn.weld.length / 4 : 0; if (dw.factor < 1) C.say('design-wall');
+  if (!kn) { C.R.open('weld', 'weld-tube', 'J2-4', 'not-built'); return null; }
+  if (!(kn.size > 0)) C.R.open('weld', 'weld-tube', 'J2-4', 'weld-size'); else { C.R.limit('weldMin', 'weld-tube', 'J2.4', kn.size, W.minFillet(Math.min(k.t, tPl)), { unit: 'mm', least: true, inputs: [['t', Math.min(k.t, tPl), 'mm']] }); C.R.add('weld', 'weld-tube', W.line({ length: l, w: kn.size, n: 4, fexx: C.o.fexx }), Math.abs(N)); }
+  const Ag = k.area * (t / k.t), D0 = k.kind === 'CHS' ? k.depth : 0, across = tubeAcross(m, sheetN);
+  if (bs) {
+    const real = (m.p.part.cuts || []).find((q) => q.kind === 'endslot' && q.end === end), slot = Math.max(real?.width || 0, tPl + (real ? 0 : IN / 8)), An = Ag - 2 * slot * t, lag = H.slotLag({ round: k.kind === 'CHS', D: D0, t, B: across.out, H: across.along, l, tp: tPl }); if (!real) C.say('slot-gap');
+    if (N > 0) { C.R.add('tensionYield', 'brace', EL.grossTension({ A: Ag, fy: bs.fy }), N); C.R.add('tensionRupture', 'brace', { ...EL.netTension({ A: An, fu: bs.fu, U: lag.U }), inputs: [['F_u', bs.fu, 'MPa'], ['A_n', An, 'mm2'], ['\\bar{x}', lag.xbar, 'mm'], ['l', l, 'mm'], ['U', lag.U, '']] }, N); }
+    C.R.add('baseShear', 'brace', EL.netShear({ A: 4 * l * t, fu: bs.fu }), Math.abs(N));
+  }
+  if (pst) { C.R.add('baseShear', place, EL.netShear({ A: 2 * l * tPl, fu: pst.fu }), Math.abs(N)); if (N > 0) { const Agv = 2 * l * tPl, Ant = across.along * tPl; C.R.add('blockShear', place, S('J4-5', Math.min(0.6 * pst.fu, 0.6 * pst.fy) * Agv + pst.fu * Ant, ...RUPTURE, [['A_{gv}', Agv, 'mm2'], ['A_{nv}', Agv, 'mm2'], ['A_{nt}', Ant, 'mm2'], ['U_{bs}', 1, '']], {}), N); } }
+  const tip = m.on(d === m.f.x ? 0 : m.p.part.length), on = (q) => sub(q, mul(sheetN, dot(sub(q, pl.part.frame.o), sheetN)));
+  return { back: on(add(tip, mul(d, l))), front: on(tip), half: across.along / 2, holes: [] };
+}
+/** What a brace's force does to the gusset in front of it: Whitmore's width (Manual, Part 9), the net section, the block that tears out, and buckling. lines: the edges that are held (world); K: 1.2 with one of them, 0.5 with two. */
+export function whitmoreRows(C, D, { gu, whit, N, d, g, lines, K }) {
+  const st = steel(C, gu.id, 'gusset'), tp = gu.prof.t; if (!st) return; if (!whit) return C.R.open('whitmore', 'gusset', 'M 9', 'shape');
+  const u = onFace(gu.part, 'plate', mul(d, -1)), L = Math.hypot(...u), u1 = [u[0] / L, u[1] / L], wh = GU.whitmore({ outline: D.outline(gu.part), back: atFace(gu.part, 'plate', whit.back), front: atFace(gu.part, 'plate', whit.front), half: whit.half, u: u1 });
+  if (!wh) return C.R.open('whitmore', 'gusset', 'M 9', 'shape');
+  const extra = [['L_w', wh.width, 'mm'], ['L_{w,cut}', wh.cut, 'mm']];
+  if (N > 0) {
+    const s = EL.grossTension({ A: wh.width * tp, fy: st.fy }); C.R.add('whitmore', 'gusset', { ...s, inputs: [...s.inputs, ...extra] }, N);
+    if (g) { const A = EL.across({ edges: [], holes: [] }, whit.holes, u1.map((v) => -v)), net = EL.netWidth(A, wh.width).net; C.R.add('tensionRupture', 'gusset', EL.netTension({ A: net * tp, fu: st.fu }), N); blockRow(C, { place: 'gusset', sh: shapeOf(gu.part, 'plate', held(D, gu.id)), holes: whit.holes, d2: onFace(gu.part, 'plate', d), t: tp, mat: st, F: N }); }
+    return;
+  }
+  const edges = lines.map((l) => l.map((q) => atFace(gu.part, 'plate', q))), le = edges.length ? GU.lengths({ edges, w: wh, u: u1 }) : { avg: null };
+  if (le.avg === null) C.R.open('buckling', 'gusset', 'E3', 'gusset-length'); else { C.say(K < 1 ? 'gusset-k2' : 'gusset-k'); if (le.beyond) C.say('gusset-beyond'); C.R.add('buckling', 'gusset', GU.buckling({ t: tp, width: wh.width, L: le.avg, K, fy: st.fy }), -N); }
+  if (g) C.R.add('compression', 'gusset', EL.compression({ A: wh.width * tp, r: tp / Math.sqrt(12), Lc: 0, fy: st.fy }), -N);
+}
+/** A gusset's edge with shear, pull and bending at once. */
+export function edgePlate(C, { st, tp, Lg, Va, Na, Ma, place = 'gusset-edge' }) {
+  const vc = available(C.method, EL.grossShear({ A: Lg * tp, fy: st.fy })), pc = available(C.method, EL.grossTension({ A: Lg * tp, fy: st.fy })), mc = available(C.method, EL.plateBending({ t: tp, d: Lg, Lb: 0, fy: st.fy }));
+  C.R.limit('plateTogether', place, 'M 9-1', Ma / mc + (Na / pc) ** 2 + (Va / vc) ** 4, 1, { inputs: [['l', Lg, 'mm'], ['V_r', Va, 'N'], ['P_r', Math.abs(Na), 'N'], ['M_r', Ma, 'Nmm'], ['V_c', vc, 'N'], ['P_c', pc, 'N'], ['M_c', mc, 'Nmm']] });
+}
+/** What a gusset's edge does to the member it stands on: Neq square to it (over 0 pulls), Va along it, Lg long, about wc. along: the way it runs; sheetN: square to the gusset; size: of its fillets. */
+export function edgeOnSupport(C, { sup, sheetN, along, wc, Lg, Va, Neq, tp, size, place = 'support' }) {
+  const sk = sup.prof, webPlane = Math.abs(dot(sheetN, sup.part.frame.u)) > 0.99, atWeb = sk.kind === 'I' && webPlane && Math.abs(atFace(sup.part, 'web', wc)[1]) > sk.d / 2 - 1.5 * sk.tf;
+  if (atWeb) { webForces(C, sup.id, place, { P: Neq, lb: Lg, at: wc, wide: tp + 2 * size }); const ss = steel(C, sup.id, place); if (ss) C.R.add('webShear', place, EL.grossShear({ A: Lg * sk.tw, fy: ss.fy }), Va); }
+  else if (sk.kind === 'RHS' || sk.kind === 'CHS') { const dw = H.designWall(sup.part.material, sk.t), ss = steel(C, sup.id, place); if (ss) { if (Math.abs(dot(along, sup.part.frame.x)) > 0.99) { wallPull(C, sup, dw, ss, { N: Neq, l: Lg, tp, at: wc }); const [y, x] = H.wallShear({ t: dw.t, l: Lg, n: 2, fy: ss.fy, fu: ss.fu }); C.R.add('wallShearYield', place, y, Va); C.R.add('wallShearRupture', place, x, Va); } else C.R.open('support', place, 'K2-1a', 'support-shape'); } }
+  else C.R.open('support', place, 'J10', 'support-web');
+}
 /** From the back of an angle's bolted leg to its center of gravity. */
-function legCentre(k, face) { const on = face === 'web' ? k.h ?? k.b : k.b, o = face === 'web' ? k.b : k.h ?? k.b, t = k.t, A = on * t + (o - t) * t; return (on * t * t / 2 + (o - t) * t * (t + (o - t) / 2)) / A; }
+export function legCentre(k, face) { const on = face === 'web' ? k.h ?? k.b : k.b, o = face === 'web' ? k.b : k.h ?? k.b, t = k.t, A = on * t + (o - t) * t; return (on * t * t / 2 + (o - t) * t * (t + (o - t) / 2)) / A; }
 /** A tube's size along the plate that goes through it, and square to that. */
-function tubeAcross(m, n) { const k = m.prof; if (k.kind === 'CHS') return { along: k.depth, out: k.depth }; const onU = Math.abs(dot(m.f.u, n)) > 0.7, b = k.b ?? k.width, h = k.h ?? k.depth; return onU ? { along: h, out: b } : { along: b, out: h }; }
+export function tubeAcross(m, n) { const k = m.prof; if (k.kind === 'CHS') return { along: k.depth, out: k.depth }; const onU = Math.abs(dot(m.f.u, n)) > 0.7, b = k.b ?? k.width, h = k.h ?? k.depth; return onU ? { along: h, out: b } : { along: b, out: h }; }
 
 // ---------------------------------------------------------------------------------------------------------------- base plate
 

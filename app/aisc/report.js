@@ -80,7 +80,10 @@ export function reportTables({ state, conn, built, res, t, set = 'si', date = ''
   T.push({ title: t('aisc.rep.data'), head: [t('aisc.rep.item'), t('aisc.rep.value')], rows: item });
 
   const keys = ['V', 'N', 'M', 'H', 'Mz', 'T'].filter((k) => k === 'V' || res.cases.some((c) => c.force?.[k]));
-  if (res.cases.length) T.push({ title: t('aisc.rep.forces'), head: [t('aisc.case'), ...keys.map((k) => t('aisc.case.' + k, { u: typedName(caseKind(k), set) }))], numeric: keys.map((_, i) => i + 1),
+  const braces = (conn.braces || []).map((b) => [b.id, state.members.find((m) => m.id === b.id)?.name || b.id]);
+  if (braces.length && res.cases.length) T.push({ title: t('aisc.rep.forces'), head: [t('aisc.case'), ...braces.map(([, name]) => t('aisc.case.brace', { name, u: typedName('force', set) }))], numeric: braces.map((_, i) => i + 1),
+    rows: res.cases.map((c, i) => [c.name || t('aisc.case.new', { n: i + 1 }), ...braces.map(([id]) => { const v = c.force?.braces?.[id] ?? (braces.length === 1 ? c.force?.N : undefined) ?? conn.extra?.braces?.[id]?.P; return v === undefined ? '' : String(Math.round(toShown(v, 'force', set) * 100) / 100); })]) });
+  else if (res.cases.length) T.push({ title: t('aisc.rep.forces'), head: [t('aisc.case'), ...keys.map((k) => t('aisc.case.' + k, { u: typedName(caseKind(k), set) }))], numeric: keys.map((_, i) => i + 1),
     rows: res.cases.map((c, i) => [c.name || t('aisc.case.new', { n: i + 1 }), ...keys.map((k) => String(Math.round(toShown(c.force?.[k] || 0, caseKind(k), set) * 100) / 100))]) });
   const many = res.cases.length > 1, name = (r) => r.caseName || t('aisc.case.new', { n: (r.case || 0) + 1 });
   if (done.length) T.push({ title: t('aisc.rep.rows'), numeric: [3, 4, 5], head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.req'), t('aisc.col.avail'), t('aisc.col.ratio'), t('aisc.col.state'), ...(many ? [t('aisc.col.case')] : []), t('aisc.col.note')],

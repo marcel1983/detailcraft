@@ -13,7 +13,7 @@
  * The braces stay on their stored lines. Where a line does not pass through the work point asked for, it is said and nothing is moved: `moves` in the build's
  * info has where the end would go, for the command that does it when the user asks (conn-bracing-ui.js).
  *
- * info: { layout, faces, wp: { at, ecc }, braces: [{ id, mode, s0, miss, ecc, angle, bevel }], edges: { beam?, column? }, plan (points for the site detail), forces (interfaceForces) }
+ * info: { layout, faces, wp: { at, ecc }, braces: [{ id, mode, s0, miss, ecc, angle, bevel }], edges: { beam?, column? }, plan (points for the site detail), work (edgeWork), forces (edgeForces) }
  */
 import { add, sub, mul, dot, cross, norm, len, dist, frame, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
@@ -293,7 +293,8 @@ export function buildBracing(c, ctx, back = null, round = 0) {
     corner: corner && G.at(corner[0], corner[1], zG), box: [x0, x1, y0, y1],
   };
   if (corner && p.brClip > 0 && !O.left.length) info.clip = p.brClip;
-  info.forces = interfaceForces(c, p, { faces, lines, edges, loop, corner, up: G.ey[2] });
+  info.work = edgeWork(c, p, { faces, lines, edges, loop, corner, up: G.ey[2] });
+  { const P = lines.map((l) => forceOf(c, l.id) * 1000); info.forces = P.some(Boolean) ? edgeForces(info.work, P) : null; }
   return { ...out, problems: [...new Set(problems)], info };
 }
 
@@ -365,16 +366,14 @@ const zMid = (f) => (f.z[0] + f.z[1]) / 2;
 
 // ---- the forces on the gusset's edges ----
 /** A brace's force in kN, tension positive: its own, or the first load case's N when there is one brace only. */
-const forceOf = (c, id) => ownOf(c, id).P ?? (c.braces.length === 1 ? c.design?.cases?.[0]?.N : 0) ?? 0;
+const forceOf = (c, id) => ownOf(c, id).P ?? (c.braces.length === 1 ? c.design?.cases?.[0]?.N : c.design?.cases?.[0]?.braces?.[id]) ?? 0;
 const WHY = { lengths: 'lengths', stiff: 'lengths', dVb: 'dvb' };
 /**
- * { rows: [{ edge: 'beam'|'column'|'middle'|'joint', V, N, M }], method } in kN and kN·m, or { why } (a text key) when they are not worked out; null with no force given.
- * V along the edge, N square to it (tension positive), M.
+ * What the forces on the gusset's edges are worked out from, with no force in it (plain data: info.work), so that every load case of the check (aisc/kinds-more.js) has its own:
+ * { why } (a text key) when they are not worked out, else what edgeForces reads.
  */
-function interfaceForces(c, p, { faces, lines, edges, loop, corner, up }) {
-  const P = lines.map((l) => forceOf(c, l.id) * 1000);
-  if (!P.some(Boolean)) return null;
-  const kN = (e) => ({ V: e.shear / 1000, N: e.normal / 1000, M: e.moment / 1e6 }), no = (why) => ({ why: 'brac.why.' + why });
+function edgeWork(c, p, { faces, lines, edges, loop, corner, up }) {
+  const no = (why) => ({ why: 'brac.why.' + why });
   if (faces.length > 1) {
     if (c.layout === 'base') return no('base');
     if (lines.length > 1) return no('many');
@@ -383,23 +382,33 @@ function interfaceForces(c, p, { faces, lines, edges, loop, corner, up }) {
     const eb = beam.half, ec = col.F.onWeb ? 0 : col.p[0], atCorner = Math.abs(cr2(l.d2, sub2(corner, l.axis))) <= TOL, none = !edges.column;
     if (Math.abs(l.ecc) > TOL && !atCorner) return no('ecc');
     const alphaBar = edges.beam.mid - alongOf(beam, corner), betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)), one = Math.abs(l.ecc) > TOL;   // through the corner: its distances from the crossing of the center lines are what counts, at a web too
-    const method = one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', q = cornerForces({ P: P[0], theta: angle, eb, ec: one ? col.p[0] : ec, alphaBar, betaBar, method, stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 });
-    if (!q.ok) return no(WHY[q.reason] || 'lengths');
-    return { method, rows: [{ edge: 'beam', ...kN(q.gussetBeam) }, ...(none ? [] : [{ edge: 'column', ...kN(q.gussetColumn) }]), { edge: 'joint', V: q.beamColumn.shear / 1000, N: q.beamColumn.axial / 1000, M: q.beamColumn.moment / 1e6 }], ...(q.beam.moment ? { beam: q.beam.moment / 1e6 } : {}), ...(q.column.moment ? { column: q.column.moment / 1e6 } : {}), alphaBar, betaBar, notes: q.notes };
+    return { none, corner: { theta: angle, eb, ec: one ? col.p[0] : ec, alphaBar, betaBar, method: one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 } };
   }
   // one edge takes it all: by statics about the middle of its weld
-  const f = faces[0], e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], sum = lines.reduce((s, l, i) => { const v = mulv(l.d2, P[i]); return { V: s.V + dot2(v, f.t), N: s.N + dot2(v, f.n), M: s.M + cr2(sub2(l.axis, c0), v) }; }, { V: 0, N: 0, M: 0 });
-  const rows = [{ edge: f.name, V: sum.V / 1000, N: sum.N / 1000, M: sum.M / 1e6 }];
+  const f = faces[0], e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], out = { edge: f.name, count: lines.length, braces: lines.map((l) => ({ V: dot2(l.d2, f.t), N: dot2(l.d2, f.n), M: cr2(sub2(l.axis, c0), l.d2) })) };
   if (c.layout === 'mid' && lines.length === 2) {   // a chevron: the section through the middle of the gusset too
     const X = crossing({ p: lines[0].axis, d: lines[0].d2 }, { p: lines[1].axis, d: lines[1].d2 }), [L, R] = lines[0].d2[0] < lines[1].d2[0] ? [0, 1] : [1, 0], th = (l) => Math.atan2(Math.abs(l.d2[0]), l.d2[1]) * R2D;
-    if (X && lines[L].d2[0] < -1e-3 && lines[R].d2[0] > 1e-3 && f.p[1] - X[1] >= 0) {
-      const y = depthAt(loop, c0[0]), q = chevron({ P1: P[L], P2: P[R], theta1: th(lines[L]), theta2: th(lines[R]), e: f.p[1] - X[1], L1: X[0] - (c0[0] - e.L / 2), L2: c0[0] + e.L / 2 - X[0], h: y });
-      if (q.ok) rows.push({ edge: 'middle', ...kN(q.middle) });
-    }
+    if (X && lines[L].d2[0] < -1e-3 && lines[R].d2[0] > 1e-3 && f.p[1] - X[1] >= 0) out.chevron = { L, R, theta1: th(lines[L]), theta2: th(lines[R]), e: f.p[1] - X[1], L1: X[0] - (c0[0] - e.L / 2), L2: c0[0] + e.L / 2 - X[0], h: depthAt(loop, c0[0]) };
   }
-  return { method: lines.length === 2 && rows.length > 1 ? 'chevron' : 'edge', rows, notes: [] };
+  return out;
 }
-const mulv = (a, k) => [a[0] * k, a[1] * k], alongOf = (f, q) => dot2(sub2(q, f.p), f.t);
+/**
+ * { rows: [{ edge: 'beam'|'column'|'base'|'middle'|'joint', V, N, M }], method, notes } in kN and kN·m for the braces' forces P (N, tension positive, in the order of the braces), or { why }.
+ * V along the edge, N square to it (tension positive), M; middle: with the gusset's depth there, h.
+ */
+export function edgeForces(w, P) {
+  const kN = (e) => ({ V: e.shear / 1000, N: e.normal / 1000, M: e.moment / 1e6 });
+  if (w.why) return { why: w.why };
+  if (w.corner) {
+    const q = cornerForces({ P: P[0], ...w.corner });
+    if (!q.ok) return { why: 'brac.why.' + (WHY[q.reason] || 'lengths') };
+    return { method: w.corner.method, rows: [{ edge: 'beam', ...kN(q.gussetBeam) }, ...(w.none ? [] : [{ edge: 'column', ...kN(q.gussetColumn) }]), { edge: 'joint', V: q.beamColumn.shear / 1000, N: q.beamColumn.axial / 1000, M: q.beamColumn.moment / 1e6 }], ...(q.beam.moment ? { beam: q.beam.moment / 1e6 } : {}), ...(q.column.moment ? { column: q.column.moment / 1e6 } : {}), alphaBar: w.corner.alphaBar, betaBar: w.corner.betaBar, notes: q.notes };
+  }
+  const sum = (k) => w.braces.reduce((s, b, i) => s + b[k] * P[i], 0), rows = [{ edge: w.edge, V: sum('V') / 1000, N: sum('N') / 1000, M: sum('M') / 1e6 }];
+  if (w.chevron) { const { L, R, ...g } = w.chevron, q = chevron({ P1: P[L], P2: P[R], ...g }); if (q.ok) rows.push({ edge: 'middle', ...kN(q.middle), h: g.h }); }
+  return { method: rows.length > 1 ? 'chevron' : 'edge', rows, notes: [] };
+}
+const alongOf = (f, q) => dot2(sub2(q, f.p), f.t);
 /** How deep the outline is over the place x of its flat edge. */
 const depthAt = (loop, x) => { const y = []; loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length]; if ((a[0] - x) * (b[0] - x) <= 0 && Math.abs(a[0] - b[0]) > 1e-9) y.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); }); return y.length ? Math.max(...y) - Math.min(...y) : 0; };
 
@@ -520,7 +529,8 @@ defineKind('bracing', {
   members: membersList,
   place: (raw) => ({ layout: LAYOUTS.includes(raw.layout) ? raw.layout : 'corner', ...Object.fromEntries(NEED[LAYOUTS.includes(raw.layout) ? raw.layout : 'corner'].map((k) => [k, raw[k]])), braces: (Array.isArray(raw.braces) ? raw.braces : []).slice(0, MOST).map((b) => ({ id: b?.id, end: b?.end === 'start' ? 'start' : 'end' })) }),
   ends: (c) => c.braces.map((b) => [b.id, b.end]), setEnd: (c, id, end) => { for (const b of c.braces) if (b.id === id) b.end = end; },
-  mapMembers: (c, fn) => { for (const k of NEED[c.layout]) c[k] = fn(c[k]); for (const b of c.braces) b.id = fn(b.id); },
+  mapMembers: (c, fn) => { for (const k of NEED[c.layout]) c[k] = fn(c[k]); for (const b of c.braces) b.id = fn(b.id); if (c.design?.cases?.some((q) => q.braces)) c.design = { ...c.design, cases: c.design.cases.map((q) => (q.braces ? { ...q, braces: Object.fromEntries(Object.entries(q.braces).map(([k, v]) => [fn(k), v]).filter(([k]) => k)) } : q)) }; },
+  cases: (c) => (c.braces.some((b) => ownOf(c, b.id).P) ? [{ name: '', braces: Object.fromEntries(c.braces.filter((b) => ownOf(c, b.id).P !== undefined).map((b) => [b.id, ownOf(c, b.id).P])) }] : []),   // no load case typed: the forces its braces have
   fits: (c, member) => c.braces.length > 0 && c.braces.every((b) => member(b.id)?.type === 'brace') && NEED[c.layout].every((k) => member(c[k])) && new Set(membersList(c)).size === membersList(c).length,
   wrong: (c) => !c.braces.length || new Set(membersList(c)).size < membersList(c).length,
   takes: (c) => c.braces.map((b) => 'brace:' + b.id + ':' + b.end), carried: (state, c) => c.braces.flatMap((b) => NEED[c.layout].map((k) => [b.id, c[k]])),
