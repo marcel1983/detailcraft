@@ -256,7 +256,7 @@ export class View3D {
     if (this._raf) return;
     this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.renderer.render(this.scene, this.camera); this.onRender?.(); });
   }
-  renderNow() { this.boltLod(); this.renderer.render(this.scene, this.camera); }
+  renderNow() { this.boltLod(); this.modelLayer?.detail(); this.renderer.render(this.scene, this.camera); }
   /** Heads, nuts and washers are drawn only while a 20 mm bolt is over BOLT_DETAIL_PX pixels across where the view looks: from far off
    *  the bolts are the plain cylinders they were, so moving about a whole model costs what it did. */
   boltLod() {

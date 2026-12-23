@@ -19,7 +19,7 @@ import { BY, wasOf } from './rmod-rec.js';
 import { onPlane } from './work-plane.js';
 import { dist } from './geom.js';
 
-const MM = 0.001, CHUNK = 200000, HEAVY = 250000;
+const MM = 0.001, CHUNK = 60000, FINE_PX = 14, HEAVY = 250000;
 /** Colors told apart from one another; the same name has the same one in every model. */
 export const TINTS = Object.freeze(['#3f7fbf', '#c9752d', '#4d9a57', '#b04f5e', '#7f66b3', '#8a7a3c', '#3a9a9a', '#b3609b', '#6b7f8f', '#a08a78', '#5a8f2f', '#c2a02a']);
 export function tintOf(r, by, name, i) { const own = r.tints?.find((t) => t[0] === by && t[1] === name); return own ? own[2] : TINTS[i % TINTS.length]; }
@@ -36,7 +36,12 @@ export class ModelLayer {
   }
   list() { return this.v.state?.refModels || []; }
   heavy() { let n = 0; for (const it of this.items.values()) n += it.edges; return n > HEAVY; }
-  lines(on) { let any = false; for (const it of this.items.values()) if (it.line && it.line.visible !== on) { it.line.visible = on; any = true; } if (any) this.v.render(); }
+  lines(on) { if (this.linesOff === !on) return; this.linesOff = !on; if (this.items.size) this.v.render(); }
+  /** Before each picture: the edges of a group are drawn only where its pieces are big enough on the screen to tell them from their edges; from far off they would only make it black. */
+  detail() {
+    if (!this.items.size) return; const c = this.v.camera, H = this.v.canvas.clientHeight || 600, e = c.position, p = new THREE.Vector3(), flat = c.isOrthographicCamera, k = flat ? H * c.zoom / (c.top - c.bottom) : H / (2 * Math.tan(c.fov * Math.PI / 360));
+    for (const it of this.items.values()) for (const q of it.parts) { if (!q.m.visible) { q.l.visible = false; continue; } p.copy(e); it.g.worldToLocal(p); const d = flat ? 1 : Math.max(0.05, q.l.geometry.boundingBox.distanceToPoint(p) * MM * it.scale); q.l.visible = !this.linesOff && q.size * it.scale * MM * k / d > FINE_PX; }
+  }
   /** What a record shows now: { r, flat, L, shown } | null. */
   live(r) { const it = this.items.get(r.id); return it && !r.hidden ? it : null; }
   sync() {
@@ -46,9 +51,9 @@ export class ModelLayer {
       const cmp = this.compare === r.id && r.was ? this.store.compare(r) : null, d = cmp?.state === 'ok' ? cmp : null, flat = e.flat;
       const key = [r.mark, d ? r.was.mark : '', C.ink].join('|'), vis = JSON.stringify([r.off || 0, r.gone || 0]), paint = JSON.stringify([r.color || 0, r.tint || 0, r.tints || 0, d ? 1 : 0]);
       let it = this.items.get(r.id); if (!it || it.key !== key) { if (it) this.drop(r.id); it = this.make(flat); it.key = key; this.items.set(r.id, it); this.root.add(it.g); if (d) this.ghosts(it, r, d); }
-      it.r = r; it.L = laid(r, flat); this.put(it.g, it.L); if (it.gone) this.put(it.gone.g, laid(wasOf(r), it.gone.flat));
+      it.r = r; it.L = laid(r, flat); it.scale = it.L.k; this.put(it.g, it.L); if (it.gone) this.put(it.gone.g, laid(wasOf(r), it.gone.flat));
       if (it.vis !== vis) { it.vis = vis; it.shown = shownOf(r, flat); this.fill(it); } if (it.paint !== paint) { it.paint = paint; this.color(it, r, d); }
-      const op = d ? Math.min(r.opacity, 0.9) : r.opacity; it.mat.opacity = op; it.mat.transparent = op < 0.995; it.mat.needsUpdate = true; it.line.material.opacity = 0.35 * op + 0.05;
+      const op = d ? Math.min(r.opacity, 0.9) : r.opacity; it.mat.opacity = op; it.mat.transparent = op < 0.995; it.mat.needsUpdate = true; it.ink.opacity = 0.35 * op + 0.05;
     }
     for (const id of [...this.items.keys()]) if (!keep.has(id)) this.drop(id);
     if (this.marks?.length) this.mark(this.marks); this.clip(this.planes);
@@ -57,19 +62,19 @@ export class ModelLayer {
   drop(id) { const it = this.items.get(id); this.items.delete(id); if (it) { this.root.remove(it.g); if (it.gone) { this.root.remove(it.gone.g); free(it.gone.g); } free(it.g); } }
   make(flat) {
     const g = new THREE.Group(), pos = new THREE.BufferAttribute(flat.pos, 3), col = new THREE.BufferAttribute(new Uint16Array(flat.pos.length), 3, true);
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 }), order = geoOf(flat).tree.order, parts = [];
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 }), order = geoOf(flat).tree.order, parts = [], ink = new THREE.LineBasicMaterial({ color: this.v.colors.ink, transparent: true, opacity: 0.4, depthWrite: false });
     for (let i = 0; i < order.length;) {   // in the order of the tree: pieces that lie together
       let j = i, t = 0; while (j < order.length && (j === i || t + flat.ts[order[j] + 1] - flat.ts[order[j]] <= CHUNK)) { t += flat.ts[order[j] + 1] - flat.ts[order[j]]; j++; }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', pos); geo.setAttribute('color', col); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(3 * t), 1)); const m = new THREE.Mesh(geo, mat); m.renderOrder = 1; g.add(m); parts.push({ m, list: order.subarray(i, j) }); i = j;
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', pos); geo.setAttribute('color', col); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(3 * t), 1)); const m = new THREE.Mesh(geo, mat); m.renderOrder = 1; g.add(m);
+      const lg = new THREE.BufferGeometry(), list = order.subarray(i, j); let e = 0, size = 0; for (const p of list) { e += flat.es[p + 1] - flat.es[p]; const B = flat.box; size += Math.hypot(B[6 * p + 3] - B[6 * p], B[6 * p + 4] - B[6 * p + 1], B[6 * p + 5] - B[6 * p + 2]) / list.length; } lg.setAttribute('position', pos); lg.setIndex(new THREE.BufferAttribute(new Uint32Array(2 * e), 1)); const l = new THREE.LineSegments(lg, ink); l.renderOrder = 2; g.add(l); parts.push({ m, l, size, list }); i = j;
     }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', pos); lg.setIndex(new THREE.BufferAttribute(new Uint32Array(flat.edges.length), 1)); const line = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: this.v.colors.ink, transparent: true, opacity: 0.4, depthWrite: false })); line.renderOrder = 2; g.add(line);
-    return { g, flat, mat, parts, line, edges: flat.edges.length / 2, col };
+    return { g, flat, mat, parts, ink, scale: 1, edges: flat.edges.length / 2, col };
   }
   /** Which triangles and edges are drawn: those of the pieces shown. */
   fill(it) {
     const { flat, shown } = it, B = flat.box, sphere = (geo, list) => { const b = new THREE.Box3(); for (const i of list) if (shown[i]) { b.expandByPoint(new THREE.Vector3(B[6 * i], B[6 * i + 1], B[6 * i + 2])); b.expandByPoint(new THREE.Vector3(B[6 * i + 3], B[6 * i + 4], B[6 * i + 5])); } geo.boundingBox = b; geo.boundingSphere = b.isEmpty() ? new THREE.Sphere() : b.getBoundingSphere(new THREE.Sphere()); };
     for (const p of it.parts) { const ix = p.m.geometry.index; let n = 0; for (const i of p.list) if (shown[i]) { const s = flat.idx.subarray(3 * flat.ts[i], 3 * flat.ts[i + 1]); ix.array.set(s, n); n += s.length; } p.m.geometry.setDrawRange(0, n); p.m.visible = n > 0; ix.needsUpdate = true; sphere(p.m.geometry, p.list); }
-    const ix = it.line.geometry.index; let n = 0; for (let i = 0; i < flat.n; i++) if (shown[i]) { const s = flat.edges.subarray(2 * flat.es[i], 2 * flat.es[i + 1]); ix.array.set(s, n); n += s.length; } it.line.geometry.setDrawRange(0, n); ix.needsUpdate = true; sphere(it.line.geometry, Array.from({ length: flat.n }, (_, i) => i));
+    for (const p of it.parts) { const ix = p.l.geometry.index; let n = 0; for (const i of p.list) if (shown[i]) { const s = flat.edges.subarray(2 * flat.es[i], 2 * flat.es[i + 1]); ix.array.set(s, n); n += s.length; } p.l.geometry.setDrawRange(0, n); ix.needsUpdate = true; p.l.geometry.boundingBox = p.m.geometry.boundingBox; p.l.geometry.boundingSphere = p.m.geometry.boundingSphere; }
   }
   color(it, r, d) {
     const { flat } = it, a = it.col.array, by = BY.includes(r.tint) ? r.tint : '', table = by ? flat.groups[by].map((n, i) => hex(tintOf(r, by, n, i))) : null, all = r.color ? hex(r.color) : null, C = Object.fromEntries(Object.entries(CMP).map(([k, c]) => [k, hex(c)])), gray = [176, 180, 186];
