@@ -67,5 +67,9 @@ const S = sampleModel(), M = full(S), slab = refer('rm-5', 'slab.obj', ['Slab', 
   const { createLive } = await load('live.js'), a = new Md.Model(), b = new Md.Model(); a.load(JSON.stringify(plain)); b.load(JSON.stringify(plain)); const la = createLive(() => a), lb = createLive(() => b), wire = []; la.bind({ c: 1, on() {}, localChange: (s) => wire.push(s), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false });
   a.change('r', (tx) => Ru.setRules(tx, [{ id: 'mine', kind: 'touch', a: 'steel', b: 'ref', gap: 1 }])); eq(lb.validate(wire[0].ops), null, 'live: let through'); lb.apply(wire[0].ops, 'remote'); eq(b.state.clashRules, a.state.clashRules, 'the other has them'); const op = wire[0].ops.find((o) => o.path?.[0] === 'clashRules'); ok(op, 'an edit of the rules'); eq(lb.validate([{ ...op, path: ['clashRules'], v: { id: 'z', kind: 'odd', a: 'steel', b: 'ref', gap: 1 } }]), 'invalid', 'a bad one is refused');
 }
+{ // what the older check takes as straight is said
+  const m = new Md.Model(Md.starterState('x')); m.change('b', (tx) => tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000] })); const say = (M) => runNow({ ...M, rules: Ru.DEFAULT_RULES }).notes.find((n) => n.key === 'clash.not.curved' || n.key === 'curved'), M = full(m); ok(!say(M), 'nothing rolled: nothing said');
+  M.built.parts.find((p) => p.member).curve = { R: 20000 }; eq(say(M)?.fills.n, 1, 'one rolled beam is told as taken straight');
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
