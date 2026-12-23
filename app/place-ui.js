@@ -7,6 +7,7 @@
 import { ghostLines, moveXf } from './transform.js';
 import { t as tr } from './i18n.js';
 import { nodeName } from './model.js';
+import { gridTurnAt } from './grids.js';
 import { stairGeometry } from './stair.js';
 import { getProfile, plateName } from './profiles.js';
 
@@ -14,6 +15,9 @@ export function mountPlace(ctx) {
   const { ST, opts, print, edit, setTool } = ctx;
 
   // ---- placing ----
+  /** A column or a footing on a crossing of a turned grid is turned with it when its box is ticked, and the message says so. */
+  const turned = (p) => (ST.gridTurn === false ? null : gridTurnAt(ST.model.state, p));
+  const alsoTurned = (G, text) => (G ? text + ' ' + tr('grids.turned', { name: G.name, a: String(+G.turn.toFixed(2)) }) : text);
   function placeAt(n) {
     const s = ST.model.state, off = n.gy === undefined, at = off ? nodeName(s, n.p) : '';   // off: a point that is no crossing of the grid (snap-ui.js)
     if (ST.tool === 'wpick') return ctx.planesUi.click(n);
@@ -50,15 +54,15 @@ export function mountPlace(ctx) {
       const above = s.levels.filter((l) => l.z > n.p[2] + 0.5);
       const top = above.find((l) => l.name === opts.column.to) || above[0];
       if (!top) { print(tr('app.place.column.no-level', { level: off ? at : n.level })); return; }
-      const o = opts.column;
-      const id = edit(tr('app.undo.place.column'), (tx) => tx.addMember({ type: 'column', profile: o.profile, material: o.material, position: o.position, rotation: o.rotation, start: n.p, end: [n.p[0], n.p[1], top.z], phase: ST.curPhase }));
-      if (id) print(off ? tr('place.off.column', { profile: o.profile, at, top: top.name }) : tr('app.place.column.done', { profile: o.profile, gy: n.gy, gx: n.gx, level: n.level, top: top.name }));
+      const o = opts.column, G = turned(n.p);
+      const id = edit(tr('app.undo.place.column'), (tx) => tx.addMember({ type: 'column', profile: o.profile, material: o.material, position: o.position, rotation: o.rotation + (G?.turn || 0), start: n.p, end: [n.p[0], n.p[1], top.z], phase: ST.curPhase }));
+      if (id) print(alsoTurned(G, off ? tr('place.off.column', { profile: o.profile, at, top: top.name }) : tr('app.place.column.done', { profile: o.profile, gy: n.gy, gx: n.gx, level: n.level, top: top.name })));
       return;
     }
     if (ST.tool === 'footing') {
-      const o = opts.footing;
-      const id = edit(tr('app.undo.place.footing'), (tx) => tx.addFooting({ x: n.p[0], y: n.p[1], top: n.p[2], L: o.L, B: o.B, H: o.H, concrete: o.concrete, mat: o.mat, starters: o.starters, phase: ST.curPhase }));
-      if (id) print(off ? tr('place.off.footing', { l: ctx.mm(o.L), b: ctx.mm(o.B), h: ctx.mm(o.H), at }) : tr('app.place.footing.done', { l: ctx.mm(o.L), b: ctx.mm(o.B), h: ctx.mm(o.H), gy: n.gy, gx: n.gx }));
+      const o = opts.footing, G = turned(n.p);
+      const id = edit(tr('app.undo.place.footing'), (tx) => tx.addFooting({ x: n.p[0], y: n.p[1], top: n.p[2], L: o.L, B: o.B, H: o.H, ...(G ? { rotation: G.turn } : {}), concrete: o.concrete, mat: o.mat, starters: o.starters, phase: ST.curPhase }));
+      if (id) print(alsoTurned(G, off ? tr('place.off.footing', { l: ctx.mm(o.L), b: ctx.mm(o.B), h: ctx.mm(o.H), at }) : tr('app.place.footing.done', { l: ctx.mm(o.L), b: ctx.mm(o.B), h: ctx.mm(o.H), gy: n.gy, gx: n.gx })));
       return;
     }
     if (ST.tool === 'stair') {

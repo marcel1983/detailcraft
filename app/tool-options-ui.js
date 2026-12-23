@@ -22,6 +22,8 @@ export function mountToolOptions(ctx) {
   const materialOptions = () => MATERIALS.map((m) => [m, m]);
   const positionOptions = [['top', tr('app.pos.top')], ['middle', tr('app.pos.middle')], ['bottom', tr('app.pos.bottom')]];
 
+  /** Shown once the model has further grids: a column or a footing on their crossings is turned as they are. */
+  const gridTurn = () => (ST.model.state.moreGrids?.length ? [el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id: 'dc-gridturn', checked: ST.gridTurn !== false, onchange: (e) => { ST.gridTurn = e.target.checked; } }), ' ' + tr('grids.turn-with'))] : []);
   function toolOptions() {
     const out = [];
     if (ST.tool === 'shape') return ctx.plateUi.shapeOptions();   // FX.852
@@ -29,7 +31,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'handweld') return ctx.handUi.options();
     if (ST.tool === 'wpick' || ST.tool === 'wface') return ctx.planesUi.options();
     if (ST.tool === 'taper') return [...ctx.plateUi.taperOptions(), addByGridForm()];
-    if (ST.tool === 'footing') return ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true);
+    if (ST.tool === 'footing') return [...gridTurn(), ...ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true)];
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
@@ -43,7 +45,7 @@ export function mountToolOptions(ctx) {
       const lv = ST.model.state.levels.map((l) => [l.name, l.name]);
       p.append(...field(tr('app.f.up-to'), selectIn([['', tr('app.f.up-to.next')], ...lv], o.to, (v) => { o.to = v; })));
     }
-    out.push(p);
+    out.push(p, ...(ST.tool === 'column' ? gridTurn() : []));
     const prof = ST.tool === 'plate' ? getProfile(plateName(o.t, o.w)) : getProfile(o.profile, ST.model.state.profiles);
     if (prof) {
       const dl = el('dl', { className: 'dc-props' });

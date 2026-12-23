@@ -54,7 +54,7 @@ Under {{ui:Work planes}} in the {{ui:Model}} panel you can move the plane toward
 
 1. Under {{ui:Work planes}}, type a name and choose {{ui:Keep}}.
 2. It is now in the work plane list and in the {{ui:Elevation}} list, where it has its own {{ui:Depth}}.
-3. Tick {{ui:Drawing}} beside it to get an elevation of it in the [drawings](topic:drawings), with the grid lines that pass it, and its levels when it is upright.
+3. Tick {{ui:Drawing}} beside it to get an elevation of it in the [drawings](topic:drawings), with the grid lines that pass it, and its levels when it is upright. The sheet appears once there are members within its depth.
 
 :::note
 A kept plane stays where it is. It does not follow the column or beam it was taken from: when the steel moves, take the plane again.

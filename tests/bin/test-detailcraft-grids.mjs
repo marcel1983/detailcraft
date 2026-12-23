@@ -101,6 +101,14 @@ section('names of lines and places');
   const same = s0.members.every((x) => P.placeOf(m.state, x.start, x.end) === P.placeName(x.start, x.end, s0.grids));
   ok(same, 'the pieces of the first grid keep the places they had');
 }
+section('a column on a turned crossing');
+{
+  const m = sampleModel(); let r; m.change('g', (tx) => { tx.putGrid(wing()); tx.putGrid(tank()); }); const s = m.state;
+  const W = G.gridsOf(s).find((g) => g.name === 'W'), R = G.gridsOf(s).find((g) => g.name === 'R');
+  r = G.gridTurnAt(s, [...G.gridPoint(W, 6000, 8000), 0]); ok(r?.name === 'W' && r.turn === 30, 'turned as the wing', JSON.stringify(r));
+  r = G.gridTurnAt(s, [...G.gridPoint(R, 270, 6000), 0]); ok(r?.name === 'R' && r.turn === -90, 'on a ray, as the ray', JSON.stringify(r));
+  ok(G.gridTurnAt(s, [0, 0, 0]) === null && G.gridTurnAt(s, [...G.gridPoint(W, 6100, 8000), 0]) === null, 'not on the first grid, not off a crossing');
+}
 section('what is typed');
 {
   ok(G.rowOf('1 2,3 4', '6000 2x4500', 'x').map((g) => g.at).join() === '0,6000,10500,15000', 'spacings, and several of one');

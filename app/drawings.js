@@ -2261,7 +2261,7 @@ export function anchorSheet(state, built, marks, i) {
   const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };
   const rodMark = new Map(), patMark = new Map();
   for (const g of groups) { if (!rodMark.has(rodKey(g))) rodMark.set(rodKey(g), 'R' + (rodMark.size + 1)); if (!patMark.has(patKey(g))) patMark.set(patKey(g), 'BP' + (patMark.size + 1)); }
-  const gx = state.grids.x, gy = state.grids.y, lowest = state.levels.reduce((a, b) => (b.z < a.z ? b : a));
+  const gx = state.grids.x, gy = state.grids.y, lowest = state.levels.reduce((a, b) => (b.z < a.z ? b : a), state.levels[0]);
   const near = (list, v) => list.reduce((b, g) => (!b || Math.abs(g.at - v) < Math.abs(b.at - v) ? g : b), null);
   const several = gridsOn(state, state.levels), used = several?.filter((G) => G.main ? standsOn(G, lowest.name) || groups.some((g) => gridFor(state, g.col.start, g.col.end).main) : standsOn(G, lowest.name) || groups.some((g) => gridFor(state, g.col.start, g.col.end).id === G.id));   // grid-draw.js: those of the ground floor, and those a plate stands in
   const where = (g) => { if (state.moreGrids?.length) return placeOf(state, g.col.start, g.col.end); const x = near(gx, g.col.start[0]), y = near(gy, g.col.start[1]); return x && y && Math.abs(x.at - g.col.start[0]) < 0.5 && Math.abs(y.at - g.col.start[1]) < 0.5 ? y.label + '/' + x.label : '(' + lenText(g.col.start[0]) + ', ' + lenText(g.col.start[1]) + ')'; };

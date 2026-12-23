@@ -255,3 +255,12 @@ export function moreNodeAt(state, p) {
   }
   return null;
 }
+/** How far the grid whose crossing is at p is turned there, in degrees (a radial one: its ray), as { name, turn }; null on the first grid, off every crossing, or not turned. */
+export function gridTurnAt(state, p) {
+  const near = (q) => Math.abs(q[0] - p[0]) < 0.5 && Math.abs(q[1] - p[1]) < 0.5;
+  for (const G of gridsOf(state)) for (const gx of G.x) if (G.y.some((gy) => near(gridPoint(G, gx.at, gy.at)))) {
+    const a = G.main ? 0 : G.turn + (G.kind === 'radial' ? gx.at : 0), turn = +(a - 360 * Math.round(a / 360)).toFixed(6) + 0;
+    return turn ? { name: G.name, turn } : null;
+  }
+  return null;
+}

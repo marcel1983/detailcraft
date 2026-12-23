@@ -48,6 +48,7 @@ Angles go counter-clockwise from the X direction.
 
 - **Names.** A line is written with its own label. When another grid has the same label already, all the lines of the new grid are written with its name: W-1, W-A. So A/1 is always one place.
 - **What follows it.** The dots in the view, {{ui:Add by grid}}, the elevations, the plans with its bubbles, spacings, angles and radii, the anchor bolt plan with its diagonals (a skewed bay has two different ones, and both are given), the places of the pieces and the IFC file.
+- **Columns and footings** placed on a crossing are turned with the grid, and the status bar says so. Untick {{ui:Turn with its grid}} in {{ui:Properties}} to keep them square to the building.
 - **Setting out.** Each plan says under its title where the grid is set out from: how far its first crossing or its center is from the first crossing of the first grid, and its turn.
 - The first grid can also stand on some levels only: tick them under {{ui:The first grid stands on}}.
 - Changing or removing a grid leaves the steel where it is.

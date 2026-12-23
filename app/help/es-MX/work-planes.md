@@ -2,7 +2,7 @@
 title: Dibujar fuera de los ejes y en un plano de trabajo
 summary: Tome extremos, puntos medios y caras del acero, escriba puntos a partir de otro, fije un plano de trabajo en un nivel, un eje, tres puntos o una cara, y guárdelo con un nombre.
 keywords: plano de trabajo, ajuste, referencia a objetos, fuera de ejes, desfase, relativo, polar, coordenadas, distancia a lo largo, punto medio, extremo, cara, inclinado, plano de techo, plano con nombre, mover y copiar en un plano, elevación de un plano
-from: 9b69cfa7
+from: 1cc9a81d
 ---
 
 No todo el acero empieza en un cruce de ejes. Mientras coloca algo, el puntero también toma lugares del acero, usted puede escribir un punto, y un plano de trabajo mantiene todos los puntos en un mismo lugar plano: el eje de un marco, la pendiente de un techo, la cara de una columna.
@@ -53,7 +53,7 @@ En {{ui:Planos de trabajo}}, en el panel {{ui:Modelo}}, puede mover el plano hac
 
 1. En {{ui:Planos de trabajo}}, escriba un nombre y elija {{ui:Guardar}}.
 2. Ahora está en la lista de planos de trabajo y en la lista de {{ui:Elevación}}, donde tiene su propia {{ui:Profundidad}}.
-3. Marque {{ui:Dibujo}} a su lado para tener una elevación de él en los [planos](topic:drawings), con los ejes que lo cruzan, y sus niveles cuando es vertical.
+3. Marque {{ui:Dibujo}} a su lado para tener una elevación de él en los [planos](topic:drawings), con los ejes que lo cruzan, y sus niveles cuando es vertical. La hoja aparece cuando hay miembros dentro de su profundidad.
 
 :::note
 Un plano guardado se queda donde está. No sigue a la columna o viga de la que se tomó: cuando el acero se mueva, tome el plano de nuevo.
