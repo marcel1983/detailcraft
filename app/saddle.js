@@ -56,14 +56,14 @@ export function saddleX(S, u, v) {
 /** True where the wall's line at (u, v) passes beside the other tube instead of meeting it. */
 export function saddleMisses(S, u, v) {
   const { A, P, R } = S, w = [-P[0], u - P[1], v - P[2]], wa = dot(w, A), a = 1 - A[0] * A[0], b = w[0] - wa * A[0];
-  return b * b - a * (dot(w, w) - wa * wa - R * R) < -1e-6;
+  return b * b - a * (dot(w, w) - wa * wa - R * R) < -a * 2 * R * 0.02;   // by 0.02 mm: the sizes of a cut are kept to 0.001
 }
 
 export function saddleFit(a, b) {
   const loc = (w) => [dot(w, a.x), dot(w, a.u), dot(w, a.v)], xin = [a.s, 0, 0];
   let A = loc(b.x);
   // the other tube's direction has no sense: take the one whose part across this member points to turn 0 up to 180
-  if (A[2] < -1e-9 || (Math.abs(A[2]) <= 1e-9 && A[1] < 0)) A = A.map((v) => -v);
+  if (A[2] < -1e-5 || (Math.abs(A[2]) <= 1e-5 && A[1] < 0)) A = A.map((v) => -v);   // 1e-5: under the 0.001° a turn is kept to, 179.9999 is 0 and the angle is the other one
   const cos = Math.max(-1, Math.min(1, dot(A, xin))), angle = Math.acos(cos) * R2D;
   if (angle < SADDLE_MIN_ANGLE - 1e-6 || angle > 180 - SADDLE_MIN_ANGLE + 1e-6) return null;
   const n = unit(cross(A, xin)), q = loc([0, 1, 2].map((i) => b.o[i] - a.E[i]));

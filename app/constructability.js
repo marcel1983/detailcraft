@@ -264,6 +264,14 @@ export function constructability(state, built, optsIn = {}) {
     for (const c of state.connections) {
       if (kindHas(c, 'closes') && !c.extra?.adds) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
+    for (const w of built.welds) {   // an end welded all round by hand to another piece is shut by it (a truss's web on its chord)
+      if (!w.hand || !w.allRound || !w.path?.length) continue;
+      const mid = [0, 1, 2].map((k) => { const v = w.path.map((q) => q[k]); return (Math.min(...v) + Math.max(...v)) / 2; });
+      for (const id of w.between) {
+        const m = built.byId.get(id), p = m?.profile; if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS')) continue;
+        for (const e of ['start', 'end']) if (Math.hypot(...m[e].map((v, k) => v - mid[k])) < Math.max(p.width, p.depth)) closed.add(id + ':' + e);
+      }
+    }
     for (const m of state.members) {
       const p = built.byId.get(m.id)?.profile;
       if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS')) continue;

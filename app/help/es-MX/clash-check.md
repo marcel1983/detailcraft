@@ -1,8 +1,8 @@
 ---
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
-keywords: interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: acd5a410
+keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
+from: b78bc8db
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -30,6 +30,42 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 - Nada cambia hasta que lo aplique, y un miembro con una conexión, una placa o un agujero en ese extremo, o soldado a otro miembro, nunca se recorta hacia atrás ni se mueve. Si el miembro lo hizo un bastidor de tuberías o una plataforma, DetailCraft pregunta antes si quiere separarlo ([Acero de planta](topic:plant-steel)).
 - Una propuesta despeja el acero, y nada más. **No se revisa la resistencia.** Un extremo que se recortó sigue necesitando su conexión, y una conexión nueva empieza con medidas que no son un diseño. Haga que el ingeniero las apruebe.
 
+## Revisar por reglas, con otras disciplinas
+
+{{ui:Reglas y seguimiento}}, arriba en la pestaña, revisa por reglas y lleva la cuenta de cada interferencia. Es la vista para un [modelo de referencia](topic:reference-models): ductos, tuberías, el concreto de un arquitecto.
+
+1. Abra {{ui:Reglas}} para ver qué se compara con qué. Cada regla se puede activar o desactivar, cambiar, eliminar o agregar.
+2. Pulse {{ui:Revisar ahora}}. Una revisión larga muestra cuánto lleva y se puede detener.
+3. {{ui:Mostrar}} va a una interferencia, con sus dos piezas en rojo y azul.
+4. Seleccione algunas y elija {{ui:Revisada}}, o {{ui:Aceptar…}} con un motivo y un nombre.
+
+| Regla | Encuentra |
+|---|---|
+| {{ui:No deben tocarse}} | Dos piezas que se meten una en otra más de los milímetros dados |
+| {{ui:Espacio libre}} | Dos piezas más cercanas que la distancia dada, por ejemplo 50 mm del acero a un ducto |
+| {{ui:Sitio para la llave}} | Un perno con menos largo libre que el número dado detrás de su cabeza o de su tuerca |
+| {{ui:Pieza repetida}} | La misma pieza dos veces en un lugar |
+
+Una regla puede ser para todo el acero o solo para sus miembros, placas o escaleras; para pernos, anclas, zapatas, concreto y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí.
+
+Las distancias se miden entre los sólidos, no entre las cajas que los rodean. Una tubería que pasa entre los patines de una viga no es una interferencia.
+
+### El estado de una interferencia
+
+Una interferencia es {{ui:Nueva}}, {{ui:Revisada}}, {{ui:Aceptada}} o {{ui:Resuelta}}. Los estados se guardan en el modelo. Una interferencia aceptada no vuelve como nueva, salvo que una de sus piezas haya cambiado o se haya movido; entonces es nueva otra vez, lo dice, y conserva el motivo por el que se aceptó. La que ya no se encuentra pasa a resuelta. Aquella cuya regla está desactivada, o cuyo modelo de referencia está oculto o no se entregó, conserva su estado y se cuenta aparte: no se revisó.
+
+### Entregarla a otros
+
+- **Excel**: una fila por interferencia, con su estado, distancia, lugar en los ejes, coordenadas y los id de sus dos piezas en sus archivos IFC; y una hoja con lo que se revisó.
+- **PDF**: las reglas, lo que no se revisó y cada interferencia con una imagen (las primeras 200).
+- {{ui:Imagen}}: una interferencia como JPEG.
+
+Llevan las interferencias que seleccionó o, si no, todas las que se muestran.
+
+### Lo que no se revisó
+
+El final de la lista dice qué comparó cada regla y qué no compara ninguna de las reglas en uso. Léalo antes de decir que una obra no tiene interferencias. Siempre quedan fuera: las anclas y las varillas contra el concreto donde están, las soldaduras, los conectores de cortante y el sitio para la llave en los pernos puestos uno por uno.
+
 ## Pernos
 
 Un perno es una interferencia cuando atraviesa acero que no tiene agujero para él, cuando su agujero es más chico que el perno, o cuando su cabeza o tuerca quedan dentro del acero: las tuercas de una placa de extremo contra una placa entre los patines de la columna, por ejemplo. Los pernos colocados uno a uno, o leídos de un archivo IFC, se revisan igual: se supone que su tuerca va donde termina el acero de sus agujeros. Un perno que sobresale de ese acero menos de medio diámetro se toma como roscado, sin tuerca. Las anclas no se revisan. El espacio para la llave está en [Constructibilidad](topic:constructability).
@@ -50,7 +86,15 @@ Un contraventeo o viga que entra en una columna sin conexión entre ellos **sí*
 
 Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse entre sí, nada más. Donde se meten en ellos, como una placa de extremo en la curva entre el alma y el patín de una columna, o dos ángulos más anchos que el espacio entre sus patines, la lista dice {{ui:Piezas de una misma conexión}}. Cambie las medidas de la conexión hasta que sus piezas solo se toquen.
 
+## Enviar interferencias a otras especialidades
+
+{{ui:Crear incidencias (BCF)}}, junto a {{ui:Revisar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
+
+Si las interferencias se encontraron [por reglas](topic:clash-check#revisar-por-reglas-con-otras-disciplinas), el botón toma las que marcó, o las que están en la lista, y la incidencia lleva lo que se decidió: {{ui:Nueva}} es {{ui:Abierta}}, {{ui:Revisada}} es {{ui:En curso}}, {{ui:Aceptada}} es {{ui:Cerrada}}, y una interferencia resuelta es una incidencia {{ui:Resuelta}}, con la nota, el nombre y la fecha como respuesta. Dos interferencias de las mismas dos piezas son una sola incidencia, con el estado de la menos resuelta. Cada línea de la lista tiene entonces un enlace a su incidencia. Pulse otra vez el botón después de otra revisión: las incidencias ya hechas se ponen al día, también las de interferencias resueltas.
+
+Si alguien le envía un archivo BCF con interferencias revisadas o aceptadas en otra copia del modelo, aparece {{ui:Tomar sus estados}} sobre la lista. Solo toma el estado de una interferencia cuyas dos piezas están como estaban cuando se decidió.
+
 ## Bueno saber
 
 - El solapamiento mide la profundidad dentro del material, así que un miembro que se mete en el alma o el patín delgado de una columna muestra solo unos pocos milímetros aunque entre mucho.
-- Las partes se revisan tal como están cortadas: se toman en cuenta los recortes, los extremos cortados en ángulo y el corte de una viga en sus placas de extremo. Los agujeros no. Un miembro rolado se revisa como si fuera recto, en la línea entre sus extremos, y una placa doblada como si fuera plana: revíselos a la vista.
+- Las partes se revisan tal como están cortadas: se toman en cuenta los recortes, los extremos cortados en ángulo y el corte de una viga en sus placas de extremo. Los agujeros no. Un miembro rolado se revisa como si fuera recto, en la línea entre sus extremos, y una placa doblada como si fuera plana: revíselos a la vista. Contra los [modelos de referencia](topic:reference-models) se revisan como son.

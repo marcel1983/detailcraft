@@ -11,7 +11,7 @@
  *   - the members a connection joins with each other (a beam's end at its column), unless its kind keeps them clear of each other, and a plate in a tube whose slot is only a note
  *     on the drawing (an older gusset). A connection's own parts are looked at with each other and with its members like any others: they
  *     are made to touch, so what is more than `tol` in is a size that does not fit. Such a clash has `own`, the connection's id;
- *   - bolts and anchor rods (they pass through holes) and rebar;
+ *   - bolts and anchor rods (they pass through holes) and rebar; a round member through a hole that is wide enough for it (a sag rod in a purlin's web);
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
  *   - a base plate's shear lug and a footing (0.4 D20: the lug sits in a grout pocket the concrete is formed with).
@@ -354,6 +354,18 @@ function slotNotes(built) {
   return out;
 }
 
+/** Does the round member R go through a hole of the part P that has room for it? */
+function throughHole(built, R, P) {
+  const r = built.byId.get(R.id), p = built.byId.get(P.id); if (r?.profile?.kind !== 'CHS' || !p?.holes?.length) return false;
+  const o = toLocal(p.frame, add(r.frame.o, mul(r.frame.v, r.voff)), p.voff), d = [dot(r.frame.x, p.frame.x), dot(r.frame.x, p.frame.u), dot(r.frame.x, p.frame.v)];
+  return p.holes.some((h) => {
+    if (h.slot || !(h.d > r.profile.D)) return false;
+    const web = h.face === 'web', n = web ? d[1] : d[2]; if (Math.abs(n) < 0.98) return false;
+    const y = web ? 0 : h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0, s = (y - (web ? o.u : o.v)) / n;
+    return Math.hypot(o.x + d[0] * s - h.x, (web ? o.v + d[2] * s : o.u + d[1] * s) - h.y) <= (h.d - r.profile.D) / 2 + 0.3;
+  });
+}
+
 export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const t0 = Date.now();
   const S = solids(state, built, phases);
@@ -370,6 +382,7 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
     if (A.plant && A.plant === B.plant) continue;                // the rungs and stiles of one ladder, the rails and posts of one guard rail
     if ((A.kind === 'concrete' && B.lug) || (B.kind === 'concrete' && A.lug)) continue;
     if (!obbOverlap(A.box, B.box, tol)) continue;
+    if (A.member && B.member && (throughHole(built, A, B) || throughHole(built, B, A))) continue;
     pairs++;
     const best = overlapOf(A, B, tol);
     const own = best && (A.conn && A.conn === B.conn ? A.conn : A.conn && held.get(A.conn)?.has(B.id) ? A.conn : B.conn && held.get(B.conn)?.has(A.id) ? B.conn : null);

@@ -23,6 +23,8 @@ import { idsHash } from './ids/record.js';
 export const MAX_BACKGROUNDS = 30;
 /** A file kept in the model: its size as text (three quarters of it, packed), and all of them together. */
 export const MAX_KEPT = 34e6, MAX_KEPT_ALL = 54e6;
+/** How many files are read from a model: those of backgrounds and reference models, and one or more for each issue that came in a file. What they weigh together is limited too. */
+export const MAX_FILES = 20000;
 export const OPACITY_LEAST = 0.05, FAR = 1e7;
 export const KINDS = Object.freeze(['dxf', 'dwg', 'pdf']);
 const HASH = /^cc53-[0-9a-f]{14}$/, MARK = /^f53-[0-9a-f]{14}-\d{1,9}$/;
@@ -66,7 +68,7 @@ const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 export const packedText = (x) => typeof x === 'string' && x.length > 0 && x.length <= MAX_KEPT && B64.test(x);
 export function readRefFiles(list) {
   const out = []; let all = 0;
-  for (const x of (Array.isArray(list) ? list : []).slice(0, 2 * MAX_BACKGROUNDS)) if (packedText(x) && all + x.length <= MAX_KEPT_ALL * 2) { out.push(x); all += x.length; }
+  for (const x of (Array.isArray(list) ? list : []).slice(0, MAX_FILES)) if (packedText(x) && all + x.length <= MAX_KEPT_ALL * 2) { out.push(x); all += x.length; }
   return out;
 }
 

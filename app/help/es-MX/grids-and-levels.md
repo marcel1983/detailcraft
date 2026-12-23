@@ -2,7 +2,7 @@
 title: Configurar ejes y niveles
 summary: Escriba las líneas de ejes, sus separaciones y los niveles sobre los que se coloca cada miembro.
 keywords: eje, ejes, líneas de eje, niveles, elevaciones, pisos, separación, configuración
-from: ef976e28
+from: e1df1d34
 ---
 
 Los miembros se colocan en intersecciones de ejes, en un nivel, o [en cualquier otro punto](topic:work-planes). Configure primero los ejes y los niveles; puede cambiarlos después. Un modelo tiene una primera rejilla, a escuadra con X y Y, y hasta 20 más: giradas, oblicuas o radiales.
@@ -20,7 +20,7 @@ Un modelo nuevo empieza con las líneas numeradas 1 2 3 a 6000 6000, las líneas
 
 1. En el panel {{ui:Modelo}} a la izquierda, abra {{ui:Ejes}} si está plegado.
 2. En {{ui:Ejes numerados}}, escriba las etiquetas separadas por espacios, por ejemplo `1 2 3 4 5`.
-3. En el campo {{ui:Separaciones}} debajo, escriba una separación por cada tramo, por ejemplo `6000 6000 7500 6000`. Cuatro tramos para cinco líneas.
+3. En el campo {{ui:Separaciones}} debajo, escriba una separación por cada tramo, por ejemplo `6000 6000 7500 6000`. Cuatro tramos para cinco líneas. Los iguales se pueden escribir juntos: `4x6000`.
 4. Haga lo mismo en {{ui:Ejes con letra}} y su {{ui:Separaciones}}, por ejemplo `A B C` y `8000 8000`.
 5. Elija {{ui:Aplicar ejes}}.
 

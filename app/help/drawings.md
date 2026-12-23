@@ -173,6 +173,8 @@ Every sheet, in the {{ui:Drawings}} window and among the [shop drawings](topic:s
 
 A scale at which the drawing does not fit is not used: the bar says so and which one is used instead. Paper and scale are saved with the model, and changing them on an issued sheet means issuing it again.
 
+When marks on a plan or an elevation are printed over each other, the {{ui:Drawings}} window names the sheets that are too full for their paper. Give them a larger one: the sheet itself is never changed on its own.
+
 ## The 3D view
 
 An assembly with welded parts also gets a 3D view of it lying as in the front view, seen from its start, front and top. It goes in the largest room left on the sheet and is left out when that room is too small. It is a help to read the sheet, not to measure: the other views have the dimensions.

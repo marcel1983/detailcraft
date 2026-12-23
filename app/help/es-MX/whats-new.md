@@ -4,13 +4,16 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9da08dd0
+from: 393cfea4
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
-
+- **Armaduras, marcos rígidos y escaleras de caracol desde un formulario.** Llénelo, vea el acero y obtenga miembros, conexiones y soldaduras comunes en un paso, con una hoja de trazo para cada una. Abra de nuevo el formulario para cambiarlo; pregunta antes de tocar lo que usted cambió a mano. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms).
+- **Modelos 3D de otras disciplinas junto al acero** (IFC, STEP, OBJ, STL): colóquelos, ajústese a ellos, mida hasta ellos y vea qué cambió una revisión más nueva. Vea [Modelos de referencia](topic:reference-models).
+- **Revisión de interferencias por reglas**, con modelos de referencia, espacio libre, sitio para la llave y piezas repetidas; cada interferencia conserva su estado y sale a Excel y PDF. Vea [Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas).
+- **Incidencias con otras especialidades (BCF 2.1 y 3.0) y acero para otros programas.** Lea y conteste incidencias con sus vistas, hágalas a partir de las interferencias con lo que se decidió y envíelas de vuelta; escriba el acero como STEP, SDNF o CIS/2, y lea SDNF y CIS/2. Pruebe el archivo en el otro programa antes de confiar en él. Vea [Intercambiar incidencias con otras especialidades](topic:coordination-issues) y [Enviar acero a otros programas y leer el de ellos](topic:exchange-steel).
 - **Ponga un dibujo DXF, DWG o PDF debajo del modelo**, en un nivel, un eje o un plano: ajústese a él, convierta sus líneas en rejillas y piezas, y vea qué cambió una revisión más nueva. Vea [Poner un dibujo debajo del modelo](topic:backgrounds).
 - **Rejillas giradas, oblicuas y radiales, y planos de trabajo.** Hasta 20 rejillas además de la primera, con sus globos en las plantas, las elevaciones y la planta de anclas; tome extremos, puntos medios y caras del acero, y dibuje en cualquier plano. Vea [Configurar ejes y niveles](topic:grids-and-levels) y [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes).
 - **Sus propias reglas de marcas.** Prefijos, primeros números, qué hace iguales a dos piezas, el orden, un número de posición y un acabado para cada pieza, con las marcas viejas y nuevas lado a lado antes de aplicar. Vea [Definir sus propias reglas de marcas](topic:set-mark-rules).

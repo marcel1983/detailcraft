@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-kinds.js — the generators of this app and what is stored of them (state.gens). No DOM.
+ *
+ *   state.gens: [{ id 'z<n>', kind, rec, phase, made: { m, c, w, b, h }, detached?: [keys], loose?: { key: member id } }]     absent until there is one
+ *     rec       the form as it was filled in: gen-truss.js, gen-portal.js, gen-spiral.js clean and build it
+ *     made      what each piece became, with a short print of how it was made, so that a change by hand is seen (gen-make.js):
+ *               m { key: print }   members (they carry the tag gen '<id>:<key>')      c, w, b { key: [id, print] }   connections, welds, bolts
+ *               h { key: [member id, hole id] }   holes in what the piece stands on
+ *     detached  the keys of members the person took out: the form leaves them alone
+ *     loose     which member each of those was: new steel of the form is still held to it
+ *   The steel is ordinary steel: a build before version 11 of the file would only lose the form.
+ *
+ *   cleanGen(raw) → the entry without its id, or null         buildGen(rec, { profileOf }) → gen-kit.js done()
+ */
+import { TRUSS_DEFAULTS, cleanTruss, buildTruss } from './gen-truss.js';
+import { PORTAL_DEFAULTS, cleanPortal, buildPortal } from './gen-portal.js';
+import { SPIRAL_DEFAULTS, cleanSpiral, buildSpiral } from './gen-spiral.js';
+
+export const GEN_KINDS = Object.freeze({
+  truss: { defaults: TRUSS_DEFAULTS, clean: cleanTruss, build: buildTruss },
+  portal: { defaults: PORTAL_DEFAULTS, clean: cleanPortal, build: buildPortal },
+  spiral: { defaults: SPIRAL_DEFAULTS, clean: cleanSpiral, build: buildSpiral },
+});
+export const MAX_GENS = 500, GEN_ID = /^z\d+$/;
+const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]{1,16}$/, MOST = 5000;
+
+export const cleanRec = (raw) => (Object.hasOwn(GEN_KINDS, String(raw?.kind)) ? GEN_KINDS[raw.kind].clean(raw) : null);
+export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
+
+const rows = (raw, ok) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, MOST).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));
+const pair = (v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string' && ID.test(v[0]);
+export function cleanGen(raw) {
+  const rec = raw && typeof raw === 'object' ? cleanRec(raw.rec) : null; if (!rec) return null;
+  const out = { kind: rec.kind, rec, made: { m: rows(raw.made?.m, (v) => typeof v === 'string' && PRINT.test(v)) } };
+  for (const k of ['c', 'w', 'b']) out.made[k] = rows(raw.made?.[k], (v) => pair(v) && PRINT.test(v[1]));
+  out.made.h = rows(raw.made?.h, (v) => pair(v) && ID.test(v[1]));
+  const det = [...new Set((Array.isArray(raw.detached) ? raw.detached : []).slice(0, MOST).filter((k) => typeof k === 'string' && KEY.test(k)))];
+  if (det.length) out.detached = det;
+  const loose = rows(raw.loose, (v) => typeof v === 'string' && /^m\d{1,16}$/.test(v)); if (Object.keys(loose).length) out.loose = loose;
+  const own = [...new Set((Array.isArray(raw.sections) ? raw.sections : []).slice(0, 20).filter((k) => typeof k === 'string' && /^ROD \d{1,3}(\.\d)?$/.test(k)))]; if (own.length) out.sections = own;
+  return out;
+}
+/** 'z3:t1.D4' → ['z3', 't1.D4']; a rack's tag too. */
+export const tagOf = (gen) => { const i = String(gen || '').indexOf(':'); return i < 0 ? ['', ''] : [gen.slice(0, i), gen.slice(i + 1)]; };
+export const isGenTag = (gen) => GEN_ID.test(tagOf(gen)[0]);

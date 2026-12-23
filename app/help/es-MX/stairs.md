@@ -2,7 +2,7 @@
 title: Escaleras
 summary: Coloque una escalera de acero recta a partir de su desnivel, huella y ancho: dos zancas y placas de peldaño, en un solo ensamble soldado.
 keywords: escalera, escaleras, staircase, zanca, peldaño, contrahuella, nariz, tramo, escalera de acero, ibc 1011, blondel
-from: 62fa3845
+from: 0ae1a0bb
 ---
 
 Una escalera recta de acero: dos zancas (canales con sus patines hacia el interior, o soleras de canto) y una placa de peldaño en cada escalón, soldadas entre ellas. DetailCraft calcula el número de contrahuellas a partir del desnivel, las verifica contra los límites del reglamento de construcción y hace que la escalera sea un solo ensamble de taller.
@@ -30,3 +30,4 @@ La barra de estado indica cuántas contrahuellas generó. Seleccione la escalera
 - Esta escalera sencilla es un solo tramo con peldaños de placa. Para descansos, pasamanos con balaustres, peldaños de charola doblada o de rejilla de piso, un conjunto de reglas que usted elija, una lista de corte y los planos de agujeros de la zanca, marque {{ui:Usar el generador de escaleras de acero}} en la herramienta Escalera (ver Generador de escaleras de acero).
 - Las zancas se cortan a escuadra: sus cortes de extremo contra los pisos no se realizan.
 - DetailCraft no diseña la escalera: las zancas y los peldaños no se verifican por resistencia ni por deflexión.
+- Para una escalera de caracol, vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms).

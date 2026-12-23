@@ -52,7 +52,7 @@ import { cloudBase } from './issues.js';
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, listsRevs, blockScales, clearScale } from './title-block.js';
-import { rowH, rowV, spacings } from './dimrows.js';
+import { gapOf, rowH, rowV, spacings, spread } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, headText, sizeText, areaText, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
@@ -99,6 +99,9 @@ import { rolledPoint, stations, straight, arcBetween } from './curve.js';   // a
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
+import { genSheet, hasGenSheet } from './gen-sheet.js';
+import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
+import { formLines, asmLine } from './gen-shop.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -1069,7 +1072,8 @@ const angleText = (a) => String(Math.round(a * 10) / 10) + '°';
 
 /** A row of heights beside a view and the overall height after it. */
 function sideRow(S, all, at, line, from, view) {
-  const D = dimStyle(), vals = D.heights ? all : all.length ? [all[0], all[all.length - 1]] : all;   // heights left out: the overall only
+  const D = dimStyle(), off = all.length > 30 && spread(all.map(at), gapOf()).some((y) => y < 10 || y > SHEET.h - 10);   // so many that their figures would run off the paper (a rail in fifty pieces)
+  const vals = D.heights && !off ? all : all.length ? [all[0], all[all.length - 1]] : all;   // heights left out: the overall only
   if (vals.length < 2) return;
   const sg = line < from ? -1 : 1;
   const end = vals.length > 2 ? rowV(S.row('v', view), { vals, at, line, from, ord: 'need' }) : line - sg * far(5);
@@ -1327,10 +1331,12 @@ function shopNotes(G, marks, stacked = false) {   // stacked: the view of the we
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
   return notes;
 }
+/** What the shop has to know of pieces a form made, and the form's own sheet (gen-shop.js). */
+const formNotes = (built, marks, G) => (built.forms ? [...[...new Map([G.main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => formLines(built, [q]).map((s) => mark + ': ' + s)), ...[asmLine(built, G.main.id)].filter(Boolean)] : []);
 /** The notes on material and finish, once per mark. */
 function finishNotes(built, marks, G) {
   const { main } = G;
-  return [...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark }))));
+  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G)];
 }
 
 /**
@@ -1546,6 +1552,11 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   return { y, left, right: listRight, w: width };
 }
 
+/** A pipe seen along itself, as a ring of points: its corners are those of the box round it. Only of a form's pieces: sheets already issued of others keep the box. */
+function roundEnd(b, pts) {
+  const { D, kind } = b.part.profile; if (kind !== 'CHS') return null; const [y, z] = [1, 2].map((i) => pts.map((q) => q[i])), c = [y, z].map((l) => (Math.min(...l) + Math.max(...l)) / 2);
+  return pts.every((q) => Math.abs(Math.hypot(q[1] - c[0], q[2] - c[1]) - D / Math.SQRT2) < 0.5) ? Array.from({ length: 24 }, (_, i) => [c[0] + D / 2 * Math.cos(i * Math.PI / 12), c[1] + D / 2 * Math.sin(i * Math.PI / 12)]) : null;
+}
 export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast: a scale 1:n known to be too large
   saidOver();
   const G = assemblyGeometry(built, marks, row.ids[0]);
@@ -1831,7 +1842,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.view('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)], asmLook(G, [0, mir, 0], [0, 0, 1], [main.id, ...bx.map((b) => b.part.id)]));
     for (const loop of sec.loops) S.P(loop.map(([u, v]) => [U(mir * u), V(v)]), { ...STYLE.outline, closed: true });
     for (const b of bx) {
-      for (const q of b.legs ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
+      for (const q of b.legs ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : built.forms?.of.has(b.part.id) && roundEnd(b, atEnd(b)) ? [roundEnd(b, atEnd(b)).map(([u, v]) => [U(mir * u), V(v)])] : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
     }
     if (ST) for (const u of studRows(ST.spec)) studSide(S, ST.spec, (d) => U(mir * u + d), (h) => V(ST.side * (h2 + h)), ne);
     drawTurns(S, G, bx, (u) => U(mir * u), V, ne, mir);
@@ -2435,7 +2446,7 @@ export function anchorSheet(state, built, marks, i) {
 export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
-  if (s.backgrounds) return modelRef({ ...s, backgrounds: undefined });   // the drawings laid under the model are never on a sheet: moving one makes no new sheets
+  if (s.backgrounds || s.refModels || s.clashRules || s.clashBook || s.topics) return modelRef({ ...s, backgrounds: undefined, refModels: undefined, clashRules: undefined, clashBook: undefined, topics: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
@@ -2650,6 +2661,7 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
+const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale };
 function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null, plain = null) {
   const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom, plain };
   const raw = [];
@@ -2668,8 +2680,9 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
-  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
+  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
+  for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing

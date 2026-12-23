@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 4d222046
+from: e29fc6c3
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -19,12 +19,14 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Niveles como coordenadas Z de los ejes | Una lista aparte de {{ui:Niveles}}, con nombre y elevación por fila, aplicada con {{ui:Aplicar niveles}} |
 | Elegir puntos en cualquier lugar con referencias a objetos | Las herramientas de colocación toman cruces de ejes, extremos, puntos medios, cruces, esquinas, puntos a escuadra con un miembro y distancias a lo largo de él, y las líneas de un [dibujo de fondo](topic:backgrounds); escriba `@1500,0` o `@2000<45` desde el último punto ([Dibujar fuera de los ejes](topic:work-planes)) |
 | Dibujos de referencia debajo del modelo | {{ui:Dibujo como fondo…}}: DXF, DWG y PDF, con capas, escala, comparación de revisiones y líneas convertidas en rejillas de cualquier tipo y piezas ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
+| Modelos de referencia de otras disciplinas y un gestor de interferencias | {{ui:Modelo 3D de otra disciplina…}}: IFC, STEP, OBJ y STL, con comparación de revisiones ([Modelos de referencia](topic:reference-models)); la pestaña {{ui:Interferencias}} revisa por reglas y guarda el estado de cada interferencia ([Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas)) |
 | Los comandos de columna, viga y placa | {{ui:Columna}} ({{key:C}}), {{ui:Viga}} ({{key:B}}), {{ui:Contraviento}} ({{key:R}}), {{ui:Placa}} ({{key:P}}), {{ui:Zapata}} ({{key:F}}) |
 | Cuadro de diálogo de propiedades de una pieza (doble clic en la pieza) | Un clic: el panel {{ui:Propiedades}} de la derecha siempre está activo; no hay cuadro de diálogo ni botón Modificar o Aplicar |
 | Posición en el plano, rotación y ajustes de profundidad | {{ui:Posición}} (parte superior del acero, centrado o inferior en la línea) y {{ui:Rotación (°)}}. No hay desfases horizontales separados |
 | El catálogo de perfiles | Una lista fija de 3,137 tamaños publicados (AISC W, S, M, HP, C, MC, L, WT, MT, ST, HSS, Pipe; AISI C, Z; europeos IPE, HEA, HEB, UPN; UK UB, UC, PFC, EA, UEA, SHS, RHS, CHS y secciones huecas conformadas en frío), más placas paramétricas y sus propias secciones {{ui:Perfil personalizado}} |
 | Catálogo de materiales | Ocho grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base |
+| Componentes que hacen una armadura, un marco rígido con su techo o una escalera de caracol | {{ui:Desde un formulario}} los hace como acero común, y su formulario se puede abrir de nuevo para cambiarlos. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms) |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
 | Numeración con series y números iniciales | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar después de un cambio: las marcas se actualizan solas |
 | Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
@@ -33,6 +35,8 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, elevaciones y planos de ensamble, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o agregar cotas en ellos; nada más de una hoja se edita |
 | Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con varillas |
+| Archivos SDNF, CIS/2 y STEP | {{ui:Acero para otros programas…}} escribe los tres, de todo el modelo, una fase o la selección; SDNF y CIS/2 también se leen, con una tabla para los nombres de perfiles ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)) |
+| Incidencias BCF en un programa de coordinación | {{ui:Incidencias con otras especialidades (BCF)…}}: leer, ir a la vista, contestar y escribir de vuelta, versiones 2.1 y 3.0 ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Varillas en cualquier pieza de concreto | Zapatas aisladas con malla inferior y varillas de arranque, y vigas, columnas, losas y muros rectangulares en la pestaña {{ui:Concreto}} ([Detallar vigas, columnas, losas y muros de concreto reforzado](topic:reinforced-concrete)) |
 | Modelo guardado en una carpeta de proyecto, multiusuario | Un archivo `.detailcraft` en su computadora. Varias personas pueden trabajar a la vez en un modelo en una sesión de TeamWork ([Detallar una estructura en conjunto con TeamWork](topic:work-live)) |
 | Historial de deshacer | {{key:Mod+Z}} y {{key:Mod+Y}}, hasta 200 pasos, que se conservan hasta que abre o inicia otro modelo |

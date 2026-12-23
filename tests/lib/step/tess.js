@@ -12,13 +12,14 @@
  *       holes (a loop that runs all the way round a periodic direction is joined to the other one, or to the pole, through
  *       existing points: no new point on an edge), triangulated by ear clipping in (u, v) scaled to lengths, then refined where
  *       the surface curves away from the triangles (inside edges only) with Delaunay flips. Boundary points keep their exact 3D
- *       position; every other point is the surface's.
+ *       position; every other point is the surface's. `light` puts few rows of points along straight walls (reference models).
  */
 import { V3, wrapNear } from './geom.js';
 
 const { sub, add, mul, dot, cross, len } = V3;
 const TAU = 2 * Math.PI;
 export const MAX_ANGLE = Math.PI / 24;   // 7.5° a segment on round curves and surfaces
+export const MAX_ROUND = 8192;           // segments of one round edge: a radius of kilometres asks for a million
 
 // ---- edges ------------------------------------------------------------------------------------------------------------
 
@@ -53,7 +54,7 @@ function adaptive(curve, t0, t1, tol) {
   if (curve.kind === 'circle' || curve.kind === 'ellipse') {
     const r = curve.r || len(sub(curve.at(0), curve.at(Math.PI))) / 2;
     const step = Math.min(MAX_ANGLE, r > tol ? 2 * Math.acos(Math.max(-1, 1 - tol / r)) : MAX_ANGLE);
-    const n = Math.max(1, Math.ceil(Math.abs(t1 - t0) / step));
+    const n = Math.min(MAX_ROUND, Math.max(1, Math.ceil(Math.abs(t1 - t0) / step)));
     return Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * i / n);
   }
   // first a few even samples (so wiggles are seen), then halve where the middle strays from the chord or the turn is large
@@ -92,7 +93,8 @@ function segCross(p1, p2, p3, p4) {
  *  P: [[x, y]…]; outer: indices CCW; holes: index lists CW. → triangles [[i, j, k]…] (CCW).
  *  The triangles of rings that were bridged well add up to the outer area less the holes'. When they do not (a bridge took the
  *  wrong copy of a point an earlier bridge had doubled, and the triangles lay over a hole), the holes are bridged again with the
- *  stricter test and the closer of the two is kept. */
+ *  stricter test and the closer of the two is kept. When neither adds up (rows of holes in line, as in every bolted plate: a
+ *  bridge ran through the points of the next hole), a third way lets no bridge touch another point. */
 export function earcut(P, outer, holes = []) {
   const tris = bridged(P, outer, holes, false);
   if (!holes.length) return tris;
@@ -101,13 +103,22 @@ export function earcut(P, outer, holes = []) {
   const was = off(tris);
   if (was <= 1e-6 * Math.abs(whole)) return tris;
   const again = bridged(P, outer, holes, true);
-  return off(again) < was ? again : tris;
+  const now = off(again), kept = now < was ? again : tris;
+  if (Math.min(now, was) <= 1e-6 * Math.abs(whole)) return kept;
+  const third = bridged(P, outer, holes, 2);
+  return off(third) < Math.min(now, was) ? third : kept;
 }
 
 /** Does the bridge from the ring's point k to m leave that point on the inside (left) of the ring? */
 function entersAt(P, ring, k, m) {
   const n = ring.length, a = P[ring[(k + n - 1) % n]], b = P[ring[k]], c = P[ring[(k + 1) % n]];
   return crossO(a, b, c) > 0 ? crossO(a, b, m) > 0 && crossO(b, c, m) > 0 : crossO(a, b, m) > 0 || crossO(b, c, m) > 0;
+}
+
+/** Does a point of the list lie on the line from m to q, between them? (Rows of holes line up: the bridge runs through the next one's points.) */
+function touches(P, m, q, list) {
+  const x = q[0] - m[0], y = q[1] - m[1], L = Math.hypot(x, y); if (!(L > 0)) return false;
+  return list.some((i) => { const a = P[i][0] - m[0], b = P[i][1] - m[1], t = (a * x + b * y) / L; return t > 1e-9 * L && t < (1 - 1e-9) * L && Math.abs(a * y - b * x) / L < 1e-9 * L; });
 }
 
 function bridged(P, outer, holes, strict) {
@@ -129,6 +140,7 @@ function bridged(P, outer, holes, strict) {
       if (strict) for (const o of hs) { if (o === h || ring.includes(o[0])) continue; for (let e = 0; e < o.length && !blocked; e++) if (segCross(m, q, P[o[e]], P[o[(e + 1) % o.length]])) blocked = true; }
       for (let e = 0; e < ring.length && !blocked; e++) { const a = ring[e], b = ring[(e + 1) % ring.length]; if (a === ring[k] || b === ring[k]) continue; if (segCross(m, q, P[a], P[b])) blocked = true; }
       for (let e = 0; e < h.length && !blocked; e++) { const a = h[e], b = h[(e + 1) % h.length]; if (a === h[hi] || b === h[hi]) continue; if (segCross(m, q, P[a], P[b])) blocked = true; }
+      if (strict === 2 && !blocked) blocked = touches(P, m, q, ring) || touches(P, m, q, h) || hs.some((o) => o !== h && !ring.includes(o[0]) && touches(P, m, q, o));
       if (!blocked) { bd = d; best = k; }
     }
     if (best < 0) best = 0;
@@ -247,7 +259,7 @@ function loopUV(S, pts, seam2 = -1) {
 export const WALL_KINDS = new Set(['cylinder', 'cone', 'extrusion', 'revolution']);
 export const WALL_FLIP_ROUNDS = 600;
 
-export function faceTriangles(S, loops, { sameSense: fileSense = true, tol = 0.01, maxPoints = 200000, flipRounds = WALL_KINDS.has(S.kind) ? WALL_FLIP_ROUNDS : 12 } = {}) {   // flipRounds: 0.12 ORS4.5 (cc-fcstd), FX.545 default
+export function faceTriangles(S, loops, { sameSense: fileSense = true, tol = 0.01, maxPoints = 200000, flipRounds = WALL_KINDS.has(S.kind) ? WALL_FLIP_ROUNDS : 12, light = false } = {}) {   // flipRounds: 0.12 ORS4.5 (cc-fcstd), FX.545 default
   // same_sense is against the file's surface normal Su × Sv. A B-spline whose poles are rows of constant u is handed over with u
   // and v swapped (geom.js bsplineSurface, `swapped`), so S.at's Su × Sv is the file's normal turned round: turn the sense with it
   // (FX.622: the 40 tooth faces of a DIN 6798 A washer came in inside out, 692 edges used twice one way, 88.9 mm3 for 96.2).
@@ -355,7 +367,7 @@ export function faceTriangles(S, loops, { sameSense: fileSense = true, tol = 0.0
   if (!S.flat) {
     // interior points on a grid sized by the surface's curvature, put in by constrained Delaunay insertion; then a few passes
     // of edge splitting where the surface still strays (B-splines, revolved curves)
-    tris = densify(S, uvs, M, p3s, isB, tris, [outer.idx, ...holes.map((h) => h.idx)], { tol, su, sv, SW, swap, maxPoints, notes, flipRounds });
+    tris = densify(S, uvs, M, p3s, isB, tris, [outer.idx, ...holes.map((h) => h.idx)], { tol, su, sv, SW, swap, maxPoints, notes, flipRounds, light });
     ({ tris } = refine(S, uvs, M, p3s, isB, tris, { tol, su, sv, SW, maxPoints, notes, flipRounds }));
   }
   // 3D positions; triangles turned to face the way the face does
@@ -548,7 +560,7 @@ function gridSteps(S, tol, swap) {
   return swap ? { du: dv, dv: du, rowScale: null } : { du, dv, rowScale };
 }
 
-function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxPoints, notes, flipRounds }) {
+function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxPoints, notes, flipRounds, light = false }) {
   let st = gridSteps(S, tol, swap);
   if (st && st.auto === 'u') {
     // the boundary's own spacing in u (the curve's discretisation), its lower quartile; a tall step along the rulings
@@ -562,11 +574,15 @@ function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxP
   // the domain's box, and the boundary's segments in a hash (no point too near the boundary)
   let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
   for (const r of rings) for (const i of r) { lo = [Math.min(lo[0], uvs[i][0]), Math.min(lo[1], uvs[i][1])]; hi = [Math.max(hi[0], uvs[i][0]), Math.max(hi[1], uvs[i][1])]; }
+  // light (to look at and to measure clashes, not to edit): a wall is straight along its rulings, so a few rows do; the round corner of a
+  // 5 m tube otherwise takes 1 600 of them
+  if (light && WALL_KINDS.has(S.kind) && S.kind !== 'revolution' && !swap) st = { ...st, dv: Math.max(st.dv, (hi[1] - lo[1]) / 3) };
   const nu = Math.ceil((hi[0] - lo[0]) / st.du), nv = Math.ceil((hi[1] - lo[1]) / st.dv);
   if (nu * nv > maxPoints) { notes.push('step.face_points_cap'); return tris; }
   if (nu < 2 && nv < 2) return tris;
   const gap = 0.35 * Math.min(st.du * su, st.dv * sv);   // in the scaled plane
   const cell = Math.max(gap, 1e-12), hash = new Map();
+  { let all = 0; for (const r of rings) for (let k = 0; k < r.length; k++) { const a = M[r[k]], b = M[r[(k + 1) % r.length]]; all += Math.hypot(b[0] - a[0], b[1] - a[1]) / cell + 1; } if (!(all < 8 * maxPoints)) { notes.push('step.face_points_cap'); return tris; } }   // a radius far too small for its bounds
   const hk = (x, y) => Math.floor(x / cell) * 73856093 ^ Math.floor(y / cell) * 19349663;
   for (const r of rings) for (let k = 0; k < r.length; k++) {
     const a = M[r[k]], b = M[r[(k + 1) % r.length]];
@@ -644,7 +660,7 @@ function densify(S, uvs, M, p3s, isB, tris, rings, { tol, su, sv, SW, swap, maxP
     // the row's own length in 3D sets how many points it gets (a row near a pole or a cone's apex gets few or none)
     let rowLen = 0;
     { let prev = S.at(...SW([lo[0], v])); for (let k = 1; k <= 16; k++) { const q = S.at(...SW([lo[0] + (hi[0] - lo[0]) * k / 16, v])); rowLen += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]); prev = q; } }
-    const n = Math.round(rowLen / Math.max(st.du * su, 1e-12));
+    const n = Math.min(maxPoints, Math.round(rowLen / Math.max(st.du * su, 1e-12)));
     if (n < 2) continue;
     for (let i = 1; i < n; i++) {
       const u = lo[0] + (hi[0] - lo[0]) * i / n;

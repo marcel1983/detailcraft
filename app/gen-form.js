@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * gen-form.js — the fields of the generators' forms (gen-ui.js), as a table. No DOM. A field's label is gen.f.<kind>.<key>, a group's gen.g.<group>.
+ *
+ *   FORMS[kind] = [{ group, open?, when?, fields: [[key, type, options?]] }]
+ *     type  n a length or number { min, max, plain }      l spacings ('4x6000 5000')      x other text      s a section { blank }      m a material
+ *           b a tick      c one of a list (options.list; its words are gen.c.<key>.<value>)
+ *     when(rec)  shown only then
+ */
+import { SHAPES, WEBS } from './gen-truss.js';
+import { ROOFS, PURLIN_RUNS, GIRT_WALLS } from './gen-portal.js';
+import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
+import { SPIRAL_RULES } from './gen-spiral-rules.js';
+
+const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
+const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
+
+export const FORMS = Object.freeze({
+  truss: [
+    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },
+    { group: 'shape', open: true, fields: [c('shape', SHAPES), c('web', WEBS), n('span', 500, 120000), n('h0', 0, 15000), n('h1', 0, 15000, (r) => r.shape !== 'parallel'), l('panels'), n('tilt', -30000, 30000), l('rows')] },
+    { group: 'sections', open: true, fields: [s('top'), s('bottom'), s('diag'), s('vert', { when: (r) => r.web !== 'warren' }), s('post'), m('material')] },
+    { group: 'joints', open: true, fields: [c('joint', ['weld', 'gusset']), n('weld', 2, 30), b('eccAuto', welded), n('gap', 0, 200, welded), n('ecc', -500, 500, (r) => welded(r) && !r.eccAuto), n('t', 3, 60, (r) => !welded(r)), n('lap', 20, 1000), b('bolted', (r) => !welded(r)), n('boltD', 6, 40, (r) => !welded(r) && r.bolted), n('bolts', 1, 12, (r) => !welded(r) && r.bolted)] },
+    { group: 'splices', fields: [x('splitTop'), x('splitBottom'), n('camber', 0, 500)] },
+    { group: 'ends', fields: [n('ext', 0, 3000), c('ends', ['free', 'auto']), n('endD', 12, 36, joined), n('endN', 1, 8, joined), n('endT', 6, 40, joined), c('bear', ['none', 'bottom', 'top']), ...[n('seatT', 5, 80), n('seatL', 50, 1000), n('seatW', 50, 1000), n('seatD', 6, 40), n('seatG', 20, 900), n('seatX', 0, 900), n('seatSlot', 0, 200)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.bear !== 'none' }])] },
+  ],
+  portal: [
+    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360), b('grid'), b('level')] },
+    { group: 'frame', open: true, fields: [l('spans'), l('bays'), c('roof', ROOFS), n('h', 1500, 40000), n('slope', 0, 57), c('build', ['rolled', 'tapered']), c('ref', ['center', 'outer'], rolled)] },
+    { group: 'sections', open: true, fields: [s('col', { when: rolled }), s('raf', { when: rolled }), s('mid', { when: (r) => /[\sx*,]/i.test(String(r.spans).trim()) }), m('material'), ...[n('cd0', 100, 3000), n('cd1', 100, 3000), n('rd0', 100, 3000), n('rd1', 100, 3000), n('bf', 80, 800), n('tf', 4, 80), n('tw', 3, 60)].map(([k, t, o]) => [k, t, { ...o, when: tapered }])] },
+    { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000), n('haunchL', 200, 10000, (r) => r.haunchD > 0), n('htw', 0, 60, (r) => r.haunchD > 0), n('htf', 0, 80, (r) => r.haunchD > 0), n('tp', 5, 80), n('boltD', 8, 40), n('rows', 1, 12), n('gauge', 0, 500), n('weld', 3, 30), b('stiff')] },
+    { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
+    { group: 'purlins', fields: [s('purlin', { blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), n('ct', 3, 30), n('cb', 6, 24)] },
+    { group: 'doors', fields: [x('doors'), s('jamb', { when: (r) => !!r.doors })] },
+    { group: 'steady', fields: [n('sag', 0, 3), n('sagD', 8, 40, (r) => r.sag > 0), x('fly'), s('flySec', { when: (r) => !!r.fly }), s('strut', { blank: true }), x('rb'), n('rbn', 1, 6, (r) => !!r.rb), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), ...[s('brace'), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => !!(r.rb || r.wb) }])] },
+  ],
+  spiral: [
+    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },
+    { group: 'steps', open: true, fields: [c('rule', [...Object.keys(SPIRAL_RULES), 'none']), n('rise', 300, 20000), n('n', 0, 120), n('step', 10, 60), c('hand', ['1', '-1']), n('R', 400, 3000)] },
+    { group: 'post', open: true, fields: [s('post'), n('above', 0, 2000), s('sleeve', { blank: true }), m('material'), b('base'), ...[n('bt', 6, 80), n('bl', 100, 1000), n('rod', 8, 40), n('sx', 50, 950), n('embed', 50, 2000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
+    { group: 'treads', open: true, fields: [c('tread', TREADS), n('t', 3, 40), n('over', 0, 100), n('bar', 0, 150), n('barT', 3, 30), n('weld', 2, 20)] },
+    { group: 'landing', fields: [c('landing', LANDINGS), n('la', 30, 180, (r) => r.landing === 'sector'), c('exit', EXITS, (r) => r.landing !== 'none'), n('guard', 0, 1500, (r) => r.landing !== 'none')] },
+    { group: 'rail', open: true, fields: [s('bal', { blank: true }), n('per', 1, 6, (r) => !!r.bal), n('inset', 15, 200, (r) => !!r.bal), s('rail', { blank: true }), n('hr', 500, 1300, (r) => !!r.rail)] },
+    { group: 'stringer', fields: [b('stringer'), ...[n('st', 4, 40), n('sd', 80, 900), n('su', 0, 300)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.stringer }])] },
+  ],
+});
+/** Every key of the language file these forms use (tests ask for them all). */
+export function formKeys() {
+  const out = new Set();
+  for (const [kind, groups] of Object.entries(FORMS)) for (const g of groups) { out.add('gen.g.' + g.group); for (const [k, t, o] of g.fields) { out.add(`gen.f.${kind}.${k}`); if (t === 'c') for (const v of o.list) out.add(`gen.c.${kind}.${k}.${v}`); } }
+  return [...out];
+}

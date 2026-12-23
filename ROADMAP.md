@@ -10,8 +10,9 @@ Actualizado: 23 de diciembre de 2026.
 | 2 | Planos | Integrado |
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
-| 5 | Trabajos grandes y especializados | En curso: parte 1 de 4 integrada |
+| 5 | Trabajos grandes y especializados | En curso: partes 1 y 2 de 4 integradas |
 | 6 | Faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
 
@@ -43,12 +44,10 @@ Actualizado: 23 de diciembre de 2026.
 - DXF, DWG y PDF como fondo del modelo.
 - Archivos NC para la mayoría de las piezas que no los tenían.
 
-## En curso
-
-**Grupo 5, parte 2** (construida, en corrección y pruebas)
+**Grupo 5, parte 2**
 - Generadores de armaduras, marcos con largueros y escaleras de caracol.
 - Modelos de otras disciplinas (IFC, STEP, OBJ, STL) y revisión de choques con holgura.
-- Intercambio en BCF, SDNF, CIS/2 y STEP.
+- Intercambio en BCF, SDNF y CIS/2, y sólidos en STEP.
 
 ## Pendiente
 
@@ -79,12 +78,15 @@ Sale de la página [What is not built yet](app/help/not-built-yet.md): lo que si
 - **Escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
 - **Trabajo en equipo:** guardado en la nube, y ver qué está editando cada persona.
 
+**Después: asistente para tanques metálicos**
+- Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.
+
 ## Por confirmar antes de confiar en ello
 
 - Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
 - No se revisa el anclaje en el concreto (ACI 318).
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
-- Los planos en DWG no se han abierto todavía en un programa CAD.
+- Los planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
 - La edición en vivo no se ha probado con dos computadoras reales.
 
 Lo que el programa no hace todavía, y qué usar mientras tanto, está en [What is not built yet](app/help/not-built-yet.md).

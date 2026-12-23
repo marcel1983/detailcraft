@@ -51,7 +51,7 @@ export function mountClash(ctx) {
         el('td', {}, g.parts.slice(0, 4).map(([a, b]) => (a === '*' ? tr('clash.bolt') : a) + ' · ' + b).join(', ') + (g.parts.length > 4 ? ' …' : '')),
         el('td', { className: 'n' }, String(g.depth)), el('td', {}, nodeName(ctx.model.state, g.at)),
         el('td', {}, fix ? fixText(fix) : FIXABLE.has(cause) ? tr('clash.fix.byhand') : ''),
-        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); print(tr('clash.shown', { a: c.kind === 'bolt' ? tr('clash.bolt') : refLabel(c.a, c.aPart), b: refLabel(c.b, c.bPart), d: c.depth })); } }, tr('clash.show')),
+        el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { if (ctx.tool !== 'select') setTool('select'); setSelection([c.a, c.b].filter(exists)); ctx.view?.focusPoint(c.at, 2500); globalThis.ccShellPhone?.close(); print(tr('clash.shown', { a: c.kind === 'bolt' ? tr('clash.bolt') : refLabel(c.a, c.aPart), b: refLabel(c.b, c.bPart), d: c.depth })); } }, tr('clash.show')),
           fix ? ' ' : null, fix ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { clashFix: cause }, title: g.places.length > 1 ? tr('clash.fix.places', { n: g.places.length }) : '', onclick: () => make(g.places) }, tr('clash.fix.make')) : null));
     });
     return [
@@ -64,13 +64,21 @@ export function mountClash(ctx) {
   }
   /** One side of a clash, by the part's own mark and section (a stair's or a connection's part too). */
   const refLabel = (r, id) => (r.kind === 'footing' ? (ctx.marks.footingMark.get(r.id) || '') + ' ' + tr('clash.footing') : (ctx.marks.partMark.get(id) || '') + ' ' + (ctx.built.byId.get(id)?.profileName || ''));
+  /** The two views of the tab: the causes with their proposals, and the rules with what is kept of each clash (clash-follow-ui.js). */
+  let view = '';
+  function views(follow) {
+    const b = (v, label) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String((v === 'follow') === follow), dataset: { clashView: v }, onclick: () => { view = v; renderReport(); } }, label);
+    return el('div', { className: 'dc-cl-views', role: 'group', 'aria-label': tr('clash.title') }, b('causes', tr('clash.view.causes')), b('follow', tr('clash.view.follow')));
+  }
   function clashPanel() {
+    const s = ctx.model.state;
+    if (view ? view === 'follow' : !ctx.clashRes && (s.refModels || s.clashRules || s.clashBook)) return [views(true), ...ctx.follow().panel()];
     const tol = numIn(ctx.clashTol, (v) => { ctx.clashTol = Math.max(0, Math.min(50, v)); }, { min: 0, max: 50, step: 0.5, id: 'dc-clash-tol' });
     tol.dataset.clashTol = '';
     const head = el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clash.title')),
       el('label', { for: 'dc-clash-tol', className: 'dc-muted' }, tr('clash.tol')), tol,
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { clashRun: '' }, onclick: () => { tol.dispatchEvent(new Event('change')); runClashes(); } }, tr('clash.run')));
-    const out = [head];
+    const out = [views(false), head];
     if (!ctx.clashRes) { out.push(el('p', { className: 'dc-note' }, tr('clash.intro'))); return out; }
     if (ctx.clashRes.version !== ctx.model.version) out.push(el('p', { className: 'dc-warn' }, tr('clash.stale')));
     if (!ctx.clashRes.clashes.length) out.push(el('p', { className: 'dc-note' }, tr('clash.clean', { parts: ctx.clashRes.checked })));
@@ -79,6 +87,7 @@ export function mountClash(ctx) {
       for (const g of ctx.clashRes.groups) { if (!by.has(g.cause)) by.set(g.cause, []); by.get(g.cause).push(g); }
       for (const [cause, groups] of by) out.push(...section(cause, groups));
     }
+    if (ctx.makeIssues && ctx.clashRes.clashes.length && ctx.clashRes.version === ctx.model.version) head.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { clashIssues: '' }, onclick: () => ctx.makeIssues(ctx.clashRes.clashes) }, tr('bcf.clash.make')));   // bcf-from.js
     out.push(el('p', { className: 'dc-note' }, tr('clash.note') + (ctx.clashRes.hidden ? ' ' + tr('clash.hidden') : '')));
     return out;
   }

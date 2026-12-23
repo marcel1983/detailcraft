@@ -3,7 +3,8 @@
  * older-copy.js — the copy of a model for 0.10 (File, Save for 0.10): what that version does not know is taken out, one thing after the other. No DOM.
  *
  *   olderModel(model, { built, marks }) → { why } when no copy can be made, or { model, marks, own, bare }: the model to write (this one itself
- *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js)
+ *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js), forms: how many forms of the generators
+ *                                         stayed behind (their steel goes along as steel placed by hand)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
  * sheets are kept beside the state (model.js), so the copy is given the same ones.
@@ -19,7 +20,9 @@ export function olderModel(model, { built, marks }) {
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;
   if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }
+  let forms = 0;
+  if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare };
+  return { model: out, marks: plain, own, bare, forms };
 }

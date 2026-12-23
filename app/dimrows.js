@@ -27,7 +27,8 @@ import { dimStyle, rowOrd, spread as far, dimRec, lenText } from './dim-style.js
 import { sigOf } from './dim-adjust.js';
 
 const THIN = { w: 0.18 }, TICK = { w: 0.35 }, MIDDLE = { w: 0.18, dash: [1.2, 0.5, 0.3, 0.5] };
-const fig = () => dimStyle().h, gapOf = () => fig() + Math.max(0.5, dimStyle().minGap);
+const fig = () => dimStyle().h;
+export const gapOf = () => fig() + Math.max(0.5, dimStyle().minGap);
 const SAME = 0.3;   // mm: spaces this close are the same space
 const one = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));
 

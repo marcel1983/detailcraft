@@ -21,6 +21,7 @@ import { BARS } from './rebar.js';
 import { boltList, fastenerTable, fastenerNotes, weightCells } from './marks.js';
 import { netWeight } from './net-weight.js';
 import { studList, camberText } from './studs.js';
+import { looseNuts } from './gen-shop.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
 import { paperOf } from './paper.js';
@@ -52,6 +53,7 @@ export function phaseReport(state, built, marks, schedule) {
     ph.rows.sort((a, b) => order[a.type] - order[b.type] || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
     ph.fasteners = built.bolts.filter((b) => of(b.phase) === ph);
     ph.bolts = boltList(ph.fasteners);
+    ph.nuts = looseNuts(built, (q) => of(q.phase) === ph);
     ph.studs = studList(built, (q) => of(q.phase) === ph);
     ph.rebar = state.footings.filter((f) => of(f.phase) === ph).reduce((s, f) => s + (schedule.byFooting.get(f.id) || []).reduce((t2, { group: g }) => t2 + g.count * g.length * BARS.get(g.bar).mass / 1000, 0), 0);
     ph.totals = { parts: ph.rows.reduce((s, r) => s + r.count, 0), weight: ph.rows.reduce((s, r) => s + r.weight, 0), net: ph.rows.reduce((s, r) => s + r.net, 0), paint: ph.rows.reduce((s, r) => s + r.paint, 0), bolts: ph.bolts.reduce((s, b) => s + b.count, 0), rebar: ph.rebar };
@@ -78,7 +80,7 @@ export function reportTables(rep, dims = null) {
     parts: [[...head(['mark', 'type', 'profile', 'material', 'length', 'count', ...(w.gross ? ['each', 'kg'] : []), ...(w.net ? ['each-net', 'kg-net'] : []), 'paint']), ...cb(0).map(() => headText(t('marks.col.camber')))],
       ...p.rows.map((r) => [r.mark, t('rep.type.' + r.type), plateText(r.profile), r.material, lenText(r.length), String(r.count), ...cells([r.unitWeight, r.weight], [r.unitNet, r.net]), m2(r.paint), ...cb(r.camber)]),
       [t('rep.total'), '', '', '', '', String(p.totals.parts), ...cells([null, p.totals.weight], [null, p.totals.net]), m2(p.totals.paint), ...cb(0)]],
-    bolts: fastenerTable(p.fasteners, { cols: ['rep.col.fastener', 'rep.col.dia', 'rep.col.blen', 'rep.col.grade', 'rep.col.count', 'fast.col.kg'], bolt: 'rep.bolt', rod: 'rep.rod' }, p.studs),
+    bolts: fastenerTable(p.fasteners, { cols: ['rep.col.fastener', 'rep.col.dia', 'rep.col.blen', 'rep.col.grade', 'rep.col.count', 'fast.col.kg'], bolt: 'rep.bolt', rod: 'rep.rod' }, p.studs, p.nuts),
     rebar: p.rebar,
   }));
   const upTo = (a, n) => Array.from({ length: n - a }, (_, i) => a + i), all = rep.phases.flatMap((p) => p.fasteners), studs = rep.phases.flatMap((p) => p.studs);

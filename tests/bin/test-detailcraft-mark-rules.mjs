@@ -133,7 +133,7 @@ const { sampleModel } = await load('sample.js'), sampleState = () => { const q =
   const j = JSON.parse(new Md.Model(sampleState()).toJSON()); j.version = 10; j.members[0].finish = 'x'.repeat(500) + '\u0000<b>'; j.keptMarks = [{ id: 'part:b1', m: 'b1', p: 1, s: '0123456789ABCDEF', ids: ['m1', '__proto__', 5], f: 'nope', n: [1, 'a', 3], o: ['x', '0123456789ABCDEF'] }, { id: 'part:<i>', m: '<i>', s: '0123456789ABCDEF', ids: [] }];
   j.numbering = { rules: { v: 1, rows: [...Array.from({ length: 100000 }, () => ({ of: 'part', pre: '<x>' })), { of: 'part', pre: 'Q', profile: '*'.repeat(1e5) }], base: { part: { __proto__: { pre: 'A' }, constructor: { pre: 'Z', start: 1 }, beam: { pre: 5, start: 'x' } } } } };
   const r = Md.readModel(JSON.stringify(j)); ok(r.warnings.length > 0, 'what cannot be read is said'); ok(r.state.members[0].finish.length <= R.FINISH_LEN && !r.state.numbering.rules.base && !('f' in r.state.keptMarks[0]) && !('n' in r.state.keptMarks[0]) && r.state.keptMarks.length === 1, 'and left out');
-  const v = JSON.parse(new Md.Model(sampleState()).toJSON()); v.version = 11; let no = ''; try { Md.readModel(JSON.stringify(v)); } catch (e) { no = e.message; } ok(!!no, 'a later file is refused');
+  const v = JSON.parse(new Md.Model(sampleState()).toJSON()); v.version = Md.VERSION_LAST + 1; let no = ''; try { Md.readModel(JSON.stringify(v)); } catch (e) { no = e.message; } ok(!!no, 'a later file is refused');
 }
 // ---- the template, and the copy for a build without rules ----
 {

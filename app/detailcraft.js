@@ -90,9 +90,13 @@ import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
 import { mountRefUi } from './ref-ui.js';   // the drawings laid under the model
+import { modelKind } from './rmod-read.js';
+import { mountRmodUi } from './rmod-ui.js';   // other trades' 3D models beside the steel
+import { mountClashFollow } from './clash-follow-ui.js';   // the clash rules, and what is kept of the clashes
 import { notHere } from './ref-state.js';
 import { mountFraming } from './framing-ui.js';   // 0.8 EG.6: the Framing tab (timber / light-gauge panels, cut lists, shop drawings)
 import { mountCorbel } from './corbel-ui.js';   // MW.1055: the Corbels tab
@@ -137,6 +141,8 @@ import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand o
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
 import { mountPlateUi } from './plate-ui.js';   // FX.852: plates by their outline, the tapered beam, welded assemblies
 import { mountReportsSplitter } from './reports-splitter.js';   // 0.15 FX.1115
+import { mountGen } from './gen-ui.js';   // Place > From a form: trusses, portal frames, spiral stairs
+import { isGenTag } from './gen-kinds.js';
 import { mountPlant } from './plant-ui.js';   // 0.13 FX.745: Place > Plant steel
 
 const root = document.querySelector('[data-detailcraft]');
@@ -238,7 +244,7 @@ async function start(root) {
   ST.consTimer = 0;
   ST.consCache = new Map();
   ST.supply = null;
-  ST.refUi = null;
+  ST.refUi = null; ST.rmUi = null; ST.clashFollow = null;
   ST.supplySet = null;
   ST.framing = null;
   ST.frmSet = null;
@@ -302,7 +308,7 @@ async function start(root) {
   try {
     const { View3D } = await import('./view3d.js');
     ST.view = new View3D(ui.canvas, {
-      onPick: (ref, e) => { pick(ref, e); },
+      onPick: (ref, e, hit) => { if (ST.tool === 'select' && !ref && hit?.model && !(e && (e.shiftKey || e.ctrlKey || e.metaKey))) { setSelection([]); ST.rmUi?.picked(hit.model); return; } if (ST.tool === 'select') ST.rmUi?.picked(null); pick(ref, e); },
       onNode: snapUi.take,
       onHoverNode: snapUi.hovered,
       onWindow: windowPicked,
@@ -724,7 +730,7 @@ async function start(root) {
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
     renderReport();
     renderBar();
-    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
+    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
   }
   ST.model.on(refresh);
   ST.model.on(() => refreshAutosave());
@@ -757,7 +763,7 @@ async function start(root) {
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
     ST.model.on(sessionLoaded);
-    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened();
+    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.clashFollow?.forget();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
@@ -813,7 +819,8 @@ async function start(root) {
       case 'ownlist': return ownUi.list();   // the user's own connections (own-ui.js)
       case 'ownsave': return ownUi.save();
       case 'ownapart': return void ownUi.apart();
-      case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
+      case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g && !isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
+      case 'gen': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openGen(g && isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // trusses, portal frames, spiral stairs: a member of one selected opens its form
       case 'undo': { const l = ST.model.undo(); print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
       case 'redo': { const l = ST.model.redo(); print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
       case 'delete': return deleteSelection();
@@ -823,6 +830,7 @@ async function start(root) {
       case 'paste-in-place': return startPaste(true);
       case 'duplicate': return duplicate();
       case 'background': return void ST.refUi?.pick();   // a drawing laid under the model (ref-ui.js)
+      case 'refmodel': return void ST.rmUi?.pick();   // another trade's 3D model beside the steel (rmod-ui.js)
       case 'my-objects': return ST.myObjects?.open();   // 0.12 PO.3
       case 'move': return setTool('move');   // the M key's command (Edit › More), so menu styles can place and remap it
       case 'select-all': return selectAll();
@@ -854,6 +862,8 @@ async function start(root) {
       case 'shop': return openShop();
       case 'drawings': return openDrawings();
       case 'kiss': return exportKiss();
+      case 'exchange': return void exchange('out');   // xch-ui.js: solids, SDNF and CIS/2 for other programs
+      case 'bcf': ST.bcfUi.show(); ui.report.focus(); return;
       case 'weldlist': ST.reportTab = 'welds'; renderReport(); ui.report.focus(); print(tr('weld.tab.opened')); return;   // MW.659
       case 'report': ST.reportTab = 'phases'; renderReport(); ui.report.focus(); print(tr('rep.opened')); return;
       case 'fit': return ST.view?.fit();
@@ -931,7 +941,7 @@ async function start(root) {
     if (t !== 'select') ST.sel = null, ST.multi = [], ST.view?.setSelection(ST.moveRefs || []);
     handUi.toolStarted(t, was);
     planesUi.toolStarted(t); snapUi.toolStarted(t); if (ST.view) ST.view.updateHover();
-    ST.refUi?.toolStarted(t);
+    ST.refUi?.toolStarted(t); ST.rmUi?.toolStarted(t);
     renderBar();
     renderProps();
     if (t === 'move') { print(tr('xf.move.from')); return; }
@@ -939,7 +949,7 @@ async function start(root) {
     if (t === 'select') { print(tr('tool.select.how')); return; }
     if (t === 'handweld') { print(handUi.say()); return; }
     if (t === 'wpick' || t === 'wface') return;   // work-plane-ui.js says it
-    if (t === 'background') return;   // ref-ui.js says what it waits for
+    if (t === 'background' || t === 'refmodel') return;   // ref-ui.js, rmod-ui.js say what they wait for
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld'].includes(t) ? tr('app.tool.how.' + t) : '';
     print(how || '');
   }
@@ -1379,9 +1389,10 @@ async function start(root) {
 
   const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName });
 
+  const { openGen } = mountGen({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
   const { memberProps } = mountMemberProps({
-    plateUi, get openPlant() { return openPlant; }, renderProps,
+    plateUi, get openPlant() { return openPlant; }, get openGen() { return openGen; }, renderProps,
     ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock,
     get openShop() { return openShop; },
     get r1() { return r1; },
@@ -1433,15 +1444,15 @@ async function start(root) {
     for (const n of dl.querySelectorAll('dd')) n.className = 'v';
     const out = [dl, el('p', { className: 'dc-note' }, tr('app.model.note'))];
     // loose bolts from an IFC import (D11): they stay where they are; one click takes them all out
-    const nb = (s.bolts || []).length;
+    const inForm = new Set((s.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), loose = (s.bolts || []).filter((b) => !inForm.has(b.id)).map((b) => b.id), nb = loose.length;   // those of a form are its own
     if (nb) out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-note' }, tr('app.bolts.loose', { n: nb })), ...(ST.jointsLeft?.model === ST.model ? [el('p', { className: 'dc-note', dataset: { jointsLeft: '' } }, tr('rec.left', { list: ST.jointsLeft.left.map((l) => tr('rec.why.' + l.why, { n: l.count })).join('; ') }))] : []),
-      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(null))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
+      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { makeJoints: '' }, title: tr('rec.btn.title'), onclick: makeJoints }, tr('rec.btn')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', dataset: { removeBolts: '' }, onclick: () => { if (edit(tr('app.undo.bolts-remove'), (tx) => tx.removeBolts(loose))) print(tr('app.bolts.removed', { n: nb })); } }, tr('app.btn.bolts-remove')))));
     return out;
   }
 
   /** Loose plates, holes and bolts that are exactly what a connection would make become that connection (recognize.js): one undo step. */
   function makeJoints() {
-    const r = recognizeJoints(ST.model.state, ST.built, ST.marks), n = r.found.length;
+    const own = new Set((ST.model.state.gens || []).flatMap((g) => Object.values(g.made.b).map((v) => v[0]))), r = recognizeJoints(own.size ? { ...ST.model.state, bolts: ST.model.state.bolts.filter((b) => !own.has(b.id)) } : ST.model.state, ST.built, ST.marks), n = r.found.length;
     ST.jointsLeft = r.left.length ? { model: ST.model, left: r.left } : null;
     if (!n) { print(tr('rec.none')); renderLeft(); return; }
     const by = new Map();
@@ -1478,6 +1489,8 @@ async function start(root) {
   window.detailcraftIssues = mountDetailIssues({ root, t: tr, model: () => ST.model, download: (data, name, type) => download(name, data, type) });   // 0.10 BK.48; tests
   ST.supply = mountSupply({ getModel: () => ST.model, edit, print, nest: nestResult, built: () => ST.built, rerender: renderReport, setProblems: (list) => ST.supplySet?.(list) });
   ST.refUi = mountRefUi({ ST, planesUi, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), setSelection, download, safeName, numIn, name: (id) => ST.marks?.partMark.get(id) || id, selects: { level: ui.vlevel, grid: ui.vgrid } });
+  ST.rmUi = mountRmodUi({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn });
+  ST.bcfUi = mountBcf({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, setSelection, selected, refForPart, renderReport, download, safeName });   // the Coordination tab
   ST.framing = mountFraming({ getModel: () => ST.model, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => ST.frmSet?.(list) });
   ST.corbel = mountCorbel({ getModel: () => ST.model, edit, print, rerender: renderReport, setProblems: (list) => ST.cbSet?.(list) });   // MW.1055
   ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
@@ -1503,10 +1516,11 @@ async function start(root) {
   // the shell's host adapter: the browser's picker and downloads, or the desktop's dialogs (saving in place there)
   const fileHost = getHost({ app: 'detailcraft' });
   const MODEL_TYPES = [{ description: 'DetailCraft', extensions: ['.detailcraft'] }];   // i18n-ignore: a file type label the OS shows   // DC.130: Save writes .detailcraft (the same JSON inside)
-  const IFC_TYPES = [{ description: 'IFC', extensions: ['.ifc'] }];             // i18n-ignore
+  const STEEL_IN = ['.sdn', '.sdnf', '.sdf', '.stp', '.step', '.p21'];   // xch-in-ui.js
+  const IFC_TYPES = [{ description: 'IFC, SDNF, CIS/2, BCF', extensions: ['.ifc', ...STEEL_IN, '.bcf', '.bcfzip'] }];             // i18n-ignore
   /** Open's file types, plus what add-on importers read (window.ccAddons.importers()). */
   const openTypes = () => { const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))]; return ext.length ? [...OPEN_TYPES, { description: 'Add-on files', extensions: ext }] : OPEN_TYPES; };   // i18n-ignore
-  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
+  const OPEN_TYPES = [{ description: 'DetailCraft, IFC, project bundle', extensions: ['.detailcraft', '.json', '.ifc', '.ccbundle', '.zip', ...STEEL_IN, '.obj', '.stl', '.bcf', '.bcfzip'] }];   // i18n-ignore   // DC.130: Open takes the new name and an older .json
   ST.saveTarget = null;               // the HostFile the open model came from, when it can be written in place
   /** Every export and download: a copy (the browser downloads it; the desktop asks where). Resolves true when it was saved: only then say so. */
   let downloads = 0;   // how many were saved: an assistant's export is told so only then
@@ -1593,7 +1607,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1662,10 +1676,15 @@ async function start(root) {
       print([tr('app.file.opened', { file: file.name }), ...notes, importLossText(losses)].filter(Boolean).join(' '));
     } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
+  /** Whether a STEP file is steel as members (CIS/2) and not solids: its first lines say so. */
+  async function steelStep(file) { try { const b = typeof file.slice === 'function' ? new Uint8Array(await file.slice(0, 65536).arrayBuffer()) : await bytesOf(file); return modelKind(b) === 'cis2'; } catch { return false; } }   // one that cannot be read is told by who opens it
   async function openFile(file) {
     if (/\.ccbundle$|ccbundle\.zip$/i.test(file.name)) return openBundleModel(file);
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
     { const imp = window.ccAddons?.importerFor?.(file.name); if (imp) return openFromAddon(file, imp); }   // 0.12: an add-on that reads this kind of file (api.files.importer) is asked before the app refuses it, as BimCraft does
+    if (/\.(sdn|sdnf|sdf)$/i.test(file.name) || (/\.(stp|step|p21)$/i.test(file.name) && await steelStep(file))) return exchange('in', file);
+    if (/\.(step|stp|p21|obj|stl)$/i.test(file.name) && ST.rmUi) return ST.rmUi.open([file]);   // solids of another trade go beside the steel; the model stays
+    if (/\.(bcf|bcfzip)$/i.test(file.name)) return ST.bcfUi.read(file);
     if (/\.(dxf|dwg|pdf)$/i.test(file.name) && ST.refUi) return ST.refUi.open([file]);   // a drawing goes under the model; the model stays
     if (!/\.(detailcraft|json)$/i.test(file.name)) { print(tr('app.file.wrong-type.native')); await refuseFile(file); return; }   // DC.130: the new name or an older .json (m.load checks the content)
     if (file.size > 400 * 1024 * 1024) { print(tr('app.file.too-big')); await refuseFile(file); return; }   // PERF.20 (scale-11): one string still fits at 400 MB; the model keeps its first 20,000 members and says so in a warning
@@ -1674,7 +1693,7 @@ async function start(root) {
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
     try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
-      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '')); }
+      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
   root.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); ui.drop.hidden = false; } });
@@ -1705,7 +1724,8 @@ async function start(root) {
   ST.clashRes = null;
   ST.clashTol = 1;
   const { clashPanel } = mountClash({
-    hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit,
+    hiddenPhases, print, exists, setTool, setSelection, numIn, renderReport, edit, makeIssues: (clashes) => ST.bcfUi.addClashes(clashes),
+    follow: () => ST.clashFollow,
     get model() { return ST.model; },
     get clashRes() { return ST.clashRes; }, set clashRes(v) { ST.clashRes = v; },
     get built() { return ST.built; },
@@ -1715,6 +1735,8 @@ async function start(root) {
     get tool() { return ST.tool; },
     get view() { return ST.view; },
   });
+
+  ST.clashFollow = mountClashFollow({ ST, root, print, edit, renderReport, setTool, setView, setSelection, exists, hiddenPhases, download, safeName, numIn, restoreFocus, author: () => { try { return String(fileHost?.account?.()?.name || ''); } catch { return ''; } } });
 
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
   function nestResult(o = ST.inForce.nest) {
@@ -1748,6 +1770,11 @@ async function start(root) {
     return out;
   }
 
+  const xchUi = {};   // steel to and from other programs: read in on first use
+  async function exchange(way, file) {
+    if (way === 'out') { xchUi.out ||= (await import('./xch-ui.js')).mountXchOut({ ST, root, print, restoreFocus, download, safeName, selected }); return xchUi.out.open(); }
+    xchUi.in ||= (await import('./xch-in-ui.js')).mountXchIn({ ST, root, print, edit, restoreFocus, bytesOf, setTool, setSelection, refuse: refuseFile }); return xchUi.in.read(file);
+  }
   let ifcImp = null;   // 0.15 PERF.51: mounted on the first IFC file (the module is read then), once
   const openIfc = async (file) => {
     ifcImp ||= (await import('./ifc-import-ui.js')).mountIfcImport({
@@ -1872,6 +1899,7 @@ async function start(root) {
       if (ST.tool === 'move' || ST.tool === 'split') { const refs = ST.moveRefs, was = ST.tool; setTool('select'); setSelection(refs || []); print(tr(was === 'move' ? 'xf.move.cancel' : 'edit.pick.cancel')); return; }
       if (ST.tool === 'handweld' && handUi.back()) return;
       if (ST.tool === 'background' && ST.refUi?.back()) return;
+      if (ST.tool === 'refmodel' && ST.rmUi?.back()) return;
       if (ST.pending) { ST.pending = null; if (ST.view) { ST.view.rubberFrom = null; ST.view.drawOverlay(); } print(tr('app.place.cancelled')); }
       else if (ST.tool === 'paste') { setTool('select'); print(tr('app.paste.cancelled')); }
       else if (ST.tool !== 'select') setTool('select');

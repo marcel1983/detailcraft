@@ -41,6 +41,8 @@
  *           they stay where they are (connections make their own bolts)
  *   stairs: [{ id, x, y, z, dir, rise, going, width, maxRiser, stringer, tread:{ t, nosing }, material, phase }]   (0.4 D23,
  *           stair.js; built into stringers and treads by build.js; an older file without it opens with none)
+ *   gens: [{ id 'z<n>', kind: truss|portal|spiral, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
+ *         gen '<id>:<key>' as a rack's do. The key is there only while there is a form
  *   plant: [{ id 'w<n>', kind: rack|platform|guard|ladder, rec, phase, detached?: [keys] }]   (0.13 FX.745, plantsteel/plantsteel.js) plant steel records. A rack
  *           or platform makes REAL members, each tagged `gen: '<plant id>:<key>'` (a member's own id stays m<n>: a file reload renumbers any other
  *           form of id, which would orphan its connections); a guard, a ladder and a platform's deck are parts build.js makes from the record.
@@ -68,6 +70,9 @@
  *           in model.pictureSrcs by hash (outside the undo snapshots, as the IDS text) and written into the file as src by toJSON()
  *   backgrounds: [{ id 'u<n>', name, kind, mark, hash, plane, … }]   (ref-rec.js) drawings somebody else made, laid under the model; optional, file version 10. A file kept in
  *           the model is once in model.refFiles by hash (outside the undo snapshots) and in the file as refFiles: [text] by toJSON()
+ *   refModels: [{ id 'rm-<n>', name, kind, mark, hash, k, up, b, p, q, … }]   (rmod-rec.js) other trades' 3D models beside the steel; clashRules: [{ id, kind, a, b, gap }] (clash-rules.js);
+ *           clashBook: [{ id, rule, a, b, state, … }] (clash-book.js); each optional, file version 11. A model's file is in refFiles like a background's
+ *   topics: [{ id, title, status, comments, views, … }]   (bcf-rec.js) issues exchanged with other programs; optional, file version 11; their files are in refFiles too
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
  *           optional, an older build drops the key (same file version)
@@ -82,6 +87,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
+import { boltsWith } from './bolt-holes.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
@@ -98,6 +104,7 @@ import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
+import { cleanGen, tagOf, MAX_GENS } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -130,6 +137,11 @@ import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a p
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
+import { readRefModels } from './rmod-state.js';   // other trades' 3D models beside the steel
+import { cleanRules as cleanClashRules } from './clash-rules.js';
+import { cleanBook } from './clash-book.js';
+import { readRefFiles, fileHash } from './ref-rec.js';
+import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -141,7 +153,8 @@ export const VERSION_SHEETS = 7;       // written only when the drawings have no
 export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
 export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
 export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
-export const VERSION_LAST = VERSION_LARGE;   // the newest this build reads
+export const VERSION_TRADES = 11;      // written only when the model has another trade's 3D model beside it (rmod-rec.js), clash rules of its own (clash-rules.js), clashes that were reviewed (clash-book.js), an issue exchanged with others (bcf-rec.js) or a generator's form (gen-kinds.js): an older build would lose them. It says it cannot read the file
+export const VERSION_LAST = VERSION_TRADES;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -157,7 +170,7 @@ function dropIds(connections, members, conns, footings, seen = () => {}) {
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, welds: MAX_HAND_WELDS });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -165,7 +178,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -185,7 +198,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -212,7 +225,7 @@ export function starterState(name = t('model.name.untitled')) {
 export function gridsFromSpacings(xLabels, xSpacings, yLabels, ySpacings) {
   const axis = (labels, spacings, which) => {
     const ls = String(labels).split(/[\s,]+/).filter(Boolean);
-    const ss = String(spacings).split(/[\s,]+/).filter(Boolean).map(Number);
+    const ss = String(spacings).split(/[\s,]+/).filter(Boolean).flatMap((w) => { const m = /^(\d{1,2})[x*](\d.*)$/i.exec(w); return m ? Array(Number(m[1])).fill(Number(m[2])) : [Number(w)]; });   // 3x6000: three of 6000
     if (ls.length > 60) throw new Error(t('model.err.grid-max', { max: 60 }));
     if (ls.length && ss.length !== ls.length - 1) throw new Error(t('model.err.grid-spacings', { which, n: Math.max(0, ls.length - 1) }));
     if (ss.some((v) => !Number.isFinite(v) || v <= 0 || v > 200000)) throw new Error(t('model.err.grid-positive', { which }));
@@ -383,7 +396,7 @@ export class Model {
   }
   /** The files of backgrounds no state and no snapshot names any more are let go. */
   pruneRefFiles() {
-    const refs = [JSON.stringify(this.state.backgrounds || null), ...this.stepStrings()];
+    const refs = [JSON.stringify([this.state.backgrounds || null, this.state.refModels || null, this.state.topics || null]), ...this.stepStrings()];
     this.refFiles.prune((h) => refs.some((r) => r.includes(h)));
   }
   /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
@@ -399,7 +412,7 @@ export class Model {
   /** The text of the IDS the model refers to now, or null. */
   idsText() { return this.state.ids ? this.idsTexts.get(this.state.ids.hash) : null; }
 
-  /** `refs: false`: without the drawings laid under the model (the copy for an older build, which does not know them). */
+  /** `refs: false`: without the drawings laid under the model, the reference models and what is kept of the clashes (the copy for an older build, which does not know them). */
   toJSON({ refs = true } = {}) {
     const text = this.idsText();   // the file carries the IDS text itself; the snapshots only its { name, hash }
     const out = text ? { ...this.state, ids: { ...this.state.ids, text } } : { ...this.state };
@@ -412,9 +425,10 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
-    if (!refs) delete out.backgrounds;
-    if (out.backgrounds?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
-    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;   // the highest last
+    if (!refs) for (const k of ['backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics']) delete out[k];
+    if (out.backgrounds?.length || out.refModels?.length || out.topics?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
+    if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
+    if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -465,6 +479,7 @@ export class Model {
   footing(id) { return this.state.footings.find((f) => f.id === id) || null; }
   stair(id) { return (this.state.stairs || []).find((x) => x.id === id) || null; }
   plant(id) { return (this.state.plant || []).find((x) => x.id === id) || null; }   // 0.13 FX.745
+  gen(id) { return (this.state.gens || []).find((x) => x.id === id) || null; }
   /** How many of a plant record's members are not as `gens` (what the record as it stands makes) has them, or are gone: what making them again would undo. */
   plantDrift(id, gens) {
     const pre = id + ':', det = new Set(this.plant(id)?.detached || []), have = new Map(this.state.members.filter((m) => m.gen && m.gen.startsWith(pre)).map((m) => [m.gen.slice(pre.length), m]));
@@ -674,7 +689,7 @@ class Tx {
     p.name = cleanText(name, 40);
   }
   removePhase(n) {
-    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
+    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.gens || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
     if (used) throw new Error(t('phase.err.used', { n: used, phase: n }));
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
@@ -766,6 +781,7 @@ class Tx {
       for (const h of this._s.plant) if (h.rec.host?.plant === p.id && (h.phase || 1) === (p.phase || 1)) h.phase = ph;
       p.phase = ph;
     }
+    for (const g of this._s.gens || []) { const own = this._s.members.filter((m) => m.gen && tagOf(m.gen)[0] === g.id); if (own.length && own.every((m) => m.phase === ph)) g.phase = ph; }   // what a form makes later is in the phase of its steel
   }
 
   addMember(m) {
@@ -871,7 +887,7 @@ class Tx {
     }
   }
   removeMembers(ids) {
-    const set = new Set(ids);
+    const set = new Set(ids), loose = boltsWith(this._s, set).map((b) => b.id); if (loose.length) this.removeBolts(loose);   // a bolt that only went through what goes, goes
     // FX.852: an assembly loses the parts that go; a tapered beam with a part gone is no longer one
     for (const m of this._s.members) {
       if (set.has(m.id) && m.attach && m.role && !set.has(m.attach)) this.dropBuiltup(m.attach);
@@ -1158,10 +1174,12 @@ class Tx {
     const m = this._mem(memberId);
     if (!m || !m.gen) return false;
     const [pid, key] = [m.gen.slice(0, m.gen.indexOf(':')), m.gen.slice(m.gen.indexOf(':') + 1)];
-    const e = (this._s.plant || []).find((x) => x.id === pid);
+    const e = (this._s.plant || []).find((x) => x.id === pid) || (this._s.gens || []).find((x) => x.id === pid);
     if (e) e.detached = [...new Set([...(e.detached || []), key])];
+    if (e?.made) e.loose = { ...(e.loose || {}), [key]: memberId };   // a form still knows which piece it was: what it makes round it is held to it
     delete m.gen;
     this.keys.add('e:members:' + memberId);
+    if (this._s.gens?.some((g) => g.id === pid)) { if (!this._s.members.some((q) => q.gen && tagOf(q.gen)[0] === pid)) { this._s.gens = this._s.gens.filter((g) => g.id !== pid); if (!this._s.gens.length) delete this._s.gens; } }   // the last of its steel took the form with it
     return true;
   }
 
@@ -1493,7 +1511,9 @@ export function readModel(text) {
     const r = cleanCustom(p, { saved: true });
     if (r.ok && !s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) s.profiles.push(r.profile); else warnings.push(t('model.warn.profile'));
   }
-  const plantIds = new Set((Array.isArray(j.plant) ? j.plant : []).map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
+  const gens = [];   // the forms of the generators; a member's tag of one that cannot be read goes with it
+  for (const x of first(j.gens, FILE_MAX.gens)) { const g = cleanGen(x), id = String(x?.id || ''); if (g && /^z\d{1,16}$/.test(id) && !gens.some((q) => q.id === id)) gens.push({ id, kind: g.kind, rec: g.rec, phase: cleanPhase(x.phase) || 1, made: g.made, ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: g.loose } : {}), ...(g.sections ? { sections: g.sections } : {}) }); else warnings.push(t('gen.warn.read')); }
+  const plantIds = new Set([...(Array.isArray(j.plant) ? j.plant : []), ...gens].map((x) => String(x?.id || '')));   // 0.13 FX.745: a member keeps its `gen` tag only while the record it names is in this file (a paste brings none)
   const ids = new Set();
   let inFile = null, twice = 0;   // every number the file has, once one is needed: a new one must not be another thing's further on
   const uid = (id, prefix) => {
@@ -1584,6 +1604,7 @@ export function readModel(text) {
     if (!s.plant) s.plant = [];
     s.plant.push({ id, kind: rec.kind, rec, phase: cleanPhase(x.phase) || 1, ...(det.length ? { detached: det } : {}) });
   }
+  if (gens.length) { for (const g of gens) ids.add(g.id); s.gens = gens; }
   const rc = cleanRc(j.rc, uid);   // 0.9 RC.1: reinforced concrete elements and loose bars (rc-detail.js)
   if (rc) { warnings.push(...rc.warnings); delete rc.warnings; if (j.rc?.touched) rc.touched = true; s.rc = rc; }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
@@ -1651,14 +1672,23 @@ export function readModel(text) {
     if (w.list.length) s.workPlanes = w.list;
     if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
     if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
-  const refs = readBackgrounds(j);   // drawings laid under the model; their files are kept by the Model, outside the state
+  const refs = readBackgrounds(j), refTexts = refs.list.length ? refs.files : j.refModels || j.topics ? readRefFiles(j.refFiles) : [], haveFiles = new Set(refTexts.map(fileHash)), others = readRefModels(j, haveFiles);   // drawings laid under the model; their files are kept by the Model, outside the state
   if (refs.list.length) s.backgrounds = refs.list;
   if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
   if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));
+  if (others.list.length) s.refModels = others.list;
+  if (others.dropped) warnings.push(t('rm.warn.dropped', { n: others.dropped }));
+  if (others.lost) warnings.push(t('rm.warn.lost', { n: others.lost }));
+  if (j.clashRules) { const r = cleanClashRules(j.clashRules); if (r.list.length) s.clashRules = r.list; if (r.dropped) warnings.push(t('clash.warn.rules', { n: r.dropped })); }
+  if (j.clashBook) { const b = cleanBook(j.clashBook); if (b.list.length) s.clashBook = b.list; if (b.dropped) warnings.push(t('clash.warn.book', { n: b.dropped })); }
+  const said = readTopics(j, haveFiles);   // the issues exchanged with others (bcf-rec.js); their files are kept with those of the backgrounds
+  if (said.list.length) s.topics = said.list;
+  if (said.dropped) warnings.push(t('bcf.warn.dropped', { n: said.dropped }));
+  if (said.lost) warnings.push(t('bcf.warn.lost', { n: said.lost }));
   let maxSeq = 0;
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refs.files };
+  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
 }

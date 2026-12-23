@@ -16,6 +16,7 @@ import { drawOptions } from './sheet-state.js';
 import { recordsOf } from './sheet-context.js';
 import { sheetLog } from './issues.js';
 import { packOf, suggest, write, takeApart, marksOn } from './part-sheets.js';
+import { crowd } from './sheet-crowd.js';
 
 const LIST = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125, 200, 250, 500];
 const KINDS = { plan: ['views'], elevation: ['views'], approval: ['views'], anchor: ['views', 'details'], field: ['views'], assembly: ['views', 'depth', 'width', 'sections', 'ends'], stair: ['views', 'details'], shop: ['views', 'depth', 'width', 'sections'] };
@@ -57,7 +58,7 @@ export function packTool(host) {
     const s = sheet(), can = scalesOf(s);
     if (!s || (!can.length && !s.template)) { slot.hidden = true; return; }
     if (!can.includes(which)) which = can[0] || 'views';
-    const rec = record(s), own = rec?.paper || '', n = rec?.scale?.[which] || '', miss = (s.scaleNotes || []).map((q) => (q.marks ? tr('pack.scale.miss-parts', { want: q.want, marks: q.marks.join(', ') }) : tr('pack.scale.miss', { what: tr('pack.scale.' + q.which), want: q.want, used: q.used }))), why = s.packWhy ? tr('pack.own', { number: s.packWhy.number, why: tr('pack.why.' + s.packWhy.why) }) : '';
+    const full = kind === 'shop' ? 0 : crowd(s), rec = record(s), own = rec?.paper || '', n = rec?.scale?.[which] || '', miss = (s.scaleNotes || []).map((q) => (q.marks ? tr('pack.scale.miss-parts', { want: q.want, marks: q.marks.join(', ') }) : tr('pack.scale.miss', { what: tr('pack.scale.' + q.which), want: q.want, used: q.used }))).concat(full ? [tr('pack.crowd', { n: full })] : []), why = s.packWhy ? tr('pack.own', { number: s.packWhy.number, why: tr('pack.why.' + s.packWhy.why) }) : '';
     const now = JSON.stringify([s.id, which, own, n, miss, why, s.paper, bad]);
     if (now === drawn && !slot.hidden) return;   // the pointer moved: a list that is open stays open
     drawn = now; slot.hidden = false;

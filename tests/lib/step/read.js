@@ -6,7 +6,8 @@
  * nothing else: no STEP library's source read, OpenCascade only a black-box oracle in the tests. DOM-free; untrusted input
  * (sizes capped, every reference and count checked, a cut-off file reads what it can or says why).
  *
- *   readStep(bytes, { tol }) → {
+ *   readStep(bytes, { tol, light, most }) → {      (light: few triangles along straight round walls, for models only looked at; most: { triangles, points (a face), until (a time) },
+ *                                                   tighter limits: step.err.too_many_triangles, step.err.too_slow; with it a face whose bounds are not on its surface is not read)
  *     schema: 'AP203' | 'AP214' | 'AP242' | 'other', schemaName, unitMm (length unit in mm), angle (plane-angle unit in radians),
  *     solids: [{ name, kind: 'brep' | 'faceted' | 'tessellated' | 'surface', positions: Float64Array (mm), indices: Uint32Array,
  *               triFace: Uint32Array (each triangle's face, 0-based in the solid), faceIds (each face's instance number: pmi.js), faces,
@@ -218,7 +219,7 @@ export function schemaOf(name) {
   return 'other';
 }
 
-export function readStep(input, { tol = null, wires: wantWires = false, treesOnly = false } = {}) {
+export function readStep(input, { tol = null, wires: wantWires = false, treesOnly = false, light = false, most = null } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length > MAX_BYTES) fail('step.err.too_big', { mb: Math.round(MAX_BYTES / 1048576) });
   let ix;
@@ -486,6 +487,10 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
     tol = Math.max(size * 4e-4, 1e-4);
   }
   const edgeCache = new Map();
+  // a damaged number (a radius a thousand times too small or too large): the ends of an edge, or the bounds of a face, are nowhere near what they lie on
+  const slack = (pts) => { let m = 0; for (const p of pts) m = Math.max(m, len(sub(p, pts[0]))); return Math.max(4 * tol, 0.02 * m); };
+  const strays = (c, a, b) => !!most && (c.kind === 'circle' || c.kind === 'ellipse') && [a, b].some((p) => !(len(sub(c.at(c.project(p)), p)) <= slack([a, b])));
+  const adrift = (S, pts) => { const s = slack(pts), n = Math.max(1, Math.floor(pts.length / 8)); for (let i = 0; i < pts.length; i += n) { const q = S.project(pts[i]); if (!(len(sub(S.at(q[0], q[1]), pts[i])) <= s)) return true; } return false; };
   const edgePts = (id) => {
     if (edgeCache.has(id)) return edgeCache.get(id);
     const e = get(id);
@@ -493,7 +498,8 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
     if (e && e.type === 'EDGE_CURVE') {
       const a = vertexPt(ref(e.params[1])), b = vertexPt(ref(e.params[2])), c = curve(ref(e.params[3]));
       const same = !(e.params[4] && e.params[4].enum === 'F');
-      if (a && b && c) { try { pts = edgePoints(c, a, b, same, tol); } catch { pts = null; } }
+      if (a && b && c && strays(c, a, b)) note('step.note.off_curve');
+      else if (a && b && c) { try { pts = edgePoints(c, a, b, same, tol); } catch { pts = null; } }
       else if (a && b) pts = [a, b];   // a curve we cannot read: its chord (said in the notes)
       if (a && b && !c) note('step.note.unknown_curve', { type: get(ref(e.params[3]))?.type || '?' });
     }
@@ -559,6 +565,7 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
     const f = get(fid);
     if (!f) return false;
     counts.faces++;
+    if (most?.until && counts.faces % 16 === 0 && Date.now() > most.until) fail('step.err.too_slow');
     if (counts.faces > MAX_FACES) fail('step.err.too_many_faces', { max: MAX_FACES });
     const isSurf = f.type === 'ADVANCED_FACE' || f.type === 'FACE_SURFACE';
     if (f.type === 'TRIANGULATED_FACE' || f.type === 'COMPLEX_TRIANGULATED_FACE') return addTessFace(f, pos, idx);
@@ -578,7 +585,8 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
       const S = surface(ref(f.params[2]));
       if (!S) { note('step.note.unknown_surface', { type: get(ref(f.params[2]))?.type || '?' }); return false; }
       const same = !(f.params[3] && f.params[3].enum === 'F');
-      r = faceTriangles(S, loops, { sameSense: same, tol });
+      if (most && S.F && loops.some((l) => adrift(S, l.pts))) { note('step.note.off_surface'); return false; }
+      r = faceTriangles(S, loops, { sameSense: same, tol, light, ...(most?.points ? { maxPoints: most.points } : {}) });
       lastSurf = S;
       for (const n of r.notes) note(n);
     } else {
@@ -590,7 +598,7 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
     for (const p of r.pos) pos.push(p[0], p[1], p[2]);
     for (const t of r.tris) idx.push(base + t[0], base + t[1], base + t[2]);
     counts.triangles += r.tris.length;
-    if (counts.triangles > MAX_TRIANGLES) fail('step.err.too_many_triangles', { max: MAX_TRIANGLES });
+    const top = Math.min(MAX_TRIANGLES, most?.triangles || Infinity); if (counts.triangles > top) fail('step.err.too_many_triangles', { max: top });
     return true;
   };
   const flatFace = (loops) => {
@@ -639,9 +647,9 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
   const solidMesh = (id) => once('m' + id, () => {
     const e = get(id);
     if (!e) return null;
-    let shells = [], kind = 'brep';
+    let shells = [], kind = 'brep'; const voids = new Set();
     if (e.type === 'MANIFOLD_SOLID_BREP') shells = [ref(e.params[1])];
-    else if (e.type === 'BREP_WITH_VOIDS') shells = [ref(e.params[1]), ...(e.params[2] || []).map((v) => { const o = get(ref(v)); return o && o.type === 'ORIENTED_CLOSED_SHELL' ? ref(o.params[2]) : ref(v); })];
+    else if (e.type === 'BREP_WITH_VOIDS') shells = [ref(e.params[1]), ...(e.params[2] || []).map((v) => { const o = get(ref(v)); const s = o?.type === 'ORIENTED_CLOSED_SHELL' ? ref(o.params[2]) : ref(v); voids.add(s); return s; })];
     else if (e.type === 'FACETED_BREP') { shells = [ref(e.params[1])]; kind = 'faceted'; }
     else if (e.type === 'SHELL_BASED_SURFACE_MODEL') { shells = (e.params[1] || []).map(ref); kind = 'surface'; }
     else if (e.type === 'TESSELLATED_SOLID' || e.type === 'TESSELLATED_SHELL') { kind = 'tessellated'; }
@@ -660,6 +668,13 @@ export function readStep(input, { tol = null, wires: wantWires = false, treesOnl
       if (!okF) failed++;
       fsurf.push(okF ? exactSurf(lastSurf) : null);
       for (let k = t0 / 3; k < idx.length / 3; k++) tf.push(faces - 1);
+    }
+    // a cavity's faces look away from the steel, into the hole. Its shell is written looking outward and turned by a flag that not every program sets right: what it holds tells
+    for (const s of voids) {
+      const own = []; let v = 0; for (let k = 0; k < tf.length; k++) if (faceShell[tf[k]] === s) own.push(k);
+      const O = own.length ? 3 * idx[3 * own[0]] : 0, at = (k) => [pos[3 * idx[k]] - pos[O], pos[3 * idx[k] + 1] - pos[O + 1], pos[3 * idx[k] + 2] - pos[O + 2]];
+      for (const k of own) v += dot(at(3 * k), cross(at(3 * k + 1), at(3 * k + 2)));
+      if (v > 0) for (const k of own) { const x = idx[3 * k + 1]; idx[3 * k + 1] = idx[3 * k + 2]; idx[3 * k + 2] = x; }
     }
     counts.failedFaces += failed;
     if (failed) note('step.note.faces_failed', { n: failed });

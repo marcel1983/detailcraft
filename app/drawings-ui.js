@@ -10,6 +10,7 @@ import { drawingSet } from './drawings.js';
 import { toPdf } from './pdf.js';
 import { t as tr } from './i18n.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
+import { crowd } from './sheet-crowd.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
 import { sheetDxf, sheetModel, pictures, logoFiles, LAYER_SETS } from './dwgout.js';
@@ -95,7 +96,8 @@ export function mountDrawings(ctx) {
     syncIssue();
     fillPaper(ui.dwgPaper, false, opts().paper);
     ui.dwgLayers.value = ctx.settings.cadLayers;
-    ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: papersOf(ctx.dwgSet.sheets), ref: ctx.dwgSet.ref });
+    const full = ctx.dwgSet.sheets.filter(crowd);
+    ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: papersOf(ctx.dwgSet.sheets), ref: ctx.dwgSet.ref }) + (full.length ? ' ' + tr('dwg.crowd', { list: full.map((s) => s.number).join(', ') }) : '');
     return true;
   }
   /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. Issued sheets that would change are asked about; the list goes back when it is not done. */

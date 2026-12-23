@@ -2,7 +2,7 @@
 title: Tornillos y soldaduras sueltos, colocados libremente
 summary: Coloque un tornillo, una barra de anclaje o una soldadura puntual exactamente donde quiera, con un clic o escribiendo sus coordenadas, sin una conexión.
 keywords: tornillo, barra de anclaje, soldadura, soldadura puntual, tornillo suelto, soldadura suelta, libre, colocar, coordenadas, tornillo suelto, placa, ifc
-from: ef027b0f
+from: 9b300884
 ---
 
 La mayoría de los tornillos y soldaduras vienen de una conexión. Cuando necesita un tornillo más, una barra de anclaje o una soldadura puntual que ninguna conexión crea, colóquela usted mismo.
@@ -32,6 +32,6 @@ La lista al final del panel muestra cada tornillo suelto o soldadura puntual; la
 
 ## Qué conviene saber
 
-- Un tornillo o soldadura colocado permanece donde está cuando cambia el modelo a su alrededor. No está atado a una placa: si mueve la placa, mueva el tornillo.
+- Un tornillo colocado va con las piezas cuyos agujeros atraviesa: cuando mueve, copia o elimina todas, el tornillo va también. Cuando mueve solo una de las piezas que une, el tornillo se queda. Un punto de soldadura se queda donde está.
 - Los tornillos cuentan en la lista de tornillos, se ven en 3D y van al archivo IFC.
 - Colocar una soldadura en ángulo a lo largo de un borde, con una longitud, todavía no forma parte de esta herramienta.
