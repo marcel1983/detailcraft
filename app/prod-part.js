@@ -3,7 +3,7 @@
  * prod-part.js — the model with only some of its pieces in it (a lot, a truck load), for the lists, the NC files and the drawings the app already makes. No DOM.
  *
  *   boltHomes(state, built, pieces) → { of: Map(bolt → piece id), none: how many are held by no piece }      a site bolt goes with the piece that is carried (a beam, a brace), one placed by hand with the lightest it holds
- *   partOf({ state, built, marks }, ids, homes) → { built, marks }       marks and numbers stay as they are in the whole job; the counts are those of these pieces
+ *   partOf({ state, built, marks }, ids, homes) → { state, built, marks }       marks and numbers stay as they are in the whole job; the counts are those of these pieces
  *   boltRows(bolts, spare) → [{ item, d, l, g, n, more }]       bolts with their nuts and washers (fasteners.js); more: how many of n are spare
  */
 import { kindAsk, membersOf } from './conn-kinds.js';
@@ -28,11 +28,11 @@ export function boltHomes(state, built, pieces) {
   const out = { of, none }; KEPT.set(built, out); return out;
 }
 
-export function partOf({ built, marks }, ids, homes) {
+export function partOf({ state, built, marks }, ids, homes) {
   const want = new Set(ids), inIt = (id) => want.has(marks.asmOf.get(id)), some = (rows) => rows.map((r) => { const own = r.ids.filter(inIt); return own.length === r.ids.length ? r : { ...r, ids: own, count: own.length }; }).filter((r) => r.count);
   const keep = (map) => (map ? new Map([...map].filter(([id]) => inIt(id))) : map);
   const part = { ...built, parts: built.parts.filter((p) => inIt(p.id)), bolts: built.bolts.filter((b) => want.has(homes.of.get(b))), welds: built.welds.filter((w) => w.between.some(inIt)), studs: keep(built.studs), footings: [], ...(built.forms ? { forms: { ...built.forms, rods: keep(built.forms.rods) } } : {}) };
-  return { built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
+  return { state: { ...state, footings: [], ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
 }
 
 export function boltRows(bolts, spare = 0) {

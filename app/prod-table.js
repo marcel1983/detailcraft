@@ -50,7 +50,7 @@ export function readDay(v) {
   const s = String(v ?? '').trim().replace(/[ T]\d{1,2}:\d{2}(:\d{2})?.*$/, ''); if (!s) return ''; let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s); const as = (y, mo, d) => { const x = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); return isDay(x) ? x : null; };
   if (m) return as(m[1], m[2], m[3]); m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s); if (!m) return null; const [a, b] = [Number(m[1]), Number(m[2])]; if (a === b) return as(m[3], a, b); if (a > 12) return as(m[3], b, a); if (b > 12) return as(m[3], a, b); return as(m[3], a, b) ? 'both' : null;
 }
-const count = (v) => { if (v === '' || v === null || v === undefined) return null; const n = typeof v === 'number' ? v : readNum(String(v)); return Number.isInteger(n) && n >= 0 ? n : NaN; };
+const count = (v) => { if (v === '' || v === null || v === undefined) return null; const r = typeof v === 'number' ? { ok: true, value: v } : readNum(String(v)), n = r.ok && !r.unit ? r.value : NaN; return Number.isInteger(n) && n >= 0 ? n : NaN; };
 
 export function readStatus({ rows, first }, ctx) {
   const stages = stagesOf(ctx.state), H = header(rows, stages); if (!H) throw new Error(t('prod.read.no-head', { mark: headText(t('prod.col.mark')), list: stages.slice(0, 3).map(stageName).join(', ') })); if (H.twice.length) throw new Error(t('prod.read.twice', { name: H.twice[0] }));

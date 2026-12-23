@@ -9,7 +9,7 @@
  *     k: 'on' these stages are done · 'off' taken back · 'ok' looked at after a change, still good · 'to' the steel made for each of ids goes to the piece in `to`
  *   state.lots = [{ id: 'lot-<n>', name, note?, ids, rule? { phases?, types?, gx?: [line, line], gy?, lv?: [level, level] } }]
  *   state.bundles = [{ id: 'bn-<n>', name, ids, l, w, h (outside, mm), tare (kg) }]
- *   state.loads = [{ id: 'ld-<n>', name, kind, L, W, H, kg, over, gap, wood, offA, offL, items: [{ id, x, y, t?, r?, m, s }], bolts, spare, extra, no, seal, carrier, driver, to, date, notes, sent?, got?, snap? }]
+ *   state.loads = [{ id: 'ld-<n>', name, kind, L, W, H, kg, over, gap, wood, offA, offL, items: [{ id, x, y, t?, r?, m, s }], bolts, spare, extra, plate, seal, carrier, driver, to, date, notes, sent?, got?, snap? }]
  *     x from the front, y from the left side, mm; t: on its side; r: end for end. What is under it says how high it lies (load-fit.js).
  *     snap: the list as it was when the load was sent: { rows, bolts, cg? }, load-list.js; got.miss: the pieces that did not come
  *   stagesOf(state), stageName(stage), cleanStages, cleanLog, cleanLots, cleanBundles, cleanLoads (each → { list, dropped }), readProduction(j, s, warnings), usesProduction(state), withoutProduction(state)
@@ -69,7 +69,7 @@ export const cleanBundles = (list) => many(list, MAX.bundles, cleanBundle);
 export const LOAD_START = Object.freeze({ kind: 'truck', L: 12000, W: 2400, H: 2500, kg: 0, over: 0, gap: 50, wood: 100, offA: 100, offL: 10, bolts: 'own', spare: 0, extra: 0 });
 /** Inside sizes of the two usual containers: the least that ISO 668 lets them have (types 1CC and 1AA). What they may carry is on their own plate. */
 export const BOXES = Object.freeze({ c20: { kind: 'container', L: 5867, W: 2330, H: 2350, over: 0 }, c40: { kind: 'container', L: 11998, W: 2330, H: 2350, over: 0 } });
-export const LOAD_TEXTS = Object.freeze(['no', 'seal', 'carrier', 'driver', 'to']);
+export const LOAD_TEXTS = Object.freeze(['plate', 'seal', 'carrier', 'driver', 'to']);
 const cleanItem = (q) => (q && typeof q === 'object' && isPiece(q.id) ? { id: q.id, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), ...(q.t === true ? { t: true } : {}), ...(q.r === true ? { r: true } : {}), m: word(q.m, 60), s: PRINT.test(q.s) ? q.s : '' } : null);
 const signed = (v) => (v && typeof v === 'object' ? { ...said({ d: day(v.d), by: word(v.by, 100), note: word(v.note, 300) }) } : null);
 const LEN = (v) => num(v, 0, 1e6, 0), KG = (v) => num(v, 0, 1e7, 0);
