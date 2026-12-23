@@ -41,6 +41,7 @@ DetailCraft builds these connections:
 - **Pieces in line or at a corner:** [splices](topic:splices) between two I-shapes or two tubes, bolted, welded or with end plates; a [miter](topic:mitres) between two I-shapes, cut only or with bolted end plates.
 - **Bracing:** [one gusset for the braces of a node](topic:bracing-gussets); a [gusset for one brace](topic:brace-gussets).
 - **Column foot and roof:** [base plates](topic:base-plates) with any pattern of anchor rods, stiffeners, grout holes and a shear lug in its pocket; [purlin cleats](topic:purlin-cleats).
+- **Your own:** a joint you model once and [save as a connection of your own](topic:my-connections), with its numbers.
 
 | Not yet | Instead, today |
 |---|---|

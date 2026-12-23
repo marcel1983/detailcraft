@@ -28,7 +28,7 @@
  *   late                  fields a loaded connection has after its params (the order of old files)
  *   free(state, ids)      [{ type, …members }] where one could be added at the members `ids` (null: everywhere)
  *   similar(state, c)     the same for free places like c's
- *   build(c, { parts, conns })   the generator: { setbacks, plates, holes, bolts, welds, problems, info?, cuts?, planes?, bevels? } or { problems }
+ *   build(c, { parts, conns, owns, profiles })   the generator: { setbacks, plates, holes, bolts, welds, problems, info?, cuts?, planes?, bevels? } or { problems }
  *   scans                 true: the generator reads more than its own members (every part, the other connections), so it is never kept between builds
  *   weldsEnd(c)           true: it is welded to the member's end itself (a cut set there by hand leaves the weld in the air)
  *   plated                true: the end is cut to meet a plate
@@ -53,11 +53,12 @@
  *                         required when there are ids in it, as values or as keys: member(id), conn(id) and footing(id) give the new id, or undefined for one that is gone (leave
  *                         it out). template: what a template keeps, with no ids (default: all of it when there is no mapIds, else nothing). like: what a
  *                         connection made like c gets, `to` being the new one (default: template). Without this entry a kind has no c.extra
+ *   byOwn                 true: what it is made of is in a definition of the user's (own-state.js), which its generator gets as ctx.owns: its version goes with the joint's in the build's cache
  *   design                { clean, template }: the check data in c.design (default: conn-design.js, for every kind)
  */
 import { cleanDesign, designTemplate } from './conn-design.js';
 
-export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate']);
+export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
 const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
 const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
 const KINDS = new Map(), MORE = new Map();
@@ -137,6 +138,8 @@ export function connectOrder() { const own = offeredKinds().map((k) => k.type); 
 export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);
 /** Connections at a beam's end (they join a beam and a column; the beam is the main member). */
 export const isBeamEnd = (c) => !!c && KINDS.get(c.type)?.beamEnd === true;
+/** Does it hold that end? One of the user's may only add steel at an end that another connection holds. */
+export const holdsEnd = (c) => isBeamEnd(c) && !c.extra?.adds;
 /** The members a connection joins, main first (the one whose assembly its plates join). */
 export const membersOf = (c) => (KINDS.has(c.type) ? kindAsk(c, 'members', c) : [c.column]);
 export const mainOf = (c) => membersOf(c)[0];
@@ -149,7 +152,14 @@ export const endAt = (state, c, id) => kindAsk(c, 'endAt', state, c, id) ?? null
 /** The members and ends of `j` as a row for addConnection of this type (a finder's answer has more in it). */
 export const rowOf = (type, j) => ({ type, ...KINDS.get(type).place(j) });
 /** The beam ends that have a connection: a Set of 'm1:start'. */
-export const takenBeamEnds = (conns) => new Set(conns.filter(isBeamEnd).map((c) => c.beam + ':' + c.end));
+export const takenBeamEnds = (conns) => new Set(conns.filter(holdsEnd).map((c) => c.beam + ':' + c.end));
+
+/** The columns whose foot a base plate, or a connection of the user's, stands under: a Set of their ids. */
+export function footed(state) {
+  const own = new Map(state.connections.filter((c) => c.type === 'ownfoot' && !c.extra?.adds).map((c) => [c.column + ':' + c.end, c])), out = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
+  if (own.size) for (const m of state.members) if (own.has(m.id + ':' + (m.start[2] <= m.end[2] ? 'start' : 'end'))) out.add(m.id);
+  return out;
+}
 
 /** The settings a connection has only once they are set, with what they are until then: { name: value }. */
 export const laterParams = (type) => ({ ...KINDS.get(type)?.extraEn, ...MORE.get(type)?.params });

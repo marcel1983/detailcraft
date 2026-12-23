@@ -30,7 +30,7 @@ function snap(state, L) {
     if (L.has(m.id)) { const { locked, ...rest } = m; out.set('m:' + m.id, JSON.stringify(rest)); }
     else if (m.attach && L.has(m.attach)) out.set('a:' + m.id, m.attach);   // a part welded on during the edit
   }
-  for (const c of state.connections || []) if (membersOf(c).some((id) => L.has(id))) out.set('c:' + c.id, JSON.stringify(c));
+  for (const c of state.connections || []) if (membersOf(c).some((id) => L.has(id))) out.set('c:' + c.id, JSON.stringify(c) + (c.extra?.own ? JSON.stringify((state.ownConns || []).find((d) => d.id === c.extra.own) || null) : ''));   // and what it is made with (own-state.js)
   for (const w of state.welds || []) if (w.on.some((id) => L.has(ownerOf(id)) || out.has('c:' + ownerOf(id)))) out.set('y:' + w.id, JSON.stringify(w));   // a weld put in by hand
   return out;
 }

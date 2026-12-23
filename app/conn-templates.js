@@ -25,7 +25,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 
 /** One template (untrusted): its type must be one with defaults; only the parameter names of those defaults are kept, numbers 0–10000. Null if unusable. */
 export function cleanTemplate(x) {
-  if (!x || typeof x !== 'object' || !Object.hasOwn(DEFAULTS_OF, x.type)) return null;
+  if (!x || typeof x !== 'object' || !Object.hasOwn(DEFAULTS_OF, x.type) || kindHas(x, 'byOwn')) return null;
   const name = text(x.name, NAME_MAX);
   if (!name) return null;
   const base = DEFAULTS_OF[x.type], params = {};

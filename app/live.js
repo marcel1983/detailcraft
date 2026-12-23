@@ -19,6 +19,7 @@ import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
 import { ownerOf } from './hand-welds.js';
+import { kindAsk } from './conn-kinds.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
@@ -28,11 +29,11 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 4;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js)
+export const SCHEMA = 5;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['welds', 'spotWelds', 'keptMarks', 'dimEdits', ...SHEET_KEYS];
+const OPTIONAL = ['ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -44,13 +45,14 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['members', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
+const OUTLIVES = new Set(['members', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone: a note stays, as an orphan
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', ...SHEETS },
   personal: ['seq'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
   refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') parts(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v);
+    if (op.path[0] === 'connections') { const own = op.v?.extra?.own || op.v?.own; if (typeof own === 'string') out.add('e:ownConns/#' + own); }
     if (op.path[0] === 'welds') for (const id of Array.isArray(op.v?.on) ? op.v.on : []) { const own = String(id).split('.')[0], list = { j: 'connections', s: 'stairs', m: 'members' }[own[0]]; if (list) out.add('e:' + list + '/#' + own); }   // the part of a connection a weld is on
     return [...out]; },
 });
@@ -69,7 +71,7 @@ export const ISSUE_ROOM = 400 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ...SHEETS };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {
@@ -215,6 +217,15 @@ export function createLive(getModel) {
       for (const k of ['connections', 'bolts', 'stairs', 'footings']) for (const x of s[k] || []) if (bad({ ...x, id: undefined, design: undefined })) return 'invalid';
       if (s.welds?.length) {   // a weld put in by hand on something that has just gone; one that a file already had so is left
         const own = (x) => new Set([...(x.members || []), ...(x.connections || []), ...(x.stairs || []), ...(x.plant || [])].map((q) => q.id)), lost = (x) => { const has = own(x); return (x.welds || []).filter((w) => !w.on.every((id) => has.has(ownerOf(id)))).map((w) => w.id); }, l = lost(s);
+        if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
+      }
+      if (s.connections?.some((c) => c.extra?.own)) {   // a joint made with a connection of the user's that has just gone
+        // or whose definition holds the end where the joint does not say so (its own edit was on the way); or two that hold one end
+        const lost = (x) => {
+          const owns = new Map((x.ownConns || []).map((d) => [d.id, d])), held = new Map();
+          for (const c of x.connections || []) for (const k of kindAsk(c, 'takes', c) || []) held.set(k, [...(held.get(k) || []), c]);
+          return [...(x.connections || []).filter((c) => c.extra?.own && (!owns.has(c.extra.own) || !!owns.get(c.extra.own).adds !== !!c.extra.adds)).map((c) => c.id), ...[...held].filter(([, l]) => l.length > 1 && l.some((c) => c.extra?.own)).map(([k]) => k)];
+        }, l = lost(s);
         if (l.length) { const had = new Set(lost(now)); if (l.some((id) => !had.has(id))) return 'invalid'; }
       }
       // a custom profile somebody uses by now keeps its sizes (its removal is caught above: the member that names it no longer reads)

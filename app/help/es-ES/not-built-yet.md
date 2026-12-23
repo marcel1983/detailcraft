@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: a53ef3e9
+from: 3f245287
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -40,6 +40,7 @@ DetailCraft construye estas uniones:
 - **Piezas en línea o en esquina:** [empalmes](topic:splices) entre dos perfiles en I o dos tubos, atornillados, soldados o con chapas de testa; un [inglete](topic:mitres) entre dos perfiles en I, solo cortado o con chapas de testa atornilladas.
 - **Diagonales:** [una sola cartela para las diagonales de un nudo](topic:bracing-gussets); una [cartela para una sola diagonal](topic:brace-gussets).
 - **Pie de pilar y cubierta:** [placas de base](topic:base-plates) con cualquier disposición de barras de anclaje, rigidizadores, agujeros para mortero y una llave de cortante en su hueco; [placas de correa](topic:purlin-cleats).
+- **Propias:** un nudo que modela una vez y [guarda como unión propia](topic:my-connections), con sus números.
 
 | Aún no | Alternativa, hoy |
 |---|---|

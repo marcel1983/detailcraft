@@ -262,7 +262,7 @@ export function constructability(state, built, optsIn = {}) {
   if (on.has('water')) {
     const closed = new Set();
     for (const c of state.connections) {
-      if (kindHas(c, 'closes')) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
+      if (kindHas(c, 'closes') && !c.extra?.adds) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
     for (const m of state.members) {
       const p = built.byId.get(m.id)?.profile;
