@@ -2435,7 +2435,7 @@ export function anchorSheet(state, built, marks, i) {
 export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
-  if (s.backgrounds) return modelRef({ ...s, backgrounds: undefined });   // the drawings laid under the model are never on a sheet: moving one makes no new sheets
+  if (s.backgrounds || s.refModels || s.clashRules || s.clashBook) return modelRef({ ...s, backgrounds: undefined, refModels: undefined, clashRules: undefined, clashBook: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');

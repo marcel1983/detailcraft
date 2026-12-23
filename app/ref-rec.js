@@ -66,7 +66,7 @@ const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 export const packedText = (x) => typeof x === 'string' && x.length > 0 && x.length <= MAX_KEPT && B64.test(x);
 export function readRefFiles(list) {
   const out = []; let all = 0;
-  for (const x of (Array.isArray(list) ? list : []).slice(0, 2 * MAX_BACKGROUNDS)) if (packedText(x) && all + x.length <= MAX_KEPT_ALL * 2) { out.push(x); all += x.length; }
+  for (const x of (Array.isArray(list) ? list : []).slice(0, 2 * MAX_BACKGROUNDS + 40)) if (packedText(x) && all + x.length <= MAX_KEPT_ALL * 2) { out.push(x); all += x.length; }
   return out;
 }
 
