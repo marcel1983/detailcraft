@@ -2560,7 +2560,7 @@
   "brac.warn.off-column": "La unión sobresale {e} mm de la parte plana de la cara del pilar.",
   "brac.warn.off-base": "La cartela sobresale {e} mm del lado de la placa base.",
   "brac.warn.past": "La cartela pasa {e} mm del extremo de {member}: ahí no se suelda.",
-  "brac.warn.in-way": "La cartela choca con una pieza de otra unión: {what}.",
+  "brac.warn.in-way": "La cartela choca con una pieza de otra unión: {what}. Un recorte de esquina mayor libra una pieza pequeña en la esquina; si es una chapa a lo largo de la viga, cambie una de las dos uniones.",
   "brac.warn.rod": "Un perno de anclaje queda bajo la cartela o demasiado cerca para su tuerca.",
   "brac.warn.clip": "Los lados de la cartela son muy cortos para el recorte de su esquina: no se recorta.",
   "brac.warn.cut-short": "Una cara recorta la cartela: un tornillo tiene solo {e} mm al borde.",

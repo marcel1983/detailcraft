@@ -2656,7 +2656,7 @@
   "brac.warn.off-column": "The connection stands {e} mm past the flat of the column's face.",
   "brac.warn.off-base": "The gusset stands {e} mm past the base plate's side.",
   "brac.warn.past": "The gusset goes {e} mm past the end of {member}: there it is not welded.",
-  "brac.warn.in-way": "The gusset runs into a part of another connection: {what}.",
+  "brac.warn.in-way": "The gusset runs into a part of another connection: {what}. A larger corner clip clears a small part in the corner; for a plate along the beam, change one of the two connections.",
   "brac.warn.rod": "An anchor rod is under the gusset or too near it for its nut.",
   "brac.warn.clip": "The gusset's sides are too short for the clip of its corner: it is not clipped.",
   "brac.warn.cut-short": "A face cuts the gusset short: a bolt has only {e} mm to its edge.",

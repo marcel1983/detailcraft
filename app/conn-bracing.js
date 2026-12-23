@@ -240,21 +240,30 @@ export function buildBracing(c, ctx, back = null, round = 0) {
   // its first corner is the one nearest the joint, whatever its size: what hangs on its edges stays there
   let loop = O.loop; { const from = corner || faces[0].p, near = loop.reduce((b, q, i) => (Math.hypot(q[0] - from[0], q[1] - from[1]) < Math.hypot(loop[b][0] - from[0], loop[b][1] - from[1]) - 1e-6 ? i : b), 0); loop = [...loop.slice(near), ...loop.slice(0, near)]; }
 
+  // something of the beam's own joint, or of the base plate, where the gusset goes, or where its angles, tab or end plate at the column go: said once
+  let told = false;
+  const inWay = (f, a, b) => {
+    const own = f !== colF || !to || to === 4 ? [0, 0] : to === 1 ? [angleN.b, angleN.b] : to === 2 ? (p.brTabSide === 1 ? [p.brT, 0] : [0, p.brT]) : [p.brGage / 2 + p.brEdge - tp / 2, p.brGage / 2 + p.brEdge - tp / 2], z = [-tp / 2 - own[0], tp / 2 + own[1]], off = f === colF && to === 4 ? gapOf(f) : 0;
+    for (const q of f === colF ? beamF?.joint || [] : f.joint || []) {
+      if (told) return;
+      const pr = getProfile(q.profileName), box = pr && worldCorners({ start: q.start, end: q.end, length: dist(q.start, q.end), frame: frame(q.start, q.end, q.rotation), profile: pr, outline: q.outline, voff: 0 }).map(G.loc), span = (g) => { const v = box.map(g); return [Math.min(...v), Math.max(...v)]; };
+      if (!box || span((v) => dot2(sub2(v, f.p), f.n))[1] <= off + 1) continue;
+      const [z0, z1] = span((v) => v[2]), [k0, k1] = span((v) => alongF(f, v));
+      if (z0 < zG + z[1] - 1 && z1 > zG + z[0] + 1 && k0 < b - 1 && k1 > a + 1) { told = true; problems.push(t('brac.warn.in-way', { what: q.role })); }
+    }
+  };
+
   // ---- its edges on the members ----
   const edges = {};
   for (const f of faces) {
     const on = loop.filter((q) => Math.abs(dot2(sub2(q, f.p), f.n) - gapOf(f)) < 0.01).map((q) => alongF(f, q)), a = Math.min(...on), b = Math.max(...on);
-    if (f === colF && to === 4) continue;
+    if (f === colF && to === 4) { inWay(f, a, b); continue; }
     if (!(b - a > 20)) return { problems: [...problems, t('conn.err.gu-room')] };
     const lo = Math.max(a, f.lo), hi = Math.min(b, f.hi), past = Math.max(f.lo - a, b - f.hi);
     if (!(hi - lo > 20)) return { problems: [...problems, t('brac.err.past', { member: f.base ? t('conn.role.baseplate') : f.part.profile.name })] };
     if (past > 0.5 && !(f === beamF && corner && b <= f.hi)) problems.push(t('brac.warn.past', { member: f.base ? t('conn.role.baseplate') : f.part.profile.name, e: num(past) }));
     edges[f.name] = { a: lo, b: hi, L: hi - lo, mid: (lo + hi) / 2, face: f };
-    // something of the beam's own joint, or of the base plate, where the gusset goes
-    for (const q of f.joint || []) {
-      const pr = getProfile(q.profileName), box = pr && worldCorners({ start: q.start, end: q.end, length: dist(q.start, q.end), frame: frame(q.start, q.end, q.rotation), profile: pr, outline: q.outline, voff: 0 }).map(G.loc);
-      if (box && Math.max(...box.map((v) => dot2(sub2(v, f.p), f.n))) > 1 && Math.min(...box.map((v) => v[2])) < zG + tp / 2 - 1 && Math.max(...box.map((v) => v[2])) > zG - tp / 2 + 1 && Math.min(...box.map((v) => alongF(f, v))) < b - 1 && Math.max(...box.map((v) => alongF(f, v))) > a + 1) { problems.push(t('brac.warn.in-way', { what: q.role })); break; }
-    }
+    inWay(f, a, b);
     if (f.rods?.some((r) => Math.abs(r.at[2] - zG) < tp / 2 + 1.1 * r.d && r.at[0] > a && r.at[0] < b)) problems.push(t('brac.warn.rod'));
   }
   const reachOn = (l) => { const ring = loop.map((q) => { const g = sub2(q, l.foot); return [dot2(g, l.d2), cr2(l.d2, g)]; }), f = (q) => { let m = -Infinity; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[1] - q) * (b[1] - q) <= 0 && Math.abs(a[1] - b[1]) > 1e-9) m = Math.max(m, a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1])); }); return m; }; f.corners = (q0, q1) => ring.filter((q) => q[1] >= q0 && q[1] <= q1).map((q) => q[0]); return f; };

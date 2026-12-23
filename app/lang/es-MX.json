@@ -2551,7 +2551,7 @@
   "brac.warn.off-column": "La conexión sobresale {e} mm de la parte plana de la cara de la columna.",
   "brac.warn.off-base": "La placa sobresale {e} mm del lado de la placa base.",
   "brac.warn.past": "La placa pasa {e} mm del extremo de {member}: ahí no se suelda.",
-  "brac.warn.in-way": "La placa choca con una pieza de otra conexión: {what}.",
+  "brac.warn.in-way": "La placa choca con una pieza de otra conexión: {what}. Un recorte de esquina mayor libra una pieza pequeña en la esquina; si es una placa a lo largo de la viga, cambie una de las dos conexiones.",
   "brac.warn.rod": "Un ancla queda bajo la placa o demasiado cerca para su tuerca.",
   "brac.warn.clip": "Los lados de la placa son muy cortos para el recorte de su esquina: no se recorta.",
   "brac.warn.cut-short": "Una cara recorta la placa: un perno tiene solo {e} mm al borde.",

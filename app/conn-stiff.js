@@ -44,16 +44,8 @@ function onWeb(c, C, sides, cu, a, b, T, ctx) {
   }).map((o) => ({ id: o.id, pad: allParams(o).pad !== undefined }));
 }
 
-export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
-  const out = { plates: [], welds: [] }, cp = C.profile, say = (k, v) => problems.push(t(k, v));
-  if (!p.cstSides && !(p.dblT > 0)) return out;
-  if (cp.kind !== 'I') { say('stiff.warn.column-i'); return out; }
-  if (S.onWeb) { say('conn.warn.cst-web'); return out; }
-  const fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]), ax = add(C.m.start, mul(cv, C.voff)), toBeam = Math.sign(dot(S.n, cv)) || 1;
-  const L = cp.d - 2 * cp.tf, z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]), at = (x, u, z) => { const q = add(ax, add(mul(cv, x), mul(cu, u))); return [q[0], q[1], z]; };
-  const tag = (q) => t('conn.cst.' + q.tag), used = levels.filter((q) => p.cstAt === 0 || !p.cstAt || (p.cstAt === 1) === (q.tag === 'top'));
-
-  // two connections on one column that put plates at one place: said by both
+/** Two connections on one column that put plates at one place: said by both. used: the levels where this one has stiffeners. */
+function twice(c, p, C, used, levels, say, ctx) {
   for (const o of ctx.conns || []) {
     if (o.id === c.id || !isBeamEnd(o) || o.column !== c.column || (o.type !== 'endplate' && o.type !== 'moment')) continue;
     const q = allParams(o), B = ctx.parts.get(o.beam); if (!B || !(q.cstSides || q.dblT > 0)) continue;
@@ -63,6 +55,18 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
     if (p.cstSides && q.cstSides && used.some((a) => theirs.some((b) => (!q.cstAt || (q.cstAt === 1) === (b.tag === 'top')) && Math.abs(a.z - b.z) < (p.cstT + q.cstT) / 2 + 1))) say('stiff.warn.twice', { other: o.id });
     if (p.dblT > 0 && q.dblT > 0 && Math.min(levels[0].z, theirs[0].z) > Math.max(levels[1].z, theirs[1].z)) say('stiff.warn.doubler-twice', { other: o.id });
   }
+}
+
+export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
+  const out = { plates: [], welds: [] }, cp = C.profile, say = (k, v) => problems.push(t(k, v));
+  if (!p.cstSides && !(p.dblT > 0)) return out;
+  if (cp.kind !== 'I') { say('stiff.warn.column-i'); return out; }
+  if (S.onWeb) { say('conn.warn.cst-web'); return out; }
+  const fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]), ax = add(C.m.start, mul(cv, C.voff)), toBeam = Math.sign(dot(S.n, cv)) || 1;
+  const L = cp.d - 2 * cp.tf, z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]), at = (x, u, z) => { const q = add(ax, add(mul(cv, x), mul(cu, u))); return [q[0], q[1], z]; };
+  const tag = (q) => t('conn.cst.' + q.tag), used = levels.filter((q) => p.cstAt === 0 || !p.cstAt || (p.cstAt === 1) === (q.tag === 'top'));
+
+  twice(c, p, C, used, levels, say, ctx);
 
   // the doubler: flat on the web, between its fillets
   const dbl = p.dblT > 0 ? (p.dblSides === 2 ? [1, -1] : [p.dblSides === 3 ? -1 : 1]) : [], flat = Math.floor((L - 2 * (cp.r || 0)) * 10 + 1e-6) / 10;
@@ -144,6 +148,14 @@ extendKind('endplate', {
       const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems];
       const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx);
       return { ...made, plates: [...made.plates, ...more.plates], welds: [...made.welds, ...more.welds], problems: [...new Set(problems)] };
+    },
+  }, {
+    when: (c) => allParams(c).cstSides > 0, scans: true,   // as before, and it looks for the same stiffeners of the beam on the other side
+    build(c, ctx) {
+      const made = buildEndPlate(c, ctx), B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column); if (!made.plates || C?.profile.kind !== 'I') return made;
+      const O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems], levels = S.onWeb ? [] : levelsFor(B, C, c, S);
+      twice(c, allParams(c), C, levels, levels, (k, v) => problems.push(t(k, v)), ctx);
+      return { ...made, problems };
     },
   }],
 });
