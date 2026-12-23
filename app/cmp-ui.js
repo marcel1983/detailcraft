@@ -40,11 +40,11 @@ export function mountCompare(ctx) {
   const V = mountVersions({ ...ctx, again, madeOf, compare: (id) => void withVersion(id), look: (id) => void look(id), looking: () => looked }), G = mountMerge({ ...ctx, again, madeOf, versions: V, units, readFile }), N = mountServerVersions({ ...ctx, again, run: (b) => void run(b), busy: () => !!busy }), madeRow = (r) => C.made.get(r.group);
 
   // ---- the comparison ----
-  async function run(b) {
+  async function run(b, quiet = false) {
     if (busy) return; busy = tr('cmp.running'); base = b; A = null; C = null; onlyIssued = null; picked.clear(); at = ''; looked = ''; groups = GROUPS; layer()?.hide(); again(); await pause(); const m = ST.model;
     try {
       const state = await b.load(); if (ST.model !== m) return; await pause(); const a = madeOf(state); await pause(); if (ST.model !== m) return; const t0 = performance.now(), B = now(), R = compareModels(a, B); A = a; ver = m.version;
-      C = { R, W: mountWords(R, a, B), again: reissue(R, a, B), issued: sinceIssue(B), made: madeGroups(R, B), madeState: B.state, from: b.name, to: tr('cmp.now') }; const c = R.counts; print(tr('cmp.done', { name: b.name, n: c.added + c.gone + c.changed, s: ((performance.now() - t0) / 1000).toFixed(1) })); if (seen3d !== 'off') show();
+      C = { R, W: mountWords(R, a, B), again: reissue(R, a, B), issued: sinceIssue(B), made: madeGroups(R, B), madeState: B.state, from: b.name, to: tr('cmp.now') }; const c = R.counts; if (!quiet) print(tr('cmp.done', { name: b.name, n: c.added + c.gone + c.changed, s: ((performance.now() - t0) / 1000).toFixed(1) })); if (seen3d !== 'off') show();
     } catch (e) { print(tr('cmp.failed', { error: e.message || String(e) })); base = null; } finally { busy = ''; again(); toResult(); }
   }
   const toResult = () => ctx.root.querySelector('[data-cmp-title]')?.scrollIntoView({ block: 'start' });
@@ -72,7 +72,7 @@ export function mountCompare(ctx) {
       let n = 9e14; const p = planPicked(ST.model.state, A.state, L, M, (x) => x + ++n); checked(p.state, readModel, VERSION_LAST); const old = new Map(); for (const q of ST.built.problems) old.set(q.text, (old.get(q.text) || 0) + 1); const after = madeOf(p.state), fresh = after.built.problems.filter((q) => { const k = old.get(q.text) || 0; old.set(q.text, k - 1); return k <= 0; }); const joint = (id) => { const c = ST.model.connection(id), r = c && { list: 'connections', b: c, state: 'changed', changes: [] }; return r ? C.W.title(r) : id; };
       const lines = [tr('ver.pick.text', { n: L.length, name: base.name }), ...(p.also.length ? [tr('ver.pick.also', { what: p.also.slice(0, 12).map((r) => C.W.title(r)).join(', '), n: p.also.length })] : []), ...p.notes.map((q) => tr('ver.note.' + q.k, { n: q.n, names: q.names.map((x) => (q.k === 'joints-left' ? C.W.title(C.R.rows.find((r) => r.list === 'connections' && r.was === x)) : q.k.startsWith('joints') ? joint(x) : x)).join(', ') })), ...(fresh.length ? [tr('ver.pick.problems', { n: fresh.length }) + ' ' + fresh.slice(0, 3).map((q) => q.text).join(' ')] : []), ...undoesText(now(), after), tr('ver.pick.undo')];
       if (await ctx.ask({ title: tr('ver.pick.title'), text: el('span', { className: 'dc-ver-lines' }, ...lines.map((s) => el('span', {}, s))), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['yes', tr('ver.pick.ok'), 'btn-plot']] }) !== 'yes' || stale()) return;
-      const b = base; if (ctx.edit(tr('ver.undo.pick', { n: L.length }), (tx) => { putState(tx, checked(planPicked(tx.s, A.state, L, M, (x) => tx.nextId(x)).state, readModel, VERSION_LAST)); return true; })) { const s = tr('ver.pick.done', { n: L.length }); await run(b); print(s); }
+      const b = base; if (ctx.edit(tr('ver.undo.pick', { n: L.length }), (tx) => { putState(tx, checked(planPicked(tx.s, A.state, L, M, (x) => tx.nextId(x)).state, readModel, VERSION_LAST)); return true; })) { print(tr('ver.pick.done', { n: L.length })); await run(b, true); }   // said before: the server may still refuse it, and that is the last word
     } catch (e) { print(e.message || String(e)); }
   }
 
