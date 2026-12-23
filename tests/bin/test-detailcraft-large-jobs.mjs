@@ -119,5 +119,58 @@ const at = (g, s, w, z = 0) => [...G.gridPoint({ ...g, main: false }, s, w), z],
   const E = go({ base: { part: { beam: { pre: 'COM', start: 1 } } } }); eq([E.files[0].name, E.renamed.length], ['COM1 (2).nc1', E.files.length === 2 ? 2 : 1], 'a name the system keeps is changed, and told');
   const F = go({ base: { part: { beam: { pre: 'x', start: 1 }, plate: { pre: 'X', start: 1 } } } }); ok(new Set(F.files.map((f) => f.name.toLowerCase())).size === F.files.length && F.rows.every((r) => !r.files || r.files.every((n) => F.files.some((f) => f.name === n))), 'the list names the files as they are saved');
 }
+
+// ---- one model that uses all of it ----
+{
+  const { sampleModel } = await load('sample.js'), D = await load('drawings.js'), Sh = await load('shop.js'), Is = await load('issues.js'), K = await load('kept-marks.js'), Rb = await load('rebar.js'), { sheetDxf } = await load('dwgout.js'), { toPdf } = await load('pdf.js'), { listSheets } = await load('lists-xlsx.js'), { writeIfc } = await load('ifc.js'), { kissFile } = await load('kiss.js'), { steelUsd } = await load('usd-detailcraft.js'), { createLive } = await load('live.js'), Ns = await load('nest.js');
+  await load('conn-all.js');
+  const again = (text) => { const q = new Md.Model(); q.load(text); return q.toJSON(); }, plain = again(sampleModel('Example yard').toJSON()), bytes = dxf(drawn({ ...wing, at: [0, 0], turn: 0 })), packed = await C.packFile(bytes);
+  const fill = (live = null) => {
+  const m = new Md.Model(), id = {}; m.load(plain); live?.(m);
+  const go = (what, fn) => { let r; m.change(what, (tx) => { r = fn(tx); }); return r; }, lv = m.state.levels[1];
+  id.wing = go('grid', (tx) => tx.putGrid({ ...wing, x: wing.x, levels: m.state.levels.map((l) => l.name) })); id.tank = go('grid', (tx) => tx.putGrid(tank)); id.roof = go('plane', (tx) => tx.putPlane({ name: 'Roof', o: [0, 0, lv.z], u: [1, 0, 0], n: [0, -Math.sin(rad(10)), Math.cos(rad(10))] }));
+  const hash = m.refFiles.put(packed), roof = RP.placesOf(m.state).at(-1)[2], side = RP.placesOf(m.state).find((p) => p[0] === id.wing + ':x:12.0')[2];
+  for (const [n, plane] of [['level', C.planeOfLevel(lv.z)], ['roof', roof], ['side', side]]) id[n] = go('drawing', (tx) => S.addBackground(tx, rec({ name: n + '.dxf', plane, hash, mark: C.refMark(bytes), rot: n === 'level' ? wing.turn : 0, x: n === 'level' ? wing.at[0] : 0, y: n === 'level' ? wing.at[1] : 0 })));
+  go('steel', (tx) => {
+    const col = (g, s, w, turn) => tx.addMember({ type: 'column', profile: 'W10x49', start: at(g, s, w, 0), end: at(g, s, w, lv.z), rotation: turn, finish: 'Galvanized' });
+    id.c1 = col(wing, 0, 0, 30); id.c2 = col(wing, 6000, 0, 30); id.c3 = col(tank, 0, 4000, 15); id.c4 = col(tank, 40, 4000, 55);
+    id.b1 = tx.addMember({ type: 'beam', profile: 'W12x26', start: at(wing, 0, 0, lv.z), end: at(wing, 6000, 0, lv.z) }); id.b2 = tx.addMember({ type: 'beam', profile: 'W12x26', material: 'A36', start: at(tank, 0, 4000, lv.z), end: at(tank, 40, 4000, lv.z) });
+    for (const [b, a, z] of [['b1', 'c1', 'c2'], ['b2', 'c3', 'c4']]) { tx.addConnection({ type: 'endplate', beam: id[b], end: 'start', column: id[a] }); tx.addConnection({ type: 'endplate', beam: id[b], end: 'end', column: id[z] }); }
+  });
+  go('rules', (tx) => tx.setNumbering({ rules: { v: 1, base: { part: { column: { pre: 'C', start: 101 } }, asm: { column: { pre: 'COL', start: 1 }, beam: { pre: 'BM', start: 1 } } }, sep: '-', main: 'asm', grade: false, finish: true, order: 'gridx', pos: true, loc: true } })); return { m, id, go, hash };
+  };
+  const { m, id, go, hash } = fill();
+  const shape = (s) => JSON.stringify(s), draw = (q) => { const l = look(q); return { ...l, set: D.drawingSet(q.state, l.built, l.marks, {}) }; }, A = draw(m), json = again(m.toJSON()), j = JSON.parse(json);
+  ok(j.version === Md.VERSION_LARGE && j.moreGrids.length === 2 && j.workPlanes.length === 1 && j.backgrounds.length === 3 && j.refFiles.length === 1 && j.numbering.rules, 'one file, one version; the same drawing used three times is in it once', [j.version, j.refFiles?.length].join());
+  ok(!A.built.problems.length, 'it is built without a warning', shape(A.built.problems.slice(0, 3)));
+  const back = new Md.Model(), told = back.load(json); eq(told.warnings, [], 'opened without a warning'); eq(back.toJSON(), json, 'opened as it was saved'); ok(back.refFiles.get(hash) === packed, 'with its drawing'); const B = draw(back); const bare = (q) => shape(q).replace(/"(s|ref)":"[0-9A-F]{8}"/g, '');   // the ref of the model is another after the first time it is read, as ever
+  eq([bare(B.set.sheets) === bare(A.set.sheets), [...B.marks.asmMark]], [true, [...A.marks.asmMark]], 'the same sheets and marks');
+  // undo all of it, and again
+  const steps = m.undoStack.length; for (let i = 0; i < steps; i++) m.undo(); eq(again(m.toJSON()), plain, 'undone: the file of before, version and all'); for (let i = 0; i < steps; i++) m.redo(); eq(again(m.toJSON()), json, 'and done again');
+  // shared
+  const wire = [], other = new Md.Model(); other.load(plain); const LB = createLive(() => other), one = fill((q) => createLive(() => q).bind({ c: 1, on() {}, localChange: (x) => wire.push(x), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false }));
+  let bad = null; for (const w of wire) { bad ||= LB.validate(w.ops); if (!bad) LB.apply(w.ops, 'remote'); } eq(bad, null, 'every step is let through'); const C2 = draw(other); eq([other.state.moreGrids, other.state.workPlanes, other.state.backgrounds, other.state.numbering].map(shape), [one.m.state.moreGrids, one.m.state.workPlanes, one.m.state.backgrounds, one.m.state.numbering].map(shape), 'the other window has all of it'); eq([...C2.marks.asmMark].sort(), [...look(one.m).marks.asmMark].sort(), 'and numbers the same'); eq(C2.marks.assemblies.map((q) => q.mark), A.marks.assemblies.map((q) => q.mark), 'as one who works alone'); ok(other.refFiles.get(hash) === packed, 'with the drawing');
+  // the marks and places on every grid
+  const row1 = (k) => A.marks.assemblies.find((r) => r.ids.includes(id[k])), place = (k) => Sp.placeRows(m.state, A.built, [id[k]], A.marks)[0]; eq(['c1', 'c3', 'c4'].map((k) => place(k).place), ['P/11', 'R-A/R-R1', 'R-A/R-R2'], 'places'); eq([row1('c3').mark, row1('c4').mark], [row1('c3').mark, row1('c3').mark], 'two equal columns, turned as their rays, have one mark');
+  ok(['c3', 'c4'].every((k) => /^COL-\d+\/\d$/.test(A.marks.byRule.posOf(id[k]))) && A.marks.byRule.posOf(id.c3) !== A.marks.byRule.posOf(id.c4), 'and each its own position');
+  const words = (s) => s.sheets.flatMap((q) => q.items).filter((i) => i.k === 'text').map((i) => i.s), W1 = words(A.set); ok(['11', 'P', 'R-R1', 'R-A'].every((w) => W1.includes(w)) && W1.some((w) => w.startsWith(row1('c3').mark + '/')), 'the sheets name the lines of every grid and the position of each piece');
+  // sent out
+  const shop = Sh.shopSet(A.built, A.marks, { state: m.state }), sheets = [...A.set.sheets, ...shop.sheets], nc = ncSet({ built: A.built, marks: A.marks, order: 'X', opt: { ...NC_DEFAULTS, each: 'piece' } }), sched = Rb.bendingSchedule(m.state.footings);
+  ok(nc.files.length > 10 && new Set(nc.files.map((f) => f.name.toLowerCase())).size === nc.files.length && ['c1', 'c3', 'c4'].every((k) => nc.files.some((f) => f.name === A.marks.byRule.posOf(id[k]).replace('/', '-') + '.nc1')), 'an NC file for each piece, by its position', ['c1', 'c3', 'c4', 'b2'].map((k) => A.marks.byRule.posOf(id[k])) + ' ' + nc.files.map((f) => f.name).join().slice(0, 300));
+  const pdf = await toPdf(sheets); ok(pdf.bytes?.length > 50000 && !pdf.missing?.size && !pdf.missing?.length, 'PDF', shape([pdf.bytes?.length, pdf.missing])); ok(sheets.every((s) => { const d = sheetDxf(s); return /EOF\s*$/.test(typeof d === 'string' ? d : d.text || new TextDecoder().decode(d.data || d)); }), 'DXF of every sheet');
+  const ifc = String(writeIfc(m.state, A.built, A.marks, sched, { now: new Date('2026-01-01T00:00:00Z') })), api = new (await load('ifc/api.js')).IfcAPI(); await api.Init(); const r = await (await load('ifc-import.js')).importIfc(await load('ifc/api.js'), api, new TextEncoder().encode(ifc)); eq([r.state.moreGrids?.length, r.state.members.filter((q) => q.type !== 'plate').length, r.state.members.filter((q) => q.finish === 'Galvanized').length], [2, m.state.members.length, 4], 'IFC there and back');
+  const lists = listSheets({ state: m.state, built: A.built, marks: A.marks, schedule: sched, nest: Ns.nestBars(Ns.piecesFromMarks(A.marks, A.built)) }); ok(lists.length > 2 && shape(lists).includes(row1('c3').mark), 'lists'); const kiss = kissFile(m.state, A.built, A.marks, { metric: true }); ok((kiss.text || kiss.data || String(kiss)).includes(row1('c3').mark), 'KISS'); ok(shape(steelUsd(A.built, A.marks)).includes(row1('c3').mark), 'USD');
+  ok(![...words(shop), ...W1, ifc, shape(lists)].some((w) => /undefined|NaN|\[object/.test(w)), 'no broken word in any of it');
+  // issued, and read in another language
+  const ids2 = sheets.map((q) => q.id); go('issue', (tx) => { tx.addIssues(Is.planIssue(sheets, [], ids2, { date: '2026-01-02', plain: new Map([...A.set.plain(), ...shop.plain()]) })); tx.keepMarks(K.keptFrom(A.marks, m.state.footings)); });
+  const changed = () => { const q = draw(m), all = [...q.set.sheets, ...Sh.shopSet(q.built, q.marks, { state: m.state, issues: m.state.issues }).sheets], stt = Is.sheetStatus(all, m.state.issues); return all.filter((x) => stt.get(x.id).changed).map((x) => x.id); }; eq(changed(), [], 'issued: nothing is said to have changed');
+  for (const l of ['es-MX', 'es-ES']) { I18n.init({ strings: { ...strings('en'), ...strings(l) }, locale: l }); eq(changed(), [], 'nor read in ' + l); } I18n.init({ strings: strings('en') });
+  go('hide', (tx) => S.setBackground(tx, id.level, { hidden: true, opacity: 0.2 })); eq(changed(), [], 'a background is no part of a sheet'); go('off', (tx) => S.removeBackground(tx, id.side)); eq(changed(), [], 'nor when it is taken out');
+  // a copy for 0.10
+  const now = look(m), O = olderModel(m, now), o = JSON.parse(O.model.toJSON({ refs: false })); ok(!O.why && o.version < 10 && !['moreGrids', 'workPlanes', 'backgrounds', 'refFiles'].some((k) => k in o) && !o.numbering?.rules, 'the copy for 0.10 has none of it', O.why || o.version); eq([o.members.length, o.connections.length, o.issues.length], [m.state.members.length, m.state.connections.length, m.state.issues.length], 'all the steel and the issues are in it');
+  const w8 = (s) => Math.round(build(s).parts.reduce((n, p) => n + p.weight, 0) * 100), om = new Md.Model(); om.load(shape(o)); eq(w8(om.state), w8(m.state), 'the same steel'); ok(m.state.moreGrids.length === 2 && m.state.backgrounds.length === 2 && m.state.numbering.rules, 'and this model keeps all it had');
+  // hostile pieces of the same file
+  const evil = JSON.parse(json); evil.moreGrids[0].turn = '<script>'; evil.moreGrids.push(...Array(500).fill(evil.moreGrids[1])); evil.workPlanes[0].n = [0, 0, 0]; evil.backgrounds[0].plane = { o: [1e99, 0, 0] }; evil.numbering.rules.sep = '/'; let e2 = null; try { e2 = Md.readModel(evil); } catch (x) { ok(false, 'a spoiled file does not stop it', x.message); } if (e2) { ok(e2.warnings.length >= 3 && e2.state.members.length === m.state.members.length && (e2.state.moreGrids || []).length < 60, 'what is unsound is left out and said', shape([e2.warnings.length, e2.state.moreGrids?.length])); ok(draw(new Md.Model(e2.state)).set.sheets.length > 5, 'and the rest is drawn'); }
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
