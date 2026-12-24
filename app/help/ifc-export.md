@@ -33,7 +33,7 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
 
-Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written straight, on the line between its ends, with its developed length as its length. A beam's camber is a property, Camber: the beam itself is written straight.
+Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written as it is rolled: each bend is its section turned about an axis (IfcRevolvedAreaSolid), each straight run an extrusion, end to end. A helix, and an end that is no plane once it is rolled, is a mesh within 0.5 mm of the true shape. Its set also has the radius, chord, rise and developed length, and for a helix its radius in plan, turn, height and twist. A beam's camber is a property, Camber: the beam itself is written straight.
 
 ## Stable ids for re-exports
 
@@ -63,6 +63,7 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 - **Assemblies:** the parts of an IfcElementAssembly stay together, led by the heaviest.
 - **Copes:** a rectangular opening that takes the full width of an I-shape or channel from one end, down from the top or up from the bottom.
 - **Slots in tubes:** a rectangular opening through one wall or both of a rectangular or round tube, at its end or along it, and a slot with a half circle at its end, as DetailCraft writes them.
+- **Rolled members:** a body of one section turned about an axis, alone or end to end with straight runs, from any program, comes in as a member rolled in those runs, with its holes, square copes and end cuts. A helix comes in from DetailCraft's own files only; from others the report lists it.
 - **Bolts:** every IfcMechanicalFastener or IfcFastener, with its diameter, length, grade and kind (bolt or anchor rod), as a **loose bolt**. A fastener that holds several rods comes in as that many bolts. Loose bolts show in the view, the bill of materials and the IFC export, and stay where they are when you move members. The {{ui:Properties}} panel, with nothing selected, counts them and has {{ui:Remove loose bolts}} for when you add connections instead.
 
 The report lists everything else by class with the reason it was left out: walls and slabs, footings, rectangular holes, openings turned at an angle to the part, bent plates, connections (an IFC file carries their plates and bolts, not the rule that made them). It also warns when something came in only in part: a member with a cut that could not be read, a member with no material (its part type is looked at too) and the grade put in its place, grid lines over the 60 a model holds each way.
@@ -76,6 +77,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 - The phase of each steel part (not the phase's name), and a part's material; a part with none takes its type's, and when the file has none the usual one for its kind is used and the report says how many.
 - Every part: members and plates (plates of any outline), their profiles, levels and grids. Grid lines in one direction only are not written: an IFC grid needs both, and the status bar says so.
 - Round and slotted holes, and rectangular copes at the end of an I-shape.
+- Rolled members, with the same runs, radii, holes and copes. A member rolled only by its rise stays one; if an end was cut at an angle, it comes back as a run with ends that follow the curve, and it is the same steel.
 - Bolts, as loose bolts with their diameter, length and grade.
 - Assemblies: the parts stay together, with the same assembly marks.
 - A built-up (tapered welded) beam comes back as **one controlled member**: the web depth at the start and at the end, the flange width and thickness and the web thickness are in the file, so {{ui:Properties}} offers the beam's controls again and changing an end depth rebuilds all three plates. See [Tapered welded beam](topic:tapered-beam).

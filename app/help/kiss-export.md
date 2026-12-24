@@ -25,7 +25,7 @@ In [DetailCraft settings](topic:settings), **KISS file sizes** chooses:
 - **Imperial**: shapes by their AISC designation (W 16X26, HSS 4X4X.250); plates and bolts, which DetailCraft keeps in millimeters, to the nearest 1/16 in; weights in pounds.
 - **Metric**: European shapes by their name (IPE300), plates as thickness X width in millimeters; weights in kilograms.
 
-Lengths are always in millimeters with two decimals, whatever the setting: the KISS standard asks for that and the receiving program converts them.
+A rolled (curved) member goes with the length of its bar, measured along the bend, and its note says "rolled"; the format has no field for the radius, which is on the drawing. Lengths are always in millimeters with two decimals, whatever the setting: the KISS standard asks for that and the receiving program converts them.
 
 :::note
 Grades are cut to the standard's eight characters: A572 Gr 50 becomes A572-50. Commas in names become spaces (the format has no quoting). The job number takes only plain letters and digits: accented letters lose their accent. Check one import in your program before relying on it: DetailCraft's KISS files are checked against the standard here, not in a fabrication program yet.

@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 56aee3ae
+from: 2681c3bd
 ---
 
 Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -85,7 +85,7 @@ Para mover un miembro seleccionado también puede arrastrarlo, o presionar {{key
 
 El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y una nota da el radio y el eje al que se rola, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
 
-La revisión de choques, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo recto, sobre la línea entre sus extremos, el miembro hecho con esta casilla. Sus agujeros y despatines se colocan sobre esa línea, y las conexiones en sus extremos quedan a escuadra con ella: revíselas a mano. La sección siguiente ofrece otra manera.
+La revisión de choques, la de constructibilidad y los archivos IFC, USD y STEP toman el miembro en su arco. El análisis lo sigue viendo recto, sobre la línea entre sus extremos. En un miembro hecho con esta casilla, los agujeros y despatines se miden sobre esa línea y las conexiones en sus extremos quedan a escuadra con ella, así que el acero se aparta un poco de ellas: revíselas a mano. La sección siguiente ofrece otra manera.
 
 ## Rolar un miembro en varios tramos, en hélice, o con extremos que siguen la curva
 
@@ -103,7 +103,7 @@ Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, a
 - Sus extremos se cortan a escuadra con la pieza, o con la línea entre los extremos, según elija en {{ui:Extremos a escuadra con}}. En ese caso la barra es más larga y se recorta después de rolarla.
 - Las conexiones, empalmes y placas base toman la dirección que la pieza tiene de verdad donde están. Las placas y los ángulos son planos: cuando la pieza se aparta de ellos más de 2 mm dentro de la conexión, la lista de problemas lo dice y cuánto. Dele ahí un tramo recto, o que el taller la ajuste.
 - Se puede recortar, extender, dividir y unir a lo largo de su propia línea ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)).
-- La revisión de choques lo ve donde está de verdad. El análisis y los archivos IFC y USD siguen viéndolo recto, sobre la línea entre sus extremos.
+- La revisión de choques, los archivos IFC, USD y STEP, los camiones, las izadas y los escaneos lo toman donde está de verdad. El análisis lo sigue viendo recto, sobre la línea entre sus extremos.
 
 Los ángulos dobles, las placas y las vigas con contraflecha o pernos de cortante no se rolan así. Una curva que chocaría consigo misma, o cuyo lado interior no tendría largo, se rechaza, y el mensaje dice qué cambiar.
 

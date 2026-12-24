@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 5983bd28
+from: 2cee9875
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -32,7 +32,7 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | Zapatas | IfcFooting (zapata aislada), con el texto del hormigón como material |
 | Cada barra | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida a lo largo de su eje real con arcos reales en los dobleces |
 
-La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
+La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe como está curvado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de curvar, es una malla a no más de 0,5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
 ## Identificadores estables para las re-exportaciones
 
@@ -62,6 +62,7 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 - **Conjuntos:** las piezas de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Rebajes:** un hueco rectangular que ocupa todo el ancho de un perfil en I o en U desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
 - **Ranuras en tubos:** un hueco rectangular que atraviesa una o las dos paredes de un tubo rectangular o redondo, en su extremo o a lo largo, y una ranura con el fondo en medio círculo, tal como las escribe DetailCraft.
+- **Elementos curvados:** un cuerpo de una sola sección girada alrededor de un eje, solo o seguido de tramos rectos, de cualquier programa, entra como un elemento curvado en esos tramos, con sus taladros, rebajes a escuadra y cortes de extremo. Una hélice solo entra desde los archivos del propio DetailCraft; las de otros quedan en el informe.
 - **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Un elemento de fijación que contiene varios vástagos se importa como otros tantos tornillos. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
 
 El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas, agujeros rectangulares, huecos girados respecto a la pieza, chapas plegadas y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó). También avisa cuando algo ha entrado solo en parte: un elemento con un corte que no se ha podido leer, un elemento sin material (se busca también en su tipo) y la calidad que se ha puesto en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
@@ -75,6 +76,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 - La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
 - Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes. Los ejes en una sola dirección no se escriben: una rejilla IFC necesita las dos, y la barra de estado lo dice.
 - Agujeros circulares y ranurados, y rebajes rectangulares en el extremo de un perfil en I.
+- Elementos curvados, con los mismos tramos, radios, taladros y rebajes. El que se curvó solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, vuelve como un tramo cuyos extremos siguen la curva, y es el mismo acero.
 - Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.
 - Conjuntos: las piezas se mantienen juntas, con las mismas marcas de conjunto.
 - Una viga armada (viga soldada de canto variable) vuelve como **un elemento controlado**: el canto del alma al inicio y al final, el ancho y el espesor del ala y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar un canto de extremo reconstruye las tres placas. Véase [Viga de canto variable soldada](topic:tapered-beam).

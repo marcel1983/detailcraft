@@ -81,7 +81,7 @@ export function rolledIn(b, el, id, h) {
   const bar = inOrder(list); if (!bar) return { why: h.t('ifcimp.why.rolled-ends', { n: all.length }) };
   const S = sectionOf(profs[0], h); if (S.why) return { why: h.t('ifcimp.why.' + S.why) }; if (!S.name) return { why: h.t('ifcimp.why.profile-hold') };
   const pr = h.profile(S.name); if (!pr) return { why: h.t('ifcimp.why.profile-hold') };
-  let runs = mergeRuns(bar.map((q) => q.run)).map((r) => (r.R ? { ...r, R: neat(r.R, 0.001, 2e-4), a: neat(r.a, 1e-6, 1e-7) } : { L: neat(r.L, 0.001, 1e-4) })), A = bar[0].a, voff = 0, position = 'middle';
+  let runs = mergeRuns(bar.map((q) => q.run)).map((r) => (r.R ? { ...r, R: neat(r.R, 0.001, 2e-4), a: neat(r.a, 1e-6, 1e-7) } : { L: neat(r.L, 0.001, 1e-4) })), A = bar[0].a, position = 'middle';
   const own = asSaid(runs, said); if (own) runs = own;
   if (S.turn) { runs = runs.map((r) => (!r.R ? r : r.axis === 'weak' ? { ...r, axis: 'strong', side: -r.side } : { ...r, axis: 'weak' })); A = { ...A, u: A.v, v: mul(A.u, -1) }; }
   // one bend and square ends: an arc between two points, as members with a rise are. More runs, or an end cut: along its own line
@@ -89,8 +89,8 @@ export function rolledIn(b, el, id, h) {
   const arc = single && cleanCurve({ rise: Math.round(g.R * (1 - Math.cos(x)) * 1000) / 1000 * g.side, axis: g.axis }), curve = arc || cleanCurve({ kind: 'runs', runs });
   if (!curve) return { why: h.t('ifcimp.why.zero-length') };
   const m = placeAt(curve, A.p, A.t, A.v, arc ? 2 * g.R * Math.sin(x) : 0);
-  if (arc && !S.turn) {   // drawn by its top or its bottom: the line goes back there
-    const o = profs[0].pos.O.map((v) => v * h.toMm); if (Math.abs(o[0]) < 0.01 && Math.abs(Math.abs(o[1]) - pr.depth / 2) < 0.01) { voff = o[1]; position = voff < 0 ? 'top' : 'bottom'; const by = mul(frame(m.start, m.end, m.rotation).v, -voff); m.start = add(m.start, by); m.end = add(m.end, by); }
+  if (arc && !S.turn && ['top', 'bottom'].includes(said?.line)) {   // drawn by its top or its bottom: the line goes back there
+    position = said.line; const by = mul(frame(m.start, m.end, m.rotation).v, position === 'top' ? pr.depth / 2 : -pr.depth / 2); m.start = add(m.start, by); m.end = add(m.end, by);
   }
   if (far(m)) return { why: h.t('ifcimp.why.far') };
   const member = { profile: S.name, ...m, position, curve };
