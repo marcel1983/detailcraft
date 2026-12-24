@@ -20,7 +20,7 @@
 import { textWidth } from './pdf.js';
 import { inchText } from './dim-style.js';
 import { dimsOf, logoFiles } from './dwgout.js';
-import { KINDS, LINETYPES, layersOfSet, cleanSet } from './cad-set.js';
+import { KINDS, LINETYPES, WEIGHTS, layersOfSet, cleanSet } from './cad-set.js';
 import { kindsOf, dashName } from './cad-kind.js';
 
 export const CAP = 0.718;                    // Arial capital height for each unit of font size
@@ -63,7 +63,7 @@ export class Pen {
   }
   /** What every entity has. on: the layer, '0' in a block, where it takes that of the insert. */
   look(kind, it, on) {
-    const title = kind === 'title' && it && it.k !== 'text', w = Math.round((it?.w ?? 0.25) * 100);
+    const title = kind === 'title' && it && it.k !== 'text', mm = (it?.w ?? 0.25) * 100, w = title ? WEIGHTS.reduce((a, q) => (Math.abs(q - mm) < Math.abs(a - mm) ? q : a)) : 0;   // only these weights can be in a file
     return { layer: on ?? this.layer(kind), color: { index: 256 }, linetype: it && it.k !== 'text' ? this.linetype(kind, it.dash) : 'ByLayer', lineweight: title && w > 25 ? w : -1 };   // the title block's heavy lines are heavier than its layer
   }
   at(m, p) { return { x: r6(m.x + p[0] * m.s), y: r6(m.y + p[1] * m.s), z: 0 }; }

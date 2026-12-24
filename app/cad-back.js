@@ -25,7 +25,8 @@ export function backModel(sheets, set0, { title = '' } = {}) {
     if (!q?.natural || !v?.R || !v.at || v.space !== 'world') { skipped.push(sheet.number); continue; }
     const kinds = kindsOf(sheet), of = new Map(sheet.items.map((it, i) => [it, kinds[i]])), items = sheet.items.filter((it) => it.vw === sheet.kind && !it.note && WITH.has(of.get(it)));
     if (!boxOfItems(items)) continue;
-    const name = 'DC-VIEW-' + String(sheet.number).replace(/[<>/\\":;?*|,=`\u0000-\u001f]/g, '-').slice(0, 100), n = q.n, tips = new Map((sheet.marks || []).map((k) => [k.key, k.tip]));
+    let name = 'DC-VIEW-' + String(sheet.number).replace(/[<>/\\":;?*|,=`\u0000-\u001f]/g, '-').slice(0, 100); for (const first = name, taken = new Set([...pen.layers.list, ...layers].map((l) => l.name.toUpperCase())); taken.has(name.toUpperCase());) name = first + '-' + (Number(name.slice(first.length + 1) || 1) + 1);
+    const n = q.n, tips = new Map((sheet.marks || []).map((k) => [k.key, k.tip]));
     pen.block(name, () => pen.draw(items, of, { s: n * u, x: -q.natural[0] * n * u, y: -q.natural[1] * n * u }, n, tips));
     // the block's x runs along R and its y along U, from the point of the plane nearest to the model's 0,0,0
     const N = unit(cross(v.R, v.U)), A = axesOf(N), d = dot(v.at, N) * (sheet.kind === 'plan' && set.elev === 'flat' ? 0 : 1), turn = Math.atan2(dot(v.R, A.Y), dot(v.R, A.X));
