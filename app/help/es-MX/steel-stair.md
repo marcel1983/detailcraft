@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descanso sobre postes, tensores, altura libre, hueco, charola con concreto
-from: 20931a88
+from: 76a63073
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
@@ -52,15 +52,35 @@ Para una escalera en L o en U, de varios niveles, con descansos sobre postes, te
 5. **Zancas.** Un canal con los patines hacia afuera o hacia adentro, una solera, un tubo o un perfil de ala ancha; una a cada lado, o un tubo o perfil de ala ancha al centro. En un descanso terminan en su viga, o se doblan y siguen a nivel (en línea recta y en U) con soldadura de penetración completa a inglete o a plomo.
 6. **Peldaños.** Placa antiderrapante plana o doblada, charola con concreto o rejilla; soldados, sobre ángulos de apoyo o con placas extremas atornilladas; contrahuellas abiertas o cerradas.
 7. **Descansos.** El piso, las vigas y atiesadores debajo, y su apoyo: postes con placas base y contravientos, tensores, ménsulas en un muro, o acero del edificio que usted marca en una lista del que está cerca. Cada descanso puede tener su propio apoyo.
-8. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o presione {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
+8. **Conexiones y piezas de envío.** Lo que fija la escalera y cómo se divide para el camión; vea abajo.
+9. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o presione {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
 
 La ventana también dice cuánto acero y concreto hay y la menor **altura libre**, medida desde las narices y los descansos en vertical hasta el acero del modelo, incluidos los tramos de la propia escalera, y hasta el borde de la losa alrededor del hueco. Lo que no es acero (muros, ductos, plafones, modelos de referencia) no se revisa.
 
 Para cambiarla, seleccione la escalera y presione {{ui:Cambiar esta escalera…}}. Las piezas que se quedan conservan su nombre, con las soldaduras, marcas, cotas y notas que usted les agregó. Si se quita una pieza que tiene algo suyo, la ventana cuenta lo que se pierde y pregunta antes. Una escalera hecha antes se abre en la misma forma con {{ui:Abrir en la forma con giros y niveles…}}: cambia solo al presionar el botón, y su barandal se quita.
 
+### Conexiones y piezas de envío
+
+Una escalera nueva trae sus conexiones; una hecha antes de que existieran no lleva ninguna hasta que presione {{ui:Hacer las conexiones}}. {{ui:Quitar las conexiones}} las retira.
+
+- **Arranque en la losa.** Un ángulo o una placa base con anclas.
+- **Zanca a viga del descanso.** Una placa atornillada al alma, una placa extrema atornillada, o soldada en obra. Las vigas del descanso también se unen con tornillos.
+- **Llegada de la escalera.** Atornillada a una viga del piso que usted elige en una lista de las que están cerca, o anclada al borde de concreto.
+- **Postes, contravientos, tensores y ménsulas.** Placas base y de tope, cartelas, barras con tuercas y placas, soldadas al acero de arriba o ancladas a la losa de arriba, y placas de muro con anclas.
+- **Extremo libre para deslizar.** Para la deriva de entrepiso, el arranque o la llegada lleva agujeros alargados o grandes para el deslizamiento a cada lado que usted escriba. La llegada solo puede deslizar si va atornillada a una viga del piso.
+- **Piezas de envío.** Indique la pieza más larga, la más ancha y la más pesada. Un tramo que pasa del límite se corta y se une con tornillos, o se le avisa cuando no se puede cortar.
+
+Todo es acero común, con sus agujeros, tornillos, anclas y soldaduras, así que va a las listas, los archivos NC, IFC, STEP y la revisión de interferencias. Los tamaños son valores iniciales que su ingeniero debe confirmar: la resistencia de las conexiones no se revisa. Una conexión que no cabe no se hace, y Problemas dice por qué. Nada queda suelto sin un aviso.
+
+### Sus planos
+
+En {{ui:Planos}} la escalera tiene sus propias hojas, con número ST-…, además de las de ensamble y de pieza: una planta de cada nivel con su trazo desde los ejes, secciones con contrahuellas, niveles y altura libre, las anclas en el piso, un detalle de cada tipo de conexión, el orden de montaje con marcas, pesos y tornillos, los peldaños, y una lista de corte con pesos.
+
 Lo que todavía no hace:
 
-- No hace barandales ni diseña las conexiones. Tampoco revisa la resistencia: dice «No revisado».
+- No hace barandales. No revisa la resistencia: dice «No revisado».
+- No hace ángulos de conexión, asientos, placas dobladas ni placas embebidas en el concreto con pernos de cortante, ni zapatas bajo los postes. La conexión de un descanso con acero del edificio la coloca usted: Problemas lo avisa.
+- Los descansos, los tubos, las zancas centrales y los tramos con contrahuellas cerradas no se cortan en piezas más cortas. Un tubo no se atornilla a otro tubo.
 - No hace escalones en abanico ni tramos curvos. Para esos, vea [escaleras de caracol desde un formulario](topic:forms).
 - La zanca a nivel no da un cuarto de vuelta, y los peldaños de rejilla o de charola no van sobre una sola zanca central.
 - Un modelo con una escalera así no se puede guardar para 0.10, y una versión anterior dice que no puede leer el archivo.
@@ -68,5 +88,5 @@ Lo que todavía no hace:
 ## Conviene saber
 
 - Esto es un punto de partida, no un diseño. Nada se verifica por resistencia ni por deflexión; el conjunto de reglas solo limita la forma.
-- Los extremos de las zancas se cortan a nivel en el piso y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el piso no se detalla.
+- Los extremos de las zancas se cortan a nivel en el piso y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el piso no se detalla, salvo en las escaleras con giros, descansos y niveles.
 - Colocar la escalera como un solo elemento en BimCraft todavía no está conectado.
