@@ -35,6 +35,11 @@ for (const [name, ms, conn] of LIST) {
   ok(s.ok && !J.over.length, name + ': still over: ' + J.over); ok(J.B.problems.length <= bad, name + ': ' + J.B.problems.map((q) => q.text)); for (const q of J.B.bolts) ok(q.length >= q.grip + 1.2 * q.d + 5 - 1e-6, `${name}: ${q.d} x ${q.length} for ${q.grip}`);
   const again = sizeEnd(J.m.state, J.c); ok(!Object.keys(again.params).length, name + ': asked twice it changes nothing more: ' + JSON.stringify(again.params));
 }
+// a haunch that is pushed: its thin web and flange get what the check asks, and the sizes are written as they are, not in whole mm
+{ const p = { plateGrade: 'A572 Gr 50', haunchD: 300, haunchL: 600, haunchTw: 6, haunchTf: 4, width: 190, rows: 6, gauge: 100 }; for (const [what, end, more] of [['level', [7000, 0, 3000], {}], ['sloped', [7000, 0, 3800], { hnTurn: 1 }]]) {
+  const J = joint({ c: col('W14X90'), b: beam('W18X50', end) }, EP({ ...p, ...more }, cases({ M: 180, V: 60 }))), was = J.over.join(); ok(/haunchWeb/.test(was) && /haunch-flange/.test(was), `haunch, ${what}: its web and flange are over at first: ${was} ${J.open}`); const s = sizeEnd(J.m.state, J.c); J.set(s.params); if (process.env.SHOW) console.log(what, s.params, J.over, J.open);
+  ok(!J.B.problems.length && !(s.params.tp > 30), `haunch, ${what}: no weld that runs into a bolt, no plate thicker than it need be: ${s.params.tp} ${J.B.problems.map((q) => q.text)}`); ok(s.params.haunchTw > 6 && s.params.haunchTf > 4, `haunch, ${what}: both are proposed: ${JSON.stringify(s.params)}`); ok(!J.over.some((q) => / haunch-(web|flange)$/.test(q)), `haunch, ${what}: and hold: ${J.over}`);
+} }
 { const J = joint({ c: col('W12X53'), b: beam('W14X30') }, EP({ plateGrade: 'A572 Gr 50' }, cases({ M: 900, V: 50 }))), s = sizeEnd(J.m.state, J.c); ok(!s.ok && s.left.length > 0, 'more than the beam can give is told'); J.set(s.params); ok(J.over.length > 0, 'and fails in the check too'); }
 { const J = joint({ c: col('W12X53'), b: beam('W14X30') }, EP({}, cases({ V: 50 }))); ok(!sizesEnd(J.c, J.r), 'no moment: no button'); }
 console.log(`end-plate-size: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

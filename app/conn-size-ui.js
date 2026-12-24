@@ -13,17 +13,17 @@ import { paramLabel, PARAM_CHOICES } from './connections.js';
 import { allParams } from './conn-kinds.js';
 import { lsText, placeText, whyText, ratioText } from './aisc/report.js';
 import { sameThing } from './cmp-diff.js';
-import { lenText } from './dim-style.js';
+import { sizeText } from './dim-style.js';
 
 const PLAIN = new Set(['rows', 'fpRows', 'tabSlope', 'wBevel', 'fBevel', 'fpBevel', 'spRows']);
-const shown = (k, v, t) => (PARAM_CHOICES[k] ? t('app.conn.choice.' + k.toLowerCase() + '.' + v) : typeof v === 'number' ? (PLAIN.has(k) ? String(v) : lenText(v)) : String(v));
+const shown = (k, v, t) => (PARAM_CHOICES[k] ? t('app.conn.choice.' + k.toLowerCase() + '.' + v) : typeof v === 'number' ? (PLAIN.has(k) ? String(v) : sizeText(Math.round(v * 100) / 100)) : String(v));
 
 let last = null;   // { id, params, said }: the last answer, for its connection
 
 export function sizeButtons({ conn, res, state, edit, print, t, set }) {
   const go = (find, done, over = 'aisc.size.left') => () => {
     const r = find(state, conn); if (r.why) return print(t('aisc.size.why.' + r.why));
-    const at = allParams(conn), list = Object.entries(r.params).map(([k, v]) => paramLabel(conn.type, k) + ' ' + shown(k, at[k], t) + ' → ' + shown(k, v, t)), names = [...new Set(r.left.map((q) => lsText(q, t) + ', ' + placeText(q, t) + ' (' + ratioText(q.ratio) + ')'))], left = names.length ? t(over, { list: names.slice(0, 5).join('; ') + (names.length > 5 ? ' …' : '') }) : r.open?.length ? t('aisc.size.open', { list: [...new Set(r.open.map((q) => whyText(q, t, set)))].join(' ') }) : t(done);
+    const at = allParams(conn), list = Object.entries(r.params).map(([k, v]) => paramLabel(conn.type, k) + ' ' + shown(k, at[k], t) + ' → ' + shown(k, v, t)), names = [...new Set(r.left.map((q) => lsText(q, t) + ', ' + placeText(q, t) + ' (' + ratioText(q.ratio) + ')'))], left = names.length ? t(over === 'aisc.size.left.end' && at.haunchD > 0 ? over + '-haunch' : over, { list: names.slice(0, 5).join('; ') + (names.length > 5 ? ' …' : '') }) : r.open?.length ? t('aisc.size.open', { list: [...new Set(r.open.map((q) => whyText(q, t, set)))].join(' ') }) : t(done);
     if (!list.length) return print(t('aisc.size.same') + (names.length ? ' ' + left : ''));
     const said = left + ' ' + t('aisc.size.done', { list: list.join('; ') }), was = last; last = { id: conn.id, params: { ...at, ...r.params }, said };   // before the edit: the panel is drawn again by it
     if (edit(t('aisc.size.undo'), (tx) => tx.updateConnection(conn.id, r.params)) === null) last = was; else print(said);

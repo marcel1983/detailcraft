@@ -16656,5 +16656,6 @@
   "sj.place.shim": "shim, {side} the {flange} of the {profile}, between it and the backing bar",
   "sj.place.under": "under",
   "sj.place.inside": "on the inside of",
-  "sj.place.filler": "filler, on the web of the {profile}, between it and the splice plate"
+  "sj.place.filler": "filler, on the web of the {profile}, between it and the splice plate",
+  "aisc.size.left.end-haunch": "Still over: {list}. Use more rows of bolts, a deeper or longer haunch, or a deeper or heavier section."
 }

@@ -6,7 +6,7 @@
  *   sizesEnd(conn, res)      does the check's answer have a moment end plate to size
  *   sizeEnd(state, conn)     → { params, ok, left, open, why } as sizeSeismic (conn-size.js)
  *
- * What is there stays where it can: first the rows of bolts as they are, with the least change of size that holds. Then other rows, never of a weaker kind: on a
+ * What is there stays where it can: first the rows of bolts as they are, with the least change of size that holds. A haunch's web and flange get the thickness they need. Then other rows, never of a weaker kind: on a
  * column two rows inside, one row outside, with a stiffener, two rows outside; a splice one row inside or one more outside. A miter keeps its rows. The beam and the column are never changed.
  */
 import { allParams } from './conn-kinds.js';
@@ -39,16 +39,25 @@ export function sizeEnd(state, conn) {
   const joint = (r) => r.fails.filter((q) => !ofColumn(q) && !member(q)), sum = (l) => l.reduce((s, q) => s + Math.min(q.ratio || 9, 9), 0), blind = (r) => r.rows.filter((q) => q.status === 'not-checked' && /^ep(Plate|ColFlange|Bolts)$/.test(q.id)).length;
   let best = null; const note = (x, r) => { const n = blind(r) * 1000 + Math.max(0, r.bad - r0.bad) * 100 + sum(joint(r)); if (!best || n < best.n - 1e-6) best = { x, r, n }; }, clean = (r) => r.bad <= r0.bad && !blind(r);
 
+  /** A haunch that is pushed: the least thicknesses of its web and flange, from what they are up, that hold. */
+  const haunch = () => {
+    const over = (r, place) => r.fails.some((q) => q.place === place), out = {}; if (!(p0.haunchD > 0)) return out;
+    for (const [k, place] of [['haunchTw', 'haunch-web'], ['haunchTf', 'haunch-flange']]) if (over(r0, place)) for (const v of PLATES[F].filter((v) => v > p0[k] + 0.05)) { const r = run({ ...out, [k]: v }); if (r && r.bad <= r0.bad && !over(r, place)) { out[k] = v; break; } }
+    return out;
+  }, hn = haunch();
+
   /** One arrangement and bolt: the plate, its stiffener and welds that hold, or null. */
   const fit = (x0) => {
     const tMin = p0[N.t], ts = PLATES[F].filter((v) => v >= Math.min(tMin, 12) - 0.1), welds = WELDS[F].filter((v) => v <= 16.1), st = x0.epsT > 0, tw = beam?.tw || 8;
-    const at = (t, w, joint, more = {}) => ({ ...x0, [N.t]: t, [N.w]: w, ...(joint ? { fJoint: 1, fBevel: p0.fBevel > 0 ? p0.fBevel : 45 } : {}), ...(st ? { epsT: Math.max(x0.epsT, first(PLATES[F], Math.max(tw, (x0.extTop || 0) / 13.5))) } : {}), ...more });
-    const wMax = welds.at(-1), cjp = conn.type === 'endplate' && !(p0.fJoint > 0), sw = st ? { epsWeld: WELDS[F].find((v) => v >= 8) ?? 8 } : {};
-    let r = run(at(ts.at(-1), wMax, false, sw)); if (!r) return null; note(at(ts.at(-1), wMax, false, sw), r);
+    const at = (t, w, joint, more = {}) => ({ ...hn, ...x0, [N.t]: t, [N.w]: w, ...(joint ? { fJoint: 1, fBevel: p0.fBevel > 0 ? p0.fBevel : 45 } : {}), ...(st ? { epsT: Math.max(x0.epsT, first(PLATES[F], Math.max(tw, (x0.extTop || 0) / 13.5))) } : {}), ...more });
+    let wMax = welds.at(-1); const cjp = conn.type === 'endplate' && !(p0.fJoint > 0), sw = st ? { epsWeld: WELDS[F].find((v) => v >= 8) ?? 8 } : {};
+    let r = run(at(ts.at(-1), wMax, false, sw)); if (!r) return null;
+    if (r.bad > r0.bad) for (const w of welds.slice(0, -1).reverse()) { const q = run(at(ts.at(-1), w, false, sw)); if (q && q.bad <= r0.bad) { wMax = w; r = q; break; } }   // so large a weld takes the room of a bolt beside it
+    note(at(ts.at(-1), wMax, false, sw), r);
     if (r.fails.some(ofBolts) || !clean(r)) return null;                                             // larger bolts, or other rows
     let t = null; for (const v of ts) { const y = at(v, wMax, false, sw), q = run(y); if (!q) return null; note(y, q); if (clean(q) && !joint(q).some((f) => !ofWeld(f) && !ofStiff(f))) { t = v; break; } } if (t === null) return null;
     let more = sw; if (st) for (const w of WELDS[F]) { more = { epsWeld: w }; const q = run(at(t, wMax, false, more)); if (!q || !q.fails.some(ofStiff)) break; }
-    for (const full of cjp ? [false, true] : [false]) for (const w of welds.filter((v) => v >= Math.min(p0[N.w], welds[0]))) { const y = at(t, w, full, more), q = run(y); if (!q) return null; note(y, q); if (clean(q) && !joint(q).length) return y; if (!q.fails.some(ofWeld)) return null; }
+    for (const full of cjp ? [false, true] : [false]) for (const w of welds.filter((v) => v >= Math.min(p0[N.w], welds[0]) && v <= wMax)) { const y = at(t, w, full, more), q = run(y); if (!q) return null; note(y, q); if (clean(q) && !joint(q).length) return y; if (!q.fails.some(ofWeld)) return null; }
     return null;
   };
   const grades = [p0.grade, ...(STRONGER[p0.grade] ? [STRONGER[p0.grade]] : [])], list = BOLTS[F], more = (g) => list.filter((v) => v >= g - 0.05), hold = Math.max(p0.allowance || 0, pastGrip(p0.boltD));

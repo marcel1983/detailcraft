@@ -16528,5 +16528,6 @@
   "sj.place.shim": "laina, {side} el {flange} de la {profile}, entre él y la barra de respaldo",
   "sj.place.under": "debajo de",
   "sj.place.inside": "por dentro de",
-  "sj.place.filler": "relleno, en el alma de la {profile}, entre ella y la placa de empalme"
+  "sj.place.filler": "relleno, en el alma de la {profile}, entre ella y la placa de empalme",
+  "aisc.size.left.end-haunch": "Aún no cumplen: {list}. Use más filas de pernos, una cartela más alta o más larga, o una sección más peraltada o más pesada."
 }

@@ -16535,5 +16535,6 @@
   "sj.place.shim": "forro, {side} el {flange} de la {profile}, entre él y la pletina de respaldo",
   "sj.place.under": "debajo de",
   "sj.place.inside": "por dentro de",
-  "sj.place.filler": "forro, en el alma de la {profile}, entre ella y la chapa de empalme"
+  "sj.place.filler": "forro, en el alma de la {profile}, entre ella y la chapa de empalme",
+  "aisc.size.left.end-haunch": "Aún no cumplen: {list}. Use más filas de tornillos, una cartela más alta o más larga, o una sección más peraltada o más pesada."
 }
