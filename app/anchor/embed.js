@@ -71,7 +71,7 @@ export function embedTo(C, D, { F, P, M = [0, 0, 0], pl, seams }) {
     const one = { kind: 'stud', d, hef: st.spec.length - head.T, below: head.T + T, wide: head.D, Ase: Math.PI / 4 * d * d, Abrg: Math.PI / 4 * (head.D ** 2 - d * d), eh: 0, fya: FY, fu: FU, ductile: true, post: null }, inp = { ...common(anc, h), ...one, stiff: T >= Math.max(9.5, d / 2), grout: false, gone: false, barN, barV, comp: null }, rods = pts.map(([x, y], i) => ({ x, y, N: any && at ? at[i].N : 0, v: any && at ? at[i].v : [0, 0] }));
     C.say('aci-confirm'); C.say('embed-studs'); C.say('aci-typed'); if (h.none.length) C.say('embed-no-edge'); if (!anc.un) C.say('aci-cracked'); if (!h.saidCover) C.say('aci-cover', { mm: { c: h.cover } }); if (anc.barN || anc.barV) C.say('aci-bars'); if (anc.seis) C.say('aci-seis-confirm');
     const R1 = rowMaker('LRFD'); sizeRows(R1, { ...inp, rods });
-    const got = any && at ? anchorRows(R1, { ...inp, rods }) : null; R.rows.push(...R1.rows.map((r) => ({ ...r, ...(r.place === 'anchors' ? { place: 'studs' } : {}), ...(r.note === 'worst-bolt' ? { note: 'worst-stud' } : {}) })));
+    const got = any && at ? anchorRows(R1, { ...inp, rods }) : null; R.rows.push(...R1.rows.map((r) => ({ ...r, ...(r.place === 'anchors' ? { place: 'studs' } : {}), ...(r.note === 'worst-bolt' ? { note: 'worst-stud' } : /^aci-(edge|both)-/.test(r.note || '') ? { note: r.note + '-w' } : {}) })));
     C.anchor = { host: { edges: h.edges, ha: h.ha, from: 'typed' }, a: { d, hef: one.hef, kind: 'stud', wide: head.D }, turn: 0, plate: { N: pl.prof.b, B: part.length }, wall: true, ...(got ? { boxes: got.boxes, hef: got.h, runs: got.runs, edge: got.edge, rods: got.rods, top: Math.max(0, ...R1.rows.map((q) => q.ratio || 0)) } : {}) };
   }
 }

@@ -57,7 +57,7 @@ export function buildEmbed(conn, ctx) {
     const P0 = add(N0, mul(n, face)), wall = { m: { id: key, type: 'column', material: '', start: add(P0, mul(Z, -1e5)), end: add(P0, mul(Z, 1e5)) }, voff: 0, frame: { o: add(P0, mul(Z, -1e5)), x: Z, v: n, u: [n[1], -n[0], 0], len: 2e5 }, profile: { kind: 'RHS', depth: 0, width: p.emW, h: 1e4, b: p.emW, t: T, ro: 0 } };
     const made = buildShearTab({ ...conn, type: 'sheartab', column: key, params: { ...SHEARTAB_DEFAULTS, ...Object.fromEntries(TAB.map((k) => [k, p[k]])), tubeWay: 1 }, extra: undefined }, { parts: new Map([[conn.beam, { ...B, m: { ...B.m, [conn.end]: P0 } }], [key, wall]]), conns: [] });
     if (!made.plates) return made;
-    for (const q of made.setbacks) q.by += face; problems.push(...made.problems); for (const k of ['setbacks', 'holes', 'bolts', 'welds']) out[k].push(...made[k]);
+    for (const q of made.setbacks) q.by += face; for (const w of made.welds) Object.assign(w, whereAt('embed.weld.tab')); problems.push(...made.problems); for (const k of ['setbacks', 'holes', 'bolts', 'welds']) out[k].push(...made[k]);
     const q = made.plates[0]; out.plates.push(q); const a = sub(q.start, c0), u = dot(a, f.u), h = p.tp / 2 + p.weld; on = [[dot(a, f.x), dot(sub(q.end, c0), f.x), u - h, u + h]];
   } else {
     const s = B.profile, v = B.voff * B.frame.v[2] + N0[2] - c0[2], up = Math.abs(B.frame.v[2]) > 0.7, H = (up ? s.depth : s.width) / 2, W = (up ? s.width : s.depth) / 2;

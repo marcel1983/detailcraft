@@ -4,7 +4,7 @@
  * anchor/sketch.js — a group of anchors in its concrete as a line drawing, for the panel and for the report: the concrete's edges, the plate, the rods, what breaks out in
  * tension (dashed) and towards an edge in shear, and how much each rod is pulled. No DOM.
  *
- *   anchorSketch(a, { len, force, t }) → { w, h, lines: [[x0, y0, x1, y1, kind]], texts: [[x, y, text]] }      mm of the model, y up; kind 'edge' | 'plate' | 'rod' | 'cone' | 'shear' | 'hatch'
+ *   anchorSketch(a, { len, force, t }) → { w, h, lines: [[x0, y0, x1, y1, kind]], texts: [[x, y, text, left]] }      mm of the model, y up; left: the text ends at x; kind 'edge' | 'plate' | 'rod' | 'cone' | 'shear' | 'hatch'
  *       a: what anchor/base.js leaves in C.anchor { host, a, turn, plate, boxes, runs, edge, rods }; len(mm), force(N) → text
  *   paperAnchor(sk, { w, h }) → a picture of a report page (frame/frame-pdf.js)
  *   rodRows(a) → [{ n, x, y, N, V }]      the forces of each rod, the numbers those of the sketch
@@ -32,11 +32,12 @@ export function anchorSketch(a, { len, force, t }) {
     const k = run.edge, s = k[1] === 'p' ? 1 : -1, end = s * e[k], c = run.at ?? e[k], [lo, hi] = run.run, X = (u, v) => (k[0] === 'x' ? [u, v] : [v, u]), on = (v) => Math.max(k[0] === 'x' ? B.y0 : B.x0, Math.min(k[0] === 'x' ? B.y1 : B.x1, v)), mid = rods.filter((r) => Math.abs(s * e[k] - s * c - r[k[0]]) < 1).map((r) => r[k[0] === 'x' ? 'y' : 'x']), m0 = mid.length ? Math.min(...mid) : (lo + hi) / 2, m1 = mid.length ? Math.max(...mid) : (lo + hi) / 2;
     put(X(end, on(lo)), X(end - s * c, m0), 'shear'); put(X(end, on(hi)), X(end - s * c, m1), 'shear');
   }
-  rods.forEach((r, i) => { const R = Math.max(a.a.d / 2, size / 130); loop(RING.map(([x, y]) => [r.x + x * R, r.y + y * R]), 'rod'); T.push([r.x + R * 1.3, r.y + R * 1.3, String(i + 1) + (r.N > 1 ? ' T ' + force(r.N) : '')]); });
+  const midX = rods.length ? (Math.min(...rods.map((r) => r.x)) + Math.max(...rods.map((r) => r.x))) / 2 : 0;
+  rods.forEach((r, i) => { const R = Math.max(a.a.d / 2, size / 130); loop(RING.map(([x, y]) => [r.x + x * R, r.y + y * R]), 'rod'); const left = r.x < midX - 1; T.push([r.x + R * (left ? -1.3 : 1.3), r.y + R * 1.3, String(i + 1) + (r.N > 1 ? ' T ' + force(r.N) : ''), left]); });
   const xs = rods.map((r) => r.x), ys = rods.map((r) => r.y);
-  if (rods.length) for (const [k, v, at] of [['xp', e.xp - Math.max(...xs), [B.x1 - size * 0.16, B.y0 + h * 2]], ['xm', e.xm + Math.min(...xs), [B.x0 + h, B.y0 + h * 2]], ['yp', e.yp - Math.max(...ys), [(B.x0 + B.x1) / 2, B.y1 - h * 3]], ['ym', e.ym + Math.min(...ys), [(B.x0 + B.x1) / 2, B.y0 + h * 2]]]) T.push([...at, k[0] + (k[1] === 'p' ? '+ ' : '- ') + (Number.isFinite(v) ? len(v) : t('anc.far'))]);
+  if (rods.length) for (const [k, v, at] of [['xp', e.xp - Math.max(...xs), [B.x1 - size * 0.16, B.y0 + h * 2]], ['xm', e.xm + Math.min(...xs), [B.x0 + h, B.y0 + h * 2]], ['yp', e.yp - Math.max(...ys), [(B.x0 + B.x1) / 2, B.y1 - h * 3]], ['ym', e.ym + Math.min(...ys), [(B.x0 + B.x1) / 2, B.y0 + h * 2]]]) T.push([...at, (a.wall ? t('anc.wall.' + k) + ' ' : k[0] + (k[1] === 'p' ? '+ ' : '- ')) + (Number.isFinite(v) ? len(v) : t('anc.far'))]);
   const all2 = L.flatMap(([p, q, r, s]) => [[p, q], [r, s]]), x0 = Math.min(B.x0, ...all2.map((p) => p[0])), y0 = Math.min(B.y0, ...all2.map((p) => p[1])), x1 = Math.max(B.x1, ...all2.map((p) => p[0])), y1 = Math.max(B.y1, ...all2.map((p) => p[1]));
-  return { w: x1 - x0, h: y1 - y0, lines: L.map(([p, q, r, s, k]) => [p - x0, q - y0, r - x0, s - y0, k]), texts: T.map(([x, y, s]) => [x - x0, y - y0, s]) };
+  return { w: x1 - x0, h: y1 - y0, lines: L.map(([p, q, r, s, k]) => [p - x0, q - y0, r - x0, s - y0, k]), texts: T.map(([x, y, s, left]) => [x - x0, y - y0, s, !!left]) };
 }
 /** The outside of rectangles put together: the pieces of their sides that no other covers. */
 function outline(boxes) {
@@ -52,6 +53,6 @@ export function paperAnchor(sk, { w, h }) {
     const [p, q] = [f(a, b), f(c, d)]; if (kind !== 'cone' && kind !== 'shear') { lines.push([...p, ...q, PEN[kind]]); continue; }
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 3)); for (let i = 0; i < n; i++) lines.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, p[0] + (q[0] - p[0]) * (i + 0.6) / n, p[1] + (q[1] - p[1]) * (i + 0.6) / n, PEN[kind]]);
   }
-  for (const [x, y, s] of sk.texts) { let [a, b] = f(x, y); const l = s.length * 1.3; while (used.some(([p, q, m]) => Math.abs(q - b) < 2.6 && p < a + l && a < p + m)) b += 2.7; used.push([a, b, l]); texts.push([a, b, s]); }
+  for (const [x, y, s, left] of sk.texts) { let [a, b] = f(x, y); const l = s.length * 1.3; if (left) a -= l; while (used.some(([p, q, m]) => Math.abs(q - b) < 2.6 && p < a + l && a < p + m)) b += 2.7; used.push([a, b, l]); texts.push([a, b, s]); }
   return { height: h, lines, texts };
 }

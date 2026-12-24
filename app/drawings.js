@@ -42,6 +42,7 @@
  * An attached plate wholly behind the main part's web or top flange is drawn dashed; other outlines overlap. Bolts are not drawn: they are listed,
  * and their holes drawn.
  */
+import { embedSheets } from './embed-sheet.js';
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
 import { getProfile, holeSpot, edgeLines } from './profiles.js';
@@ -1700,7 +1701,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   // web (front) or top flange (top) is drawn dashed where the main part covers it
   const k0 = p.kind;
   const webFar = k0 === 'I' || k0 === 'T' || k0 === 'Z' ? p.tw / 2 : k0 === 'C' || k0 === 'LC' ? -p.width / 2 + p.tw : k0 === 'RHS' || k0 === 'CHS' ? -p.width / 2 + p.t : k0 === 'L' ? -p.width / 2 + p.t : null;
-  const flangeUnder = ['I', 'C', 'T', 'LC', 'Z'].includes(k0) ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
+  const flangeUnder = main.embed ? -p.depth / 2 : ['I', 'C', 'T', 'LC', 'Z'].includes(k0) ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
   const frontOcc = webFar === null ? [] : [out.map(([x, v]) => [X(x), Yf(v)])];
   const behindWeb = (b) => webFar !== null && Math.min(...b.pts.map((q) => q[1])) >= webFar - 0.01;
   const places = [];   // where the plates' marks go: { x, y, marks, ids }
@@ -2155,6 +2156,7 @@ function flangeMark(S, g, r, w, v, turn = false) {
   const beam = g.parts.find((p) => w.between.includes(p.id) && p.type === 'beam'), plate = g.plates.find((p) => w.between.includes(p.id)); if (!beam) return;
   let at;
   if (w.zone) { const f = beam.frame, d = beam.profile.d / 2, up = w.zone * Math.sign(f.v[2] || 1), x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', q = w.open && dot(w.open, f.v) * up < 0 ? d - beam.profile.tf : d; at = toWorld(f, endX(beam, x, 0, up * q), 0, up * q, beam.voff || 0); }
+  else if (g.as === 'embed') { const x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', d = beam.profile.d / 2; at = toWorld(beam.frame, endX(beam, x, 0, d), 0, d, beam.voff || 0); }   // all round the member: where its upper flange meets the plate
   else if (plate) { const far = worldCorners(plate).map((c) => [c, dot(sub(c, g.o), v.R) * Math.sign(dot(sub(mul(add(beam.start, beam.end), 0.5), g.o), v.R))]).sort((a, b) => b[1] - a[1] || b[0][2] - a[0][2]); at = far[0][0]; } else return;
   const q = r.loc(at), tip = [r.X(q[0]), r.Y(q[1])], low = q[1] < (v.win[2] + v.win[3]) / 2, dir = w.zone ? 1 : q[0] < 0 ? -1 : 1;
   S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, turn, dir, reach: 7, below: low }));
@@ -2198,7 +2200,7 @@ export function fieldSheets(state, built, marks) {
       for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
       for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade })); }
       notes.push(...fieldZoneNote(g));
-      const flanges = g.as === 'moment' || g.as === 'beamplate';   // the site welds of flanges say what they are and where
+      const flanges = g.as === 'moment' || g.as === 'beamplate' || g.as === 'embed';   // the site welds of flanges say what they are and where
       if (flanges) for (const s of new Set(g.fieldWelds.filter((w) => !w.hand).map((w) => t('sheet.field.site', { weld: weldWords(w, marks) })))) notes.push(s);
       else if (!isLarge(g)) for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
@@ -2754,6 +2756,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   ];
   raw.push(...views(''));
   raw.push(...make('anchor', { kind: 'anchor' }, () => anchorSheet(state, built, marks, raw.length)));
+  raw.push(...make('embeds', { kind: 'anchor' }, () => embedSheets(KIT, state, built, marks, raw.length)));
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
