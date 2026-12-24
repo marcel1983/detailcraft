@@ -113,6 +113,7 @@ export const COMMANDS = [
   C('output.weldlist', 'output', 'bi-lightning-charge', M('data-output-menu', 'weldlist')),   // MW.659: the Welds tab (weld-ui.js)
   C('output.report', 'output', 'bi-clipboard-data', M('data-output-menu', 'report')),
   C('output.xlsx', 'output', 'bi-file-earmark-spreadsheet', M('data-output-menu', 'xlsx')),
+  C('output.ownreports', 'output', 'bi-table', M('data-output-menu', 'ownreports')),   // orep-ui.js
   C('output.kiss', 'output', 'bi-file-earmark-arrow-down', M('data-output-menu', 'kiss')),
   C('output.exchange', 'output', 'bi-box-arrow-up-right', M('data-output-menu', 'exchange')),   // xch-ui.js
   C('output.bcf', 'output', 'bi-chat-square-text', M('data-output-menu', 'bcf')),   // bcf-ui.js
