@@ -4,7 +4,7 @@
  *
  *   checkJoint(state, conn, built, force, { method, D }) → { rows, summary, assume: [[key, vars]], method, force, kind }      force { V, N, M, H } in kN and kN·m
  *   checkCases(state, conn, built, cases, { version }) → { method, cases: [{ name, …checkJoint }], worst, rows, summary, assume }      cases [{ name, V, N, M, H }]: the worst.
- *                                                       version: the model's, so that its frame is not made again when only the panel is drawn
+ *                                                       seen: see describe.js; version: the model's, so that its frame is not made again when only the panel is drawn
  *       ratio of every limit state over all of them, with the case it is of. No case: a row that says so
  *   modelHash(state, conn) → 8 hexadecimal figures of everything the check reads: another hash, another model
  *
@@ -47,8 +47,8 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type };
 }
 
-export function checkCases(state, conn, built, cases, { method = null, version = null } = {}) {
-  const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built);
+export function checkCases(state, conn, built, cases, { method = null, version = null, seen = null } = {}) {
+  const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built, { seen });
   if (!cases?.length) cases = kindAsk(conn, 'cases', conn) || [];
   const seis = seismicCheck(state, conn, built, D);   // a prequalified connection's own rows, which need no case
   if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); const rows = [...C.R.rows, ...(seis?.rows || [])]; return { method: how, cases: [], worst: null, rows, summary: summary(rows), assume: seis?.assume || [], ...(seis ? { seis: true } : {}) }; }

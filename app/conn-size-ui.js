@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * conn-size-ui.js — the two buttons of the strength check that try sizes (conn-size.js): a prequalified connection by its rules, and plates for the column when the check asks for them.
+ *
+ *   sizeButtons({ conn, res, state, edit, print, t, set }) → [button …]      res: checkCases' answer. What changed is written out, setting by setting
+ */
+import { el } from './ui-util.js';
+import { seismicOf } from './conn-seismic.js';
+import { proposeColumn, sizeSeismic, asksColumn } from './conn-size.js';
+import { paramLabel, PARAM_CHOICES } from './connections.js';
+import { allParams } from './conn-kinds.js';
+import { lsText, placeText, ratioText } from './aisc/report.js';
+import { lenText } from './dim-style.js';
+
+const PLAIN = new Set(['rows', 'fpRows', 'tabSlope', 'wBevel', 'fBevel', 'fpBevel']);
+const shown = (k, v, t) => (PARAM_CHOICES[k] ? t('app.conn.choice.' + k.toLowerCase() + '.' + v) : typeof v === 'number' ? (PLAIN.has(k) ? String(v) : lenText(v)) : String(v));
+
+export function sizeButtons({ conn, res, state, edit, print, t }) {
+  const go = (find, done) => () => {
+    const r = find(state, conn); if (r.why) return print(t('aisc.size.why.' + r.why));
+    const at = allParams(conn), list = Object.entries(r.params).map(([k, v]) => paramLabel(conn.type, k) + ' ' + shown(k, at[k], t) + ' → ' + shown(k, v, t)), names = [...new Set(r.left.map((q) => lsText(q, t) + ', ' + placeText(q, t) + ' (' + ratioText(q.ratio) + ')'))], left = names.length ? t('aisc.size.left', { list: names.slice(0, 5).join('; ') + (names.length > 5 ? ' …' : '') }) : t(done);
+    if (!list.length) return print(t('aisc.size.same') + (names.length ? ' ' + left : ''));
+    if (edit(t('aisc.size.undo'), (tx) => tx.updateConnection(conn.id, r.params)) !== null) print(t('aisc.size.done', { list: list.join('; ') }) + ' ' + left);
+  };
+  const button = (key, data, fn) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', [data]: '', title: t('aisc.size.' + key + '.title'), onclick: fn }, t('aisc.size.' + key)), out = [];
+  if (seismicOf(conn)) out.push(button('seis', 'data-aisc-size', go(sizeSeismic, 'aisc.size.done.ok')));
+  if (asksColumn(conn, res)) out.push(button('column', 'data-aisc-column', go(proposeColumn, 'aisc.size.done.column')));
+  return out;
+}

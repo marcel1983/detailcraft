@@ -20,6 +20,7 @@ import { worldCorners } from './plate.js';
 import { handTip } from './hand-welds.js';
 import { slotsOf } from './part-cuts.js';
 import { weldForm } from './marks.js';
+import { seismicOf } from './conn-seismic.js';
 import { TWIN } from './double-angle.js';
 import { bracingViews, nearJoint } from './bracing-detail.js';   // braces on one gusset
 
@@ -138,12 +139,15 @@ export function fieldTypes(state, built, marks) {
   return [...by.values()].sort((p, q) => order.indexOf(p.type) - order.indexOf(q.type) || q.count - p.count).map((g) => finish(g, built));
 }
 
+/** The far end of a flange's radius cut, on the beam's axis: the detail shows the whole cut (conn-seismic.js). A doubler, which can stand far past the joint, does not make the view larger. */
+function cutEnd(conn, parts) { const b = seismicOf(conn) === 'rbs' && parts.find((p) => p.id === conn.beam), l = b?.protect?.[conn.end]; return l ? [toWorld(b.frame, conn.end === 'start' ? l : b.length - l, 0, 0, b.voff || 0)] : []; }
+
 /** The windows of the two views and the solids to draw. */
 function finish(g, built) {
   const { o, main, parts, plates, bolts, conn, as } = g;
   const info = as === 'bracing' ? built.infos.get(conn.id) : null, twins = info ? [...parts.map((p) => built.byId.get(p.id + TWIN)).filter(Boolean), ...(g.under || [])] : [];
   const solids = [...parts.map(partSolid), ...twins.map(partSolid), ...plates.map(partSolid), ...bolts.flatMap(boltSolids)];
-  const joint = [...plates.filter((p) => !isBar(p)).flatMap(worldCorners), ...bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.length))]), ...g.fieldWelds.filter((w) => w.hand).flatMap((w) => w.path)], pts = [...joint];
+  const joint = [...plates.filter((p) => !isBar(p) && !/\.db[12]$/.test(p.id)).flatMap(worldCorners), ...cutEnd(conn, parts), ...bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.length))]), ...g.fieldWelds.filter((w) => w.hand).flatMap((w) => w.path)], pts = [...joint];
   const deep = Math.max(...parts.map((p) => Math.max(p.profile.depth, p.profile.width)));
   // each member's section where the joint is, so its whole depth shows
   for (const p of [...parts, ...plates.filter(isBar)]) { const x = Math.max(0, Math.min(p.length, dot(sub(o, p.frame.o), p.frame.x))); for (const u of [-1, 1]) for (const v of [-1, 1]) pts.push(toWorld(p.frame, x, u * p.profile.width / 2, v * p.profile.depth / 2, p.voff || 0)); }

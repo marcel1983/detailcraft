@@ -152,12 +152,12 @@ export function drawTail(S, [x, y], dir, text, h = 2) {
 
 export function weldFrom(w, tail = '') {
   if (w.hand) return handSymbol(w, tail);
-  const g = w.groove, more = { ...(w.allRound ? { around: true } : {}) }, say = (...l) => { const s = l.filter(Boolean).join(' '); return s ? { tail: s } : {}; };
+  const cjp = w.dc ? 'CJP DC' : 'CJP', g = w.groove, more = { ...(w.allRound ? { around: true } : {}) }, say = (...l) => { const s = l.filter(Boolean).join(' '); return s ? { tail: s } : {}; };
   if (w.kind === 'cjp' || w.kind === 'pjp') {
-    if (!g?.angle) return { arrow: null, other: null, ...more, ...say(tail || (w.kind === 'cjp' ? 'CJP' : t('sheet.weld.tbd'))) };
+    if (!g?.angle) return { arrow: null, other: null, ...more, ...say(tail || (w.kind === 'cjp' ? cjp : t('sheet.weld.tbd'))) };
     const side = sideOf({ type: 'bevel', angle: g.angle, ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...(w.kind === 'pjp' ? { S: g.depth || null, E: g.throat || null } : {}) });
     const back = g.double ? { ...side } : w.kind === 'pjp' ? null : { type: g.bar ? 'backing' : 'back' };
-    return { arrow: side, other: back, ...more, ...say(tail || (w.kind === 'cjp' ? 'CJP' : weldPending(w) ? t('sheet.weld.tbd') : '')) };
+    return { arrow: side, other: back, ...more, ...say(tail || (w.kind === 'cjp' ? cjp : weldPending(w) ? t('sheet.weld.tbd') : '')) };
   }
   const side = w.size ? { type: 'fillet', size: w.size } : null;
   return { arrow: side, other: side && w.both ? { ...side } : null, ...more, ...say(tail || (side ? '' : t('sheet.weld.tbd'))) };

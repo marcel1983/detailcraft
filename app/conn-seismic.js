@@ -3,7 +3,7 @@
  * conn-seismic.js — which prequalified connection of AISC 358-22 a moment connection says it is, its protected zone and its demand critical welds. No DOM. mm.
  *
  * The setting `preq` (moment) or `epreq` (end plate) only NAMES it: the pieces are made from the other settings as ever, and aisc/seismic.js checks them against the
- * limits and the design steps of that chapter. seismic-size.js sets the pieces by the rules when it is asked to.
+ * limits and the design steps of that chapter. conn-size.js sets the pieces by the rules when it is asked to.
  *
  *   seismicOf(c) → 'rbs' | 'wufw' | 'bfp' | '4e' | '4es' | '8es' | null
  *   CHAPTER      the chapter of AISC 358-22 of each

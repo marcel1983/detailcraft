@@ -14,7 +14,6 @@
  */
 import { add, sub, dot, mul, toWorld } from '../geom.js';
 import { props } from '../frame/frame-design-aisc.js';
-import { sectionOf } from '../frame/frame-model.js';
 import { allParams, kindHas } from '../conn-kinds.js';
 import { seismicOf, plateStiffener } from '../conn-seismic.js';
 import { describe } from './describe.js';
@@ -39,7 +38,11 @@ const PLATE = { A36: [1.3, 1.2], 'A572 Gr 42': [1.3, 1.0], 'A572 Gr 50': [1.1, 1
 export function expected(name, product) { const t = product === 'plate' ? PLATE : SHAPE, r = Object.hasOwn(t, name) ? t[name] : null; return r && { ry: r[0], rt: r[1] }; }
 export function wide(name) { const m = /^W(\d+)\s*[xX×]\s*([\d.]+)$/.exec(String(name).trim()); return m ? { nominal: Number(m[1]), lb: Number(m[2]) } : null; }
 
-const profileProps = (prof) => props({ d: prof.d, bf: prof.bf, tw: prof.tw, tf: prof.tf, r: prof.r || 0 }, sectionOf(prof));
+/** Zx (props of the frame design) and ry of an I section, fillets counted. Its torsion constant is not asked for: that one takes long to work out. */
+function profileProps({ d, bf, tw, tf, r = 0, area }) {
+  const hc = d - 2 * tf, F = (1 - Math.PI / 4) * r * r, Iz = tf * bf ** 3 / 6 + hc * tw ** 3 / 12 + 4 * F * (tw / 2 + 0.2234 * r) ** 2, A = area > 0 ? area : 2 * bf * tf + hc * tw + 4 * F;
+  return props({ d, bf, tw, tf, r }, { A, Iy: 0, Iz, J: 0 });
+}
 /** How far the hinge is from the column's face: 5.7-5, 6.7-1 and 6.7-2, 7.5-5, 8.6. */
 export function hinge(c, bp) {
   const p = allParams(c), k = seismicOf(c);

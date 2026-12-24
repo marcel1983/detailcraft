@@ -42,6 +42,7 @@ import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
 import { fullPages } from './user-views.js';
 import { finishSheet } from './sheet-finish.js';
 import { packPlan, packSheets } from './part-sheets.js';
+import { drawZones, zoneNotes } from './sheet-protect.js';
 import { shopWelds, drawMemberWelds } from './member-welds.js';
 import { drawTitle } from './title-layout.js';
 import { weldForm } from './marks.js';
@@ -300,6 +301,7 @@ function drawPart(part0, info) {
     track.using(own);
   }
   S.toView(null);
+  drawZones(S, part, { X: ex, Y: ey, h2: H / 2 });
   if (!isPlate) moreWelds = drawMemberWelds(S, part, { ex, ey, fy: flange, info });
 
   // section
@@ -367,7 +369,7 @@ function drawPart(part0, info) {
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of endBevelRows(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }   // the flanges a groove weld has beveled
   for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
-  for (const line of slotNotes(part).flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  for (const line of [...zoneNotes(part), ...slotNotes(part)].flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
