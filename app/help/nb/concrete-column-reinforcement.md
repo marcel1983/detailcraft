@@ -39,7 +39,7 @@ Hver endring er ett angrsteg.
 |---|---|
 | Langsgående jern | 8 jern #8 (en ring på 3 × 3), hvert 4375 mm langt: 3600 mm søyle pluss en 775 mm skjøt over den |
 | Skjøt | 757 mm nødvendig for en trykkskjøt (ACI 318-19 25.5.5.1, fy 420), 775 mm gitt: behovet avrundet opp til neste 25 mm |
-| Bøyler | 17 bøyler #3, hver med en kuttlengde på ca. 1359 mm, med 150 mm avstand i de to 600 mm endesonene og 300 mm mellom |
+| Bøyler | 17 bøyler #3, hver med en kuttlengde på ca. 1426 mm, med 150 mm avstand i de to 600 mm endesonene og 300 mm mellom |
 | Stålandel | 2,5 % av brutto tverrsnitt (grenser 1 % til 8 %, ACI 318-19 10.6.1.1) |
 | Fri avstand mellom jernene | 112 mm (krever minst 40 mm, ACI 318-19 25.2.3) |
 | Bøyleavstand | 300 mm (tillatt 400 mm: det minste av 16 jerndiametre, 48 bøylediametre og den mindre siden, ACI 318-19 25.7.2.1) |

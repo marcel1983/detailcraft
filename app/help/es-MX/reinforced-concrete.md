@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 35e8dd7a
+from: 2f064eba
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -131,6 +131,12 @@ Las barras en U alrededor de los bordes libres de una losa y en los extremos de 
 
 Las barras idénticas comparten una misma marca: las zapatas conservan marcas F (5F1), las vigas reciben B, las columnas C, las losas S y los muros W (7B1, 8C1, 4S2). La pestaña {{ui:Tabla de doblado}} y su CSV ahora enumeran cada barra de la estructura, con las zapatas primero. {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}} la descarga.
 
+:::warning
+**Listas hechas con versiones anteriores: revise los estribos.** Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos, porque se tomaba que cada gancho empezaba antes de rodear la varilla de la esquina. Sin importar el tamaño del estribo, a cada uno le faltaban 67 mm en #3, 90 mm en #4, 112 mm en #5, 57 mm en H8, 71 mm en H10 y 85 mm en H12. Un estribo cortado con esa lista tiene los ganchos demasiado cortos o queda chico. Las longitudes y los pesos ya son correctos, y las marcas no cambiaron: si una lista anterior muestra una longitud menor para la misma marca, mida las varillas cortadas con ella antes de usarlas y consulte al ingeniero por las que ya estén colocadas. Los estribos con ganchos de 90° estaban bien. La tabla de doblado y las hojas de doblado llevan este aviso mientras la estructura tenga estribos de este tipo. El archivo CSV solo contiene la tabla.
+:::
+
+Las colas de los ganchos de 135° necesitan espacio dentro del estribo. En una sección pequeña pueden llegar al lado opuesto; las revisiones dicen entonces cuánto entran y cuánto espacio hay.
+
 ## Planos de taller
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Concreto}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con una elevación (una planta en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o amarres y los traslapes acotados, y una sección en el centro; después, las hojas de doblado de barras enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
@@ -139,7 +145,7 @@ Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada c
 
 ## Barras de un archivo IFC
 
-{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué. Las varillas con patas iguales pero dobleces distintos reciben marcas distintas, y la tabla da el ángulo de cada doblez de una varilla sin forma estándar (el signo menos indica que dobla hacia el otro lado).
+{{ui:Archivo}} › {{ui:Importar IFC}} ahora lee IfcReinforcingBar: el disco barrido a lo largo de su eje regresa como patas rectas y dobleces, con su diámetro, su marca y el elemento que la contiene. Las barras se conservan tal como se leyeron (no se convierten en reglas de una viga ni de una losa), se muestran en la vista, aparecen en la tabla de doblado y se vuelven a escribir con la exportación IFC. El informe de importación indica cuántas barras se leyeron, de qué tamaños, en cuántos elementos, y qué se omitió y por qué. Las varillas con patas iguales pero dobleces distintos reciben marcas distintas, y la tabla da el ángulo de cada doblez de una varilla sin forma estándar (el signo menos indica que dobla hacia el otro lado). Los estribos cerrados que escribió una versión anterior de DetailCraft se quedan tan cortos como están en el archivo, y un aviso junto a la tabla dice cuántos son.
 
 Una viga, columna, losa o muro de ese archivo que contenga barras o cuyo material sea concreto no se toma como acero; el informe lo indica. La exportación IFC propia de DetailCraft incluye la definición de cada elemento de concreto, así que regresa como él mismo, y sus barras se vuelven a generar a partir de ella. Los ajustes de diseño (norma, resistencias, largo comercial) vuelven con él; un archivo de una versión anterior no los trae, y el informe dice cuáles se usaron.
 

@@ -39,7 +39,7 @@ Setiap perubahan adalah satu langkah urungkan.
 |---|---|
 | Tulangan longitudinal | 8 batang #8 (cincin 3 × 3), masing-masing 4375 mm panjangnya: kolom 3600 mm ditambah sambungan lewatan 775 mm di atasnya |
 | Sambungan lewatan | 757 mm dibutuhkan untuk sambungan lewatan tekan (ACI 318-19 25.5.5.1, fy 420), 775 mm disediakan: kebutuhan dibulatkan ke kelipatan 25 mm berikutnya |
-| Pengikat | 17 pengikat #3, masing-masing dengan panjang potong sekitar 1359 mm, berjarak 150 mm di kedua zona ujung 600 mm dan 300 mm di antaranya |
+| Pengikat | 17 pengikat #3, masing-masing dengan panjang potong sekitar 1426 mm, berjarak 150 mm di kedua zona ujung 600 mm dan 300 mm di antaranya |
 | Rasio tulangan | 2.5 % dari penampang bruto (batas 1 % sampai 8 %, ACI 318-19 10.6.1.1) |
 | Jarak bersih batang | 112 mm (minimal 40 mm, ACI 318-19 25.2.3) |
 | Jarak pengikat | 300 mm (diizinkan 400 mm: yang terkecil dari 16 diameter batang, 48 diameter pengikat, dan sisi yang lebih kecil, ACI 318-19 25.7.2.1) |

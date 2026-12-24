@@ -9,12 +9,13 @@
  *   elementSheet(item, o) → sheet         item = { el, res, marks: [{ group, mark }] } (elements.js + schedule.js)
  *   bendingSheets(rows, o) → [sheet]      rows = the schedule's rows (rebar.js footing rows and schedule.js rows alike)
  *   o = { paper: { w, h, key, k }, textWidth(s, h, bold), w(key, vars) → text, model, ref, date, label(row) → text, bar(name) → bar,
- *         barLabel(name) → text, shapeCode(shape) → text, scheduleDims(shape, dims) → { A, B, C }, codeName, codesName, first, total }
+ *         barLabel(name) → text, shapeCode(shape) → text, scheduleDims(shape, dims) → { A, B, C }, codeName, codesName, first, total,
+ *         listNotes: [text] (what the bender has to know, on every bending sheet) }
  *   sheet = { w, h, paper, items: [{ k: 'path', pts, w, dash, closed } | { k: 'text', s, x, y, h, align, rot, bold } | { k: 'circle', c, r, w }],
  *             title, kind: 'rc-element' | 'rc-bending', scale, labels: [mark…], dims: [{ value, label }] }
  * Same item vocabulary as drawings.js / shop.js, so pdf.js, dwgout.js and the preview canvas draw them.
  */
-import { tessellate } from './bars.js';
+import { tessellate, closedTie } from './bars.js';
 import { beamFrame, columnFrame, panelFrame } from './elements.js';
 
 const SCALES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500];
@@ -220,6 +221,26 @@ export function elementSheet(item, o) {
 
 const isTie = (shape) => shape === 'T' || shape === 'T90';
 
+const besideTitle = (paper) => paper.w - 190 - 6 - 21;   // mm free left of the title block (sheetKit)
+/** What the bender has to know (o.listNotes: ties too short in old lists): left of the title block, or on a narrow sheet over it, in smaller letters if need be. */
+function listNotes(K, o, x, under) {
+  if (!o.listNotes?.length) return;
+  const beside = besideTitle(K.S), wide = beside >= 60, max = wide ? beside : K.S.w - 14 - x, top = wide ? 45 : under, room = top - (wide ? 13 : 47.5);
+  let h = 2.2, lines;
+  for (; ; h -= 0.1) { lines = wrapped(o.listNotes, max, h, o.textWidth); if (h < 1.45 || (lines.length - 1) * h * 1.35 <= room) break; }
+  lines.forEach((s, i) => K.T(s, x, top - i * h * 1.35, h, { bold: true }));
+}
+/** Texts broken into lines no wider than `max` mm. */
+function wrapped(texts, max, h, textWidth) {
+  const out = [];
+  for (const s of texts) {
+    let line = '';
+    for (const word of String(s).split(' ')) { const next = line ? line + ' ' + word : word; if (line && textWidth(next, h, true) > max) { out.push(line); line = word; } else line = next; }
+    if (line) out.push(line);
+  }
+  return out;
+}
+
 /** A shape's sketch in a box (x, y bottom-left, w × h). */
 function sketch(K, shape, x, y, wdt, h) {
   const { P } = K, m = 1.2;
@@ -228,14 +249,20 @@ function sketch(K, shape, x, y, wdt, h) {
   else if (shape === 'L') P([[L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'U') P([[L, T2], [L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'T90') P([[L + 4, T2], [L, T2], [L, B], [R, B], [R, T2 - 1], [L + 0.8, T2 - 1], [L + 0.8, T2 - 5]], { w: 0.35 });
-  else if (shape === 'T') { P([[L + 2, B], [R, B], [R, T2], [L, T2], [L, B + 1], [L + 2, B]], { w: 0.35 }); P([[L, T2], [L + 2.5, T2 - 2.5]], { w: 0.35 }); P([[L + 0.6, T2], [L + 3.1, T2 - 2.5]], { w: 0.35 }); }
+  else if (shape === 'T') {   // the tie as it is bent: both hooks round the top left corner
+    const r = 0.8, pts = closedTie([(L + R) / 2, (B + T2) / 2, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], R - L, T2 - B, 2.2 + r * Math.tan(67.5 * Math.PI / 180), 0, 135, r);
+    P(tessellate(pts, r, 5).map((p) => [p[0], p[1]]), { w: 0.35 });
+  }
   else P([[L, B], [(L + R) / 2, T2], [R, B]], { w: 0.35 });
 }
+
+/** Rows on one bending sheet: one less on a narrow sheet that has notes, which go over the title block there. */
+export const bendingRows = (paper, notes) => Math.max(8, Math.floor((paper.h - 110) / 9) - (notes?.length && !(besideTitle(paper) >= 60) ? 1 : 0));
 
 /** Bar-bending sheets: as many as the rows need. */
 export function bendingSheets(rows, o) {
   const k = o.paper.k || 1;
-  const perPage = Math.max(8, Math.floor((o.paper.h - 110) / 9));
+  const perPage = bendingRows(o.paper, o.listNotes);
   const pages = [];
   for (let i = 0; i < Math.max(1, rows.length); i += perPage) pages.push(rows.slice(i, i + perPage));
   return pages.map((page, pi) => {
@@ -257,6 +284,7 @@ export function bendingSheets(rows, o) {
       sketch(K, r.shape, xs[2] + 2, y + 0.8, 24, 7);
       P([[x0, y], [xEnd, y]], { w: 0.13 });
     });
+    listNotes(K, o, x0 + 1, yTop - 6.5 - (page.length + (pi === pages.length - 1 ? 1 : 0)) * 9 - 2.5);
     if (pi === pages.length - 1) {
       const y = yTop - 6.5 - (page.length + 1) * 9;
       const kg = rows.reduce((s, r) => s + r.totalWeight, 0), m = rows.reduce((s, r) => s + r.totalLength, 0) / 1000, n = rows.reduce((s, r) => s + r.count, 0);

@@ -39,7 +39,7 @@ Isbeddel kasta waa hal tallaabo oo ka noqosho.
 |---|---|
 | Birta dhererka | 8 birood #8 (giraan 3 × 3), mid kasta 4375 mm dheer: tiirka 3600 mm oo ku dheeraada lap 775 mm oo kor ku jira |
 | Lap | 757 mm oo loo baahan yahay lap cadaadis (ACI 318-19 25.5.5.1, fy 420), 775 mm la siiyay: baahida oo loo wareejiyay 25 mm xiga |
-| Ties | 17 ties #3, mid kasta dherer gooyid ku dhow 1359 mm, la fogeeyay 150 mm labada aagga dhamaadka 600 mm, iyo 300 mm ka dhexeeya |
+| Ties | 17 ties #3, mid kasta dherer gooyid ku dhow 1426 mm, la fogeeyay 150 mm labada aagga dhamaadka 600 mm, iyo 300 mm ka dhexeeya |
 | Nisbada birta | 2.5 % qaybta buuxa (xadka 1 % ilaa 8 %, ACI 318-19 10.6.1.1) |
 | Fogaanta saafiga ah ee birta | 112 mm (waa in ay ahaataa ugu yaraan 40 mm, ACI 318-19 25.2.3) |
 | Fogaanta ties-ka | 300 mm (oggol 400 mm: ugu yar ee 16 dhexroor birta, 48 dhexroor ties-ka iyo dhinaca yar, ACI 318-19 25.7.2.1) |

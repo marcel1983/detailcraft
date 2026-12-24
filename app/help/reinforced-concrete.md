@@ -132,6 +132,12 @@ The cover check reads the mesh at its face and at the edges and names the layer.
 
 Identical bars share one mark: footings keep F marks (5F1), beams get B, columns C, slabs S and walls W (7B1, 8C1, 4S2). The {{ui:Bending schedule}} tab and its CSV now list every bar of the structure, footings first. {{ui:Output}} › {{ui:More}} › {{ui:Bending}} downloads it.
 
+:::warning
+**Lists made with earlier versions: check the ties.** Closed ties and stirrups with 135° hooks used to be listed too short, because each hook was taken to begin before it had gone round the corner bar. Whatever the size of the tie, each one was short by 67 mm in #3, 90 mm in #4, 112 mm in #5, 57 mm in H8, 71 mm in H10 and 85 mm in H12. A tie cut from such a list has hooks too short, or is too small. The lengths and weights are right now, and the marks did not change: if an older list shows a shorter length for the same mark, measure the bars cut from it before you use them, and ask the engineer about any already placed. Ties with 90° hooks were right. The bending schedule and the bar-bending sheets carry this note while the structure has such ties. The CSV file holds only the list.
+:::
+
+The tails of 135° hooks need room inside the tie. In a small section they may reach the far side; the checks then say how far they reach and what room there is.
+
 ## Shop drawings
 
 Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab, or {{ui:Shop drawing}} beside one element. Each element gets a sheet with an elevation (a plan for a slab) showing every bar and its mark, the stirrup or tie zones and the laps dimensioned, and a section at the middle; then bar-bending sheets list every mark with a sketch of its shape, its dimensions, the number, the cut length and the weight.
@@ -140,7 +146,7 @@ The sheets are made from the model each time, and again after every change while
 
 ## Bars from an IFC file
 
-{{ui:File}} › {{ui:Import IFC}} now reads IfcReinforcingBar: the swept disk along its center line comes back as straight legs and bends, with its diameter, its mark and the element that holds it. The bars are kept as they were read (they are not turned into a beam's or a slab's rules), shown in the view, listed in the bending schedule and written out again with the IFC export. The import report says how many bars were read, of which sizes, in how many elements, and what was left out and why. Bars whose legs are equal but whose bends are not get different marks, and the schedule gives the angle of each bend of a bar with no standard shape (a minus sign: it bends back the other way).
+{{ui:File}} › {{ui:Import IFC}} now reads IfcReinforcingBar: the swept disk along its center line comes back as straight legs and bends, with its diameter, its mark and the element that holds it. The bars are kept as they were read (they are not turned into a beam's or a slab's rules), shown in the view, listed in the bending schedule and written out again with the IFC export. The import report says how many bars were read, of which sizes, in how many elements, and what was left out and why. Bars whose legs are equal but whose bends are not get different marks, and the schedule gives the angle of each bend of a bar with no standard shape (a minus sign: it bends back the other way). Closed ties that an earlier version of DetailCraft wrote stay as short as they are in the file, and a note by the schedule counts them.
 
 A beam, column, slab or wall of that file that holds bars or whose material is concrete is not taken for steel; the report says so. DetailCraft's own IFC export carries each concrete element's definition, so it comes back as itself, and its bars are made again from it. The design settings (code, strengths, stock length) come back with it; a file from an older version has none, and the report says which were used.
 

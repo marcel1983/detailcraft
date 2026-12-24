@@ -39,7 +39,7 @@ Hver ændring er ét fortrydelsestrin.
 |---|---|
 | Længdejern | 8 jern #8 (en 3 × 3-ring), hver 4375 mm lang: den 3600 mm lange søjle plus en 775 mm overlapning ovenpå |
 | Overlapning | 757 mm påkrævet for en trykoverlapning (ACI 318-19 25.5.5.1, fy 420), 775 mm angivet: det påkrævede rundet op til næste 25 mm |
-| Bindere | 17 bindere #3, hver med en tilskæringslængde på ca. 1359 mm, med 150 mm afstand i de to 600 mm endezoner og 300 mm imellem |
+| Bindere | 17 bindere #3, hver med en tilskæringslængde på ca. 1426 mm, med 150 mm afstand i de to 600 mm endezoner og 300 mm imellem |
 | Armeringsprocent | 2.5 % af bruttotværsnittet (grænser 1 % til 8 %, ACI 318-19 10.6.1.1) |
 | Fri afstand mellem jern | 112 mm (kræver mindst 40 mm, ACI 318-19 25.2.3) |
 | Bindeafstand | 300 mm (tilladt 400 mm: det mindste af 16 jerndiametre, 48 bindediametre og den mindre side, ACI 318-19 25.7.2.1) |
