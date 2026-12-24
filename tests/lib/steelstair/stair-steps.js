@@ -95,7 +95,7 @@ export function makeFlight(kit, G, f, Z) {
     // next = { a, z, z0 }: the riser that follows, up to its nosing at z; z0: the walking steel it stands on
     const key = f.id + 'tread' + j, wide = wideAt(j), mid = (front + back) / 2, depth = back - front, under = top - deep;
     if (depth < 30) return;
-    G.steps.push({ flight: f.id, n: f.n, j, front, back, top, level: j === 0 || j === f.risers, key });
+    G.steps.push({ flight: f.id, n: f.n, j, front, back, top, level: j === 0 || j === f.risers, key, ...(grating ? { bars: { deep: tr.barDepth, t: tr.barT, pitch: tr.barPitch } } : {}) });
     const o = { key, group, attachTo: f.main, material: mat, type: 'plate' };
     if (tr.kind === 'folded') {
       const drop = !closed || j === 0 || j === f.risers ? tr.fold : j === 1 ? top - (below ? f.z0 - below.fin : f.s0) : r, F = fold(depth, tr.t, drop);   // closed: down to the tread below
@@ -163,6 +163,7 @@ export function makeFlight(kit, G, f, Z) {
     }
     // end plates bolted through the webs; a grating tread is bought with them on
     const from = grating ? front : inFrom - (closed ? 0 : 15), to = grating ? back : inTo + (closed ? 0 : 15), ats = boltsAt({ boltRow: true, tread: { t: tr.t, bolt: tr.bolt } }, to - from, Z.tw).map((d) => from + d), zf = under - (grating ? -tr.barDepth + tr.endH / 2 : tr.endH / 2);
+    if (grating) G.steps.find((q) => q.key === key).ends = { t: tr.t, h: tr.endH, d: tr.bolt + 2, down: r1(top - zf), at: ats.map((a) => r1(a - front)) };   // what its maker is to weld on
     for (const [sk, sg] of sides) {
       if (!grating) inside(covering(sk, to), to, zf - tr.endH / 2, j);
       const ek = key + (sg > 0 ? 'n' : 'nR');

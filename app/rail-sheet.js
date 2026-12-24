@@ -2,7 +2,7 @@
 /**
  * rail-sheet.js — the assembly sheet of one shop piece of a railing (steelstair/rail-make.js): opened out flat along its line in true shape, the posts and the bars from its end, its slope and heights,
  * and the templates its tubes are coped to. It takes the place of the general assembly sheet, which knows one straight main piece. No DOM.
- *   railSheet(kit, { state, built, marks }, row) → a sheet for drawings.js, or null for an assembly that is not a railing's
+ *   railSheet(kit, { state, built, marks }, row) → a sheet for drawings.js, or two: [it, the piece from above (rail-plan.js)] for one that turns in plan; or null for an assembly that is not a railing's
  *     kit: { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale, partList, assemblyGeometry } of drawings.js
  *   openPart(part, st)  → [[S, z] …] loops: the outline of a part as seen square to the railing, S along its line in plan   (st = a strip of steelstair/rail-line.js)
  */
@@ -16,6 +16,7 @@ import { endX, toWorld, dot } from './geom.js';
 import { rolledPoint, dirAt } from './curve.js';
 import { tessellate } from './plate.js';
 import { unroll } from './saddle.js';
+import { pointsOf, turnsIn, railPlanSheet } from './rail-plan.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, HID = { w: 0.15, dash: [1.6, 1] }, deg = (a) => String(Math.round(a * 10) / 10) + '°', r1 = (v) => Math.round(v * 10) / 10;
 const made = new WeakMap();
@@ -85,9 +86,9 @@ export function railSheet(kit, { state, built, marks }, row) {
   // ---- what is to be known ----
   const slopes = [...new Set(st.V.slice(1).map((v, i) => [st.V[i], v]).filter(([a, b]) => b.S - a.S > 5 && b.S > x0 && a.S < x1).map(([a, b]) => r1(Math.atan2(b.p[2] - a.p[2], b.S - a.S) * 180 / Math.PI)))].filter((v) => v), bays = [];
   if (!hand) for (let i = -1; i < posts.length; i++) { const a = i < 0 ? xa : posts[i], e = i + 1 < posts.length ? posts[i + 1] : xb, bars = run.bars.filter((b) => b.S > a && b.S < e).map((b) => b.S - a); if (bars.length) { if (i < 0 || i + 1 === posts.length) { bays.push({ say: steps(bars.map((v) => r1(v))), edge: i < 0 ? 'start' : 'end', at: i < 0 ? 1 : posts.length }); continue; } const say = steps(bars.map((v) => Math.round(v * 10) / 10)), had = bays.find((b) => b.say === say && !b.edge); if (had) had.at.push(i + 1); else bays.push({ say, at: [i + 1] }); } }
-  const bent = all.filter((p) => p.curve && !p.bought), alone = rec.gen === 3, field = built.welds.filter((w) => w.between.some((q) => marks.asmOf.get(q) === p0.id) && w.between.some((q) => marks.asmOf.get(q) !== p0.id)).length;
+  const bent = all.filter((p) => p.curve && !p.bought), tubes = all.filter((p) => is(p, 'top') || is(p, 'hand')), line = pointsOf(tubes, (p) => along(st, p)), plan = turnsIn(line), field = siteWelds(built, marks, p0.id), anchored = built.bolts.some((b) => b.kind === 'ANCHORBOLT' && b.on?.some?.((q) => marks.asmOf.get(q) === p0.id)) || all.some((p) => is(p, 'base'));
   const notes = [t(hand ? 'sheet.rail.how.hand' : 'sheet.rail.how'), ...(slopes.length ? [t('sheet.rail.slope', { a: slopes.map(deg).join(', ') })] : []), ...bays.map((b) => b.edge ? t('sheet.rail.bars.' + b.edge, { at: b.at, list: b.say }) : t('sheet.rail.bars', { at: b.at.map((i) => i + '–' + (i + 1)).join(', '), list: b.say })),
-    ...(bent.length ? [t('sheet.rail.bent', { list: [...new Set(bent.map((p) => mk(p) + ': ' + bendsOf(p)))].join('; ') })] : []), ...(all.some((p) => is(p, 'splice')) ? [t('sheet.rail.splice')] : []), ...(field ? [t(hand ? 'sheet.rail.field.hand' : alone ? 'sheet.rail.field.steel' : 'sheet.rail.field')] : []),
+    ...(bent.length ? [t('sheet.rail.bent', { list: [...new Set(bent.map((p) => mk(p) + ': ' + bendsOf(p)))].join('; ') })] : []), ...(all.some((p) => is(p, 'splice')) ? [t('sheet.rail.splice')] : []), ...(field.length ? [t('sheet.rail.field.list', { list: field.join('; ') })] : []), ...(anchored ? [t('sheet.rail.field.anchors')] : []), ...(plan ? [t('sheet.rail.plan', { mark: 'A-' + row.mark + ' P' })] : []),
     ...(all.some((p) => p.bought) ? [t('sheet.rail.bought', { list: [...new Set(all.filter((p) => p.bought).map((p) => p.profileName))].join(', ') })] : []), ...(rec.rail.vent === 'tell' ? [t('sheet.rail.vent', { d: sizeText(rec.rail.ventD) })] : rec.rail.vent === 'draw' ? [t('sheet.rail.vent-drawn')] : []), ...(marks.assemblies.some((a) => a !== row && a.ids.some((q) => q.startsWith(p0.stair + '.r'))) ? [t('sheet.rail.hand-of')] : [])];
   const nx = Math.max(list.left, W * 0.56), i0 = S.items.length; let y = list.y - 8; S.T(t('sheet.notes'), nx, y, 2.6, { bold: true }); y -= 4.6;
   for (const q of notes) { for (const l of wrap(q, Math.floor((W - 16 - nx) / 1.35))) { S.T(l, nx, y, 2.1); y -= 3.6; } y -= 1; }
@@ -106,6 +107,12 @@ export function railSheet(kit, { state, built, marks }, row) {
     }
     S.toView(null); if (shown.length < T.length) S.T(t('sheet.rail.templates.more', { n: T.length - shown.length }), 22, 19, 2.1); S.says('templates', T.map((q) => q.key), i1);
   }
-  return { id, kind: 'assembly', title, scale: ratio(n), S, sortKey: 0, asm: A };
+  const first = { id, kind: 'assembly', title, scale: ratio(n), S, sortKey: 0, asm: A };
+  return plan ? [first, railPlanSheet(kit, { marks }, row, { pts: line, all, tubes })] : first;
+}
+/** What is welded at the site: where, the size of the fillet and how many, from the welds of the model between this piece and another. */
+export function siteWelds(built, marks, id) {
+  const by = new Map(); for (const w of built.welds) { const on = w.between.map((q) => marks.asmOf.get(q) ?? q); if (!on.includes(id) || on.every((q) => q === id)) continue; const k = `${w.where} ${w.size ? sizeText(w.size) : ''}`.trim(); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => `${k} (${n})`);
 }
 const bendsOf = (p) => p.curve.runs.filter((r) => r.R).map((r) => `${deg(r.a)} R${sizeText(r1(r.R))}`).join(', ');

@@ -4,7 +4,7 @@
  * The joints are in stair-sheet-joints.js; the order of erection, the treads, the cut list and what the sheets share in stair-sheet-more.js.
  *
  *   stairSheets(kit, ctx, st) → [sheet]       kit = drawings.js KIT; ctx { state, built, marks }; st = a record of state.stairs with gen: 2, or 3 (a railing by itself: only the sheets of the railing and its joints)
- *     ids: 'stair:<id>' (the plan of the first storey), 'stair:<id>:P2' … (the next ones), ':S' (sections), ':A1' (anchors), ':J1' … (joints), ':E1' … (erection), ':T1' … (treads), ':C1' … (cut list)
+ *     ids: 'stair:<id>' (the plan of the first storey), 'stair:<id>:P2' … (the next ones), ':S' (sections), ':A1' (anchors), ':R1' … (where the railing stands), ':J1' … (joints), ':E1' … (erection), ':T1' … (treads), ':C1' … (cut list)
  *   sheetNoOf(id, state) → its number on the title block: 'ST-1-P1', 'ST-1-S' … (stair-model.js stairName)
  *
  * A plan is drawn the way the building's is, x to the right; a stair askew is turned by the smallest angle that sets it square to the sheet, and then has no dimensions to the grids: the table of
@@ -20,6 +20,7 @@ import { stairName } from './stair-model.js';
 import { lane, spot } from './steelstair/stair-path.js';
 import { anchorSheets } from './stair-sheet-anchors.js';
 import { jointSheets } from './stair-sheet-joints.js';
+import { railPlans } from './stair-sheet-rail.js';
 import { roomFor, spotText, erectionSheets, treadSheets, cutSheets, seenView, boxIn, listOf, wrapTo, zText } from './stair-sheet-more.js';
 
 const THIN = { w: 0.18 }, FINE = { w: 0.25 }, HEAVY = { w: 0.5 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] }, GRID = { w: 0.18, dash: [8, 1.5, 1, 1.5] }, Z = [0, 0, 1];
@@ -27,11 +28,12 @@ export function sheetNoOf(id, state) { const [, st, more] = id.split(':'), x = s
 
 export function stairSheets(kit, ctx, st) {
   const { state, built } = ctx, geo = stairGeometry(st, (name) => getProfile(name, state.profiles), steelOf(built.parts)), G = geo.gen;
-  if (!G?.flights.length || !built.parts.some((p) => p.stair === st.id)) return [];
+  if (!(st.gen === 3 ? G : G?.flights.length) || !built.parts.some((p) => p.stair === st.id)) return [];
   const own = built.parts.filter((p) => p.stair === st.id), X = { kit, ctx, st, geo, G, own, part: (key) => built.byId.get(st.id + '.' + key), name: stairName(state, st), W: worldOf(st) };
   X.title = (what, more = {}) => t('sheet.st.' + what, { id: X.name, ...more });
   X.sheet = (more, title, S, scale) => ({ id: 'stair:' + st.id + (more ? ':' + more : ''), kind: 'stair', title, subtitle: t('sheet.st.sub'), number: sheetNoOf('stair:' + st.id + (more ? ':' + more : ''), state), scale, S, sortKey: 0 });
-  return [...G.storeys.map((_, i) => planOf(X, i)), sectionsOf(X), ...anchorSheets(X), ...jointSheets(X), ...erectionSheets(X), ...treadSheets(X), ...cutSheets(X)].filter(Boolean);
+  if (st.gen === 3) return [...railPlans(X), ...jointSheets(X)];
+  return [...G.storeys.map((_, i) => planOf(X, i)), sectionsOf(X), ...anchorSheets(X), ...railPlans(X), ...jointSheets(X), ...erectionSheets(X), ...treadSheets(X), ...cutSheets(X)].filter(Boolean);
 }
 const worldOf = (st) => { const c = Math.cos(st.dir * Math.PI / 180), s = Math.sin(st.dir * Math.PI / 180); return ([a, b], z = 0) => [st.x + c * a - s * b, st.y + s * a + c * b, st.z + z]; };
 const uniq = (list, tol = 1) => [...list].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > tol);
@@ -55,7 +57,8 @@ function planOf(X, i) {
   S.T(title, 22, kit.SHEET.h - 18, 4.2, { bold: true });
   S.T(t('sheet.st.about', { n: s.N, r: lenText(Math.round(s.riser * 10) / 10), g: lenText(Math.round(G.going * 10) / 10), w: lenText(st.width), rise: lenText(Math.round(s.H * 10) / 10), pitch: Math.round(G.pitch * 10) / 10 }), 22, kit.SHEET.h - 24, 2.6);
   let d = ((st.dir % 90) + 90) % 90; if (d > 45) d -= 90; const c = Math.cos(d * Math.PI / 180), q = Math.sin(d * Math.PI / 180), square = Math.abs(d) < 0.01;
-  const V = { o: [st.x, st.y, st.z], R: [c, q, 0], U: [-q, c, 0], N: Z }, at = (p) => { const r = sub(p, V.o); return [dot(r, V.R), dot(r, V.U)]; }, A = (p, z = 0) => at(W(p, z)), box = boxIn(mine, at);
+  const V = { o: [st.x, st.y, st.z], R: [c, q, 0], U: [-q, c, 0], N: Z }, at = (p) => { const r = sub(p, V.o); return [dot(r, V.R), dot(r, V.U)]; }, A = (p, z = 0) => at(W(p, z)), box = boxIn(mine, at), op = st.opening && !st.opening.shaft && Math.abs(s.z1 - G.storeys[i].z1) < 1 ? st.opening : null, hole = op ? [[op.a, op.c], [op.a + op.l, op.c], [op.a + op.l, op.c + op.w], [op.a, op.c + op.w]] : [];
+  for (const q of hole) { const [x, y] = A(q); box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); }
   // the nearest grid lines, when they are near enough to be drawn
   const near = (axis, v, size) => { if (!square) return null; const list = state.grids?.[axis] || []; let g = null; for (const l of list) if (!g || Math.abs(l.at - v) < Math.abs(g.at - v)) g = l; return g && Math.abs(g.at - v) < 0.6 * size + 1500 ? { label: g.label, v: g.at - (axis === 'x' ? st.x : st.y) } : null; };
   const foot = W(f0.foot, 0), size = Math.max(box.x1 - box.x0, box.y1 - box.y0), gx = near('x', foot[0], size), gy = near('y', foot[1], size);
@@ -64,6 +67,7 @@ function planOf(X, i) {
   const X0 = (room.x0 + room.x1) / 2, Y0 = (room.y0 + room.y1) / 2, mx = (v) => X0 + (v - (win.x0 + win.x1) / 2) / k, my = (v) => Y0 + (v - (win.y0 + win.y1) / 2) / k, M = (p) => [mx(p[0]), my(p[1])];
   S.inView('plan', () => {
     seenView(X, S, 'plan', mine, { ...V, win: [box.x0 - 20, box.x1 + 20, box.y0 - 20, box.y1 + 20], step: k }, mx, my, { line: FINE });
+    if (hole.length) S.P(hole.map((q) => M(A(q))), { w: 0.25, dash: [3, 1.2], closed: true });
     const L = mx(box.x0), Rr = mx(box.x1), B = my(box.y0), T = my(box.y1), sides = { B: new Set(), T: new Set(), L: new Set(), R: new Set() }, said = { h: [], v: [] };
     const mid = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
     // what goes along each side: the run of each flight and the depth of its landing beside it, its width at its free end
@@ -93,12 +97,12 @@ function planOf(X, i) {
     for (const [j, cut] of cutsOf(G).entries()) if (cut.f.storey === n) { const f = cut.f, run = (f.risers - 1) * G.going; for (const [p, sg] of [[lane(f, 0, 0), -1], [lane(f, run, 0), 1]]) { const m = M(A(p)), e = M(A(lane(f, (sg > 0 ? run : 0) + 100 * sg, 0))), l = Math.hypot(e[0] - m[0], e[1] - m[1]), u = [(e[0] - m[0]) / l, (e[1] - m[1]) / l], flat = Math.abs(u[0]) > 0.5, at0 = flat ? [u[0] > 0 ? Rr + 1.8 : L - 1.8, m[1]] : [m[0], u[1] > 0 ? T + 1.8 : B - 1.8], to = [at0[0] + 5 * u[0], at0[1] + 5 * u[1]], g = A([0, 0]), look = A(cut.look), v = [Math.sign(Math.round(look[0] - g[0])), Math.sign(Math.round(look[1] - g[1]))];
       S.P([at0, to], HEAVY); S.P([to, [to[0] + 3.4 * v[0], to[1] + 3.4 * v[1]]], FINE); S.P([[to[0] + 5.4 * v[0], to[1] + 5.4 * v[1]], [to[0] + 3.4 * v[0] - v[1], to[1] + 3.4 * v[1] - v[0]], [to[0] + 3.4 * v[0] + v[1], to[1] + 3.4 * v[1] + v[0]]], { ...FINE, closed: true, fill: true }); S.T('ABCD'[j], at0[0] + 2 * u[0] - (v[0] > 0 ? 2.4 : v[0] ? -1.2 : 1), at0[1] + 2 * u[1] + (v[1] > 0 ? -3.6 : v[1] ? 1.2 : -1), 3, { bold: true }); } }
     // the points the stair is set out from
-    const pts = [...flights.flatMap((f) => [[f, 1, 'L'], [f, -1, 'R']].map(([x, sg, e]) => ({ p: W(lane(x, 0, sg * st.width / 2), x.z0 + x.riser), what: t('sheet.st.pt.flight.' + e, { n: x.n }) }))), ...lands.flatMap((l) => [[l.v1, 'L'], [l.v0, 'R']].map(([v, e]) => ({ p: W(spot(l, l.D, v), l.z), what: t('sheet.st.pt.land.' + e, { n: l.n }) })))];
-    pts.forEach((z, j) => { const m = M(at(z.p)); S.P([[m[0] - 1.1, m[1] - 1.1], [m[0] + 1.1, m[1] + 1.1]], FINE); S.P([[m[0] - 1.1, m[1] + 1.1], [m[0] + 1.1, m[1] - 1.1]], FINE); const to = [m[0] < X0 ? -1 : 1, m[1] < Y0 ? -1 : 1]; const q0 = [m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]]; clearOf(S, { x0: q0[0] - 1.7, x1: q0[0] + 1.7, y0: q0[1] - 1.7, y1: q0[1] + 1.7 }); S.C([m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]], 1.7, { ...THIN, fill: null }); S.T(String(j + 1), m[0] + 3.8 * to[0], m[1] + 3.2 * to[1] - 0.8, 2, { align: 'center' }); });
+    const pts = [...flights.flatMap((f) => [[f, 1, 'L'], [f, -1, 'R']].map(([x, sg, e]) => ({ p: W(lane(x, 0, sg * st.width / 2), x.z0 + x.riser), what: t('sheet.st.pt.flight.' + e, { n: x.n }) }))), ...lands.flatMap((l) => [[l.v1, 'L'], [l.v0, 'R']].map(([v, e]) => ({ p: W(spot(l, l.D, v), l.z), what: t('sheet.st.pt.land.' + e, { n: l.n }) }))), ...[hole[0], hole[2]].filter(Boolean).map((q, j) => ({ far: 9, p: W(q, s.z1), what: t('sheet.st.pt.hole.' + (j ? 'far' : 'near')) }))];
+    pts.forEach((z, j) => { const m = M(at(z.p)); S.P([[m[0] - 1.1, m[1] - 1.1], [m[0] + 1.1, m[1] + 1.1]], FINE); S.P([[m[0] - 1.1, m[1] + 1.1], [m[0] + 1.1, m[1] - 1.1]], FINE); const to = [m[0] < X0 ? -1 : 1, m[1] < Y0 ? -1 : 1]; const out = z.far || 3.8, q0 = [m[0] + out * to[0], m[1] + (z.far ? 1.5 : 3.2) * to[1]]; clearOf(S, { x0: q0[0] - 1.7, x1: q0[0] + 1.7, y0: q0[1] - 1.7, y1: q0[1] + 1.7 }); S.C(q0, 1.7, { ...THIN, fill: null }); S.T(String(j + 1), q0[0], q0[1] - 0.8, 2, { align: 'center' }); });
     const x = AREA.x1 - side, y1 = kit.SHEET.h - 34, from = S.items.length; S.T(t('sheet.st.pts'), x, y1, 2.8, { bold: true });
     const rows = pts.map((z, j) => [String(j + 1), z.what, spotText(state, z.p), zText(z.p[2])]);
     let y = listOf(S, x, y1 - 5, [['', t('sheet.st.pts.what'), t('sheet.places.place'), t('sheet.st.level')], ...rows], { right: [3], room: side }) - 5; S.says('points', rows, from);
-    const more = [t('sheet.st.note.points'), t('sheet.st.note.finish'), ...(square ? [] : [t('sheet.st.note.askew', { a: String(Math.round(d * 100) / 100) })]), ...(st.fin && (st.fin.tread || st.fin.landing || st.fin.floor) ? [t('sheet.st.note.fin', { a: sizeText(st.fin.floor), b: sizeText(st.fin.tread), c: sizeText(st.fin.landing) })] : []), t('sheet.st.note.check')];
+    const more = [t('sheet.st.note.points'), ...(op ? [t('sheet.st.note.hole', { l: lenText(op.l), w: lenText(op.w), t: lenText(op.slab) })] : []), ...(G.railing?.groups.length ? [t('sheet.st.note.rail')] : []), t('sheet.st.note.finish'), ...(square ? [] : [t('sheet.st.note.askew', { a: String(Math.round(d * 100) / 100) })]), ...(st.fin && (st.fin.tread || st.fin.landing || st.fin.floor) ? [t('sheet.st.note.fin', { a: sizeText(st.fin.floor), b: sizeText(st.fin.tread), c: sizeText(st.fin.landing) })] : []), t('sheet.st.note.check')];
     for (const s0 of more) for (const l of wrapTo(s0, side, 2.1)) { S.T(l, x, y, 2.1); y -= 3.5; }
   });
   return X.sheet(i ? 'P' + n : '', title, S, kit.ratio(k));

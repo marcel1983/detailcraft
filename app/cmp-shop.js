@@ -68,7 +68,7 @@ export function sinceIssue(B) {
   // a kept mark has the form of its piece at the issue (kept-marks.js): the pieces that had it, and those that have it now, against that; and how many they are, which the drawing says
   const formOf = (of, m) => [printOf(B.marks.forms.get(of + ':' + m) || ''), ...(B.marks.byRule?.others(of, m) || [])], markOf = { part: B.marks.partMark, asm: B.marks.asmMark }, since = (of, k, row) => { const good = new Set([k.s, ...(k.o || [])]), seen = new Map(), ok = (m) => { if (!seen.has(m)) seen.set(m, formOf(of, m).every((q) => good.has(q))); return seen.get(m); }, here = k.ids.filter((id) => B.built.byId.has(id)), lost = k.ids.filter((id) => !B.built.byId.has(id)), ids = [...new Set([...here.filter((id) => !ok(markOf[of].get(id))), ...(row && !ok(row.mark) ? row.ids : [])])]; return { ids, lost, any: !row || ids.length + lost.length > 0 || row.ids.length !== k.ids.length }; };
   for (const x of last.values()) {
-    const [kind, ...rest] = x.sheet.split(':'), name = rest.join(':'), prints = x.parts || null, r = { sheet: x.sheet, number: x.number || '', rev: x.rev, date: x.date, state: 'unknown', ids: [], lost: [] };
+    const [kind, ...rest] = x.sheet.split(':'), name = rest.join(':').replace(/:r\d+$/, ''), prints = x.parts || null, r = { sheet: x.sheet, number: x.number || '', rev: x.rev, date: x.date, state: 'unknown', ids: [], lost: [] };
     if (kind === 'assembly' || kind === 'shop') {
       const of = kind === 'shop' ? 'part' : 'asm', row = rows[of].get(name), k = kept.get(of + ':' + name); r.marks = [name];
       if (!row) r.state = 'gone'; else if (k) { const q = since(of, k, row); r.state = q.any ? 'changed' : 'same'; r.ids = q.ids; r.lost = q.lost; }

@@ -17,6 +17,7 @@ import { box as blockOf } from './rail-free.js';
 
 // i18n-ignore: part roles: written into marks, cut list, NC, IFC and matched by name
 const ROLE = { top: 'Top rail', mid: 'Middle rail', low: 'Bottom rail', post: 'Rail post', bar: 'Baluster', cap: 'Rail end cap', plate: 'Rail infill plate', mesh: 'Rail mesh panel', glass: 'Rail glass panel', cable: 'Rail cable', toe: 'Toe plate', hand: 'Handrail', arm: 'Handrail bracket', wallPlate: 'Handrail wall plate', base: 'Rail base plate', side: 'Rail side plate', sleeve: 'Rail post sleeve', splice: 'Rail splice sleeve' };
+const over = (d) => Math.ceil((1.9 * d + 3) / 5) * 5;   // what an anchor stands over its plate: washer, nut and some thread
 const SPLICE = 150, r2 = (v) => Math.round(v * 100) / 100;
 export const freshRailing = () => ({ runs: [], groups: [], hands: [], clips: 0, vents: 0, cable: null });
 
@@ -236,7 +237,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
           if (Math.hypot(c, c) - Math.hypot(post.w, post.d) / 2 < 1.2 * B.d && c - Math.min(post.w, post.d) / 2 < B.d) kit.say('rail-base-small', { v: B.b });
           T.sheet({ key: k, group: g.name, role: ROLE.base, at: [...P.p, F.z + B.t / 2], x: hd, up: [-hd[1], hd[0], 0], n: [0, 0, 1], t: B.t, shape: box(B.b, B.b), holes: holes.map(([x, y]) => ({ x, y, d: B.d + 2 })), attach: P.key });
           kit.weld({ between: [P.key, k], size: footWeld({ t: B.t }), length: round(post), allRound: true, where: 'post to base plate' });   // i18n-ignore
-          for (const [x, y] of holes) kit.bolt({ d: B.d, length: Math.ceil((B.t + 8 * B.d) / 10) * 10, grip: B.t, grade: 'F1554-36', kind: 'ANCHORBOLT', head: add([...P.p, F.z + B.t], [hd[0] * x - hd[1] * y, hd[1] * x + hd[0] * y, 0]), axis: [0, 0, -1] });
+          for (const [x, y] of holes) kit.bolt({ d: B.d, length: Math.ceil((B.t + 8 * B.d + over(B.d)) / 10) * 10, grip: B.t, grade: 'F1554 Gr 36', kind: 'ANCHORBOLT', proj: over(B.d), head: add([...P.p, F.z + B.t + over(B.d)], [hd[0] * x - hd[1] * y, hd[1] * x + hd[0] * y, 0]), axis: [0, 0, -1] });
         }
       } else if (R.fix === 'top') {
         put(z0, F.slope ? { n: [q.head[0] * F.slope / Math.hypot(1, F.slope), q.head[1] * F.slope / Math.hypot(1, F.slope), -1 / Math.hypot(1, F.slope)], p: [...P.p, z0] } : null);
@@ -310,7 +311,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
           const q = { ...st.at(S), S }, nn = [...(q.n || leg.out), 0], reach = R.handGap + s.w / 2, legK = st.legAt(S).leg, z = q.p[2] + lift - s.d / 2 - 60, face = add([q.p[0], q.p[1], z], mul(nn, reach)), hd = [...q.head, 0], k = key(legK, 'wall');
           if (st.corners.some((c) => c.jump) && holds.length > 200) break;
           T.sheet({ key: k, group: g.name, role: ROLE.wallPlate, at: sub(face, mul(nn, 3)), x: hd, up: [0, 0, 1], n: mul(nn, -1), t: 6, shape: box(60, 110), holes: [[0, -35], [0, 35]].map(([x, y]) => ({ x, y, d: 11 })), attach: null });
-          for (const y of [-35, 35]) kit.bolt({ d: 10, length: 80, grip: 6, grade: 'F1554-36', kind: 'ANCHORBOLT', head: add(sub(face, mul(nn, 6)), [0, 0, y]), axis: nn });
+          for (const y of [-35, 35]) kit.bolt({ d: 10, length: 100, grip: 6, grade: 'F1554 Gr 36', kind: 'ANCHORBOLT', proj: over(10), head: add(sub(face, mul(nn, 6 + over(10))), [0, 0, y]), axis: nn });
           const pk = kit.part(k); if (!arm(sub(face, mul(nn, 6)), q, { plane: { n: nn, p: sub(face, mul(nn, 6)) } }, k, legK) && pk) pk.idle = true; else if (pk) { const b = on([q.p[0], q.p[1], q.p[2] + lift]), main = b && keyOver(b); if (main) pk.attachTo = main; }
         }
       } else for (const r of out.runs) if (r.legs.some((l) => run.includes(l))) r.posts.forEach((S, i) => {
