@@ -4,8 +4,9 @@
  *
  * state.clashRules = [{ id, kind, a, b, gap, off?, name? }]      Absent = the set to start with (DEFAULT_RULES). With one the file is version 11 (model.js).
  *   kind   'touch' they run into each other by more than `gap` mm (a tolerance)      'clear' nearer than `gap` mm
+ *          (against a cloud: 'touch' and 'clear' only; a point deeper in the piece than `gap`, or nearer than it)
  *          'wrench' no room for the socket on the heads and nuts of the bolts of a (gap: how much room, mm)      'twice' the same piece twice in one place (gap: mm)
- *   a, b   a group: GROUPS, 'ref' (all the reference models), 'ref:<id>', 'ref:<id>:type|layer|level|system:<name>'
+ *   a, b   a group: GROUPS, 'ref' (all the reference models), 'ref:<id>', 'ref:<id>:type|layer|level|system:<name>', 'cloud' (all the point clouds), 'cloud:<id>'
  *
  *   rulesOf(state) → [rule]      cleanRules(list) → [rule]  untrusted      setRules(tx, list)      sayRule(rule, state) → its name      sayGroup(g, state)
  */
@@ -23,22 +24,27 @@ export const DEFAULT_RULES = Object.freeze([
   R('wrench-steel', 'wrench', 'bolts', 'steel', WRENCH_ROOM), R('wrench-ref', 'wrench', 'bolts', 'ref', WRENCH_ROOM),
   R('twice-steel', 'twice', 'steel', 'steel', 1), R('twice-bolts', 'twice', 'bolts', 'bolts', 1), R('twice-ref', 'twice', 'ref', 'ref', 1, true),
 ]);
+/** What is checked against a laser scan when there is one and the rules are still those to start with. */
+export const CLOUD_RULES = Object.freeze([R('steel-cloud', 'touch', 'steel', 'cloud', 10), R('steel-cloud-clear', 'clear', 'steel', 'cloud', 50, true)]), CLOUD = /^cloud(:pc-\d{1,9})?$/, isCloud = (g) => CLOUD.test(g);
 const ID = /^[a-z][a-z0-9-]{0,40}$/, REF = /^ref(:rm-\d{1,9}(:(type|layer|level|system):[^\u0000-\u001f\u007f]{0,200})?)?$/;
-export const okGroup = (g) => typeof g === 'string' && (GROUPS.includes(g) || REF.test(g));
+export const okGroup = (g) => typeof g === 'string' && (GROUPS.includes(g) || REF.test(g) || CLOUD.test(g));
 const word = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 export function cleanRule(x) {
   if (!x || typeof x !== 'object' || !ID.test(x.id) || !RULE_KINDS.includes(x.kind) || !okGroup(x.a) || !okGroup(x.b) || typeof x.gap !== 'number' || !(x.gap >= 0 && x.gap <= 5000)) return null;
+  if ((isCloud(x.a) || isCloud(x.b)) && ((isCloud(x.a) && isCloud(x.b)) || (x.kind !== 'touch' && x.kind !== 'clear'))) return null;
   if (x.kind === 'wrench' && x.a !== 'bolts' && x.a !== 'anchors') return null; if ((x.kind === 'clear' || x.kind === 'wrench') && !(x.gap > 0)) return null;
   const name = word(x.name, 120); return { id: x.id, kind: x.kind, a: x.a, b: x.b, gap: x.gap, ...(x.off === true ? { off: true } : {}), ...(name ? { name } : {}) };
 }
 export function cleanRules(list) { const out = [], seen = new Set(); let dropped = 0; for (const x of Array.isArray(list) ? list : []) { const c = out.length < MAX_RULES ? cleanRule(x) : null; if (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); } else dropped++; } return { list: out, dropped }; }
-export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : DEFAULT_RULES);
+/** The set to start with for this model. */
+export const firstRules = (s) => (s.pointClouds?.length ? [...DEFAULT_RULES, ...CLOUD_RULES] : DEFAULT_RULES);
+export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
 /** Puts the rules in the model; the set to start with is not written. */
-export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(DEFAULT_RULES)) delete tx.s.clashRules; else tx.s.clashRules = c.list; }
+export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(firstRules(tx.s))) delete tx.s.clashRules; else tx.s.clashRules = c.list; }
 export const newRuleId = (list) => { let v; do v = 'own-' + Math.floor(1e8 + Math.random() * 9e8); while (list.some((r) => r.id === v)); return v; };
 
 export function sayGroup(g, s) {
-  if (GROUPS.includes(g)) return t('clash.group.' + g); if (g === 'ref') return t('clash.group.ref'); const [, id, by] = g.split(':'), r = (s?.refModels || []).find((x) => x.id === id), name = r ? r.name || t('rm.unnamed') : t('clash.group.gone');
+  if (GROUPS.includes(g)) return t('clash.group.' + g); if (g === 'ref') return t('clash.group.ref'); if (g === 'cloud') return t('clash.group.cloud'); if (isCloud(g)) { const r = (s?.pointClouds || []).find((x) => 'cloud:' + x.id === g); return r ? r.name || t('pc.unnamed') : t('clash.group.gone'); } const [, id, by] = g.split(':'), r = (s?.refModels || []).find((x) => x.id === id), name = r ? r.name || t('rm.unnamed') : t('clash.group.gone');
   return by ? t('clash.group.of', { what: g.split(':').slice(3).join(':') || t('rm.nothing'), by: t('rm.by.' + by), name }) : name;
 }
 export const sayRule = (r, s) => r.name || t('clash.rule.say.' + r.kind, { a: sayGroup(r.a, s), b: sayGroup(r.b, s), gap: String(r.gap) });

@@ -31,6 +31,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'handweld') return ctx.handUi.options();
     if (ST.tool === 'wpick' || ST.tool === 'wface') return ctx.planesUi.options();
     if (ST.tool === 'background') return [el('p', { className: 'dc-note' }, ST.refUi.say())];
+    if (ST.tool === 'cloud') return [el('p', { className: 'dc-note' }, ST.pcUi.say())];
     if (ST.tool === 'refmodel') return [el('p', { className: 'dc-note' }, ST.rmUi.say())];
     if (ST.tool === 'taper') return [...ctx.plateUi.taperOptions(), addByGridForm()];
     if (ST.tool === 'footing') return [el('div', { className: 'dc-props' }, ...gridTurn()), ...ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true)];

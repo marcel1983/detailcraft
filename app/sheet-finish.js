@@ -16,6 +16,7 @@ import { issuedHash } from './sheet-lang.js';
 import { drawUserViews } from './user-views.js';
 import { moveMarks, moveViews, frameOf } from './sheet-moves.js';
 import { drawAnnots } from './annotations.js';
+import { cloudBackground } from './pc-sheet.js';
 
 /** The list `a` with the contents of `b`: the sheet builder's functions keep writing to it. */
 const refill = (a, b) => { if (a === b) return; a.length = 0; for (const x of b) a.push(x); };
@@ -29,7 +30,9 @@ export function finishSheet(sheet, ctx) {
   moveMarks(sheet, ctx);
   moveViews(sheet, ctx);
   drawAnnots(sheet, ctx);
+  const after = cloudBackground(sheet, ctx);   // a laser scan behind it: before the hash, what it cannot show after it
   Object.assign(sheet, issuedHash(contentHash(S.items), sheet.id, ctx.info?.issues || ctx.state?.issues, ctx.plain));
+  after?.();
   return sheet;
 }
 

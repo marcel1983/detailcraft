@@ -25,6 +25,7 @@ $__groupMore = [
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
         ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
         ['background', Lang::t('bg.menu'), Lang::t('bg.menu.title')],   // a drawing under the model (ref-ui.js)
+        ['cloud', Lang::t('pc.menu'), Lang::t('pc.menu.title')],   // a laser scan beside it (pc-ui.js)
         ['refmodel', Lang::t('rm.menu'), Lang::t('rm.menu.title')],   // another trade's 3D model beside it (rmod-ui.js)
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
@@ -309,6 +310,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" tabindex="-1"><?= Lang::e('pc.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="topics" tabindex="-1"><?= Lang::e('bcf.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="prod" tabindex="-1"><?= Lang::e('prod.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="compare" tabindex="-1"><?= Lang::e('cmp.tab') ?></button>

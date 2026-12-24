@@ -22,7 +22,10 @@ export function nearOf(s, p) {
 }
 export const spanOf = (x) => { const s = [x.a, x.b].map((p) => Math.max(...p.box.hi.map((v, i) => v - p.box.lo[i]))); return Math.max(800, Math.min(4000, 1.5 * Math.min(...s))); };
 export const sayPiece = (p) => (p.side ? t('clash.side.' + p.side) + ' ' : '') + (nameOf(p) || p.key);
-export const sayWhat = (x) => (x.kind === 'twice' ? t('clash.d.twice') : x.kind === 'wrench' ? t('clash.d.wrench', { free: x.free, n: x.n || 1 }) : x.d < -0.05 ? t('clash.d.in', { d: (-x.d).toFixed(1) }) : x.open ? t('clash.d.cross') : t('clash.d.apart', { d: Math.max(0, x.d).toFixed(1) }));
+/** Against a laser scan: how many of its points say so. */
+const ofPoints = (x) => (x.b.group === 'cloud' || x.a.group === 'cloud' ? ' (' + t('clash.d.points', { n: x.n || 1 }) + ')' : '');
+export const sayWhat = (x) => sayHow(x) + ofPoints(x);
+const sayHow = (x) => (x.kind === 'twice' ? t('clash.d.twice') : x.kind === 'wrench' ? t('clash.d.wrench', { free: x.free, n: x.n || 1 }) : x.d < -0.05 ? t('clash.d.in', { d: (-x.d).toFixed(1) }) : x.open ? t('clash.d.cross') : t('clash.d.apart', { d: Math.max(0, x.d).toFixed(1) }));
 const partOf = (key) => (/^part./.test(key) ? key.slice(4) : /^footing./.test(key) ? 'footing:' + key.slice(7) : '');
 /** The two pieces of keys (clash-mesh.js), whatever the rule: parts and footings as clash.js names them; those of a reference model without the number it has in this model, which is another when two people each add the same file. */
 export const pairOf = (a, b) => [a, b].map((k) => partOf(k) || k.replace(/^ref:rm-\d+:/, 'ref:')).sort().join('|');

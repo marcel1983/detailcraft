@@ -58,6 +58,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.supply.panel());
     } else if (ST.reportTab === 'backgrounds') {
       out.push(...ST.refUi.panel());
+    } else if (ST.reportTab === 'clouds') {
+      out.push(...ST.pcUi.panel());
     } else if (ST.reportTab === 'refmodels') {
       out.push(...ST.rmUi.panel());
     } else if (ST.reportTab === 'compare') {

@@ -620,6 +620,16 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-rm-body { overflow: auto; }
 .dc-rm-side { display: inline-flex; align-items: center; gap: .4rem; }
 .dc-rm-side input[type="color"], .dc-bg-row input[type="color"] { width: 1.9rem; height: 1.4rem; padding: 0; border: var(--pen-1) solid var(--grid); background: none; }
+/* laser scans (pc-ui.js) */
+.dc-pc-two { display: flex; gap: .4rem; }
+.dc-pc-two > .dc-input { min-width: 0; }
+.dc-pc-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .15rem 1rem; max-height: 14rem; overflow: auto; }
+.dc-pc-legend { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .4rem 0; }
+.dc-pc-legend > span { display: inline-flex; align-items: center; gap: .3rem; }
+.dc-pc-legend i { width: .9rem; height: .9rem; border: var(--pen-1) solid var(--grid); }
+.dc-pc-dev td:nth-child(n+3):not(:nth-child(5)) { text-align: right; white-space: nowrap; }
+.dc-pc-dev td:nth-child(5) { white-space: nowrap; }
+.dc-pc-dlg progress { flex: 1; min-width: 10rem; }
 .dc-rm-piece { border: var(--pen-1) solid var(--grid); padding: .5rem .75rem; margin: .5rem 0; max-height: 26rem; overflow: auto; }
 .dc-rm-piece td { overflow-wrap: anywhere; }
 .dc-rm-found { max-height: 14rem; overflow: auto; }
