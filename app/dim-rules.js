@@ -13,7 +13,7 @@
  *   PART_TYPES, SHEET_TYPES, RULE_TYPES    the kinds a rule can be for
  *   RULE_KEYS                              the settings a rule can have (RULE_KEYS_OF[type]: those that show on its sheets)
  *   typesOf(what) → the kinds a sheet is of, the weakest first; of a sheet with several parts, the kinds they all are: each part is drawn by its own
- *   baseId(id) → the id a sheet's own settings are kept under: a tube's templates have their part drawing's, the pages of the site details the first one's
+ *   baseId(id) → the id a sheet's own settings are kept under: a tube's templates and a view as rolled have their part or assembly drawing's, the pages of the site details the first one's
  *   whatOf(id, { state, built, marks }) → what of a sheet id ({ kind, part?, parts? }, parts: those of a sheet with several, part-sheets.js), or null when there is no such sheet or it has no dimension settings (sheet-context.js)
  *   layersOf(what, id, { state, settings, recs }) → [{ from: 'browser' | 'project' | 'type' | 'sheet', type?, dims }], the weakest first
  *   inForce(layers) → { key: { value, from, type? } } for RULE_KEYS
@@ -27,7 +27,7 @@
  *     draw(kind 'dwg' | 'shop', state, marks, settings) → sheets, drawn as the windows do; marks holds only the assemblies and parts looked at.
  *     Only sheets that are issued or have dimensions moved, and whose settings change, are drawn, twice.
  */
-import { DIM_DEFAULTS, cleanDims, dimStyle } from './dim-style.js';
+import { CURVE_DEFAULTS, DIM_DEFAULTS, cleanDims, dimStyle } from './dim-style.js';
 import { SHEET_LISTS, cleanSetup, drawOptions, recordId } from './sheet-state.js';
 import { recordsOf } from './sheet-context.js';
 import { sheetStatus } from './issues.js';
@@ -36,10 +36,11 @@ import { cellParts, marksOn } from './part-sheets.js';
 export const PART_TYPES = ['beam', 'column', 'brace', 'plate', 'angle', 'tube', 'stair'];
 export const SHEET_TYPES = ['plan', 'elevation', 'anchor', 'field', 'views'];
 export const RULE_TYPES = [...PART_TYPES, ...SHEET_TYPES];
-export const RULE_KEYS = [...Object.keys(DIM_DEFAULTS), 'asmDims'];
+const ALL = [...Object.keys(DIM_DEFAULTS), ...Object.keys(CURVE_DEFAULTS)];
+export const RULE_KEYS = [...ALL, 'asmDims'];
 /** A plan's and an elevation's own dimensions follow only the figures' height and the units; the anchor plan and the site details have rows of holes as well. */
-const GA = ['h', 'units'], ROWS = ['style', 'ord', 'minGap', 'group', 'h', 'units'];
-export const RULE_KEYS_OF = Object.freeze({ ...Object.fromEntries(PART_TYPES.map((k) => [k, RULE_KEYS])), plan: GA, elevation: GA, anchor: ROWS, field: ROWS, views: GA });
+const GA = ['h', 'units', 'curves'], ROWS = ['style', 'ord', 'minGap', 'group', 'h', 'units'];
+export const RULE_KEYS_OF = Object.freeze({ ...Object.fromEntries(PART_TYPES.map((k) => [k, RULE_KEYS.filter((q) => q !== 'curves')])), plan: GA, elevation: GA, anchor: ROWS, field: ROWS, views: GA });
 
 const ROLE = { beam: 'beam', column: 'column', brace: 'brace', stringer: 'stair', plate: 'plate', angle: 'angle' };
 export function typesOf(what) {
@@ -58,7 +59,7 @@ export function dimsFor(what, sheetId, ctx) {
   return Object.assign({}, ctx.info?.dims ? cleanDims(ctx.info.dims) : dimStyle(), ...by.map((k) => rules[k]), own);
 }
 
-export const baseId = (id) => String(id).replace(/^(shop:.*):t\d+$/, '$1').replace(/^field:\d+$/, 'field:1');
+export const baseId = (id) => String(id).replace(/^(shop:.*):t\d+$/, '$1').replace(/^((?:shop|assembly):.*):r\d+$/, '$1').replace(/^field:\d+$/, 'field:1');
 export function whatOf(id, { state = null, model = null, built, marks }) {
   if (String(id).startsWith('parts:')) { const parts = cellParts(id.slice(6), { state: state || model?.state, built, marks }).map((c) => c.part); return parts.length ? { kind: 'shop', part: parts[0], parts } : null; }
   const [, kind, rest] = /^(plan|elevation|assembly|shop|stair|field|anchor|approval|views)(?::(.*))?$/s.exec(baseId(id)) || [];
@@ -72,7 +73,7 @@ export function whatOf(id, { state = null, model = null, built, marks }) {
 export function layersOf(what, id, { state, settings, recs }) {
   const setup = state?.sheetSetup || {}, rules = setup.dimRules || {}, rec = recs.sheetOpts.get(baseId(id)), asm = (o) => (o?.asmDims ? { asmDims: o.asmDims } : {});
   return [
-    { from: 'browser', dims: { ...cleanDims(settings.dims), asmDims: settings.asmDims || 'all' } },
+    { from: 'browser', dims: { ...CURVE_DEFAULTS, ...cleanDims(settings.dims), asmDims: settings.asmDims || 'all' } },
     { from: 'project', dims: { ...setup.dims, ...asm(setup) } },
     ...typesOf(what).filter((k) => rules[k]).map((type) => ({ from: 'type', type, dims: rules[type] })),
     ...(rec?.dims || rec?.asmDims ? [{ from: 'sheet', dims: { ...rec.dims, ...asm(rec) } }] : []),
@@ -100,17 +101,18 @@ export function makeChange(tx, { setup = null, sheets = [] } = {}) {
   for (const x of sheets) tx.setSheetRecord('sheetOpts', x, x.id || null);
 }
 
-const PINS = ['paper', 'asmDims', 'layout', 'sections', 'below'], LOOSE = ['block', 'places', 'nest'];   // what a sheet can have of its own; what only the whole set has
+const PINS = ['paper', 'asmDims', 'layout', 'sections', 'below'], LOOSE = ['block', 'places', 'nest', 'rollNote'];   // what a sheet can have of its own; what only the whole set has
 /** All that decides how one sheet is drawn, sorted out: only what its kind of sheet shows. */
 function optionsAt(id, what, at) {
   const o = drawOptions(at.state, at.settings), rec = at.recs.sheetOpts.get(baseId(id)) || {}, L = inForce(layersOf(what, id, at)), dims = {}, asm = what.kind === 'assembly';
-  for (const k of Object.keys(DIM_DEFAULTS)) dims[k] = L[k].value;
+  for (const k of ALL) dims[k] = L[k].value;
   const all = { paper: rec.paper ?? o.paper, block: o.block, dims };
   if (what.parts) {   // each part by the rules of its kind, under what the sheet has of its own
     const y = (at.state.partSheets || []).find((r) => 'parts:' + r.id === id);
     all.paper = rec.paper ?? y?.paper ?? o.paper;
-    all.each = what.parts.map((part) => { const own = inForce(layersOf({ kind: 'shop', part }, id, at)); return Object.fromEntries(Object.keys(DIM_DEFAULTS).map((k) => [k, own[k].value])); });
+    all.each = what.parts.map((part) => { const own = inForce(layersOf({ kind: 'shop', part }, id, at)); return Object.fromEntries(ALL.map((k) => [k, own[k].value])); });
   }
+  if (what.part?.curve) all.rollNote = at.state.sheetSetup?.rollNote || '';
   if (asm) Object.assign(all, { asmDims: L.asmDims.value, layout: rec.layout ?? o.layout, sections: !!(rec.sections ?? o.sections), below: !!(rec.below ?? o.below), places: !!o.places, nest: o.nest?.splice ? o.nest : null });
   return all;
 }

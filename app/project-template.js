@@ -28,7 +28,7 @@ export const TEMPLATE_VERSION = 2;   // 2: with mark rules a scheme cannot say (
 /** The settings a template may set (the rest stay as the user has them). */
 export const TEMPLATE_KEYS = ['steel', 'hss', 'paper', 'block', 'cadLayers', 'asmDims', 'approval', 'places', 'sections', 'below', 'layout', 'dims', 'barNames', 'shapeCodes', 'kiss', 'nest'];
 const NEST_KEYS = ['stock', 'kerf', 'trim', 'keep', 'stockBy', 'splice', 'spliceMin', 'spliceGap', 'spliceNot'];
-const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'ord', 'minGap', 'units', 'weights'];
+const DIM_KEYS = ['style', 'group', 'h', 'holes', 'edges', 'heights', 'overall', 'ord', 'minGap', 'units', 'weights', 'curves', 'offsets'];
 /** The parts of a project's own drawing setup a template carries: how, never whose (no values, no logo). */
 export const SETUP_PARTS = ['dimRules'];
 

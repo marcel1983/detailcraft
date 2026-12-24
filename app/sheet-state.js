@@ -34,7 +34,7 @@
  *   recId(sheet, own, …rest)    the id of a record about one thing of a sheet, the same after the sheet's mark changes
  *   drawOptions(state, settings) the settings a set is drawn with: the browser's, under what sheetSetup says
  */
-import { cleanDims } from './dim-style.js';
+import { cleanDims, saidCurves } from './dim-style.js';
 import { isPaperKey } from './paper.js';
 import { SETUP_KEYS, cleanNest } from './draw-setup.js';
 
@@ -104,6 +104,7 @@ export function someDims(o) {
   if (!isObj(o)) return null;
   const all = cleanDims(o), out = {};
   for (const k of Object.keys(all)) if (Object.hasOwn(o, k) && (all[k] === o[k] || all[k] === Number(o[k]))) out[k] = all[k];
+  Object.assign(out, saidCurves(o));
   return Object.keys(out).length ? out : null;
 }
 const texts = (o, max) => { const out = {}; if (isObj(o)) for (const [k, v] of Object.entries(o).slice(0, 60)) { const s = KEY.test(k) && k !== '__proto__' ? words(v, max) : ''; if (s) out[k] = s; } return Object.keys(out).length ? out : null; };
@@ -174,10 +175,10 @@ export function cleanSetup(o) {
   if (!isObj(o)) return null;
   const g = isObj(o.logo) ? o.logo : null, names = new Set();
   // approval, places and nest are only the project's: they add sheets, a table and the shop splices to the set (draw-setup.js)
-  const out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
+  const rollNote = words(o.rollNote, 200), out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
     fields: list(o.fields, 60, (f) => { const key = isObj(f) ? words(f.key, 40) : ''; if (!KEY.test(key) || names.has(key)) return null; names.add(key); return { key, label: words(f.label, 60) || key, scope: f.scope === 'sheet' ? 'sheet' : 'project' }; }),
     values: texts(o.values, 400), logo: g && /^[\w-]{8,80}$/.test(g.hash) && vec(g.px, 2, 20000) ? { hash: g.hash, px: vec(g.px, 2, 20000), name: words(g.name, 120) } : null,
-    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}) };
+    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}), ...(rollNote ? { rollNote } : {}) };
   return Object.keys(out).length ? { v: 1, ...out } : null;
 }
 

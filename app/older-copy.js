@@ -4,7 +4,8 @@
  *
  *   olderModel(model, { built, marks }) → { why } when no copy can be made, or { model, marks, own, bare }: the model to write (this one itself
  *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js), forms: how many forms of the generators
- *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js)
+ *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js),
+ *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
  * sheets are kept beside the state (model.js), so the copy is given the same ones.
@@ -15,6 +16,7 @@ import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
+import { withoutRollSet } from './roll-set.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
@@ -31,7 +33,8 @@ export function olderModel(model, { built, marks }) {
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
+  const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls };
 }

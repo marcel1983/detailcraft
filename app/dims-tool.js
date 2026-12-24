@@ -11,6 +11,7 @@ import { MAX_SHIFT, sigOf, spaceAt } from './dim-adjust.js';
 export function dimsTool(host) {
   const { ctx, canvas, bar, sheet, commit, paint, sync } = host;
   const q = (n) => bar.querySelector('[data-dimbar-' + n + ']');
+  const across = (g, d) => (g.dir === 'a' ? d[0] * g.n[0] + d[1] * g.n[1] : g.dir === 'h' ? d[1] : d[0]);   // how far a pointer's way takes a dimension across its line
   let pick = null, drag = null, adding = null;   // adding: null, or { first: snap | null } while a dimension is being added
   let space = null;   // the figure of the row's space clicked: a connection's parameters are matched to it
   const tool = {
@@ -25,14 +26,14 @@ export function dimsTool(host) {
       drag = g ? { p, g } : null;
       return !!g;
     },
-    move(p) { if (drag) { drag.d = drag.g.dir === 'h' ? p[1] - drag.p[1] : p[0] - drag.p[0]; paint(); } },
+    move(p) { if (drag) { drag.d = across(drag.g, [p[0] - drag.p[0], p[1] - drag.p[1]]); paint(); } },
     up() { const d = drag; drag = null; if (d && Math.abs(d.d || 0) >= 0.5) move(d.g, d.d); },
     cancel() { drag = null; },
     again(p) { if (drag) drag.p = p; },
     key(e) {
       if (adding) { if (e.key !== 'Escape') return false; adding = null; host.take(null); say = ''; paint(); sync(); return true; }
       const g = current(); if (!g) return false;
-      const step = e.shiftKey ? 5 : 1, keys = g.dir === 'h' ? { ArrowUp: step, ArrowDown: -step } : { ArrowRight: step, ArrowLeft: -step };
+      const step = e.shiftKey ? 5 : 1, keys = g.dir === 'a' ? Object.fromEntries(Object.entries({ ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }).map(([k, d]) => [k, step * Math.sign(Math.round(across(g, d) * 1e4))]).filter(([, d]) => d)) : g.dir === 'h' ? { ArrowUp: step, ArrowDown: -step } : { ArrowRight: step, ArrowLeft: -step };
       if (keys[e.key]) move(g, keys[e.key]);
       else if (e.key === 'Delete' || e.key === 'Backspace') q('hide').click();
       else if (e.key === 'Escape') { pick = null; paint(); sync(); } else return false;
@@ -57,7 +58,7 @@ export function dimsTool(host) {
   function marksOn() {
     if (adding) { const sn = (sheet()?.adjust?.snaps || []).filter((s) => !adding.first || s.view === adding.first.view); return { dots: sn.map((s) => s.p), marks: adding.first ? [adding.first.p] : [] }; }
     const g = current(), by = drag?.d || 0;
-    return g && !g.hidden ? { box: g.box, dx: drag?.g.dir === 'v' ? by : 0, dy: drag?.g.dir === 'h' ? by : 0 } : null;
+    return g && !g.hidden ? { box: g.box, dx: drag?.g.dir === 'v' ? by : drag?.g.dir === 'a' ? by * g.n[0] : 0, dy: drag?.g.dir === 'h' ? by : drag?.g.dir === 'a' ? by * g.n[1] : 0 } : null;
   }
   const nearest = (p, view) => { let best = null, d = 3; for (const s of sheet()?.adjust?.snaps || []) { if (view && s.view !== view) continue; const e = Math.hypot(s.p[0] - p[0], s.p[1] - p[1]); if (e < d) { d = e; best = s; } } return best; };
   let say = '';   // a passing message in the bar while adding

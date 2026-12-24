@@ -86,6 +86,11 @@ export function dimsOf(sheet) {
   const dims = [];
   for (const line of recs) {
     const r = line.dimRec, parts = pieces.get(r.id) || [line], h = r.dir === 'h';
+    if (r.dir === 'a') {   // along a slope (curve-dims.js): where its extension lines start, as points
+      const [a, b] = line.pts, word = parts.find((i) => i.k === 'text'), len = Math.hypot(b[0] - a[0], b[1] - a[1]), measure = len * r.lfac, up = word ? word.h * CAP / 2 : 0, w = word?.rot || 0;
+      dims.push({ id: r.id, dir: 'a', angle: Math.atan2(b[1] - a[1], b[0] - a[0]), x1: r.from[0], x2: r.from[1], def: [b[0], b[1]], mid: word ? [word.x - Math.sin(w) * up, word.y + Math.cos(w) * up] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: !word ? ' ' : word.s === String(Math.round(measure)) ? '' : word.s, measure, lfac: r.lfac, h: word ? word.h : 2.5, parts });
+      continue;
+    }
     const [a, b] = line.pts, f = Array.isArray(r.from) ? r.from : [r.from, r.from];
     const x1 = h ? [a[0], f[0]] : [f[0], a[1]], x2 = h ? [b[0], f[1]] : [f[1], b[1]];
     const len = Math.abs(h ? b[0] - a[0] : b[1] - a[1]), measure = len * r.lfac, word = parts.find((i) => i.k === 'text');
@@ -155,7 +160,7 @@ export function sheetModel(sheet0, { title = '', layers: set = 'dc', logos = nul
     if (!styles.has(style)) styles.set(style, { name: style, vars: styleVars(d.lfac, d.h) });
     blocks.push({ name, origin: { x: 0, y: 0, z: 0 }, entities: entsOf(d.parts) });
     ents.push({ ...base('DC-THIN'), type: 'DIMENSION', dimType: 0, flags: 32 | 128, block: name, style, defPoint: P3(d.def), textMid: P3(d.mid), xline1: P3(d.x1), xline2: P3(d.x2),
-      angle: d.dir === 'h' ? 0 : Math.PI / 2, measurement: r6(d.measure), text: d.text, textRotation: 0 });
+      angle: d.angle ?? (d.dir === 'h' ? 0 : Math.PI / 2), measurement: r6(d.measure), text: d.text, textRotation: 0 });
   });
   const W = sheet.w, H = sheet.h;
   return {
@@ -253,7 +258,7 @@ export function sheetDxf(sheet0, { title = '', layers: set = 'dc' } = {}) {
   dims.forEach((d, i) => {
     g(0, 'DIMENSION'); g(8, layerName('DC-THIN', set)); g(2, '*D' + (i + 1)); g(3, styleName(d.lfac));
     g(10, d.def[0]); g(20, d.def[1]); g(30, 0); g(11, d.mid[0]); g(21, d.mid[1]); g(31, 0); gi(70, 128); g(1, dxfText(d.text));
-    g(13, d.x1[0]); g(23, d.x1[1]); g(33, 0); g(14, d.x2[0]); g(24, d.x2[1]); g(34, 0); g(50, d.dir === 'h' ? 0 : 90);
+    g(13, d.x1[0]); g(23, d.x1[1]); g(33, 0); g(14, d.x2[0]); g(24, d.x2[1]); g(34, 0); g(50, d.angle !== undefined ? d.angle * 180 / Math.PI : d.dir === 'h' ? 0 : 90);
     count('DIMENSION');
   });
   g(0, 'ENDSEC');
