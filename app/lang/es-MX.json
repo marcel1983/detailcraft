@@ -16508,5 +16508,6 @@
   "bolt.dlg.done": "Pernos con largo nuevo: {n}. Con deshacer se revierte.",
   "bolt.older": "Los largos de perno según la norma se escribieron como largos fijos; {n} pernos tienen otro largo en la copia.",
   "bolt.warn.rod": "Las anclas sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dé más proyección a las anclas.",
-  "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un perno más largo."
+  "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un perno más largo.",
+  "bolt.warn.short-pack": "Los pernos son cortos: {l}. Para {grip} mm de acero, {pack} mm de rondanas sobre las ranuras, la rondana normal y la tuerca hacen falta al menos {need} mm. Serviría {would}."
 }

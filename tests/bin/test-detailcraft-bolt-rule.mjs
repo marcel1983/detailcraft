@@ -73,6 +73,7 @@ for (const type of K.kindTypes()) { const p = K.newParams(type); ok(Object.hasOw
   const { m, id } = tabs(P), b = B.build(m.state), k = Object.assign(Mk.markParts(b), { footingMark: new Map() }), api = new W.IfcAPI(); await api.Init();
   const text = Ifc.writeIfc(m.state, b, k, Rb.bendingSchedule([]), { now: new Date('2026-12-13T00:00:00Z') }), r = await In.importIfc(W, api, new TextEncoder().encode(text));
   eq([...new Set((r.state.bolts || []).map((q) => Math.round(q.length * 10) / 10))].concat(lens(B.build(r.state)).map((v) => Math.round(v * 10) / 10)).filter((v) => v !== 50.8), [], 'IFC there and back: the length'); ok(B.build(r.state).bolts.length === b.bolts.length, 'every bolt', B.build(r.state).bolts.length);
+  ok(text.includes("'Bolt 19.05 x 50.8 (2\") A325'"), 'IFC names it with its inches', text.match(/'Bolt [^']*'/)?.[0]);
   const st = Sw.writeStep(b, k, { name: 'x', bolts: true }), f = Rm.readRefModel(st.data); eq(st.report.failed, [], 'STEP has every piece'); eq([f.n, f.bad.filter(Boolean).length], [st.report.solids + st.report.bolts, 0], 'and every solid is whole');
   const ks = Ki.kissFile(m.state, b, k, { metric: false }), txt = typeof ks === 'string' ? ks : ks.text || ks.data; ok(/2"|\b2\b/.test(txt), 'KISS'); const l = String(txt).split(/\r?\n/).filter((q) => /A325|HS/i.test(q)); ok(l.length > 0, 'KISS names the bolts', l[0]); if (process.env.SHOW) console.log(l.join('\n'));
   // ---- true sizes in the view ----

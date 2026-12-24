@@ -36,7 +36,7 @@ const slots = (b) => b.parts.flatMap((p) => p.holes.filter((h) => !p.washer).map
 const dirOf = (p, h) => { const a = h.slot.a * Math.PI / 180, c = h.face === 'web' ? p.frame.v : p.frame.u; return G.add(G.mul(p.frame.x, Math.cos(a)), G.mul(c, Math.sin(a))); };
 for (const [name, make, g] of KINDS) {
   IN34.now = name;
-  const std = make({ ...IN34(g) }), b0 = std.build(); ok(!b0.parts.some((p) => p.washer) && JSON.parse(std.m.toJSON()).version < 16, name + ': standard holes are an older file, with no washers');
+  const std = make({ ...IN34(g) }), b0 = std.build(); std.m.change('old', (tx) => { for (const c of tx.s.connections) delete c.params.boltStd; }); ok(!b0.parts.some((p) => p.washer) && JSON.parse(std.m.toJSON()).version < 16, name + ': standard holes are an older file, with no washers');
   for (const [n, kind] of [[1, 'over'], [2, 'short'], [3, 'long']]) for (const side of [0, 1]) for (const dir of kind === 'over' ? [0] : [0, 1, 2]) {
     const x = make({ ...IN34(g), ...S3, [g + 'Kind']: n, [g + 'In']: side, [g + 'Dir']: dir, [g + 'Ang']: dir === 2 ? 30 : 0 }), b = x.build(), what = [name, kind, side, dir].join(' ');
     const mine = slots(b).filter(({ h }) => Math.abs(h.d - T[kind][0]) < 0.01 && Math.abs((h.slot?.run || 0) - T[kind][1]) < 0.01), plain = slots(b).filter((q) => !mine.some((r) => r.h === q.h));
@@ -44,7 +44,7 @@ for (const [name, make, g] of KINDS) {
     ok(mine.every(({ p }) => side === 0 ? !p.member || name === 'gusset' && !p.member : name === 'gusset' || name === 'bracing' ? p.member : name === 'splice end plates' ? /\.eb$/.test(p.id) : !!p.member), what + ': in the piece asked for', mine.map((q) => q.p.id).join());
     same(slots(b).length, slots(b0).length, what + ': as many holes as before'); same(b.bolts.length, b0.bolts.length, what + ': as many bolts');
     const w = b.parts.filter((p) => p.washer), out = mine.length; ok(kind === 'long' && !(name === 'splice web' && side) ? w.length > 0 : !w.length, what + ': plate washers only over long slots', w.length);
-    ok(b.bolts.every((q) => q.length % 5 === 0 && q.length >= q.grip + (q.pack?.head || 0) + (q.pack?.nut || 0) + 0.8 * q.d), what + ': the bolts are long enough');
+    ok(b.bolts.every((q) => (q.std ? Math.abs(q.length / 6.35 - Math.round(q.length / 6.35)) < 0.01 : q.length % 5 === 0) && q.length >= q.grip + (q.pack?.head || 0) + (q.pack?.nut || 0) + 0.8 * q.d), what + ': the bolts are long enough');
     for (const q of w) { const near0 = b.bolts.filter((k) => G.len(G.sub(k.head, G.toWorld(q.frame, q.length / 2, 0, 0, 0))) < 400 && k.pack); ok(near0.length > 0, what + ': a bolt has it'); ok(q.length >= T.long[0] + T.long[1] + 19, what + ': it covers the slot wherever the bolt is', q.length); }
     const txt = said(b, x.c[0]).filter((s) => /slip critical/.test(s)); same(txt, [], what + ': slip critical bolts may have it');
     const again = new M.Model(); again.load(x.m.toJSON()); const flat = (m) => m.state.connections.map((c) => JSON.stringify(Object.entries(c.params).sort())); same(flat(again), flat(x.m), what + ': saved and opened'); same(JSON.parse(x.m.toJSON()).version, 16, what + ': file version 16');
@@ -54,7 +54,7 @@ for (const [name, make, g] of KINDS) {
 { const w = (make, p, re, name) => { const x = make({ ...IN34(p.shfKind ? 'shf' : 'sh', make), ...p }); const l = said(x.build(), x.c[0]); ok(re ? l.some((s) => re.test(s)) : !l.some((s) => /J3\.3/.test(s)), name, l.join(' | ')); }, of = (n) => KINDS.find((k) => k[0] === n)[1];
   w(of('gusset'), { shKind: 1 }, /J3\.3\(d\)/, 'oversize needs slip critical'); w(of('gusset'), { shKind: 1, shTight: 2 }, /J3\.3\(d\)/, 'pretensioned is not enough'); w(of('gusset'), { shKind: 2 }, /J3\.3\(e\)/, 'a slot along the brace'); w(of('gusset'), { shKind: 2, shDir: 1 }, null, 'a slot across it is fine'); w(of('gusset'), { shKind: 2, shDir: 2, shAng: 85 }, null, 'nearly across too'); w(of('gusset'), { shKind: 2, shDir: 2, shAng: 60 }, /J3\.3\(e\)/, 'at 60 degrees not');
   w(of('splice flanges'), { shfKind: 3 }, /J3\.3\(e\)/, 'a long slot along a flange plate'); w(of('end plate'), { shKind: 3 }, /J3\.3\(e\)/, 'a long slot up an end plate, where the shear goes');
-  w(of('gusset'), { shTight: 3, grade: 'A307' }, /no pretension/, 'A307 bolts have no pretension'); w(of('gusset'), { shKind: 2, shDir: 1, boltD: 9 }, /has no oversize or slotted/, 'a bolt that is not in the table'); w(of('end plate'), { shTight: 3, shKind: 3, boltL: 50 }, /too short for the nut/, 'a typed length that does not take the washers'); }
+  w(of('gusset'), { shTight: 3, grade: 'A307' }, /no pretension/, 'A307 bolts have no pretension'); w(of('gusset'), { shKind: 2, shDir: 1, boltD: 9 }, /has no oversize or slotted/, 'a bolt that is not in the table'); w(of('end plate'), { shTight: 3, shKind: 3, boltL: 50 }, /too short: 50 mm.*of washers over the slots/, 'a typed length that does not take the washers'); }
 // ---- washers: RCSC Table 6.1 ----
 { const row = (p) => { const x = brace({ boltD: 19.05, hole: 20.6375, ...S3, bracePitch: 120, ...p }), b = x.build(); return b.bolts[0]; };
   const s = row({ shKind: 2 }), t = row({ shKind: 2, shIn: 1 }), o = row({ shKind: 3 }), big = row({ shKind: 2, grade: 'A490', boltD: 28.575, hole: 31.75 }), bigL = row({ shKind: 3, grade: 'A490', boltD: 28.575, hole: 31.75, bracePitch: 150 });

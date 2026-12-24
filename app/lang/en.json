@@ -16636,5 +16636,6 @@
   "bolt.dlg.done": "Bolts with a new length: {n}. Undo takes it back.",
   "bolt.older": "Bolt lengths by the standard were written as plain lengths; {n} bolts have another length in the copy.",
   "bolt.warn.rod": "The anchor rods stand {p} out of the plate and their nut is {nut} high: it does not go on whole. Give them more projection.",
-  "aisc.why.threads-in": "The check was told the threads are out of the shear plane, but in a bolt {l} long the plain shank may end {s} under the head and the last shear plane is at {p}. Choose threads in the shear plane, or a longer bolt."
+  "aisc.why.threads-in": "The check was told the threads are out of the shear plane, but in a bolt {l} long the plain shank may end {s} under the head and the last shear plane is at {p}. Choose threads in the shear plane, or a longer bolt.",
+  "bolt.warn.short-pack": "The bolts are too short: {l}. For {grip} mm of steel, {pack} mm of washers over the slots, the usual washer and the nut they need at least {need} mm. {would} would do."
 }

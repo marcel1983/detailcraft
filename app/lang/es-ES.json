@@ -16515,5 +16515,6 @@
   "bolt.dlg.done": "Tornillos con longitud nueva: {n}. Con deshacer se revierte.",
   "bolt.older": "Las longitudes de tornillo según la norma se escribieron como longitudes fijas; {n} tornillos tienen otra longitud en la copia.",
   "bolt.warn.rod": "Los pernos de anclaje sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dé más saliente a los pernos.",
-  "aisc.why.threads-in": "La comprobación supone la rosca fuera del plano de corte, pero en un tornillo de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un tornillo más largo."
+  "aisc.why.threads-in": "La comprobación supone la rosca fuera del plano de corte, pero en un tornillo de {l} la caña lisa puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un tornillo más largo.",
+  "bolt.warn.short-pack": "Los tornillos son cortos: {l}. Para {grip} mm de acero, {pack} mm de arandelas sobre las ranuras, la arandela normal y la tuerca hacen falta al menos {need} mm. Serviría {would}."
 }

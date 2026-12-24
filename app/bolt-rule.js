@@ -54,8 +54,8 @@ export function boltFaults(bolts) {
   return [...rods.values(), ...worst.values()].map((q) => (q.text ? q : say(q)));
 }
 const say = ({ ref, b, f }) => {
-  const v = { l: lengthText(b, b.length), grip: n1(b.grip), need: n1(f.need), would: f.length ? lengthText(b, f.length) : '', n: f.washers || 0 };
-  return { ref, text: t(f.how === 'short' ? 'bolt.warn.short' : f.length ? 'bolt.warn.runs' : 'bolt.warn.runs-washer', v) };
+  const v = { l: lengthText(b, b.length), grip: n1(b.grip), need: n1(f.need), would: f.length ? lengthText(b, f.length) : '', n: f.washers || 0, pack: n1((b.pack?.head || 0) + (b.pack?.nut || 0)) };
+  return { ref, text: t(f.how === 'short' ? (v.pack === '0' ? 'bolt.warn.short' : 'bolt.warn.short-pack') : f.length ? 'bolt.warn.runs' : 'bolt.warn.runs-washer', v) };
 };
 
 /** What the panel says under a connection's bolts: where their length is from. */

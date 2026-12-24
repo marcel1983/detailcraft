@@ -37,7 +37,7 @@ import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
-import { hardware } from './bolt-size.js';
+import { hardware, inchLength } from './bolt-size.js';
 import { centerline2d, BARS } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
 import { segments as rcSegments } from './rc/bars.js';
@@ -401,7 +401,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     boltNo.set(by, i + 1);
     const st = storeyFor(Math.min(b.head[2], b.head[2] + b.axis[2] * b.length));
     const lift = b.pack?.head || 0, lp = place(st, lift ? b.head.map((v, k) => v - b.axis[k] * lift) : b.head, b.axis, anyPerp(b.axis));   // washers over a slot lift its head off the steel
-    const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)
+    const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + (b.std && b.kind === 'BOLT' && inchLength(b) ? ' (' + inchLength(b) + ')' : '') + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)
     const id = w.add('IFCMECHANICALFASTENER(' + S(seed('bolt' + by + ':' + i)) + ',$,' + S(label) + ',$,' + S(b.grade) + ',' + lp + ',' + shape(boltItems(b, lift)) + ',$,' + R(b.d) + ',' + R(b.length) + ',' + E(b.kind) + ')');
     st.contents.push(id);
   });

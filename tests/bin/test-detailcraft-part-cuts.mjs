@@ -156,7 +156,7 @@ for (const profile of ['HSS6X6X1/4', 'HSS6X4X1/4', 'HSS6.625X0.280']) for (const
 }
 {
   const [m, , br, cid] = frame('HSS6X6X1/4'), conn = () => m.state.connections.find((c) => c.id === cid), cuts = () => B.build(m.state).byId.get(br).cuts;
-  same(conn().params.slotCut, 1, 'a new gusset cuts its tube'); same(JSON.parse(m.toJSON()).version, M.VERSION_CONN, 'file version 8');
+  same(conn().params.slotCut, 1, 'a new gusset cuts its tube'); same(JSON.parse(m.toJSON()).version, M.VERSION_JOINTS, 'the newest file version, for its bolts');
   same(C.uncutSlots(m.state).length, 0, 'nothing left to cut');
   m.change('off', (tx) => tx.updateConnection(cid, { slotCut: 0 })); same(cuts(), [], 'only a note: the tube is whole'); same(C.uncutSlots(m.state).map((c) => c.id), [cid], 'the command finds it'); same(C.uncutSlots(m.state, new Set([br])).length, 1, 'by its brace'); same(C.uncutSlots(m.state, new Set(['x'])).length, 0, 'not when others are selected');
   const [old, , ob] = frame('HSS6X6X1/4', {}, { raw: { lap: 200 } }); same(B.build(old.state).byId.get(ob).cuts, [], 'one with its settings given (a file, a copy) is as they say'); ok(JSON.parse(old.toJSON()).version < M.VERSION_CONN && !('slotCut' in old.state.connections[0].params), 'and is written as before');

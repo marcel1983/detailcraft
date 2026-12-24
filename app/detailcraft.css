@@ -633,6 +633,14 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-mrule-scroll .dc-table { width: 100%; }
 .dc-mrule-body [aria-invalid="true"] { outline: 2px solid var(--layer-red, #c62828); }
 @media (max-width: 60rem) { .dc-mrule-body { grid-template-columns: minmax(0, 1fr); } .dc-mrule-view { position: static; } }
+/* Bolt lengths by the standard (bolt-change-ui.js) */
+.dc-boltlen { width: min(56rem, calc(100vw - 2rem)); }
+.dc-boltlen-view { padding: .8rem 1rem 1rem; overflow: auto; }
+.dc-boltlen-view > p { margin: 0 0 .6rem; }
+.dc-boltlen-view > .dc-note { margin: .6rem 0 0; }
+.dc-boltlen-scroll { max-height: 45vh; overflow: auto; border: var(--pen-1) solid var(--line); }
+.dc-boltlen-scroll .dc-table { width: 100%; }
+.dc-boltlen-scroll td:last-child { white-space: normal; min-width: 14rem; }
 /* Drawings under the model (ref-ui.js, ref-open-ui.js, ref-make-ui.js, ref-diff-ui.js) */
 .dc-bg-list, .dc-bg-layers { list-style: none; margin: 0; padding: 0; }
 .dc-bg-item { padding: .5rem 0; border-bottom: var(--pen-1) solid var(--grid); }

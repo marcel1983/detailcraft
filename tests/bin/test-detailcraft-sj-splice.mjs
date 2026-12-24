@@ -39,7 +39,7 @@ for (const [p1, p2] of [['HSS8X8X3/8', 'HSS8X8X3/8'], ['HSS8X8X3/8', 'HSS8X8X1/4
   const w = (p, re, name) => { const x = pieces('W14x90', 'W14x90', { spWay: 1, ...p }); ok(said(x.build(), x.c[0]).some((s) => re.test(s)), name, said(x.build(), x.c[0]).join()); };
   w({ spDepth: 40 }, /flange's thickness/, 'a bevel deeper than the flange'); w({ spDepth: 6, spThroat: 9 }, /effective throat/, 'a throat over its bevel'); w({ spBevel: 5 }, /Bevel angles/, 'a bevel too steep');
   const y = pieces('W14x90', 'W14x90', { spWay: 1 }), k = Object.assign(X.Mk.markParts(y.build()), { footingMark: new Map() }), f = X.Drw.drawingSet(y.m.state, y.build(), k, {}).sheets.find((q) => q.kind === 'field'); ok(/PENDING/.test(JSON.stringify(f.items)) && /Welded splice/.test(JSON.stringify(f.items)), 'a weld without its size is PENDING on the site detail');
-  same(Object.keys(pieces('W14x90', 'W14x90').m.state.connections[0].params).filter((q) => q.startsWith('sp')), [], 'a new splice of two equal I-shapes is as before'); ok(JSON.parse(pieces('W14x90', 'W14x90').m.toJSON()).version < M.VERSION_CONN, 'and so is its file');
+  same(Object.keys(pieces('W14x90', 'W14x90').m.state.connections[0].params).filter((q) => q.startsWith('sp')), [], 'a new splice of two equal I-shapes is as before'); ok(JSON.parse(pieces('W14x90', 'W14x90', { boltStd: 0 }).m.toJSON()).version < M.VERSION_CONN, 'and so is its file');
 }
 
 // ---- the flanges welded through ----
