@@ -53,7 +53,7 @@ export function build3(rec, { profileOf = () => null } = {}) {
   if (steel && legs.length && opt.inset < 0) for (const l of legs) l.opt.inset = 0;
   makeRailing(kit, G, legs, ru, { ring }); wrap(kit, G, ru);
   const run = G.railing.runs.reduce((a, r) => a + r.strip.len, 0) || G.railing.hands.reduce((a, r) => a + r.strip.len, 0);
-  return { ...G, storeys: [], flights: [], landings: [], stats: { risers: 0, treadCount: 0, height: 0, run, posts: G.railing.runs.reduce((a, r) => a + r.posts.length, 0) } };
+  return { ...G, storeys: [], flights: [], landings: [], stats: { risers: 0, treadCount: 0, height: 0, run, posts: G.parts.filter((p) => /post\d+$/.test(p.key)).length } };
 }
 export function outline3(rec) {
   const c = Math.cos(rec.dir * Math.PI / 180), s = Math.sin(rec.dir * Math.PI / 180), W = ([a, b, z], up = 0) => [rec.x + c * a - s * b, rec.y + s * a + c * b, rec.z + z + up], h = rec.rail.h || 1067, lines = [], P = rec.pts;

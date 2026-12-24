@@ -86,11 +86,11 @@ export function mountRailDlg(kit) {
       // opened out: each run of the line under the one before
       let down = 0; const top = Math.max(...q.runs.map((x) => x.strip.len), 1000), u = Math.max(top / 45, 60), up = new Map(G.parts.map((p) => [p.key, p.attachTo])), headOf = (k) => { for (let i = 0; i < 9 && up.get(k); i++) k = up.get(k); return k; }, strips = new Map(q.groups.map((g) => [g.main, g]));
       for (const [i, run] of q.runs.entries()) {
-        const zs = run.strip.V.map((v) => v.p[2]), z0 = Math.min(...zs), rise = Math.max(...zs) - z0, y0 = down + rise + run.h, X = (v) => v, Y = (z) => y0 - (z - z0); if (i) down += 0;
+        const zs = run.strip.V.map((v) => v.p[2]), z0 = Math.min(...zs), rise = Math.max(...zs) - z0, y0 = down + rise + run.h, X = (v) => (r.side === 'R' ? -v : v), Y = (z) => y0 - (z - z0); 
         const mine = B.parts.filter((p) => { const g = strips.get(headOf(p.id.slice(3))); return g ? (g.kind === 'hand' ? q.hands.indexOf(q.hands.find((h) => h.legs.some((l) => l.key === g.of))) === i : g.strip === i) : false; });
         for (const p of mine) for (const l of openPart(p, run.strip)) { const pts = l.map(([a, z]) => [X(a), Y(z)]); pts.forEach((v) => grow(...v)); items.push({ pts, c: /post/.test(p.id) ? 'post' : 'steel' }); }
         const g = run.strip.V.map((v) => [X(v.S), Y(v.p[2])]); items.push({ pts: g, c: 'floor', open: true }); g.forEach((v) => grow(v[0], v[1] + u * 2.4));
-        const P = run.posts.map((x) => (typeof x === 'number' ? x : x.S)).sort((a, b) => a - b); P.slice(1).forEach((v, k) => { const m = (v + P[k]) / 2, z = run.strip.at(m).p[2]; if (v - P[k] > u * 2.2) items.push({ x: m, y: Y(z) + u * 1.7, s: lenText(Math.round(v - P[k])) }); });
+        const P = run.posts.map((x) => (typeof x === 'number' ? x : x.S)).sort((a, b) => a - b); P.slice(1).forEach((v, k) => { const m = (v + P[k]) / 2, z = run.strip.at(m).p[2]; if (v - P[k] > u * 2.2) items.push({ x: X(m), y: Y(z) + u * 1.7, s: lenText(Math.round(v - P[k])) }); });
         down = box[3] + u * 2;
       }
       show(fig, items, box, u);

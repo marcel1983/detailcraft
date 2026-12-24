@@ -15075,6 +15075,7 @@
   "stair.sc.prob.rail-toe-gap": "The toe plates stand {v} mm over the floor, clear of the base plates. Where a rule allows less, close the gap or set the posts in the concrete.",
   "stair.sc.prob.rail-too-many": "{n} middle rails do not fit in the height.",
   "stair.sc.prob.rail-turn-tight": "{at}: the rail needs {v} mm of straight level line to go round the corner and has {have} mm. One post stands there instead.",
+  "stair.sc.prob.rail-toe-bend": "At a bent corner a toe plate of {v} mm meets the bottom rail. Make it {max} mm or lower, or choose another corner.",
   "stair.rl.own.bad.pts": "The line has a point that is out of range, or two that follow each other less than 50 mm apart.",
   "stair.rl.own.ok": "Nothing is amiss with the railing.",
   "stair.rl.own.onbeams": "Railing on these beams…",

@@ -14970,6 +14970,7 @@
   "stair.sc.prob.rail-toe-gap": "Los rodapiés quedan a {v} mm del piso, libres de las placas base. Donde una regla permita menos, cierre la separación o ahogue los postes en el concreto.",
   "stair.sc.prob.rail-too-many": "{n} tubos intermedios no caben en la altura.",
   "stair.sc.prob.rail-turn-tight": "{at}: el tubo necesita {v} mm rectos a nivel para dar la vuelta y tiene {have} mm. En su lugar hay un poste.",
+  "stair.sc.prob.rail-toe-bend": "En una esquina doblada un rodapié de {v} mm toca el tubo inferior. Hágalo de {max} mm o menos, o elija otra esquina.",
   "stair.rl.own.bad.pts": "La línea tiene un punto fuera de rango, o dos seguidos a menos de 50 mm.",
   "stair.rl.own.ok": "El barandal no tiene nada fuera de lugar.",
   "stair.rl.own.onbeams": "Barandal sobre estas vigas…",

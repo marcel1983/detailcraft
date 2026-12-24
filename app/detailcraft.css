@@ -344,6 +344,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-svg text { fill: var(--ink); }
 /* the window of a stair with turns, landings and storeys (stair-dlg-ui.js) */
 .dc-sc-svg polygon, .dc-sc-svg polyline { fill: none; stroke: var(--ink); stroke-width: .8px; stroke-linejoin: round; }
+.dc-sc-svg .dc-sc-rail { stroke: var(--layer-blue); stroke-width: 1.6px; }
 .dc-sc-svg .dc-sc-steel { fill: var(--sheet); stroke: var(--ink); }
 .dc-sc-svg .dc-sc-land { fill: color-mix(in srgb, var(--layer-blue) 10%, var(--sheet)); stroke: var(--layer-blue); }
 .dc-sc-svg .dc-sc-under { stroke: var(--layer-blue); stroke-dasharray: 4 3; }
@@ -357,6 +358,11 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-sc-svg .dc-sc-head { stroke: var(--layer-green); stroke-dasharray: 3 2; }
 .dc-sc-svg .dc-sc-bad { stroke: var(--layer-red); stroke-width: 1.6px; }
 .dc-sc .dc-tick { white-space: nowrap; }
+[data-rl-at] th { white-space: normal; min-width: 7em; }
+[data-rl-at] select { width: 11.5em; }
+[data-rl-at] input { width: 4.5em; }
+[data-rl-checks] td, [data-rl-checks] th { white-space: normal; }
+[data-rl-checks] td.is-hard { color: var(--danger, var(--layer-red)); font-weight: 600; }
 .dc-sc td .dc-tick, .dc-sc .dc-gen-tick { white-space: normal; }
 .dc-sc-svg { aspect-ratio: 16 / 10; }
 .dc-sc-svg text { fill: var(--ink); }
