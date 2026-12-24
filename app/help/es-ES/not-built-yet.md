@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: e254d717
+from: ffa4423e
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -120,7 +120,7 @@ DetailCraft construye estas uniones:
 | Aún no | Alternativa, hoy |
 |---|---|
 | Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft` y compártalos como cualquier otro archivo, o tenga los modelos en un ordenador de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
-| Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; rejillas, niveles y fases combinados elemento a elemento | Las ediciones siguen combinándose (rejillas, niveles y fases se combinan por completo; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
+| Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; la lista de fases combinada fase a fase | Las ediciones siguen combinándose (la lista de fases se sustituye entera; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
 | Comparar dos versiones de un plano línea por línea, o el hormigón barra por barra; mezclar lo que dos personas cambiaron en una pieza; quién hizo cada cambio, salvo en el servidor del taller | La pestaña {{ui:Comparar}} dice qué cambió en el acero y a qué planos afecta; al unir, cada pieza se toma entera de una copia ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 
 ## Plataformas

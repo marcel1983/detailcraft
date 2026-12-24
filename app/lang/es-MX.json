@@ -13066,7 +13066,7 @@
   "central.state.removed": "Esta ventana salió de la sesión, o usted ya no está en este proyecto. Lo que no se envió queda en este navegador hasta que vuelva a entrar.",
   "central.state.kept": "Hay trabajo hecho sin conexión, pero el servidor no lo puede recibir así (quizá otra ventana lo tiene, o es demasiado viejo).",
   "central.state.left": "Usted salió del proyecto. Esta ventana tiene una copia solo suya: guárdela si la quiere conservar.",
-  "central.state.version": "El programa del servidor cambió. Abra la página otra vez.",
+  "central.state.version": "El programa del servidor cambió. Abra la página otra vez: lo que todavía no había entrado está guardado en este navegador y entra entonces.",
   "central.state.damaged": "Los archivos de este proyecto están dañados en el servidor y no se halló una versión buena. Avise a quien lo cuida; puede haber una copia.",
   "central.state.other": "La conexión terminó. Abra la página otra vez; lo que no se envió queda en este navegador.",
   "central.again": "Abrir la página otra vez",

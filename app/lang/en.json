@@ -13194,7 +13194,7 @@
   "central.state.removed": "This window was signed out, or you are no longer on this project. What was not sent is kept in this browser until you are in again.",
   "central.state.kept": "Work done without connection is still here, but the server cannot take it as it is (another window may have it, or it is too old).",
   "central.state.left": "You left the project. This window has a copy that is yours alone: save it to keep it.",
-  "central.state.version": "The program on the server changed. Open the page again.",
+  "central.state.version": "The program on the server is another one now. Open the page again: what had not gone in yet is kept in this browser and goes in then.",
   "central.state.damaged": "The files of this project are damaged on the server, and no sound version was found. Tell the person who looks after it; there may be a copy.",
   "central.state.other": "The connection ended. Open the page again; what was not sent is kept in this browser.",
   "central.again": "Open the page again",

@@ -75,9 +75,11 @@ Two people took the same file and each worked on it. One opens their own copy an
 
 1. Pick the colleague's file. It has to be a copy of the same model; otherwise the merge is refused.
 2. If both have a version in common, that is the start. If not, give the file both of you started from. Without a start nobody can tell a piece one added from a piece the other deleted.
-3. What only one of you changed is taken by itself. What you do not agree on is listed, one by one: both changed it, one deleted what the other changed, two connections at one end, a piece you both modeled.
+3. What only one of you changed is taken by itself. What you do not agree on is listed, one by one: both changed it, one deleted what the other changed, two connections at one end, a piece you both modeled. Concrete elements, loose bars, grid lines and levels are looked at one by one too.
 4. Decide each. A piece is taken whole from one copy: the length of one and the holes of the other are not mixed.
 5. {{ui:Keep mine as a version, then merge}}, then look at the problems and run the [clash check](topic:clash-check).
+
+New pieces of both copies may have the same internal number, which nobody sees. Then both stay, and those of the colleague's copy get another number, with their joints, welds, notes and records. The tab says how many. Marks do not change by it.
 
 The shop status of both copies goes in. When both changed the status of the same pieces and the order matters, such as cut in one and taken back in the other, you are asked whose word is the last. A truck load or a lot that both changed is taken whole from one. If one piece is then on two trucks, you are asked on which it went.
 
