@@ -78,7 +78,8 @@ export function mountReports(ctx) {
 
   // ---- the files
   const nameFor = (f) => ctx.safeName() + ' ' + f.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(), saved = (file) => { tell(tr('orep.saved', { file })); print(tr('orep.saved', { file })); };
-  async function fresh() { clearTimeout(later); await refresh(); return made; }
+  /** The list as it is now, for a file: none while something typed in the editor cannot be used, as the file would be without it. */
+  async function fresh() { if (editor.on() && editor.stuck()) return null; clearTimeout(later); await refresh(); return made; }
   async function pdf() { const R = await fresh(); if (!R) return; if (R.cut) { tell(tr('orep.warn.pages', { n: R.pages.length })); return; } const f = nameFor(R.fmt) + '.pdf', { bytes, missing } = await ctx.toPdf(R.pages, { title: R.T.title }); if (await ctx.download(f, new Blob([bytes], { type: 'application/pdf' }))) { saved(f); if (missing) tell(tr('orep.saved', { file: f }) + ' ' + tr('orep.missing', { n: missing })); } }
   const NUMBER = { letter: 1, tabloid: 3, legal: 5, A3: 8, A4: 9 };
   async function xlsx() {

@@ -3,7 +3,8 @@
  * orep-edit-ui.js — the editor of a report format, at the left of the Own reports window (orep-ui.js): what it lists, its columns, which lines, groups and order, the page. The preview beside it
  * follows every change; nothing is kept until Save.
  *
- * mountReportEditor(ctx) → { on(), draft(), open(src, format, fresh), show(), leave() → Promise<may it close>, back() }
+ * mountReportEditor(ctx) → { on(), draft(), open(src, format, fresh), show(), leave() → Promise<may it close>, back(),
+ *                                 stuck() (something typed cannot be used: goes to it, says it, and gives true) }
  *   ctx: { ST, ask, tell(text), soon() (the preview again, in a moment), box() (where it goes), rows(format) (the pieces), titles() (the Title blocks window), save(src, format) → kept?, done() }
  */
 import { t as tr, locale } from './i18n.js';
@@ -154,16 +155,19 @@ export function mountReportEditor(ctx) {
   const open = (where, fmt, isNew = false) => { F = structuredClone(fmt); src = where; saved = JSON.stringify(F); fresh = isNew; more = ''; open1 = 'cols'; ctx.tell(''); show(); ctx.box().querySelector('[data-k="name"]')?.focus(); ctx.soon(); };
   /** The draft as it can be shown and kept: without a filter that has no value yet. */
   const noValue = (w) => !NO_VALUE.includes(w.op) && typeof w.v !== 'number' && !word(w.v, 300), draft = () => { const q = structuredClone(F); for (const c of q.cols) { delete c.bad; delete c.wrong; } if (q.where) { q.where = q.where.filter((w) => !noValue(w)); for (const w of q.where) delete w.bad; if (!q.where.length) delete q.where; if ((q.where?.length || 0) < 2) delete q.any; } return q; };
+  function stuck() {
+    const bad = F.cols.find((c) => c.bad !== undefined);
+    const at = (part, k, text1, col) => { open1 = part; if (col) more = col; show(); ctx.box().querySelector(`[data-k="${k}"]`)?.focus(); ctx.tell(text1); return true; };
+    if (bad) return at('cols', 'x-' + bad.id, tr('orep.save.formula'));
+    const col = F.cols.find((c) => c.wrong); if (col) { const k = Object.keys(col.wrong)[0]; return at('cols', k + '-' + col.id, tr('orep.save.column', { name: col.label || (col.f === '=' ? tr('orep.f.calc') : name(col.f)), what: tr(k === 'w' ? 'orep.e.width' : 'orep.e.dec') }), col.id); }
+    const k = (F.where || []).findIndex((w) => w.bad !== undefined || (!noValue(w) && !cleanWhere(F.list, w))); return k >= 0 && at('where', 'wv-' + k, tr('orep.save.filter', { name: name(F.where[k].f) }));
+  }
   function save() {
-    const name1 = F.name.trim(), bad = F.cols.find((c) => c.bad !== undefined); if (!name1) { ctx.tell(tr('orep.save.name')); ctx.box().querySelector('[data-k="name"]')?.focus(); return; }
-    if (bad) { open1 = 'cols'; show(); ctx.box().querySelector(`[data-k="x-${bad.id}"]`)?.focus(); ctx.tell(tr('orep.save.formula')); return; }
-    const at = (part, k, text1, col) => { open1 = part; if (col) more = col; show(); ctx.box().querySelector(`[data-k="${k}"]`)?.focus(); ctx.tell(text1); };
-    const col = F.cols.find((c) => c.wrong); if (col) { const k = Object.keys(col.wrong)[0]; at('cols', k + '-' + col.id, tr('orep.save.column', { name: col.label || (col.f === '=' ? tr('orep.f.calc') : name(col.f)), what: tr(k === 'w' ? 'orep.e.width' : 'orep.e.dec') }), col.id); return; }
-    const k = (F.where || []).findIndex((w) => w.bad !== undefined || (!noValue(w) && !cleanWhere(F.list, w))); if (k >= 0) { at('where', 'wv-' + k, tr('orep.save.filter', { name: name(F.where[k].f) })); return; }
+    if (!F.name.trim()) { ctx.tell(tr('orep.save.name')); ctx.box().querySelector('[data-k="name"]')?.focus(); return; } if (stuck()) return;
     if (ctx.save(src, draft())) { F = null; ctx.done(); }
   }
   async function leave() {
     if (!F) return true; if ((fresh || JSON.stringify(F) !== saved) && await ctx.ask({ title: tr('orep.leave.title'), text: tr('orep.leave.text', { name: F.name }), buttons: [['cancel', tr('orep.leave.stay'), 'btn-line'], ['yes', tr('orep.leave.go'), 'btn-plot']] }) !== 'yes') return false; F = null; return true;
   }
-  return { on: () => !!F, draft, open, show, leave, back: () => { const w = away; away = false; return w; } };
+  return { on: () => !!F, draft, open, show, leave, stuck, back: () => { const w = away; away = false; return w; } };
 }
