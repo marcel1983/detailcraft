@@ -4,7 +4,7 @@
  * elevations as a background, with the layers the user names (cad-sheet.js, cad-back.js, cad-set.js). The formats of the drawings window stay as they are (dwgout.js).
  *
  * mountCad({ root, print, download, safeName, projectName, sources, writer }) → { open(kind) }
- *   sources: { dwg, shop }, each { sheets(): those of the window, at(): the index of the one shown, remake(): the same made anew }
+ *   sources: { dwg, shop }, each { sheets(): those of the window, at(): the index of the one shown, remake(): the same made anew, fresh(): is the model as it was when they were made }
  *   writer() → dwg/write.js, or null when it does not load
  * What is chosen is kept in this browser (KEY), not in the model; a settings file takes it to a colleague.
  */
@@ -30,6 +30,15 @@ export function oneScaled(sheets, made) {
   return { sheets: out, redrawn };
 }
 
+/** The sheets that go in the file: { sheets, redrawn: [numbers], changed, gone }. src: one of mountCad's sources. fix: draw at one scale those that have two. When the model has changed since the
+ *  window drew its sheets (a colleague works in it), those drawn anew would be of another model than the rest: then all of them are made anew (changed). gone: the one asked for is no more. */
+export function sheetsFor(src, { one = false, fix = false } = {}) {
+  const all = src.sheets(), shown = all[src.at()], pick = (l) => (one ? l.filter((s) => s.id === shown.id).slice(0, 1) : l), sheets = pick(all);
+  if (!fix || !twoScales(sheets).length) return { sheets, redrawn: [], changed: false, gone: false };
+  const changed = !src.fresh(), now = changed ? pick(src.remake()) : sheets;
+  return now.length ? { ...oneScaled(now, src.remake), changed, gone: false } : { sheets: [], redrawn: [], changed, gone: true };
+}
+
 export function mountCad({ root, print, download, safeName, projectName, sources, writer }) {
   let dlg = null, set = freshSet(), src = null, what = 'sheets', which = 'all', busy = false; const ui = {};
   const read = () => { try { return cleanSet(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return freshSet(); } };
@@ -41,11 +50,11 @@ export function mountCad({ root, print, download, safeName, projectName, sources
 
   function build() {
     const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, dataset: { cad: 'file' }, onchange: () => void openFile(file) });
-    const fix = el('input', { type: 'checkbox', id: 'dc-cad-fix', dataset: { cad: 'fix' }, onchange: () => { set.fix = fix.checked; keep(); sync(); } });
+    const fix = el('input', { type: 'checkbox', id: 'dc-cad-fix', dataset: { cad: 'fix' }, onchange: () => { set.fix = fix.checked; say(''); keep(); sync(); } });
     ui.fix = fix; ui.two = el('p', { className: 'dc-note', dataset: { cad: 'two' } }); ui.fixBox = el('label', { className: 'dc-cad-check' }, fix, ' ' + tr('cad.fix'));
     ui.layers = el('tbody', {}); ui.same = el('p', { className: 'dc-note', dataset: { cad: 'same' } }); ui.about = el('p', { className: 'dc-note', dataset: { cad: 'about' } });
     ui.say = el('p', { className: 'dc-note dc-note-say', role: 'status', dataset: { cad: 'say' } }); ui.save = button('save', () => void save(), true); ui.styleHead = el('th', { scope: 'col' }, tr('cad.col.style'));
-    const plot = el('input', { type: 'text', className: 'dc-input', maxLength: 84, onchange: () => { set = cleanSet({ ...set, [set.ps === 'named' ? 'stb' : 'ctb']: plot.value }); keep(); sync(); } }); ui.plot = plot; ui.plotBox = row(tr('cad.plotfile'), plot, 'plotfile');
+    const plot = el('input', { type: 'text', className: 'dc-input', maxLength: 84, onchange: () => { set = cleanSet({ ...set, [set.ps === 'named' ? 'stb' : 'ctb']: plot.value }); say(''); keep(); sync(); } }); ui.plot = plot; ui.plotBox = row(tr('cad.plotfile'), plot, 'plotfile');
     dlg = el('dialog', { className: 'dc-dialog dc-drule dc-cad', 'aria-labelledby': 'dc-cad-h' }, el('div', { className: 'dc-dlg' },
       el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-cad-h' }, tr('cad.title')), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('page.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
       el('div', { className: 'dc-drule-body' },
@@ -67,12 +76,12 @@ export function mountCad({ root, print, download, safeName, projectName, sources
   const start = (s) => { const f = freshSet(s); set = { ...set, start: f.start, layers: f.layers }; keep(); sync(); say(tr('cad.started')); };
   /** The table of layers anew. */
   function fillLayers() {
-    const change = (id, k, v) => { set = cleanSet({ ...set, layers: { ...set.layers, [id]: { ...set.layers[id], [k]: v } } }); keep(); sync(); };
+    const change = (id, k, v) => { set = cleanSet({ ...set, layers: { ...set.layers, [id]: { ...set.layers[id], [k]: v } } }); say(''); keep(); sync(); };
     const cell = (id, k, input) => { input.setAttribute('aria-label', tr('cad.kind.' + id) + ': ' + tr('cad.col.' + k)); input.dataset.cadCell = id + '.' + k; return el('td', {}, input); };
     const choose = (id, k, options, v, read) => { const s = el('select', { className: 'dc-select', onchange: () => change(id, k, read(s.value)) }, ...options.map(([o, w]) => el('option', { value: String(o) }, w))); s.value = String(v); return cell(id, k, s); };
     ui.layers.replaceChildren(...KINDS.map((k) => {
       const l = set.layers[k.id], name = el('input', { type: 'text', className: 'dc-input', maxLength: 120, value: l.name, onchange: () => { const v = name.value; change(k.id, 'name', v); if (set.layers[k.id].name !== v.trim()) say(tr('cad.err.name', { name: set.layers[k.id].name })); } });
-      const color = el('input', { type: 'number', className: 'dc-input dc-cad-num', min: 1, max: 255, step: 1, value: l.color, onchange: () => change(k.id, 'color', Number(color.value)) }), plot = el('input', { type: 'checkbox', checked: l.plot, onchange: () => change(k.id, 'plot', plot.checked) });
+      const color = el('input', { type: 'number', className: 'dc-input dc-cad-num', min: 1, max: 255, step: 1, value: l.color, onchange: () => { const v = Number(color.value); change(k.id, 'color', v); if (set.layers[k.id].color !== v) say(tr('cad.err.color', { color: set.layers[k.id].color })); } }), plot = el('input', { type: 'checkbox', checked: l.plot, onchange: () => change(k.id, 'plot', plot.checked) });
       const dot = el('span', { className: 'dc-cad-dot', 'aria-hidden': 'true' }); if (COLORS[l.color]) dot.style.background = COLORS[l.color]; else dot.classList.add('is-none');
       const style = el('input', { type: 'text', className: 'dc-input', maxLength: 80, value: l.style, onchange: () => change(k.id, 'style', style.value) }), colorCell = cell(k.id, 'color', color); colorCell.prepend(dot);
       return el('tr', {}, el('th', { scope: 'row' }, tr('cad.kind.' + k.id)), cell(k.id, 'name', name), colorCell, choose(k.id, 'lt', Object.keys(LINETYPES).map((n) => [n, n ? tr('cad.lt.' + n) : tr('cad.lt.solid')]), l.lt, (v) => v), choose(k.id, 'w', WEIGHTS.map((w) => [w, (w / 100).toFixed(2)]), l.w, Number), cell(k.id, 'plot', plot), ...(set.ps === 'named' ? [cell(k.id, 'style', style)] : []));
@@ -104,8 +113,8 @@ export function mountCad({ root, print, download, safeName, projectName, sources
       if (r.skipped.length) notes.push(tr('cad.note.skipped', { list: list(r.skipped) }));
       return { files: [{ name: safeName() + ' ' + tr('cad.back.file') + ext, data: bytes(r.model) }], notes, done: tr('cad.done.back', { n: r.views.length }) };
     }
-    const all = src.sheets(); let sheets = which === 'one' ? [all[src.at()]] : all, redrawn = [];
-    if (set.fix) ({ sheets, redrawn } = oneScaled(sheets, src.remake));
+    const { sheets, redrawn, changed, gone } = sheetsFor(src, { one: which === 'one', fix: set.fix }); if (gone) return { none: tr('cad.err.gone') };
+    if (changed) notes.push(tr('cad.note.changed'));
     const lots = set.files === 'each' && sheets.length > 1 ? sheets.map((s) => [s]) : [sheets], files = [], logos = new Map(), two = new Set(); let views = 0;
     for (const lot of lots) {
       const r = cadModel(lot, set, { title }); views += r.placed.length; for (const q of r.left) if (q.why === 'two') two.add(q.sheet); for (const q of r.logos.values()) logos.set(q.name, q);

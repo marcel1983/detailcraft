@@ -79,7 +79,7 @@ export function clampTo(box, d, f) {
 // ---- labels and weld symbols ----
 const near = (p, q, tol = 0.02) => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol;
 const line = (pts, like = {}) => ({ k: 'path', pts, w: like.w ?? 0.18, dash: like.dash || null, closed: false, fill: false });
-const tagged = (list, from) => { const tags = { ...(from.vw ? { vw: from.vw } : {}), ...(from.mk ? { mk: from.mk } : {}) }; return list.map((it) => ({ ...it, ...tags })); };
+const tagged = (list, from) => { const tags = { ...(from.vw ? { vw: from.vw } : {}), ...(from.mk ? { mk: from.mk } : {}), ...(from.rl ? { rl: from.rl } : {}) }; return list.map((it) => ({ ...it, ...tags })); };
 const by = (it, dx, dy) => (it.k === 'circle' ? { ...it, c: [it.c[0] + dx, it.c[1] + dy] } : it.k === 'path' ? { ...it, pts: it.pts.map((p) => [p[0] + dx, p[1] + dy]) } : { ...it, x: it.x + dx, y: it.y + dy });
 /** An arrowhead at `tip`, coming from `from`: l long, w half as wide. */
 const head = (tip, from, l, w, like) => { const a = Math.atan2(from[1] - tip[1], from[0] - tip[0]), c = Math.cos(a), s = Math.sin(a); return { ...like, pts: [tip, [tip[0] + l * c - w * s, tip[1] + l * s + w * c], [tip[0] + l * c + w * s, tip[1] + l * s - w * c]] }; };

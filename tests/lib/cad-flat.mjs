@@ -4,7 +4,9 @@
  *
  *   flatLayout(drawing, i, u) → { lines, circles, words, dims } in mm of paper: paper space i with its viewports looked through, its blocks and dimensions opened. drawing: what readDwg or readDxfModel gives. u: drawing units in a mm
  *   flatSheet(sheet, scaleOf) → the same of a sheet (its display list). A hole in a view at 1:n (scaleOf(view)) is expected at its real size
- *   diff(a, b, tol) → { missing: [what a has and b has not], extra, n }
+ *       A dimension line with several spaces (cad-dim.js) is expected as one line for each
+ *   diff(a, b, tol, width) → a text of the sheet may be several in the file, one after the other on its line, when width(s, h, bold) is given (a title block's attributes, cad-title.js).
+ *       { missing: [what a has and b has not], extra, n }
  */
 const CAP = 0.718, up = (s) => String(s ?? '').toUpperCase();
 const mul = (m, k) => [m[0] * k[0] + m[2] * k[1], m[1] * k[0] + m[3] * k[1], m[0] * k[2] + m[2] * k[3], m[1] * k[2] + m[3] * k[3], m[0] * k[4] + m[2] * k[5] + m[4], m[1] * k[4] + m[3] * k[5] + m[5]];
@@ -51,9 +53,10 @@ export function flatSheet(sheet, scaleOf = () => 0) {
   for (const it of sheet.items) {
     if (it.cloud || it.k === 'image') continue;
     const n = it.vw ? scaleOf(it.vw) : 0, real = it.hole && n && !it.dash?.length && !it.fill;
-    if (it.k === 'text') { if (String(it.s).trim()) out.words.push({ s: it.s, p: [it.x, it.y], h: it.h * CAP, a: it.rot || 0, how: it.align === 'center' ? 1 : it.align === 'right' ? 2 : 0 }); }
+    if (it.k === 'text') { if (String(it.s).trim()) out.words.push({ s: it.s, bold: it.bold, p: [it.x, it.y], h: it.h * CAP, a: it.rot || 0, how: it.align === 'center' ? 1 : it.align === 'right' ? 2 : 0 }); }
     else if (it.k === 'circle') out.circles.push({ p: it.c, r: real ? it.hole.d / 2 / n : it.r });
     else if (real) out.slots.push({ p: it.pts.reduce((a, p) => [a[0] + p[0] / it.pts.length, a[1] + p[1] / it.pts.length], [0, 0]), pts: it.pts });
+    else if (Array.isArray(it.cdRec)) { const go = [0, 1].map((i) => it.pts[0][i] - it.cdRec[0].ends[0][i]); for (const r of it.cdRec) out.lines.push(r.ends.map((p) => [p[0] + go[0], p[1] + go[1]])); }
     else { const c = it.closed ? it.pts.length : it.pts.length - 1; for (let i = 0; i < c; i++) out.lines.push([it.pts[i], it.pts[(i + 1) % it.pts.length]]); }
   }
   return out;
@@ -64,7 +67,18 @@ function pair(a, b, at, same, cell) {   // each of a with one of b at the same p
   for (const q of a) { const [x, y] = at(q), c = [Math.floor(x / cell), Math.floor(y / cell)]; let hit = -1; for (let i = -1; i < 2 && hit < 0; i++) for (let j = -1; j < 2 && hit < 0; j++) hit = (grid.get((c[0] + i) + ',' + (c[1] + j)) || []).find((k) => !used.has(k) && same(q, b[k])) ?? -1; if (hit < 0) missing.push(q); else used.add(hit); }
   return { missing, extra: b.filter((q, i) => !used.has(i) && !a.some((p) => same(p, q))) };   // one drawn twice is no fault: the tick that two dimensions of a row share is in each one's block
 }
-export function diff(a, b, tol = 0.002) {
+/** The texts of the sheet that are several in the file: each piece where its letters are in the whole. */
+function joined(q, width) {
+  const bare = (s) => String(s).replace(/\s+/g, ''), gone = new Set();
+  q.missing = q.missing.filter((w) => {
+    const c = Math.cos(w.a), n = Math.sin(w.a), size = w.h / CAP, all = width(w.s, size, w.bold), x0 = w.how === 1 ? -all / 2 : w.how === 2 ? -all : 0, on = q.extra.filter((e) => !gone.has(e) && Math.abs(e.h - w.h) < 0.002).map((e) => ({ e, x: (e.p[0] - w.p[0]) * c + (e.p[1] - w.p[1]) * n - x0, y: (e.p[1] - w.p[1]) * c - (e.p[0] - w.p[0]) * n })).filter((r) => Math.abs(r.y) < 0.01 && r.x > -0.1 && r.x < all + 0.1).sort((r, t) => r.x - t.x);
+    if (bare(on.map((r) => r.e.s).join('')) !== bare(w.s)) return true;
+    let i = 0; for (const r of on) { i = w.s.indexOf(r.e.s, i); if (i < 0 || Math.abs(width(w.s.slice(0, i), size, w.bold) - r.x) > 0.02) return true; i += r.e.s.length; }
+    for (const r of on) gone.add(r.e); return false;
+  });
+  q.extra = q.extra.filter((e) => !gone.has(e));
+}
+export function diff(a, b, tol = 0.002, width = null) {
   const eq = (p, q) => Math.abs(p[0] - q[0]) <= tol && Math.abs(p[1] - q[1]) <= tol, turn = (x) => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
   const r = {
     lines: pair(a.lines, b.lines, (l) => [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2], (p, q) => (eq(p[0], q[0]) && eq(p[1], q[1])) || (eq(p[0], q[1]) && eq(p[1], q[0])), 0.5),
@@ -72,5 +86,6 @@ export function diff(a, b, tol = 0.002) {
     words: pair(a.words, b.words, (c) => c.p, (p, q) => eq(p.p, q.p) && p.s === q.s && Math.abs(p.h - q.h) <= tol && p.how === q.how && turn(p.a - q.a) < 1e-3, 0.5),
     slots: pair(a.slots, b.slots, (c) => c.p, (p, q) => Math.hypot(p.p[0] - q.p[0], p.p[1] - q.p[1]) <= tol, 0.5),
   };
+  if (width) joined(r.words, width);
   return { r, bad: Object.values(r).reduce((s, q) => s + q.missing.length + q.extra.length, 0), n: a.lines.length + a.circles.length + a.words.length + a.slots.length };
 }

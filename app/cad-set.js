@@ -17,7 +17,7 @@ export const KINDS = [
   K('cut', 'S-DETL-MCUT', 'DC-CUT', 50, 4), K('steel', 'S-METL', 'DC-STEEL', 35, 7), K('fine', 'S-DETL-FINE', 'DC-FINE', 18, 8), K('hidden', 'S-DETL-HIDD', 'DC-HIDDEN', 25, 3, 'DC_HIDDEN'),
   K('center', 'S-DETL-CNTR', 'DC-CENTER', 18, 1, 'DC_CENTER'), K('hole', 'S-DETL-BOLT', 'DC-HOLE', 30, 30), K('sloped', 'S-DETL-SLOP', 'DC-SLOPED', 25, 5, 'DC_SLOPED'),
   K('grid', 'S-GRID', 'DC-GRID', 18, 1, 'DC_GRID'), K('bubble', 'S-GRID-IDEN', 'DC-GRID-BUBBLE', 30, 2), K('level', 'S-ANNO-LEVL', 'DC-LEVEL', 18, 2, 'DC_LEVEL'), K('footing', 'S-FNDN', 'DC-FOOTING', 25, 9, 'DC_FOOTING'),
-  K('dims', 'S-ANNO-DIMS', 'DC-DIMS', 18, 2), K('mark', 'S-ANNO-IDEN', 'DC-MARKS', 18, 6), K('weld', 'S-ANNO-SYMB', 'DC-WELDS', 25, 140), K('text', 'S-ANNO-TEXT', 'DC-TEXT', 25, 7),
+  K('dims', 'S-ANNO-DIMS', 'DC-DIMS', 18, 2), K('mark', 'S-ANNO-IDEN', 'DC-MARKS', 18, 6), K('weld', 'S-ANNO-SYMB', 'DC-WELDS', 25, 140), K('callout', 'S-ANNO-SECT', 'DC-SECTIONS', 25, 6), K('text', 'S-ANNO-TEXT', 'DC-TEXT', 25, 7),
   K('table', 'S-ANNO-SCHD', 'DC-LISTS', 25, 7), K('title', 'S-ANNO-TTLB', 'DC-TITLE', 18, 7), K('revision', 'S-ANNO-REVS', 'DC-REVISIONS', 35, 1), K('view', 'S-ANNO-NPLT', 'DC-VIEWPORTS', 0, 8),
 ];
 const START = ['ncs', 'dc'], BAD = /[<>/\\":;?*|,=`\u0000-\u001f\u007f]/g;

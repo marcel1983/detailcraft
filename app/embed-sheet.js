@@ -51,17 +51,17 @@ export function embedSheets(kit, state, built, marks, i) {
     const g = l[0], s = g.q.spec, p = allParams(g.c), dark = s.length + g.T, k = sheetScale('details', Math.max(kit.pickScale(g.W + dark, w - 66), kit.pickScale(g.H, h - 53))), cx = x + 20 + g.W / 2 / k, cy = y - 22 - (h - 40) / 2, X = (v) => cx + v / k, Y = (v) => cy + v / k, id = 'ep:' + mark, pt = ([a, b]) => [X(a), Y(b)];
     S.T(mark + '   ' + t('embed.sheet.count', { n: l.length }) + '   ' + kit.ratio(k), x, y - 1, 3, { bold: true });
     S.T(t('embed.sheet.plate', { size: [g.T, g.W, g.H].map(sizeText).join(' x '), grade: g.p.material }), x, y - 5, 2.2); S.T(t('embed.sheet.studs', { n: g.studs.length, d: sizeText(s.d), length: lenText(s.length) }) + (g.holes.length ? '   ' + t('embed.sheet.holes', { n: g.holes.length, d: sizeText(g.holes[0].d) }) : ''), x, y - 8.6, 2.2);
-    S.toView(id);
+    S.toView(id, k);
     S.rect(X(-g.W / 2), Y(-g.H / 2), X(g.W / 2), Y(g.H / 2), { w: 0.5 });
     for (const q of g.studs) { S.C(pt(q), s.d / 2 / k, DASH); S.C(pt(q), STUD_HEADS[s.d].D / 2 / k, { ...DASH, w: 0.18 }); }
-    for (const q of g.holes) S.C(pt(q.at), Math.max(0.4, q.d / 2 / k), { w: 0.35 });
+    for (const q of g.holes) S.C(pt(q.at), Math.max(0.4, q.d / 2 / k), { w: 0.35, hole: { d: q.d } });
     if (g.tab) { const e = g.loops[0], t2 = p.tp / 2, u = (e[0][0] + e[2][0]) / 2, b = Math.min(...e.map((q) => q[1])), a = Math.max(...e.map((q) => q[1])); S.rect(X(u - t2), Y(b), X(u + t2), Y(a), { w: 0.35 }); } else for (const q of g.sec) S.P(q.map(pt), { w: 0.25, closed: true });
     S.P([[X(0), Y(-g.H / 2) - 2], [X(0), Y(g.H / 2) + 2]], kit.STYLE.center); S.P([[X(-g.W / 2) - 2, Y(0)], [X(g.W / 2) + 2, Y(0)]], kit.STYLE.center);
     const sx = uniq(g.studs.map((q) => q[0])), sy = uniq(g.studs.map((q) => q[1])), hx = uniq(g.holes.map((q) => q.at[0])), hy = uniq(g.holes.map((q) => q.at[1])), L = X(-g.W / 2), B = Y(-g.H / 2), Tp = Y(g.H / 2);
     S.chainH(uniq([-g.W / 2, ...sx, g.W / 2]), X, B - 6, B - 1, -5, id); S.chainV(uniq([-g.H / 2, ...sy, g.H / 2]), Y, L - 6, L - 1, -5, id);
     if (hx.length) S.chainH(uniq([-g.W / 2, ...hx, g.W / 2]), X, Tp + 5, Tp + 1, 5, id);
     // from the side: the concrete to the right, cut off past the studs
-    const at = id + ':s', zx = (v) => X(g.W / 2) + 18 + v / k, end = zx(dark) + 5; S.toView(at);
+    const at = id + ':s', zx = (v) => X(g.W / 2) + 18 + v / k, end = zx(dark) + 5; S.toView(at, k);
     S.rect(zx(0), Y(-g.H / 2), zx(g.T), Y(g.H / 2), { w: 0.5 }); S.P([[zx(0), Y(g.H / 2)], [zx(0), Y(g.H / 2) + 4]], TH); S.P([[zx(0), Y(-g.H / 2)], [zx(0), Y(-g.H / 2) - 4]], TH);
     const hd = STUD_HEADS[s.d]; for (const v of sy) { S.rect(zx(g.T), Y(v - s.d / 2), zx(dark - hd.T), Y(v + s.d / 2), { w: 0.3 }); S.rect(zx(dark - hd.T), Y(v - hd.D / 2), zx(dark), Y(v + hd.D / 2), { w: 0.3 }); }
     if (g.tab) { const e = g.loops[0], out2 = Math.max(...e.map((q) => q[2])), b = Math.min(...e.map((q) => q[1])), a = Math.max(...e.map((q) => q[1])), l2 = Math.min(out2 / k, 12); S.P([[zx(0), Y(b)], [zx(0) - l2, Y(b)], [zx(0) - l2, Y(a)], [zx(0), Y(a)]], { w: 0.3 }); }

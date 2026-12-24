@@ -92,9 +92,10 @@ export function mountDrawings(ctx) {
     requestAnimationFrame(() => dwgAdj.shown());
     ui.dwgSheet.focus();
   }
+  let dwgAt = 0, shopAt = 0;   // the version of the model that the sheets of each window were made from
   /** (Re)makes the set on the chosen sheet size (or takes the one just made) and fills the dialog; keeps the sheet shown. */
   function fillDrawings(at, set = makeDrawings()) {
-    at = sameSheet(ctx.dwgSet?.sheets, set.sheets, at); ctx.dwgSet = set;
+    at = sameSheet(ctx.dwgSet?.sheets, set.sheets, at); ctx.dwgSet = set; dwgAt = ctx.model.version;
     if (!ctx.dwgSet.sheets.length) { print(tr('app.dwg.empty')); return false; }
     const st = sheetStatus(ctx.dwgSet.sheets, ctx.model.state.issues);
     const tag = (sh) => { const x = st.get(sh.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
@@ -239,7 +240,7 @@ export function mountDrawings(ctx) {
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at, set = makeShop()) {
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
-    at = sameSheet(shopSheets, set.sheets, at); shopSheets = set.sheets; shopPlain = set.plain;
+    at = sameSheet(shopSheets, set.sheets, at); shopSheets = set.sheets; shopPlain = set.plain; shopAt = ctx.model.version;
     const own = partId ? shopSheets.findIndex((s) => s.ids?.includes(partId)) : -1;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
     ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title + (s.covers || s.template?.rolled ? tag(s) : '') : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
@@ -317,8 +318,8 @@ export function mountDrawings(ctx) {
   // ---- the sheets as they were issued (issued-ui.js) ----
   // ---- DWG and DXF for an office (cad-ui.js) ----
   const cad = mountCad({ root: ui.dwg.parentElement, print, download, safeName, projectName: () => ctx.model.state.name, writer, sources: {
-    dwg: { sheets: () => ctx.dwgSet?.sheets, at: () => Number(ui.dwgSheet.value) || 0, remake: () => makeDrawings().sheets },
-    shop: { sheets: () => shopSheets, at: () => Number(ui.shopSheet.value) || 0, remake: () => makeShop().sheets } } });
+    dwg: { sheets: () => ctx.dwgSet?.sheets, at: () => Number(ui.dwgSheet.value) || 0, remake: () => makeDrawings().sheets, fresh: () => ctx.model.version === dwgAt },
+    shop: { sheets: () => shopSheets, at: () => Number(ui.shopSheet.value) || 0, remake: () => makeShop().sheets, fresh: () => ctx.model.version === shopAt } } });
   for (const [dlg, kind] of [[ui.dwg, 'dwg'], [ui.shop, 'shop']]) dlg.querySelector('[data-cad-open]')?.addEventListener('click', () => cad.open(kind));
 
   const revOf = (sh) => tr('issued.file', { number: sh.number, rev: sh.rev });

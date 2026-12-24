@@ -19,14 +19,15 @@
  */
 import { textWidth } from './pdf.js';
 import { inchText } from './dim-style.js';
-import { dimsOf, logoFiles } from './dwgout.js';
+import { logoFiles } from './dwgout.js';
+import { allDims } from './cad-dim.js';
+import { titlePlan } from './cad-title.js';
 import { KINDS, LINETYPES, WEIGHTS, layersOfSet, cleanSet } from './cad-set.js';
 import { kindsOf, dashName } from './cad-kind.js';
 
 export const CAP = 0.718;                    // Arial capital height for each unit of font size
 const IN = 25.4, KIND = new Map(KINDS.map((k) => [k.id, k])), r6 = (v) => { const n = Math.round(v * 1e6) / 1e6; return n || 0; }, r3 = (v) => Math.round(v * 1000) / 1000 || 0;
 const ZERO = { x: 0, y: 0, z: 0 }, BYLAYER = { color: { index: 256 }, linetype: 'ByLayer', lineweight: -1 };
-const FIELDS = ['number', 'sheet', 'title', 'rev', 'date', 'scale', 'project', 'client', 'drawn', 'status', 'mark', 'assembly', 'profile', 'material', 'length', 'quantity', 'weight', 'weightTotal', 'model', 'ref'];
 
 /** The corners of the box round display items, with words turned as they are. */
 export function boxOfItems(items) {
@@ -63,8 +64,8 @@ export class Pen {
   }
   /** What every entity has. on: the layer, '0' in a block, where it takes that of the insert. */
   look(kind, it, on) {
-    const title = kind === 'title' && it && it.k !== 'text', mm = (it?.w ?? 0.25) * 100, w = title ? WEIGHTS.reduce((a, q) => (Math.abs(q - mm) < Math.abs(a - mm) ? q : a)) : 0;   // only these weights can be in a file
-    return { layer: on ?? this.layer(kind), color: { index: 256 }, linetype: it && it.k !== 'text' ? this.linetype(kind, it.dash) : 'ByLayer', lineweight: title && w > 25 ? w : -1 };   // the title block's heavy lines are heavier than its layer
+    const title = (kind === 'title' || kind === 'callout') && it && it.k !== 'text', mm = (it?.w ?? 0.25) * 100, w = title ? WEIGHTS.reduce((a, q) => (Math.abs(q - mm) < Math.abs(a - mm) ? q : a)) : 0;   // only these weights can be in a file
+    return { layer: on ?? this.layer(kind), color: { index: 256 }, linetype: it && it.k !== 'text' ? this.linetype(kind, it.dash) : 'ByLayer', lineweight: title && w > 25 ? w : -1 };   // the heavy lines of the title block and of a section's mark are heavier than their layer
   }
   at(m, p) { return { x: r6(m.x + p[0] * m.s), y: r6(m.y + p[1] * m.s), z: 0 }; }
   text(kind, it, m, on) {
@@ -104,7 +105,7 @@ export class Pen {
     this.styles.set(key, { name, vars });
     return name;
   }
-  /** A dimension of dwgout.js dimsOf as an entity, in a view at 1:n (n = 0: on the paper, at its own scale). */
+  /** A dimension of cad-dim.js allDims as an entity, in a view at 1:n (n = 0: on the paper, at its own scale). */
   dimension(d, m, n) {
     const word = d.parts.find((i) => i.k === 'text')?.s ?? null, feet = this.feet, real = d.measure / (d.lfac || 1) * (n || d.lfac), said = feet ? IN : 1;   // real: what the steel measures there, mm
     // the figure's units may not be the file's; a figure that is not the length drawn (a rolled length, a rounded one) stays as written, unless the drawing is stretched there: then its own factor
@@ -112,7 +113,7 @@ export class Pen {
     const name = '*D' + (++this.nDim), P3 = (p) => this.at(m, p), style = this.style(n, d.h, Number(by.toPrecision(12)), feet);
     this.block(name, () => d.parts.flatMap((it) => this.item('dims', it, m)));
     return { ...BYLAYER, layer: this.layer('dims'), type: 'DIMENSION', dimType: 0, flags: 32 | 128, block: name, style, defPoint: P3(d.def), textMid: P3(d.mid), xline1: P3(d.x1), xline2: P3(d.x2),
-      angle: d.angle ?? (d.dir === 'h' ? 0 : Math.PI / 2), measurement: r6(shown), text: word === null ? ' ' : word === auto ? '' : word, textRotation: 0 };
+      angle: d.angle ?? (d.dir === 'h' ? 0 : Math.PI / 2), ...(d.oblique ? { obliqueAngle: d.oblique } : {}), measurement: r6(shown), text: word === null ? ' ' : word === auto ? '' : word, textRotation: 0 };
   }
 
   /** A hole or a rod at its real size: a block for each diameter (and length of slot). */
@@ -141,22 +142,17 @@ export class Pen {
     if (!name) { this.welds.set(key, name = 'DC-WELD-' + (this.welds.size + 1)); this.block(name, () => own.flatMap((q) => this.item('weld', q, { s: this.u, x: 0, y: 0 }, '0'))); }
     return this.insert('weld', name, this.at(m, t), m.s / this.u);
   }
-  /** The title block: its lines and fixed words, and what this sheet says as attributes. Sheets with the same lines share the block. */
-  title(items, fields, m) {
-    const at0 = { s: this.u, x: 0, y: 0 }, left = new Map(FIELDS.filter((f) => fields?.[f] !== undefined && String(fields[f]).trim() && fields[f] !== '—').map((f) => [f, String(fields[f])])), atts = [], still = [], out = [];
-    for (const it of items) {
-      const f = it.k === 'text' ? [...left].find(([, v]) => v === it.s)?.[0] : null;
-      if (it.k === 'image') out.push(...this.item('title', it, m)); else if (f) { left.delete(f); atts.push([f.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase(), it]); } else still.push(it);
-    }
-    const key = JSON.stringify([still, atts.map(([tag, { s, ...q }]) => [tag, q])]);
-    let name = this.titles.get(key);
-    if (!name) { this.titles.set(key, name = 'DC-TITLE-' + (this.titles.size + 1)); this.block(name, () => [...still.flatMap((q) => this.item('title', q, at0, '0')), ...atts.map(([tag, q]) => this.attdef(tag, q, at0))]); }
-    return [...out, this.insert('title', name, { ...ZERO }, 1, 0, atts.map(([tag, q]) => this.attrib(tag, 'title', q, m)))];
+  /** The title block of a sheet (cad-title.js titlePlan): the block of its group, with what this sheet says as attributes. */
+  title({ group, atts, logos }, m) {
+    const at0 = { s: this.u, x: 0, y: 0 };
+    let name = this.titles.get(group);
+    if (!name) { this.titles.set(group, name = 'DC-TITLE-' + (this.titles.size + 1)); this.block(name, () => [...group.still.flatMap((q) => this.item('title', q, at0, '0')), ...group.defs.map(({ tag, item }) => this.attdef(tag, item, at0))]); }
+    return [...logos.flatMap((it) => this.item('title', it, m)), this.insert('title', name, { ...ZERO }, 1, 0, atts.map(({ tag, item }) => this.attrib(tag, 'title', item, m)))];
   }
 
   /** Some items of a sheet (`of`: item → kind) through the map m, in a view at 1:n or on the paper (n = 0). tips: Map(mark key → where it points). */
   draw(items, of, m, n, tips) {
-    const { loose, dims } = dimsOf({ items }), out = []; this.feet = dims.some((d) => d.parts.some((q) => q.k === 'text' && /\d"/.test(q.s))); const done = new Set(), named = new Set();
+    const { loose, dims } = allDims(items), out = []; this.feet = dims.some((d) => d.parts.some((q) => q.k === 'text' && /\d"/.test(q.s))); const done = new Set(), named = new Set();
     loose.forEach((it, i) => {
       if (done.has(it)) return;
       const kind = of.get(it);
@@ -195,10 +191,11 @@ const paperName = (s) => { const f = (v) => v.toFixed(2), a = String(s.paper || 
 
 export function cadModel(sheets, set0, { title = '' } = {}) {
   const logos = logoFiles(sheets), pen = new Pen(set0, { logos }), { u, set } = pen, step = set.units === 'in' ? 3048 : 1000, model = [], papers = [], layouts = [], placed = [], left = [], names = new Set(['MODEL']);
+  const titles = titlePlan(sheets.map((s) => ({ items: s.items.slice(s.cad?.titleAt ?? s.items.length).filter((it) => !it.cloud), fields: s.cad?.fields })));
   let floor = null;   // the lowest point of the rows so far (mm)
   sheets.forEach((sheet, k) => {
-    const kinds = kindsOf(sheet), of = new Map(sheet.items.map((it, i) => [it, kinds[i]])), scales = scalesOf(sheet), tips = new Map((sheet.marks || []).map((q) => [q.key, q.tip])), at = sheet.cad?.titleAt ?? Infinity, views = new Map(), paper = [], block = [];
-    sheet.items.forEach((it, i) => { if (it.cloud) return; if (i >= at) block.push(it); else if (it.vw && scales.get(it.vw).n) views.set(it.vw, [...(views.get(it.vw) || []), it]); else paper.push(it); });
+    const kinds = kindsOf(sheet), of = new Map(sheet.items.map((it, i) => [it, kinds[i]])), scales = scalesOf(sheet), tips = new Map((sheet.marks || []).map((q) => [q.key, q.tip])), at = sheet.cad?.titleAt ?? Infinity, views = new Map(), paper = [];
+    sheet.items.forEach((it, i) => { if (it.cloud) return; if (i >= at) return; if (it.vw && scales.get(it.vw).n) views.set(it.vw, [...(views.get(it.vw) || []), it]); else paper.push(it); });
     for (const [view, q] of scales) if (q.why) left.push({ sheet: sheet.number, id: sheet.id, view, why: q.why });
     const flat = { s: u, x: 0, y: 0 }, ports = [], row = [];
     for (const [view, items] of views) {
@@ -221,7 +218,7 @@ export function cadModel(sheets, set0, { title = '' } = {}) {
     }
     if (row.length) floor = Math.min(floor ?? Infinity, ...row.map((q) => q.low));
     const W = r6(sheet.w * u), H = r6(sheet.h * u), mid = { x: W / 2, y: H / 2, z: 0 }, whole = { ...BYLAYER, layer: pen.layer('view'), type: 'VIEWPORT', center: mid, width: W, height: H, viewCenter: { x: mid.x, y: mid.y }, viewHeight: H, id: 1 };
-    papers.push({ name: '*Paper_Space' + (k ? k - 1 : ''), record: 'B' + (k + 1).toString(16).toUpperCase(), entities: [whole, ...(block.length ? pen.title(block, sheet.cad?.fields, flat) : []), ...pen.draw(paper, of, flat, 0, tips), ...ports] });
+    papers.push({ name: '*Paper_Space' + (k ? k - 1 : ''), record: 'B' + (k + 1).toString(16).toUpperCase(), entities: [whole, ...(at < sheet.items.length ? pen.title(titles.of[k], flat) : []), ...pen.draw(paper, of, flat, 0, tips), ...ports] });
     let name = String(sheet.number || k + 1).replace(/[<>/\\":;?*|,=`\u0000-\u001f]/g, '-').trim().slice(0, 200) || String(k + 1); for (const base0 = name; names.has(name.toUpperCase());) name = base0 + ' (' + (Number(/ \((\d+)\)$/.exec(name)?.[1] || 1) + 1) + ')'; names.add(name.toUpperCase());
     layouts.push({ name, tabOrder: k + 1, block: 'B' + (k + 1).toString(16).toUpperCase(), limits: { min: { x: 0, y: 0 }, max: { x: W, y: H } },
       paper: { name: paperName(sheet), w: sheet.w, h: sheet.h, left: 0, right: 0, top: 0, bottom: 0, units: set.units === 'in' ? 0 : 1, rotation: 0, plotType: 5, scaleType: 16, scale: 1, realWorldUnits: 1, drawingUnits: 1, styleSheet: set.ps === 'named' ? set.stb : set.ctb } });

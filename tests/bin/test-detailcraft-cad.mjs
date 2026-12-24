@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), strings = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
 (await load('i18n.js')).init({ strings: strings('en') });
 const { sampleModel } = await load('sample.js'), { build } = await load('build.js'), { markParts, markFootings } = await load('marks.js'), Dw = await load('drawings.js'), Sh = await load('shop.js'), B = await load('title-block.js'), Md = await load('model.js');
-const C = await load('cad-sheet.js'), S = await load('cad-set.js'), Bk = await load('cad-back.js'), X = await load('cad-dxf.js'), Ui = await load('cad-ui.js'), { atOneScale } = await load('sheet-context.js'), { DIM_DEFAULTS } = await load('dim-style.js'), { contentHash } = await load('issues.js');
+const C = await load('cad-sheet.js'), S = await load('cad-set.js'), Bk = await load('cad-back.js'), X = await load('cad-dxf.js'), Ui = await load('cad-ui.js'), { atOneScale } = await load('sheet-context.js'), { DIM_DEFAULTS } = await load('dim-style.js'), { contentHash } = await load('issues.js'), { textWidth } = await load('pdf.js'), Uv = await load('user-views.js'), Cx = await load('sheet-context.js');
 const lib = (d, f) => import(pathToFileURL(fs.existsSync(path.join(APP, d, f)) ? path.join(APP, d, f) : path.join(ROOT, 'lib', d, f)).href);
 const { writeDwg } = await lib('dwg', 'write.js'), { readDwg } = await lib('dwg', 'read.js'), { readDxfModel } = await lib('dxfread', 'dxf-model.js'), { decodeDxfBytes, unescapeText } = await lib('dxfread', 'dxf-decode.js');
 const F = await import(pathToFileURL(path.join(ROOT, 'lib/cad-flat.mjs')).href);
@@ -26,7 +26,7 @@ const dxf = (model) => { const M = readDxfModel(decodeDxfBytes(X.dxfBytes(X.cadD
 /** A drawing against its sheets: every line, circle, word and slot within 0.002 mm of the paper. */
 function same(M, sheets, set, name) {
   const u = set.units === 'in' ? 1 / 25.4 : 1; let n = 0;
-  sheets.forEach((s, i) => { const sc = C.scalesOf(s), d = F.diff(F.flatSheet(s, (v) => sc.get(v)?.n || 0), F.flatLayout(M, i, u)); n += d.n; ok(!d.bad, name + ', ' + s.number + ': as the sheet', JSON.stringify(Object.fromEntries(Object.entries(d.r).map(([k, v]) => [k, [v.missing.slice(0, 2), v.extra.slice(0, 2)]])))); });
+  sheets.forEach((s, i) => { const sc = C.scalesOf(s), d = F.diff(F.flatSheet(s, (v) => sc.get(v)?.n || 0), F.flatLayout(M, i, u), 0.002, textWidth); n += d.n; ok(!d.bad, name + ', ' + s.number + ': as the sheet', JSON.stringify(Object.fromEntries(Object.entries(d.r).map(([k, v]) => [k, [v.missing.slice(0, 2), v.extra.slice(0, 2)]])))); });
   ok(n > 40 * sheets.length, name + ': the sheets have things to compare', n);
 }
 const sample = look(sampleModel().state);
@@ -96,6 +96,63 @@ const sample = look(sampleModel().state);
   }
   const f = Bk.backModel(sheets, { ...S.freshSet(), elev: 'flat', units: 'in' }, {}), ins = f.model.blocks[0].entities; ok(ins.length === 2 && ins.every((e) => Math.abs(e.insert.z) < 1e-9), 'flat: the plans, at height 0');
   const l = S.freshSet(); l.layers.steel.name = 'DC-VIEW-GA-01'; const q = Bk.backModel([...sheets, sheets[0]], l, {}).model.tables.layers.map((x) => x.name.toUpperCase()); eq(q.length, new Set(q).size, 'each layer once, whatever the names');
+}
+{   // names of layers with letters that Windows-1252 does not have
+  const set = S.freshSet(); set.layers.cut.name = 'СЕЧ'; set.layers.hole.name = 'БОЛ'; set.layers.dims.name = '标注'; set.ps = 'named'; set.layers.cut.style = 'Толстая';
+  const sheets = sheetsOf(sample).filter((s) => /^(GA-0[12]|A-B1)$/.test(s.number)).map((s, i) => (i ? s : { ...s, number: 'План-1' })), r = C.cadModel(sheets, set, {}), text = X.cadDxf(r.model), bytes = X.dxfBytes(text), M = readDxfModel(decodeDxfBytes(bytes).text);
+  ok(![...text].some((c) => c.codePointAt(0) > 255 && !'€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.includes(c)), 'every letter of a DXF is one its code page has');
+  const lines = text.split('\r\n'), names = (code, from = 0) => new Set(lines.filter((_, i) => i % 2 && i > from && lines[i - 1].trim() === code).map((s) => unescapeText(s))), in8 = names('8'); for (const n of ['СЕЧ', 'БОЛ', '标注']) ok(in8.has(n), 'the layer ' + n + ' keeps its name', [...in8]);
+  const table = new Set(M.tables.layers.map((l) => unescapeText(l.name))); ok([...in8].every((n) => n === '0' || table.has(n)), 'every layer that is used is in the table', [...in8].filter((n) => !table.has(n)));
+  ok(names('3').has('Толстая') && names('3').has('План-1') && names('1').has('План-1'), 'names of a plot style and of a layout too'); same(dxf(r.model), sheets, set, 'other letters, DXF'); eq(dwg(r.model, 'AC1032').tables.layers.filter((l) => /СЕЧ|БОЛ|标注/.test(l.name)).length, 3, 'and in the DWG');
+  const b = Bk.backModel(Dw.drawingSet(sample.state, sample.b, sample.k, { date: '2026-12-21' }).sheets.slice(0, 1).map((s) => ({ ...s, number: 'План-1' })), set, {}); ok(readDxfModel(decodeDxfBytes(X.dxfBytes(X.cadDxf(b.model))).text).tables.layers.some((l) => unescapeText(l.name) === 'DC-VIEW-План-1'), 'the layer of a view of the background');
+}
+{   // grids that are not square to the sheet, places off the grid: their spacings are dimensions
+  const row = (l, a) => l.map((label, i) => ({ label, at: a[i] })), m = new Md.Model(sampleModel().state);
+  m.change('g', (tx) => { tx.putGrid({ name: 'W', kind: 'rect', at: [20000, 5000], turn: 30, cross: 75, x: row(['11', '12', '13'], [0, 6000, 12000]), y: row(['P', 'Q'], [0, 8000]) }); tx.putGrid({ name: 'R', kind: 'radial', at: [-20000, 0], turn: 0, x: row(['R1', 'R2', 'R3', 'R4'], [0, 90, 180, 270]), y: row(['T', 'U'], [3000, 6000]) }); tx.addMember({ type: 'beam', profile: 'W10x12', start: [1500, 1500, 4000], end: [4700, 1500, 4000] }); });
+  for (const dims of [null, { ...DIM_DEFAULTS, units: 'ftin' }]) {
+    const W = look(m.state), sheets = Dw.drawingSet(W.state, W.b, W.k, { date: '2026-12-21', ...(dims ? { dims } : {}) }).sheets.filter((s) => ['plan', 'elevation', 'anchor'].includes(s.kind)), r = C.cadModel(sheets, S.freshSet(), {}), name = dims ? 'turned grids, feet' : 'turned grids';
+    const D3 = dxf(r.model); same(r.model, sheets, S.freshSet(), name); same(D3, sheets, S.freshSet(), name + ', DXF'); same(dwg(r.model, 'AC1032'), sheets, S.freshSet(), name + ', DWG');
+    const on = r.model.blocks[0].entities.filter((e) => e.type === 'DIMENSION'), turned = on.filter((d) => Math.abs(Math.sin(2 * d.angle)) > 0.1), k = dims ? 25.4 : 1, got = turned.map((d) => Math.round(d.measurement * k)); for (const v of [6000, 12000, 8000]) ok(got.includes(v), name + ': the spacing ' + v + ' is a dimension', got);
+    ok(turned.every((d) => d.text === ''), name + ': their figures are what they measure', turned.map((d) => d.text));
+    for (const e of [...turned, ...D3.blocks[0].entities.filter((q) => /^DIMENSION/.test(q.type) && Math.abs(Math.sin(2 * q.angle)) > 0.1)]) {   // drawn anew by a program: from the points it has, along its extension lines, to its line
+      const w = [Math.cos(e.angle), Math.sin(e.angle)], x = [e.xline2.x - e.xline1.x, e.xline2.y - e.xline1.y], o = e.obliqueAngle || e.angle + Math.PI / 2, u = [Math.cos(o), Math.sin(o)], to = (p) => { const n = [-w[1], w[0]], t = ((e.defPoint.x - p.x) * n[0] + (e.defPoint.y - p.y) * n[1]) / (u[0] * n[0] + u[1] * n[1]); return [p.x + t * u[0], p.y + t * u[1]]; }, z = to(e.xline2);
+      ok(Math.abs(Math.abs(x[0] * w[0] + x[1] * w[1]) - e.measurement * k) < 0.6, name + ': its points are as far apart as it says', [e.measurement, x]); ok(Math.hypot(z[0] - e.defPoint.x, z[1] - e.defPoint.y) < 0.6, name + ': and its line ends where it is drawn', [z, e.defPoint]);
+    }
+    const bad = r.model.blocks[0].entities.filter((e) => e.type === 'TEXT' && e.layer !== 'S-ANNO-DIMS' && /^(R )?[\d'"\- /]+°?$/.test(e.value)); eq(bad.map((e) => [e.value, e.layer]), [], name + ': no figure outside the layer of the dimensions');
+    const b = Bk.backModel(sheets, S.freshSet(), {}), ga = b.model.blocks.find((q) => q.name === 'DC-VIEW-GA-01'), far = ga.entities.filter((e) => e.type === 'LINE' && /DETL-FINE|MCUT|METL/.test(e.layer)); ok(far.every((e) => e.start.x > -1000 && e.start.x < 13000), name + ': nothing of a dimension in the background', far.filter((e) => e.start.x > 13000 || e.start.x < -1000).length);
+    ok(!b.model.blocks.some((q) => q.entities.some((e) => e.layer === 'S-ANNO-DIMS')), name + ': nor its layer');
+  }
+}
+{   // the marks of sections and details
+  const m = new Md.Model(sampleModel().state), plan = () => { const W = look(m.state); return [W, Dw.drawingSet(W.state, W.b, W.k, { date: '2026-12-21', places: true }).sheets.find((s) => s.id === 'plan:Level 2')]; }, [W, p] = plan(), v = p.views[0], at = (x, y) => [v.box.x0 + (v.box.x1 - v.box.x0) * x, v.box.y0 + (v.box.y1 - v.box.y0) * y], c = { state: m.state, built: W.b, marks: W.k, recs: Cx.recordsOf(m.state, W.k), kit: Dw.KIT };
+  const recs = [Uv.newSection(p, 'plan', [at(0.3, 1.02), at(0.3, -0.02)], 1, { name: 'B', depth: 1000, on: 'views:1' }, c), Uv.newDetail(p, 'plan', at(0.5, 0.95), 6, { name: '1', on: 'views:1' }, c)]; m.change('v', (tx) => recs.forEach((r) => tx.setSheetRecord('userViews', r)));
+  const [, q] = plan(), before = Bk.backModel([p], S.freshSet(), {}), after = Bk.backModel([q], S.freshSet(), {}), count = (b) => b.model.blocks.find((x) => x.name === 'DC-VIEW-GA-02').entities.length; ok(q.items.length > p.items.length + 8, 'the plan has the marks'); eq(count(after), count(before), 'the background is as without them');
+  const r = C.cadModel([q], S.freshSet(), {}), own = r.model.blocks[0].entities.filter((e) => e.layer === 'S-ANNO-SECT'); ok(own.some((e) => e.value === 'B') && own.some((e) => e.value === '1') && own.some((e) => e.lineweight === 50), 'in the layouts they have a layer of their own', own.map((e) => e.type)); same(r.model, [q], S.freshSet(), 'marks of sections');
+  const A = C.cadModel(sheetsOf(sample).filter((s) => /^A-/.test(s.number)), S.freshSet(), {}).model.blocks[0].entities.filter((e) => e.layer === 'S-ANNO-SECT'); ok(A.some((e) => e.value === 'A') && A.some((e) => e.type === 'HATCH'), 'also those of an assembly');
+}
+{   // the title blocks: what each says as attributes, one block for those with the same lines
+  const attrs = (M, i) => { const e = F.papersOf(M)[i].block.entities.find((q) => q.type === 'INSERT' && /^DC-TITLE/i.test(q.block)); return { block: e.block, ...Object.fromEntries(e.attribs.map((a) => [a.tag, a.value])) }; }, ptb = { use: true, project: 'Example yard', client: 'Example client', drawnBy: 'E. Drafter', revision: '1', labels: { client: 'Client', drawn_by: 'Drawn by' } };
+  const m = new Md.Model(sampleModel().state), W0 = look(m.state), first = Dw.drawingSet(W0.state, W0.b, W0.k, { date: '2026-12-21' }).sheets;
+  for (const o of [{}, { block: 'side' }, { office: { block: B.builtinBlock('generic'), company: 'Example Steel', fields: { client: 'Example client', project: 'Example yard', drawn: 'E. Drafter' } } }]) {
+    const { state, b, k } = sample, ga = Dw.drawingSet(state, b, k, { date: '2026-12-21', titleBlock: ptb, ...o }).sheets, parts = Sh.shopSet(b, k, { state, model: 'Example', date: '2026-12-21', ...o }).sheets, sheets = [...ga, ...parts], r = C.cadModel(sheets, S.freshSet(), {}), name = o.office ? 'office block' : o.block || 'corner block';
+    same(r.model, sheets, S.freshSet(), name);
+    for (const [n, M] of [['model', r.model], ['DWG', dwg(r.model, 'AC1032')], ['DXF', dxf(r.model)]]) {
+      const all = sheets.map((_, i) => attrs(M, i)), blocks = new Set(all.slice(0, ga.length).map((a) => a.block)), of = new Set(all.slice(ga.length).map((a) => a.block));
+      ok(all.slice(0, ga.length).every((a, i) => a.NUMBER === ga[i].number && a.REV === '1' && a.PROJECT === 'Example yard' && a.CLIENT === 'Example client' && a.DRAWN === 'E. Drafter' && a.SCALE === ga[i].scale && a.DATE === '2026-12-21' && a.SHEET), name + ', ' + n + ': number, revision, project, client and drawn by are attributes', JSON.stringify(all[0]));
+      ok(all.slice(ga.length).every((a, i) => a.NUMBER === parts[i].mark && /^\d/.test(a.LENGTH) && a.PROFILE && a.MATERIAL && a.QUANTITY === String(parts[i].count || 1)), name + ', ' + n + ': of a part too', JSON.stringify(all.at(-1)));
+      ok(blocks.size === 1 && of.size === 1, name + ', ' + n + ': one block for the drawings and one for the parts', JSON.stringify([[...blocks], [...of]]));
+    }
+  }
+  const log = first.flatMap((s, i) => ['A', 'B'].slice(0, i % 2 + 1).map((rev, j) => ({ id: 'i' + i + rev, sheet: s.id, rev, date: '2026-12-2' + j, note: j ? 'Holes moved' : 'For approval', hash: s.hash, parts: {} }))), state = { ...sample.state, issues: log }, sheets = Dw.drawingSet(state, sample.b, sample.k, { date: '2026-12-22' }).sheets, r = C.cadModel(sheets, S.freshSet(), {}), all = sheets.map((_, i) => attrs(r.model, i));
+  same(r.model, sheets, S.freshSet(), 'issued sheets'); ok(all.every((a, i) => a.REV === 'AB'[i % 2] && a.REV1 === 'AB'[i % 2] && a.REV1_NOTE === ['For approval', 'Holes moved'][i % 2] && (i % 2 ? a.REV2 === 'A' : !a.REV2)), 'the table of revisions', JSON.stringify(all.slice(0, 2))); eq(new Set(all.map((a) => a.block)).size, 2, 'a block for each number of rows');
+}
+{   // sheets drawn anew when the model has changed since the window drew the others
+  const m = new Md.Model(sampleModel().state), make = () => { const W = look(m.state); return Dw.drawingSet(W.state, W.b, W.k, { date: '2026-12-21' }).sheets; }, shown = make(), v0 = m.version, src = { sheets: () => shown, at: () => shown.findIndex((s) => /^A-B/.test(s.number)), remake: make, fresh: () => m.version === v0 };
+  const said = (l) => l.map((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s).join('|')).join('|'), was = Ui.sheetsFor(src, { fix: true }); ok(was.redrawn.length && !was.changed && was.sheets.some((s) => shown.includes(s)), 'no change: only those with two scales are drawn anew');
+  m.change('p', (tx) => { for (const q of m.state.members) if (q.type === 'beam') tx.updateMember(q.id, { profile: 'W21x50' }); });
+  const now = Ui.sheetsFor(src, { fix: true }), words = said(now.sheets); ok(now.changed && /W21x50/i.test(words) && !/W16x26/i.test(words), 'a file has sheets of one state of the model'); ok(!Ui.sheetsFor(src).changed && Ui.sheetsFor(src).sheets === shown, 'without it, those of the window');
+  const one = Ui.sheetsFor(src, { one: true, fix: true }); eq([one.sheets.length, one.sheets[0]?.id, one.changed], [1, shown[src.at()].id, true], 'also one alone');
+  m.change('d', (tx) => tx.removeMembers ? tx.removeMembers(m.state.members.map((q) => q.id)) : m.state.members.slice().forEach((q) => tx.removeMember(q.id))); ok(Ui.sheetsFor(src, { one: true, fix: true }).gone, 'one that is no more is said');
 }
 {   // the words of the window, in the three languages
   const en = Object.keys(strings('en')).filter((k) => k.startsWith('cad.')); ok(en.length > 80, 'the window has words'); for (const k of S.KINDS) ok(en.includes('cad.kind.' + k.id), 'a word for ' + k.id); for (const k of Object.keys(S.LINETYPES)) if (k) ok(en.includes('cad.lt.' + k), 'a word for ' + k);
