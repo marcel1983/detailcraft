@@ -15926,5 +15926,16 @@
   "anc.size.ok": "Ahora resisten las anclas, la llave de cortante y la placa.",
   "anc.size.left": "Aún se pasa: {list}. Dé más borde, más anclas, refuerzo de anclaje u otro camino para el cortante.",
   "file.older.embed": "La versión 0.10 no lee placas ahogadas en el concreto, y este modelo tiene {n}. Sin ellas el acero no estaría completo, así que no se guardó ninguna copia. Quítelas primero en una copia del modelo.",
-  "anc.older": "Lo indicado del concreto alrededor de las anclas no va en la copia ({n})."
+  "anc.older": "Lo indicado del concreto alrededor de las anclas no va en la copia ({n}).",
+  "anc.yes": "sí",
+  "anc.no": "no",
+  "anc.plan.edges": "Concreto más allá de las anclas de afuera: {list}",
+  "anc.plan.edge": "Concreto más allá de las anclas de afuera: {d} al borde más cercano",
+  "anc.plan.nut": "En el concreto: tuerca o cabeza hexagonal pesada",
+  "anc.plan.wash": "En el concreto: tuerca hexagonal pesada y rondana de placa {s} x {s} x {t}",
+  "anc.plan.hook": "En el concreto: gancho, {eh} del ancla a su punta",
+  "anc.plan.post": "Posinstaladas: {name}",
+  "anc.plan.barN": "Refuerzo de anclaje para la tensión: {n} ramas {bar}, a {at} o menos de un ancla, de {top} a {deep} bajo la cara del concreto",
+  "anc.plan.barV": "Refuerzo de anclaje para el cortante: {n} ramas {bar}, hasta {long} del borde",
+  "anc.plan.weld": "Suelde las rondanas: todas las anclas toman el cortante"
 }

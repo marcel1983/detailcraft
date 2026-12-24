@@ -72,6 +72,7 @@ import { t, locale } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas, allParams } from './conn-kinds.js';
 import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
+import { planWords as anchorWords } from './anchor/plan.js';
 import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
@@ -2328,7 +2329,7 @@ export function anchorSheet(state, built, marks, i) {
     const rods = built.bolts.filter((b) => b.conn === c.id && b.kind === 'ANCHORBOLT');
     if (!plate || !col || !rods.length) continue;
     const p = c.params, all = allParams(c), S0 = plateSize(all), pit = built.footings.flatMap((f) => f.pockets || []).find((Q) => Q.conn === c.id), pocket = pit ? all.lugPocket : 0;
-    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0, pit, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
+    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0 || !!c.design?.anc, pit, said: anchorWords(state, c, col.voff, t, lenText), lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
   }
   for (const c of state.connections) { const g = footGroup(state, built, c); if (g) groups.push(g); }   // made with a connection of the user's
   if (!groups.length) return null;
@@ -2336,14 +2337,14 @@ export function anchorSheet(state, built, marks, i) {
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
   // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
   const evenly = (v) => (state.moreGrids ? Math.round(v * 1000) / 1000 : v);   // on a turned line two equal plates can differ in the last digits
-  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join(), ...(g.said?.length ? [g.said.join('|')] : [])] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
   /** What a pattern's figure does not say by itself, a line each. */
   const wordsOf = (g) => {
     const a = g.all, held = built.bolts.some((b) => b.conn === g.c.id && b.level > 0), set = built.byId.get(g.c.id + '.set'), weld = built.welds.find((w) => w.conn === g.c.id && w.whereKey === 'base.weld.washer'), holes = g.c.extra?.holes;
     return [...(a.rodPattern === 3 ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(a.rodCircle), a: fmt1(a.rodTurn) })] : []),
       ...(holes ? [t('base.sheet.holes', { n: holes.length, d: [...new Set(holes.map((h) => lenText(h.d)))].join(', ') })] : []),
       ...(g.pit ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(g.lug[3]) })] : g.lug.length && g.more ? [t('base.sheet.lug', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(a.lugD) })] : []),
-      ...(held ? [t('base.sheet.level')] : []), ...(set ? [t('base.sheet.set', { mark: marks.partMark.get(set.id) || '', size: plateText(set.profileName) + ' x ' + lenText(set.length) })] : []), ...(weld ? [t('base.sheet.washer-weld', { size: wsz(weld.size) })] : [])];
+      ...(held ? [t('base.sheet.level')] : []), ...(set ? [t('base.sheet.set', { mark: marks.partMark.get(set.id) || '', size: plateText(set.profileName) + ' x ' + lenText(set.length) })] : []), ...(weld ? [t('base.sheet.washer-weld', { size: wsz(weld.size) })] : []), ...(g.said || [])];
   };
   /** Which way x of a pattern with its own places points on the plan, where it is not to the right. */
   const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };

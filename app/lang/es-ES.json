@@ -15933,5 +15933,16 @@
   "anc.size.ok": "Ahora resisten los anclajes, el tope de cortante y la placa.",
   "anc.size.left": "Aún se pasa: {list}. Dé más borde, más anclajes, armadura de anclaje u otro camino para el cortante.",
   "file.older.embed": "La versión 0.10 no lee placas embebidas en el hormigón, y este modelo tiene {n}. Sin ellas el acero no estaría completo, así que no se guardó ninguna copia. Quítelas primero en una copia del modelo.",
-  "anc.older": "Lo indicado del hormigón alrededor de los anclajes no va en la copia ({n})."
+  "anc.older": "Lo indicado del hormigón alrededor de los anclajes no va en la copia ({n}).",
+  "anc.yes": "sí",
+  "anc.no": "no",
+  "anc.plan.edges": "Hormigón más allá de los anclajes exteriores: {list}",
+  "anc.plan.edge": "Hormigón más allá de los anclajes exteriores: {d} al borde más próximo",
+  "anc.plan.nut": "En el hormigón: tuerca o cabeza hexagonal pesada",
+  "anc.plan.wash": "En el hormigón: tuerca hexagonal pesada y arandela de placa {s} x {s} x {t}",
+  "anc.plan.hook": "En el hormigón: gancho, {eh} del anclaje a su punta",
+  "anc.plan.post": "Posinstalados: {name}",
+  "anc.plan.barN": "Armadura de anclaje para la tracción: {n} ramas {bar}, a {at} o menos de un anclaje, de {top} a {deep} bajo la cara del hormigón",
+  "anc.plan.barV": "Armadura de anclaje para el cortante: {n} ramas {bar}, hasta {long} del borde",
+  "anc.plan.weld": "Suelde las arandelas: todos los anclajes toman el cortante"
 }

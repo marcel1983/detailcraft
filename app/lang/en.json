@@ -16031,5 +16031,16 @@
   "anc.size.ok": "The anchors, the lug and the plate now hold.",
   "anc.size.left": "Still over: {list}. Give more edge, more rods, anchor reinforcement or another way for the shear.",
   "file.older.embed": "Version 0.10 cannot read embedded plates, and this model has {n}. Without them the steel would not be complete, so no copy was saved. Take them out of a copy of the model first.",
-  "anc.older": "What was said of the concrete round the anchors stayed behind ({n})."
+  "anc.older": "What was said of the concrete round the anchors stayed behind ({n}).",
+  "anc.yes": "yes",
+  "anc.no": "no",
+  "anc.plan.edges": "Concrete past the outer rods: {list}",
+  "anc.plan.edge": "Concrete past the outer rods: {d} to the nearest edge",
+  "anc.plan.nut": "In the concrete: heavy hex nut or head",
+  "anc.plan.wash": "In the concrete: heavy hex nut and plate washer {s} x {s} x {t}",
+  "anc.plan.hook": "In the concrete: hook, {eh} from the rod to its tip",
+  "anc.plan.post": "Post-installed: {name}",
+  "anc.plan.barN": "Anchor reinforcement for the tension: {n} legs {bar}, at most {at} from a rod, from {top} to {deep} under the concrete’s face",
+  "anc.plan.barV": "Anchor reinforcement for the shear: {n} legs {bar}, to {long} from the edge",
+  "anc.plan.weld": "Weld the washers: all the rods take the shear"
 }

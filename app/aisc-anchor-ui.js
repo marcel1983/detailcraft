@@ -10,6 +10,7 @@
  */
 import { el } from './ui-util.js';
 import { cleanAnc, SIDES } from './anchor/rec.js';
+import { ancWord } from './anchor/words.js';
 import { anchorSketch, rodRows } from './anchor/sketch.js';
 import { proposeAnchors, asksAnchors } from './anchor/propose.js';
 import { allParams } from './conn-kinds.js';
@@ -26,7 +27,7 @@ export const ancStart = ({ onclick, t }) => el('div', { className: 'dc-actions' 
 export function ancFields({ anc, put: save, field, numIn, textIn, selectIn, set, t, base = true, typedOnly = false, shear = base }) {
   const put = (patch) => save(cleanAnc({ ...anc, ...patch })), k = LEN[set] || 1, u = unitName('mm', set), stress = typedName('stress', set), force = typedName('force', set);
   const shown = (v, kind) => (v === undefined ? NaN : kind === 'len' ? tidy(v / k) : kind === 'num' ? v : tidy(toShown(v, kind, set))), read = (x, kind) => (!Number.isFinite(x) ? undefined : kind === 'len' ? x * k : kind === 'num' ? x : fromShown(x, kind, set)), unit = (kind) => (kind === 'len' ? u : kind === 'stress' ? stress : kind === 'force' ? force : '');
-  const box = (key, kind, v, go) => field(t('anc.f.' + key, { u: unit(kind) }), numIn(shown(v, kind), (x) => go(read(x, kind)), { min: 0, empty: true })), pick = (key, list, v, go) => field(t('anc.f.' + key), selectIn(list.map((x) => [x, t('anc.f.' + key + '.' + x)]), v, go)), yes = (key) => pick(key, ['no', 'yes'], anc[key] ? 'yes' : 'no', (v) => put({ [key]: v === 'yes' }));
+  const box = (key, kind, v, go) => field(t('anc.f.' + key, { u: unit(kind) }), numIn(shown(v, kind), (x) => go(read(x, kind)), { min: 0, empty: true })), pick = (key, list, v, go) => field(t('anc.f.' + key), selectIn(list.map((x) => [x, ancWord(t, key, x)]), v, go)), yes = (key) => pick(key, ['no', 'yes'], anc[key] ? 'yes' : 'no', (v) => put({ [key]: v === 'yes' }));
   const root = el('fieldset', { className: 'dc-aisc-case', 'data-anc': '' }, el('legend', {}, t('anc.title'))), grid = () => root.appendChild(el('div', { className: 'dc-props' })), sub = (key) => root.append(el('p', { className: 'dc-sub' }, t('anc.sub.' + key)));
   root.append(el('p', { className: 'dc-note' }, t('anc.note')));
   let g = grid(); g.append(...pick('ed', ['19', '25'], anc.ed || '19', (ed) => put({ ed })));
