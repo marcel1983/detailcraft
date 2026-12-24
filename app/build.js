@@ -23,6 +23,7 @@
  * point of its section box between its end faces (length = overall length, its smallest x is 0), and `part.endCuts`
  * { start, end } holds each cut face as { x0, ku, kv } (geom.js endX); a square end is null.
  */
+import { zoneFaults } from './conn-seismic.js';
 import { getProfile, missesSteel } from './profiles.js';
 import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
@@ -204,6 +205,7 @@ export function build(state, opts = {}) {
     for (const g of r.bevels || []) { const d = drafts.get(g.member); if (d) d.bevels[g.end] = g.groove; }   // an end's flanges beveled for a groove weld to a plate
     for (const q of r.cuts || []) if (isPartCut(q)) { const d = drafts.get(q.member); if (d && !(q.end && d.m.cuts.some((x) => x.kind === q.kind && x.end === q.end && x.flange === q.flange))) d.cuts.push({ ...q, ref: c.id }); }   // a slot typed at that end stays as typed
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !isPartCut(c) && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
+    for (const z of r.protect || []) { const d = drafts.get(z.member); if (d) (d.protect ||= {})[z.end] = z; }   // a protected zone (conn-seismic.js)
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
     r.plates.forEach((p, i) => plates.push({ ...p, conn: c.id, r, i }));   // r, i: where a kept plate part is found again (0.11 PERF.36)
     for (const h of r.holes) { worldHoles.push(h); holeConn.push(c.id); }   // 0.11 PERF.36: no copy of every hole per build; read below for the parts made fresh
@@ -241,7 +243,7 @@ export function build(state, opts = {}) {
     // a member's part is a function of the member, its section, the cuts connections made on it and the holes they drilled (0.11 PERF.36)
     let pk = null;
     if (cache) {
-      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '');
+      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '');
       if (d.profile.kind === '2L') pk += '|2|' + (holeSrc.has(id + TWIN) ? holeSrc.get(id + TWIN).join('|') : '');
       const had = cache.parts.get(id);
       if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); seenParts.set(id, had); problems.push(...had.told); continue; }
@@ -294,6 +296,7 @@ export function build(state, opts = {}) {
       ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.finish ? { finish: d.m.finish } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
       ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
     };
+    if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;
     if (d.m.camber && !cv) made.camber = { c: d.m.camber, ...upOf(f) };   // studs.js: a note, the part stays straight
@@ -450,7 +453,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...boltLimits(state, { parts, bolts }));
+  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   const forms = formShop(state);

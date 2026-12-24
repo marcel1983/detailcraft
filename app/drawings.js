@@ -90,6 +90,7 @@ import { holeSize, slotDir, slotForm, slotRing, ringDash } from './slot.js';
 import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop splice of a member
 import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { weldForm } from './marks.js';
+import { drawZones, zoneNotes, fieldZone, fieldZoneNote } from './sheet-protect.js';
 import { drawWeld, weldFrom } from './weld-symbol.js';   // the symbols of welds put in by hand
 import { handTip } from './hand-welds.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
@@ -292,8 +293,9 @@ export function sheetBuilder() {
  * left to the shop): a bevel groove, CJP in the tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4),
  * PENDING in the tail until all are given. The assembly and site sheets use it through S.weldSymbol, the part drawings (shop.js) directly.
  */
-export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, hand = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
-    if (hand) return drawHandSymbol(S, tip, size, { hand, tail, groove: !!(cjp?.angle || pjp?.angle), reach, lift, below, dir: want });
+export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail: more = '', dc = false, cjp = null, pjp = null, hand = null, turn = false, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
+    const tail = [dc && !hand ? 'DC' : '', more].filter(Boolean).join(' ');   // a demand critical weld (AISC 341)
+    if (hand) return drawHandSymbol(S, tip, size, { hand, turn, tail, groove: !!(cjp?.angle || pjp?.angle), reach, lift, below, dir: want });
     // no size yet: no fillet is drawn, the tail says it is pending
     const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
     const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
@@ -339,11 +341,11 @@ export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, 
 }
 
 /** The symbol of a weld put in by hand (hand-welds.js): it may say more than those above (a pitch, two sizes, a plug, site work), so weld-symbol.js draws it, in the first of the same places that is free. */
-function drawHandSymbol(S, tip, size, { hand, tail, groove, reach, lift, below, dir: want }) {
-  const weld = tail ? { ...hand, tail: [hand.tail, tail].filter(Boolean).join(' ') } : hand, none = { P() {}, C() {}, T() {} }, at = ([d, u]) => ({ knee: [tip[0] + d * reach, tip[1] + u], dir: d, h: 2 });
+function drawHandSymbol(S, tip, size, { hand, turn, tail, groove, reach, lift, below, dir: want }) {
+  const weld = tail ? { ...hand, tail: [hand.tail, tail].filter(Boolean).join(' ') } : hand, none = { P() {}, C() {}, T() {} }, at = ([d, u, far = reach]) => ({ knee: [tip[0] + d * far, tip[1] + u], dir: d, h: 2 });
   const box = (way) => { const b = drawWeld(none, at(way), weld), up = Math.abs(way[1]) > 0; return { x0: b.x0 - 0.5, x1: b.x1 + 0.5, y0: b.y0 - (up ? 0.4 : 0), y1: b.y1 + 0.4 }; };
   const ups = [...(groove ? [] : [6]), 9.5, 13, 16.5, 20, 23.5, 27, 30.5].map((u) => u + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((u) => [[want, u], [-want, u]]);
-  const way = ways.find((q) => S.open(box(q))) || ways[0];
+  const way = ways.find((q) => S.open(box(q))) || (turn && [...[14, 22, 30, 38, 46].flatMap((far) => ways.map(([d, u]) => [d, u, far])), ...ways.map(([d, u]) => [d, -u])].find((q) => S.open(box(q)))) || ways[0];   // turn: with no room over it, farther out or under it
   drawWeld(S, { tips: [tip], ...at(way) }, weld);
   S.taken.push(box(way));
   S.welds.push({ x: tip[0], y: tip[1], size, allAround: !!weld.around, hand: true, ...(weld.tail ? { note: weld.tail } : {}) });
@@ -356,7 +358,8 @@ function weldTail(S, [x, y], dir, text) {
 }
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
-export const weldWords = (w, marks) => (w.hand ? handWords(w, marks) : (w.run ? (s) => s + ': ' + t(w.run.end > 0 ? 'beamplate.weld.run-end' : 'beamplate.weld.run', { lap: lenText(w.run.lap), end: lenText(w.run.end), l: lenText(w.length) }) : (s) => s)(t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
+export const weldWords = (w, marks) => (w.dc ? t('sheet.weld.dc', { weld: plainWords(w, marks) }) : plainWords(w, marks));
+const plainWords = (w, marks) => (w.hand ? handWords(w, marks) : (w.run ? (s) => s + ': ' + t(w.run.end > 0 ? 'beamplate.weld.run-end' : 'beamplate.weld.run', { lap: lenText(w.run.lap), end: lenText(w.run.end), l: lenText(w.length) }) : (s) => s)(t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
   ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: whereOf(w).toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
   ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) })));
 /** One put in by hand: its kind and size, the parts, its sides, its pitch, and that it is made on site. */
@@ -369,7 +372,7 @@ export function wrapped(text, w, h) {
   return out;
 }
 /** What the symbol of a weld needs to know about it. */
-export const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.hand ? { hand: weldFrom(w) } : {}), ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
+export const weldLook = (w) => ({ ...(w.dc ? { dc: true } : {}), allAround: !!w.allRound, both: !!w.both, ...(w.hand ? { hand: weldFrom(w) } : {}), ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
 
 /** Paper box of a text item (axis-aligned around its turned outline), padded 0.4 mm. */
 function textBox(s, x, y, h, o = {}) {
@@ -1317,6 +1320,8 @@ function shopNotes(G, marks, stacked = false) {   // stacked: the view of the we
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
+  notes.push(...zoneNotes(main));
+  if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
   if (G.studs) notes.push(studNote(G.studs));
@@ -1427,6 +1432,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   S.P([[X(xa) - 3, Y(0)], [X(xb) + 3, Y(0)]], STYLE.center);
   drawHoles(S, holes.filter((h) => h.part !== main || Math.abs(h.a[v.zk]) < 0.01 || v.id === 'F' || h.c[2] * v.zs > 0).map((h) => ({ ...h, c: [h.c[0], v.w(h.c), v.z(h.c)], a: [h.a[0], v.w(h.a), v.z(h.a)], ...(h.run ? { along: [h.along[0], v.w(h.along), v.z(h.along)] } : {}) })), 0, 1, 2, X, Y, 1 / n);
   for (const h of holes) if (Math.abs(h.a[v.zk]) > 0.99) { const r = h.d / 2 / n + 0.5, c = [X(h.c[0]), Y(v.w(h.c))]; S.taken.push({ x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r }); }
+  if (v.id === 'F') drawZones(S, main, { X, Y, h2 });
   // the rows, from the nearest out; an extension line starts at the steel it measures
   const from = (d) => (x) => { let w = d > 0 ? h2 : -h2; for (const { b } of flats) { const l = b.pts.map((q) => q[0]); if (x > Math.min(...l) - 1 && x < Math.max(...l) + 1) for (const q of b.pts) w = d > 0 ? Math.max(w, v.w(q)) : Math.min(w, v.w(q)); } return Y(w); };
   let y = Y(hi) + NEAR;
@@ -1683,6 +1689,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   if (face) { const a = main.outline ? corners.filter((q) => q[0] < 0.5).map((q) => q[1]) : [-h2, h2]; const at = [X(L * 0.7), Yf((Math.min(...a) + (a.length ? Math.max(...a) : h2)) / 2)]; S.mark('mark', main.id, at, () => S.label(mainMark, ...at, 2.6, { align: 'center', bold: true })); }
   else { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
+  drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const said = new Set();
   const inCut = (w) => cuts.some((c) => c.boxes.some((q) => w.between.includes(q.part.id)));
@@ -2083,13 +2090,13 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
 
 const M2 = (r, q) => [r.X(q[0]), r.Y(q[1])];
 /** The symbol of a flange's site weld: at the beam's end for one to the column (its bevel side), at the plate's end for one to a plate; none for a backing bar's, which the notes have. */
-function flangeMark(S, g, r, w, v) {
+function flangeMark(S, g, r, w, v, turn = false) {
   const beam = g.parts.find((p) => w.between.includes(p.id) && p.type === 'beam'), plate = g.plates.find((p) => w.between.includes(p.id)); if (!beam) return;
   let at;
   if (w.zone) { const f = beam.frame, d = beam.profile.d / 2, up = w.zone * Math.sign(f.v[2] || 1), x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', q = w.open && dot(w.open, f.v) * up < 0 ? d - beam.profile.tf : d; at = toWorld(f, endX(beam, x, 0, up * q), 0, up * q, beam.voff || 0); }
   else if (plate) { const far = worldCorners(plate).map((c) => [c, dot(sub(c, g.o), v.R) * Math.sign(dot(sub(mul(add(beam.start, beam.end), 0.5), g.o), v.R))]).sort((a, b) => b[1] - a[1] || b[0][2] - a[0][2]); at = far[0][0]; } else return;
   const q = r.loc(at), tip = [r.X(q[0]), r.Y(q[1])], low = q[1] < (v.win[2] + v.win[3]) / 2, dir = w.zone ? 1 : q[0] < 0 ? -1 : 1;
-  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, dir, reach: 7, below: low }));
+  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, turn, dir, reach: 7, below: low }));
 }
 
 /** The symbol of a weld put in by hand on a view of a site detail, its line away from the middle of the view. */
@@ -2099,13 +2106,13 @@ function handMark(S, r, w, v) {
 }
 
 /** The symbols of site welds whose generator says where they are (`tip`, a point on the line): one for those that are alike and lie behind each other (or have the same `typ`), marked typical. */
-function tipMarks(S, r, list, v) {
+function tipMarks(S, r, list, v, turn = false) {
   const by = new Map();
   for (const w of list) { const q = r.loc(w.tip), k = w.typ || [Math.round(r.X(q[0])), Math.round(r.Y(q[1])), w.kind, w.size].join('|'); (by.get(k) || by.set(k, []).get(k)).push([w, q]); }
   for (const l of by.values()) {
     if (l[0][0].typ) l.sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]);   // welds alike of one joint: one symbol, on the right or on top
     const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = q[1] >= (v.win[2] + v.win[3]) / 2;
-    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
+    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, turn, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
   }
 }
 
@@ -2129,6 +2136,7 @@ export function fieldSheets(state, built, marks) {
       const bolts = new Map();
       for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
       for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade })); }
+      notes.push(...fieldZoneNote(g));
       const flanges = g.as === 'moment' || g.as === 'beamplate';   // the site welds of flanges say what they are and where
       if (flanges) for (const s of new Set(g.fieldWelds.filter((w) => !w.hand).map((w) => t('sheet.field.site', { weld: weldWords(w, marks) })))) notes.push(s);
       else for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
@@ -2168,10 +2176,10 @@ export function fieldSheets(state, built, marks) {
         const w = ((stack ? views[0] : v).win[1] - (stack ? views[0] : v).win[0]) / n, at = stack ? down - tall(v) / 2 : cy, r = detailView(S, g, v, x + w / 2 + (stack ? shift(v) : 0), at, n, marks, j === 0, vw, built.infos);
         if (j && v.cut) S.T(t('sheet.field.section'), x + w / 2, at + (v.win[3] - v.win[2]) / 2 / n + 2, 2.1, { align: 'center', bold: true });
         else if (j) S.T(t(v.N[2] > 0.9999 ? 'sheet.view.top' : 'sheet.view.normal'), x + w / 2, cy + (v.win[3] - v.win[2]) / 2 / n + 2, 2.1, { align: 'center', bold: true });
-        if (!j) tipMarks(S, r, g.fieldWelds.filter((w) => w.tip), v);
+        if (!j) tipMarks(S, r, g.fieldWelds.filter((w) => w.tip), v, fieldZoneNote(g).length > 0);
         if (!j) for (const wd of g.fieldWelds.filter((w) => !w.tip)) {   // the arrow on the plate's edge where the brace runs over it
           if (wd.hand) { handMark(S, r, wd, v); continue; }
-          if (flanges) { flangeMark(S, g, r, wd, v); continue; }
+          if (flanges) { flangeMark(S, g, r, wd, v, fieldZoneNote(g).length > 0); continue; }
           if (g.as === 'bracing') {
             const at = bracingWeldTip(wd, g, r, built.infos.get(g.conn.id)); if (!at) continue;
             const tip = [r.X(at.tip[0]), r.Y(at.tip[1])]; S.mark('weld', weldId(wd), tip, () => {
@@ -2206,6 +2214,7 @@ export function fieldSheets(state, built, marks) {
             S.mark('weld', weldId(wd), tip, () => { if (flat) S.weldSymbol(tip, wd.size, { ...weldLook(wd), tail: t('sheet.weld.typ'), lift: Math.min(15, Math.max(0, r.Y(Math.max(...worldCorners(p).map((q) => r.loc(q)[1]))) - r.Y(hi))), reach: Math.max(5, tips(ex, 1) + 1), dir: 1 }); else S.weldSymbol(tip, wd.size, { ...weldLook(wd), reach: wd.size ? Math.max(5, tips(ex, -1) - 4.7, clear(ex)) : 5, dir: -1 }); });
           }
         }
+        if (!j) fieldZone(S, r, v, g);
         down -= tall(v) + between;
         x += w + (j ? 0 : names);
       });
@@ -2501,6 +2510,7 @@ export function partPrints(built, marks, connections = []) {
     if (p.outline) body.push({ outline: [p.outline.pts, ...(p.outline.inner || [])].map((l) => l.map((q) => [r(q[0]), r(q[1]), Math.round((q[2] || 0) * 1e4)])) });
     if (p.bends) body.push({ bends: p.bends.bends.map((b) => [r(b.at), r(b.angle), r(b.r)]) });
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
+    if (p.protect) body.push({ protect: ['start', 'end'].map((e) => r(p.protect[e] || 0)) });
     if (p.finish) body.push({ finish: p.finish });
     const st = built.studs?.get(p.id), shop = st?.spec.where === 'shop' ? [{ studs: [st.spec.d, r(st.spec.length), st.side, st.at.map((a) => [r(a.x), r(a.u)])] }] : [], count = st ? [{ studs: st.at.length }] : [];   // a sheet of the shop shows each; the plan says how many
     const work = [...shop, ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.endBevels ? [{ bevels: p.endBevels }] : []), ...(p.holes.some((h) => h.cone) ? [{ cones: p.holes.map((h) => h.cone || 0) }] : [])];

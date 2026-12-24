@@ -28,7 +28,8 @@ import { chords } from './gusset.js';
 const productOf = (prof, own) => (prof.kind === 'PL' ? 'plate' : prof.kind === 'RHS' ? 'hss-rect' : prof.kind === 'CHS' ? (/^PIPE/i.test(prof.name) ? 'pipe' : 'hss-round') : 'shape');
 const thickOf = (k) => k.tf || k.t || k.tw || 0;
 
-export function describe(state, conn, built) {
+/** seen: a Map kept by who describes the same joint many times with other sizes (conn-size.js): the lines of a weld between two pieces that are as before are not looked for again. */
+export function describe(state, conn, built, { seen = null } = {}) {
   const also = conn.extra?.shareWith || null, ours = (id) => id === conn.id || (also !== null && id === also);   // a plate that another connection of the pair makes for both (a through-plate): its plate and its welds are this one's too
   const parts = new Map(), put = (id) => {
     if (parts.has(id)) return parts.get(id);
@@ -60,11 +61,12 @@ export function describe(state, conn, built) {
   for (const w of built.welds) {
     const mineW = ours(w.conn), hand = w.hand && w.between.some((id) => parts.get(id)?.own); if (!mineW && !hand) continue;
     const a = put(w.between[0]), b = put(w.between[1]); if (!a || !b) continue;
-    welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...weldLinesOf(w, a.part, b.part, memberOf) });
+    welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...(seen ? once(seen, w, a.part, b.part, () => weldLinesOf(w, a.part, b.part, memberOf)) : weldLinesOf(w, a.part, b.part, memberOf)) });
   }
   const ids = kindIds(conn); for (const id of ids) put(id);
   return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p) && !p.aside) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], asides: (built.problems || []).filter((p) => p.ref === conn.id && p.aside).map((p) => p.text), preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
 }
+function once(seen, w, a, b, find) { const of = (p) => ({ ...p, profile: p.profile.name, holes: 0 }), key = JSON.stringify([w.kind, w.length, w.both, w.path, of(a), of(b)]); if (!seen.has(key)) seen.set(key, find()); return seen.get(key); }
 const kindIds = (c) => [...(kindOfType(c.type)?.ids || []).map((k) => c[k]), ...(c.braces || []).map((b) => b.id)].filter(Boolean);
 
 /**

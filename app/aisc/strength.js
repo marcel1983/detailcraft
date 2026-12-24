@@ -17,11 +17,11 @@ export { KSI } from './materials.js';
 import { KSI } from './materials.js';
 
 export const E = 29000 * KSI, IN = 25.4, KIP = 4448.2216152605;   // MPa, mm, N
-export const SPEC = 'ANSI/AISC 360-22', MANUAL = 'AISC Manual, 16th ed.', DG1 = 'AISC Design Guide 1, 3rd ed.', DG29 = 'AISC Design Guide 29';
-/** Which document an equation is of: J3-1 the Specification, M 9-30 the Manual, DG1 4-58 a design guide. */
-export function editionOf(eq) { const s = String(eq); return /^M /.test(s) ? MANUAL : /^DG1 /.test(s) ? DG1 : /^DG29 /.test(s) ? DG29 : /^stat/.test(s) ? '' : SPEC; }
+export const SPEC = 'ANSI/AISC 360-22', MANUAL = 'AISC Manual, 16th ed.', DG1 = 'AISC Design Guide 1, 3rd ed.', DG29 = 'AISC Design Guide 29', AISC358 = 'ANSI/AISC 358-22', AISC341 = 'ANSI/AISC 341-22', D18 = 'AWS D1.8:2021';
+/** Which document an equation is of: J3-1 the Specification, M 9-30 the Manual, DG1 4-58 a design guide, 358 5.7-7 and 341 E3-1 the seismic standards, D1.8 6.11 the welding one. */
+export function editionOf(eq) { const s = String(eq); return /^M /.test(s) ? MANUAL : /^DG1 /.test(s) ? DG1 : /^DG29 /.test(s) ? DG29 : /^358 /.test(s) ? AISC358 : /^341 /.test(s) ? AISC341 : /^D1\.8 /.test(s) ? D18 : /^stat/.test(s) ? '' : SPEC; }
 /** An equation as it is printed. */
-export const eqText = (eq) => { const s = String(eq).replace(/^stat$/, ''), b = s.replace(/^(?:M|DG1|DG29) /, ''); return !b ? '' : b.includes('-') ? 'Eq. ' + b : (/^M /.test(s) ? 'Part ' : 'Sec. ') + b; };
+export const eqText = (eq) => { const s = String(eq).replace(/^stat$/, ''), b = s.replace(/^(?:M|DG1|DG29|358|341|D1\.8) /, ''); return !b ? '' : /^Table /.test(b) ? b : b.includes('-') ? 'Eq. ' + b : (/^M /.test(s) ? 'Part ' : 'Sec. ') + b; };
 
 export const S = (eq, Rn, phi, omega, inputs = [], more = {}) => ({ eq, Rn, phi, omega, inputs, ...more });
 export const available = (method, s) => (method === 'ASD' ? s.Rn / s.omega : s.phi * s.Rn);

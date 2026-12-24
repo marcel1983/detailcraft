@@ -4,7 +4,7 @@
  *
  *   checkJoint(state, conn, built, force, { method, D }) → { rows, summary, assume: [[key, vars]], method, force, kind }      force { V, N, M, H } in kN and kN·m
  *   checkCases(state, conn, built, cases, { version }) → { method, cases: [{ name, …checkJoint }], worst, rows, summary, assume }      cases [{ name, V, N, M, H }]: the worst.
- *                                                       version: the model's, so that its frame is not made again when only the panel is drawn
+ *                                                       seen: see describe.js; version: the model's, so that its frame is not made again when only the panel is drawn
  *       ratio of every limit state over all of them, with the case it is of. No case: a row that says so
  *   modelHash(state, conn) → 8 hexadecimal figures of everything the check reads: another hash, another model
  *
@@ -16,6 +16,8 @@ import { describe } from './describe.js';
 import { context, boltFit, idle } from './joints.js';
 import { checkOf } from './kinds.js';
 import './kinds-more.js';
+import './kinds-welded.js';
+import { seismicCheck } from './seismic.js';
 import { summary } from './strength.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
@@ -45,10 +47,11 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type };
 }
 
-export function checkCases(state, conn, built, cases, { method = null, version = null } = {}) {
-  const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built);
+export function checkCases(state, conn, built, cases, { method = null, version = null, seen = null } = {}) {
+  const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built, { seen });
   if (!cases?.length) cases = kindAsk(conn, 'cases', conn) || [];
-  if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); return { method: how, cases: [], worst: null, rows: C.R.rows, summary: summary(C.R.rows), assume: [] }; }
+  const seis = seismicCheck(state, conn, built, D);   // a prequalified connection's own rows, which need no case
+  if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); const rows = [...C.R.rows, ...(seis?.rows || [])]; return { method: how, cases: [], worst: null, rows, summary: summary(rows), assume: seis?.assume || [], ...(seis ? { seis: true } : {}) }; }
   const took = cases.filter((c) => c.src), old = took.length > 0 && ((h) => took.some((c) => c.src.h !== h))(frameNow(state, version)), other = took.find((c) => c.src.m !== how);
   const all = cases.map((c) => ({ name: c.name || '', ...checkJoint(state, conn, built, c, { method: how, D }) })), rows = [], at = new Map(), assume = new Map();
   { const R = context(D, { method: how }).R; if (old) R.open('forces', 'joint', '', 'forces-old'); if (other) R.open('forces', 'joint', '', 'forces-method', { from: other.src.m, to: how }); rows.push(...R.rows); }
@@ -56,7 +59,8 @@ export function checkCases(state, conn, built, cases, { method = null, version =
     for (const [k, v] of r.assume) if (!assume.has(k)) assume.set(k, v);
     for (const row of r.rows) { const k = row.id + '|' + row.place + '|' + (row.status === 'not-checked' ? row.why + (row.vars.text || '') : ''), had = at.get(k), one = { ...row, case: i, caseName: r.name }; if (had === undefined) { at.set(k, rows.length); rows.push(one); } else if (row.ratio > rows[had].ratio) rows[had] = one; }
   }
-  const s = summary(rows); return { method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
+  if (seis) { for (const [k, v] of seis.assume) if (!assume.has(k)) assume.set(k, v); rows.push(...seis.rows.filter((q) => q.status !== 'not-checked' || !at.has(q.id + '|' + q.place + '|' + q.why + (q.vars.text || '')))); }
+  const s = summary(rows); return { ...(seis ? { seis: true } : {}), method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
 }
 
 /** Of the connection, its members and their sections, the holes and cuts they have; and of the whole frame, when the forces are from one. */

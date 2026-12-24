@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, en U y en T, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 99ebc079
+from: 9753008b
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, en U y en T, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
@@ -49,7 +49,7 @@ En {{ui:Salida}} › {{ui:Más}} elija {{ui:Revisar archivos NC…}}. Se abre en
 ## Qué contiene cada archivo
 
 - **Cabecera (ST):** el nombre del modelo como pedido, la marca de pieza como plano y pieza, la fase de la pieza, la calidad del acero, la cantidad, el perfil y sus dimensiones, la masa por metro y la superficie de pintura por metro. Los cortes de sierra son a escuadra, salvo en los extremos de un perfil en I cortados en ángulo: ahí la cabecera lleva los ángulos del corte.
-- **Contornos exteriores (AK):** el alma con los recortes practicados, y cada ala acortada donde un recorte la elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK). Las ranuras de un tubo rectangular son muescas y aberturas de las paredes que cortan, un agujero de acceso para soldar es parte del contorno del alma, y un extremo cortado en ángulo está en los contornos de cualquier sección.
+- **Contornos exteriores (AK):** el alma con los recortes practicados, y cada ala acortada donde un recorte la elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK). Las ranuras de un tubo rectangular son muescas y aberturas de las paredes que cortan, un agujero de acceso para soldar es parte del contorno del alma, un corte en radio es un arco en los contornos de las dos alas (con la opción de ranuras y agujeros de acceso activada), y un extremo cortado en ángulo está en los contornos de cualquier sección.
 - **Tubos redondos con agujeros, ranuras o extremos con forma:** el exterior del tubo desarrollado, tan ancho como su perímetro, con la curva de cada extremo y abertura. Una línea de la cabecera dice en qué punto de la vuelta se abre.
 - **C y Z conformadas en frío:** una sección especial (código SO) con su forma dibujada en el archivo (PR), sus agujeros y un plano por cada extremo cortado en ángulo (SC).
 - **Agujeros (BO):** cada agujero con su cara, posición y diámetro, incluidos los hechos por las uniones. Un agujero alargado lleva el recorrido y la dirección de la ranura.

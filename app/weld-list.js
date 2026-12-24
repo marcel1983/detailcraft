@@ -32,7 +32,7 @@ export const COLUMNS = ['mark', 'parts', 'kind', 'size', 'length', 'class', 'tre
 
 /** What a weld put in by hand says besides (hand-welds.js): after the others, and only in a list that has one. */
 export const HAND_COLUMNS = ['id', 'line', 'sides', 'size2', 'len', 'pitch', 'field'];
-export const columnsOf = (rows) => (rows.some((r) => r.hand) ? [...COLUMNS, ...HAND_COLUMNS] : COLUMNS);
+export const columnsOf = (rows) => [...COLUMNS, ...(rows.some((r) => r.dc) ? ['dc'] : []), ...(rows.some((r) => r.hand) ? HAND_COLUMNS : [])];   // dc: a demand critical weld of a seismic connection (conn-seismic.js)
 
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 const ID_RE = /^[a-z]\d+(\.[A-Za-z0-9_-]+)*$/;
@@ -138,7 +138,7 @@ export function weldRows(state, built, marks) {
     if (!on) continue;
     const q = effective(state, { conn: w.conn || null, asm: asmOf(on.id) });
     const [x, y, z] = w.hand ? handTip(w) : partMiddle(on);
-    welds.push({ mark: markOf(on.id), parts: w.between.map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
+    welds.push({ mark: markOf(on.id), parts: w.between.map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
   }
   const spots = [];
   for (const s of state.spotWelds || []) {
@@ -158,7 +158,7 @@ export function unlisted(built) {
 /** Numbers to a thousandth of a millimeter, as written in the files and the table. */
 const MM = new Set(['size', 'length', 'x', 'y', 'z', 'line', 'size2', 'len', 'pitch']);
 /** A cell of the list as people read it: the kind in words, a size or place in the drawings' units (dim-style.js). */
-export const cellText = (r, c) => (c === 'kind' ? kindText(r.kind) : c === 'sides' && r.sides ? t('hweld.side.' + r.sides) : c === 'field' && r.field ? t('hweld.where.' + r.field) : MM.has(c) && typeof r[c] === 'number' && dimStyle().units === 'ftin' ? lenText(r[c]) : c === 'kg' && typeof r[c] === 'number' ? weightText(r[c], 3) : fmt(r[c]));
+export const cellText = (r, c) => (c === 'dc' ? (r.dc ? t('weld.dc.yes') : '') : c === 'kind' ? kindText(r.kind) : c === 'sides' && r.sides ? t('hweld.side.' + r.sides) : c === 'field' && r.field ? t('hweld.where.' + r.field) : MM.has(c) && typeof r[c] === 'number' && dimStyle().units === 'ftin' ? lenText(r[c]) : c === 'kg' && typeof r[c] === 'number' ? weightText(r[c], 3) : fmt(r[c]));
 /** What the list says of its weld metal: the total, the rule it is worked out by, and how many welds have none. */
 export function metalNote(rows) {
   const have = rows.filter((r) => typeof r.kg === 'number'), none = rows.length - have.length;
@@ -176,7 +176,7 @@ export function weldCsv(rows, dims = null) {
 /** The weld list as JSON: fixed English keys, numbers as numbers, kind as its code, a weld put in by hand by its lasting id. */
 export function weldJson(rows, model) {
   const cols = columnsOf(rows), num = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']), n = (v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v === '' || v === undefined ? null : v);
-  return JSON.stringify({ format: 'detailcraft-weld-list', model, units: 'mm', welds: rows.map((r) => Object.fromEntries(cols.map((c) => [c, c === 'id' && r.hand ? r.hand : num.has(c) || HAND_COLUMNS.includes(c) ? n(r[c]) : r[c]]))) }, null, 1) + '\n';
+  return JSON.stringify({ format: 'detailcraft-weld-list', model, units: 'mm', welds: rows.map((r) => Object.fromEntries(cols.map((c) => [c, c === 'dc' ? !!r.dc : c === 'id' && r.hand ? r.hand : num.has(c) || HAND_COLUMNS.includes(c) ? n(r[c]) : r[c]]))) }, null, 1) + '\n';
 }
 
 // ---- spot welds from CSV ----

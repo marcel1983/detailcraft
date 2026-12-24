@@ -13,6 +13,7 @@
  * The report never says "checked" or "approved": the reviewer's line is left blank, and every page asks for a licensed engineer.
  */
 import { eqText } from './strength.js';
+import { seismicItems } from './seismic-words.js';
 import { modelHash } from './check.js';
 import { membersOf } from '../conn-kinds.js';
 import { connTitle, kindWords, namer } from '../conn-names.js';
@@ -21,8 +22,8 @@ import { reportCsv } from '../frame/frame-report.js';
 
 /* i18n-ignore-start: units and symbols */
 const LBF = 4.4482216152605, IN = 25.4;
-const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0] };
-const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2] };
+const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1] };
+const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1] };
 const TYPED = { force: ['N', 1e3], moment: ['Nmm', 1e6], stress: ['MPa', 1], area: ['mm2', 1] };
 /* i18n-ignore-end */
 export const unitSet = (dims) => (dims?.units === 'ftin' ? 'us' : 'si');
@@ -42,7 +43,7 @@ const fills = (row, set) => ({ ...(row.vars || {}), ...Object.fromEntries(Object
 export const whyText = (row, t, set = 'si') => t('aisc.why.' + row.why, { grade: '', ...fills(row, set) });
 export const noteText = (row, t, set = 'si') => (row.note ? t('aisc.note.' + row.note, fills(row, set)) : '');
 export const refText = (row) => (row.eq ? [eqText(row.eq), row.edition].filter(Boolean).join(', ') : '');
-export const assumeText = ([key, vars], t) => t('aisc.as.' + key, key === 'st-extended' ? { why: t('aisc.st.' + vars.why) } : vars || {});
+export const assumeText = ([key, vars], t, set = 'si') => t('aisc.as.' + key, key === 'st-extended' ? { why: t('aisc.st.' + vars.why) } : fills({ vars }, set));
 export const availText = (row, t, set) => (row.phi === null ? t(row.least ? 'aisc.least' : 'aisc.most', { v: withUnit(row.available, row.unit, set) }) : withUnit(row.available, row.unit, set));
 export const needText = (row, set) => withUnit(row.required, row.unit, set);
 export const ratioText = (r) => (Number.isFinite(r) ? r.toFixed(3) : '∞');
@@ -50,7 +51,7 @@ export const ratioText = (r) => (Number.isFinite(r) ? r.toFixed(3) : '∞');
 export function inputsText(row, method, set) {
   const sym = (s) => String(s).replace(/[{}\\]/g, '').replace(/_/g, '');
   const list = row.inputs.map(([s, v, u]) => sym(s) + ' = ' + (typeof v === 'number' ? withUnit(v, u, set) : String(v)));
-  if (row.Rn !== null) list.unshift('Rn = ' + withUnit(row.Rn, row.unit, set), method === 'ASD' ? 'Ω = ' + show(row.omega, '', set) : 'φ = ' + show(row.phi, '', set));   // i18n-ignore: symbols
+  if (row.Rn !== null) list.unshift('Rn = ' + withUnit(row.Rn, row.unit, set), method === 'ASD' && !row.seis ? 'Ω = ' + show(row.omega, '', set) : 'φ = ' + show(row.phi, '', set));   // i18n-ignore: symbols
   return list.join('; ');
 }
 
@@ -74,6 +75,7 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
   put('aisc.f.weld', t('aisc.f.m.' + (d.weldMethod || 'elastic'))); put('aisc.f.bolt', t('aisc.f.m.' + (d.boltMethod || 'ic')));
   if (d.fc) item.push([t('aisc.f.fc', { u: unitName('MPa', set) }), show(d.fc, 'MPa', set)]);
   if (d.pr !== undefined) item.push([t('aisc.f.pr', { u: typedName('force', set) }), String(Math.round(toShown(d.pr, 'force', set) * 100) / 100)]);
+  item.push(...seismicItems(conn, t, { show, unitName, toShown, typedName, set }));
   if (d.a2) item.push([t('aisc.f.a2', { u: unitName('mm2', set) }), show(d.a2, 'mm2', set)]);
   item.push([t('aisc.col.req') + ', ' + t('aisc.col.avail'), t('aisc.rep.units', { f: unitName('N', set), m: unitName('Nmm', set), s: unitName('MPa', set), l: unitName('mm', set) })]);
   put('aisc.rep.hash', modelHash(state, conn)); put('aisc.rep.date', date);
@@ -87,12 +89,12 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
     rows: res.cases.map((c, i) => [c.name || t('aisc.case.new', { n: i + 1 }), ...braces.map(([id]) => { const v = c.force?.braces?.[id] ?? (braces.length === 1 ? c.force?.N : undefined) ?? conn.extra?.braces?.[id]?.P; return v === undefined ? '' : String(Math.round(toShown(v, 'force', set) * 100) / 100); })]) });
   else if (res.cases.length) T.push({ title: t('aisc.rep.forces'), head: [t('aisc.case'), ...keys.map((k) => t('aisc.case.' + k, { u: typedName(caseKind(k), set) }))], numeric: keys.map((_, i) => i + 1),
     rows: res.cases.map((c, i) => [c.name || t('aisc.case.new', { n: i + 1 }), ...keys.map((k) => String(Math.round(toShown(c.force?.[k] || 0, caseKind(k), set) * 100) / 100))]) });
-  const many = res.cases.length > 1, name = (r) => r.caseName || t('aisc.case.new', { n: (r.case || 0) + 1 });
+  const many = res.cases.length > 1, name = (r) => (r.seis ? t('aisc.seis.rows') : '') || r.caseName || t('aisc.case.new', { n: (r.case || 0) + 1 });
   if (done.length) T.push({ title: t('aisc.rep.rows'), numeric: [3, 4, 5], head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.req'), t('aisc.col.avail'), t('aisc.col.ratio'), t('aisc.col.state'), ...(many ? [t('aisc.col.case')] : []), t('aisc.col.note')],
     rows: done.map((r) => [lsText(r, t), placeText(r, t), refText(r), needText(r, set), availText(r, t, set), ratioText(r.ratio), t('aisc.row.' + r.status), ...(many ? [name(r)] : []), noteText(r, t, set)]) });
   if (open.length) T.push({ title: t('aisc.open.title'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.why')], rows: open.map((r) => [lsText(r, t), placeText(r, t), refText(r), whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + name(r) + ')' : '')]) });
-  if (res.assume.length) T.push({ title: t('aisc.assume.title'), head: ['', t('aisc.col.note')], rows: res.assume.map((a, i) => [String(i + 1), assumeText(a, t)]) });
-  if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
+  if (res.assume.length) T.push({ title: t('aisc.assume.title'), head: ['', t('aisc.col.note')], rows: res.assume.map((a, i) => [String(i + 1), assumeText(a, t, set)]) });
+  if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.filter((r) => r.inputs?.length || !r.seis).map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
   return T;
 }
 

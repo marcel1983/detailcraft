@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 14346e9e
+from: 448c44c0
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -127,9 +127,13 @@ Una placa de extremo sobre un patín de la columna puede agregar rigidizadores d
 
 Un rigidizador mide lo mismo que la distancia libre entre los patines de la columna. Pertenece al ensamble de la columna, así que aparece en la lista de partes, las soldaduras, los planos, el plano de taller de la columna, los archivos IFC y NC, y la verificación de interferencias. Un número que no encaja se cambia al más cercano que sí encaja y se lista en la pestaña {{ui:Problemas}}: un ancho más allá de la punta del patín se recorta hasta ella, un recorte menor que el filete de la columna se sube hasta el filete, y un recorte mayor que la mitad del ancho o que un cuarto de la longitud se recorta.
 
-Los rigidizadores son para una viga que llega al patín de una columna. En una unión al alma de una columna no se agrega ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan a la columna a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no verifica la resistencia de la columna rigidizada.
+Los rigidizadores son para una viga que llega al patín de una columna. En una unión al alma de una columna no se agrega ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan a la columna a la misma altura, active los rigidizadores en una sola de las dos uniones.
 
 Los rigidizadores en un solo patín, los más cortos y las placas de refuerzo en el alma de la columna están en [Rigidizadores y placas de refuerzo en la columna](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
+
+## Rigidizadores sobre la placa
+
+{{ui:Rigidizadores de la placa: espesor}} mayor que 0 pone una placa triangular encima y debajo de la viga, en línea con su alma, sobre una placa que sobresale de los dos patines. Su largo, su soldadura y su espesor son ajustes. Se hace en vigas a nivel, a escuadra con la columna y sin cartela. Las placas de extremo con cuatro y ocho pernos en cada patín que están ensayadas para sismo están en [Conexiones a momento precalificadas](topic:prequalified-connections); ahí también se revisa la columna detrás de ellas.
 
 ## Guardar la configuración de una conexión como plantilla
 

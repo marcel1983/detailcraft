@@ -149,7 +149,9 @@ function slotTool(S, part, c, place, far) {
   const s = shapeOfCut(c, part), L = part.length, mid = Math.max(0, Math.min(L, (s.x0 + s.x1) / 2)), A = place(mid), R = Math.hypot(part.profile.width, part.profile.depth);
   const dir = (q) => add(mul(A.eu, q[0]), mul(A.ev, q[1])), Y = dir(s.q), Z = cross(A.ex, Y), same = Z[0] * dir(s.r)[0] + Z[1] * dir(s.r)[1] + Z[2] * dir(s.r)[2] > 0;
   let loop, z0 = -R, z1 = R;
-  if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
+  if (s.loop) {   // a radius cut in a flange's tip (rbs-cut.js): in its own flange only, with its arc
+    const v = part.profile.d / 2 - part.profile.tf - (part.profile.r || 0) / 2, up = (s.sides[0] > 0) === same; loop = s.loop; z0 = up ? v : -R; z1 = up ? R : -v;
+  } else if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
     const w = part.profile.tw / 2 + (part.profile.r || 0) + 0.5; z0 = -w; z1 = w;
     loop = own(c, s, L, far);
   } else {
@@ -164,6 +166,7 @@ function own(c, s, L, far) {
   if (!(c.r > 0) || !(c.slope > 0)) return s.pts;
   const st = c.end === 'start', x = (d) => (st ? d : L - d), up = c.flange === 'top', v0 = (up ? 1 : -1) * (s.pts.reduce((m, q) => Math.max(m, Math.abs(q[1])), 0)), v = (h) => (up ? v0 - h : v0 + h);
   const an = c.slope * Math.PI / 180, full = st ? s.full : L - s.full, e = [full + c.r * Math.sin(an), c.h - c.r * (1 - Math.cos(an))], turn = (st === up ? 1 : -1) * Math.tan(an / 4);
+  if (c.meet > 0) { const g = Math.PI - an, a = c.length - c.r, to = [a + c.r * Math.sin(an), c.h - c.r - c.r * Math.cos(an)]; return [[x(-far), v(c.h)], [x(a), v(c.h), Math.sign(turn) * Math.tan(g / 4)], [x(to[0]), v(to[1])], [x(c.meet), v(0)], [x(-far), v(0)]]; }
   // from outside the end along the straight part, round the arc, down to the flange
   return [[x(-far), v(c.h)], [x(full), v(c.h), turn], [x(e[0]), v(e[1])], [x(c.length), v(0)], [x(-far), v(0)]];
 }

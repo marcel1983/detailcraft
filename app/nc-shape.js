@@ -19,6 +19,7 @@ import { copedOutline, filletLoop, pastCope, copeIn, copeDepthAt, COPE_KINDS } f
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { ncPrepValues } from './prep.js';
 import { runOut } from './access-hole.js';
+import { rbsBulge } from './rbs-cut.js';
 import { inPolygon, tessellate, reverseLoop } from './plate.js';
 
 const no = (key, part, more = {}) => ({ why: t('nc.why.' + key, { profile: part.profileName, ...more }) });
@@ -64,10 +65,22 @@ function notch(s, y0, y1, X) {
 /** An access hole on the web, y up from the flange's outside `edge` (dir 1: the bottom flange, −1: the top one). */
 function accessNotch(c, part, X) {
   const p = part.profile, L = part.length, top = c.flange === 'top', start = c.end === 'start', y = (h) => (top ? p.d - p.tf - h : p.tf + h), x = (d) => (start ? d : L - d);
-  const corner = c.length - runOut(c) + c.r * Math.tan(c.slope / DEG / 2), pts = [[X(y(0)), y(0), 0], [x(c.length), y(0), 0], [x(corner), y(c.h), c.r], [X(y(c.h)), y(c.h), 0]];
-  const into = (q) => (start ? x(corner - c.r * Math.tan(c.slope / DEG / 2)) - X(q) : X(q) - x(corner - c.r * Math.tan(c.slope / DEG / 2)));
+  const back = c.meet > 0, flat = back ? c.length - c.r : c.length - runOut(c), corner = back ? c.meet + c.h / Math.tan(c.slope / DEG) : flat + c.r * Math.tan(c.slope / DEG / 2), pts = [[X(y(0)), y(0), 0], [x(back ? c.meet : c.length), y(0), 0], [x(corner), y(c.h), c.r], [X(y(c.h)), y(c.h), 0]];
+  const into = (q) => (start ? x(flat) - X(q) : X(q) - x(flat));
   if (into(y(0)) < 0.5 || into(y(c.h)) < 0.5) return null;
   return top ? pts.reverse() : pts;
+}
+
+/** A flange's outline with the radius cuts of its two tips, each as one arc; null when one does not lie whole in a straight edge. +u is at y = 0 (facesOf). */
+function withTips(pts, tips, w, part) {
+  let out = pts;
+  for (const c of tips) {
+    const s = shapeOfCut(c, part), y = c.side > 0 ? 0 : w, n = out.length, i = out.findIndex((a, k) => { const b = out[(k + 1) % n]; return !a[2] && Math.abs(a[1] - y) < 0.02 && Math.abs(b[1] - y) < 0.02 && Math.min(a[0], b[0]) < s.x0 - 0.5 && Math.max(a[0], b[0]) > s.x1 + 0.5; });
+    if (i < 0) return null;
+    const on = out[i][0] < out[(i + 1) % n][0], ends = on ? [s.x0, s.x1] : [s.x1, s.x0];
+    out = [...out.slice(0, i + 1), [ends[0], y, -rbsBulge(c)], [ends[1], y], ...out.slice(i + 1)];   // the outline goes counterclockwise: into the steel is clockwise
+  }
+  return out;
 }
 
 /** The values after the radius for an end's bevel (p. 14): +Phi cuts the outside, −Phi the inside, Y what stays square. inward: the bevel opens to the inside of this face. */
@@ -116,7 +129,7 @@ export function shapeOf(part, opt = {}) {
   else {
     const contours = [];
     for (const F of facesOf(p)) {
-      const E = (end) => (y) => endX(part, end, ...F.at(y)), cope = (end, side) => copes.find((c) => c.end === end && c.side === side), notches = { start: [], end: [] }, inner = [];
+      const E = (end) => (y) => endX(part, end, ...F.at(y)), cope = (end, side) => copes.find((c) => c.end === end && c.side === side), notches = { start: [], end: [] }, inner = [], tips = [];
       const X = F.side ? (end) => (y) => pastCope(cope(end, F.side), L, E(end)(y), F.t) : E;
       for (const c of cuts) {
         if (c.kind === 'access') {
@@ -126,6 +139,7 @@ export function shapeOf(part, opt = {}) {
           if (!n) return no('access', part);
           notches[c.end].push(n); continue;
         }
+        if (c.kind === 'rbs') { if (F.side === c.flange) tips.push(c); continue; }   // in the tip of a flange: put in its edge below
         const s = shapeOfCut(c, part), out = { v: [-1, 0], h: [1, 0], o: [0, 1], u: [0, -1] }[F.face], k = s.r[0] * out[0] + s.r[1] * out[1];
         if (Math.abs(k) < 0.7 || !s.sides.includes(k > 0 ? 1 : -1)) continue;
         const up = F.at(1).map((v, i) => v - F.at(0)[i]), sg = Math.sign(up[0] * s.q[0] + up[1] * s.q[1]), y = F.w / 2 + sg * s.y, y0 = y - s.width / 2, y1 = y + s.width / 2, bend = Math.max(p.ro || 0, p.t);
@@ -154,6 +168,7 @@ export function shapeOf(part, opt = {}) {
         const all = [...face('end'), ...face('start').reverse()];
         pts = filletLoop(all, all.map((q) => q[2]));
       }
+      if (tips.length) { pts = withTips(settle(pts), tips, F.w, part); if (!pts) return no('rbs', part); }
       pts = settle(pts);
       const poly = tessellate(pts), apart = (a, b) => a[1][0] < b[0][0] - 0.5 || b[1][0] < a[0][0] - 0.5 || a[2][1] < b[0][1] - 0.5 || b[2][1] < a[0][1] - 0.5;
       if (inner.some((l, i) => !l.every((q) => inPolygon(q, poly)) || poly.some((q) => inPolygon(q, l)) || inner.some((m, j) => j < i && !apart(l, m)))) return no('slot-meet', part);

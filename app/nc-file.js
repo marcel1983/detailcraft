@@ -69,7 +69,8 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
     if (part.endCuts && Object.values(part.endCuts).some((c) => c?.saddle)) has.saddle = true;
     if (Math.abs(S.length - part.length) > 0.05) has.shorter = part.length - S.length;
     if (cuts.some((c) => c.kind === 'access')) has.access = cuts.filter((c) => c.kind === 'access').length;
-    if (cuts.some((c) => c.kind !== 'access')) has.slots = cuts.filter((c) => c.kind !== 'access').length;
+    if (cuts.some((c) => c.kind === 'rbs')) has.rbs = new Set(cuts.filter((c) => c.kind === 'rbs').map((c) => c.end)).size;
+    if (cuts.some((c) => c.kind !== 'access' && c.kind !== 'rbs')) has.slots = cuts.filter((c) => c.kind !== 'access' && c.kind !== 'rbs').length;
     if (base && !S.bevels) more.notes.push(...bevelNotes(part));   // a file that was not there before says it at least in words
   }
   if (part.endBevels) { if (S?.bevels) has.bevels = S.bevels; if (!S?.bevels || ['start', 'end'].some((e) => part.endBevels[e] && (!(part.endBevels[e].angle > 0) || part.endCuts?.[e]))) left.push('bevels'); }
