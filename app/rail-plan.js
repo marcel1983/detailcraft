@@ -71,7 +71,7 @@ export function railPlanSheet(kit, { marks }, row, { pts, all, tubes }) {
     });
     const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > 2), xs = uniq(pts.map((q) => q.x)), ys = uniq(pts.map((q) => q.y));
     if (xs.length > 1) S.chainH(xs, mx, my(box.y0) - 14, my(box.y0) - 3, -7, 'plan'); if (ys.length > 1) S.chainV(ys, my, mx(box.x0) - 14, mx(box.x0) - 3, -7, 'plan');
-    for (const p of tubes) { const m = marks.partMark.get(p.id), w = p.curve ? rolledPoint(p, p.length * 0.3, 0, 0) : mul(add(p.start, p.end), 0.5), [a, b] = at(w); if (m) S.labelFree(m, [[mx(a) + 3, my(b) + 3, {}], [mx(a) + 3, my(b) - 5, {}], [mx(a) - 3, my(b) + 3, { align: 'right' }], [mx(a) - 3, my(b) - 5, { align: 'right' }], [mx(a) + 8, my(b) + 8, {}]], 2.2, [[mx(a), my(b)]]); }
+    for (const p of tubes) { const m = marks.partMark.get(p.id), w = p.curve ? rolledPoint(p, p.length * 0.3, 0, 0) : mul(add(p.start, p.end), 0.5), [a, b] = at(w); if (m) S.labelFree(m, [[mx(a) + 3, my(b) + 3, {}], [mx(a) + 3, my(b) - 5, {}], [mx(a) - 3, my(b) + 3, { align: 'right' }], [mx(a) - 3, my(b) - 5, { align: 'right' }], [mx(a) + 8, my(b) + 8, {}]], 2.2, [[mx(a), my(b)]], true); }
   });
   const x = W - 16 - side, rows = pts.map((q, i) => [String(i + 1), signed(q.x), signed(q.y), signed(q.z), Math.abs(q.turn) < 0.05 ? '' : t(q.turn > 0 ? 'sheet.rail.p.left' : 'sheet.rail.p.right', { a: deg(Math.abs(q.turn)) }), madeText(q)]), from = S.items.length;
   S.T(t('sheet.rail.p.points'), x, H - 34, 2.8, { bold: true }); let y = listOf(S, x, H - 39, [['', 'x', 'y', 'z', t('sheet.rail.p.turn'), t('sheet.rail.p.made')], ...rows], { right: [1, 2, 3], room: side }) - 4; S.says('points', rows, from);

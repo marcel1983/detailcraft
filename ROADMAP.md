@@ -12,7 +12,7 @@ Actualizado: 24 de diciembre de 2026.
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | Integrado |
 | 6, parte 1 | Perfiles curvos | Integrado |
-| 6, parte 2 | Asistente de escaleras | Hecho, por integrar |
+| 6, parte 2 | Asistente de escaleras | Integrado |
 | 6, lo demás | Faltantes de la ayuda del programa: conexiones, refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
@@ -70,6 +70,12 @@ Actualizado: 24 de diciembre de 2026.
 - Conexiones, placas base, empalmes y placas de larguero que siguen la curva.
 - Forma curva real en la revisión de choques, en los archivos IFC (de ida y de vuelta) y USD, y en el análisis.
 - Revisión de resistencia de perfiles I y tubos rolados según AISC 360-22 y la Guía de Diseño 33 ([ayuda](app/help/rolled-member-check.md)). Falta que la valide un ingeniero.
+
+**Grupo 6, parte 2. Asistente de escaleras**
+- Tramos rectos, en L y en U, de varios niveles, con descansos sobre postes, colgados, en ménsulas o sobre el acero del edificio ([ayuda](app/help/steel-stair.md)).
+- Barandales por tipo: balaustres, tubos intermedios, placa, malla, vidrio o cables, con pasamanos y zócalo, también sin escalera ([ayuda](app/help/railings.md)).
+- Uniones del arranque, la llegada, los descansos y los postes, con sus anclas, y planos de taller, de anclas y de montaje.
+- Revisión estructural según AISC 360-22 y la Guía de Diseño 34, con reporte. Falta que la valide un ingeniero.
 
 ## Pendiente
 

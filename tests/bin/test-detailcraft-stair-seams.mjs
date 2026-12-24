@@ -114,6 +114,12 @@ group('what is written stays on the paper and off the title block', () => {
   }
 });
 
+group('the marks of a railing have a leader to their own piece', () => {
+  const [m, id, L] = model(rec({ storeys: [{ rise: 4000 }] })), T = sheets(m, L), R1 = T.find((q) => q.number === 'ST-1-R1'), dots = (q) => q.items.filter((i) => i.k !== 'text' && i.fill && Math.abs((i.r || 0) - 0.4) < 0.01).length, hr = R1.items.filter((i) => i.k === 'text' && /^HR\d+$/.test(i.s) && Math.abs(i.h - 2.4) < 0.01).length;
+  ok(hr > 5 && dots(R1) >= hr, 'the plan of the railing', hr + ' marks, ' + dots(R1) + ' leaders'); const P = T.filter((q) => /^A-HR\d+ P$/.test(q.number)); ok(P.length > 0, 'it has sheets from above');
+  for (const q of P) { const n = q.items.filter((i) => i.k === 'text' && /^hr\d+$/.test(i.s)).length; ok(n > 1 && dots(q) >= n, q.number, n + ' marks, ' + dots(q) + ' leaders'); }
+});
+
 group('cut list', () => { const [m, , L] = model(rec()), w = sheets(m, L).filter((q) => /^ST-1-C/.test(q.number)).flatMap(said); ok(w.some((s) => /^saddle/.test(s)), 'a saddle is called so'); ok(w.some((s) => /^(up and down|sideways) [\d.]+°/.test(s)), 'a pipe has no web and no flange'); });
 
 group('messages say which way', () => {

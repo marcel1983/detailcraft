@@ -54,7 +54,7 @@ made.forEach((J, i) => {
 });
 // one that names none: as before
 { const J = joint('moment', { flangeJoin: 1, weld: 8, wWeb: 1 }, { design: null }), b = build(J.m.state), mk = M.markParts(b), all = [...D.drawingSet(J.m.state, b, mk, { date: '2026-01-01' }).sheets, ...Sh.shopSet(b, mk, { state: J.m.state }).sheets].flatMap(words), rows = W.weldRows(J.m.state, b, mk);
-  ok(!all.some((q) => /PROTECTED|DC\b/.test(q)), 'no zone and no DC'); ok(!W.columnsOf(rows).includes('dc'), 'no column'); same(weldFrom({ kind: 'cjp' }).tail, 'CJP', 'the tail as it was'); }
+  ok(!all.some((q) => /PROTECTED|\bDC\b/.test(q)), 'no zone and no DC'); ok(!W.columnsOf(rows).includes('dc'), 'no column'); same(weldFrom({ kind: 'cjp' }).tail, 'CJP', 'the tail as it was'); }
 // saved, shared, merged, copied and mirrored: the settings, the seismic data and the zone go along
 { const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v), S = (v) => JSON.stringify(sorted(v));
   const Live = await load('live.js'), Merge = await load('cmp-merge.js'), Diff = await load('cmp-diff.js'), Clip = await load('clipboard.js'), T = await load('transform.js');

@@ -56,7 +56,7 @@ export function orderOf(X) {
   for (const l of G.landings) landing(l); take(() => true); return out;
 }
 /** What a piece is called: the flight or the landing it is of, else its own name. */
-function called(X, q) { const { G } = X, f = G.flights.find((x) => q.key === x.main || new RegExp('^' + x.id + 'stringerL\\d+$').test(q.key)), l = G.landings.find((x) => x.main === q.key), p = X.part(q.key); return f ? t('sheet.st.at.flight', { n: f.n }) + (q.key !== f.main ? ', ' + t('sheet.st.upper') : '') : l ? t('sheet.st.at.land', { n: l.n }) : p.role; }
+function called(X, q) { const { G } = X, f = G.flights.find((x) => q.key === x.main || new RegExp('^' + x.id + 'stringerL\\d+$').test(q.key)), l = G.landings.find((x) => x.main === q.key), p = X.part(q.key); return f ? t('sheet.st.at.flight', { n: f.n }) + (q.key !== f.main ? ', ' + t('sheet.st.upper') : '') : l ? t('sheet.st.at.land', { n: l.n }) : /^r.*top\d+$/.test(q.key) ? t('sheet.st.at.line') : p.role; }
 
 export function erectionSheets(X) {
   const { kit, ctx, st, own, G } = X, { built, marks } = ctx, S = kit.sheetBuilder(), A = kit.area(), order = orderOf(X), W = kit.SHEET.w; kit.frameOfSheet(S); const title = X.title('erect'); S.T(title, 22, kit.SHEET.h - 18, 4.2, { bold: true });

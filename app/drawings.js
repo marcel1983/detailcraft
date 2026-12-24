@@ -253,10 +253,11 @@ export function sheetBuilder() {
      * Places a label at the first candidate [x, y, o] clear of the labels placed before and of the lines drawn. With none,
      * and `at` (points of what it names), it goes to the nearest clear place with a leader line to one of them: within LEADER_NEAR,
      * or within LEADER_MAX when every candidate is on another label. Else the first candidate clear of labels, or the first.
+     * `led1`: always with a leader where there is room for one: pieces side by side, whose mark could be read as that of its neighbor.
      */
-    labelFree(s, cands, h = 2.2, at = null) {
+    labelFree(s, cands, h = 2.2, at = null, led1 = false) {
       const clear = (b) => !S.taken.some((t) => overlap(t, b));
-      const open = cands.filter(([x, y, o]) => clear(textBox(s, x, y, h, o)));
+      const open = led1 ? [] : cands.filter(([x, y, o]) => clear(textBox(s, x, y, h, o)));
       const free = open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o));
       const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? null : leaderSpot(S, s, h, at, false, LEADER_MAX)) : null;
       if (led) {
