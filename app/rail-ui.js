@@ -4,7 +4,7 @@
  * itself (rail-dlg-ui.js).
  *
  *   railFields(kit, { rail, own, opening, slab, steel, list, put }) → [nodes]     list = [{ key, chain, open }] the stretches; put(rail) takes the changed one
- *     kit = { fold(key, open, …kids), props(…kids), field, named(input, key), numIn, selectIn, textIn, sectionOptions(kinds), profileOf, wrong(key, input, text, why), bad (Map), btn }
+ *     kit = { fold(key, open, …kids), props(…kids), field, named(input, key), numIn, selectIn, textIn, sectionOptions(kinds, the largest), profileOf, wrong(key, input, text, why), bad (Map), btn }
  *   railChecks(G)            → a list of what was checked, with what it has and what is asked                    railRows(G) → [[key, text]] for the list of results
  */
 import { t as tr } from './i18n.js';
@@ -25,7 +25,7 @@ export function railFields(kit, w) {
     if (type === 'n') return numIn(v, (q) => { bad.delete(F(p)); set(p, q); }, { min: o.min, max: o.max });
     if (type === 'm') return selectIn([[PIPE, PIPE], ...kit.materialOptions().filter(([q]) => q !== PIPE)], v, (q) => set(p, q));
     if (type === 't') return bar(F(p), v, (q) => set(p, q));
-    if (type === 's') { const L = kit.sectionOptions(o.kinds); if (o.more?.[0] === '') L.unshift({ group: '', items: [['', tr('stair.rl.c.hand.none').split(':')[0]]] }); else if (o.more) L.unshift({ group: tr('stair.rl.flat'), items: o.more.map((q) => [q, q]) }); if (!L.some((g) => g.items.some(([q]) => q === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q, p === 'top' ? withAt(rail, 'mat', steelOf(rail, q)) : rail)); }
+    if (type === 's') { const L = kit.sectionOptions(o.kinds, 115); if (o.more?.[0] === '') L.unshift({ group: '', items: [['', tr('stair.rl.c.hand.none').split(':')[0]]] }); else if (o.more) L.unshift({ group: tr('stair.rl.flat'), items: o.more.map((q) => [q, q]) }); if (!L.some((g) => g.items.some(([q]) => q === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q, p === 'top' ? withAt(rail, 'mat', steelOf(rail, q)) : rail)); }
     return selectIn(o.list.map((q) => [q, tr(`stair.rl.c.${p}.${q}`)]), v, (q) => set(p, q));
   }
   const out = RAIL_FORM.map((g) => {

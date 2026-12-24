@@ -42,7 +42,7 @@ export function mountStairDlg(ctx) {
   const high = (z) => (z < 0 ? '−' : '+') + lenText(Math.abs(z));   // a level, with its sign
   /** The steel of a stair as the bill of materials will have it: the stair alone, built. */
   const kgOf = (r) => { const s = { profiles: S().profiles.slice(), members: [], connections: [], footings: [], bolts: [], levels: [], stairs: [{ id: 's0', phase: 1, ...r }] }; stairRods(s, r); return build(s).parts.reduce((a, p) => a + (p.weight || 0), 0); };
-  const sectionOptions = (kinds) => catalogGroups(S().profiles).map((g) => ({ group: g.label, items: g.names.filter((n) => kinds.includes(profileOf(n)?.kind)).map((n) => [n, n]) })).filter((g) => g.items.length);
+  const sectionOptions = (kinds, upTo = Infinity) => catalogGroups(S().profiles).map((g) => ({ group: g.label, items: g.names.filter((n) => { const q = profileOf(n); return kinds.includes(q?.kind) && Math.max(q.depth || q.d, q.width || q.bf || q.b || 0) <= upTo; }).map((n) => [n, n]) })).filter((g) => g.items.length);
   const line = (cls, text) => el('li', { className: cls }, text);
   /** What a stair comes to, as rows; for the window and for the properties. */
   function outRows(r, G, room) {
