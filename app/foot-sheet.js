@@ -15,7 +15,7 @@
  */
 import { sheetKit, sketch } from './rc/sheets.js';
 import { tessellate } from './rc/bars.js';
-import { BARS, barPolyline, footingVolume } from './rebar.js';
+import { BARS, barPolyline, footingVolume, layout } from './rebar.js';
 import { inFoot, topOf, placesForm, usesMore } from './foot-rec.js';
 import { pedestal, lapOf } from './foot-more.js';
 import { footingsUnder } from './base-footing.js';
@@ -192,12 +192,26 @@ function lines(text, max, h, o) {
   for (const q of String(text).split(' ')) { const next = at ? at + ' ' + q : q; if (at && o.textWidth(next, h) > max) { out.push(at); at = q; } else at = next; }
   if (at) out.push(at); return out;
 }
+/** The ties of a pedestal up from the footing: 50 + 4 × 190 + 56. */
+function tieSteps(G, f) {
+  const zs = [...G.zs.main, ...G.zs.top].map((z) => z - f.top), runs = [];
+  zs.forEach((z, i) => { const d = Math.round(z - (i ? zs[i - 1] : 0)), last = runs[runs.length - 1]; if (last && Math.abs(last.d - d) <= 1) last.n++; else runs.push({ d, n: 1 }); });
+  return runs.map((r) => (r.n > 1 ? r.n + ' × ' : '') + r.d).join(' + ');
+}
 function notesOf(kind, o, own) {
   const { f } = kind, w = o.w, n = kind.rows.length, out = [], levels = [...new Set(kind.rows.map((r) => Math.round(r.f.top)))].sort((a, b) => a - b), kg = kgOf(kind);
   out.push(w('foot.sheet.note.concrete', { conc: f.concrete || '?', cover: fmt(f.mat.cover) }) + (usesMore(f) ? ' ' + w('foot.sheet.note.fy', { fy: fmt(f.fy) }) : ''));
-  own.forEach(({ p, nos }) => { const G = pedestal(f, p); out.push(w('foot.sheet.note.ped', { nos: nos.map((q) => 'P' + q).join(', '), size: [p.w, p.d].map(fmt).join(' × '), h: fmt(p.h), top: level(f.top + p.h), bars: G.n + ' ' + o.barLabel(p.long.bar), tie: o.barLabel(p.ties.bar), s: fmt(p.ties.s), cover: fmt(p.cover) }) + (G.zs.top.length ? ' ' + w('foot.sheet.note.top-ties', { n: G.zs.top.length }) : '') + (G.lap ? ' ' + w('foot.sheet.note.ped-lap', { len: fmt(G.lap.len) }) : '')); });
+  own.forEach(({ p, nos }) => { const G = pedestal(f, p); out.push(w('foot.sheet.note.ped', { nos: nos.map((q) => 'P' + q).join(', '), size: [p.w, p.d].map(fmt).join(' × '), h: fmt(p.h), top: level(f.top + p.h), bars: G.n + ' ' + o.barLabel(p.long.bar), tie: o.barLabel(p.ties.bar), s: fmt(p.ties.s), cover: fmt(p.cover) }) + (G.zs.top.length ? ' ' + w('foot.sheet.note.top-ties', { n: G.zs.top.length }) : '') + ' ' + w('foot.sheet.note.tie-steps', { steps: tieSteps(G, f) }) + (G.zs.low.length ? ' ' + w('foot.sheet.note.tie-low', { n: G.zs.low.length, s: fmt(p.ties.s) }) : '') + (G.lap ? ' ' + w('foot.sheet.note.ped-lap', { len: fmt(G.lap.len) }) : '')); });
   if (levels.length > 1 || !f.peds) out.push(w('foot.sheet.note.levels', { top: levels.map(level).join(', '), bottom: levels.map((z) => level(z - f.H)).join(', ') }));
-  if (f.lap) { const c = f.mat.cover, one = (bar, sp, up) => { const q = lapOf(f, bar, { clear: sp - BARS.get(bar).db, top: up && f.H - c > 300 }); return q.len ? [o.barLabel(bar) + ' ' + fmt(q.len)] : []; }, lapped = kind.bars.some(({ group: g }) => /^[bu]/.test(g.key || '') && g.sets.length && g.dims.A < (/x$/.test(g.key) ? f.L : f.B) - 2 * c - 1); if (lapped) out.push(w('foot.sheet.note.laps', { list: [...new Set([...one(f.mat.barX, f.mat.sX), ...one(f.mat.barY, f.mat.sY), ...(f.upper ? [...one(f.upper.barX, f.upper.sX, true), ...one(f.upper.barY, f.upper.sY, true)] : [])])].join(', '), stock: fmt(f.lap.stock) })); }
+  if (f.lap) {   // only the mats that are lapped, each by its name
+    const c = f.mat.cover, one = (key, bar, sp, run, across) => {
+      if (!kind.bars.some(({ group: g }) => g.key === key && g.dims.A < run - 2 * c - 1)) return [];
+      const b = BARS.get(bar), q = lapOf(f, bar, { clear: layout(across - 2 * c - b.db, sp).spacing - b.db, top: key[0] === 'u' && f.H - c > 300 }); return [w(key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + o.barLabel(bar) + ' ' + fmt(q.len)];
+    }, said = [['b', f.mat], ...(f.upper ? [['u', f.upper]] : [])].flatMap(([k, m]) => [...one(k + 'x', m.barX, m.sX, f.L, f.B), ...one(k + 'y', m.barY, m.sY, f.B, f.L)]);
+    if (said.length) out.push(w('foot.sheet.note.laps', { list: [...new Set(said)].join(', '), stock: fmt(f.lap.stock) }));
+  }
+  const groups = new Map(); for (const q of [...(f.starters.on ? [f.starters] : []), ...(f.more || [])]) { const text = w('foot.sheet.note.starters', { bar: o.barLabel(q.bar), n: q.nx + ' × ' + q.ny, at: fmt(q.sx) + ' × ' + fmt(q.sy), up: fmt(q.projection) }); groups.set(text, (groups.get(text) || 0) + 1); }
+  for (const [text, m] of groups) out.push((m > 1 ? m + ' × ' : '') + text);
   const plates = new Map(); for (const p of kind.plates) { const r = p.rods[0], key = w('foot.sheet.note.plate', { size: (p.size.length > 1 ? p.size.map(fmt).join(' × ') : 'Ø' + fmt(p.size[0])) + ' × ' + r1(p.t), grout: fmt(p.grout) }) + (r ? ' ' + w('foot.sheet.note.rods', { n: p.rods.length, d: r.said, grade: r.grade, up: fmt(r.z1 - (p.z0 - p.grout)), deep: fmt(p.z0 - p.grout - r.z0) }) : ''); plates.set(key, (plates.get(key) || 0) + 1); }
   for (const [text, m] of plates) out.push((m > 1 ? m + ' × ' : '') + text);
   if (kind.untied) out.push(w('foot.sheet.note.untied', { n: kind.untied }));

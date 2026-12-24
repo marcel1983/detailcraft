@@ -111,6 +111,7 @@ export function pedestalBars(f, K) {
  * run: from the middle line of one hook to that of the other. As in a tie, a hook of 135° begins past the corner, so that its arc touches the outside.
  */
 function crosstie(o, along, across, run, off, b, q, rc, code, flip) {
+  if (off > 0) { across = across.map((v) => -v); off = -off; }   // its tails turn toward the middle, away from the cover
   const sg = flip ? -1 : 1, y0 = off - (b.db + q.db) / 2, P = (x, y) => o.map((v, k) => v + along[k] * x * sg + across[k] * (y0 + y)), s = (hookTail(q, 135, code, 'tie').value + rc * Math.tan(67.5 * Math.PI / 180)) * Math.SQRT1_2, end = hookTail(q, 90, code, 'tie').value + rc, x = run / 2, past = Math.SQRT2 * rc;
   return [P(-x - past + s, s), P(-x - past, 0), P(x, 0), P(x, end)];
 }
