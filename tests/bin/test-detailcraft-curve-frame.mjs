@@ -165,4 +165,11 @@ console.log('how it bends: its own deflection, second order, the file of a frame
   const { m } = model((tx) => { tx.addMember({ type: 'column', profile: 'W8x31', material: 'A992', start: [0, 0, 0], end: [0, 0, 4000] }); tx.addMember({ type: 'beam', profile: S, material: 'A992', start: [0, 0, 4000], end: [6000, 0, 4000] }); }), r = A.frameOf(m.state, settings({ cases: only([], 1) }));
   ok(!/arc|bent/.test(JSON.stringify(r.model)) && r.bent.size === 0 && !r.notes.some((n) => /curved/.test(n.key)), 'nothing new in a straight model');
 }
+console.log('welds: a rolled member is one piece');
+{
+  const { jointWelds } = await load('frame/frame-members.js'), { m, out: id } = model((tx) => put(tx, S, runs(bend(R0, 90)), [0, 0, 3000], [1, 0, 0])), b = m.member(id);
+  const r = run(m, { supports: [b.start, b.end].map((at) => ({ at, fix: FIX })), cases: only([{ type: 'udl', member: id, dir: 'Z', w: -5 }]) }), w = jointWelds(r.frame.model), parts = r.frame.parts.get(id);
+  ok(w.length === 2 && w[0].end === 'i' && w[1].end === 'j' && w[1].member === r.frame.model.members[parts.at(-1).k].id, 'welds at its two ends only: ' + w.length);
+}
+
 console.log(pass + ' passed, ' + fail + ' failed'); if (fail) process.exit(1);

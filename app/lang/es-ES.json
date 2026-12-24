@@ -4561,6 +4561,7 @@
   "frame.break.run": "¿Qué falla primero?",
   "frame.break.aid": "Encuentra qué cede primero en el pórtico: la combinación de resistencia que rige, el miembro más débil, el factor de carga con el que el primer miembro alcanza su límite (la combinación que rige multiplicada y resuelta de nuevo cada vez) y la unión atornillada más débil donde el modelo indica qué resisten sus tornillos. Usa los ajustes de cálculo de arriba.",
   "frame.break.none-yet": "Pulse el botón para averiguarlo. Antes genere las combinaciones y fije una norma de cálculo arriba.",
+  "frame.break.curved": "Aquí no se miran los elementos curvados. Vea Comprobación de elementos curvados.",
   "frame.break.done": "Qué falla primero: {n} resultados, el primero es {first}.",
   "frame.break.combo": "La combinación que rige es {name}: {member} llega a {util}.",
   "frame.break.reserve": "Multiplicando esa combinación, el primer miembro alcanza su límite con {f} veces la carga.",

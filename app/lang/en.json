@@ -4739,6 +4739,7 @@
   "frame.break.run": "What breaks first?",
   "frame.break.aid": "Finds what gives way first in the frame: the strength combination that governs, the weakest member, the load factor at which the first member reaches its limit (the governing combination scaled, solved again each time), and the weakest bolted joint where the model states what its bolts carry. It uses the design settings above.",
   "frame.break.none-yet": "Press the button to find out. Make combinations and set a design code above first.",
+  "frame.break.curved": "Rolled members are not looked at here. See Check of rolled members.",
   "frame.break.done": "What breaks first: {n} findings, the first is {first}.",
   "frame.break.combo": "The governing combination is {name}: {member} reaches {util}.",
   "frame.break.reserve": "Scaling that combination, the first member reaches its limit at {f} times the load.",

@@ -4554,6 +4554,7 @@
   "frame.break.run": "¿Qué falla primero?",
   "frame.break.aid": "Busca qué cede primero en el marco: la combinación de resistencia que gobierna, el miembro más débil, el factor de carga con el que el primer miembro llega a su límite (la combinación gobernante escalada y resuelta de nuevo cada vez) y la unión atornillada más débil donde el modelo indica qué soportan sus tornillos. Usa los ajustes de diseño de arriba.",
   "frame.break.none-yet": "Pulse el botón para saberlo. Haga antes las combinaciones y elija una norma de diseño arriba.",
+  "frame.break.curved": "Aquí no se miran los miembros rolados. Vea Revisión de miembros rolados.",
   "frame.break.done": "¿Qué falla primero?: {n} resultados, el primero es {first}.",
   "frame.break.combo": "La combinación que gobierna es {name}: {member} llega a {util}.",
   "frame.break.reserve": "Escalando esa combinación, el primer miembro llega a su límite con {f} veces la carga.",

@@ -41,6 +41,9 @@ console.log('an arch of an I-shape bent in the plane of its web: radius 300 in.,
   ok(a.summary.status === 'ok' && a.summary.open === 0, 'everything checked and said: it is adequate ' + JSON.stringify(a.rows.filter((r) => r.status === 'not-checked').map((r) => [r.id, r.why])));
   near(row(checkCurved(q('LRFD', 400, { second: true })), 'bendX').required / KI, 400, 'forces of a second-order run do not grow again'); near(row(checkCurved(q('ASD', 400, { second: true })), 'bendX').required / KI, 400 * 1.102523, 'in ASD they do: the run was not made at 1.6 times the loads');
   const slim = checkCurved(q('LRFD', 400, { shape: { ...shI, tw: 0.3 * IN } })); ok(open(slim, 'compress', 'slender') && !row(slim, 'archIn') && slim.summary.status === 'not-checked', 'a web too thin for E3 is not checked in compression');
+  // bent about its weak axis, very flat, it is stiff out of the plane and twists first: Fe of E4-2 with Cw 1421.69 in.6
+  const wk = checkCurved({ ...q('LRFD', 0), line: { L, runs: [{ kind: 'arc', s0: 0, s1: L, R: 10 * R, axis: 'weak', side: 1 }] } });
+  near(row(wk, 'archOut').Rn / KIP, 485.2837, 'an I on its side twists before it bends'); ok(row(wk, 'archOut').inputs.some(([k]) => k === 'L_cz'), 'and says the length it twists over');
   // what is not said is not checked, and then it is no pass
   const none = checkCurved(q('LRFD', 400, { held: null, feet: null, full: false }));
   ok(open(none, 'archIn', 'feet') && open(none, 'archOut', 'held') && open(none, 'ltb', 'held') && open(none, 'stability', 'chapter-c') && open(none, 'together', 'needs-rest') && none.summary.status === 'not-checked', 'nothing said: buckling is not checked');

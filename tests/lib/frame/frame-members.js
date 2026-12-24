@@ -156,18 +156,20 @@ function solve3(G, b, eps) {
   return x;
 }
 
-/** Weld groups at every member end that meets another member (or a support): all round the section, leg `size` (default the wall, at most 8 mm). */
+/** Weld groups at every member end that meets another member (or a support): all round the section, leg `size` (default the wall, at most 8 mm). A rolled member is one piece: none where its elements meet. */
 export function jointWelds(model, { size = null, kind = 'fillet' } = {}) {
   const at = new Map();
   for (const m of model.members) for (const n of [m.i, m.j]) at.set(n, (at.get(n) || 0) + 1);
   const sup = new Set(model.supports.map((s) => s.node));
   const secs = new Map(model.sections.map((s) => [s.id, s]));
   const out = [];
-  for (const m of model.members) {
+  const samePiece = (m, q) => !!m.bent && !!q?.bent && !!m.from?.part && m.from.part === q.from?.part;
+  for (const [k, m] of model.members.entries()) {
     const sh = secs.get(m.section)?.shape;
     if (!sh) continue;
     for (const end of ['i', 'j']) {
       const node = m[end];
+      if (end === 'i' ? samePiece(m, model.members[k - 1]) && model.members[k - 1].j === node : samePiece(m, model.members[k + 1]) && model.members[k + 1].i === node) continue;
       if (at.get(node) < 2 && !sup.has(node)) continue;
       const t = sh.kind === 'RHS' || sh.kind === 'CHS' ? sh.t : Math.min(sh.tf, sh.tw);
       const w = size ?? Math.min(t, 8);

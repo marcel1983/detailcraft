@@ -34,6 +34,7 @@ export const onRolledProblems = (fn) => { listener = fn; };
 export function clearRolled() { problems = []; last = null; open = new Set(); }
 function publish(list) { const was = JSON.stringify(problems); problems = list; if (JSON.stringify(list) !== was) listener?.(); }
 
+const hashes = new WeakMap(), hashOf = (model) => { if (!hashes.has(model)) hashes.set(model, frameHash(model)); return hashes.get(model); };
 const n1 = (v) => String(Math.round(v * 10) / 10);
 
 export function rolledBlock(app) {
@@ -52,7 +53,7 @@ export function rolledBlock(app) {
   box.append(el('div', { className: 'dc-props' }, ...field('method', t('aisc.f.method'), pick('method', ['LRFD', 'ASD'].map((k) => [k, t('aisc.f.method.' + k)]), curved?.method || 'LRFD', (v) => save({ ...curved, method: v }))),
     ...field('full', t('curve.chk.full'), tick('full', !!curved?.full, (v) => save({ ...curved, full: v })))));
 
-  const r = app.getResult(), solved = !!(r && !r.error && r.sol?.ok), now = solved && (r.version === app.version() || frameHash(r.frame.model) === frameNow(state, app.version()));
+  const r = app.getResult(), solved = !!(r && !r.error && r.sol?.ok), now = solved && (r.version === app.version() || hashOf(r.frame.model) === frameNow(state, app.version()));
   // what the user says of each one
   for (const m of list) {
     const W = lineOfMember(m), len = W.dev, said = heldOf(curved, m.id, len), q = said.why ? {} : (curved?.members && Object.hasOwn(curved.members, m.id) ? curved.members[m.id] : {}), k = m.id;

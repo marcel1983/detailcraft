@@ -68,6 +68,8 @@ export function checkCurved(q) {
     if (!sp.why) {
       if (g.kind === 'arc') { const o = g.axis === 'strong' ? 'y' : 'x', f = A.outFactor(S, o, sp.Ldb, sp.th), I = S[o].I; sp.o = o; sp.f = f; sp.Fe = PI * PI * S.E * I / (f.Ko * sp.Ldb) ** 2 / S.A; sp.eq = 'DG33 6-6'; sp.inputs = [['C_o', f.Co, ''], ['K_o', f.Ko, ''], ['L_db', sp.Ldb, 'mm'], ['r_o', S[o].r, 'mm'], ['theta', sp.th * 180 / PI, '°']]; }
       else { const o = S.y.I < S.x.I ? 'y' : 'x', fl = PI * PI * S.E / (sp.Ldb / S[o].r) ** 2, tw = S.kind === 'I' ? X.twistFe(S, sp.Ldb) : Infinity; sp.o = o; sp.Fe = Math.min(fl, tw); sp.inputs = [['L_c', sp.Ldb, 'mm'], ['r', S[o].r, 'mm']]; }
+      // an open section may twist on its own first, above all one bent about its weak axis (E4-2)
+      if (g.kind === 'arc' && S.kind === 'I') { const tw = X.twistFe(S, sp.Ldb); if (tw < sp.Fe) { sp.Fe = tw; sp.eq = 'E4-2'; sp.inputs = [['L_cz', sp.Ldb, 'mm'], ['C_w', S.Cw, 'mm6'], ['J', S.J, 'mm4']]; } }
       sp.Pn = X.compressionE(S, sp.Fe, sp.inputs); sp.Pe = sp.Fe * S.A;
     }
     spans.push(sp);
