@@ -14898,7 +14898,7 @@
   "stair.sc.put.stop": "Do not place it",
   "stair.sc.put.done": "Stair placed. Select it to change it.",
   "stair.sc.new.note": "For L and U stairs, landings on posts or hangers, several storeys and treads with concrete. You see the stair with its dimensions before it is made.",
-  "stair.sc.foot": "A starting point, not a design: strength, joints and railings are not checked here.",
+  "stair.sc.foot": "A starting point, not a design: joints and railings are not made here, and strength is checked only when you ask for it.",
   "stair.sc.done": "Stair made: {n} risers of {r}, flights: {f}, landings: {l}.",
   "stair.sc.done.edit": "Stair changed: {n} risers of {r}, flights: {f}, landings: {l}.",
   "stair.sc.ok": "The stair keeps the limits of its rule set.",

@@ -61,13 +61,13 @@ To change it, select the stair and press {{ui:Change this stair…}}. Parts that
 
 What it does not do yet:
 
-- It makes no railings and does not design the joints. Strength is not checked either: it says "Not checked".
+- It makes no railings and does not design the joints. Its strength is checked when you ask for it: see [Check the strength of a stair](topic:stair-strength).
 - It makes no winders and no curved flights. For those, see [spiral stairs from a form](topic:forms).
 - A level stringer run does not go round a quarter turn, and grating or pan treads do not go on a single middle stringer.
 - A model with such a stair cannot be saved for 0.10, and an older version says that it cannot read the file.
 
 ## Good to know
 
-- This is a starting point, not a design. Nothing is checked for strength or deflection; the rule set only limits the shape.
+- This is a starting point, not a design. The rule set only limits the shape. Strength and deflection are checked only in a stair with turns, landings and storeys, and only when you ask: see [Check the strength of a stair](topic:stair-strength).
 - Stringer ends are cut level at the floor and plumb at its edge, unless you choose square ends; the joint to the floor is not detailed.
 - Placing the stair as one element in BimCraft is not wired yet.

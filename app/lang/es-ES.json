@@ -14800,7 +14800,7 @@
   "stair.sc.put.stop": "No colocarla",
   "stair.sc.put.done": "Escalera colocada. Selecciónela para cambiarla.",
   "stair.sc.new.note": "Para escaleras en L y en U, descansillos sobre postes o tensores, varios niveles y escalones con hormigón. Se ve la escalera con sus cotas antes de crearla.",
-  "stair.sc.foot": "Un punto de partida, no un diseño: aquí no se revisan la resistencia, las conexiones ni las barandillas.",
+  "stair.sc.foot": "Un punto de partida, no un diseño: aquí no se hacen uniones ni barandillas, y la resistencia se comprueba solo cuando se pide.",
   "stair.sc.done": "Escalera creada: {n} contrahuellas de {r}, tramos: {f}, descansillos: {l}.",
   "stair.sc.done.edit": "Escalera cambiada: {n} contrahuellas de {r}, tramos: {f}, descansillos: {l}.",
   "stair.sc.ok": "La escalera cumple los límites de su conjunto de reglas.",

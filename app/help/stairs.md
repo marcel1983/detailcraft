@@ -30,5 +30,5 @@ The status bar says how many risers it made. Select the stair (click a stringer 
 - Stringers export to IFC as IfcMember and treads as IfcPlate; both go to NC files and the bill of materials. The clash check leaves a stair's own parts alone (they are welded together).
 - This plain stair is one flight with plate treads. For landings, handrails with balusters, folded-pan or grating treads, a rule set you choose, a cut list and the stringer hole drawings, tick {{ui:Use the steel stair generator}} in the Stair tool (see Steel stair generator). For L and U stairs, several storeys, landings on posts or hangers and treads with concrete, see [Stairs with turns, landings and storeys](topic:steel-stair#stairs-with-turns-landings-and-storeys).
 - The stringers are cut square: their end cuts against the floors are not made.
-- DetailCraft does not design the stair: the stringers and treads are not checked for strength or deflection.
+- This plain stair is not checked for strength or deflection. A stair with turns, landings and storeys can be: see [Check the strength of a stair](topic:stair-strength).
 - For a spiral stair, see [Make a truss, a portal frame or a spiral stair from a form](topic:forms).

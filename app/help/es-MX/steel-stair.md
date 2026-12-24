@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descanso sobre postes, tensores, altura libre, hueco, charola con concreto
-from: 20931a88
+from: 002f5752
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
@@ -60,13 +60,13 @@ Para cambiarla, seleccione la escalera y presione {{ui:Cambiar esta escalera…}
 
 Lo que todavía no hace:
 
-- No hace barandales ni diseña las conexiones. Tampoco revisa la resistencia: dice «No revisado».
+- No hace barandales ni diseña las conexiones. La resistencia se revisa cuando usted lo pide: vea [Revisar la resistencia de una escalera](topic:stair-strength).
 - No hace escalones en abanico ni tramos curvos. Para esos, vea [escaleras de caracol desde un formulario](topic:forms).
 - La zanca a nivel no da un cuarto de vuelta, y los peldaños de rejilla o de charola no van sobre una sola zanca central.
 - Un modelo con una escalera así no se puede guardar para 0.10, y una versión anterior dice que no puede leer el archivo.
 
 ## Conviene saber
 
-- Esto es un punto de partida, no un diseño. Nada se verifica por resistencia ni por deflexión; el conjunto de reglas solo limita la forma.
+- Esto es un punto de partida, no un diseño. El conjunto de reglas solo limita la forma. La resistencia y la flecha se revisan solo en una escalera con giros, descansos y niveles, y solo cuando usted lo pide: vea [Revisar la resistencia de una escalera](topic:stair-strength).
 - Los extremos de las zancas se cortan a nivel en el piso y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el piso no se detalla.
 - Colocar la escalera como un solo elemento en BimCraft todavía no está conectado.
