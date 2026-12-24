@@ -795,8 +795,8 @@ const pocketText = (Q) => t('base.sheet.pocket-at', { w: lenText(Q.long), t: len
 
 /** What the label of a prim is known by: the part, or the footing. */
 const labelOf = (pr) => (pr.part ? pr.part.id : 'footing:' + pr.footing.id);
-/** A general arrangement's view (S.view): the world as `v` looks at it, M its place on the paper, box = [x0, y0, x1, y1] there. */
-const gaView = (S, id, v, M, box, prims) => S.view(id, (x) => M([x, 0])[0], (y) => M([0, y])[1], box, { o: [0, 0, 0], R: v.R, U: v.U, space: 'world', ids: prims.flatMap((q) => (q.part ? [q.part.id] : [])) });
+/** A general arrangement's view (S.view): the world as `v` looks at it, M its place on the paper, box = [x0, y0, x1, y1] there; v.at: a point of the plane it stands in (cad-back.js). */
+const gaView = (S, id, v, M, box, prims) => S.view(id, (x) => M([x, 0])[0], (y) => M([0, y])[1], box, { o: [0, 0, 0], R: v.R, U: v.U, space: 'world', at: v.at, ids: prims.flatMap((q) => (q.part ? [q.part.id] : [])) });
 /** Draws the prims at scale, with labels. M maps view mm → paper. */
 function drawPrims(S, prims, M, s) {
   // hidden lines (0.4 D12): a part's lines behind a part wholly in front of it (nearer by 1 mm or more) are left out;
@@ -891,7 +891,7 @@ export function planSheet(state, built, marks, level, i) {
   frameOfSheet(S);
   const [px0, py0, px1, py1] = all?.box || [...M([bb.x0, bb.y0]), ...M([bb.x1, bb.y1])];
   S.toView('plan');
-  gaView(S, 'plan', view, M, [px0, py0, px1, py1], prims);
+  gaView(S, 'plan', { ...view, at: [0, 0, level.z] }, M, [px0, py0, px1, py1], prims);
   all?.draw(S);
   // grids
   for (const g of gx) {
@@ -936,7 +936,7 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   frameOfSheet(S);
   const [px0, py0] = M([bb.x0, bb.y0]), [px1, py1] = M([bb.x1, bb.y1]);
   S.toView('elevation');
-  gaView(S, 'elevation', view, M, [px0, py0, px1, py1], prims);
+  gaView(S, 'elevation', { ...view, at: mul(A, grid.at) }, M, [px0, py0, px1, py1], prims);
   for (const g of cross) {
     const [x] = M([g.at, 0]);
     S.P([[x, py0 - 3], [x, py1 + 6]], STYLE.grid);
