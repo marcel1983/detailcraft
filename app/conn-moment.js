@@ -9,8 +9,10 @@
  *           1  the bottom flange is welded from below, its backing bar on it, inside the beam
  *
  * The hole's shape is a part cut (access-hole.js). Its least sizes, when the project is to AISC: 360-22 J1.6. A root opening of 6 mm (1/4 in.) with a
- * 45° bevel and one of 10 mm (3/8 in.) with 30° are the usual pairs with a backing bar. Nothing here is a prequalified connection in the sense of
- * AISC 358, and no strength is worked out.
+ * 45° bevel and one of 10 mm (3/8 in.) with 30° are the usual pairs with a backing bar.
+ *
+ * At a column's web the flanges are welded to two plates between the column's flanges, and the web can be welded too (conn-weldweb.js). rbsC over 0: the flanges are cut back
+ * along an arc (rbs-cut.js), rbsA from the column's face and rbsB long. preq says that it is one of the prequalified connections of AISC 358 (conn-seismic.js).
  */
 import { add, sub, mul, dot, norm, frame } from './geom.js';
 import { buildMoment, buildShearTab, supportFace, columnFace, grooveOf, grooveProblems, num, ceil5, plName, defineParams } from './connections.js';
@@ -20,6 +22,9 @@ import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
 import './access-hole.js';
+import './rbs-cut.js';
+import { WEB_JOIN, webHides, joinWeb, flangeSeats } from './conn-weldweb.js';
+import { withSeismic } from './conn-seismic.js';
 
 const WELDED = { wBottom: 0, wBevel: 45, wRoot: 6, wBack: 1, barT: 10, barW: 25, barExt: 25, barWeld: 0, holeH: 0, holeL: 0, holeR: 10, holeSlope: 30 };
 const PLATED = new Set(['plumb', 'out', 'baseH', 'baseW', 'pad', 'gap']);   // settings of the web's plate that a welded beam has no use for: it always stops at the root opening
@@ -47,32 +52,45 @@ function buildWelded(c, ctx) {
   if (B.profile.kind !== 'I' || C.profile.kind !== 'I' || C.m.type === 'beam') return no('conn.err.wf-kind');
   const N = B.m[c.end], O = c.end === 'start' ? B.m.end : B.m.start, dir = norm(sub(O, N)), S = supportFace({ ...c, params: {} }, B, C, dir);
   if (S.error) return no(S.error);
-  if (S.onWeb) return no('moment.err.web');
   const bp = B.profile, cp = C.profile, U = B.frame.u, V = B.frame.v, n = S.n, cos = dot(dir, n);
   if (cos < 0.866 || dot(norm([dir[0], dir[1], 0]), n) < 0.9999 || Math.abs(U[2]) > 1e-3 || V[2] < 0) return no('conn.err.mo-square');
   const q = { ...p, wJoint: 1, wDepth: 0, wThroat: 0, wDouble: 0 }, G = grooveOf(q, 'w', bp.tf), H = holeSizes({ ...p, wBevel: G.bevel }, bp), bar = G.bevel > 0 && p.wBack === 1, inner = bp.d / 2 - bp.tf;
   if (2 * inner - 2 * H.h < 20) return no('moment.err.hole-room', { h: num(H.h), d: num(2 * inner) });
 
+  const seated = S.onWeb, tips = cp.bf / 2, stand = seated ? tips + p.cwExt : S.off, W = seated ? tips - S.off + p.width + p.cwExt : p.width;   // stand: from the column's line to what the flanges are welded to
+  if (seated && (Math.abs(dir[2]) > 1e-6 || Math.abs(S.mid) > 0.5)) return no('moment.err.web-level');
+  if (seated && !(p.cwExt >= 10)) return no('moment.err.seat-ext');
+
   // the plate on the web, as with flange plates; the beam stops at the root opening. Its end is cut plumb when it slopes
   const level = Math.abs(dir[2]) < 1e-6, plumbed = level ? ctx : { ...ctx, parts: new Map([...ctx.parts, [c.beam, { ...B, m: { ...B.m, cuts: [...(B.m.cuts || []), { kind: 'plumb', end: c.end }] } }]]) };
-  const tab = buildShearTab({ ...c, params: { ...p, gap: G.root, out: 0, pad: 0, baseH: 0, plumb: 1 } }, plumbed);
+  const tab = buildShearTab({ ...c, params: { ...p, pad: 0, plumb: 1, ...(seated ? { out: 1, gap: G.root + p.cwExt, eh: p.eh + p.cwExt, width: p.width + p.cwExt } : { gap: G.root, out: 0, baseH: 0 }) } }, plumbed);
   if (!tab.plates) return tab;
   const problems = [...tab.problems], say = (k, v) => problems.push(t(k, v)), plates = [...tab.plates], welds = [...tab.welds];
+  if (p.wWeb) { const j = joinWeb(c, p, { tab, W, G, hole: H, inner, dir, U, V, sd: p.flip ? -1 : 1, level, gap: stand - S.off + G.root, onWeb: seated, say }); plates.splice(0, plates.length, ...j.plates); welds.splice(0, welds.length, ...j.welds); }
   const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff)))), lean = dot(V, n);
   grooveProblems(q, 'w', G, bp.tf, problems);
+  const seats = seated ? flangeSeats(c, p, { S, cp, bp, at, stand, say, V, inner }) : null; if (seats) { plates.push(...seats.plates); welds.push(...seats.welds); }
 
   for (const sg of [1, -1]) {
     const up = sg > 0 || p.wBottom !== 1, open = mul(V, up ? 1 : -1), key = c.id + (sg > 0 ? '.bar1' : '.bar2');   // the way its bevel opens
-    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, c.column], length: bp.bf, ...whereAt(sg > 0 ? 'moment.weld.top' : 'moment.weld.bottom'), open, zone: sg };
+    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, seats ? seats.keys[sg > 0 ? 0 : 1] : c.column], length: bp.bf, ...whereAt((seats ? 'moment.weld.seat-' : 'moment.weld.') + (sg > 0 ? 'top' : 'bottom')), open, zone: sg };
     if (G.groove) w.groove = { ...G.groove };
     welds.push(w);
     if (!bar) continue;
+    const off = sg < 0 && p.barOff === 1;   // taken off once the flange is welded, the root gouged and closed with a fillet
+    if (off && p.wReinf > 0) welds.push({ conn: c.id, kind: 'fillet', size: p.wReinf, between: [seats ? seats.keys[1] : c.column, c.beam], length: bp.bf, ...whereAt('moment.weld.reinf'), zone: sg, across: G.root });
     // on the side away from the bevel, its nearest corner against the column
-    const face = sg * (sg > 0 === up ? inner : bp.d / 2), v = face + (up ? -1 : 1) * p.barT / 2, s = (S.off + p.barT / 2 * Math.abs(lean) - (v + B.voff) * lean) / cos + p.barW / 2, l = bp.bf / 2 + p.barExt, a = at(s, -l, v), b = at(s, l, v), f = frame(a, b, 0);
-    plates.push({ key, role: t('moment.role.bar'), profileName: plName(p.barT, p.barW), material: p.plateGrade || 'A36', start: a, end: b, rotation: Math.atan2(-dot(V, f.u), dot(V, f.v)) * 180 / Math.PI, position: 'middle', attachTo: c.beam });
-    if (p.barWeld > 0) welds.push({ conn: c.id, kind: 'fillet', size: p.barWeld, between: [c.column, key], length: 2 * l, ...whereAt('moment.weld.bar') });
+    const face = sg * (sg > 0 === up ? inner : bp.d / 2), v = face + (up ? -1 : 1) * p.barT / 2, s = (S.off + p.barT / 2 * Math.abs(lean) - (v + B.voff) * lean) / cos + p.barW / 2 + (seats ? stand - S.off + (G.root - p.barW) / 2 : 0), l = bp.bf / 2 + p.barExt, a = at(s, -l, v), b = at(s, l, v), f = frame(a, b, 0);
+    plates.push({ key, role: t(off ? 'moment.role.bar-off' : 'moment.role.bar'), profileName: plName(p.barT, p.barW), material: p.plateGrade || 'A36', start: a, end: b, rotation: Math.atan2(-dot(V, f.u), dot(V, f.v)) * 180 / Math.PI, position: 'middle', attachTo: c.beam });
+    if (p.barWeld > 0 && !off) welds.push({ conn: c.id, kind: 'fillet', size: p.barWeld, between: [seats ? seats.keys[sg > 0 ? 0 : 1] : c.column, key], length: 2 * l, ...whereAt('moment.weld.bar') });
   }
   const cuts = [1, -1].map((sg) => ({ member: c.beam, kind: 'access', end: c.end, up: mul(V, sg), flange: sg > 0 ? 'top' : 'bottom', h: H.h, r: H.r, slope: H.slope, run: H.run }));
+  if (p.rbsC > 0) {   // both tips of both flanges
+    const from = p.rbsA - (stand - S.off) - G.root;   // on the beam, from its own end
+    if (!level) return no('moment.err.rbs-level');
+    if (!(p.rbsB >= 10) || p.rbsC > p.rbsB / 2 || from < 0 || 2 * p.rbsC > bp.bf - bp.tw - 2 * (bp.r || 0)) return no('moment.err.rbs-shape', { c: num(p.rbsC), max: num(Math.min(p.rbsB / 2, (bp.bf - bp.tw) / 2 - (bp.r || 0))), a: num(stand - S.off + G.root) });
+    for (const sg of [1, -1]) for (const side of [1, -1]) cuts.push({ member: c.beam, kind: 'rbs', end: c.end, up: mul(V, sg), out: mul(U, side), at: at(S.off + p.rbsA, 0, 0), b: p.rbsB, c: p.rbsC });
+  }
 
   // what does not fit, and the least sizes of the holes
   if (bar && !(p.barT > 0 && p.barW > 0)) return no('moment.err.bar');
@@ -81,11 +99,11 @@ function buildWelded(c, ctx) {
   if (bar && p.barW > G.root + H.run + 1e-6) say('moment.warn.bar-long', { w: num(p.barW), l: num(G.root + H.run) });
   if (bar && p.barW < G.root + bp.tf / 2) say('moment.warn.bar-short', { w: num(p.barW) });
   holeLeast(H, bp, Math.max(bp.tf, cp.tf), say);
-  if (bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
+  if (!seated && bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
   const high = (Math.max(1, Math.round(p.rows)) - 1) * p.pitch / 2 + p.edge + Math.abs(p.ev + (p.lift || 0)), room = inner - H.h - p.width * Math.abs(lean) / cos / 2;
-  if (high > room + 0.05) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * Math.max(0, room)) });
+  if (high > room + 0.05 && p.wWeb !== 1) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * Math.max(0, room)) });
   return { ...tab, plates, welds, cuts: [...(tab.cuts || []), ...cuts], bevels: [{ member: c.beam, end: c.end, groove: { kind: 'cjp', angle: G.bevel, depth: 0, to: 'column', ...(p.wBottom !== 1 ? { up: true } : {}) } }],
-    setbacks: level ? [{ member: c.beam, end: c.end, by: S.off + G.root }] : [], ...(level ? {} : { planes: [{ member: c.beam, end: c.end, n: mul(n, -1), p: add(N, mul(n, S.off + G.root)) }] }),
+    setbacks: level ? [{ member: c.beam, end: c.end, by: stand + G.root }] : [], ...(level ? {} : { planes: [{ member: c.beam, end: c.end, n: mul(n, -1), p: add(N, mul(n, S.off + G.root)) }] }),
     problems: [...new Set(problems)] };
 }
 
@@ -103,16 +121,17 @@ defineParams({
   wBevel: { label: 'conn.param.fp-bevel', help: 'moment.help.bevel' }, wRoot: { label: 'conn.param.fp-root', help: 'moment.help.root' }, wBack: { label: 'conn.param.fp-back', choices: [0, 1] },
   barT: { label: 'moment.param.bar-t', must: (p) => (p.flangeJoin === 1 && p.wBack === 1) || p.spWay === 3 }, barW: { label: 'moment.param.bar-w', must: (p) => (p.flangeJoin === 1 && p.wBack === 1) || p.spWay === 3 },
   barExt: { label: 'moment.param.bar-ext', help: 'moment.help.bar-ext' }, barWeld: { label: 'moment.param.bar-weld', help: 'moment.help.bar-weld' },
+  rbsC: { label: 'moment.param.rbs-c', help: 'moment.help.rbs-c' }, rbsA: { label: 'moment.param.rbs-a', help: 'moment.help.rbs-a' }, rbsB: { label: 'moment.param.rbs-b' },
   holeH: { label: 'moment.param.hole-h', help: 'moment.help.hole-h' }, holeL: { label: 'moment.param.hole-l', help: 'moment.help.hole-l' }, holeR: { label: 'moment.param.hole-r' }, holeSlope: { label: 'moment.param.hole-slope', help: 'moment.help.hole-slope' },
 });
 const welded = (p) => p.flangeJoin === 1;
 extendKind('moment', {
   mirrored: stiffMirrored,
-  params: { flangeJoin: 0, ...WELDED, cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6, ...STIFF_MORE },
-  hides: (p, k) => stiffHides(p, k) || (k.startsWith('cst') && k !== 'cstSides' && !p.cstSides) || (welded(p) ? k.startsWith('fp') || PLATED.has(k) : Object.hasOwn(WELDED, k)) ||
+  params: { flangeJoin: 0, ...WELDED, cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6, ...STIFF_MORE, ...WEB_JOIN, rbsC: 0, rbsA: 0, rbsB: 0 },
+  hides: (p, k, x) => stiffHides(p, k) || (k.startsWith('cst') && k !== 'cstSides' && !p.cstSides) || (welded(p) ? k.startsWith('fp') || (PLATED.has(k) && !((k === 'baseH' || k === 'baseW') && x?.info?.face === 'web')) || webHides(p, k, x?.info?.face === 'web') || ((k === 'rbsA' || k === 'rbsB') && !(p.rbsC > 0)) : Object.hasOwn(WELDED, k) || Object.hasOwn(WEB_JOIN, k) || k.startsWith('rbs')) ||
     (welded(p) && ((k === 'wRoot' || k === 'wBack') && !(p.wBevel > 0) || k.startsWith('bar') && !(p.wBevel > 0 && p.wBack === 1))),
   methods: [
-    { when: (c) => c.params?.flangeJoin === 1, build: (c, ctx) => stiffened(buildWelded, c, ctx), scans: true, plated: true, weldsEnd: () => true, weldLines: () => 3, nick: () => 'flangeweld' },
-    { when: (c) => c.params?.cstSides > 0 || c.params?.dblT > 0, build: (c, ctx) => stiffened(buildMoment, c, ctx), scans: true },
+    { when: (c) => c.params?.flangeJoin === 1, build: (c, ctx) => withSeismic(c, ctx, stiffened(buildWelded, c, ctx)), scans: true, plated: true, weldsEnd: () => true, weldLines: () => 3, nick: () => 'flangeweld' },
+    { when: (c) => c.params?.cstSides > 0 || c.params?.dblT > 0 || c.params?.preq === 3, build: (c, ctx) => withSeismic(c, ctx, stiffened(buildMoment, c, ctx)), scans: true },
   ],
 });

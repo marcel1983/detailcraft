@@ -10,19 +10,21 @@
  *     levels  [{ z, t, b, tag }] top and bottom: the middle height, thickness and width of what pushes on the column there
  *
  * Sizes checked, when the project is to AISC: 360-22 J10.8 (width of a stiffener with half the web at least a third of the flange or plate;
- * thickness at least half of it, and width / 16; at least half the column's depth long). No strength is checked: how much of the force they
- * take is the engineer's.
+ * thickness at least half of it, and width / 16; at least half the column's depth long). Their strength is worked out in aisc/stiffeners.js.
+ * cstJoint 1: complete penetration welds to the flanges. cstClipF: the clip along the flange when it is not the one along the web (AISC 341-22 has a limit for each).
  */
 import { add, mul, dot, norm, frame } from './geom.js';
 import { columnFace, stiffFull, maxStiffClip, buildEndPlate, num, plName, defineParams } from './connections.js';
 import { extendKind, allParams, isBeamEnd } from './conn-kinds.js';
+import { plateStiffeners, newerPlate } from './conn-epstiff.js';
+import { withSeismic } from './conn-seismic.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
 
-export const STIFF_MORE = { cstAt: 0, cstLen: 0, dblT: 0, dblSides: 1, dblExt: 0, dblJoint: 1, dblWeld: 6 };
+export const STIFF_MORE = { cstAt: 0, cstLen: 0, cstJoint: 0, cstClipF: 0, cstWeldF: 0, dblT: 0, dblSides: 1, dblExt: 0, dblJoint: 1, dblWeld: 6 };
 /** Settings of the column's stiffeners and doublers that say nothing now. */
-export const stiffHides = (p, k) => (['cstAt', 'cstLen'].includes(k) && !p.cstSides) || (k.startsWith('dbl') && k !== 'dblT' && !(p.dblT > 0));
+export const stiffHides = (p, k) => (['cstAt', 'cstLen', 'cstJoint', 'cstClipF', 'cstWeldF'].includes(k) && !p.cstSides) || (k === 'cstWeldF' && p.cstJoint === 1) || (k.startsWith('dbl') && k !== 'dblT' && !(p.dblT > 0));
 const aisc = () => enMin(1, 1) < 0;
 
 /** The levels at which this connection, or another on the same column, has stiffeners: [z]. */
@@ -114,6 +116,9 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
       if (w > full + 1e-6) { once('conn.warn.cst-width', { from: num(w), to: num(full) }); w = full; }
       const most = maxStiffClip(w, Ls); let k = p.cstClip;
       if (k > most + 1e-6) { once('conn.warn.cst-clip-max', { from: num(k), to: num(most) }); k = most; } else if (k > 0 && k < cp.r - 1e-6) { once('conn.warn.cst-clip-min', { from: num(k), to: num(Math.min(cp.r, most)), r: num(cp.r) }); k = Math.min(cp.r, most); }
+      let kf = p.cstClipF > 0 ? p.cstClipF : k;   // along the flange
+      if (kf > w / 2 + 1e-6) { once('conn.warn.cst-clip-max', { from: num(kf), to: num(w / 2) }); kf = w / 2; } else if (kf < Math.min(k, cp.r) - 1e-6) { once('conn.warn.cst-clip-min', { from: num(kf), to: num(Math.min(cp.r, w / 2)), r: num(cp.r) }); kf = Math.min(cp.r, w / 2); }
+      if (!(k > 1e-6)) kf = 0;
       if (aisc()) {   // J10.8
         if (w + cp.tw / 2 < q.b / 3 - 0.05) once('stiff.warn.narrow', { w: num(w + cp.tw / 2), need: num(q.b / 3) });
         if (p.cstT < q.t / 2 - 0.05) once('stiff.warn.thin', { t: num(p.cstT), need: num(q.t / 2) }); if (p.cstT < w / 16 - 0.05) once('stiff.warn.slender', { t: num(p.cstT), need: num(w / 16) });
@@ -121,10 +126,11 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
       }
       // from the inside of the flange the beam pushes on, toward the other
       const um = sg * (cp.tw / 2 + on + w / 2), from = toBeam * L / 2, st = at(from, um, z), en = at(from - toBeam * Ls, um, z), f = frame(st, en, 0), hw = w / 2, web = dot(f.u, cu) * sg > 0 ? -1 : 1;   // which side of the plate's own y the web is on
-      const loop = k > 1e-6 ? [[0, web * (hw - k)], [k, web * hw], ...(part ? [[Ls, web * hw]] : [[Ls - k, web * hw], [Ls, web * (hw - k)]]), [Ls, -web * hw], [0, -web * hw]] : null, key = c.id + '.cs' + (li * 2 + si + 1);
+      const loop = k > 1e-6 ? [[0, web * (hw - kf)], [k, web * hw], ...(part ? [[Ls, web * hw]] : [[Ls - k, web * hw], [Ls, web * (hw - kf)]]), [Ls, -web * hw], [0, -web * hw]] : null, key = c.id + '.cs' + (li * 2 + si + 1);
       out.plates.push({ key, role: t('conn.role.col-stiffener'), profileName: plName(p.cstT, w), material: p.plateGrade || 'A36', start: st, end: en, rotation: 0, position: 'middle', attachTo: c.column, ...(loop ? { outline: { pts: web < 0 ? loop : loop.reverse() } } : {}) });
       out.welds.push({ conn: c.id, kind: 'fillet', size: p.cstWeld, between: [on ? c.id + '.db' + (dbl.indexOf(sg) + 1) : c.column, key], length: 2 * (Ls - (part ? 1 : 2) * k), ...whereAt(on ? 'stiff.weld.to-doubler' : 'stiff.weld.to-web'), both: true },
-        { conn: c.id, kind: 'fillet', size: p.cstWeld, between: [c.column, key], length: (part ? 2 : 4) * (w - k), ...whereAt('stiff.weld.to-flange'), both: true });
+        p.cstJoint === 1 ? { conn: c.id, kind: 'cjp', size: 0, between: [c.column, key], length: (part ? 1 : 2) * (w - kf), ...whereAt('stiff.weld.to-flange-cjp'), stiff: true }
+          : { conn: c.id, kind: 'fillet', size: p.cstWeldF > 0 ? p.cstWeldF : p.cstWeld, between: [c.column, key], length: (part ? 2 : 4) * (w - kf), ...whereAt('stiff.weld.to-flange'), both: true });
       if (made && !through && dbl.includes(sg)) out.welds.push({ conn: c.id, kind: 'fillet', size: p.dblWeld, between: [c.id + '.db' + (dbl.indexOf(sg) + 1), key], length: flat, ...whereAt('stiff.weld.doubler-stiffener') });
     });
   });
@@ -133,10 +139,11 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
 
 defineParams({
   cstAt: { label: 'stiff.param.at', help: 'stiff.help.at', choices: [0, 1, 2] }, cstLen: { label: 'stiff.param.len', help: 'stiff.help.len' },
+  cstJoint: { label: 'stiff.param.joint', help: 'stiff.help.joint', choices: [0, 1] }, cstClipF: { label: 'stiff.param.clip-f', help: 'stiff.help.clip-f' }, cstWeldF: { label: 'stiff.param.weld-f', help: 'stiff.help.weld-f' },
   dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', help: 'stiff.help.dbl-sides', choices: [1, 3, 2] },
   dblExt: { label: 'stiff.param.dbl-ext', help: 'stiff.help.dbl-ext' }, dblJoint: { label: 'stiff.param.dbl-joint', help: 'stiff.help.dbl-joint', choices: [0, 1] }, dblWeld: { label: 'stiff.param.dbl-weld' },
 });
-const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0; };
+const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c); };
 /** A doubler on one side of the web is on the other side of it in a mirror: a column's section keeps its own axes there (transform.js). */
 export const stiffMirrored = (c, { moved }) => { const p = allParams(c); return moved.has(c.column) && p.dblT > 0 && p.dblSides !== 2 && p.cstSides !== 1 ? { dblSides: p.dblSides === 3 ? 1 : 3 } : null; };
 extendKind('endplate', {
@@ -146,8 +153,8 @@ extendKind('endplate', {
     build(c, ctx) {
       const made = buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
       const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems];
-      const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx);
-      return { ...made, plates: [...made.plates, ...more.plates], welds: [...made.welds, ...more.welds], problems: [...new Set(problems)] };
+      const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx), own = plateStiffeners(c, allParams(c), ctx);
+      return withSeismic(c, ctx, { ...made, plates: [...made.plates, ...own.plates, ...more.plates], welds: [...made.welds, ...own.welds, ...more.welds], problems: [...new Set([...problems, ...own.problems])] });
     },
   }, {
     when: (c) => allParams(c).cstSides > 0, scans: true,   // as before, and it looks for the same stiffeners of the beam on the other side

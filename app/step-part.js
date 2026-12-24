@@ -149,7 +149,9 @@ function slotTool(S, part, c, place, far) {
   const s = shapeOfCut(c, part), L = part.length, mid = Math.max(0, Math.min(L, (s.x0 + s.x1) / 2)), A = place(mid), R = Math.hypot(part.profile.width, part.profile.depth);
   const dir = (q) => add(mul(A.eu, q[0]), mul(A.ev, q[1])), Y = dir(s.q), Z = cross(A.ex, Y), same = Z[0] * dir(s.r)[0] + Z[1] * dir(s.r)[1] + Z[2] * dir(s.r)[2] > 0;
   let loop, z0 = -R, z1 = R;
-  if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
+  if (s.loop) {   // a radius cut in a flange's tip (rbs-cut.js): in its own flange only, with its arc
+    const v = part.profile.d / 2 - part.profile.tf - (part.profile.r || 0) / 2, up = (s.sides[0] > 0) === same; loop = s.loop; z0 = up ? v : -R; z1 = up ? R : -v;
+  } else if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
     const w = part.profile.tw / 2 + (part.profile.r || 0) + 0.5; z0 = -w; z1 = w;
     loop = own(c, s, L, far);
   } else {

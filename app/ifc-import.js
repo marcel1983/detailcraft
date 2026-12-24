@@ -63,6 +63,7 @@ import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline 
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { accessFromLoop } from './access-hole.js';
+import { rbsFromLoop } from './rbs-cut.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
@@ -713,7 +714,7 @@ function convert(W, api, mid, fallbackName) {
       const m = tx.s.members.find((x) => x.id === mid2);
       const pr = getProfile(m.profile, tx.s.profiles);
       const f = frame(m.start, m.end, m.rotation), voff = voffFor(m.position, pr.depth);
-      const hole = e.loop && accessFromLoop(e, pr, f, voff);   // a weld access hole (access-hole.js)
+      const hole = e.loop && (accessFromLoop(e, pr, f, voff) || rbsFromLoop(e, pr, f, voff));   // a weld access hole (access-hole.js)
       if (hole) { try { tx.addCut(mid2, hole); got(cls); } catch (err) { skip(cls, err.message); } continue; }
       if (e.why) { skip(cls, e.why); continue; }
       const ax = dot(e.ext, f.x), au = dot(e.ext, f.u), av = dot(e.ext, f.v);

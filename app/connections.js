@@ -586,8 +586,8 @@ export function buildEndPlate(conn, ctx) {
     start: [ctr[0], ctr[1], zBot], end: [ctr[0], ctr[1], zTop], rotation: rot, position: 'middle', attachTo: conn.beam };
   const zc = (zBot + zTop) / 2;
   const rows = Math.max(1, Math.round(p.rows));
-  const split = p.mid > 0 && rows % 2 === 0, half = rows / 2, span = split ? p.mid + (rows - 2) * p.pitch : (rows - 1) * p.pitch;   // in two halves: round the two flanges
-  const high = (i) => (split ? (i < half ? p.mid / 2 + (half - 1 - i) * p.pitch : -p.mid / 2 - (i - half) * p.pitch) : ((rows - 1) / 2 - i) * p.pitch);
+  const split = p.mid > 0 && rows % 2 === 0, half = rows / 2, over = split && p.pFlange > 0 && half % 2 === 0 ? p.pFlange - p.pitch : 0, span = split ? p.mid + (rows - 2) * p.pitch + 2 * over : (rows - 1) * p.pitch;   // in two halves: round the two flanges; over: what the pitch across a flange has more than the others
+  const high = (i) => (split ? (i < half ? p.mid / 2 + (half - 1 - i) * p.pitch + (i < half / 2 ? over : 0) : -p.mid / 2 - (i - half) * p.pitch - (i >= half * 1.5 ? over : 0)) : ((rows - 1) / 2 - i) * p.pitch);
   const holes = [], bolts = [];
   const faceName = onWeb ? 'web' : dv > 0 ? 'top' : 'bottom';   // which column face (section +v = 'top' flange)
   const flangeFace = add(M, mul(away, faceOff));

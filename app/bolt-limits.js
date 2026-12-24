@@ -26,6 +26,7 @@
  * flanges and tube walls are not edges.
  */
 import { t } from './i18n.js';
+import { seismicOf } from './conn-seismic.js';
 import { add, mul, sub, dot, toWorld, endX } from './geom.js';
 import { holeSpot, isBent, missesSteel } from './profiles.js';
 import { straight } from './curve.js';
@@ -158,6 +159,7 @@ export function boltLimits(state, built) {
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
   const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc' || !!conns.get(b.conn)?.extra?.own), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
   const worst = new Map();   // one line for each kind, connection and part: the worst of its places
+  const named = new Set(state.connections.filter((c) => c.type === 'endplate' && seismicOf(c)).map((c) => c.id));   // their rows are held to AISC 358-22 Table 6.1, which spaces them round the beam's flanges
   const say = (by, kind, x, key, fills) => {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);
     if (!had || x > had.x + 1e-9) worst.set(k, { x, ref, key, fills: { part: by.part.role || by.part.name || by.part.id, ...fills } });
@@ -213,7 +215,8 @@ export function boltLimits(state, built) {
     if (part.profile.kind !== 'PL' || filler(list[0])) continue;   // J3.6 (a): along a row, a plate on a plate or on a shape
     const rows = new Map();
     for (const x of hs) if (!x.rod && thin.get(x.q.bolt).in.size > 1) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
-    for (const group of rows.values()) {
+    for (const [by, group] of rows) {
+      if (named.has(by)) continue;
       const lines = (across, along) => { const m = new Map(); for (const x of group) { const k = Math.round(x.h[across]); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()].map((l) => l.sort((a, b) => a.h[along] - b.h[along])); };
       const xs = lines('y', 'x'), ys = lines('x', 'y'), most = (l) => Math.max(...l.map((q) => q.length)), long = most(xs) >= most(ys) ? 'x' : 'y';   // the row runs the way it has more bolts
       for (const l of long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
