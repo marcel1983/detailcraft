@@ -221,11 +221,11 @@ export function elementSheet(item, o) {
 
 const isTie = (shape) => shape === 'T' || shape === 'T90';
 
-const besideTitle = (paper) => paper.w - 190 - 6 - 21;   // mm free left of the title block (sheetKit)
+const besideTitle = (paper) => paper.w - 190 - 14 - 21;   // mm free left of the title block (sheetKit)
 /** What the bender has to know (o.listNotes: ties too short in old lists): left of the title block, or on a narrow sheet over it, in smaller letters if need be. */
 function listNotes(K, o, x, under) {
   if (!o.listNotes?.length) return;
-  const beside = besideTitle(K.S), wide = beside >= 60, max = wide ? beside : K.S.w - 14 - x, top = wide ? 45 : under, room = top - (wide ? 13 : 47.5);
+  const beside = besideTitle(K.S), wide = beside >= 60, max = wide ? beside : K.S.w - 20 - x, top = wide ? 45 : under, room = top - (wide ? 13 : 47.5);
   let h = 2.2, lines;
   for (; ; h -= 0.1) { lines = wrapped(o.listNotes, max, h, o.textWidth); if (h < 1.45 || (lines.length - 1) * h * 1.35 <= room) break; }
   lines.forEach((s, i) => K.T(s, x, top - i * h * 1.35, h, { bold: true }));
@@ -250,7 +250,7 @@ function sketch(K, shape, x, y, wdt, h) {
   else if (shape === 'U') P([[L, T2], [L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'T90') P([[L + 4, T2], [L, T2], [L, B], [R, B], [R, T2 - 1], [L + 0.8, T2 - 1], [L + 0.8, T2 - 5]], { w: 0.35 });
   else if (shape === 'T') {   // the tie as it is bent: both hooks round the top left corner
-    const r = 0.8, pts = closedTie([(L + R) / 2, (B + T2) / 2, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], R - L, T2 - B, 2.2 + r * Math.tan(67.5 * Math.PI / 180), 0, 135, r);
+    const r = 0.8, pts = closedTie([(L + R) / 2, (B + T2) / 2, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], R - L, T2 - B, 3 + r * Math.tan(67.5 * Math.PI / 180), 0, 135, r);
     P(tessellate(pts, r, 5).map((p) => [p[0], p[1]]), { w: 0.35 });
   }
   else P([[L, B], [(L + R) / 2, T2], [R, B]], { w: 0.35 });
