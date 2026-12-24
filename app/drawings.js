@@ -2518,7 +2518,8 @@ export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
   if (usesProduction(s)) return modelRef(withoutProduction(s));   // nor what the shop has done and how it is shipped
-  if (usesNests(s)) return modelRef({ ...s, plateNests: undefined });   // nor how its plates are cut from sheets
+  if (usesNests(s)) return modelRef({ ...s, plateNests: undefined });
+  if (s.reportFormats) return modelRef({ ...s, reportFormats: undefined });   // nor the lists a shop makes of it   // nor how its plates are cut from sheets
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });

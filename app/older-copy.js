@@ -16,6 +16,7 @@ import { Model } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
+import { usesFormats } from './orep-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
 import { withoutSeismic } from './conn-seismic.js';
@@ -37,6 +38,7 @@ export function olderModel(model, { built, marks }) {
   const rolled = withoutCurved(out.state); if (rolled) out = new Model(rolled);   // what was said for the check of rolled members (the frame analysis)
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
+  if (usesFormats(out.state)) { const { reportFormats, ...rest } = out.state; out = new Model(rest); }   // the report formats, likewise
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
