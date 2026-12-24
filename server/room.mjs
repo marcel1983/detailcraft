@@ -25,7 +25,7 @@ import { Model, readModel } from '../app/model.js';
 import { createLive } from '../app/live.js';
 import { rightsNeeded, phaseWhy, lockWhy, phasesIn } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
-import { sameNumbers, renumber, numbersOf } from '../app/cmp-renumber.js';
+import { sameNumbers, apart, numbersOf } from '../app/cmp-renumber.js';
 import { build } from '../app/build.js';
 import { knownCopy } from './known-copy.mjs';
 import { prodWhy } from '../app/load-twice.js';
@@ -393,9 +393,9 @@ export class Room {
     const give = [...two.other, ...unsure.filter((u) => way(u) === 'both')].flatMap((u) => [u.id, ...(u.parts || [])]), key = give.join();
     if (P.key !== key) {
       const has = give.length ? new Set([...numbersOf(theirs), ...numbersOf(P.raw.state), ...P.ids.values()]) : null; if (give.length && !P.next) { P.next = ++this.lastC * 1e6; this._seatsSoon(); }
-      for (const n of give) while (!P.ids.has(n)) { const now = /^[a-z]+-?/.exec(n)[0] + ++P.next; if (!has.has(now)) P.ids.set(n, now); }
-      const m = new Model(); m.load(P.raw.toJSON()); m.state = give.length ? renumber(P.raw.state, new Map(give.map((n) => [n, P.ids.get(n)])), { build }) : P.raw.state; for (const s of ['idsTexts', 'pictureSrcs', 'refFiles', 'issueCopies']) m[s] = P.raw[s];
-      P.mine = m; P.key = key; P.map = give.map((n) => [n, P.ids.get(n)]);
+      const fresh = (n) => { while (!P.ids.has(n)) { const now = /^[a-z]+-?/.exec(n)[0] + ++P.next; if (!has.has(now)) P.ids.set(n, now); } return P.ids.get(n); }, r = give.length ? apart(P.base, P.raw.state, theirs, give, fresh, { build }) : { state: P.raw.state, map: new Map() };
+      const m = new Model(); m.load(P.raw.toJSON()); m.state = r.state; for (const s of ['idsTexts', 'pictureSrcs', 'refFiles', 'issueCopies']) m[s] = P.raw[s]; P.map = [...r.map];
+      P.mine = m; P.key = key;
     }
     const plan = joinPlan(P.base, P.mine.state, theirs), asked = new Set(unsure.map((u) => 'twice:' + u.list + '/#' + u.id));
     plan.clashes = [...unsure.map((u) => { const path = u.list.split('/'); return { id: 'number:' + u.id, why: 'number', what: { list: u.list, id: u.id }, field: '', mine: null, theirs: null, x: u.x, y: u.y, ops: [{ o: 'del', path, id: u.id }, { o: 'add', path, id: u.id, v: u.x }], can: ['theirs', 'mine', 'both'], take: way(u) }; }), ...plan.clashes.filter((c) => !asked.has(c.id))];

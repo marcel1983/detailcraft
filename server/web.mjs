@@ -167,7 +167,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     }
     const name = decodePathname(url.pathname);
     if (name === null || name.includes('\0')) throw no('gone', 400);
-    const own = /^\/shop\/(shop\.js|shop\.css|people\.js|state\.js|project\.js|parts\.js)$/.exec(name), hit = own ? { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
+    const own = /^\/shop\/(shop\.js|shop\.css|people\.js|state\.js|project\.js|clashes\.js|parts\.js)$/.exec(name), hit = own ? { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
     let st = null;
     try { st = hit?.file && fs.statSync(hit.file); } catch { /* there is none */ }
     if (!st || !st.isFile()) throw no('gone', 404);

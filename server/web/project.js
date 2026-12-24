@@ -2,6 +2,7 @@
 /** project.js — one project (server/web/): its versions and who changed what, the people and what each may do, and a copy that was worked on elsewhere brought back: what goes in, what clashes. */
 import { S, el, put, t, has, api, btn, field, table, dialog, status, tell, when, size, download } from './parts.js';
 import { thing, FIELD, TRUCK, plainly, value } from '/assets/apps/detailcraft/dev/central-words.js';
+import { clashList } from './clashes.js';
 export { thing };
 
 const RIGHTS = ['detail', 'issue', 'status', 'unlock', 'manage'];
@@ -12,7 +13,7 @@ const didList = (l, n) => [...l.map((d) => el('div', {}, did(d))), n > l.length 
 const NAMES = new Map();   // the names the shop gave its stages
 /** Stages of the shop, and what an entry of its log says. */
 const stages = (s) => { let l; try { l = JSON.parse(s); } catch { return s + '…'; } return Array.isArray(l) && l.length ? l.map((x) => NAMES.get(x) || (has('prod.stage.' + x) ? t('prod.stage.' + x) : x)).join(', ') + '.' : t('cmp.made.nothing') + '.'; };
-const said = (s) => { let e; try { e = JSON.parse(s); } catch { return s + '…'; } return t('cmp.made.k.' + e.k, { stages: stages(JSON.stringify(e.st)).replace(/\.$/, '') }) + '.'; };
+const saidOf = (s) => { let e; try { e = JSON.parse(s); } catch { return s + '…'; } return t('cmp.made.k.' + e.k, { stages: stages(JSON.stringify(e.st)).replace(/\.$/, '') }) + '.'; };
 const why = (r) => t(has('central.why.' + r.code) ? 'central.why.' + r.code : 'central.why.invalid', { what: thing(r.what), by: r.by || t('central.someone'), piece: r.piece || '', phase: r.phase || 0, right: t('central.right.' + (r.right || 'detail')) });
 
 const kindOf = (v) => (v.now ? t('central.v.now') : t(has('central.v.' + v.kind) ? 'central.v.' + v.kind : 'central.v.auto', { q: v.label }));
@@ -56,17 +57,23 @@ async function showRights(box, id, mine = null) {
 /** A copy that was worked on somewhere else. */
 async function bring(id, versions, again) {
   const file = el('input', { type: 'file', accept: '.detailcraft,.json', required: true }), box = el('div', {}), base = 'p/' + id;
-  let plan = null, take = {}, pickQ = null;
-  const left = (o) => t(o.d ? 'central.join.truck.on.day' : 'central.join.truck.on', { load: o.load, date: o.d });
+  let plan = null, pickQ = null, timer = 0, asked = 0;
+  const left = (o) => t(o.d ? 'central.join.truck.on.day' : 'central.join.truck.on', { load: o.load, date: o.d }), changed = (c) => t('central.join.changed') + (c.did?.length ? ': ' + fields(c.did) : ''), its = (c) => thing(c.was) + (c.did?.length ? ' — ' + fields(c.did) : '');
+  /** What each side says of it, and what it is. */
+  const said = (c) => (c.why === 'status' ? [stages(c.theirs) + ' ' + t('central.join.status.theirs'), saidOf(c.mine) + ' ' + t('central.join.status.mine')] : c.why === 'both' ? [value(c.theirs), value(c.mine)] : c.why === 'truck' ? [left(c.theirs), left(c.mine)] : c.why === 'gone' ? [t('central.join.deleted'), changed(c)] : c.why === 'changed' ? [changed(c), t('central.join.deleted')] : [thing(c.what), its(c)]);
+  const about = (c) => [thing(c.what), c.field ? el('div', { className: 'note' }, FIELD(c.field)) : null, c.why === 'truck' ? el('div', { className: 'note' }, t('central.join.truck', { list: c.mine.marks })) : c.why === 'number' ? el('div', { className: 'note' }, t('central.join.number')) : c.why === 'twice' ? el('div', { className: 'note' }, t('central.join.twice')) : c.what.n > 1 ? el('div', { className: 'note' }, t('central.join.status.n', { n: c.what.n })) : null].filter(Boolean);
+  // one question to the server when the person has stopped clicking; an answer that is no longer the newest is let go
+  const list = clashList({ said, about, onTake: () => { clearTimeout(timer); timer = setTimeout(() => void refresh().catch(tell), 400); } }), head = el('div', {}), foot = el('div', {});
+  async function refresh() { clearTimeout(timer); timer = 0; const n = ++asked, r = await api(base + '/look', { id: plan.id, take: list.take }); if (n === asked) { plan = { ...plan, ...r }; show(); } }
   function show() {
-    NAMES.clear(); for (const [k, name] of plan.stages || []) NAMES.set(k, name);
-    const radio = (c, v, label) => { const i = el('input', { type: 'radio', name: c.id, checked: (take[c.id] || 'theirs') === v, disabled: v === 'mine' && !c.can, onchange: async () => { if (v === 'mine') take[c.id] = 'mine'; else delete take[c.id]; plan = { ...plan, ...(await api(base + '/look', { id: plan.id, take })) }; show(); } }); return el('label', { className: 'check' }, i, ' ', label); };
-    const changed = (c) => t('central.join.changed') + (c.did?.length ? ': ' + fields(c.did) : '');
-    const text = (c) => (c.why === 'status' ? [stages(c.theirs) + ' ' + t('central.join.status.theirs'), said(c.mine) + ' ' + t('central.join.status.mine')] : c.why === 'both' ? [value(c.theirs), value(c.mine)] : c.why === 'truck' ? [left(c.theirs), left(c.mine)] : c.why === 'gone' ? [t('central.join.deleted'), changed(c)] : c.why === 'changed' ? [changed(c), t('central.join.deleted')] : [t('central.join.theirs-new'), t('central.join.mine-new')]);
-    put(box, el('p', {}, t('central.join.things', { n: plan.things }) + (plan.same ? ' ' + t('central.join.same', { n: plan.same }) : '')),
+    NAMES.clear(); for (const [k, name] of plan.stages || []) NAMES.set(k, name); const into = head.querySelector('.into')?.scrollTop || 0;
+    put(head, el('p', {}, t('central.join.things', { n: plan.things }) + (plan.same ? ' ' + t('central.join.same', { n: plan.same }) : '')),
       ...(plan.into?.length ? [el('div', { className: 'scroll into', tabIndex: 0, role: 'region', 'aria-label': t('central.join.into') }, ...didList(plan.into, plan.intoN))] : []), ...(plan.names || []).map((n) => el('p', { className: 'note' }, t('central.join.renamed', { what: t('central.thing.' + n.list), was: n.was, now: n.now }))),
-      ...(plan.clashes.length ? [el('h3', {}, t('central.join.clashes', { n: plan.clashes.length + plan.more })), el('p', {}, t('central.join.clashes.text')), table([t('central.what'), t('central.join.theirs'), t('central.join.mine')], plan.clashes.map((c) => { const [a, b] = text(c); return el('tr', {}, el('th', { scope: 'row' }, thing(c.what), c.field ? el('div', { className: 'note' }, FIELD(c.field)) : null, c.why === 'truck' ? el('div', { className: 'note' }, t('central.join.truck', { list: c.mine.marks })) : c.why === 'twice' && c.was ? el('div', { className: 'note' }, t('central.join.twice', { what: thing(c.was) })) : c.what.n > 1 ? el('div', { className: 'note' }, t('central.join.status.n', { n: c.what.n })) : null), el('td', {}, radio(c, 'theirs', a)), el('td', {}, radio(c, 'mine', b))); }), t('central.join.clashes', { n: plan.clashes.length })), plan.more ? el('p', { className: 'warn' }, t('central.join.more', { n: plan.more })) : null] : []),
-      ...(plan.refused.length ? [el('h3', {}, t('central.join.refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, why(r))))] : []));
+      plan.numbersN ? el('p', { className: 'note', dataset: { numbers: '' } }, t('central.join.numbers', { n: plan.numbersN }) + ' ' + [...new Set(plan.numbers.slice(0, 8).map(thing))].join('; ') + (plan.numbersN > 8 ? ' …' : '.')) : null);
+    if (head.querySelector('.into')) head.querySelector('.into').scrollTop = into;
+    list.show(plan);
+    put(foot, ...(plan.refused.length ? [el('h3', {}, t('central.join.refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, why(r))))] : []));
+    if (!list.node.isConnected) put(box, head, list.node, foot);
   }
   async function look() {
     const f = file.files[0]; if (f.size > 200e6) throw Object.assign(new Error('large'), { code: 'large' });
@@ -75,11 +82,12 @@ async function bring(id, versions, again) {
       const s = el('select', { onchange: () => { pickQ = Number(s.value); } }, ...versions.map((v) => el('option', { value: String(v.q) }, [when(v.at), v.by || '—', [v.kind === 'kept' && v.label ? v.label : kindOf(v), ...(v.also || []).map((a) => a.label)].filter(Boolean).join(', ')].join(' · '))));
       pickQ = Number(s.value); put(box, el('p', { className: 'warn' }, t(r.old ? 'central.join.old' : r.other ? 'central.join.other' : 'central.join.unknown')), field(t('central.join.which'), s)); return;
     }
-    plan = r; take = {}; show();
+    plan = r; show();
   }
   const done = await dialog({ wide: true, title: t('central.join'), ok: t('central.join.look'), body: [el('p', {}, t('central.join.text')), field(t('central.join.file'), file), box], submit: async (say) => {
     if (!plan) { say(t('central.wait')); try { await look(); } finally { say(''); } if (plan) { file.disabled = true; box.closest('form').querySelector('[type=submit]').textContent = t('central.join.do'); } return false; }
-    const r = await api(base + '/join', { id: plan.id, take, q: plan.q });
+    clearTimeout(timer); asked++;
+    const r = await api(base + '/join', { id: plan.id, take: list.take, q: plan.q });
     if (r.again) { plan = { ...plan, ...r }; show(); say(t('central.join.again')); return false; }
     if (r.failed) { say(t(has('central.why.' + r.failed) ? 'central.why.' + r.failed : 'central.why.invalid', { what: t('central.join'), by: '' })); return false; }
     return r;

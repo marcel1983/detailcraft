@@ -9,6 +9,7 @@
  *        skip: lists the base says nothing of (cmp-merge.js, a start that is a kept version)      older: the base is older than the day the copies went apart: only what is clearly another thing
  *   renumber(state, map, { build }) → the state with those ids changed (Map old → new): the things, and every joint, weld, welded part, form, note, cut, changed drawing or dimension, kept mark, issue, entry of
  *        the shop, lot, bundle, load, nesting, clash and issue with others that names them. The state given stays as it is. build: for the IFC numbers in issues with others
+ *   apart(base, mine, theirs, ids, fresh, options) → { state, map }     mine, with those and what hangs on them renumbered
  *   numbersOf(state) → Set of all its ids      isNumber(id)
  */
 import { membersOf } from './conn-kinds.js';
@@ -65,6 +66,13 @@ export function sameNumbers(base, mine, theirs, { skip = null, older = false } =
   // a note or a weld that reads alike in both is about another piece, when its piece is another one
   if (moved.size) for (const [id, a, b] of twins) if ((JSON.stringify(a.x).match(TOKEN) || []).some((q) => moved.has(q)) && (a.list !== 'members' || moved.has(a.x.attach))) other.push({ id, list: a.list, x: a.x, y: b.x });
   return { other, unsure };
+}
+
+/** The copy with other numbers for these things of it, and for whatever then turns out to be another thing too (a joint that read alike on two beams that are two now). fresh(id) → a number nobody has. */
+export function apart(base, mine, theirs, ids, fresh, { build = null, skip = null, older = false } = {}) {
+  const map = new Map(); let state = mine, next = ids;
+  for (let i = 0; next.length && i < 4; i++) { for (const id of next) if (!map.has(id)) map.set(id, fresh(id)); state = renumber(mine, map, { build }); next = sameNumbers(base, state, theirs, { skip, older }).other.map((q) => q.id).filter((id) => !map.has(id)); }
+  return { state, map };
 }
 
 export function renumber(state, map, { build = null } = {}) {
