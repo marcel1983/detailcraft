@@ -37,7 +37,8 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   if (sum(ws) > room) {
     if (sum(min) <= room) { const over = ws.map((w, i) => w - min[i]), k = (room - sum(min)) / sum(over); ws = min.map((w, i) => w + over[i] * k); }
     else { warns.push(t('orep.warn.wide', { need: Math.ceil(sum(min)), room: Math.floor(room) })); const k = room / sum(min); ws = min.map((w) => w * k); }
-  } else { const spare = room - sum(ws), own = sum(ws.filter((_, i) => auto[i])); if (own > 0) { const k = 1 + Math.min(0.5, spare / own); ws = ws.map((w, i) => (auto[i] ? w * k : w)); } }
+  } else { const spare = room - sum(ws), own = sum(ws.filter((_, i) => auto[i])); if (own > 0) { const k = 1 + Math.min(0.5, spare / own); ws = ws.map((w, i) => (auto[i] ? w * k : w)); }
+    const free = T.cols.map((c, i) => i).filter((i) => auto[i] && T.cols[i].f === 'blank'), rest = room - sum(ws); if (free.length && rest > 0) for (const i of free) ws[i] += Math.min(110, rest / free.length); }   // room to write in
   if (T.cols.some((c, i) => c.w && c.w < floor[i])) warns.push(t('orep.warn.narrow', { names: T.cols.filter((c, i) => c.w && c.w < floor[i]).map((c) => c.head).join(', ') }));
   const xs = []; let right = M; for (const w of ws) { xs.push(right); right += w; }
   // ---- a page
@@ -46,7 +47,7 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   const L = fillLines(head.left, V).flatMap((s, i) => wrap(s, room / 2 - (mark ? mark.w + 4 : 0), i ? 2.6 : 3.2).map((q) => [q, i ? 2.6 : 3.2, !i])), R = fillLines(head.right, V).flatMap((s) => wrap(s, room / 2 - 4, 2.6)), title = wrap(T.title, room, 4.2), top = Math.max(mark ? mark.h : 0, L.reduce((a, [, z]) => a + z * 1.45, 0), R.length * 3.8);
   const headLines = T.cols.map((c, i) => wrap(c.head, ws[i] - GAP + 0.01, h)), headH = Math.max(...headLines.map((l) => l.length)) * line + 1.6, bottom = M + 6;
   const put = (s, i, yy, bold) => { const c = T.cols[i]; text(s, c.al === 'r' ? xs[i] + ws[i] - GAP / 2 : c.al === 'c' ? xs[i] + ws[i] / 2 : xs[i] + GAP / 2, yy, { bold, align: { r: 'right', c: 'center' }[c.al] || 'left' }); };
-  const walls = (a, b) => { if (!box) return; for (const x of [...xs, right]) rule([x, a], [x, b], 0.13); };
+  const walls = (a, b, all = true) => { if (!box) return; for (const x of all ? [...xs, right] : [M, right]) rule([x, a], [x, b], 0.13); };
   let now = [];   // the groups the page is in
   function page() {
     pg = { w: W, h: H, items: [] }; pages.push(pg); let yy = H - M + 2;
@@ -57,7 +58,7 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   function heads() {
     flat(y, 0.35); const a = y; headLines.forEach((l, i) => l.forEach((s, j) => put(s, i, a - (j + 1) * line + h * 0.3, true))); y -= headH; flat(y, 0.25); walls(a, y);
   }
-  const groupLine = (g, more) => { const l = wrap(g.text + (more ? ' ' + t('orep.more') : ''), room - g.level * 4, h * 1.1); for (const s of l) { y -= line * 1.15; text(s, M + 1 + g.level * 4, y + h * 0.35, { h: h * 1.1, bold: true }); } y -= 0.8; flat(y, box ? 0.13 : 0.05); };
+  const groupLine = (g, more) => { const l = wrap(g.text + (more ? ' ' + t('orep.more') : ''), room - g.level * 4, h * 1.1); const a = y; for (const s of l) { y -= line * 1.15; text(s, M + 1 + g.level * 4, y + h * 0.35, { h: h * 1.1, bold: true }); } y -= 0.8; flat(y, box ? 0.13 : 0.05); walls(a, y, false); };
   const start = () => { page(); heads(); now.forEach((g) => groupLine(g, true)); };
   /** A line of the table: cells [[lines]], carried over pages when it is taller than what is left. */
   function row(cells, { bold = false, bar = 0.05, ticks = false } = {}) {
@@ -78,7 +79,7 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
     const cells = it.cells.map((s) => (s ? [s] : [])), at = it.at; if (at < 0) { const l = wrap(it.text, room, h); if (y - (l.length + 1) * line < bottom) start(); for (const s of l) { y -= line; text(s, M + 1, y + h * 0.3, { bold: true }); } y -= 0.8; row(cells, { bold: true, bar: it.k === 'total' ? 0.35 : 0.18 }); return; }
     let e = at + 1; while (e < cells.length && !cells[e].length) e++; const span = (e < cells.length ? xs[e] : right) - xs[at] - GAP, l = wrap(it.text, span, h), tall = Math.max(least, l.length * line + 1); if (y - tall < bottom) start();
     const a = y; l.forEach((s, j) => text(s, xs[at] + GAP / 2, a - (j + 1) * line + h * 0.3 - (l.length === 1 && tall > line + 1.5 ? (tall - line) / 2 : 0), { bold: true }));
-    cells.forEach((q, i) => q.forEach((s) => put(s, i, a - line + h * 0.3 - (l.length === 1 && tall > line + 1.5 ? (tall - line) / 2 : 0), true))); y -= tall; flat(y, it.k === 'total' ? 0.35 : 0.18);
+    cells.forEach((q, i) => q.forEach((s) => put(s, i, a - line + h * 0.3 - (l.length === 1 && tall > line + 1.5 ? (tall - line) / 2 : 0), true))); y -= tall; walls(a, y, false); flat(y, it.k === 'total' ? 0.35 : 0.18);
   }
   start();
   T.items.forEach((it, i) => {

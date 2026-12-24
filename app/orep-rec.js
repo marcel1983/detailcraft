@@ -6,7 +6,7 @@
  *              cols: [{ id: 'c<n>', f, label?, w?, al?, u?, d?, sum?, nu?, x? }]     f: a field's key, 'no', 'tick', 'blank', or '=' for a computed one: x (orep-formula.js). w: width, mm (absent: by itself). al: l | c | r. u, d: a unit and
  *                      decimals of its own. sum: true or false, a total when it is not what the field does by itself. nu: true, no unit in the heading
  *              where?: [{ f, op, v }], any?: true (one of them is enough), group?: [{ f, page?, desc? }], sort?: [{ c: column id, desc? }],
- *              each?: true (a line for every piece: lines alike are not put together), totals?: false,
+ *              each?: true (a line for every piece: lines alike are not put together), totals?: false, subs?: false (no subtotals of the groups),
  *              page?: { size?, up?, h?, box? }, head?: { logo?: false, left?, right? }, foot?: { left?, right? } (texts with {fields}, at most five lines), note?, sign?: [text] }
  *   What is as usual is left out, so two formats that say the same are the same text.
  *   cleanFormat(x) → { fmt, left } or null       left: how many columns, filters, … of it could not be used
@@ -66,7 +66,7 @@ export function cleanFormat(x) {
   const own = (o, usual, keys) => Object.fromEntries(keys.filter((k) => typeof o[k] === 'string' && lines(o[k]) !== usual[k]).map((k) => [k, lines(o[k])]));
   const head = { ...(h.logo === false ? { logo: false } : {}), ...own(h, HEAD, ['left', 'right']) }, foot = own(f, FOOT, ['left', 'right']), note = lines(q.note, 8), sign = many(q.sign, REP_MAX.sign, (s) => word(s, 80) || null), title = word(q.title, 120), has = (o) => Object.keys(o).length > 0;
   return { left, fmt: { id: q.id, name, list: q.list, ...(title ? { title } : {}), ...(LANGS.includes(q.lang) ? { lang: q.lang } : {}), ...(has(units) ? { units } : {}), cols, ...(where.length ? { where } : {}), ...(q.any === true && where.length > 1 ? { any: true } : {}), ...(group.length ? { group } : {}), ...(sort.length ? { sort } : {}),
-    ...(q.each === true ? { each: true } : {}), ...(q.totals === false ? { totals: false } : {}), ...(has(page) ? { page } : {}), ...(has(head) ? { head } : {}), ...(has(foot) ? { foot } : {}), ...(note ? { note } : {}), ...(sign.length ? { sign } : {}) } };
+    ...(q.each === true ? { each: true } : {}), ...(q.totals === false ? { totals: false } : {}), ...(q.subs === false ? { subs: false } : {}), ...(has(page) ? { page } : {}), ...(has(head) ? { head } : {}), ...(has(foot) ? { foot } : {}), ...(note ? { note } : {}), ...(sign.length ? { sign } : {}) } };
 }
 export function cleanFormats(list) {
   const out = [], seen = new Set(); let dropped = 0, left = 0;
@@ -91,6 +91,6 @@ export function fromFile(text) {
 export const freeId = (list) => { const has = new Set(list.map((x) => x.id)); for (;;) { const id = 'rf-' + (1000 + Math.floor(Math.random() * 9e14)); if (!has.has(id)) return id; } };
 export function freeName(list, name) { const low = new Set(list.map((x) => x.name.toLowerCase())); if (!low.has(name.toLowerCase())) return name; for (let i = 2; ; i++) { const n = name.slice(0, 74) + ' ' + i; if (!low.has(n.toLowerCase())) return n; } }
 export const nextCol = (fmt) => 'c' + (1 + Math.max(0, ...fmt.cols.map((c) => Number(c.id.slice(1)))));
-const START = { parts: ['mark', 'type', 'profile', 'material', 'length', 'count', 'weight'], asm: ['mark', 'mainpart', 'members', 'count', 'each', 'weight'], bolts: ['item', 'dia', 'length', 'grade', 'count', 'weight'], welds: ['mark', 'parts', 'kind', 'size', 'length', 'count'], plates: ['mark', 'thick', 'material', 'length', 'width', 'count', 'weight'], stock: ['profile', 'material', 'stock', 'bars', 'weight'], bars: ['profile', 'bar', 'stock', 'cuts', 'drop'], cuts: ['profile', 'bar', 'stock', 'mark', 'length', 'count'], rebar: ['mark', 'rsize', 'shape', 'a', 'b', 'c', 'count', 'length', 'weight'], changes: ['group', 'state', 'piece', 'place', 'change', 'effect', 'diff'] };
+const START = { parts: ['mark', 'type', 'profile', 'material', 'length', 'count', 'weight'], asm: ['mark', 'mainpart', 'members', 'count', 'each', 'weight'], bolts: ['item', 'dia', 'length', 'grade', { f: 'count', sum: false }, 'weight'], welds: ['mark', 'parts', 'kind', 'size', 'length', 'count'], plates: ['mark', 'thick', 'material', 'length', 'width', 'count', 'weight'], stock: ['profile', 'material', 'stock', 'bars', 'weight'], bars: ['profile', 'bar', 'stock', 'cuts', 'drop'], cuts: ['profile', 'bar', 'stock', 'mark', 'length', 'count'], rebar: ['mark', 'rsize', 'shape', 'a', 'b', 'c', 'count', 'length', 'weight'], changes: ['group', 'state', 'piece', 'place', 'change', 'effect', 'diff'] };
 export const colsOf = (keys) => keys.map((k, i) => ({ id: 'c' + (i + 1), ...(typeof k === 'string' ? { f: k } : k) }));
 export const newFormat = (list, name, id) => ({ id, name, list, cols: colsOf(START[list]) });

@@ -34,7 +34,7 @@ export function mountReports(ctx) {
   /** Writes a format where it is kept: true when it is there. */
   function store(src, fmt) {
     const list = listOf(src), others = list.filter((f) => f.id !== fmt.id); if (others.length >= REP_MAX.formats) { tell(tr('orep.many', { max: REP_MAX.formats })); return null; }
-    const f = { ...fmt, name: freeName(others, fmt.name) }, next = list.some((x) => x.id === f.id) ? list.map((x) => (x.id === f.id ? f : x)) : [...list, f];
+    const f = cleanFormat({ ...fmt, name: freeName(others, fmt.name) }).fmt, next = list.some((x) => x.id === f.id) ? list.map((x) => (x.id === f.id ? f : x)) : [...list, f];
     if (src === 'mine') return keep(next) ? f : null;
     const done = ctx.edit(tr('orep.undo.put', { name: f.name }), (tx) => { putList(tx, 'reportFormats', next); return true; }); if (!done) tell(tr('orep.refused')); return done ? f : null;
   }

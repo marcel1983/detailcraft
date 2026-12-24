@@ -76,8 +76,8 @@ export function makeTable(fmt, ctx, { rows: ready = null } = {}) {
   const items = [], out = {}, raw = (v, c) => (typeof v === 'number' && c.num ? inUnit(v, c.unit) : null), summed = cols.some((c) => c.sum || c.after), before1 = cols.findIndex((c) => !c.sum && !c.after && !['tick', 'blank'].includes(c.f));
   const sums = () => ({ $c: {}, ...Object.fromEntries(adds.map((f) => [f.key, null])) }), addTo = (S, r) => { add(S, r); for (const c of cols) if (c.calc && c.sum && r.$c[c.id] !== null) S.$c[c.id] = (S.$c[c.id] ?? 0) + r.$c[c.id]; };
   const closing = (k, S, text, more = {}) => { finish(S); const on = (c) => c.sum || c.after; items.push({ k, text, at: before1, cells: cols.map((c) => (on(c) ? show(value(S, c), c.fld, c.unit, c.dec) : '')), raws: cols.map((c) => (on(c) ? raw(value(S, c), c) : null)), ...more }); };
-  const total = sums(), open = []; let n = 0; const said = (g, r) => { const s = show(r[g.f] ?? null, g.fld, g.unit, decOf(g.fld, null, g.unit)); return s === '' ? t('orep.group.none', { what: g.name }) : g.fld.key === 'phase' ? s : g.name + ': ' + s; };
-  const shut = (level) => { while (open.length > level) { const o = open.pop(); if (summed) closing('sub', o.S, t('orep.subtotal', { what: o.text }), { level: open.length }); } };
+  const total = sums(), open = []; let n = 0; const said = (g, r) => { const s = show(r[g.f] ?? null, g.fld, g.unit, decOf(g.fld, null, g.unit)); return s === '' ? t('orep.group.none', { what: g.name }) : g.fld.key === 'phase' ? s : g.name + ': ' + s + (g.unit && g.unit !== 'ftin' ? ' ' + unitWord(g.unit) : ''); };
+  const shut = (level) => { while (open.length > level) { const o = open.pop(); if (summed && fmt.subs !== false) closing('sub', o.S, t('orep.subtotal', { what: o.text }), { level: open.length }); } };
   for (const r of list) {
     const from = groups.findIndex((g, i) => !open[i] || String(open[i].v ?? '') !== String(r[g.f] ?? ''));
     if (from >= 0) { shut(from); for (let i = from; i < groups.length; i++) { const text = said(groups[i], r); open.push({ v: r[groups[i].f], S: sums(), text }); items.push({ k: 'group', level: i, text, ...(groups[i].page && n ? { page: true } : {}) }); } }
@@ -87,6 +87,6 @@ export function makeTable(fmt, ctx, { rows: ready = null } = {}) {
   shut(0); if (n && summed && fmt.totals !== false) closing('total', total, t('orep.total'));
   for (const c of cols) if (c.sum && total.$out?.[c.f]) out[c.f] ||= t('orep.note.unknown', { n: total.$out[c.f], name: c.fld.label || nameOf(c.f) });
   const used = new Set([...cols.map((c) => c.f), ...inFormulaAll, ...groups.map((g) => g.f), ...where.map((w) => w.f)]);
-  if (!n) warn(t(got.rows.length ? 'orep.warn.filtered' : 'orep.warn.nothing'));
+  if (!n) warn(got.rows.length ? t('orep.warn.filtered') : fmt.list === 'changes' && got.notes.length ? got.notes[0] : t('orep.warn.nothing'));
   return { title: fmt.title || fmt.name, list: fmt.list, cols: cols.map(({ fld, calc, ...c }) => c), items, count: n, pieces: total.$n || 0, notes: [...Object.values(out), ...got.notes.filter((q) => typeof q === 'string' || (q.all ? !where.length : used.has(q.f))).map((q) => q.s ?? q)], warns };
 }

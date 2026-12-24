@@ -62,7 +62,7 @@ export function compile(src) {
 }
 
 export function typed(src, keyOf) {
-  let bad = null; const out = String(src ?? '').replace(/\[([^\]]*)\]?/g, (all, name, at) => { const key = all.endsWith(']') ? keyOf(name.trim()) : null; if (!key) bad ||= { ok: false, code: 'name', at, text: name.trim() }; return '{' + key + '}'; });
+  let bad = null; const out = String(src ?? '').replace(/\[([^\]]*)\]?/g, (all, name, at) => { const key = all.endsWith(']') ? keyOf(name.trim()) : null; if (!key) bad ||= { ok: false, code: all.endsWith(']') ? 'name' : 'paren', at, text: name.trim() }; return '{' + key + '}'; });
   return bad || { ok: true, src: out.trim() };
 }
 export const shown = (src, nameOf) => String(src ?? '').replace(/\{([a-z][\w.-]{0,63})\}/g, (_, key) => '[' + nameOf(key) + ']');

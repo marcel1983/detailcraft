@@ -46,7 +46,11 @@ export function tableSheet(T, fmt, { lines = [], land = true, paper = 9, foot = 
         const col = colName(i);
         r[i] = { ...(typeof r[i] === 'object' ? r[i] : { v: r[i], bold: true }), f: 'SUBTOTAL(9,' + col + a + ':' + col + end + ')' };
       });
-      if (it.at >= 0) r[it.at] = { v: it.text, bold: true };
+      if (it.at >= 0) {
+        r[it.at] = { v: it.text, bold: true };
+        let e = it.at + 1; while (e < r.length && !it.cells[e]) e++;   // its words run over the empty cells beside them
+        if (e < r.length) wide[it.at] = Math.max(wide[it.at], Math.min(60, it.text.length + 2 - wide.slice(it.at + 1, e).reduce((x, y) => x + y, 0)));
+      }
     }
     rows.push(r);
   }
