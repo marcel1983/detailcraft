@@ -8,13 +8,13 @@
  *   outFactor(S, o, Ldb, th)            → { Co, Ko }                                                    between places that hold it out of the plane and against twist      6-6, 6-7
  *   ltbIn(S, Ldb, R, closing)           → Cb of an I bent in the plane of its web by a moment that closes (inner flange pressed) or opens the bend                         6-12a, 6-13
  *   ltbOut(th)                          → Cb of a beam curved in plan                                                                                                     7-24
- *   grows(P, Pe, alpha), growsFlange(M, Me, alpha) → the second-order factors; PAST when the load is past the elastic one, which fails whatever it multiplies                                           6-10, 7-37
+ *   grows(P, Pe, alpha), growsFlange(M, Me, alpha) → the second-order factors; never over PAST: a load that near the elastic one fails by its own row                                           6-10, 7-37
  *   flangeMoments(line, holds, ho)      → what twist does to one flange, taken as a beam of its own that spans between the places held against twist                      7.5.2
  *        line = [{ s, T }] along the member; → fn(s) = the larger moment of two answers: ends of the member free to warp, and held against it
  */
 import { elasticLtb } from './section.js';
 
-const PI = Math.PI, PAST = 1000;
+const PI = Math.PI, PAST = 10;
 
 export function archOf(R, th) {
   const H = R * (1 - Math.cos(th / 2)), Ls = 2 * R * Math.sin(th / 2);
@@ -43,8 +43,8 @@ export function ltbIn(S, Ldb, R, closing) {
 }
 export const ltbOut = (th) => (th <= PI / 8 ? 1 : th >= PI ? 0 : (1 - (th / PI) ** 2) ** 2);
 
-export const grows = (P, Pe, alpha) => (alpha * P >= Pe ? PAST : 1 / (1 - alpha * P / Pe));
-export const growsFlange = (M, Me, alpha) => (alpha * M >= Me ? PAST : Math.max(1, 0.85 / (1 - alpha * M / Me)));
+export const grows = (P, Pe, alpha) => (alpha * P >= Pe * (1 - 1 / PAST) ? PAST : 1 / (1 - alpha * P / Pe));
+export const growsFlange = (M, Me, alpha) => (alpha * M >= Me * (1 - 0.85 / PAST) ? PAST : Math.max(1, 0.85 / (1 - alpha * M / Me)));
 
 export function flangeMoments(line, holds, ho) {
   // F(s) = ∫T ds / ho and G = ∫F ds, exact for a twist that runs straight between the stations

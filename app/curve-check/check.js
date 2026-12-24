@@ -5,12 +5,13 @@
  *
  *   checkCurved({ shape, sec, mat, method, line, held, feet, full, second, tight, cases }) → { method, rows, assume, summary, S }
  *     shape, sec   frame-model.js section record (shape: { kind: 'I' | 'RHS' | 'CHS', … }); mat { fy, fu } or null when the grade is not known (matWhy says why)
- *     line         { L, runs: [{ kind: 'line' | 'arc' | 'helix', s0, s1, R, axis: 'strong' | 'weak' | 'skew', side: ±1 }] }   R at the center line; axis: which way it is bent;
+ *     line         { L, runs: [{ kind: 'line' | 'arc' | 'helix', s0, s1, R, axis: 'strong' | 'weak', side: ±1 }] }   R at the center line; axis: which way it is bent;
  *                  side: +1 when the center of the bend is toward the section's local z (strong) or y (weak)
  *     held         places along it (mm, 0 and L among them when its ends are) that keep it from moving out of its plane and from twisting; null when nobody said (heldWhy: 'moved' when it was said for another length)
  *     feet         'pinned' | 'fixed' | null: how the ends of an arch are held in its plane, neither free to move
  *     full         true: the user says the forces have the effects of 360-22 Chapter C (second order, less stiffness, out of plumb); second: they come from a second-order run
  *     tight        true when it is bent tighter than the usual limit
+ *     holes        true when it has holes or cuts of its own
  *     cases        [{ name, st: [{ s, N, Vy, Vz, T, My, Mz }] }]     N > 0 pulls; My > 0 presses the +z side, Mz > 0 the +y side
  *
  * Rows are aisc/strength.js rows (rowMaker): the worst place and combination of each limit state, vars { s, a, b, case } saying where. What is not coded is a row that says
@@ -34,7 +35,7 @@ export function checkCurved(q) {
   const Py = S.fy * S.A, small = { N: NONE * Py, My: NONE * S.fy * S.x.S, Mz: NONE * S.fy * S.y.S, T: NONE * 0.6 * S.fy * (S.C || S.tf * S.bf ** 2) };
   const cases = q.cases.map((c) => ({ name: c.name, st: c.st.map((p) => { const o = { s: p.s, ...zero }; for (const k of Object.keys(zero)) o[k] = Math.abs(p[k]) > (small[k] || 0) ? p[k] : 0; return o; }) }));
   const any = (k) => cases.some((c) => c.st.some((p) => p[k])), has = { T: any('T'), My: any('My'), Mz: any('Mz') };
-  const pressed = cases.some((c) => c.st.some((p) => p.N < 0)), pulled = cases.some((c) => c.st.some((p) => p.N > 0)), skew = bends.some((r) => r.axis === 'skew');
+  const pressed = cases.some((c) => c.st.some((p) => p.N < 0)), pulled = cases.some((c) => c.st.some((p) => p.N > 0));
 
   /** The worst of a limit state: { ratio, put } of every place and combination. */
   const worst = new Map();
@@ -43,13 +44,13 @@ export function checkCurved(q) {
   const sum = (id, eq, total, inputs, vars) => keep(id, total, () => R.limit(id, 'at', eq, total, 1, { inputs, vars }));
 
   // ---- what the section and the bend leave out ----
-  if (skew) R.open('curve', 'member', 'DG33 1', 'skew');
-  if (q.tight) R.open('bend', 'member', 'DG33 2', 'tight');
-  const worstBend = bends.filter((r) => r.axis !== 'skew').map((r) => X.curveOf(S, r.axis, r.R)).sort((a, b) => a.ratio - b.ratio)[0];
+  if (q.tight) R.open('bend', 'member', 'DG33 3.2', 'tight');
+  const worstBend = bends.map((r) => X.curveOf(S, r.axis, r.R)).sort((a, b) => a.ratio - b.ratio)[0];
   if (worstBend?.tight) R.open('curve', 'member', 'DG33 5-4', 'deep', { r: worstBend.ratio });
   if (pressed && S.why.comp) R.open('compress', 'member', 'E7', 'slender');
   if (has.My && S.why.bend.x) R.open('bendX', 'member', S.kind === 'I' ? (S.why.bend.x === 'web' ? 'F4' : 'F3') : S.kind === 'RHS' ? 'F7' : 'F8', S.why.bend.x === 'web' ? 'web' : 'slender');
   if (has.Mz && S.why.bend.y) R.open('bendY', 'member', S.kind === 'I' ? 'F6' : S.kind === 'RHS' ? 'F7' : 'F8', 'slender');
+  if (q.holes) R.open('holes', 'member', 'F13.1', 'holes');
   if (!q.full) R.open('stability', 'member', 'C1', 'chapter-c'); else assume.add('full');
 
   const runAt = (s, before = false) => runs.find((r) => (before ? s <= r.s1 + 1e-6 : s < r.s1 - 1e-6)) || runs[runs.length - 1];
@@ -62,23 +63,23 @@ export function checkCurved(q) {
     const a = held[i], b = held[i + 1], in_ = runs.filter((r) => Math.min(r.s1, b) - Math.max(r.s0, a) > 1), g = in_[0], sp = { a, b, Ldb: b - a, why: null, th: 0, run: g };
     if (helix && in_.some((r) => r.kind === 'helix')) sp.why = 'helix';
     else if (in_.length > 1) sp.why = 'mixed';
-    else if (g.axis === 'skew') sp.why = 'skew';
     else if (g.kind === 'arc') { sp.th = sp.Ldb / g.R; if (sp.th >= PI - 1e-6) sp.why = 'half-turn'; }
     // the axis it bends about when it moves out of its plane; a straight stretch may go either way
     if (!sp.why) {
-      if (g.kind === 'arc') { const o = g.axis === 'strong' ? 'y' : 'x', f = A.outFactor(S, o, sp.Ldb, sp.th), I = S[o].I; sp.o = o; sp.f = f; sp.Fe = PI * PI * S.E * I / (f.Ko * sp.Ldb) ** 2 / S.A; sp.eq = 'DG33 6-6'; sp.inputs = [['C_o', f.Co, ''], ['K_o', f.Ko, ''], ['L_db', sp.Ldb, 'mm'], ['r_o', S[o].r, 'mm'], ['θ_b', sp.th * 180 / PI, '°']]; }
+      if (g.kind === 'arc') { const o = g.axis === 'strong' ? 'y' : 'x', f = A.outFactor(S, o, sp.Ldb, sp.th), I = S[o].I; sp.o = o; sp.f = f; sp.Fe = PI * PI * S.E * I / (f.Ko * sp.Ldb) ** 2 / S.A; sp.eq = 'DG33 6-6'; sp.inputs = [['C_o', f.Co, ''], ['K_o', f.Ko, ''], ['L_db', sp.Ldb, 'mm'], ['r_o', S[o].r, 'mm'], ['theta', sp.th * 180 / PI, '°']]; }
       else { const o = S.y.I < S.x.I ? 'y' : 'x', fl = PI * PI * S.E / (sp.Ldb / S[o].r) ** 2, tw = S.kind === 'I' ? X.twistFe(S, sp.Ldb) : Infinity; sp.o = o; sp.Fe = Math.min(fl, tw); sp.inputs = [['L_c', sp.Ldb, 'mm'], ['r', S[o].r, 'mm']]; }
       sp.Pn = X.compressionE(S, sp.Fe, sp.inputs); sp.Pe = sp.Fe * S.A;
     }
     spans.push(sp);
   }
+  if (both) assume.add('held');
   const spanOf = (s, before) => spans.find((p) => (before ? s <= p.b + 1e-6 : s < p.b - 1e-6)) || spans.at(-1);
   const place = (sp) => ({ a: sp.a, b: sp.b });
 
   // ---- in the plane: the whole arch ----
   let arch = null, archWhy = null;
   if (pressed) {
-    if (helix) archWhy = 'helix'; else if (runs.length > 1) archWhy = 'arch-runs'; else if (skew) archWhy = 'skew'; else if (!q.feet) archWhy = q.heldWhy || 'feet';
+    if (helix) archWhy = 'helix'; else if (runs.length > 1) archWhy = 'arch-runs'; else if (!q.feet) archWhy = q.heldWhy || 'feet';
     else {
       const g = runs[0], i = g.axis === 'strong' ? 'x' : 'y', geo = A.archOf(g.R, L / g.R), K = A.inPlane(geo, q.feet, S[i].r);
       if (K.why) archWhy = K.why === 'rise' ? 'arch-rise' : 'arch-snap';
@@ -101,7 +102,7 @@ export function checkCurved(q) {
   const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
   /** Mc of a place: about 'x' or 'y'; closing: the moment presses the inner side. ltb false: the section alone. */
   const strengthAt = (run, sp, about, closing, ltb) => once([run?.s0, sp?.a, about, closing, ltb].join(), () => {
-    const inPl = run.kind !== 'line' && run.axis === (about === 'x' ? 'strong' : 'weak'), c = run.kind === 'line' || run.axis === 'skew' ? null : X.curveOf(S, run.axis, run.R), kz = !c ? 1 : inPl ? c.kz : c.kzo;
+    const inPl = run.kind !== 'line' && run.axis === (about === 'x' ? 'strong' : 'weak'), c = run.kind === 'line' ? null : X.curveOf(S, run.axis, run.R), kz = !c ? 1 : inPl ? c.kz : c.kzo;
     let Cb = 1; const Lb = ltb && sideways && about === 'x' && sp && !sp.why ? sp.Ldb : 0;
     if (Lb && run.kind === 'arc') { Cb = !inPl ? A.ltbOut(sp.th) : A.ltbIn(S, Lb, run.R, closing).Cb; if (S.kind !== 'I') Cb = Math.min(1, Cb); }
     return X.bending(S, about, { Lb, Cb, kz });
@@ -124,7 +125,7 @@ export function checkCurved(q) {
   }
 
   function at(c, p, run, sp, { P, Bi, spanP, flangeAt }) {
-    const vars = { case: c.name, s: p.s }, arcIn = run.kind === 'line' || run.axis === 'skew' ? null : run.axis === 'strong' ? 'x' : 'y';
+    const vars = { case: c.name, s: p.s }, arcIn = run.kind === 'line' ? null : run.axis === 'strong' ? 'x' : 'y';
     const spOk = sp && !sp.why, Ps = sp ? spanP.get(sp) || 0 : 0;
     // second-order growth: in the plane by the arch, out of it by the stretch (App. 8, B1 with Cm = 1)
     const Bo1 = !(Ps > 0) || (q.second && method === 'LRFD') ? 1 : spOk ? A.grows(Ps, sp.Pe, alpha) : null, plane = arcIn || arch?.i;
@@ -157,11 +158,15 @@ export function checkCurved(q) {
     const mx = (s) => (p.My ? Mx / can(s) : 0), my = p.Mz ? My / can(sy) : 0, joined = (a, b) => (S.kind === 'CHS' ? Math.hypot(a, b) : a + b);
     let twist = 0, Mw = 0;
     if (S.kind === 'I' && flangeAt && flange) {
-      const o = spOk && p.My && sp.Ldb > 1.76 * S.y.r * Math.sqrt(S.E / S.fy) ? A.growsFlange(Mx, X.elasticLtb(S, sp.Ldb), alpha) : 1;       // DG33 7-37: not for a short stretch
+      let o = 1;       // DG33 7-37: not for a short stretch
+      if (spOk && p.My && sp.Ldb > 1.76 * S.y.r * Math.sqrt(S.E / S.fy)) {
+        const Me = X.elasticLtb(S, sp.Ldb), most = 1 - 0.85 / 10; o = A.growsFlange(Mx, Me, alpha);
+        if (alpha * Mx >= Me * most) keep('elastic', alpha * Mx / (Me * most), () => R.limit('elastic', 'at', 'DG33 7-37', alpha * Mx, Me * most, { unit: 'Nmm', vars: { ...vars, ...place(sp) } }));
+      }
       Mw = o * flangeAt(p.s); if (Mw) { force('flange', flange, Mw, { ...vars, ...place(sp) }, 'Nmm'); twist = Mw / can(flange); }
     }
     const line = (pr, m) => {
-      const inputs = [['P_r/P_c', pr, ''], ['ΣM_r/M_c', m, ''], ...(twist ? [['M_rw/M_cw', twist, '']] : []), ...(V || Tq ? [['V_r/V_c', V, ''], ['T_r/T_c', Tq, '']] : [])];
+      const inputs = [['P_r/P_c', pr, ''], ['M_r/M_c', m, ''], ...(twist ? [['M_rw/M_cw', twist, '']] : []), ...(V || Tq ? [['V_r/V_c', V, ''], ['T_r/T_c', Tq, '']] : [])];
       if (Tq > 0.2) return ['H3-6', pr + m + (V + Tq) ** 2, inputs];
       if (S.kind !== 'I' && Tq > 0) assume.add('t20');
       if (twist) return ['DG33 7-38', pr + 8 / 9 * (m + twist) > pr / 2 + m + 8 / 9 * twist ? pr + 8 / 9 * (m + twist) : pr / 2 + m + 8 / 9 * twist, inputs];
@@ -171,7 +176,7 @@ export function checkCurved(q) {
     // the section on its own always; with buckling and sideways buckling when they are known
     const pin = p.N > 0 ? p.N / can(Pt) : 0, bare = p.N < 0 ? -p.N / can(X.compressionE(S, 1e12)) : pin;
     const parts = [p.N, p.My, p.Mz, p.T || Mw].filter(Boolean).length;
-    if (parts > 1 && !S.why.comp) {
+    if (parts > 1 && !(S.why.comp && P > 0)) {
       if (axOk && ltbOk && flangeOk && known) {
         const pr = P > 0 && arch && spOk ? Math.max(P / can(arch.Pn), Ps / can(sp.Pn), pin) : pin, [eq, t, i] = line(pr, joined(mx(sx || secX), my));
         sum('together', eq, t, i, { ...vars, ...(sp ? place(sp) : {}) });

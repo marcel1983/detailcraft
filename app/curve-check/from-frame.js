@@ -47,6 +47,7 @@ export function inputOf(state, frame, sol, id, method) {
   return {
     said, mat: mat.ok ? { name: mat.name, fy: mat.fy, fu: mat.fu } : null, matWhy: mat.ok ? null : 'grade', shape: sec?.shape || null, sec, method, line: lineOf(W), held: said.held, feet: said.feet, full: said.full,
     heldWhy: said.why, second: combos.length > 0 && combos.every((c) => sol.results['combo:' + c.id].second?.converged), tight: !!(p && tight(W.L, p, mat.ok ? mat.fy : undefined)),
+    holes: !!(m.holes?.length || m.cuts?.length),
     cases: combos.map((c) => ({ name: c.name || c.id, st: stationsOf(frame, sol, id, 'combo:' + c.id) })),
   };
 }
