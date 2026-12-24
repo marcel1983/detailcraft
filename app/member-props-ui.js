@@ -20,7 +20,7 @@ import { isEndCut, isPartCut } from './part-cuts.js';
 import { slotNotes } from './end-cut.js';
 import { saddleFit } from './saddle.js';
 import { frame, voffFor, dot, sub } from './geom.js';
-import { rollData } from './curve.js';
+import { curveNote, openCurve } from './curve-ui.js';   // rolled members
 import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
 import { readNum } from './numtext.js';
 import { commitBoxes } from './num-box.js';
@@ -59,8 +59,8 @@ export function mountMemberProps(ctx) {
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }))), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
     { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); p.append(...field(tr('mrule.f.finish'), f)); }
-    if (m.type !== 'plate') p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));
-    p.append(...field(tr('app.f.rotation'), numIn(m.rotation, (v) => upd(tr('app.undo.rotate'), { rotation: v }))));
+    if (m.type !== 'plate' && !m.curve?.kind) p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));
+    if (m.curve?.kind !== 'helix') p.append(...field(tr('app.f.rotation'), numIn(m.rotation, (v) => upd(tr('app.undo.rotate'), { rotation: v }))));
     p.append(...phaseField([{ kind: 'member', id: m.id }], m.phase || 1));
     // FX.1099: left out of the Erection plan (temporary works, a crane modeled as steel); it stays in the drawing, the parts list and the exports
     const lift = el('input', { type: 'checkbox', className: 'dc-check', id: 'dc-no-lift', checked: !!m.noLift });
@@ -69,12 +69,10 @@ export function mountMemberProps(ctx) {
     p.append(...field(tr('app.f.no-lift'), lift));
     if (m.type !== 'plate') {   // curve.js: rolled to an arc over its line; 0 = straight
       const cv = m.curve || null, axis = cv ? cv.axis : 'strong';
-      p.append(...field(tr('app.f.curve-rise'), numIn(cv ? cv.rise : 0, (v) => upd(tr('app.undo.curve'), { curve: v ? { rise: v, axis } : null }), { id: 'dc-curve-rise' })));
-      if (cv) {
-        p.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }))));
-        const r = part && rollData(part);
-        if (r) p.append(el('p', { className: 'dc-note', id: 'dc-curve-data' }, tr('app.curve.data', { r: r.R, dev: r.dev })));
-      }
+      if (!cv?.kind) p.append(...field(tr('app.f.curve-rise'), numIn(cv ? cv.rise : 0, (v) => upd(tr('app.undo.curve'), { curve: v ? { rise: v, axis } : null }), { id: 'dc-curve-rise' })));
+      if (cv && !cv.kind) p.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }))));
+      if (cv) p.append(el('div', { className: 'span dc-curve-data', id: 'dc-curve-data' }, ...curveNote(m, part).map((s) => el('p', { className: 'dc-note' }, s))));
+      if (!m.outline) p.append(el('div', { className: 'span dc-row start' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-open', onclick: () => openCurve({ ST, print, edit, field, numIn, selectIn, root: document.querySelector('[data-detailcraft]') }, [m.id]) }, tr('curve.open'))));
     }
     if (m.type === 'beam' && !m.curve) {   // studs.js: a shop note, the model stays straight; a rolled beam has none
       const cb = numIn(m.camber || 0, (v) => upd(tr('camber.undo'), { camber: v || null }), { id: 'dc-camber', min: 0, max: CAMBER_MAX });

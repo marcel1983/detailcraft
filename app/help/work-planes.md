@@ -39,7 +39,7 @@ The last point is the one you clicked or typed. To measure from another one, cho
 The list {{ui:Work plane}} in the view bar has the levels, the lines of every grid and the planes you kept. The plane a [background drawing](topic:backgrounds) lies on is taken from its settings, with {{ui:Draw on its plane}}. Under {{ui:New}}:
 
 - **{{ui:Three points…}}**: its zero, a point along its first direction, and any other point of the plane.
-- **{{ui:Face of the steel…}}**: click a face of a member or a plate. Bent and curved pieces have no single face; use three points.
+- **{{ui:Face of the steel…}}**: click a face of a member or a plate. On a curved member the plane touches the face where you clicked, and a face that stays flat along the bend is one plane. Bent and formed plates have no single face; use three points.
 
 While a plane is in use its name stands in the view bar and it is drawn in the model with its two directions, x′ and y′. Every point you pick or type falls on it: something caught in front of it or behind it is brought square onto it, and the sign says by how much. {{ui:Look at it}} turns the view square to the plane. {{ui:No work plane}} takes it away.
 

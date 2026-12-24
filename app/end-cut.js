@@ -7,6 +7,7 @@ import { unroll } from './saddle.js';
 import { copedOutline } from './cope.js';
 import { slotsOf, shapeOfCut, cutNote, notched } from './part-cuts.js';   // slots in tubes
 import { tessellate } from './plate.js';
+import { trimsOf } from './roll-trim.js';
 
 const num = (v) => String(Math.round(v * 10) / 10 + 0);   // an angle: never written as a length
 
@@ -26,6 +27,15 @@ export function elevationOutline(part, depth = part.profile.depth, flat = false)
   }
   const loop = copedOutline(L, -h2, h2, (part.cuts || []).filter((c) => c.kind === 'cope'), ends.start, ends.end, between);
   return { loop: !flat && slotsOf(part).length ? notched(part, 'front', tessellate(loop)) : loop, x0: ends.start, x1: ends.end };
+}
+
+/** The ends of a rolled part that are trimmed once it is rolled (roll-trim.js), as built or as cut: what to do, then for each end its angles off square and how far short of the bar's end each corner is. */
+export function trimNotes(part) {
+  const list = part.rolled ? part.rolled.trims || [] : part.curve ? trimsOf(part) : []; if (!list.length) return [];
+  const deg = (k) => (Math.atan(Math.abs(k)) * 180 / Math.PI).toFixed(1);
+  return [t('shopdwg.roll.trim'), ...list.map((q) => { const b = Object.fromEntries(Object.entries(q.back).map(([k, v]) => [k, fmtLen(v)])); const end = t('shopdwg.end.' + q.end);
+    return (q.plate ? t('shopdwg.endcut.plate', { end, across: deg(q.flange), thick: deg(q.web) }) + ' ' + (Math.abs(q.web) > 1e-3 ? t('shopdwg.endcut.plate-four', { ft: b.tb, fb: b.tf, bt: b.bb, bb: b.bf }) : t('shopdwg.endcut.two', { t: b.k, b: b.f }))
+      : t('shopdwg.endcut', { end, web: deg(q.web), flange: deg(q.flange) }) + ' ' + t(Math.abs(q.flange) > 1e-3 ? 'shopdwg.endcut.four' : 'shopdwg.endcut.two', b)) + (q.to ? ' ' + t('roll.trim.is.' + q.to) : ''); })];
 }
 
 /** The slots cut in a tube (part-cuts.js) in words, a line each: where, how large, in which walls, and how far off the middle. before: how far ahead of the part's start the drawing counts from. */
@@ -53,7 +63,7 @@ export function endCutNotes(part) {
   const out = [], deg = (k) => (Math.atan(Math.abs(k)) * 180 / Math.PI).toFixed(1), w = part.profile.width / 2, h = part.profile.depth / 2;
   for (const end of ['start', 'end']) {
     const c = part.endCuts && part.endCuts[end];
-    if (!c || c.saddle) continue;   // a saddle cut has its own note (saddleNotes) and template (shop.js)
+    if (!c || c.saddle || c.plane) continue;   // plane: trimmed once it is rolled (trimNotes); a saddle cut has its own note (saddleNotes) and template (shop.js)
     const plate = part.profile.kind === 'PL';
     const at = (u, v) => fmtLen(Math.abs(endX(part, end, u, v) - (end === 'start' ? 0 : part.length))), both = Math.abs(plate ? c.kv : c.ku) > 1e-3;
     if (plate) {   // as its own drawing shows it: the width up the sheet

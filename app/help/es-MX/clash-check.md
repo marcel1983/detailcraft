@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: b78bc8db
+from: f001abdd
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -97,4 +97,4 @@ Si alguien le envía un archivo BCF con interferencias revisadas o aceptadas en 
 ## Bueno saber
 
 - El solapamiento mide la profundidad dentro del material, así que un miembro que se mete en el alma o el patín delgado de una columna muestra solo unos pocos milímetros aunque entre mucho.
-- Las partes se revisan tal como están cortadas: se toman en cuenta los recortes, los extremos cortados en ángulo y el corte de una viga en sus placas de extremo. Los agujeros no. Un miembro rolado se revisa como si fuera recto, en la línea entre sus extremos, y una placa doblada como si fuera plana: revíselos a la vista. Contra los [modelos de referencia](topic:reference-models) se revisan como son.
+- Las partes se revisan tal como están cortadas: se toman en cuenta los recortes, los extremos cortados en ángulo y el corte de una viga en sus placas de extremo. Los agujeros no. Un miembro curvo se revisa por su forma verdadera, a no más de 0.5 mm de su curva. Si se roló solo por su flecha, sus conexiones están a escuadra con la línea entre sus extremos, así que esas placas y pernos se revisan contra esa línea, y las notas lo dicen. Una placa doblada se revisa como si fuera plana: revísela a la vista. Contra los [modelos de referencia](topic:reference-models) se revisan como son.

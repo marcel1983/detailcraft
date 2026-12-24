@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: b8a5630c
+from: 04528bee
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -44,6 +44,7 @@ El análisis empieza con tres: **Permanente** (el peso propio de las barras, seg
 
 - Vigas, pilares y riostras, cada una sobre su línea de trabajo (la que dibujó), con las propiedades reales de la sección calculadas a partir de su contorno. Chapas, escaleras, zapatas y tornillos no forman parte del pórtico.
 - Una barra se divide donde el extremo de otra barra cae sobre ella, de modo que una viga que llega a un pilar a media altura se une allí.
+- Un elemento curvado se analiza **sobre su curva real**, con sus cargas y su peso sobre su longitud real. Véase [Comprobar elementos curvados](topic:rolled-member-check).
 - **Bases de pilares**: empotradas (en el inicio) o articuladas (sujetas en su posición y contra el giro, libres para girar). Una placa de base siempre forma un apoyo. Un pilar que se apoya en una viga no recibe un apoyo propio, salvo que tenga placa de base; los resultados lo dicen.
 - **Lo que queda fuera se dice primero**, sobre los resultados y en el informe: una carga o un apoyo suyo cuyo punto o barra ya no existe, una carga más allá del extremo de su barra y un extremo que no toca nada (se analiza como voladizo).
 - **Extremos de vigas**: una placa de testa es rígida, una cartela de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Las **riostras** están articuladas en ambos extremos.

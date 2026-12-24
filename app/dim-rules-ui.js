@@ -13,19 +13,19 @@
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
-import { DIM_GROUPS, DIM_HEIGHTS, DIM_ORDS, DIM_STYLES, DIM_UNITS, DIM_WEIGHTS } from './dim-style.js';
+import { DIM_GROUPS, DIM_HEIGHTS, DIM_ORDS, DIM_STYLES, DIM_UNITS, DIM_WEIGHTS, OFFSETS } from './dim-style.js';
 import { recordsOf } from './sheet-context.js';
 import { drawOptions } from './sheet-state.js';
 import { NO_SETUP, hasSetup, setupOf } from './draw-setup.js';
 import { PART_TYPES, RULE_KEYS, RULE_KEYS_OF, SHEET_TYPES, baseId, effectsOf, inForce, layersOf, makeChange, typesOf, whatOf } from './dim-rules.js';
 
 const YES = [true, false], GAPS = [0, 1, 2, 3, 4, 5, 6, 8, 10];
-const CHOICES = { style: DIM_STYLES, ord: DIM_ORDS, minGap: GAPS, h: DIM_HEIGHTS, group: YES, ...Object.fromEntries(DIM_GROUPS.map((k) => [k, YES])), units: DIM_UNITS, weights: DIM_WEIGHTS, asmDims: ['all', 'plates', 'locate'] };
-const LABEL = { ord: 'drule.ord', minGap: 'drule.gap', weights: 'set.weights', asmDims: 'set.asm-dims.label' };
+const CHOICES = { style: DIM_STYLES, ord: DIM_ORDS, minGap: GAPS, h: DIM_HEIGHTS, group: YES, ...Object.fromEntries(DIM_GROUPS.map((k) => [k, YES])), units: DIM_UNITS, weights: DIM_WEIGHTS, asmDims: ['all', 'plates', 'locate'], curves: YES, offsets: OFFSETS };
+const LABEL = { ord: 'drule.ord', minGap: 'drule.gap', weights: 'set.weights', asmDims: 'set.asm-dims.label', curves: 'drule.curves', offsets: 'drule.offsets' };
 const WORDS = { style: 'set.dims.style.', ord: 'drule.ord.', units: 'set.dims.units.', weights: 'set.weights.', asmDims: 'set.asm-dims.' };
-const ORDER = ['style', 'ord', 'minGap', 'h', 'group', ...DIM_GROUPS, 'units', 'weights', 'asmDims'].filter((k) => RULE_KEYS.includes(k));
+const ORDER = ['style', 'ord', 'minGap', 'h', 'group', ...DIM_GROUPS, 'curves', 'offsets', 'units', 'weights', 'asmDims'].filter((k) => RULE_KEYS.includes(k));
 const labelOf = (k) => tr(LABEL[k] || 'set.dims.' + k);
-const wordOf = (k, v) => (typeof v === 'boolean' ? tr(v ? 'drule.yes' : 'drule.no') : k === 'minGap' && !v ? tr('drule.gap.auto') : k === 'h' || k === 'minGap' ? v + ' mm' : tr(WORDS[k] + v));
+const wordOf = (k, v) => (typeof v === 'boolean' ? tr(v ? 'drule.yes' : 'drule.no') : k === 'minGap' && !v ? tr('drule.gap.auto') : k === 'offsets' ? (v ? String(v) : tr('drule.offsets.auto')) : k === 'h' || k === 'minGap' ? v + ' mm' : tr(WORDS[k] + v));
 const typeWord = (type) => tr('drule.type.' + type);
 const fromWord = (x) => (x.from === 'type' ? tr('drule.from.type', { type: typeWord(x.type) }) : tr('drule.from.' + x.from));
 const MANY = 12;   // sheets named in the question; the rest is counted
@@ -109,6 +109,8 @@ export function mountRules({ ctx, root, draw }) {
     parts.form = el('div', { className: 'dc-props dc-drule-form' }); parts.mixed = el('p', { className: 'dc-note', dataset: { druleMixed: '' } }, tr('drule.mixed'));
     parts.other = el('p', { className: 'dc-note', dataset: { druleOther: '' } }); parts.follow = button('follow', follow);
     parts.others = el('div', { className: 'dc-tb-row' }, parts.other, parts.follow);
+    parts.roll = el('input', { type: 'text', className: 'dc-input', id: 'dc-drule-roll', maxLength: 200, dataset: { druleRoll: '' } });
+    parts.rolled = el('div', { className: 'dc-props dc-drule-form' }, el('label', { for: 'dc-drule-roll' }, tr('drule.roll')), el('div', {}, parts.roll, el('p', { className: 'dc-note' }, tr('drule.roll.hint'))));
     parts.setup = el('p', { className: 'dc-note', dataset: { druleSetup: '' } });
     parts.keep = button('setup.keep', () => setup(true)); parts.free = button('setup.free', () => setup(false));
     parts.note = el('span', { className: 'dc-note', 'aria-live': 'polite', dataset: { druleNote: '' } });
@@ -116,7 +118,7 @@ export function mountRules({ ctx, root, draw }) {
     parts.apply = button('apply', apply, true);
     dlg = shell('dc-drule-h', tr('drule.title'), el('div', { className: 'dc-drule-body' },
       el('div', { className: 'dc-tb-row' }, el('label', { for: 'dc-drule-target' }, tr('drule.for')), parts.target),
-      parts.mixed, parts.form, parts.others, el('p', { className: 'dc-note' }, tr('drule.hint')),
+      parts.mixed, parts.form, parts.rolled, parts.others, el('p', { className: 'dc-note' }, tr('drule.hint')),
       el('fieldset', { className: 'dc-drule-setup' }, el('legend', {}, tr('drule.setup')), parts.setup, el('div', { className: 'dc-tb-row' }, parts.keep, parts.free))),
     el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, parts.note, parts.clear, button('cancel', () => dlg.close()), parts.apply));
     dlg.dataset.druleDlg = '';
@@ -148,7 +150,7 @@ export function mountRules({ ctx, root, draw }) {
     parts.target.replaceChildren(...(baseId(now.sheet.id) === 'field:1' ? [] : [opt('sheet', tr('drule.this', { number: now.sheet.number || now.sheet.mark || '' }))]), ...kinds(mine), opt('project', tr('drule.project')), el('optgroup', { label: tr('drule.others') }, ...kinds(others)));
     parts.target.value = now.target;
   }
-  function load() { now.draft = Object.fromEntries(Object.entries(said()).filter(([k]) => keysOf(now.target).includes(k))); parts.note.textContent = ''; show(); }
+  function load() { now.draft = Object.fromEntries(Object.entries(said()).filter(([k]) => keysOf(now.target).includes(k))); parts.note.textContent = ''; parts.roll.value = ctx.model.state.sheetSetup?.rollNote || ''; show(); }
   function show() {
     const under = inForce(below()), here = inForce(now.look.layers), mine = now.target === 'sheet' || now.target === 'project' || now.look.types.includes(now.target), rank = (x) => ['browser', 'project', 'type', 'sheet'].indexOf(x.from);
     const level = now.target === 'sheet' ? 3 : now.target === 'project' ? 1 : 2;
@@ -161,6 +163,7 @@ export function mountRules({ ctx, root, draw }) {
       return [el('label', { for: id }, labelOf(k)), el('div', {}, sel, ...(over ? [el('p', { className: 'dc-note' }, tr('drule.over', { value: wordOf(k, here[k].value), from: fromWord(here[k]) }))] : []))];
     }));
     parts.mixed.hidden = !(now.target === 'sheet' && now.look.what.parts?.length > 1 && new Set(now.look.what.parts.map((part) => typesOf({ kind: 'shop', part }).join())).size > 1);
+    parts.rolled.hidden = now.target !== 'project';
     parts.clear.disabled = !Object.keys(said()).length;
     const rec = now.look.rec, other = now.target === 'sheet' && rec ? OTHER.filter((k) => rec[k] !== undefined) : [];
     parts.others.hidden = !other.length;
@@ -186,7 +189,7 @@ export function mountRules({ ctx, root, draw }) {
     const { target, draft, sheet } = now, state = ctx.model.state, rec = lookAt(ctx, sheet)?.rec;   // as it is now: a colleague may have changed it since the window opened
     // what a rule says and this window does not show for its kind stays as it is
     const vals = { ...Object.fromEntries(Object.entries(said()).filter(([k]) => !keysOf(target).includes(k))), ...draft }, { asmDims, ...dims } = vals;
-    const change = target === 'sheet' ? { sheets: [recordWith(sheet, rec, vals)] } : { setup: target === 'project' ? { dims, asmDims: asmDims ?? null } : ruleOf(state, target, vals) };
+    const change = target === 'sheet' ? { sheets: [recordWith(sheet, rec, vals)] } : { setup: target === 'project' ? { dims, asmDims: asmDims ?? null, rollNote: parts.roll.value.trim() || null } : ruleOf(state, target, vals) };
     const label = target === 'sheet' ? tr('drule.undo.sheet', { number: sheet.number || sheet.mark || '' }) : target === 'project' ? tr('drule.undo.project') : tr('drule.undo.type', { type: typeWord(target) });
     if (await make(change, label, target === 'sheet' ? sheet.id : null)) dlg.close(); else if (dlg.open) reload();
   }

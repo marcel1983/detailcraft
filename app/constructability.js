@@ -27,7 +27,7 @@
  *                 a cylinder of `torchRadius` (a gun nozzle is 16 to 22 mm across) runs out along that bisector, from where it first clears both faces of the fillet (radius × √2) for `torchReach` mm; if it meets the member's
  *                 own flange or another part, the weld there is blocked. Typical numbers, not a standard's: ask the fabricator for the process and nozzle.
  */
-import { solids, depthIn, solidIndex } from './clash.js';
+import { solidsHeld, seesOf, depthIn, solidIndex } from './clash.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
@@ -73,7 +73,7 @@ export function constructability(state, built, optsIn = {}) {
   const o = { ...CONS_DEFAULTS, ...optsIn };
   const on = new Set(o.rules);
   const out = [], source = { kind: 'engine', name: 'detailcraft.constructability' };
-  const S = solids(state, built, null).filter((s) => s.kind === 'steel');
+  const S = solidsHeld(state, built, null).filter((s) => s.kind === 'steel');
   const index = solidIndex(S), near = index.near;   // 0.10 FX.144: a sample point meets only the few solids whose box holds it, in the list's order
   const byPartId = new Map();   // the first solid of an id, as S.find gave it
   for (const q of S) if (!byPartId.has(q.id)) byPartId.set(q.id, q);
@@ -84,7 +84,7 @@ export function constructability(state, built, optsIn = {}) {
   if (cache && cache.get('\0opts') !== optKey) { cache.clear(); cache.set('\0opts', optKey); }
   const solidSig = new Map();
   const rounded = (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v);   // 0.01 mm: below what a drawing shows
-  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth, ...(q.slot ? [q.slot.cuts] : [])], rounded); solidSig.set(q, g); } return g; };
+  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth, ...(q.slot ? [q.slot.cuts] : []), ...(q.open ? [q.ends] : [])], rounded); solidSig.set(q, g); } return g; };
   const connPrint = (list) => {
     const near2 = new Set();
     let sig = '';
@@ -137,7 +137,7 @@ export function constructability(state, built, optsIn = {}) {
             for (const [gx, gy] of (k === 0 ? [[0, 0]] : pts)) {
               const p = add(add(sd.from, mul(sd.dir, s)), add(mul(u, gx), mul(v, gy)));
               for (const q of near(p)) {
-                if (!inBox(q, p)) continue;
+                if (((q.only || q.but) && !seesOf(q, conn)) || !inBox(q, p)) continue;   // a joint of a member rolled to one arc: with the bar it is made to
                 if (depthIn(q, p) > 0.5) { first = { q, s, r: Math.hypot(gx, gy) }; break; }
               }
               if (first) break;
@@ -193,10 +193,12 @@ export function constructability(state, built, optsIn = {}) {
   }
   if (on.has('weldaccess')) {
     const groups = new Map(), weldKeys = new Set();
-    const partOf = (id) => byPartId.get(id);
+    // of a rolled member the piece the other part is at, or, for a joint of one rolled to one arc, the bar it is made to
+    const off = (q, c) => { const d = sub(c, q.box.c); return Math.hypot(...q.box.ax.map((a, i) => Math.max(0, Math.abs(dot(d, a)) - q.box.h[i]))); };
+    const partOf = (id, conn, other) => { const q = byPartId.get(id); if (!q?.open) return q; const L = S.filter((s) => s.id === id && seesOf(s, conn)), c = byPartId.get(other)?.box.c; return c ? L.reduce((m, s) => (!m || off(s, c) < off(m, c) ? s : m), null) : L[0]; };
     for (const w of built.welds || []) {
       if (w.kind !== 'fillet' || !w.allRound || !w.between || w.between.length < 2 || !w.conn) continue;
-      const A = partOf(w.between[0]), B = partOf(w.between[1]);
+      const [A, B] = [[0, 1], [1, 0]].map(([i, j]) => partOf(w.between[i], w.conn, w.between[j]));
       if (!A || !B || !A.loops?.[0]) continue;
       // PERF.36: the trial of one weld depends on the weld, its two parts and the steel within the torch's reach of the member; same print = same answer
       let wkey = null, trial = null;
@@ -236,7 +238,7 @@ export function constructability(state, built, optsIn = {}) {
               for (const [gx, gy] of rings) {
                 const pt = add(add(p0, mul(dir, s)), add(mul(pu, gx * o.torchRadius), mul(pv, gy * o.torchRadius)));
                 for (const q of near(pt)) {
-                  if (q.id === B.id || !inBox(q, pt)) continue;
+                  if (q.id === B.id || ((q.only || q.but) && !seesOf(q, w.conn)) || !inBox(q, pt)) continue;
                   if (depthIn(q, pt) > 0.5) { hit = { q, s }; break; }
                 }
                 if (hit) break;

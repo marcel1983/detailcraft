@@ -139,7 +139,7 @@ Select members that lie end to end in one line, at most 50 mm apart, with the sa
 
 ### When something cannot be done
 
-With several members selected, those that cannot be changed are left as they are, and the status bar gives the reason. Locked, rolled, bent and built-up members and plates with their own outline are not trimmed, split or joined. Each command is one undo step. For a pattern of holes on many members, see [Add holes and copes](topic:holes-and-copes#add-an-array-of-holes).
+With several members selected, those that cannot be changed are left as they are, and the status bar gives the reason. Locked, bent and built-up members and plates with their own outline are not trimmed, split or joined. A rolled member is, along its own line, when it has several runs or a helix or its ends follow the curve; one rolled only by its rise is not, until you tick {{ui:Ends, holes and connections follow the curve}} in {{ui:Curve…}}. Rolled pieces join where one goes on smoothly from the other, and two helices when they are parts of one. Each command is one undo step. For a pattern of holes on many members, see [Add holes and copes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Lock parts and assemblies
 

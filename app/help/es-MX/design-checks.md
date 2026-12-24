@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: e3741284
+from: 38989619
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -39,7 +39,7 @@ Las revisiones, con la cláusula que sigue cada una (se listan en el informe):
 
 ## Lo que no se revisa
 
-Un miembro muestra **no revisado**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales, tes, C y Z formadas en frío; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión deja fuera las revisiones de compresión, y el miembro aparece como *cumple, revisado parcialmente*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
+Un miembro muestra **no revisado**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales, tes, C y Z formadas en frío; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión deja fuera las revisiones de compresión, y el miembro aparece como *cumple, revisado parcialmente*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros rolados tienen [una revisión propia](topic:rolled-member-check). Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
 
 ## El informe
 

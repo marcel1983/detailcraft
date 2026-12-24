@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 7db0a77f
+from: 75ff4e76
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -90,14 +90,14 @@ Bajo cada hoja, en la ventana {{ui:Planos}} y en la de planos de taller, {{ui:Co
 
 - **Esta hoja**: los ajustes valen solo para ella. **Usar en las vigas** (o los pilares, las chapas…), en la barra, los convierte después en la regla de su tipo y los quita de la hoja.
 - **Un tipo de pieza**: vigas, pilares, diagonales, chapas, angulares, tubos o escaleras. La regla vale para los planos de pieza y para los de conjunto cuya pieza principal es de ese tipo.
-- **Un tipo de hoja**: plantas, alzados, plantas de pernos de anclaje o uniones de obra. Tienen menos ajustes: las plantas y los alzados, la altura de las cifras y las unidades.
+- **Un tipo de hoja**: plantas, alzados, plantas de pernos de anclaje o uniones de obra. Tienen menos ajustes: las plantas y los alzados, la altura de las cifras, las unidades y si se acotan los [elementos curvados](topic:drawings#rolled-members-on-the-drawings).
 - **Todo el proyecto**.
 
 En una hoja con varias piezas pequeñas, cada una sigue la regla de su tipo, y lo que fije en {{ui:Esta hoja}} vale para todas. Las hojas de secciones y detalles (D-01 en adelante) siguen los ajustes del proyecto, con la altura de las cifras y las unidades.
 
 Una hoja sigue primero sus propios ajustes, luego la regla de su tipo, luego el proyecto y por último este navegador. Cada lista ofrece el valor que valdría sin la regla y dice de dónde viene; elíjalo para dejar ese ajuste abierto. Una diagonal de tubo sigue la regla de las diagonales y, en lo que esta no dice, la de los tubos; una de angular, igual con la de los angulares. {{ui:Quitar esta regla}} la elimina entera. Las reglas se guardan en el archivo del modelo y en las [plantillas de proyecto](topic:settings#project-template), y se pueden deshacer.
 
-**Hojas emitidas.** Cuando un cambio de estas reglas, del tamaño de hoja o de otro ajuste de los planos haría aparecer como cambiadas hojas que ya emitió, DetailCraft primero las enumera. {{ui:Solo las hojas no emitidas}} las deja como están: cada una conserva, como propios, los ajustes que tenía. El cajetín, la tabla de ubicaciones y los empalmes de taller son de todo el juego y no se pueden conservar en una sola hoja; la pregunta dice cuántas hojas cambian de todos modos. Para la siguiente revisión, abra las reglas en una de esas hojas: {{ui:Quitar esta regla}} y {{ui:Seguir de nuevo al juego}} sueltan lo que conservó.
+**Hojas emitidas.** Cuando un cambio de estas reglas, del tamaño de hoja o de otro ajuste de los planos haría aparecer como cambiadas hojas que ya emitió, DetailCraft primero las enumera. {{ui:Solo las hojas no emitidas}} las deja como están: cada una conserva, como propios, los ajustes que tenía. El cajetín, la tabla de ubicaciones, los empalmes de taller y la tolerancia de curvado son de todo el juego y no se pueden conservar en una sola hoja; la pregunta dice cuántas hojas cambian de todos modos. Para la siguiente revisión, abra las reglas en una de esas hojas: {{ui:Quitar esta regla}} y {{ui:Seguir de nuevo al juego}} sueltan lo que conservó.
 
 **Cotas movidas.** Cuando una cota que movió, ocultó o añadió se queda sin nada a que aplicarse (movió una fila de taladros y la regla deja fuera los taladros), también se enumera. Queda en el archivo y se aplica de nuevo si la cota vuelve.
 
@@ -118,6 +118,21 @@ Haga clic en una cota: un recuadro muestra lo elegido y la barra lo nombra. Lueg
 - **Ir a su conexión**: una cota de los taladros o las chapas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de taladros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
 Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un taladro más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y {{ui:Sin sujetar}}, en la barra, muestra el ajuste para quitarlo; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+
+## Elementos curvados en los planos
+
+El plano de pieza y el de conjunto muestran un [elemento curvado](topic:place-members#curve-a-member-rolled) dos veces: recto, como lo corta la sierra, y **como queda curvado**, a una sola escala verdadera. Si no cabe en la hoja, la vista de la pieza curvada va en una hoja propia detrás de ella: b7 R después de b7, A-B7 R después de A-B7. Se emite, se mueve, se oculta y sale en PDF, DWG y DXF como las demás.
+
+- **La vista** tiene el inicio y el fin, desde dónde se ve, dónde queda el lado exterior de la curva, los puntos de tangencia (T, con su distancia a lo largo de la pieza), cada radio y ángulo, la cuerda y la flecha. Una pieza curvada en dos planos, o una hélice, lleva un alzado y una planta.
+- **La tabla de tramos** da cada tramo por su longitud, dónde empieza y termina a lo largo de la pieza, su radio al centro, al interior y al exterior, su ángulo, cuerda y flecha. En una hélice: los radios en planta, giro, mano, altura por vuelta completa, pendiente, longitud desarrollada, radio de curvado en la barra y torsión. Quien la curva tiene que confirmar una hélice.
+- **Un extremo que no va a escuadra con la pieza** se recorta después de curvar, porque la sierra corta la barra a escuadra. Una tabla y las notas dan sus ángulos y cuánto le falta a cada esquina hasta el extremo a escuadra de la barra, medido a lo largo de ella, y el alzado de la barra lleva el corte en línea de trazo y punto. Marque los cortes antes de curvar la barra. La cuerda, la flecha y el hilo son los de la pieza ya recortada; al lado se dice qué hilo esperar antes del recorte. Las cifras y los puntos de una hélice son los de la barra completa, antes del recorte.
+- **Para comprobarla en el taller**, tienda un hilo entre las dos esquinas de la cara interior y mida del hilo a esa cara en los puntos numerados; la tabla tiene cada distancia. Una pieza de varios tramos lleva además un punto en lo más alto de cada curva. Donde un hilo no sirve, el título de la tabla dice desde dónde medir: el eje de la pieza si va en dos planos, el centro en planta si es una hélice.
+- **El conjunto** muestra lo que la pieza lleva soldado donde está de verdad, con su lugar a lo largo de la pieza, en la línea y fuera de ella. Cada tipo de unión lleva su símbolo de soldadura una vez.
+- **Las plantas y los alzados** acotan la cuerda, la flecha y el radio donde el arco se ve en su forma verdadera. Donde no, o si queda demasiado pequeño en la hoja, el radio, la flecha y la longitud desarrollada van después de la marca.
+
+En {{ui:Reglas de cotas…}}, {{ui:Puntos para comprobar un elemento curvado}} fija cuántos puntos; según su longitud quedan a unos 750 mm. Con {{ui:Radio, cuerda y flecha de elementos curvados}} en no, esas cifras de una planta o un alzado quedan escritas después de la marca. En {{ui:Todo el proyecto}}, {{ui:Tolerancia de curvado}} lleva sus propias palabras, impresas en cada vista de una pieza curvada; la aplicación no da ninguna tolerancia ni la comprueba. Un modelo que guarda uno de estos tres ajustes solo se abre en esta versión y las siguientes.
+
+**Hojas que ya emitió.** Las hojas de pieza, de conjunto, de planta y de alzado con un elemento curvado en arco aparecen como modificadas, porque ahora llevan estas cifras y vistas. Las que no tienen ninguno no cambian.
 
 ## Cortar una sección, ampliar un detalle o añadir una vista
 

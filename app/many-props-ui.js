@@ -9,6 +9,7 @@ import { askDetach } from './xf-ui.js';
 import { CAMBER_MAX } from './studs.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { openCurve } from './curve-ui.js';
 
 export function mountManyProps(ctx) {
   const { ST, print, edit, field, numIn, selectIn, profileOptions, materialOptions, positionOptions } = ctx;
@@ -25,6 +26,11 @@ export function mountManyProps(ctx) {
       const r = edit(tr('studs.undo.many'), (tx) => applyToMany(tx, ST.model.state, ids, 'studs', from.studs));
       if (r) print(tr('studs.many.done', { n: r.changed }) + (r.skipped ? ' ' + tr('many.skipped', { n: r.skipped }) : ''));
     } }, tr('studs.many.copy', { mark })))];
+  }
+  /** The members that can be rolled, all by the figures of one window. */
+  function curveRow(ids) {
+    const l = ids.filter((id) => { const m = ST.model.member(id); return m && m.type !== 'plate' && !m.outline; }); if (l.length < 2) return [];
+    return [el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { manyCurve: '' }, onclick: () => openCurve({ ST, print, edit, field, numIn, selectIn, root: document.querySelector('[data-detailcraft]') }, l) }, tr('curve.open')))];
   }
   function manyEditor(ids) {
     if (ids.length < 2) return [];
@@ -54,7 +60,7 @@ export function mountManyProps(ctx) {
     };
     const finish = () => { const f = st.finish, i = ctx.textIn(f.value || '', (v) => set('finish', v), { id: 'dc-many-finish' }); if (f.varies) i.placeholder = tr('many.varies'); i.maxLength = 40; i.dataset.many = 'finish'; return field(tr('many.finish'), i); };
     box.append(...choice('profile', profileOptions()), ...number('plateT', { min: 0.1 }), ...number('plateW', { min: 1 }),
-      ...choice('material', materialOptions()), ...finish(), ...choice('position', positionOptions), ...number('rotation'), ...number('camber', { min: 0, max: CAMBER_MAX }), ...studsRow(ids),
+      ...choice('material', materialOptions()), ...finish(), ...choice('position', positionOptions), ...number('rotation'), ...number('camber', { min: 0, max: CAMBER_MAX }), ...studsRow(ids), ...curveRow(ids),
       el('p', { className: 'span dc-note' }, tr('many.note')));
     return [box];
   }

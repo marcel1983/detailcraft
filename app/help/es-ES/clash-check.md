@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: b78bc8db
+from: f001abdd
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -97,4 +97,4 @@ Si alguien le envía un archivo BCF con interferencias revisadas o aceptadas en 
 ## Conviene saber
 
 - El solapamiento mide la profundidad dentro del material, así que un miembro que entra en el alma o en el ala delgada de un pilar muestra solo unos pocos milímetros aunque entre mucho.
-- Las piezas se comprueban tal como se cortan: se tienen en cuenta los recortes, los extremos cortados en ángulo y el recorte de una viga en sus chapas de testa. Los agujeros no. Un elemento curvado se comprueba como si fuera recto, en la línea entre sus extremos, y una placa plegada como si fuera plana: compruébelos a la vista. Contra los [modelos de referencia](topic:reference-models) se comprueban como son.
+- Las piezas se comprueban tal como se cortan: se tienen en cuenta los recortes, los extremos cortados en ángulo y el recorte de una viga en sus chapas de testa. Los agujeros no. Un elemento curvo se comprueba por su forma verdadera, a no más de 0,5 mm de su curva. Si se curvó solo por su flecha, sus uniones están a escuadra con la línea entre sus extremos, así que esas chapas y tornillos se comprueban contra esa línea, y las notas lo dicen. Una chapa plegada se comprueba como si fuera plana: compruébela a la vista. Contra los [modelos de referencia](topic:reference-models) se comprueban como son.

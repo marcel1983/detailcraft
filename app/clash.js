@@ -15,6 +15,7 @@
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
  *   - a base plate's shear lug and a footing (0.4 D20: the lug sits in a grout pocket the concrete is formed with).
+ * A rolled member is looked at where its steel is (curve-clash.js), but for the connections of a member rolled to one arc: those are made to the straight line between its ends.
  * A brace or beam that runs into a column with no connection between them is a clash: that joint still needs one.
  * Hidden phases can be left out (`phases` = the phase numbers to check).
  *
@@ -34,6 +35,8 @@ import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
+import { rolledClash } from './curve-clash.js';   // a rolled member
+import { rolledPoint, dirAt } from './curve.js';
 import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 
@@ -47,6 +50,10 @@ export function solids(state, built, phases) {
     const c = add(p.frame.o, add(mul(p.frame.x, p.length / 2), mul(p.frame.v, p.voff)));
     if (p.shell) {   // shell.js: its pieces between two rulings, all with the part's id
       for (const q of shellClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
+      continue;
+    }
+    if (p.curve) {   // likewise: straight pieces that follow its line
+      for (const q of rolledClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
       continue;
     }
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed
@@ -63,10 +70,7 @@ export function solids(state, built, phases) {
         box: { c: add(o, add(mul(p.frame.u, w / 2), add(mul(p.frame.v, (v0 + v1) / 2), mul(p.frame.x, (x0 + x1) / 2)))), ax: [p.frame.u, p.frame.v, p.frame.x], h: [w / 2, (v1 - v0) / 2, (x1 - x0) / 2] } });
       continue;
     }
-    out.push({ ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
-      frame: p.frame, L: p.length, loops: p.profile.loops, voff: p.voff, cuts: p.cuts.filter((k) => k.kind === 'cope'), depth: d, lug: !!p.conn && p.id === p.conn + '.lug', ends: p.endCuts ? { endCuts: p.endCuts, length: p.length } : null,   // ends cut on a plane
-      ...(slotsOf(p).length ? { slot: p } : {}),   // the part itself: its slots are read from it
-      box: { c, ax: [p.frame.x, p.frame.u, p.frame.v], h: [p.length / 2, w / 2, d / 2] } });
+    out.push(straightSolid(p, c));
   }
   for (const f of state.footings) {
     if (!keep(f.phase)) continue;
@@ -81,10 +85,32 @@ export function solids(state, built, phases) {
   return out;
 }
 
+/** A part as the straight prism it is; a rolled one as the bar between its ends, which is what the connections of a member rolled to one arc are made to (curve.js). */
+export function straightSolid(p, c = add(p.frame.o, add(mul(p.frame.x, p.length / 2), mul(p.frame.v, p.voff)))) {
+  const w = p.profile.width, d = p.profile.depth;
+  return { ref: p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
+    frame: p.frame, L: p.length, loops: p.profile.loops, voff: p.voff, cuts: p.cuts.filter((k) => k.kind === 'cope'), depth: d, lug: !!p.conn && p.id === p.conn + '.lug', ends: p.endCuts ? { endCuts: p.endCuts, length: p.length } : null,   // ends cut on a plane
+    ...(slotsOf(p).length ? { slot: p } : {}),   // the part itself: its slots are read from it
+    box: { c, ax: [p.frame.x, p.frame.u, p.frame.v], h: [p.length / 2, w / 2, d / 2] } };
+}
+
+/**
+ * solids(), and for each member rolled to one arc that a connection holds the bar between its ends besides (`only`: the Set of those connections; its pieces have `but`, the same Set).
+ * Such a connection is made to that bar, as it always was: its plates and bolts are looked at with it, and everything else with the steel where it is. sees(a, b): are these two compared?
+ */
+export function solidsHeld(state, built, phases) {
+  const S = solids(state, built, phases), arcs = built.parts.filter((p) => p.curve && !p.curve.kind && (!phases || phases.has(p.phase || 1))); if (!arcs.length) return S;
+  const by = new Map(arcs.map((p) => [p.id, new Set()])); for (const c of state.connections || []) for (const id of membersOf(c)) by.get(id)?.add(c.id);
+  for (const q of S) { const set = by.get(q.id); if (set?.size) q.but = set; }
+  return [...S, ...arcs.filter((p) => by.get(p.id).size).map((p) => ({ ...straightSolid(p), only: by.get(p.id) }))];
+}
+export const seesOf = (q, conn) => (q.only ? q.only.has(conn) : !q.but?.has(conn));
+const sees = (a, b) => seesOf(a, b.conn) && seesOf(b, a.conn);
+
 /**
  * A grid over the solids' boxes (0.10 PERF.36 / FX.144): `near(p)` gives the solids whose box (grown by `margin`) can hold the point p, in the
  * order of the list, so a loop over them finds the same first hit as a loop over every solid; `pairs()` gives every pair of indices whose
- * boxes share a grid cell, i < j, sorted, a superset of the pairs whose boxes overlap. Cost is O(solids), not O(solids squared).
+ * boxes share a grid cell, i < j, sorted, a superset of the pairs whose boxes overlap (not of two pieces of one rolled member). Cost is O(solids), not O(solids squared).
  */
 export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
   // 0.11 PERF.36: a cell's key is one number (16 bits a coordinate: +-32,768 cells, 32.7 km at 1 m cells; a model past that only aliases far cells, which adds candidates the box test drops), not a string, and the
@@ -118,7 +144,8 @@ export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
     pairs() {
       const seen = new Set(), out = [];
       for (const l of grid.values()) for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) {
-        const i = l[a], j = l[b], k = i * S.length + j;   // l is ascending, so i < j
+        const i = l[a], j = l[b]; if (S[i].open && S[i].id === S[j].id) continue;   // two pieces of one rolled member
+        const k = i * S.length + j;   // l is ascending, so i < j
         if (!seen.has(k)) { seen.add(k); out.push([i, j]); }
       }
       return out.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
@@ -175,7 +202,7 @@ export function depthIn(S, w) {
   if (x <= x0 || x >= x1) return 0;
   if (!inPoly(p, loops[0])) return 0;
   for (let k = 1; k < loops.length; k++) if (inPoly(p, loops[k])) return 0;
-  let best = Math.min(x - x0, x1 - x);
+  let best = Math.min(S.open?.start && !S.ends?.endCuts.start ? Infinity : x - x0, S.open?.end && !S.ends?.endCuts.end ? Infinity : x1 - x);   // open: the next piece of a rolled member goes on from there
   for (let k = 0; k < loops.length; k++) { const e = edgeDist(p, loops[k]); if (e < best) best = e; }
   if (S.slot) best = Math.min(best, slotGap(S.slot, x, p[0], p[1]));
   return best;
@@ -256,7 +283,7 @@ function linesOf(P, t0, t1, tol) {
     const a = Math.max(t0, x0(u, v)), b = Math.min(t1, x1(u, v));
     if (b > a) out.push([toWorld(P.frame, a, u, v, P.voff), toWorld(P.frame, b, u, v, P.voff)]);
   }
-  for (const at of [x0, x1]) for (const loop of P.loops) {
+  for (const [e, at] of [['start', x0], ['end', x1]]) if (!P.open?.[e] || P.ends?.endCuts[e]) for (const loop of P.loops) {
     const ring = loop.map(([u, v]) => { const x = at(u, v); return x >= t0 - 1e-6 && x <= t1 + 1e-6 ? toWorld(P.frame, x, u, v, P.voff) : null; });
     ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if (a && b) out.push([a, b]); });
   }
@@ -362,6 +389,12 @@ function slotNotes(built) {
 /** Does the round member R go through a hole of the part P that has room for it? */
 function throughHole(built, R, P) {
   const r = built.byId.get(R.id), p = built.byId.get(P.id); if (r?.profile?.kind !== 'CHS' || !p?.holes?.length) return false;
+  if (r.curve || p.curve) return p.holes.some((h) => {   // the round one's straight piece, and the hole where the steel is
+    if (h.slot || !(h.d > r.profile.D)) return false; const web = h.face === 'web', D = p.curve ? dirAt(p, h.x) : p.frame, n = web ? D.u : D.v, y = h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0;
+    const k = dot(R.frame.x, n); if (Math.abs(k) < 0.98) return false;
+    const c = p.curve ? rolledPoint(p, h.x, web ? 0 : h.y, web ? h.y : y) : toWorld(p.frame, h.x, web ? 0 : h.y, web ? h.y : y, p.voff || 0), q = sub(c, add(R.frame.o, mul(R.frame.v, R.voff || 0))), s = dot(q, n) / k;
+    return s > -50 && s < R.L + 50 && Math.hypot(...sub(q, mul(R.frame.x, s))) <= (h.d - r.profile.D) / 2 + 0.3;
+  });
   const o = toLocal(p.frame, add(r.frame.o, mul(r.frame.v, r.voff)), p.voff), d = [dot(r.frame.x, p.frame.x), dot(r.frame.x, p.frame.u), dot(r.frame.x, p.frame.v)];
   return p.holes.some((h) => {
     if (h.slot || !(h.d > r.profile.D)) return false;
@@ -373,15 +406,16 @@ function throughHole(built, R, P) {
 
 export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const t0 = Date.now();
-  const S = solids(state, built, phases);
+  const S = solidsHeld(state, built, phases);
   const skip = intended(state, built);
   const noted = slotNotes(built), held = new Map(state.connections.map((c) => [c.id, new Set(membersOf(c))]));
-  const clashes = [], shells = new Set(built.parts.filter((p) => p.shell).map((p) => p.id)), deepest = new Map();
+  const clashes = [], shells = new Set(built.parts.filter((p) => p.shell || p.curve).map((p) => p.id)), deepest = new Map();
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];
     if (A.kind === 'concrete' && B.kind === 'concrete') continue;
-    if (A.id === B.id) continue;                                 // two pieces of one formed plate
+    if (A.id === B.id) continue;                                 // two pieces of one formed plate or rolled member
+    if ((A.but || A.only || B.but || B.only) && !sees(A, B)) continue;
     if (skip.has(A.id + '|' + B.id) && !(A.conn || B.conn)) continue;   // two members a connection joins, or welded together
     if (noted.has(A.id + '|' + B.id)) continue;
     if (A.stair && A.stair === B.stair) continue;                // the stringers and treads of one stair (welded together)
@@ -397,6 +431,6 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
     if (best && (shells.has(A.id) || shells.has(B.id))) deepest.set([A.id, B.id].sort().join('|'), clashes[clashes.length - 1]);
   }
   clashes.sort((a, b) => b.depth - a.depth);
-  return { clashes, pairs, checked: S.length, ms: Date.now() - t0 };
+  return { clashes, pairs, checked: new Set(S.map((q) => q.id)).size, ms: Date.now() - t0 };
 }
 

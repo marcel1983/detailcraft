@@ -84,9 +84,35 @@ To move a selected member you can also drag it, or press {{key:M}} and pick two 
 2. In the {{ui:Properties}} panel, type {{ui:Curve: rise (0 = straight)}}: how far the middle of the member stands off the straight line between its ends, in mm. A positive rise curves it toward the top of its section, a negative one toward the bottom.
 3. Choose {{ui:Rolled about}}: {{ui:Strong axis (in the plane of the web)}} or {{ui:Weak axis (in the plane of the flanges)}}.
 
-The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawing shows it straight, at its developed length (measured along its center line), with its holes and copes measured the same way, and a note gives the radius and the axis to roll it to, which side of the drawing is the outside of the bend, and the chord and rise to check it by. The cut list, the weight, the paint area and the NC file use the developed length; the NC file is the straight bar the saw cuts, with the roll in its notes. The radius and the developed length show under the field. The rise must be less than half the member's length.
+The member is drawn on its arc in 3D, in plans and in elevations. Its shop drawing shows it straight, at its developed length (measured along its center line), with its holes and copes measured the same way, and then [as rolled](topic:drawings#rolled-members-on-the-drawings), with the radius, the chord, the rise and distances from a string to check it by. The cut list, the weight, the paint area and the NC file use the developed length; the NC file is the straight bar the saw cuts, with the roll in its notes. The radius and the developed length show under the field. The rise must be less than half the member's length.
 
-Clash and constructability checks, the analysis and the IFC and USD files still see the member straight, on the line between its ends, and connections at its ends stay square to that line: check them by hand.
+The clash and constructability checks and the IFC, USD and STEP files take the member on its arc, and so does the [analysis](topic:rolled-member-check). In a member made with this box, holes and copes are measured along that line and the connections at its ends are square to it, so the steel bends a little away from them: check those by hand. The next section offers another way.
+
+## Roll a member in several runs, to a helix, or with ends that follow the curve
+
+Press {{ui:Curve…}} under the member, or with several members selected. A picture and the figures to order it by change as you type, and nothing is changed until {{ui:Apply}}. Choose the {{ui:Shape}}:
+
+- {{ui:One arc}}: type any two of radius, chord, rise, angle and length along the arc. The others are worked out and shown in italics.
+- {{ui:Several runs}}: straight runs and bends, one after the other, each going on in the direction the one before ends in. A bend takes its radius and an angle or a length, the axis it is rolled about, and the side that is outside. {{ui:Arc with straight ends}} and {{ui:S curve}} fill in the list for you. {{ui:Its two ends}} says whether the end goes where the runs take it, or both ends stay and one straight run takes what is left.
+- {{ui:Helix}}: a stringer or a handrail round a plumb axis. Type the radius in plan to the middle of the section, and two of turn, height, climb and height in a full turn. {{ui:How the section stands}} says which way the web and the toes face. The section is square to the piece everywhere, and its side toward the axis stays level.
+
+Distances are to the middle of the section. When the member was drawn by its top or another line, that line moves to the middle and the steel stays where it was.
+
+With {{ui:Several runs}}, a {{ui:Helix}}, or an arc with {{ui:Ends, holes and connections follow the curve}} ticked:
+
+- Holes, copes, end cuts are measured **along the piece** from its start, as the shop measures them on the bar.
+- An end with no connection is cut square to the piece, or to the line between the ends, as you choose in {{ui:Ends cut square to}}. A connection that needs a sloped end, such as a shear tab on an arch, and a plumb or skewed cut of your own, cut it that way. Wherever the cut is not square to the piece, the bar is longer and is trimmed after rolling: its drawings give the angle and what comes off at each corner.
+- Connections, splices, base plates and [purlin cleats](topic:purlin-cleats) fit the direction the piece really has where they are. Plates and angles are flat, so when the piece curves more than 2 mm away from them within the connection, the problems list says so and by how much: give it a straight run there, or have the shop fit it.
+- It can be trimmed, extended, split and joined along its own line ([Trim, split and join members](topic:select-and-change#trim-split-and-join-members)).
+- The clash check, the IFC, USD and STEP files, trucks, lifts and scans take it where it really is, and so does the [analysis](topic:rolled-member-check).
+
+Double angles, plates and beams with camber or shear studs are not rolled this way. A curve that would run into itself, or with an inner side of no length, is refused, and the message says what to change.
+
+**What the shop gets.** The bar as cut, straight, with every place measured along it; each run by where it begins and ends on the bar, with its radius, angle, axis and outside; for a helix, the radius to bend the bar to, the twist over its length and its hand. Left and right hand pieces get different marks. The part and assembly drawings also show it [as rolled](topic:drawings#rolled-members-on-the-drawings), with what to measure to check the curve. The list, the weight and the NC file use the length along the piece.
+
+**Ask your bender.** A bend is marked as tight when the strain at its outer fiber is more than 12 times the strain at yield (AISC Design Guide 33, section 3.2). That is a reason to ask, not a limit: only the bender can say what the machine does with that section, how much extra length it needs at the ends, and whether a helix can be made. The app does not check it.
+
+A model with such a member opens in this version and later ones, and has no copy for 0.10.
 
 ## Camber a beam
 

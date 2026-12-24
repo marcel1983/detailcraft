@@ -11,7 +11,7 @@ A purlin cleat is a small plate that stands on the top of a beam, welded to it i
 ## Where it works
 
 - The **purlin** is a beam with a rectangular tube, channel or Z section, rolled or cold-formed. It runs over the support, or ends on it.
-- The **support** is a beam with an I, channel or rectangular tube section, level or on a slope.
+- The **support** is a beam with an I, channel or rectangular tube section, level, on a slope or [rolled to a curve](topic:place-members#roll-a-member-in-several-runs-to-a-helix-or-with-ends-that-follow-the-curve). On an arch each purlin stands square to the curve where it lies, so each one needs its own rotation. An arch made with {{ui:Curve: rise (0 = straight)}} alone is taken as the straight line between its ends: tick {{ui:Ends, holes and connections follow the curve}} in its {{ui:Curve…}} window first.
 - The purlin rests on the support's top and stands square to its slope. If it does not, the connection is refused and the message gives the {{ui:Rotation (°)}} to type for the purlin.
 
 ## Add cleats

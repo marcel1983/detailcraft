@@ -17,6 +17,7 @@
  *     analyse() → { frame, sol }                                   frame = { model, parts, nodes, skipped, notes, warnings }
  *     selection() → [id]                                           selected drawn members that can carry loads
  *     member(id) → { label, type: beam|column|brace, profile, start, end } | null
+ *     memberReach(id) → mm along which loads of it are placed, when that is not its length (optional)
  *     memberLength(id) → mm of the member as analysed, or null when it is not in the analysis (optional; else start → end)
  *     select(id), print(text), download(name, data, type), fileName()
  *     show(frame, sol, key, { mode, scale }) → { max, scale }, hide()   results on the model
@@ -427,7 +428,7 @@ export function framePanel(host) {
     const label = L ? t('frame.ui.f-at-u', { u: L.mark() }) : t('frame.ui.f-at');
     return el('input', { type: 'text', inputMode: 'decimal', className: C.input + ' fa-at', value: atText(l.a), 'aria-label': label, title: label, 'data-fa-point-at': c.id + ':' + i, onchange: (e) => {
       const s = String(e.target.value).trim(), v = s === '' ? NaN : L ? L.parse(s) : Number(s.replace(',', '.'));
-      const len = lengthOf(id);
+      const len = reachOf(id);
       if (!(v >= 0) || (len && v > len + 0.5)) { host.print(t('frame.ui.load-bad-at', { L: len ? lenText(len) : '' })); rerender(); return; }
       movePoint({ case: c.id, i, was: JSON.stringify(l) }, len ? Math.min(v, len) : v);
     } });
@@ -439,6 +440,8 @@ export function framePanel(host) {
     const m = host.member(id);
     return m ? Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]) : 0;
   };
+  /** How far along it a load can be put: positions of a member rolled to one arc are measured on its chord (host.memberReach). */
+  const reachOf = (id) => (host.memberReach ? host.memberReach(id) || 0 : lengthOf(id));
   const r3 = (v) => String(Number(v.toFixed(3)) || 0);
   const typed = (s) => (String(s).trim() === '' ? NaN : Number(String(s).replace(',', '.')));
   const draftLoad = (members) => {
@@ -525,7 +528,7 @@ export function framePanel(host) {
       const num = (s) => (String(s).trim() === '' ? null : L ? L.parse(s) : Number(String(s).replace(',', '.')));
       const aa = num(form.a), bb = num(form.b);
       if ((aa !== null && !(aa >= 0)) || (bb !== null && !(bb > (aa ?? 0)))) { host.print(t('frame.ui.load-bad-range')); return; }
-      const past = form.kind === 'point' || form.kind === 'udl' ? ids.map(lengthOf).find((len) => len > 0 && ((form.kind === 'point' ? (aa ?? 0) : (aa ?? 0) + 1) > len + 0.5 || (form.kind === 'udl' && bb !== null && bb > len + 0.5))) : undefined;
+      const past = form.kind === 'point' || form.kind === 'udl' ? ids.map(reachOf).find((len) => len > 0 && ((form.kind === 'point' ? (aa ?? 0) : (aa ?? 0) + 1) > len + 0.5 || (form.kind === 'udl' && bb !== null && bb > len + 0.5))) : undefined;
       if (past !== undefined) { host.print(t('frame.ui.load-bad-at', { L: lenText(past) })); return; }
       change(t('frame.ui.undo-load-add', { n: ids.length }), (x) => {
         const c = x.cases.find((q) => q.id === form.case);
@@ -720,6 +723,7 @@ export function framePanel(host) {
     const res = brkNow();
     if (!res) { out.push(note(brk && brk.version !== host.version() ? t('frame.des.stale') : t('frame.break.none-yet'), { 'data-fa-break-state': '' })); return el('div', { className: C.block + ' fa-break' }, ...out); }
     const r = res.reserve;
+    if (result?.frame?.model.members.some((m) => m.bent)) out.push(note(t('frame.break.curved'), { 'data-fa-break-curved': '' }));
     if (res.combo) out.push(note(t('frame.break.combo', { name: res.combo.name, util: pct(res.combo.util), member: host.member(res.combo.member)?.label || res.combo.member || '' }), { 'data-fa-break-combo': '' }));
     if (r && r.factor !== null) out.push(note(t(r.bounded === false ? 'frame.break.reserve-unbounded' : 'frame.break.reserve', { f: Number((r.bounded === false ? r.atLeast : r.factor).toPrecision(3)) }), { 'data-fa-break-reserve': '' }));
     out.push(table([t('frame.break.col-what'), t('frame.des.util'), t('frame.break.col-factor'), t('frame.des.state')], [1, 2], res.findings.map((f) => el('tr', { 'data-fa-break-row': f.kind + ':' + (f.failing ? 'fail' : 'ok') },
@@ -797,7 +801,7 @@ export function framePanel(host) {
     if (nLost) out.push(note(t('frame.lost.results', { n: nLost }), { className: C.note + ' fa-warn', 'data-fa-des-lost': '' }));
     const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
     if (bent.length) out.push(note(t('frame.des.defl-over', { n: bent.length, lim: res.design.deflLimit, list: bent.slice(0, 8).map((m) => (host.member(m.defl.part)?.label || m.defl.part) + ' ' + (L ? L.small(m.defl.value) + ' ' + L.smallMark() : f2(m.defl.value) + ' mm') + ' (' + pct(m.defl.ratio) + ')').join(', ') }), { className: C.note + ' fa-warn', 'data-fa-des-defl': '' }));
-    const rows = [...res.members.entries()].sort((x, y) => (y[1].util ?? -1) - (x[1].util ?? -1));
+    const rows = [...res.members.entries()].filter(([, m]) => !m.more).sort((x, y) => (y[1].util ?? -1) - (x[1].util ?? -1));
     const idOf = (k) => { for (const [id, list] of result.frame.parts) if (list.some((q) => q.k === k)) return id; return null; };
     out.push(table([t('frame.rep.member'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set'), t('frame.des.len-both') + ' (' + (L ? L.mark() : 'mm') + ')'], [2, 6], rows.map(([k, m]) => {
       const id = idOf(k), lab = id ? host.member(id)?.label || id : m.id;

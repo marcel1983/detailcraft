@@ -4,7 +4,7 @@ summary: Sujete una correa de tubo o perfil en U sobre la viga que cruza con una
 section: tasks
 order: 32
 keywords: correa, placa de correa, placa de correa, correa de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, perfil en U, canal, placa, conectar
-from: 651b1ff4
+from: 3bb6c9ec
 ---
 
 Una placa de correa es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra la correa se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa una correa sobre una viga, coloca la placa, taladra ambas y añade los tornillos y la soldadura.
@@ -12,7 +12,7 @@ Una placa de correa es una placa pequeña que se apoya en la parte superior de u
 ## Dónde funciona
 
 - La **correa** es una viga de sección de tubo rectangular, perfil en U o en Z, laminada o conformada en frío. Pasa sobre el apoyo, o termina en él.
-- El **apoyo** es una viga de sección en I, en U o de tubo rectangular, a nivel o con pendiente.
+- El **apoyo** es una viga de sección en I, en U o de tubo rectangular, a nivel, con pendiente o [curvada](topic:place-members#roll-a-member-in-several-runs-to-a-helix-or-with-ends-that-follow-the-curve). En un arco cada correa está a escuadra con la curva en el lugar donde descansa, así que cada una lleva su propio giro. Un arco hecho solo con {{ui:Curva: flecha (0 = recto)}} se toma como la línea recta entre sus extremos: marque antes {{ui:Los extremos, agujeros y conexiones siguen la curva}} en su ventana {{ui:Curva…}}.
 - La correa descansa en la parte superior del apoyo y está a escuadra con su pendiente. Si no lo está, la conexión se rechaza y el mensaje da el {{ui:Giro (°)}} que hay que escribir para la correa.
 
 ## Añadir placas de correa

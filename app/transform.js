@@ -27,7 +27,7 @@
  * manyPatchable(state, ids) / applyToMany(tx, state, ids, field, value) — one property on several members at once
  * (profile, plate thickness / width, material, position, rotation); members it does not apply to are counted.
  */
-import { add, frame, voffFor, dot, sub, toWorld } from './geom.js';
+import { add, mul, frame, voffFor, dot, sub, toWorld } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
@@ -40,6 +40,7 @@ import { isGenTag } from './gen-kinds.js';
 import { genMoves, moveGen, printsOf } from './gen-make.js';   // the forms of the generators follow their steel
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { solve as stairSolve } from './steelstair/steelstair.js';
+import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
 
 const R = Math.PI / 180;
@@ -97,16 +98,16 @@ function rotationFor(start, end, want) {
  * One member through xf: { start, end, rotation, position, holes, cuts, curve?, note, turned }.
  * For a mirror the section is re-placed by its own symmetry (see the header); `kind` is the profile kind.
  */
-export function transformMember(m, xf, kind, unequal = false, cutLength = Math.hypot(...sub(m.end, m.start))) {   // cutLength: the steel's length between its cut ends
+export function transformMember(m, xf, kind, unequal = false, cutLength = m.curve?.kind ? lineOfMember(m).dev : Math.hypot(...sub(m.end, m.start))) {   // cutLength: the steel's length between its cut ends
   const f = frame(m.start, m.end, m.rotation);
   let start = applyPt(xf, m.start), end = applyPt(xf, m.end);
   const U = applyDir(xf, f.u), V = applyDir(xf, f.v);
   let wantV = V, position = m.position, holes = m.holes.map((h) => ({ ...h })), cuts = m.cuts.map((c) => ({ ...c }));
-  let note = null, turned = false;
+  let note = null, turned = false, S = [[-1, 0], [0, 1]];   // S: a direction (u, v) of the section on the image's section
   if (xf.det < 0) {
     if (kind === 'C' || kind === 'LC') {
       // channel (rolled or cold formed): the image is the channel turned over about u — v' = −V, top and bottom swap
-      wantV = neg(V);
+      wantV = neg(V); S = [[1, 0], [0, -1]];
       position = m.position === 'top' ? 'bottom' : m.position === 'bottom' ? 'top' : m.position;
       for (const h of holes) {
         if (h.face === 'web') { h.y = -h.y; slopeOver(h); }
@@ -116,13 +117,13 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
     } else if ((kind === 'L' && unequal) || kind === 'Z') {
       // unequal angle or Z: its legs (a Z's web and flanges) must stay on U and V, and U, V and the mirrored axis are left-handed, so the piece runs the other way
       // (the same piece of steel turned end for end, which is how a shop makes the opposite hand): holes and copes follow it
-      [start, end] = [end, start];
+      [start, end] = [end, start]; S = [[1, 0], [0, 1]];
       for (const h of holes) { h.x = clean(cutLength - h.x); slopeOver(h); }   // holes are measured from the steel's cut start, which a connection may set back from the line's
       for (const c of cuts) c.end = c.end === 'start' ? 'end' : 'start';
       turned = true;
     } else if (kind === 'L') {
       // equal angle: symmetric about its diagonal — u' = V, v' = U; the line keeps the section where it was
-      wantV = U;
+      wantV = U; S = [[0, 1], [1, 0]];
       for (const h of holes) h.face = h.face === 'web' ? 'bottom' : h.face === 'bottom' ? 'web' : h.face;   // the legs trade places
       for (const c of cuts) if (c.kind === 'skew') [c.web, c.flange] = [c.flange, c.web];
       if (m.position !== 'middle') note = 'angle-offset';
@@ -136,10 +137,15 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = Math.h
       for (const c of cuts) { if (c.kind === 'skew' && c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }
+  for (const h of holes) h.y = clean(h.y);
+  if (m.curve?.kind && xf.det < 0) {   // its image bends to the image's side of the section, and a helix climbs the other way round; it is laid from the image of its first end
+    const W = lineOfMember(m), q = W.at(turned ? W.dev : 0), sg = turned ? -1 : 1, side = add(mul(q.u, S[1][0]), mul(q.v, S[1][1]));
+    const curve = turnedOver(m.curve, S, { swap: turned, flip: true });
+    return { ...placeAt(curve, applyPt(xf, q.p), applyDir(xf, mul(q.x, sg)), applyDir(xf, side)), position, holes, cuts, note, turned, curve };
+  }
   start = cleanPt(start); end = cleanPt(end);
   const rotation = rotationFor(start, end, wantV);
-  for (const h of holes) h.y = clean(h.y);
-  return { start, end, rotation, position, holes, cuts, note, turned, ...(m.curve ? { curve: curveThrough(m.curve, f, xf, frame(start, end, rotation)) } : {}) };
+  return { start, end, rotation, position, holes, cuts, note, turned, ...(m.curve?.kind ? { curve: m.curve } : m.curve ? { curve: curveThrough(m.curve, f, xf, frame(start, end, rotation)) } : {}) };
 }
 
 /** A slot seen the other way round on its face: its slope is the other way. */
@@ -422,8 +428,8 @@ export function manyPatchable(state, ids) {
   gather('plateW', (m) => m.type === 'plate' && !m.outline && !m.shell, (m) => plateDim(m, 'b'));   // a shaped plate's width is its outline's
   gather('material', () => true, (m) => m.material);
   gather('finish', () => true, (m) => m.finish || '');
-  gather('position', (m) => m.type !== 'plate', (m) => m.position);
-  gather('rotation', () => true, (m) => m.rotation);
+  gather('position', (m) => m.type !== 'plate' && !m.curve?.kind, (m) => m.position);
+  gather('rotation', (m) => m.curve?.kind !== 'helix', (m) => m.rotation);
   gather('camber', (m) => m.type === 'beam' && !m.curve, (m) => m.camber || 0);   // a rolled beam has none (studs.js)
   gather('studs', (m) => m.type === 'beam' && !m.curve, (m) => (m.studs ? JSON.stringify(m.studs) : ''));
   return out;
@@ -444,8 +450,8 @@ export function applyToMany(tx, state, ids, field, value) {
       if (!(t > 0 && w > 0)) throw new Error('bad-plate');
       patch = { profile: plateName(t, w) };
     } else if (field === 'material' || field === 'finish') patch = { [field]: value };
-    else if (field === 'position' && m.type !== 'plate') patch = { position: value };
-    else if (field === 'rotation') patch = { rotation: Number(value) };
+    else if (field === 'position' && m.type !== 'plate' && !m.curve?.kind) patch = { position: value };
+    else if (field === 'rotation' && m.curve?.kind !== 'helix') patch = { rotation: Number(value) };
     else if ((field === 'camber' || field === 'studs') && m.type === 'beam' && !m.curve) patch = { [field]: value || null };
     if (!patch) { skipped++; continue; }
     if (m.gen && field !== 'camber' && field !== 'studs' && field !== 'finish') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)

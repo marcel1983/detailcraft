@@ -43,6 +43,7 @@ import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
 import { studPlaces, studsAt, CAMBER_MAX } from './studs.js';
 import { bare, lineIn, reseat } from './hand-welds.js';   // welds put in by hand
+import { isRolled, lookOn, nearestOf, planeOn, touchingAt, piece, joined } from './curve-edit.js';   // members of several runs and helices
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
@@ -71,8 +72,9 @@ function builtAround(state, ids) {
 /** A member as the edits look at it: f its frame, L its line's length, a and b where its steel starts and ends along the line. */
 function look(state, built, m) {
   const f = frame(m.start, m.end, m.rotation), prof = getProfile(m.profile, state.profiles), part = built?.byId.get(m.id);
+  if (isRolled(m)) { const a = part?.curve.a || 0, o = lookOn(m); return { m, f, prof, part, ...o, a, b: part ? a + part.length : o.L, voff: 0 }; }   // measured along its own line
   const a = part ? dot(sub(part.frame.o, m.start), f.x) : 0;
-  return { m, f, prof, part, L: f.len, a, b: part ? a + part.length : f.len, voff: prof ? voffFor(m.position, prof.depth) : 0 };
+  return { m, f, prof, part, L: f.len, a, b: part ? a + part.length : f.len, along: (p) => dot(sub(p, m.start), f.x), voff: prof ? voffFor(m.position, prof.depth) : 0 };
 }
 /** How far a hole reaches along its part, each way. */
 const reach = (h) => Math.max(h.d, h.cone?.D || 0) / 2 + (h.slot ? h.slot.run / 2 * Math.abs(Math.cos(h.slot.a * Math.PI / 180)) : 0);
@@ -92,12 +94,12 @@ function crossing(m, o) {
 }
 /** The stretch of member S (look) a connection takes: its joint, its holes in the member and its plates on it, along the line. */
 function connRange(state, built, c, S) {
-  const id = S.m.id, by = (k) => state.members.find((m) => m.id === k), end = endOf(state, c, id), along = (p) => dot(sub(p, S.m.start), S.f.x);
-  const guests = end ? [] : (kindAsk(c, 'guests', c, id) || []).map((g) => ({ m: by(g.id), end: g.end })).filter((g) => g.m), spot = (g) => (g.end ? along(g.m[g.end]) : crossing(S.m, g.m)?.x ?? 0);
+  const id = S.m.id, by = (k) => state.members.find((m) => m.id === k), end = endOf(state, c, id), along = S.along, way = (x) => (S.W ? S.W.at(x).x : S.f.x), meet = (o) => (S.W || isRolled(o) ? nearestOf(S.m, o) : crossing(S.m, o));
+  const guests = end ? [] : (kindAsk(c, 'guests', c, id) || []).map((g) => ({ m: by(g.id), end: g.end })).filter((g) => g.m), spot = (g) => (g.end ? along(g.m[g.end]) : meet(g.m)?.x ?? 0);
   const x = end ? (end === 'start' ? 0 : S.L) : guests.length ? spot(guests[0]) : 0, xs = [x];
   for (const { m: guest, end: e } of guests) {   // what frames in sits on one piece, all its width
     const gp = getProfile(guest.profile, state.profiles), at = spot({ m: guest, end: e }), g = frame(guest.start, guest.end, guest.rotation);
-    if (gp) { const k = (Math.abs(dot(g.u, S.f.x)) * gp.width + Math.abs(dot(g.v, S.f.x)) * gp.depth) / 2; xs.push(at - k, at + k); }
+    if (gp) { const k = (Math.abs(dot(g.u, way(at))) * gp.width + Math.abs(dot(g.v, way(at))) * gp.depth) / 2; xs.push(at - k, at + k); }
   }
   for (const h of S.part?.holes || []) if (h.conn === c.id) xs.push(S.a + h.x - reach(h), S.a + h.x + reach(h));
   for (const p of built.parts) if (p.conn === c.id && p.attachTo === id) for (const s of [0, p.length]) xs.push(...sectionBoxAt(p.frame, s, p.profile.width, p.profile.depth, p.voff).map(along));
@@ -105,7 +107,7 @@ function connRange(state, built, c, S) {
 }
 /** The stretch a part welded to S takes. */
 function weldedRange(state, m, S) {
-  const f = frame(m.start, m.end, m.rotation), p = getProfile(m.profile, state.profiles), xs = [0, f.len].flatMap((s) => sectionBoxAt(f, s, p?.width || 0, p?.depth || 0, p ? voffFor(m.position, p.depth) : 0)).map((q) => dot(sub(q, S.m.start), S.f.x));
+  const f = frame(m.start, m.end, m.rotation), p = getProfile(m.profile, state.profiles), xs = [0, f.len].flatMap((s) => sectionBoxAt(f, s, p?.width || 0, p?.depth || 0, p ? voffFor(m.position, p.depth) : 0)).map(S.along);
   return { lo: Math.min(...xs), hi: Math.max(...xs) };
 }
 
@@ -117,7 +119,7 @@ function refusal(m, prof, locked) {
   if (!m) return new Error(t('model.err.member-gone'));
   if (locked.has(m.id)) return no('locked');
   if (!prof) return new Error(t('model.err.profile-unknown', { name: m.profile }));
-  if (m.curve) return no('curved');
+  if (m.curve && !isRolled(m)) return no('curved');
   if (m.builtup || m.role) return no('builtup');
   if (m.outline) return no('outline');
   if (m.bends) return no('bent');
@@ -188,7 +190,8 @@ function planeOf(state, T) {
   return null;
 }
 /** Where the line of S meets a plane. */
-function meets(S, P) {
+function meets(S, P, end = 'near') {
+  if (S.W) { const q = planeOn(S.m, P, end); if (!q) throw no('miss'); if (q.steep < 0.02) throw no('parallel'); if (S.which) S.which(q.which); return q.x; }
   const nx = dot(P.n, S.f.x);
   if (Math.abs(nx) < 0.02) throw no('parallel');   // about a degree: the end would run away along it
   return dot(P.n, sub(P.p, S.m.start)) / nx;
@@ -199,7 +202,13 @@ function targetMember(state, S, id) {
   const m = state.members.find((x) => x.id === id), prof = m && getProfile(m.profile, state.profiles);
   if (!m || !prof) throw no('target');
   if (m.id === S.m.id) throw no('itself');
-  if (m.curve) throw no('target-curved');
+  if (m.curve && !isRolled(m)) throw no('target-curved');
+  if (S.W || isRolled(m)) {   // where they pass nearest; from there on each is the straight member that touches it
+    const Q = look(state, null, m), X = nearestOf(S.m, m), room = (size(S) + size({ prof })) / 2 + 50, k = X.k;
+    if (X.off > room) throw no('miss');
+    const A = S.W ? touchingAt(S, X.x) : S, B = touchingAt(Q, k); if (Math.abs(dot(A.f.x, B.f.x)) > 0.99995) throw no('parallel');
+    return { T: B, X, from: A };
+  }
   const T = look(state, null, m), X = crossing(S.m, m);
   if (!X) throw no('parallel');
   const mid = (Q) => { const o = mul(Q.f.v, Q.voff); return { start: add(Q.m.start, o), end: add(Q.m.end, o) }; };
@@ -241,7 +250,7 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
   function applyTrim(S, plan) {
     const m = S.m, id = m.id;
     if (m.gen) tx.detachMember(id);
-    tx.updateMember(id, { start: plan.start, end: plan.end, holes: plan.holes, ...(plan.cuts ? { cuts: plan.cuts } : {}), ...(plan.studs ? { studs: plan.studs.studs } : {}) });
+    tx.updateMember(id, { ...(plan.shape || { start: plan.start, end: plan.end }), holes: plan.holes, ...(plan.cuts ? { cuts: plan.cuts } : {}), ...(plan.studs ? { studs: plan.studs.studs } : {}) });
     if (plan.studs) { studs += plan.studs.lost; if (plan.studs.bare) bare++; }
     if (m.camber && Math.abs(plan.s1 - plan.s0 - S.L) > TOL) camber.push({ id, was: m.camber, now: [m.camber] });
     if (plan.cut !== undefined) {
@@ -260,16 +269,25 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
   }
 }
 
+/** A stretch of a rolled member; an end cut square to the line between the ends would be cut another way once that line is another. */
+function rolledPiece(m, a, b) { if (m.curve.chordCut) throw no('chord-cut'); return piece(m, a, b); }
 /** Where a trim leaves a member: { which, s0, s1 (its new line along the old one), start, end, holes, lost, cut? }. Throws the reason it cannot. */
 function planTrim(state, built, S, target, end, gap, fit) {
-  const { m, f, L } = S;
-  let P = planeOf(state, target), X = null, T = null, x;
-  if (P) x = meets(S, P); else ({ T, X } = targetMember(state, S, target.id), x = X.x);
+  const { m, L } = S;
+  let { f } = S, P = planeOf(state, target), X = null, T = null, from = S, x;
+  if (P) x = meets(S, P, end); else ({ T, X, from = S } = targetMember(state, S, target.id), x = X.x);
   const which = end === 'start' || end === 'end' ? end : Math.abs(x) < Math.abs(L - x) ? 'start' : 'end', out = which === 'end' ? 1 : -1;   // out: the way the member runs out of that end
-  if (T && target.at !== 'line') { P = faceOf(S, T, other(which)); x = dot(sub(P.p, m.start), f.x); }   // P.p is on the section's middle line
+  if (T && target.at !== 'line') { P = faceOf(from, T, other(which)); x = S.W ? meets(S, P, which) : dot(sub(P.p, m.start), f.x); }   // P.p is on the section's middle line
   let cut;
   if (fit && P) {
     if (m.type === 'plate') throw no('fit-plate');
+    if (S.W) {   // the face as it is seen from the direction the piece has at its new end; its longest point is past that place, where it goes another way again
+      const x0 = x; let F, d = 0;
+      for (let i = 0; i < 12; i++) { const E = touchingAt(S, x0 + d); f = { ...E.f, o: E.at.p }; const nx = dot(P.n, f.x); if (Math.abs(nx) < 0.02) throw no('parallel'); F = { c: dot(P.n, sub(P.p, E.at.p)) / nx - out * gap, ku: -dot(P.n, f.u) / nx, kv: -dot(P.n, f.v) / nx }; const e = F.c + out * (Math.abs(F.ku) * S.prof.width / 2 + Math.abs(F.kv) * S.prof.depth / 2); d += e; F.c -= e; if (Math.abs(e) < 1e-6) break; }
+      x = x0 + d; const c = faceCut(F, which, f, S.prof.width, S.prof.depth, 0);
+      if (c === null) throw no('fit-angle');
+      cut = c || null;
+    } else {
     const nx = dot(P.n, f.x);
     if (Math.abs(nx) < 0.02) throw no('parallel');
     const F = { c: (dot(P.n, sub(P.p, m.start)) - S.voff * dot(P.n, f.v)) / nx - out * gap, ku: -dot(P.n, f.u) / nx, kv: -dot(P.n, f.v) / nx };
@@ -278,6 +296,7 @@ function planTrim(state, built, S, target, end, gap, fit) {
     const c = faceCut(F, which, f, S.prof.width, S.prof.depth, x);
     if (c === null) throw no('fit-angle');
     cut = c || null;
+    }
   } else x -= out * gap;
   const s0 = which === 'start' ? x : 0, s1 = which === 'end' ? x : L;
   if (s1 - s0 < MIN_PIECE) throw no('trim-short', { min: MIN_PIECE });
@@ -318,6 +337,7 @@ function planTrim(state, built, S, target, end, gap, fit) {
     const places = studsOf(S), on = places.length ? studsOn(S, places, a, b) : null;   // a layout with no room keeps saying so
     if (on) studs = { ...on, lost: places.length * m.studs.rows - on.n, bare: b - a > S.b - S.a + TOL };
   }
+  if (S.W) return { which, s0, s1, holes, lost, cut, cuts, studs, shape: rolledPiece(m, s0, s1) };
   return { which, s0, s1, holes, lost, cut, cuts, studs, start: which === 'start' ? at(m, x) : m.start, end: which === 'end' ? at(m, x) : m.end };
 }
 
@@ -339,7 +359,7 @@ function stationsOf(state, S, how, gap) {
     return Array.from({ length: n - 1 }, (_, i) => (i + 1) * (p + gap) - gap / 2);
   }
   if (how.kind === 'distance') { const x = Number(how.x); if (!Number.isFinite(x)) throw no('split-off'); return [how.from === 'end' ? S.L - x : x]; }
-  if (how.kind === 'point') { const p = how.p.map(Number); if (p.length !== 3 || !p.every(Number.isFinite)) throw no('split-off'); return [dot(sub(p, S.m.start), S.f.x)]; }
+  if (how.kind === 'point') { const p = how.p.map(Number); if (p.length !== 3 || !p.every(Number.isFinite)) throw no('split-off'); return [S.along(p)]; }
   if (how.kind === 'member') return [targetMember(state, S, how.id).X.x];
   return [meets(S, planeOf(state, how))];
 }
@@ -353,6 +373,7 @@ export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
     if (why) throw why;
     const S = look(state, built, m), cuts = stationsOf(state, S, how, g);
     if (cuts.some((x) => x <= 0 || x >= S.L)) throw no('split-off');
+    if (S.W && m.curve.chordCut) throw no('chord-cut');
     const plan = planSplit(state, built, S, piecesOf(S.L, cuts, g), locked);
     return () => {
       const was = S.m.camber, made = applySplit(tx, S, plan);
@@ -391,7 +412,7 @@ function planSplit(state, built, S, runs, locked) {
   for (const [id, i] of welded) { const w = i ? lockedOther(state, locked, id) : null; if (w) throw w; }
   // welds put in by hand: each stays whole, on the piece it is on; one that has no place now stays with the first
   const hand = (state.welds || []).filter((w) => w.on.includes(m.id)).map((w) => {
-    const path = lineIn(w, state, new Map([...(built?.byId || [])].filter(([id]) => id !== m.id))), x = path?.map((p) => dot(sub(p, m.start), S.f.x));
+    const path = lineIn(w, state, new Map([...(built?.byId || [])].filter(([id]) => id !== m.id))), x = path?.map(S.along);
     const i = x ? on(Math.min(...x), Math.max(...x), no('split-weld', { id: w.id })) : 0, far = i ? w.on.find((id) => id !== m.id) : null, l = far && lockedOther(state, locked, far.split('.')[0]);
     if (l) throw l;
     return [w, i, path];
@@ -401,26 +422,26 @@ function planSplit(state, built, S, runs, locked) {
 }
 
 function applySplit(tx, S, { runs, holes, slots, conns, welded, hand, studs, camber }) {
-  const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]);
+  const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]), shape = (i) => (S.W ? rolledPiece(m, ...runs[i]) : { start: P[i][0], end: P[i][1] });
   if (m.gen) tx.detachMember(id);
-  const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m;
+  const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m; const line = runs.map((_, i) => shape(i));
   const made = [id], beam = (i) => ({ ...(camber ? { camber: camber[i] || null } : {}), ...(studs ? { studs: studs[i] } : {}) });
   // a plate's edges: 0 and 2 along it, 1 across its end, 3 across its start (plate.js rectOutline)
   const edges = (i) => src.preps.filter((g) => g.edge === 0 || g.edge === 2 || (g.edge === 3 && i === 0) || (g.edge === 1 && i === n));
   for (let i = 1; i <= n; i++) {
-    const nid = tx.addMember({ ...like, ...beam(i), start: P[i][0], end: P[i][1] });
+    const nid = tx.addMember({ ...like, ...beam(i), ...line[i] });
     for (const h of holes[i]) tx.addHole(nid, h);
     if (i === n) for (const c of src.cuts) if (c.end === 'end') tx.addCut(nid, c);
     for (const c of slots[i]) tx.addCut(nid, c);
     for (const g of edges(i)) tx.addPrep(nid, g);
     made.push(nid);
   }
-  tx.updateMember(id, { start: P[0][0], end: P[0][1], ...beam(0), holes: holes[0], cuts: [...src.cuts.filter((c) => c.end && c.end !== 'end'), ...slots[0]], ...(src.preps.length ? { preps: edges(0) } : {}) });
+  tx.updateMember(id, { ...line[0], ...beam(0), holes: holes[0], cuts: [...src.cuts.filter((c) => c.end && c.end !== 'end'), ...slots[0]], ...(src.preps.length ? { preps: edges(0) } : {}) });
   for (const [c, i] of conns) if (i) repoint(tx, c, id, made[i]);
   for (const [w, i] of welded) if (i) { const x = tx.s.members.find((q) => q.id === w); tx.setAttach([w], made[i], x.weld || 0); }
   tx.putWelds(hand.map(([w, i, path]) => moveWeld(tx, w, id, made[i], path)));
   const pieceAt = (x) => { let best = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - x, x - b, 0); if (e < d - EPS) { d = e; best = i; } }); return best; };
-  for (const w of tx.s.spotWelds || []) if (w.on === id) w.on = made[pieceAt(dot(sub(w.p, m.start), S.f.x))];
+  for (const w of tx.s.spotWelds || []) if (w.on === id) w.on = made[pieceAt(S.along(w.p))];
   const q = tx.s.weldQc?.asm?.[id];
   if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k })), q);
   withAnalysis(tx, (A) => {
@@ -472,7 +493,10 @@ export function joinMembers(tx, ids) {
   order.sort((p, q) => key(p) - key(q) || list.indexOf(p.id) - list.indexOf(q.id));
   let keep = order[0].id, splices = 0;
   const bent = order.filter((m) => m.camber).map((m) => ({ c: m.camber, l: len(sub(m.end, m.start)) })), had = bent.map((q) => q.c);
-  for (const m of order.slice(1)) splices += joinTwo(tx, keep, m.id);
+  if (order.some(isRolled)) {   // there is no one line to put them in order by: each time the one that is nearest to an end of what is joined already
+    const ends = (m) => [m.start, m.end], near = (m) => { const K = tx.s.members.find((q) => q.id === keep); return Math.min(...ends(K).flatMap((p) => ends(m).map((q) => len(sub(p, q))))); }, left = order.slice(1);
+    while (left.length) { const m = left.reduce((b, q) => (near(q) < near(b) ? q : b)); left.splice(left.indexOf(m), 1); splices += joinTwo(tx, keep, m.id); }
+  } else for (const m of order.slice(1)) splices += joinTwo(tx, keep, m.id);
   if (bent.length) {   // worked out once from all the pieces: pair after pair, what each rounding leaves grows with the length
     const m = tx.s.members.find((q) => q.id === keep), k = len(sub(m.end, m.start)) ** 2 / bent.reduce((s, q) => s + q.l ** 2, 0), c = bent.reduce((s, q) => s + q.c, 0) * k;
     tx.updateMember(keep, { camber: wholeCamber(c, 0.0005 * bent.length * k) });
@@ -481,6 +505,15 @@ export function joinMembers(tx, ids) {
   return { id: keep, joined: order.length, splices, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
 }
 
+const S2 = (S) => !!S.W;
+/** The two ends of a rolled member and another that are nearest each other: which, how far apart, and the direction and section of each there. */
+function meetEnds(A, B) {
+  for (const S of [A, B]) { if (S.m.curve?.chordCut) throw no('chord-cut'); if (!S.W && S.voff) throw no('join-middle'); }
+  const at2 = (S, e) => { const W = S.W || lookOn(S.m).W, q = W.at(e === 'start' ? 0 : W.dev); return { p: q.p, f: { x: q.x, u: q.u, v: q.v } }; };
+  let best = null;
+  for (const eA of ['start', 'end']) for (const eB of ['start', 'end']) { const p = at2(A, eA), q = at2(B, eB), d = sub(q.p, p.p), l = len(d); if (!best || l < best.l) best = { eA, eB, l, fA: p.f, fB: q.f, sx: eA === eB ? -1 : 1, apart: l < TOL ? l : dot(d, p.f.x) * (eA === 'end' ? 1 : -1) }; }
+  return best;
+}
 /** b becomes part of a. Returns how many splices between them went. */
 function joinTwo(tx, aId, bId) {
   const state = tx.s, locked = lockedIds(state), A0 = state.members.find((m) => m.id === aId), B0 = state.members.find((m) => m.id === bId);
@@ -490,15 +523,18 @@ function joinTwo(tx, aId, bId) {
   if (a.material.toUpperCase() !== b.material.toUpperCase()) throw no('join-material');
   if ((a.finish || '').toUpperCase() !== (b.finish || '').toUpperCase()) throw no('join-finish');
   if ((a.phase || 1) !== (b.phase || 1)) throw no('join-phase');
-  const sx = Math.sign(dot(A.f.x, B.f.x)), along = (p) => dot(sub(p, a.start), A.f.x), off = (p) => len(sub(sub(p, a.start), mul(A.f.x, along(p))));
-  if (Math.abs(dot(A.f.x, B.f.x)) < 0.9999 || off(b.start) > TOL || off(b.end) > TOL) throw no('join-line');
-  let eA = null, eB = null, apart = Infinity;
-  for (const p of ['start', 'end']) for (const q of ['start', 'end']) {
-    const out = p === 'end' ? 1 : -1, d = out * (along(b[q]) - along(a[p])), beyond = out * (along(b[other(q)]) - along(b[q]));
-    if (beyond > 0 && Math.abs(d) < Math.abs(apart)) [eA, eB, apart] = [p, q, d];
+  const J = S2(A) || S2(B) ? meetEnds(A, B) : null, sx = J ? J.sx : Math.sign(dot(A.f.x, B.f.x)), along = (p) => dot(sub(p, a.start), A.f.x), off = (p) => len(sub(sub(p, a.start), mul(A.f.x, along(p))));
+  let eA = J?.eA || null, eB = J?.eB || null, apart = J ? J.apart : Infinity;
+  if (!J) {
+    if (Math.abs(dot(A.f.x, B.f.x)) < 0.9999 || off(b.start) > TOL || off(b.end) > TOL) throw no('join-line');
+    for (const p of ['start', 'end']) for (const q of ['start', 'end']) {
+      const out = p === 'end' ? 1 : -1, d = out * (along(b[q]) - along(a[p])), beyond = out * (along(b[other(q)]) - along(b[q]));
+      if (beyond > 0 && Math.abs(d) < Math.abs(apart)) [eA, eB, apart] = [p, q, d];
+    }
   }
   if (!eA || apart > JOIN_GAP || apart < -TOL) throw no('join-apart', { max: JOIN_GAP });
-  const { su, sv } = sameSection(A, B);
+  const { su, sv } = J ? sameSection({ ...A, f: J.fA }, { ...B, f: J.fB }) : sameSection(A, B), R = J ? joined(a, b, eA, eB, su, sv) : null;
+  if (R?.why) throw no(R.why);
   if ((a.attach || null) !== (b.attach || null) && b.attach !== a.id && a.attach !== b.id) throw no('join-asm');
   // the joint itself: only the splice between the two may be there
   const splices = [], moves = [];
@@ -516,8 +552,8 @@ function joinTwo(tx, aId, bId) {
     moves.push([c, e]);
   }
   for (const [S, e] of [[A, eA], [B, eB]]) if (S.m.cuts.some((c) => c.end === e)) throw no('join-cut');
-  const start = eA === 'end' ? a.start : b[other(eB)], end = eA === 'end' ? b[other(eB)] : a.end, zero = along(start), L = along(end) - zero;
-  const shiftA = -zero, toB = (x) => along(b.start) - zero + sx * x;   // a place along b, along the joined line
+  const start = eA === 'end' ? a.start : b[other(eB)], end = eA === 'end' ? b[other(eB)] : a.end, zero = J ? 0 : along(start), L = J ? A.L + B.L + R.gap : along(end) - zero, b0 = J && (eA === 'end' ? A.L + R.gap : 0);
+  const shiftA = J ? (eA === 'end' ? 0 : B.L + R.gap) : -zero, toB = J ? (x) => b0 + (sx > 0 ? x : B.L - x) : (x) => along(b.start) - zero + sx * x;   // a place along b, along the joined line
   const newA = eA === 'end' ? A.a : eB === 'end' ? B.a : B.L - B.b;     // how far the steel starts behind the line, as at that end now
   const holes = a.holes.map((h) => ({ ...h, x: tidy(shiftA + A.a + h.x - newA) }));
   const turnA = (s) => (s.a === undefined ? s : { ...s, a: (180 - s.a) % 180 });
@@ -564,7 +600,7 @@ function joinTwo(tx, aId, bId) {
   const name = a.name || b.name;
   if (a.attach === b.id) { const m = b.attach || null; tx.setAttach([a.id], m, m ? b.weld || 0 : 0); }
   for (const [w, size_] of weldedOn) tx.setAttach([w], a.id, size_);
-  tx.updateMember(a.id, { start, end, name, ...beam, holes: holes.slice(0, a.holes.length), ...(a.cuts.some((c) => isPartCut(c) && !c.end) ? { cuts: a.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(shiftA + A.a + c.x - newA) } : c)) } : {}), ...(preps ? { preps } : {}) });
+  tx.updateMember(a.id, { ...(R ? { start: R.start, end: R.end, rotation: R.rotation, curve: R.curve, position: 'middle' } : { start, end }), name, ...beam, holes: holes.slice(0, a.holes.length), ...(a.cuts.some((c) => isPartCut(c) && !c.end) ? { cuts: a.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(shiftA + A.a + c.x - newA) } : c)) } : {}), ...(preps ? { preps } : {}) });
   for (const h of holes.slice(a.holes.length)) tx.addHole(a.id, h);
   for (const c of cutsB) tx.addCut(a.id, c);
   if (preps) for (const g of a.preps || []) if (!g.id) g.id = tx.nextId('g');

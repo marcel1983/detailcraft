@@ -12,6 +12,7 @@
  */
 import { add, sub, mul, dot, norm, toWorld } from './geom.js';
 import { partSolid } from './solidview.js';
+import { holeSeat } from './curve-part.js';
 
 const REACH = 350;   // farther apart than this, two bolts are two joints
 
@@ -36,6 +37,7 @@ function runs(solid, p, z, max) {
 /** Does a part have a hole on the bolt's line? */
 function holeAt(p, head, z) {
   return p.holes.some((h) => {
+    if (p.curve) { const s = holeSeat(p, h), q = sub(s.at, head); return Math.abs(dot(s.way, z)) >= 0.98 && Math.hypot(...sub(q, mul(z, dot(q, z)))) < h.d / 2 + (h.slot ? h.slot.run : 0); }   // where the bend puts it
     const c = toWorld(p.frame, h.x, h.face === 'web' ? 0 : h.y, h.face === 'web' ? h.y : h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0, p.voff || 0), n = h.face === 'web' ? p.frame.u : p.frame.v;
     if (Math.abs(dot(n, z)) < 0.98) return false;
     const q = sub(c, head); return Math.hypot(...sub(q, mul(z, dot(q, z)))) < h.d / 2 + (h.slot ? h.slot.run : 0);

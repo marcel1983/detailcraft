@@ -34,11 +34,13 @@
  *     error = { code: 'empty' | 'no-supports' | 'mechanism' | 'release-unstable', node?, dof?, member? }
  *   diagram(prep, R, m, n = 20) → { x: [], N, Vy, Vz, T, My, Mz, dx, dy, dz (local displacement), rel (transverse
  *     deflection off the chord: √(v_rel² + w_rel²)) } — prep = result.prep
+ *       a piece of a curved member (frame-arc.js): along the true line, in the section's axes there, with base: [[x, y, z]] and axes: [[ex, ey, ez]] of every station
  *   memberExtremes(prep, R, m) → { N, Vy, Vz, T, My, Mz: { max, min, xMax, xMin }, defl: { value, x, ratio (L / defl) } }
  *     (diagram adds a station on each side of a point load to the even ones, so its peak moment and shear jump are read)
  *   combine(prep, results, factors, meta) → R of a linear combination of computed sets
  */
 import { nodeIndex, axesOf, G_ACC } from './frame-model.js';
+import { arcAt, arcK, armOf, chordLoad, lengthOf } from './frame-arc.js';
 import { hasShell, prepareShell, runShellSet, combineShell } from './plate-solve.js';   // 0.8 SU.1056: plates + rigid floors
 
 const GAUSS4 = [[-0.8611363115940526, 0.3478548451374538], [-0.3399810435848563, 0.6521451548625461], [0.3399810435848563, 0.6521451548625461], [0.8611363115940526, 0.3478548451374538]];
@@ -82,6 +84,12 @@ export function addGeometric(k, N, L) {
   return k;
 }
 
+/** The moment about the chord of a force q, along local axis piece.comp, that acts on the arc over the place ξ of its chord. arm = [y, z] of the arc's middle off the chord's. */
+function offMoment(piece, xi, q) {
+  const f = 4 * xi * (1 - xi) * q, y = piece.arm[0] * f, z = piece.arm[1] * f;
+  return piece.comp === 0 ? [0, z, -y] : piece.comp === 1 ? [-z, 0, 0] : [y, 0, 0];
+}
+
 /** Equivalent nodal loads (local, 12) of one load piece on a member of length L. */
 export function equivalentLoads(piece, L, p = new Float64Array(12)) {
   const add = (xi, q) => {      // q = force (per length × weight, or a point force) at ξ along the member
@@ -89,6 +97,12 @@ export function equivalentLoads(piece, L, p = new Float64Array(12)) {
     if (piece.comp === 0) { p[0] += q * (1 - xi); p[6] += q * xi; }
     else if (piece.comp === 1) { p[1] += q * N1; p[5] += q * N2; p[7] += q * N3; p[11] += q * N4; }
     else { p[2] += q * N1; p[4] -= q * N2; p[8] += q * N3; p[10] -= q * N4; }
+    if (piece.arm) {            // on a piece of an arc it acts off the chord: its moment about the chord too, through the same shape functions (twist) and their slopes (bending)
+      const [mx, my, mz] = offMoment(piece, xi, q), D = [(6 * xi * xi - 6 * xi) / L, 1 - 4 * xi + 3 * xi * xi, (6 * xi - 6 * xi * xi) / L, 3 * xi * xi - 2 * xi];
+      p[3] += mx * (1 - xi); p[9] += mx * xi;
+      p[2] -= my * D[0]; p[4] += my * D[1]; p[8] -= my * D[2]; p[10] += my * D[3];
+      p[1] += mz * D[0]; p[5] += mz * D[1]; p[7] += mz * D[2]; p[11] += mz * D[3];
+    }
   };
   if (piece.kind === 'point') add(piece.a / L, piece.P);
   else {
@@ -207,7 +221,7 @@ export function prepare(model, { axial = null } = {}) {
   for (const m of model.members) {
     const i = idx.get(m.i), j = idx.get(m.j), s = secs.get(m.section), mt = mats.get(m.material);
     const ax = axesOf(P[i], P[j], m.roll || 0);
-    const k0 = localK(mt.E, mt.G, s.A, s.Iy, s.Iz, s.J, ax.L);
+    const k0 = m.arc ? arcK(m.arc, ax, P[i], P[j], { E: mt.E, G: mt.G, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J }) : localK(mt.E, mt.G, s.A, s.Iy, s.Iz, s.J, ax.L);
     if (axial) addGeometric(k0, axial[mem.length] || 0, ax.L);     // second order: K + K_G(N) (0.9 SU.1056)
     const rel = [];
     m.rel.i.forEach((r, d) => r && rel.push(d));
@@ -224,7 +238,7 @@ export function prepare(model, { axial = null } = {}) {
         kg[(bi * 3 + r) * 12 + bj * 3 + q] = s2;
       }
     }
-    mem.push({ id: m.id, i, j, ax, T, c, kg, E: mt.E, G: mt.G, rho: mt.rho, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J });
+    mem.push({ id: m.id, i, j, ax, T, c, kg, E: mt.E, G: mt.G, rho: mt.rho, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J, ...(m.arc ? { arc: m.arc, arm: armOf(m.arc, ax, P[i], P[j]) } : {}) });
     if (!adj[i].includes(j)) { adj[i].push(j); adj[j].push(i); }
   }
   // held dofs and springs
@@ -348,18 +362,24 @@ function loadSet(prep, entries) {
   const nodeF = new Float64Array(6 * nn);
   const memLoads = mem.map(() => []);
   const mIdx = new Map(model.members.map((m, k) => [m.id, k]));
+  const put = (k, l) => {
+    const e = mem[k], list = memLoads[k];
+    if (!e.arc) { pieces(l, e.ax, list); return; }
+    const own = []; pieces(chordLoad(l, e.arc, e.ax.L), e.ax, own);                  // its places and sizes are along the true length
+    for (const pz of own) list.push({ ...pz, arm: e.arm });
+  };
   for (const { c, f } of entries) {
     if (c.selfWeight) {
       mem.forEach((e, k) => {
         const w = -c.selfWeight * f * e.rho * 1e-9 * e.A * G_ACC;     // N/mm along −Z
-        if (w) pieces({ type: 'udl', dir: 'Z', w }, e.ax, memLoads[k]);
+        if (w) put(k, { type: 'udl', dir: 'Z', w });
       });
     }
     for (const l of c.loads) {
       if (l.type === 'node') { const n = idx.get(l.node); for (let d = 0; d < 6; d++) nodeF[6 * n + d] += f * l.F[d]; continue; }
       const k = mIdx.get(l.member);
       const scaled = l.type === 'point' ? { ...l, P: l.P * f } : { ...l, w: l.w * f, w2: (l.w2 ?? l.w) * f };
-      pieces(scaled, mem[k].ax, memLoads[k]);
+      put(k, scaled);
     }
   }
   return { nodeF, memLoads };
@@ -460,7 +480,7 @@ function totals(prep, nodeF, memLoads) {
     const o = prep.P[e.i], ax = [e.ax.ex, e.ax.ey, e.ax.ez];
     for (const pz of memLoads[k]) {
       const dir = ax[pz.comp];
-      const at = (x, q) => add([o[0] + e.ax.ex[0] * x, o[1] + e.ax.ex[1] * x, o[2] + e.ax.ex[2] * x], [dir[0] * q, dir[1] * q, dir[2] * q]);
+      const at = (x, q) => { const h = pz.arm ? 4 * (x / e.ax.L) * (1 - x / e.ax.L) : 0; add([0, 1, 2].map((i) => o[i] + e.ax.ex[i] * x + (h ? h * (pz.arm[0] * e.ax.ey[i] + pz.arm[1] * e.ax.ez[i]) : 0)), [dir[0] * q, dir[1] * q, dir[2] * q]); };
       if (pz.kind === 'point') at(pz.a, pz.P);
       else { const h = (pz.b - pz.a) / 2; for (const [g, wt] of GAUSS4) { const x = pz.a + h * (g + 1); at(x, (pz.w1 + (pz.w2 - pz.w1) * (x - pz.a) / (pz.b - pz.a)) * wt * h); } }
     }
@@ -471,11 +491,12 @@ function totals(prep, nodeF, memLoads) {
 // ---------------------------------------------------------------------------------------------------------- second order (0.9 SU.1056)
 /** The model with every member cut into `seg` collinear pieces (internal nodes `<member>~k`, pieces `<member>~sk`), the original
  *  nodes first in their order; member loads go to the pieces they fall on; end releases stay at the member's ends. */
-function subdivide(model, seg) {
+function subdivide(model, most) {
   const idx = nodeIndex(model), P = model.nodes.map((n) => [n.x, n.y, n.z]);
   const nodes = model.nodes.slice(), members = [], chain = [], mLen = new Map();
   for (const m of model.members) {
     const a = P[idx.get(m.i)], b = P[idx.get(m.j)], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const seg = m.arc ? 1 : most;                                 // a piece of an arc is short already, and stays the piece it is
     mLen.set(m.id, L);
     const ids = [m.i];
     for (let k = 1; k < seg; k++) { const f = k / seg, id = m.id + '~' + k; nodes.push({ id, x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, z: a[2] + (b[2] - a[2]) * f }); ids.push(id); }
@@ -494,7 +515,8 @@ function subdivide(model, seg) {
     for (const l of c.loads) {
       if (l.type === 'node') { loads.push(l); continue; }
       const k = mPos.get(l.member); if (k === undefined) continue;
-      const L = mLen.get(l.member), Ls = L / seg, base = model.members[k].id + '~s';
+      const seg = chain[k].length, L = mLen.get(l.member), Ls = L / seg; if (seg === 1) { loads.push({ ...l, member: model.members[k].id + '~s0' }); continue; }
+      const base = model.members[k].id + '~s';
       if (l.type === 'point') { const q = Math.min(seg - 1, Math.max(0, Math.floor(l.a / Ls))); loads.push({ ...l, member: base + q, a: Math.max(0, l.a - q * Ls) }); continue; }
       const a = Math.max(0, l.a ?? 0), b = Math.min(L, l.b ?? L), w2 = l.w2 ?? l.w, span = (l.b ?? L) - (l.a ?? 0);
       const wAt = (x) => (span > 0 ? l.w + (w2 - l.w) * (x - (l.a ?? 0)) / span : l.w);
@@ -508,6 +530,9 @@ function subdivide(model, seg) {
   });
   return { model: { ...model, nodes, members, cases }, chain };
 }
+
+/** Into how many pieces a straight member is cut. */
+const piecesOf = (fine) => fine.chain.reduce((a, l) => Math.max(a, l.length), 1);
 
 /** One set solved to second order: K + K_G(N) with N from the previous pass, until the axial forces settle. */
 function secondOrderSet(fine, nMem, entriesOf, opts) {
@@ -558,7 +583,7 @@ export function solveFrame(model, { sets = null, secondOrder = null } = {}) {
     if (r.error) return { ok: false, error: r.error, warnings: prep.warnings };
     results[(s.kind === 'combo' ? 'combo:' : 'case:') + s.id] = { id: s.id, kind: s.kind, name, ...r };
   }
-  return { ok: true, warnings: prep.warnings, dofs: prep.n, band: prep.band, results, prep, ...(so ? { secondOrder: { segments: fine.chain[0]?.length || 1 } } : {}) };
+  return { ok: true, warnings: prep.warnings, dofs: prep.n, band: prep.band, results, prep, ...(so ? { secondOrder: { segments: piecesOf(fine) } } : {}) };
 }
 
 /** A second-order set mapped back onto the model's own nodes and members (R.ends per member; R.second.sub = local displacements at
@@ -584,7 +609,7 @@ function secondOrderMapped(prep, fine, so, entries) {
   const { memLoads } = loadSet(prep, entries);
   let a1 = 0, a2 = 0; for (let q = 0; q < nn; q++) { const t1 = Math.hypot(first.u[6 * q], first.u[6 * q + 1], first.u[6 * q + 2]), t2 = Math.hypot(u[6 * q], u[6 * q + 1], u[6 * q + 2]); if (t1 > a1) { a1 = t1; a2 = t2; } }
   return { u, ends, reactions, loads: memLoads, applied: R.applied, reacted: R.reacted,
-    second: { iterations: out.iterations, converged: out.converged, segments: fine.chain[0]?.length || 1, amplification: a1 > 0 ? a2 / a1 : 1, sub } };
+    second: { iterations: out.iterations, converged: out.converged, segments: piecesOf(fine), amplification: a1 > 0 ? a2 / a1 : 1, sub } };
 }
 
 /** Local transverse displacement [v, w] at x along a member of a second-order result (cubic Hermite between the piece ends; at a
@@ -622,7 +647,8 @@ export function diagram(prep, R, m, n = 20, fine = 16) {
         S[c] -= q;
         if (c === 1) Ms[2] -= (s - x) * q;
         else if (c === 2) Ms[1] += (s - x) * q;
-        else if (sub) { const ds = subDisp(sub, s); Ms[1] -= (ds[1] - dx[1]) * q; Ms[2] += (ds[0] - dx[0]) * q; }
+        if (pz.arm) { const o = offMoment(pz, s / L, q); Ms[0] -= o[0]; Ms[1] -= o[1]; Ms[2] -= o[2]; }
+        if (c === 0 && sub) { const ds = subDisp(sub, s); Ms[1] -= (ds[1] - dx[1]) * q; Ms[2] += (ds[0] - dx[0]) * q; }
       };
       if (pz.kind === 'point') { if (pz.a < x - 1e-9 || (pz.a <= x + 1e-9 && x >= L - 1e-9)) force(pz.a, pz.P); continue; }
       const a = pz.a, b = Math.min(pz.b, x);
@@ -663,7 +689,23 @@ export function diagram(prep, R, m, n = 20, fine = 16) {
     const rv = on((i) => dv[i], k) - dv[nf] * x / L, rw = on((i) => dw[i], k) - dw[nf] * x / L;
     out.rel.push(Math.hypot(rv, rw));
   }
+  if (e.arc) onArc(prep, e, out);
   return out;
+}
+
+/** The actions and movements of an element of a curved member, moved from its chord to the true line and turned into the section's own axes there (frame-arc.js).
+ *  x becomes the distance along the line; base and axes say where each station is. */
+function onArc(prep, e, d) {
+  const { ex, ey, ez, L } = e.ax, o = prep.P[e.i], end = prep.P[e.j], world = (a, b, c) => [0, 1, 2].map((i) => ex[i] * a + ey[i] * b + ez[i] * c), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  d.base = []; d.axes = [];
+  d.x.forEach((x, q) => {
+    const s = Math.min(1, x / L) * e.arc.ds, A = arcAt(e.arc, o, end, s), r = [0, 1, 2].map((i) => o[i] + ex[i] * x - A.p[i]);
+    const S = world(d.N[q], d.Vy[q], d.Vz[q]), M = world(d.T[q], -d.My[q], d.Mz[q]), u = world(d.dx[q], d.dy[q], d.dz[q]);
+    const Q = [M[0] + r[1] * S[2] - r[2] * S[1], M[1] + r[2] * S[0] - r[0] * S[2], M[2] + r[0] * S[1] - r[1] * S[0]];
+    d.x[q] = s; d.N[q] = dot(S, A.ex); d.Vy[q] = dot(S, A.ey); d.Vz[q] = dot(S, A.ez); d.T[q] = dot(Q, A.ex); d.My[q] = -dot(Q, A.ey); d.Mz[q] = dot(Q, A.ez);
+    d.dx[q] = dot(u, A.ex); d.dy[q] = dot(u, A.ey); d.dz[q] = dot(u, A.ez);
+    d.base.push(A.p); d.axes.push([A.ex, A.ey, A.ez]);
+  });
 }
 
 /** Largest and smallest of each action along a member, and its largest deflection off the chord. */
@@ -677,7 +719,7 @@ export function memberExtremes(prep, R, m, n = 40) {
   }
   let v = 0, xv = 0;
   d.rel.forEach((r, k) => { if (r > v) { v = r; xv = d.x[k]; } });
-  const L = prep.mem[m].ax.L;
+  const L = lengthOf(prep.mem[m], prep.mem[m].ax.L);
   ext.defl = { value: v, x: xv, ratio: v > 1e-12 ? L / v : Infinity };
   return ext;
 }

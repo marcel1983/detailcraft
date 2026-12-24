@@ -17,9 +17,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** A flat convex face: its corners and its plane n · p = d. */
 function faceOf(v) {
   let x = 0, y = 0, z = 0; for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length]; x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]); }
-  const l = Math.hypot(x, y, z); if (!(l > 0)) return null; const n = [x / l, y / l, z / l]; return { v, n, d: dot(n, v[0]) };
+  const l = Math.hypot(x, y, z); if (!(l > 0)) return null; const n = [x / l, y / l, z / l]; return { v, n, d: dot(n, v[0]), w: l };
 }
-const turned = (f) => ({ v: [...f.v].reverse(), n: f.n.map((x) => -x), d: -f.d });
+const turned = (f) => ({ v: [...f.v].reverse(), n: f.n.map((x) => -x), d: -f.d, w: f.w });
 /** The face cut by the plane of p: what lies on it (looking the same way or the other), before it and behind it. */
 function split(p, f, eps, same, other, front, back) {
   let kind = 0; const side = f.v.map((q) => { const t = dot(p.n, q) - p.d, s = t > eps ? 1 : t < -eps ? 2 : 0; kind |= s; return s; });
@@ -31,14 +31,16 @@ function split(p, f, eps, same, other, front, back) {
     const j = (i + 1) % f.v.length, a = f.v[i], b = f.v[j]; if (side[i] !== 2) F.push(a); if (side[i] !== 1) K.push(a);
     if ((side[i] | side[j]) === 3) { const t = (p.d - dot(p.n, a)) / (dot(p.n, b) - dot(p.n, a)), q = a.map((x, k) => x + (b[k] - x) * t); F.push(q); K.push(q); }
   }
-  if (F.length > 2) front.push({ v: F, n: f.n, d: f.d }); if (K.length > 2) back.push({ v: K, n: f.n, d: f.d });
+  if (F.length > 2) front.push({ v: F, n: f.n, d: f.d, w: f.w }); if (K.length > 2) back.push({ v: K, n: f.n, d: f.d, w: f.w });
 }
+/** The face whose plane is the surest: the largest one it was cut from. The plane of a sliver leans, and far from it that parts faces wrongly and the solid no longer closes. */
+function surest(list) { let f = list[list.length >> 1]; for (const g of list) if (g.w > f.w * 1.001) f = g; return f; }
 class Tree {
   constructor(faces, eps) { this.eps = eps; this.root = null; this.count = 0; this.add(faces); }
   add(faces) {
     if (!faces.length) return; const todo = [[this.root, faces, (n) => { this.root = n; }]];
     while (todo.length) {
-      let [n, list, put] = todo.pop(); if (!n) { const f = list[list.length >> 1]; n = { p: { n: f.n, d: f.d }, on: [], front: null, back: null }; put(n); }
+      let [n, list, put] = todo.pop(); if (!n) { const f = surest(list); n = { p: { n: f.n, d: f.d }, on: [], front: null, back: null }; put(n); }
       const F = [], K = []; for (const f of list) split(n.p, f, this.eps, n.on, n.on, F, K); this.count += list.length; if (this.count > 60 * MOST) throw new Error('too many');
       const node = n; if (F.length) todo.push([node.front, F, (x) => { node.front = x; }]); if (K.length) todo.push([node.back, K, (x) => { node.back = x; }]);
     }

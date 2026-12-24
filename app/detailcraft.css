@@ -767,3 +767,23 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
 .dc-central-say { font-weight: 600; }
 .dc-central-do { display: flex; flex-wrap: wrap; gap: .5rem; }
 .dc-central-list { max-height: 14rem; overflow: auto; padding-inline-start: 1.25rem; }
+
+/* the window of a member's curve (curve-ui.js) */
+.dc-curve .dc-props { max-width: 40rem; }
+.dc-curve .is-worked { color: var(--ink-2); font-style: italic; }
+.dc-curve-run { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.dc-curve-run > .dc-muted { flex: 0 0 1.2rem; text-align: right; }
+.dc-curve-run > .dc-select, .dc-curve-run > .dc-input { width: auto; min-width: 0; }
+.dc-curve-run > .dc-num { flex: 0 1 6rem; }
+.dc-curve-run > .dc-x { margin-left: auto; }
+.dc-curve-say { margin-top: .6rem; }
+.dc-curve-say > .dc-note { margin: .15rem 0; }
+.dc-curve-bad { margin: .3rem 0; padding: .35rem .6rem; border-left: 4px solid var(--layer-red); }
+.dc-curve-ask { margin: .3rem 0; padding: .35rem .6rem; border: 1px solid var(--line); border-left: 4px solid var(--layer-ochre); }
+.dc-curve-pic { display: block; width: 100%; max-height: 11rem; margin-top: .4rem; border: 1px solid var(--line); }
+.dc-curve-data > .dc-note { margin: .15rem 0; }
+
+/* the check of rolled members (curve-check-ui.js) */
+.dc-rolled .dc-rolled-places { width: 100%; max-width: none; }
+.dc-rolled .dc-rolled-places.is-bad { border-color: var(--layer-red); }
+.dc-rolled-one { margin: .4rem 0; padding: .3rem .5rem; border: 1px solid var(--line); }

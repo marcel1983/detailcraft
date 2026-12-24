@@ -38,6 +38,7 @@
  */
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
+import { lineOfMember, seenAt, seenBy } from './curve-shape.js';   // what a joint sees of a member of several runs or a helix
 import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas, kindAsk } from './conn-kinds.js';   // what depends on a connection's type
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
@@ -331,7 +332,7 @@ function segDist(P, a, b) {
   return len(sub(P, add(a, mul(ab, k))));
 }
 /** The members (other than `skip`) whose reference line passes within 1 mm of P. */
-const membersAt = (members, P, skip) => members.filter((m) => m.id !== skip && segDist(P, m.start, m.end) <= TOL);
+const membersAt = (members, P, skip) => members.filter((m) => m.id !== skip && (m.curve?.kind ? lineOfMember(m).nearest(P).d : segDist(P, m.start, m.end)) <= TOL);
 /**
  * Brace ends that land on another member: [{ brace, end, support, others }] — the support is a column there if there is
  * one, else the first member; others are the rest meeting at that point (a beam at a beam-column joint).
@@ -387,10 +388,9 @@ export function findSplices(state, ids = null) {
   ms.forEach((m, i) => { const js = new Set(); for (const e of [m.start, m.end]) for (const j of ends.near(e)) if (j > i) js.add(j); for (const j of js) pairs.push([i, j]); });
   pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   for (const [i, j] of pairs) {
-    const A = ms[i], B = ms[j];
-    const da = norm(sub(A.end, A.start)), db = norm(sub(B.end, B.start));
-    if (Math.abs(dot(da, db)) < 0.9999) continue;
     for (const aEnd of ['start', 'end']) for (const bEnd of ['start', 'end']) {
+      const A = seenAt(ms[i], aEnd), B = seenAt(ms[j], bEnd), da = norm(sub(A.end, A.start)), db = norm(sub(B.end, B.start));
+      if (Math.abs(dot(da, db)) < 0.9999) continue;
       const P = A[aEnd], Q = B[bEnd], d = sub(Q, P), along = dot(d, da), off = len(sub(d, mul(da, along)));
       if (off > TOL || len(d) > 50) continue;
       // b must lie beyond a's end, not overlap it
@@ -407,15 +407,17 @@ const isVertical = (m) => Math.abs(m.start[0] - m.end[0]) < TOL && Math.abs(m.st
 
 /** Where a beam end meets a column: [{ beam, end, column, face: 'flange'|'web'|'skew', away }]. */
 export function findJoints(state) {
-  const cols = state.members.filter((m) => m.type === 'column' && isVertical(m));
+  const cols = state.members.filter((m) => m.type === 'column' && (m.curve?.kind || isVertical(m))), rolled = cols.map((c, i) => (c.curve?.kind ? i : -1)).filter((i) => i >= 0);
   const out = [];
   const atXY = pointGrid(TOL * 2);   // columns by where they stand: a beam end meets only those within TOL across (0.10 PERF.36)
-  cols.forEach((c, i) => atXY.add(i, [c.start[0], c.start[1], 0]));
-  for (const b of state.members) {
-    if (b.type !== 'beam') continue;
+  const boxes = new Map(rolled.map((i) => { const { min, max } = lineOfMember(cols[i]).bounds(); return [i, min.map((v, k) => [v, max[k]])]; }));
+  cols.forEach((c, i) => { if (!c.curve?.kind) atXY.add(i, [c.start[0], c.start[1], 0]); });
+  for (const m of state.members) {
+    if (m.type !== 'beam') continue;
     for (const end of ['start', 'end']) {
-      const N = b[end], O = end === 'start' ? b.end : b.start;
-      for (const c of [...new Set(atXY.near([N[0], N[1], 0]))].sort((p, q) => p - q).map((i) => cols[i])) {
+      const b = seenAt(m, end), N = b[end], O = end === 'start' ? b.end : b.start, by = rolled.length ? rolled.filter((i) => boxes.get(i).every(([lo, hi], k) => N[k] >= lo - TOL && N[k] <= hi + TOL)) : rolled;
+      for (const col of [...new Set([...atXY.near([N[0], N[1], 0]), ...by])].sort((p, q) => p - q).map((i) => cols[i])) {
+        const c = seenBy(col, N); if (c !== col && !isVertical(c)) continue;
         const z0 = Math.min(c.start[2], c.end[2]), z1 = Math.max(c.start[2], c.end[2]);
         if (Math.abs(N[0] - c.start[0]) > TOL || Math.abs(N[1] - c.start[1]) > TOL || N[2] < z0 - TOL || N[2] > z1 + TOL) continue;
         const away = norm([O[0] - N[0], O[1] - N[1], 0]);
@@ -438,22 +440,29 @@ export function findJoints(state) {
 export function findGirderJoints(state, ids = null) {
   const CELL = 2000, at = new Map(), out = [], key = (x, y) => Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
   for (const g of state.members) {
+    if (g.type === 'beam' && g.curve?.kind && getProfile(g.profile, state.profiles)?.kind === 'I') {   // one of several runs or a helix, all along its line
+      const W = lineOfMember(g), n = Math.ceil(W.dev / (CELL / 2)), seen = new Set(); if (W.dev < 300) continue;
+      for (let i = 0; i <= n; i++) { const p = W.at(W.dev * i / n).p, k = key(p[0], p[1]); if (!seen.has(k)) { seen.add(k); (at.get(k) || at.set(k, []).get(k)).push(g); } }
+      continue;
+    }
     const d = sub(g.end, g.start), L = len(d);
     if (g.type !== 'beam' || L < 300 || Math.abs(d[2]) > 0.02 * L || getProfile(g.profile, state.profiles)?.kind !== 'I') continue;
     const n = Math.ceil(L / (CELL / 2)), seen = new Set();
     for (let i = 0; i <= n; i++) { const k = key(g.start[0] + d[0] * i / n, g.start[1] + d[1] * i / n); if (!seen.has(k)) { seen.add(k); (at.get(k) || at.set(k, []).get(k)).push(g); } }
   }
   const cols = new Set(findJoints(state).map((j) => j.beam + ':' + j.end));
-  for (const b of state.members) {
-    if (b.type !== 'beam' || (ids && !ids.includes(b.id))) continue;
+  for (const m of state.members) {
+    if (m.type !== 'beam' || (ids && !ids.includes(m.id))) continue;
     for (const end of ['start', 'end']) {
-      if (cols.has(b.id + ':' + end)) continue;
-      const N = b[end], O = end === 'start' ? b.end : b.start, away = norm([O[0] - N[0], O[1] - N[1], 0]), near = new Set();
+      if (cols.has(m.id + ':' + end)) continue;
+      const b = seenAt(m, end), N = b[end], O = end === 'start' ? b.end : b.start, away = norm([O[0] - N[0], O[1] - N[1], 0]), near = new Set();
       if (len(away) < 0.5) continue;
       for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const g of at.get(key(N[0] + i * CELL, N[1] + j * CELL)) || []) near.add(g);
-      for (const g of near) {
-        if (g === b) continue;
+      for (const own of near) {
+        if (own === m) continue;
+        const g = seenBy(own, N);
         const d = sub(g.end, g.start), L = len(d), x = mul(d, 1 / L), k = dot(sub(N, g.start), x), off = sub(N, add(g.start, mul(x, k)));
+        if (g !== own && Math.abs(d[2]) > 0.02 * L) continue;   // it is not level there
         if (Math.hypot(off[0], off[1]) > TOL || k < 100 || k > L - 100 || Math.abs(off[2]) > getProfile(g.profile, state.profiles).d) continue;
         const square = Math.abs(dot(away, x));
         if (square > 0.866) continue;   // nearly along it: not a beam framing in
@@ -507,7 +516,7 @@ export function similarColumns(state, conn) {
   const src = byId.get(conn.column);
   if (!src) return [];
   const taken = new Set(state.connections.filter((c) => c.type === 'baseplate').map((c) => c.column));
-  const cols = state.members.filter((m) => m.type === 'column' && isVertical(m));
+  const cols = state.members.filter((m) => m.type === 'column' && isVertical(seenAt(m, m.start[2] <= m.end[2] ? 'start' : 'end')));
   const bottomOf = (m) => (m.start[2] <= m.end[2] ? m.start : m.end);
   const topOf = (m) => (m.start[2] <= m.end[2] ? m.end : m.start);
   const standsOnColumn = (m) => cols.some((o) => o !== m && Math.abs(topOf(o)[0] - bottomOf(m)[0]) < TOL && Math.abs(topOf(o)[1] - bottomOf(m)[1]) < TOL && Math.abs(topOf(o)[2] - bottomOf(m)[2]) < TOL);

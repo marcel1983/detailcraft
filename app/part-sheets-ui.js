@@ -23,7 +23,7 @@ const KINDS = { plan: ['views'], elevation: ['views'], approval: ['views'], anch
 
 export const scalesOf = (s) => (!s || s.template ? [] : s.covers ? ['views'] : KINDS[s.kind] || []);
 /** The pages of the field work list have one setting; a tube end's full size template has its part's. */
-export const ownRecord = (s) => (s.kind === 'field' ? { sheet: 'field:1' } : { sheet: s.id.replace(/^(shop:.+):t\d+$/, '$1'), ...(s.own || (s.template && s.partId) ? { own: s.own || s.partId } : {}) });
+export const ownRecord = (s) => (s.kind === 'field' ? { sheet: 'field:1' } : { sheet: s.id.replace(/^(shop:.+):t\d+$/, '$1').replace(/^((?:shop|assembly):.+):r\d+$/, '$1'), ...(s.own || (s.template && s.partId) ? { own: s.own || s.partId } : {}) });
 export function scaleOf(text) {
   const s = String(text ?? '').trim(), q = s.split('=');
   if (q.length === 2) { const a = lengthMm(q[0]), b = lengthMm(q[1]); return a > 0 && b > 0 ? ok(b / a) : null; }   // 1 1/2" = 1'-0"

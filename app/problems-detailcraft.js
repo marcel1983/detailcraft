@@ -13,6 +13,7 @@
  * templates (`strings` = the language catalog): the code is the language-free key, so an acceptance survives a change of language, and
  * the numbers give "required vs found". A sentence no template matches still gets a stable code (text.<hash>).
  */
+import { lineOfMember } from './curve-shape.js';   // a rolled member: a point on its steel
 import { listedMembers, endsOf, endAt } from './conn-kinds.js';
 
 // which numbers of a message are "found" and which the limit, by key: [found var | null, op, required var(s)]
@@ -122,7 +123,7 @@ const endOf = (m, which) => (m ? (which === 'start' ? m.start : m.end) : null);
 export function anchorOf(state, ref) {
   if (!ref || !state) return null;
   const mem = (id) => (state.members || []).find((m) => m.id === id) || null;
-  if (ref.kind === 'member') { const m = mem(ref.id); return m ? mid(m.start, m.end) : null; }
+  if (ref.kind === 'member') { const m = mem(ref.id); if (m?.curve) { const W = lineOfMember(m); return W && W.at(W.dev / 2).p; } return m ? mid(m.start, m.end) : null; }
   if (ref.kind === 'footing') { const f = (state.footings || []).find((q) => q.id === ref.id); return f ? [f.x, f.y, Number(f.top) || 0] : null; }
   if (ref.kind === 'stair') { const s = (state.stairs || []).find((q) => q.id === ref.id); return s ? [s.x, s.y, Number(s.z) || 0] : null; }
   if (ref.kind === 'conn') {

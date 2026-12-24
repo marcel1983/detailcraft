@@ -46,7 +46,7 @@ export function shiftView(sheet, id, [dx, dy]) {
   S.items.forEach((it, i) => {
     if (it.vw !== id) return;
     const q = it.k === 'circle' ? { ...it, c: pt(it.c) } : it.k === 'path' ? { ...it, pts: it.pts.map(pt) } : { ...it, x: it.x + dx, y: it.y + dy };
-    if (it.dimRec) { const d = it.dimRec.dir === 'h' ? dy : dx, from = it.dimRec.from; q.dimRec = { ...it.dimRec, from: Array.isArray(from) ? from.map((v) => v + d) : from + d }; }   // where its extension lines start (dwgout.js)
+    if (it.dimRec) { const d = it.dimRec.dir === 'h' ? dy : dx, from = it.dimRec.from; q.dimRec = { ...it.dimRec, from: it.dimRec.dir === 'a' ? from.map(([x, y]) => [x + dx, y + dy]) : Array.isArray(from) ? from.map((v) => v + d) : from + d }; }   // where its extension lines start (dwgout.js)
     S.items[i] = q;
   });
   S.regions.forEach((g, i) => { if (g.vw === id) S.regions[i] = box(g); });

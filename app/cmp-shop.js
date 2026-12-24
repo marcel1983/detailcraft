@@ -15,6 +15,8 @@ import { partPrints } from './drawings.js';
 import { elevDepthOf } from './elevdepth.js';
 import { elevationsOf } from './elevations.js';
 import { membersOf } from './conn-kinds.js';
+import { lineOfMember } from './curve-shape.js';
+import { reach as reachOf } from './curve-line.js';
 import { printOf } from './kept-marks.js';
 
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
@@ -31,7 +33,9 @@ function markStates(A, B, of) {
 }
 
 /** How far a member or a point reaches along an axis: [from, to]. */
-function reach(S, m, N) { const p = S.built.byId.get(m.id)?.profile, h = (p ? Math.max(p.width, p.depth) / 2 : 200) + 1, d = [m.start, m.end].map((q) => at0(q, N)); return [Math.min(...d) - h, Math.max(...d) + h]; }
+function reach(S, m, N) { const p = S.built.byId.get(m.id)?.profile, h = (p ? Math.max(p.width, p.depth) / 2 : 200) + 1, d = m.curve ? bentReach(m, N) : [m.start, m.end].map((q) => at0(q, N)); return [Math.min(...d) - h, Math.max(...d) + h]; }
+/** The same of a rolled member's line, which goes past its ends. */
+function bentReach(m, N) { const W = lineOfMember(m), F = W.F, o = at0(F.o, N), [a, b] = reachOf(W.L, [at0(F.x, N), at0(F.u, N), at0(F.v, N)]); return [o + a, o + b]; }
 const at0 = (p, N) => (p ? p[0] * N[0] + p[1] * N[1] + p[2] * N[2] : 0);
 
 export function reissue(R, A, B) {

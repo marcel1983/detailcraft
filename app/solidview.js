@@ -86,21 +86,34 @@ function slottedSolid(part) {
 /**
  * A rolled member (curve.js) or a bent plate (bend.js): its section carried through stations along it, a piece of plane faces
  * between each two. The pieces' rings are edges only at the part's two ends; along it, the edges where the faces turn sharply.
- * Holes and copes are not cut in it (their places are drawn from the part's holes).
+ * Copes are cut out of a rolled one. Holes are not cut (their places are drawn from the part's holes).
  */
 function formedSolid(part) {
   const L = part.length, p = part.profile, vo = part.voff || 0;
   const at = part.curve ? (x, u, v) => rolledPoint(part, x, u, v)
     : (x, u, v) => { const [V, X] = formed(part.bends, v, x); return toWorld(part.frame, X, u, V, vo); };
   const loops = p.kind === 'PL' ? [[[-p.b / 2, -p.t / 2], [p.b / 2, -p.t / 2], [p.b / 2, p.t / 2], [-p.b / 2, p.t / 2]]] : p.loops;
-  const xs = [...new Set([0, ...(part.curve ? arcStations(part.curve, 0, L) : foldBreaks(part.bends)).filter((x) => x > 0 && x < L), L])].sort((a, b) => a - b);
-  const ring = (x) => loops.map((l) => l.map(([u, v]) => at(x, u, v)));
-  const faces = [], edges = [], ends = [], last = xs.length - 2;
+  const copes = part.curve && loops.length === 1 ? (part.cuts || []).filter((c) => c.kind === 'cope' && c.length > 0) : [], span = (c) => (c.end === 'start' ? [0, Math.min(c.length, L / 2)] : [L - Math.min(c.length, L / 2), L]);
+  const xs = [...new Set([0, ...(part.curve ? arcStations(part.curve, 0, L) : foldBreaks(part.bends)).filter((x) => x > 0 && x < L), ...copes.flatMap(span), L])].sort((a, b) => a - b);
+  // what the copes leave of the section between two stations; a cut at an angle is followed from one to the next
+  const left = (x, mid) => copes.reduce((r, c) => { const [a, b] = span(c), top = c.side === 'top' ? 1 : -1; return mid > a && mid < b ? keepSide(r, top * (p.depth / 2 - copeDepthAt(c, c.end === 'start' ? x : L - x)), -top) : r; }, loops[0]);
+  const loopsAt = (x, mid) => (copes.length ? [left(x, mid)] : loops);
+  const ring = (x, mid) => loopsAt(x, mid).map((l) => l.map(([u, v]) => at(x, u, v)));
+  const faces = [], edges = [], ends = [], last = xs.length - 2, mids = xs.slice(1).map((x, i) => (x + xs[i]) / 2), step = (i) => i < 0 || i >= mids.length - 1 ? false : copes.some((c) => span(c).some((x) => Math.abs(x - xs[i + 1]) < 1e-9));   // the section changes after piece i
   for (let i = 0; i <= last; i++) {
-    const s = extrude(ring(xs[i]), ring(xs[i + 1]));
-    faces.push(...s.faces.slice(2), ...(i === 0 ? [s.ends[0]] : []), ...(i === last ? [s.ends[1]] : []));
+    let a = ring(xs[i], mids[i]), b = ring(xs[i + 1], mids[i]);
+    if (a[0].length < 3) continue;
+    if (a[0].length !== b[0].length) b = loopsAt(xs[i], mids[i]).map((l) => l.map(([u, v]) => at(xs[i + 1], u, v)));   // a cut at an angle that comes to a corner of the section between them
+    const s = extrude(a, b), first = i === 0 || step(i - 1), end = i === last || step(i);
+    faces.push(...s.faces.slice(2), ...(first ? [s.ends[0]] : []), ...(end ? [s.ends[1]] : []));
     ends.push(...s.ends);
-    s.edges.forEach((e, k) => { const j = k % 3; if ((j === 0 && i === 0) || (j === 1 && i === last) || (j === 2 && e.sharp)) edges.push(e); });
+    s.edges.forEach((e, k) => {   // where a cope stops: the edges of what goes on no farther
+      const j = k % 3; if (j === 2) { if (e.sharp || part.curve) edges.push(e); return; }   // a rolled tube's rounded corners too: they are its outline
+      if (!(j ? end : first)) return;
+      const n = j ? i + 1 : i - 1; if (n < 0 || n > last) { edges.push(e); return; }
+      const r = loopsAt(xs[j ? i + 1 : i], mids[i])[0], g = Math.floor(k / 3), p0 = r[g], p1 = r[(g + 1) % r.length];
+      if (!onRing([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], loopsAt(xs[j ? i + 1 : i], mids[n])[0])) edges.push(e);
+    });
   }
   return { faces, edges, ends, part, ...(p.kind === 'PL' ? { plate: true } : {}) };
 }
@@ -115,6 +128,8 @@ function keepSide(ring, at, keep) {
   });
   return out;
 }
+/** Is a point of the section on this ring's outline? */
+const onRing = (p, r) => r.some((a, i) => { const b = r[(i + 1) % r.length], d = [b[0] - a[0], b[1] - a[1]], q = Math.hypot(...d) || 1, k = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / q; return k > -0.01 && k < q + 0.01 && Math.abs((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) / q < 0.01; });
 /** A member with copes: its whole section between them, and what each cope leaves of it out to the end. */
 function copedSolid(part, copes) {
   const L = part.length, h = part.profile.depth / 2, ring = part.profile.loops[0], at = (x, r) => [r.map(([u, v]) => toWorld(part.frame, x, u, v, part.voff || 0))];
@@ -130,7 +145,6 @@ function copedSolid(part, copes) {
   });
   // each piece's ring at its two ends: a sloped cut's points slid to where the cut is there
   const slid = (r, i, x) => { const mid = (xs[i] + xs[i + 1]) / 2; let q = r; for (const c of copes) if (copeSloped(c) && inCope(c, mid)) { const v0 = cutV(c, mid), v1 = cutV(c, x); q = q.map((p) => (Math.abs(p[1] - v0) < 1e-6 ? [p[0], v1] : p)); } return q; };
-  const onRing = (p, r) => r.some((a, i) => { const b = r[(i + 1) % r.length], d = [b[0] - a[0], b[1] - a[1]], q = Math.hypot(...d) || 1, k = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / q; return k > -0.01 && k < q + 0.01 && Math.abs((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) / q < 0.01; });
   rings.forEach((r, i) => {
     if (r.length < 3) return;
     const s = extrude(at(xs[i], slid(r, i, xs[i])), at(xs[i + 1], slid(r, i, xs[i + 1]))), n = r.length;
@@ -292,12 +306,13 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
     lines.push(...own); cut.push(...ownCut);
     if (s.part) { const size = ([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]), top = [...own, ...ownCut].reduce((m, l) => (!m || size(l) > size(m) ? l : m), null); if (top) tips.push({ part: s.part, p: [(top[0][0] + top[1][0]) / 2, (top[0][1] + top[1][1]) / 2] }); }
     if (!s.part || s.plate) continue;
-    const ext = [Math.min(...fs.map((f) => f.x0)), Math.max(...fs.map((f) => f.x1)), Math.min(...fs.map((f) => f.y0)), Math.max(...fs.map((f) => f.y1))];
+    const least = (l, w) => l.reduce((m, v) => Math.min(m, w(v)), Infinity), most = (l, w) => l.reduce((m, v) => Math.max(m, w(v)), -Infinity);   // not spread: a long helix has more faces than a call takes
+    const ext = [least(fs, (f) => f.x0), most(fs, (f) => f.x1), least(fs, (f) => f.y0), most(fs, (f) => f.y1)];
     [0, 1, 2, 3].forEach((i) => {
       if (i % 2 ? ext[i] < win[i] + 1 : ext[i] > win[i] - 1) return;
       const k = i < 2 ? 0 : 1, on = [...own, ...ownCut].flat().filter((p) => Math.abs(p[k] - win[i]) < 0.5).map((p) => p[1 - k]);
       if (on.length < 2) return;
-      const lo = Math.min(...on), hi = Math.max(...on);
+      const lo = least(on, Number), hi = most(on, Number);
       if (hi - lo > 8) breaks.push(k ? [[lo, win[i]], [hi, win[i]]] : [[win[i], lo], [win[i], hi]]);
     });
   }

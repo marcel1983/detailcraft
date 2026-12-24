@@ -33,9 +33,10 @@
  *   recordsOf(state, marks) → { dimEdits, sheetEdits, annots, sheetOpts, userViews, userCuts }: Maps of sheet id → its records, by where their
  *     sheet is now (sheet-anchor.js sheetOf); sheetOpts one record each; userViews by the sheet they are drawn on (key '' = one of their own),
  *     userCuts by the sheet they are cut on
- *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters?, welds? }, only what differs from the set's.
+ *   optionsFor(ctx, id, what) → { paper?, dims?, asmDims?, layout?, sections?, below?, scale?, letters?, welds?, rollNote? }, only what differs from the set's.
  *     letters: the names of the sections a person cut on the sheet or put on it, which its lettered sections skip (node-sections.js)
  *     welds: weldsChanged(ctx, id), the ids of the welds whose symbol a person changed on this sheet only, which its notes do not say otherwise (not those out of date)
+ *     rollNote: the project's own words on how far a rolled piece may be off, for its view as rolled (roll-view.js)
  *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
  *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
@@ -69,6 +70,7 @@ export function optionsFor(ctx, id, what) {
   if (own.length) out.letters = new Set(own);
   const welds = weldsChanged(ctx, id);
   if (welds.size) out.welds = welds;
+  if (ctx.state?.sheetSetup?.rollNote) out.rollNote = ctx.state.sheetSetup.rollNote;
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;
 }

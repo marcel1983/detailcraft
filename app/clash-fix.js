@@ -22,16 +22,17 @@
  *   applyFixes(tx, fixes)                   in one edit
  *
  * A fix is only offered after it was tried on a copy: the two assemblies are clear of each other there, and what was moved meets nothing it did
- * not meet before. Members with a connection, a plate or a hole at the end in question, or welded to another, are left alone (a square end's plumb cut aside): moving those is a design choice.
+ * not meet before. A rolled member is not moved or cut back: its curve would be another one. Members with a connection, a plate or a hole at the end in question, or welded to another, are left alone (a square end's plumb cut aside): moving those is a design choice.
  * Strength is not looked at.
  */
-import { solids, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashCheck } from './clash.js';
+import { solids, solidsHeld, seesOf, solidIndex, obbOverlap, overlapOf, intended, depthIn, clashCheck } from './clash.js';
 import { findJoints, findBeamEnds, freeBraceEnds } from './connections.js';
 import { DEFAULTS_OF, membersOf, kindAsk, newOne } from './conn-kinds.js';
 import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 import { pointInRing } from './geom2d.js';
 import { slotDir } from './slot.js';
+import { dirAt, rolledPoint } from './curve.js';
 
 const END = 600;   // mm: what happens this near a member's end is about its end (at most a quarter of its length)
 const MOST = 300;  // mm: an end cut back by more than this is another design, not a clash settled
@@ -39,18 +40,21 @@ const up = (v, s) => Math.ceil(v / s - 1e-9) * s;
 const endZone = (p) => Math.min(END, p.length / 4);
 
 // ---- bolts ----
-/** The line of every hole of a part, in the world. */
-function holeLines(p) {
+/** The line of every hole of a part, in the world. chord: a member rolled to one arc as its own connections take it, straight between its ends. */
+function holeLines(p, chord = false) {
   const d = p.profile.depth;
+  if (p.curve?.kind) return p.holes.map((h) => { const D = dirAt(p, h.x), web = h.face === 'web', v = web || h.face === 'plate' ? 0 : (h.face === 'top' ? 1 : -1) * d / 2, [c, s] = h.slot ? slotDir(h) : [0, 0]; return { d: h.d, side: Math.sign(v), ...(h.slot ? { half: h.slot.run / 2, along: add(mul(D.x, c), mul(web ? D.v : D.u, s)) } : {}), c: toWorld(p.frame, h.x, web ? 0 : h.y, web ? h.y : v, p.voff), n: web ? D.u : D.v }; });
+  if (p.curve && !chord) return p.holes.map((h) => { const D = dirAt(p, h.x), web = h.face === 'web', v = web || h.face === 'plate' ? 0 : (h.face === 'top' ? 1 : -1) * d / 2, o = rolledPoint(p, h.x, 0, 0), [c, s] = h.slot ? slotDir(h) : [0, 0]; return { d: h.d, side: Math.sign(v), o, up: D.v, ...(h.slot ? { half: h.slot.run / 2, along: add(mul(D.x, c), mul(web ? D.v : D.u, s)) } : {}), c: add(o, add(mul(D.u, web ? 0 : h.y), mul(D.v, web ? h.y : v))), n: web ? D.u : D.v }; });
   const f = p.frame;
   return p.holes.map((h) => ({ d: h.d, side: p.curve ? 0 : h.face === 'top' ? 1 : h.face === 'bottom' ? -1 : 0, ...(h.slot ? (([c, s]) => ({ half: h.slot.run / 2, along: add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)) }))(slotDir(h)) : {}), ...(h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v }) }));
 }
 /** The diameter of the hole of the part p that the bolt b is in (the largest there), or 0. In a slot it may stand anywhere along the slot's middle line.
  * w: the point asked about, so that the hole of one flange is not taken for the other's. `lines` keeps the hole lines of the parts asked for. */
-function inHole(lines, p, b, w = null) {
-  if (!lines.has(p.id)) lines.set(p.id, holeLines(p));
-  const v = w ? toLocal(p.frame, w, p.voff).v : 0;
-  return lines.get(p.id).reduce((most, h) => {
+function inHole(lines, p, b, w = null, chord = false) {
+  const key = chord ? p.id + '|chord' : p.id; if (!lines.has(key)) lines.set(key, holeLines(p, chord));
+  const v0 = w ? toLocal(p.frame, w, p.voff).v : 0;
+  return lines.get(key).reduce((most, h) => {
+    const v = w && h.up ? dot(sub(w, h.o), h.up) : v0;
     if (h.d <= most || h.side * v < 0 || Math.abs(dot(h.n, b.axis)) < 0.99) return most;
     const q = sub(b.head, h.c), along = h.along ? Math.max(-h.half, Math.min(h.half, dot(q, h.along))) : 0, r = h.along ? sub(q, mul(h.along, along)) : q;
     return len(sub(r, mul(b.axis, dot(r, b.axis)))) < 3 ? h.d : most;
@@ -73,7 +77,7 @@ function steelOn(whole, b, z, ring) {
   const tip = add(b.head, mul(z, b.length)), lo = [0, 1, 2].map((k) => Math.min(b.head[k], tip[k])), hi = [0, 1, 2].map((k) => Math.max(b.head[k], tip[k]));
   let from = Infinity, to = 0;
   for (const q of whole.index.within(lo, hi, b.d)) {
-    const p = whole.byId.get(q.id); if (!p || !(inHole(whole.lines, p, b) || (p.outline && inOpening(q, b, z)))) continue;
+    const p = whole.byId.get(q.id); if (!p || q.only || !(inHole(whole.lines, p, b) || (p.outline && inOpening(q, b, z)))) continue;
     for (const points of [(x) => [add(b.head, mul(z, x))], (x) => ring(x, 0.8 * b.d)]) {
       let first = null, last = 0;
       for (let x = 0.5; x < b.length; x++) if (points(x).some((w) => depthIn(q, w) > 0)) { first ??= x - 0.5; last = x + 0.5; }
@@ -83,8 +87,8 @@ function steelOn(whole, b, z, ring) {
   return from === Infinity ? null : { from, to: b.length - to < b.d / 2 ? 0 : to };
 }
 export function boltClashes(state, built, { tol = 1, phases = null, whole = null } = {}) {
-  const S = solids({ ...state, footings: [] }, built, phases), index = solidIndex(S), lines = new Map(), out = [];
-  const fits = (id, b, w) => inHole(lines, built.byId.get(id), b, w);
+  const S = solidsHeld({ ...state, footings: [] }, built, phases), index = solidIndex(S), lines = new Map(), out = [];
+  const fits = (q, b, w) => inHole(lines, built.byId.get(q.id), b, w, !!q.only);
   const all = whole || (phases && built.bolts.some((b) => b.loose) ? { index: solidIndex(solids({ ...state, footings: [] }, built, null)), byId: built.byId, lines } : { index, byId: built.byId, lines });
   built.bolts.forEach((b, i) => {
     if (b.kind === 'ANCHORBOLT' || (phases && !phases.has(b.phase || 1))) return;
@@ -93,7 +97,7 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
     const hold = b.loose ? steelOn(all, b, z, ring) : { from: 0, to: b.grip };
     const caps = hold ? [...ring(hold.from - 0.31 * b.d, 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + 0.45 * b.d, 0.8 * b.d) : [])] : [];
     const worst = new Map(), own = new Set();
-    const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { const hole = fits(q.id, b, how === 'hole' ? w : null); if (how === 'hole' ? hole : !hole) { if (how === 'hole') { own.add(q.id); const over = (b.d - hole) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
+    const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if ((q.only || q.but) && !seesOf(q, b.conn)) continue; const hole = fits(q, b, how === 'hole' ? w : null); if (how === 'hole' ? hole : !hole) { if (how === 'hole') { own.add(q.id); const over = (b.d - hole) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
     see(shank, 'hole'); see(caps, 'head');
     const ref = b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, root = (x) => { let p = built.byId.get(x); while (p?.attachTo && built.byId.has(p.attachTo)) p = built.byId.get(p.attachTo); return p?.id; };
     for (const [id, w] of worst) { const q = built.byId.get(id), held = [...own].filter((x) => x !== id), mate = held.find((x) => root(x) !== root(id)) || held[0] || null;   // what it bolts, of another assembly where there is one
@@ -165,7 +169,7 @@ function causeOf(ctx, c) {
   const order = [[A, at[0], B], [B, at[1], A]].filter((x) => x[1]).sort((x, y) => (x[0].type === 'brace' ? 0 : 1) - (y[0].type === 'brace' ? 0 : 1));
   const free = order.filter((x) => !made(ctx, x[0], x[1]));
   if (free.length) return { cause: 'end', ends: free.map(([p, end]) => ({ p, end })) };
-  for (const [p, end, other] of order) if (Math.abs(p.frame.x[2]) > 0.02 && Math.abs(p.frame.x[2]) < 0.9 && other.type === 'column' && (ctx.subs.get(p.id) || []).some((q) => q.profile.kind === 'PL' && Math.abs(dot(q.frame.v, p.frame.x)) < 0.9999 && Math.abs(dot(q.frame.v, p.frame.x)) > 0.7 && Math.abs(toLocal(p.frame, mul(add(q.start, q.end), 0.5), p.voff).x - (end === 'start' ? 0 : p.length)) < 100)) return { cause: 'square', ends: [{ p, end }] };
+  for (const [p, end, other] of order) if (!p.curve && Math.abs(p.frame.x[2]) > 0.02 && Math.abs(p.frame.x[2]) < 0.9 && other.type === 'column' && (ctx.subs.get(p.id) || []).some((q) => q.profile.kind === 'PL' && Math.abs(dot(q.frame.v, p.frame.x)) < 0.9999 && Math.abs(dot(q.frame.v, p.frame.x)) > 0.7 && Math.abs(toLocal(p.frame, mul(add(q.start, q.end), 0.5), p.voff).x - (end === 'start' ? 0 : p.length)) < 100)) return { cause: 'square', ends: [{ p, end }] };
   return { cause: A.profile.kind === 'PL' || B.profile.kind === 'PL' ? 'plate' : 'member' };
 }
 
@@ -204,6 +208,7 @@ function plumb(ctx, place) {
 /** The end cut back until it is clear of everything there, if that settles the place. */
 function shorten(ctx, place) {
   for (const { p, end } of place.hit.ends) {
+    if (p.curve) continue;
     if (place.all.some((x) => !(x.cause === 'end' && x.ends.some((e) => e.p === p && e.end === end)))) continue;
     // only the end's stretch is looked at: cutting it back cannot bring the rest anywhere new
     const max = endZone(p), first = { q: null }, tail = (by) => like(first.q || {}, { ...cut(p, end, by), ...(end === 'start' ? { length: max + 100 - by } : { length: max + 100 - by, frame: { ...p.frame, o: add(p.frame.o, mul(p.frame.x, p.length - max - 100)) } }) }), near = around(ctx, tail(0), p.id);
@@ -228,7 +233,7 @@ function shift(ctx, place) {
   const [A, B] = place.hit.pair, n0 = cross(A.frame.x, B.frame.x); if (len(n0) < 0.05) return null;
   const n = norm(n0), half = (p) => Math.abs(dot(p.frame.u, n)) * p.profile.width / 2 + Math.abs(dot(p.frame.v, n)) * p.profile.depth / 2, mid = (p) => add(p.frame.o, mul(p.frame.v, p.voff)), apart = dot(sub(mid(B), mid(A)), n);   // to the middle of their boxes
   for (const [p, off] of [[B, apart], [A, -apart]]) {
-    if (!p.member || p.attachTo || p.holes.length || ctx.subs.has(p.id) || ['start', 'end'].some((e) => ctx.ends.has(p.id + ':' + e))) continue;
+    if (!p.member || p.attachTo || A.curve || B.curve || p.holes.length || ctx.subs.has(p.id) || ['start', 'end'].some((e) => ctx.ends.has(p.id + ':' + e))) continue;
     const before = meets(ctx, solidOf(p), p.id), other = p === A ? B : A, w = p.profile.kind === 'CHS' && other.profile.kind === 'CHS' ? (p.profile.D + other.profile.D) / 2 : half(p) + half(other);
     const s0 = off >= 0 ? 1 : -1;
     for (const s of [s0, -s0]) {

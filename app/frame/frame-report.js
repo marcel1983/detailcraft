@@ -14,7 +14,8 @@
  *   reportCsv(tables) → CSV text (CRLF; cells that start = + - @ get a leading ')
  *   KN, KNM: number formatters (kN from N, kN·m from N·mm)
  */
-import { memberExtremes } from './frame-solve.js';
+import { stretches, innerNodes, lengthOf } from './frame-arc.js';
+import { diagram, memberExtremes } from './frame-solve.js';
 import { partOf, jointsOf, partDeflection } from './frame-design.js';
 
 export const KN = (v) => fmt(v / 1000, 2);
@@ -33,6 +34,7 @@ export function reportData(model, sol, { n = 40 } = {}) {
   const secs = new Map(model.sections.map((s) => [s.id, s]));
   const sets = [], joints = jointsOf(model), pieces = new Map();
   model.members.forEach((m, k) => { const p = partOf(m); if (!pieces.has(p)) pieces.set(p, []); pieces.get(p).push(k); });
+  const lines = stretches(model.members), rowId = (ks) => { const m = model.members[ks[0]]; return m.bent && m.from?.part ? m.from.part + '.' + m.bent : m.id; };      // a stretch of a curved member is one row
   for (const [key, R] of Object.entries(sol.results)) {
     const reactions = [];
     model.supports.forEach((s) => {
@@ -45,12 +47,13 @@ export function reportData(model, sol, { n = 40 } = {}) {
       if (d > maxDisp.value) maxDisp = { value: d, node: nd.id };
     });
     const defl = new Map([...pieces].map(([p, list]) => { const d = partDeflection(sol, key, list, joints, { n }); return [p, { ...d, ratio: d.value > 1e-12 ? d.L / d.value : Infinity }]; }));      // the whole drawn member's, on each of its pieces
-    const members = model.members.map((m, k) => ({ id: m.id, ref: m.from?.ref || '', L: prep.mem[k].ax.L, section: secs.get(m.section)?.name || m.section, ext: { ...memberExtremes(prep, R, k, n), defl: defl.get(partOf(m)) } }));
-    sets.push({ key, name: R.name, kind: R.kind, R, reactions, sum: { applied: R.applied, reacted: R.reacted }, members, maxDisp });
+    const members = lines.map((ks) => { const m = model.members[ks[0]]; return { id: rowId(ks), ref: m.from?.ref || '', L: ks.reduce((a, k) => a + lengthOf(model.members[k], prep.mem[k].ax.L), 0), section: secs.get(m.section)?.name || m.section, ext: { ...(m.bent ? stretchExtremes(prep, R, ks) : memberExtremes(prep, R, ks[0], n)), defl: defl.get(partOf(m)) } }; });
+    const curved = lines.filter((ks) => model.members[ks[0]].bent).map((ks) => ({ id: rowId(ks), ref: model.members[ks[0]].from?.ref || '', rows: alongStretch(prep, R, ks) }));
+    sets.push({ key, name: R.name, kind: R.kind, R, reactions, sum: { applied: R.applied, reacted: R.reacted }, members, maxDisp, ...(curved.length ? { curved } : {}) });
   }
   // envelope: for each member and action the largest magnitude over every set, with its sign and the set it came from
-  const envelope = model.members.map((m, k) => {
-    const row = { id: m.id, ref: m.from?.ref || '' };
+  const envelope = lines.map((ks, k) => {
+    const m = model.members[ks[0]], row = { id: rowId(ks), ref: m.from?.ref || '' };
     for (const a of ['N', 'Vy', 'Vz', 'T', 'My', 'Mz']) {
       let best = { v: 0, set: '' };
       for (const s of sets) { const v = signedMax(s.members[k].ext[a]); if (Math.abs(v) > Math.abs(best.v)) best = { v, set: s.name }; }
@@ -62,6 +65,37 @@ export function reportData(model, sol, { n = 40 } = {}) {
     return row;
   });
   return { sets, envelope, counts: { nodes: model.nodes.length, members: model.members.length, supports: model.supports.length, cases: model.cases.length, combos: model.combos.length, dofs: sol.dofs }, secondOrder: !!sol.secondOrder, warnings: sol.warnings || [] };
+}
+
+const SIX = ['N', 'Vy', 'Vz', 'T', 'My', 'Mz'];
+/** The largest and smallest of each action over the elements ks of one stretch of a curved member; xMax and xMin along the stretch. */
+export function stretchExtremes(prep, R, ks) {
+  let s = 0; const ext = {};
+  for (const k of ks) {
+    const e = memberExtremes(prep, R, k, 4);
+    for (const a of SIX) {
+      const v = ext[a] ||= { max: -Infinity, min: Infinity };
+      if (e[a].max > v.max) { v.max = e[a].max; v.xMax = e[a].xMax + s; }
+      if (e[a].min < v.min) { v.min = e[a].min; v.xMin = e[a].xMin + s; }
+      v.abs = Math.max(Math.abs(v.max), Math.abs(v.min));
+    }
+    s += lengthOf(prep.model.members[k], prep.mem[k].ax.L);
+  }
+  return ext;
+}
+/** The actions at about nine places along it, and how far each place moves (mm). */
+function alongStretch(prep, R, ks) {
+  const step = Math.max(1, Math.ceil(ks.length / 8)), out = []; let s = 0;
+  ks.forEach((k, i) => {
+    const last = i === ks.length - 1;
+    if (i % step === 0 || last) {
+      const d = diagram(prep, R, k, 2, 4), put = (q) => out.push({ s: s + d.x[q], u: Math.hypot(d.dx[q], d.dy[q], d.dz[q]), ...Object.fromEntries(SIX.map((a) => [a, d[a][q]])) });
+      if (i % step === 0) put(0);
+      if (last) put(d.x.length - 1);
+    }
+    s += lengthOf(prep.model.members[k], prep.mem[k].ax.L);
+  });
+  return out;
 }
 
 const trim = (v, d = 3) => String(Number(v.toFixed(d)) || 0);
@@ -110,6 +144,7 @@ export function reportTables(data, t, { notes = [], model = null, totals = [] } 
     if (model.combos.length) T.push({ title: t('frame.rep.combos'), head: [t('frame.rep.combo'), t('frame.rep.factors')], numeric: [],
       rows: model.combos.map((c) => [c.name, c.factors.map((f) => fmt(f.f, 2) + ' × ' + (model.cases.find((x) => x.id === f.case)?.name || f.case)).join(' + ')]) });
   }
+  const inner = model ? innerNodes(model.members) : null;
   for (const s of data.sets) {
     const sum = [0, 1, 2].map((k) => s.sum.reacted[k]), app = [0, 1, 2].map((k) => s.sum.applied[k]);
     T.push({ title: t('frame.rep.reactions', { set: s.name }), head: [t('frame.rep.node'), 'Fx (kN)', 'Fy (kN)', 'Fz (kN)', 'Mx (kN·m)', 'My (kN·m)', 'Mz (kN·m)'], numeric: [1, 2, 3, 4, 5, 6],
@@ -118,8 +153,10 @@ export function reportTables(data, t, { notes = [], model = null, totals = [] } 
         [t('frame.rep.sum-loads'), KN(app[0]), KN(app[1]), KN(app[2]), '', '', '']] });
     T.push({ title: t('frame.rep.forces', { set: s.name }), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.section'), 'L (mm)', 'N (kN)', 'Vy (kN)', 'Vz (kN)', 'T (kN·m)', 'My (kN·m)', 'Mz (kN·m)', t('frame.rep.defl'), ''], numeric: [3, 4, 5, 6, 7, 8, 9, 10],
       rows: s.members.map((m) => [m.id, m.ref, m.section, fmt(m.L, 0), KN(signedMax(m.ext.N)), KN(signedMax(m.ext.Vy)), KN(signedMax(m.ext.Vz)), KNM(signedMax(m.ext.T)), KNM(signedMax(m.ext.My)), KNM(signedMax(m.ext.Mz)), MM(m.ext.defl.value), ratio(m.ext.defl.ratio)]) });
+    if (s.curved) T.push({ title: t('frame.rep.curved', { set: s.name }), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.along'), 'N (kN)', 'Vy (kN)', 'Vz (kN)', 'T (kN·m)', 'My (kN·m)', 'Mz (kN·m)', t('frame.rep.moved')], numeric: [2, 3, 4, 5, 6, 7, 8, 9],
+      rows: s.curved.flatMap((c) => c.rows.map((r) => [c.id, c.ref, fmt(r.s, 0), KN(r.N), KN(r.Vy), KN(r.Vz), KNM(r.T), KNM(r.My), KNM(r.Mz), MM(r.u)])) });
     T.push({ title: t('frame.rep.disp', { set: s.name }), head: [t('frame.rep.node'), 'ux (mm)', 'uy (mm)', 'uz (mm)', 'rx (mrad)', 'ry (mrad)', 'rz (mrad)'], numeric: [1, 2, 3, 4, 5, 6],
-      rows: Array.from({ length: data.counts.nodes }, (_, k) => k).map((k) => {
+      rows: Array.from({ length: data.counts.nodes }, (_, k) => k).filter((k) => !inner?.has(model.nodes[k].id)).map((k) => {
         const u = s.R.u.subarray(6 * k, 6 * k + 6);
         return [model ? model.nodes[k].id : String(k + 1), MM(u[0]), MM(u[1]), MM(u[2]), MRAD(u[3]), MRAD(u[4]), MRAD(u[5])];
       }) });

@@ -74,14 +74,14 @@ Under a sheet, in the {{ui:Drawings}} and the shop drawing window, {{ui:Dimensio
 
 - **This sheet**: its settings hold for this one sheet. **Use for all beams** (or columns, plates …), in the bar, then makes them the rule for its kind and takes them off the sheet.
 - **A kind of part**: beams, columns, braces, plates, angles, tubes or stairs. The rule holds for the part drawings and the assembly drawings whose main part is of that kind.
-- **A kind of sheet**: plans, elevations, anchor plans or field connections. These have fewer settings: plans and elevations take the figure height and the units.
+- **A kind of sheet**: plans, elevations, anchor plans or field connections. These have fewer settings: plans and elevations take the figure height, the units and whether [rolled members](topic:drawings#rolled-members-on-the-drawings) are dimensioned.
 - **The whole project**.
 
 On a sheet with several small parts, each follows the rule of its own kind, and what you set in {{ui:This sheet}} holds for all of them. The sheets of sections and details (D-01 on) follow the project, with the figure height and the units.
 
 A sheet follows its own settings first, then the rule for its kind, then the project, then this browser. Each list offers the value that would hold without the rule, and says where it comes from; choose it to leave that setting open. An HSS brace follows the rule for braces, and the one for tubes in what the first leaves open; an angle brace likewise with angles. {{ui:Take this rule out}} removes all of it. Rules are saved in the model file and in [project templates](topic:settings#project-template), and can be undone.
 
-**Issued sheets.** When a change of these rules, of the sheet size or of another drawing setting would make sheets you have issued show as changed, DetailCraft lists them first. {{ui:Only sheets not issued}} leaves them as they are: each keeps, as its own, the settings it had. The title block, the table of places and the shop splices belong to the whole set and cannot be kept for one sheet; the question says how many sheets change even so. For the next revision, open the rules on such a sheet: {{ui:Take this rule out}} and {{ui:Follow the set again}} let go of what it kept.
+**Issued sheets.** When a change of these rules, of the sheet size or of another drawing setting would make sheets you have issued show as changed, DetailCraft lists them first. {{ui:Only sheets not issued}} leaves them as they are: each keeps, as its own, the settings it had. The title block, the table of places, the shop splices and the rolling tolerance belong to the whole set and cannot be kept for one sheet; the question says how many sheets change even so. For the next revision, open the rules on such a sheet: {{ui:Take this rule out}} and {{ui:Follow the set again}} let go of what it kept.
 
 **Moved dimensions.** When a dimension you moved, hid or added has nothing left to apply to (you moved a row of holes, and the rule leaves holes out), it is listed too. It stays in the file and applies again if the dimension comes back.
 
@@ -102,6 +102,21 @@ Click a dimension: a box shows what you picked, and the bar names it. Then:
 - **Go to its connection**: a dimension of a connection's holes or plates has a button for each connection it measures, under the sheet. It closes the window, selects that connection and marks in its properties the parameters whose value is one of the dimension's figures (the 75 of a row of holes: the pitch). Change it there and open the window again: the sheet is made from the model as it is now. When no parameter has that figure, the dimension comes from where the parts are, and the message says so.
 
 Each change can be undone, and it is saved in the model file, so it comes back every time the set is made, in the PDF, DWG and DXF. A dimension is known by what it measures, and an added one by its two points. When the model changes that (a hole added to a row, a length changed, a point no longer there), the dimension is drawn as made (an added one is not drawn) and {{ui:Unattached}} in the bar lists the adjustment, to remove it; an adjustment is never put on another dimension. The figure is always the model's: you cannot type another.
+
+## Rolled members on the drawings
+
+The part and the assembly drawing show a [rolled member](topic:place-members#curve-a-member-rolled) twice: straight, as the saw cuts it, and **as rolled**, at one true scale. When the sheet has no room, the view as rolled goes on a sheet of its own behind it: b7 R after b7, A-B7 R after A-B7. It is issued, moved, hidden and sent to PDF, DWG and DXF like the others.
+
+- **The view** has the start and the end, which way it is seen, where the outside of the bend is, the points of tangency (T, with their distance along the piece), each radius and angle, the chord and the rise. A piece bent in two planes, or a helix, gets an elevation and a plan.
+- **The run table** gives each run by its length, where it begins and ends along the piece, its radius to the center, the inside and the outside, its angle, chord and rise. For a helix: the radii in plan, turn, hand, rise in a full turn, slope, developed length, bend radius on the bar and twist. The bender has to confirm a helix.
+- **An end that is not square to the piece** is trimmed after rolling, because the saw cuts the bar square. A table and the notes give its angles and how far each corner is short of the bar's square end, measured along the bar, and the elevation of the bar has the cut as a dash-dot line. Mark the cuts before the bar is rolled. Chord, rise and string are those of the trimmed piece; the string to expect before the trim is said beside it. The figures and points of a helix are those of the whole bar, before the trim.
+- **To check it on the floor**, stretch a string between the two corners of the inside face, and measure from the string to that face at the numbered points; the table has each distance. A piece of several runs has a point at the top of each bend too. Where a string does not serve, the title of the table says what to measure from: the center line for two planes, the axis in plan for a helix.
+- **The assembly** shows what is welded to the piece where it really is, with its place along the piece, along the line and off it. Each kind of joint has its weld symbol once.
+- **Plans and elevations** dimension the chord, the rise and the radius where the arc is seen true. Where it is not, or it is too small on the sheet, the radius, the rise and the developed length follow the mark.
+
+In {{ui:Dimension rules…}}, {{ui:Points to check a rolled member}} sets how many points; by its length they are about 750 mm apart. {{ui:Radius, chord and rise of rolled members}} turned off leaves those figures of a plan or an elevation in words after the mark. For {{ui:The whole project}}, {{ui:Rolling tolerance}} takes your own words, printed on every view as rolled; the app gives no tolerance of its own and checks none. A model that keeps one of these three opens in this version and later ones only.
+
+**Sheets you issued before.** The part, assembly, plan and elevation sheets with a member rolled to an arc show as changed, because they now have these figures and views. Sheets without one do not change.
 
 ## Cut a section, enlarge a detail or add a view
 

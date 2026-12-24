@@ -65,7 +65,7 @@ Field by field, with the face and coordinate rules: [NC file fields](topic:nc1-f
 - A saddle or a slanted end has no bevel through the wall of the tube: the outline is that of the outside.
 - Marked outlines on anything but an I-shape, unless you choose {{ui:Every welded piece, on every flat face}}. Nothing is marked on round tubes, on cold-formed sections or on the round corners of a tube.
 - Edge preparations and countersinks go in part as text. A plate's weld edge preparation is written as the standard's angle and distance and as header text; a countersunk hole is a plain hole with a header text line ([Weld edge preparation](topic:weld-preparation)).
-- Rolling as a shape: a rolled member is written straight, with its radius as header text. A bent plate is written flat, its bends as header text, and as bend lines (KA) when you choose them.
+- Rolling as a shape: a rolled member is written straight, as cut, with its radius as header text, or each run or the figures of its helix. A bent plate is written flat, its bends as header text, and as bend lines (KA) when you choose them.
 
 ## Check before machining
 

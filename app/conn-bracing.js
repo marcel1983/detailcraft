@@ -15,6 +15,7 @@
  *
  * info: { layout, faces, wp: { at, ecc }, braces: [{ id, mode, s0, miss, ecc, angle, bevel }], edges: { beam?, column? }, plan (points for the site detail), work (edgeWork), forces (edgeForces) }
  */
+import { lineOfMember, seenAt, seenBy } from './curve-shape.js';
 import { add, sub, mul, dot, cross, norm, len, dist, frame, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { defineKind, kindAsk, isBeamEnd, allParams } from './conn-kinds.js';
@@ -446,13 +447,13 @@ function draft(state, m) {
 export function findBraceNodes(state, ids = null, { taken = true } = {}) {
   const has = new Set(taken ? state.connections.flatMap((c) => kindAsk(c, 'takes', c) || []).filter((k) => k.startsWith('brace:')) : []), info = new Map(), out = new Map();
   const D = (m) => { if (!info.has(m.id)) info.set(m.id, draft(state, m)); return info.get(m.id); }, others = state.members.filter((m) => m.type === 'column' || m.type === 'beam');
-  const box = new Map(others.map((m) => [m.id, [0, 1, 2].map((i) => [Math.min(m.start[i], m.end[i]), Math.max(m.start[i], m.end[i])])]));
-  const reach = (P, m) => { const b = box.get(m.id); if (b.some(([lo, hi], i) => P[i] < lo - 1500 || P[i] > hi + 1500)) return Infinity; const d = D(m); return d ? near(P, m.start, m.end) - Math.max(d.profile.depth, d.profile.width) / 2 - Math.abs(d.voff) : Infinity; };
+  const box = new Map(others.map((m) => [m.id, m.curve?.kind ? (({ min, max }) => min.map((v, i) => [v, max[i]]))(lineOfMember(m).bounds()) : [0, 1, 2].map((i) => [Math.min(m.start[i], m.end[i]), Math.max(m.start[i], m.end[i])])]));
+  const reach = (P, m) => { const b = box.get(m.id); if (b.some(([lo, hi], i) => P[i] < lo - 1500 || P[i] > hi + 1500)) return Infinity; const d = D(m); return d ? (m.curve?.kind ? lineOfMember(m).nearest(P).d : near(P, m.start, m.end)) - Math.max(d.profile.depth, d.profile.width) / 2 - Math.abs(d.voff) : Infinity; };
   for (const b of state.members) {
     if (b.type !== 'brace' || !D(b) || !HOLDS.includes(D(b).profile.kind)) continue;
     for (const end of ['start', 'end']) {
       if (has.has('brace:' + b.id + ':' + end)) continue;
-      const P = b[end], d = norm(sub(b[end === 'start' ? 'end' : 'start'], P)), at = others.map((m) => ({ m, r: reach(P, m) })).filter((x) => x.r <= TOL).sort((x, y) => near(P, x.m.start, x.m.end) - near(P, y.m.start, y.m.end)).map((x) => x.m);
+      const P = b[end], b1 = seenAt(b, end), d = norm(sub(b1[end === 'start' ? 'end' : 'start'], P)), at = others.map((m) => ({ m, r: reach(P, m) })).filter((x) => x.r <= TOL).map((x) => ({ ...x, m: seenBy(x.m, P) })).sort((x, y) => near(P, x.m.start, x.m.end) - near(P, y.m.start, y.m.end)).map((x) => x.m);
       const cols = at.filter((m) => m.type === 'column' && len(cross(norm(sub(m.end, m.start)), d)) > 0.05), col = cols[0];
       let row = null;
       if (col) {

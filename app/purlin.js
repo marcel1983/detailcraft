@@ -11,9 +11,13 @@
  * The plate belongs to the beam; the purlin only has holes. It stands on the beam's top flange, square to it on a slope too, flat
  * against the purlin's side: the downhill side, where the purlin leans on it, unless told otherwise (a channel: its back; a Z: the side of its
  * web its bottom flange does not turn to, under its top flange).
+ *
+ * Either of them may be rolled to several runs or a helix: it is then seen as the straight member that touches it where the two cross (curve-build.js), as build.js shows it to the cleat.
  */
 import { add, sub, mul, dot, norm, frame, toWorld, voffFor } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
+import { tangentDrafts, isCurved } from './curve-build.js';
+import { lineOfMember } from './curve-shape.js';
 import { t } from './i18n.js';
 import { defineKind } from './conn-kinds.js';
 import { PURLIN_DEFAULTS } from './connections.js';
@@ -42,20 +46,27 @@ function crossing(P, S) {
 
 const PURLIN = ['RHS', 'C', 'LC', 'Z'], UNDER = ['I', 'RHS', 'C'];
 
+/** The two as the joint sees them where they cross. d: { id, m, profile, frame, voff } */
+function seen(P, S) {
+  if (!isCurved(P.m) && !isCurved(S.m)) return [P, S];
+  const q = tangentDrafts(null, { type: 'purlin', purlin: P.id, support: S.id }, new Map([[P.id, P], [S.id, S]])); return [q.get(P.id), q.get(S.id)];
+}
+const reachOf = (m, profile) => { if (!isCurved(m)) return { x0: Math.min(m.start[0], m.end[0]) - 5, x1: Math.max(m.start[0], m.end[0]) + 5, y0: Math.min(m.start[1], m.end[1]) - 5, y1: Math.max(m.start[1], m.end[1]) + 5 }; const b = lineOfMember(m).bounds(profile.width, profile.depth); return { x0: b.min[0] - 5, x1: b.max[0] + 5, y0: b.min[1] - 5, y1: b.max[1] + 5 }; };
+
 export function purlinCrossings(state, ids = null) {
   const want = ids && new Set(ids), on = [], under = [];
   for (const m of state.members) {
     if (m.type !== 'beam') continue;
     const profile = getProfile(m.profile, state.profiles);
     if (!profile) continue;
-    const d = { id: m.id, profile, frame: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, profile.depth), x0: Math.min(m.start[0], m.end[0]) - 5, x1: Math.max(m.start[0], m.end[0]) + 5, y0: Math.min(m.start[1], m.end[1]) - 5, y1: Math.max(m.start[1], m.end[1]) + 5 };
+    const d = { id: m.id, m, profile, frame: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, profile.depth), ...reachOf(m, profile) };
     if (PURLIN.includes(profile.kind)) on.push(d);
     if (UNDER.includes(profile.kind)) under.push(d);
   }
   const out = [];
   for (const P of on) for (const S of under) {
     if (P === S || P.x0 > S.x1 || P.x1 < S.x0 || P.y0 > S.y1 || P.y1 < S.y0 || (want && !want.has(P.id) && !want.has(S.id))) continue;
-    const c = crossing(P, S);
+    const [p, q] = seen(P, S), c = p && q && crossing(p, q);
     if (c && c.gap <= FIND) out.push({ purlin: P.id, support: S.id, gap: c.gap });
   }
   return out;
@@ -67,10 +78,11 @@ export function freeCrossings(state, ids = null) {
 }
 /** Those that would be offered if they stood square to the slope of the beam: [{ purlin, support, rot }] rot: the Rotation that turns them so. */
 export function turnedCrossings(state, ids = null) {
-  return state.members.filter((m) => m.type === 'beam' && PURLIN.includes(getProfile(m.profile, state.profiles)?.kind)).flatMap((m) => {
+  return state.members.filter((m) => m.type === 'beam' && !m.curve?.kind && PURLIN.includes(getProfile(m.profile, state.profiles)?.kind)).flatMap((m) => {
     const f = frame(m.start, m.end, m.rotation || 0), over = state.members.filter((s) => s !== m && s.type === 'beam' && (!ids || ids.includes(m.id) || ids.includes(s.id)) && UNDER.includes(getProfile(s.profile, state.profiles)?.kind));
     for (const s of over) {
-      const g = frame(s.start, s.end, s.rotation || 0), up = g.v[2] >= 0 ? g.v : mul(g.v, -1), off = Math.atan2(-dot(up, f.u), dot(up, f.v)) * 180 / Math.PI, turn = off > 90 ? off - 180 : off < -90 ? off + 180 : off; if (Math.abs(turn) <= 2 || Math.abs(turn) > 45) continue;
+      const S = { id: s.id, m: s, profile: getProfile(s.profile, state.profiles), frame: frame(s.start, s.end, s.rotation || 0), voff: 0 }, g = seen({ id: m.id, m, profile: getProfile(m.profile, state.profiles), frame: f, voff: 0 }, S)[1]?.frame; if (!g) continue;
+      const up = g.v[2] >= 0 ? g.v : mul(g.v, -1), off = Math.atan2(-dot(up, f.u), dot(up, f.v)) * 180 / Math.PI, turn = off > 90 ? off - 180 : off < -90 ? off + 180 : off; if (Math.abs(turn) <= 2 || Math.abs(turn) > 45) continue;
       const rot = Math.round(((((m.rotation || 0) + turn + 180) % 360 + 360) % 360 - 180) * 100) / 100;
       if (purlinCrossings({ ...state, members: [{ ...m, rotation: rot }, s] }).length) return [{ purlin: m.id, support: s.id, rot }];
     }

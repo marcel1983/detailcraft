@@ -38,7 +38,7 @@ export const alignedIn = (ids) => [...ALIGNED, ...ids.filter((v) => v.startsWith
 /** Where a view and what is written in it may go: the inside of the frame, or the part's own cell. */
 export function roomOf(sheet, view) { const q = /^(part|leg|sect):(.+)$/.exec(view || ''), c = q && sheet.cells?.find((x) => x && (x.name || x.id) === q[2]); return c ? c.box : frameOf(sheet); }
 
-const PLAIN = { front: 'move.v.front', top: 'move.v.top', bottom: 'move.v.bottom', 'end:start': 'move.v.end-start', 'end:end': 'move.v.end-end', 'end:section': 'move.v.section', section: 'move.v.section', '3d': 'move.v.3d', camber: 'move.v.camber', joint: 'move.v.joint',
+const PLAIN = { front: 'move.v.front', top: 'move.v.top', bottom: 'move.v.bottom', 'end:start': 'move.v.end-start', 'end:end': 'move.v.end-end', 'end:section': 'move.v.section', section: 'move.v.section', '3d': 'move.v.3d', camber: 'move.v.camber', rolled: 'roll.v.name', 'rolled:plan': 'roll.v.name2', 'rolled:tables': 'roll.v.tables', joint: 'move.v.joint',
   'stack:T': 'move.v.stack-t', 'stack:F': 'move.v.stack-f', 'stack:B': 'move.v.stack-b', plan: 'move.v.plan', elevation: 'move.v.elevation', anchor: 'move.v.anchor', tread: 'move.v.tread', part: 'move.v.part', flange: 'move.v.flange', bent: 'move.v.bent', 'saddle:start': 'move.v.saddle', 'saddle:end': 'move.v.saddle' };
 export function viewLabel(id, sheet = null, state = null) {
   const q = /^(part|leg|sect):(.+)$/.exec(id), cell = q && sheet?.cells?.find((c) => c && (c.name || c.id) === q[2]), rec = id.startsWith('uv:') && (state?.userViews || []).find((v) => 'uv:' + v.id === id);
