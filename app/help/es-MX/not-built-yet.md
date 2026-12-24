@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 6fde24ee
+from: 5e16541a
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -11,14 +11,14 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Recortar, dividir o unir miembros rolados, doblados y armados y placas con contorno propio; recortar un extremo que tiene una conexión | Cambie la curva, los dobleces, los tamaños o el contorno en {{ui:Propiedades}}; elimine la conexión, recorte y agréguela de nuevo ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)) |
+| Recortar, dividir o unir miembros doblados y armados, placas con contorno propio y miembros rolados solo por su flecha; recortar un extremo que tiene una conexión | Cambie la curva, los dobleces, los tamaños o el contorno en {{ui:Propiedades}}; elimine la conexión, recorte y agréguela de nuevo ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)) |
 | Reflejar en un plano inclinado; matrices a lo largo de una trayectoria o en dos direcciones a la vez; elegir con el puntero la línea de un giro | Reflejar funciona en planta; girar funciona en planta o alrededor de una línea que usted escribe ([Desplazar, girar o aplicar simetría](topic:select-and-change#move-rotate-or-mirror)); una matriz hace copias en línea o girando en planta ([Hacer una matriz de la selección](topic:select-and-change#array-a-selection)): haga la matriz de la primera fila y luego la de toda la fila |
 | Planos de trabajo que sigan a un miembro cuando se mueve; una elevación desarrollada a lo largo de un anillo; ejes curvos | Tome de nuevo el plano desde la cara; una elevación de un [plano con nombre](topic:work-planes) por cada tramo de un anillo |
 | Elementos de concreto y acero de planta escritos sobre los ejes de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Colóquelos por la primera rejilla y luego muévalos o gírelos |
 | Perforaciones dibujadas como cortes reales en la vista 3D | Las perforaciones se ven como tapones oscuros; son reales en todas las exportaciones |
 | Despatines en ángulos, tubos redondos y C y Z formadas en frío, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I, canales, tes y tubos rectangulares: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pescado en el tubo en el que asienta, su bisel a través de la pared y su forma en el archivo IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Miembros curvos en la revisión de choques contra otro acero, el análisis y los archivos IFC y USD; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
+| Miembros curvos en el análisis y en los archivos IFC y USD; también en la revisión de choques cuando se rolaron solo por su flecha; pernos de cortante en ellos, ángulos dobles rolados y un miembro rolado que cambia de tamaño a lo largo | {{ui:Curva…}} rola un miembro en arco, en varios tramos o en hélice, con extremos y conexiones que siguen la curva ([Curvar un miembro](topic:place-members#curve-a-member-rolled)) |
 | La cantidad de pernos de cortante que necesita una viga compuesta, su resistencia y la losa que va encima; pernos en una viga rolada, en una viga soldada a otra como parte de ella y en la revisión de choques | Escriba la cantidad que da el ingeniero en {{ui:Pernos de cortante}} ([Poner pernos de cortante en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se revisan con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Placas dobladas en la revisión de choques contra otro acero; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
 | Postes de muchos lados planos, tapas abombadas y esferas; refuerzo alrededor de las aberturas de una envolvente; placas formadas leídas de un archivo IFC | Cilindros, conos, piezas de rectángulo a redondo y placas helicoidales y torcidas, con sus plantillas ([Rolar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates)) |

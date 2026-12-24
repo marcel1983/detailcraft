@@ -98,4 +98,4 @@ If somebody sends you a BCF file with clashes reviewed or accepted in another co
 ## Good to know
 
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
-- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not. A rolled member is checked as if it were straight, on the line between its ends, and a bent plate as if it were flat: check those by eye. Against [reference models](topic:reference-models) they are checked as they are.
+- Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Holes are not. A member rolled in {{ui:Curve…}} to several runs or a helix, or whose ends follow the curve, is checked where it really is. One rolled only by its rise is checked as if it were straight, on the line between its ends, and a bent plate as if it were flat: check those by eye. Against [reference models](topic:reference-models) they are checked as they are.

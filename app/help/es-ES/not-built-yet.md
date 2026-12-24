@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 6fde24ee
+from: 5e16541a
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -11,14 +11,14 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Recortar, dividir o unir elementos curvados, plegados y armados y chapas con contorno propio; recortar un extremo que tiene una unión | Cambie la curva, los plegados, los tamaños o el contorno en {{ui:Propiedades}}; elimine la unión, recorte y añádala de nuevo ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)) |
+| Recortar, dividir o unir elementos plegados y armados, chapas con contorno propio y elementos curvados solo por su flecha; recortar un extremo que tiene una unión | Cambie la curva, los plegados, los tamaños o el contorno en {{ui:Propiedades}}; elimine la unión, recorte y añádala de nuevo ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)) |
 | Reflejar en un plano inclinado; matrices a lo largo de una trayectoria o en dos direcciones a la vez; elegir con el puntero la línea de un giro | Reflejar funciona en planta; girar funciona en planta o alrededor de una línea que usted escribe ([Mover, girar o reflejar](topic:select-and-change#move-rotate-or-mirror)); una matriz hace copias en línea o girando en planta ([Crear una matriz de la selección](topic:select-and-change#array-a-selection)): haga la matriz de la primera fila y luego la de toda la fila |
 | Planos de trabajo que sigan a una barra cuando se mueve; un alzado desarrollado a lo largo de un anillo; líneas de rejilla curvas | Tome de nuevo el plano desde la cara; un alzado de un [plano con nombre](topic:work-planes) por cada vano de un anillo |
 | Elementos de hormigón y acero de planta escritos sobre las líneas de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Colóquelos por la primera rejilla y luego muévalos o gírelos |
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Cortes en angulares, tubos redondos y C y Z conformadas en frío, cortes en ángulo en planta, otros cortes y herrajes | Cortes en perfiles en I, en U, en T y tubos rectangulares: horizontales o inclinados en el alma, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pez en el tubo en el que asienta, su bisel a través de la pared y su forma en el archivo IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Elementos curvos en la comprobación de colisiones contra otro acero, el análisis y los archivos IFC y USD; uniones a escuadra con los extremos de un elemento curvo | Curvar un elemento en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un elemento](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
+| Elementos curvos en el análisis y en los archivos IFC y USD; también en la comprobación de colisiones cuando se curvaron solo por su flecha; conectores de perno en ellos, angulares dobles curvados y un elemento curvado que cambia de tamaño a lo largo | {{ui:Curva…}} curva un elemento en arco, en varios tramos o en hélice, con extremos y uniones que siguen la curva ([Curvar un elemento](topic:place-members#curve-a-member-rolled)) |
 | El número de conectores de perno que necesita una viga mixta, su resistencia y la losa que va encima; conectores en una viga curvada, en una viga soldada a otra como parte de ella y en la comprobación de colisiones | Escriba el número que da el ingeniero en {{ui:Conectores de perno}} ([Poner conectores de perno en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se comprueban con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Chapas plegadas en la comprobación de colisiones contra otro acero; plegar una chapa con contorno propio; plegados a lo largo | Plegar una chapa rectangular a lo ancho en {{ui:Propiedades}} ([Plegar una chapa](topic:plates-and-profiles#bend-a-plate)) |
 | Postes de muchos lados planos, fondos abombados y esferas; refuerzo alrededor de las aberturas de una envolvente; placas formadas leídas de un archivo IFC | Cilindros, conos, piezas de rectángulo a redondo y placas helicoidales y torcidas, con sus plantillas ([Curvar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates)) |

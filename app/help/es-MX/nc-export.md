@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, tes, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 9753008b
+from: 38ee2142
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, tes, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -64,7 +64,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 - Una boca de pescado o un extremo en ángulo no lleva el bisel a través de la pared del tubo: el contorno es el del exterior.
 - Contornos marcados en lo que no sea un perfil I, salvo que elija {{ui:Toda pieza soldada, en toda cara plana}}. No se marca nada en tubos redondos, en secciones formadas en frío ni en las esquinas redondeadas de un tubo.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
-- El rolado como forma: un miembro rolado se escribe recto, con su radio como texto de encabezado. Una placa doblada se escribe plana, con sus dobleces como texto de encabezado, y como líneas de doblez (KA) si las elige.
+- El rolado como forma: un miembro rolado se escribe recto, como se corta, con su radio como texto de encabezado, o cada tramo o los datos de su hélice. Una placa doblada se escribe plana, con sus dobleces como texto de encabezado, y como líneas de doblez (KA) si las elige.
 
 ## Revise antes de maquinar
 

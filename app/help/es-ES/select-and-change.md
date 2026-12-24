@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: d7c31fdd
+from: 1b1872f6
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -131,7 +131,7 @@ Seleccione elementos que estén uno a continuación del otro en una misma línea
 
 ### Cuando algo no se puede hacer
 
-Con varios elementos seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los elementos bloqueados, curvados, plegados y armados y las chapas con contorno propio no se recortan, dividen ni unen. Cada orden es un solo paso de deshacer. Para un patrón de taladros en muchos elementos, consulte [Añadir taladros y cortes](topic:holes-and-copes#add-an-array-of-holes).
+Con varios elementos seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los elementos bloqueados, plegados y armados y las chapas con contorno propio no se recortan, dividen ni unen. Un elemento curvado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se curvó solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas curvadas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada orden es un solo paso de deshacer. Para un patrón de taladros en muchos elementos, consulte [Añadir taladros y cortes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y conjuntos
 

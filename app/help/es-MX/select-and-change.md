@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: d7c31fdd
+from: 1b1872f6
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -131,7 +131,7 @@ Seleccione miembros que estén uno a continuación del otro en una misma línea,
 
 ### Cuando algo no se puede hacer
 
-Con varios miembros seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los miembros bloqueados, rolados, doblados y armados y las placas con contorno propio no se recortan, dividen ni unen. Cada comando es un solo paso de deshacer. Para un patrón de agujeros en muchos miembros, vea [Agregar agujeros y despatines](topic:holes-and-copes#add-an-array-of-holes).
+Con varios miembros seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los miembros bloqueados, doblados y armados y las placas con contorno propio no se recortan, dividen ni unen. Un miembro rolado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se roló solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas roladas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada comando es un solo paso de deshacer. Para un patrón de agujeros en muchos miembros, vea [Agregar agujeros y despatines](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y ensambles
 

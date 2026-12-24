@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, en U y en T, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 9753008b
+from: 38ee2142
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, en U y en T, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
@@ -64,7 +64,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 - Una boca de pez o un extremo en ángulo no lleva el bisel a través de la pared del tubo: el contorno es el del exterior.
 - Contornos marcados en lo que no sea un perfil en I, salvo que elija {{ui:Toda pieza soldada, en toda cara plana}}. No se marca nada en tubos redondos, en perfiles conformados en frío ni en las esquinas redondeadas de un tubo.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
-- El curvado como forma: una barra curvada se escribe recta, con su radio como texto de cabecera. Una chapa plegada se escribe plana, con sus plegados como texto de cabecera, y como líneas de plegado (KA) si las elige.
+- El curvado como forma: una barra curvada se escribe recta, como se corta, con su radio como texto de cabecera, o cada tramo o los datos de su hélice. Una chapa plegada se escribe plana, con sus plegados como texto de cabecera, y como líneas de plegado (KA) si las elige.
 
 ## Comprobar antes de mecanizar
 
