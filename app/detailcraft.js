@@ -1707,7 +1707,7 @@ async function start(root) {
   async function steelStep(file) { try { const b = typeof file.slice === 'function' ? new Uint8Array(await file.slice(0, 65536).arrayBuffer()) : await bytesOf(file); return modelKind(b) === 'cis2'; } catch { return false; } }   // one that cannot be read is told by who opens it
   /** A file with more than this app opens: what would be left out, asked before anything of the open model is touched. */
   async function openCut(file, left) {
-    const what = left.map((x) => tr('file.over.' + x.what, { n: x.n, max: x.max })).join(' ');
+    const what = left.map((x) => tr('file.over.' + x.what, { n: x.n, max: x.max?.toLocaleString(document.documentElement.lang || undefined) })).join(' ');
     const go = await ask({ title: tr('file.over.title'), text: tr('file.over.text', { file: file.name, what }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-plot'], ['open', tr('file.over.open'), 'btn-line']] }) === 'open';
     if (!go) print(tr('file.over.not', { file: file.name }));
     return go;

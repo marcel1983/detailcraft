@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 7393a466
+from: 9e4d760b
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -121,8 +121,19 @@ Las advertencias no impiden construir una conexión o una zapata; piden que la r
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo fue guardado por una versión más nueva de DetailCraft (formato 2). | Ábralo en la versión más nueva de DetailCraft que lo guardó |
 | Ese archivo es demasiado grande para ser un modelo de DetailCraft. | Más de 400 MB |
+| Este archivo es más grande de lo que abre la aplicación | Trae más miembros, conexiones u otras cosas de las que caben; el mensaje dice cuántos quedarían fuera. Cancele y divídalo en dos donde se hizo |
 
 Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y se omitieron.", el resto del modelo está bien. No guarde sobre el original hasta haber revisado lo que se omitió.
+
+## Un modelo grande
+
+Con miles de miembros, la ventana sigue respondiendo mientras trabaja:
+
+- Al abrir o cambiar un modelo, primero aparece la imagen. Las listas de {{ui:Problemas}} vienen después; mientras tanto, una línea dice que se está revisando el modelo. Un informe, PDF o CSV de los problemas espera a que la revisión termine. Si cambia el modelo entretanto, la revisión empieza de nuevo y conserva lo que ya tenía de las conexiones que usted no tocó.
+- Los {{ui:Problemas}} se agrupan por lo que está mal. Pulse un grupo para ver sus líneas; aparecen más al desplazarse. Los números sobre la vista juntan los problemas que están cerca unos de otros; acérquese para separarlos.
+- Las piezas, los pernos y los agujeros demasiado pequeños para verse de lejos no se dibujan hasta que usted se acerca. Aun así se pueden seleccionar.
+
+Si sigue lento, oculte las fases en las que no trabaja o los pernos, cierre otras pestañas y revise que el navegador use la aceleración por hardware (vea [Falta la vista 3D](topic:troubleshooting#the-3d-view-is-missing)). Con más de unos 5000 miembros es más cómodo un archivo por fase o por zona.
 
 ## Exportaciones
 

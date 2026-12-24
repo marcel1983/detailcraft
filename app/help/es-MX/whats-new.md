@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: b48c655d
+from: ce01c380
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Los modelos grandes ya no congelan la ventana.** Primero aparece el modelo y sus revisiones siguen poco a poco, también después de cada cambio; solo se dibuja lo que está a la vista, sin los pernos de los lugares lejanos; seleccionar miles de piezas ya no detiene la ventana; los {{ui:Problemas}} se agrupan por lo que está mal. Se abren hasta 40 000 conexiones, y un archivo más grande dice qué quedaría fuera antes de abrirse. Vea [Un modelo grande](topic:troubleshooting#a-large-model).
 - **Corte cualquier sección recta como en el taller.** Muescas, despatines en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos en perfiles I, canales, tes, ángulos, tubos y C y Z formadas en frío, correctos en los planos, los pesos y los archivos, y en el archivo NC donde el formato puede decirlos. Los agujeros cercanos son aberturas reales en la vista 3D, y un tubo redondo puede asentar en uno rectangular, con su plantilla. Vea [Agregar una muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
 - **Recorte, divida, una, copie y refleje más.** Las vigas de canto variable, las placas dobladas y las placas con contorno propio se recortan, dividen y unen; la conexión de un extremo recortado se puede conservar; las copias van en dos direcciones o a lo largo de un miembro, y la simetría en cualquier plano. Vea [Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members).
 - **Agujeros holgados y ranurados, más placas de extremo y más empalmes.** Agujeros holgados, ranuras cortas y ranuras largas según AISC 360-22 como ajuste en placas de extremo, empalmes, placas de unión, placas de patín y placas base, con el apriete de los pernos y las rondanas que piden, en los planos, en los archivos y en la revisión de resistencia. Placas de extremo en vigas con pendiente que llegan en ángulo a la columna, y con pernos que atraviesan un tubo cuadrado. Empalmes de penetración completa para dos tamaños, almas, tubos y canales. Vea [Agujeros y despatines](topic:holes-and-copes#oversize-and-slotted-holes-in-connections), [Placas de extremo](topic:end-plates) y [Empalmes](topic:splices#welded-through).
