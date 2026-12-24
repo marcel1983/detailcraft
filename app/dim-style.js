@@ -122,4 +122,4 @@ export const withUnits = (dims, fn) => withDims({ units: dims?.units, weights: d
 /** Which weights are shown: { gross, net }. */
 export const weightCols = () => ({ gross: cur.weights !== 'net', net: cur.weights !== 'gross' });
 /** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */
-export const sizeText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(mm));
+export const sizeText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(typeof mm === 'number' ? +mm.toFixed(4) : mm));   // 26.9875, not 26.987499999999997

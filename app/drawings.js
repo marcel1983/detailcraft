@@ -90,6 +90,7 @@ import { ROLLED, onPage, pageOf, roomOf } from './roll-sheet.js';
 import { notesNo, listNo, asmNotesSheet, asmListSheet } from './asm-more-sheet.js';
 import { curveDims, seenArcs } from './curve-dims.js';
 import { freeRoom } from './freeroom.js';
+import { leanPlates, leanViews, leanSheet } from './lean-view.js';   // an end plate that leans, square to itself
 import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { paintArea } from './report.js';
@@ -1355,6 +1356,7 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
   if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
+  for (const s of new Set(G.subs.filter((q) => q.tells).map((q) => marks.partMark.get(q.id) + ': ' + q.tells))) notes.push(s);   // where a filler or a shim goes
   if (G.studs) notes.push(studNote(G.studs));
   if (G.fieldStuds) notes.push(t('studs.sheet.field'));
   // a flange plate of a sloped beam is not square to the column
@@ -1364,7 +1366,7 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
   // holes per part, said once per part mark
   const perPart = new Map();
   for (const h of holes) { const k = h.part.id + '|' + h.size; perPart.set(k, (perPart.get(k) || 0) + 1); }
-  for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); return t(id === main.id ? 'sheet.holes' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
+  for (const note of new Set([...perPart].map(([k, n]) => { const [id, d] = k.split('|'); const w = n === 1 && G.subs.find((q) => q.id === id)?.washer; return t(id === main.id ? 'sheet.holes' : w ? 'sheet.holes.one' : 'sheet.holes.each', { n, d, mark: marks.partMark.get(id) }); }))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const c of q.cuts || []) if (c.kind === 'cope') notes.push(t(c.r > 0 ? 'sheet.cope-r' : 'sheet.cope', { mark: marks.partMark.get(q.id), length: lenText(c.length), depth: copeSloped(c) ? t('cope.depths', { end: lenText(c.depth), corner: lenText(copeIn(c)) }) : lenText(c.depth), r: lenText(c.r || 0), side: t('app.side.' + c.side).toLowerCase(), end: t('app.word.' + c.end) }));
   return notes;
 }
@@ -1975,11 +1977,13 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
     if (!at) return assemblySheet(built, marks, row, i, atLeast, true);
     drawRolled(S, roll.R, at.box, at.plan);
   }
+  const slant = leanPlates(G), seenOn = (kept) => leanViews(FORM_KIT, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
+  const noRoom = slant.length ? leanSheet(FORM_KIT, G, seenOn(slant), asmMark) : [];
   if (ASM_3D && G.subs.length) view3d(S, G);
   const own = { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
   if (newStair && next && atLeast < 100 && sheetBoxes(S, false).some((b) => b.x0 < 6 || b.y0 < 6 || b.x1 > W - 6 || b.y1 > Hs - 6)) return assemblySheet(built, marks, row, i, next, apart);   // off the paper: smaller
   if (listOff) S.T(t('sheet.asm.more.list', { mark: listNo(asmMark) }), 22, band - 3, 2.6);
-  if (moved || listOff) return [own, ...(moved ? [asmNotesSheet(FORM_KIT, { boxes, low: [0, eu[0], ev[0]], marks, mark: asmMark, notes: moved })] : []), ...(listOff ? [asmListSheet({ ...FORM_KIT, partList }, G, marks, row)] : [])];
+  if (moved || listOff || noRoom.length) return [own, ...noRoom, ...(moved ? [asmNotesSheet(FORM_KIT, { boxes, low: [0, eu[0], ev[0]], marks, mark: asmMark, notes: moved })] : []), ...(listOff ? [asmListSheet({ ...FORM_KIT, partList }, G, marks, row)] : [])];
   return away && roll.page.plan ? [own, rolledSheet(roll, asmMark, i)] : own;
 }
 
@@ -2223,6 +2227,7 @@ export function fieldSheets(state, built, marks) {
       if (on) notes.push(t('sj.field.on', { mark: marks.partMark.get(on) || '' }));
       for (const p of g.plates) if (p.id !== on) { const m = marks.partMark.get(p.id) + '  ' + plateText(p.profileName) + ' x ' + lenText(p.length) + '  ' + p.material; pl.set(m, (pl.get(m) || 0) + 1); }
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
+      for (const s of new Set(g.plates.filter((p) => p.tells).map((p) => marks.partMark.get(p.id) + ': ' + p.tells))) notes.push(s);
       const stack = g.as === 'bracing' && views.length > 1 && g.conn.layout !== 'mid', sum = (l) => l.reduce((a, b) => a + b, 0);   // a section seen from over it goes under the view
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
       const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = holes.length + (g.plates.some((p) => /\.shim\d$/.test(p.id)) ? 3 : 0) + g.fieldWelds.filter((w) => w.groove?.step).length + (full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5), foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
@@ -2751,7 +2756,7 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
-const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, TB, ratio, pickScale };
+const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, TB, ratio, pickScale, STYLE };
 function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null, plain = null) {
   const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom, plain };
   const raw = [];

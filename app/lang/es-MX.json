@@ -16518,5 +16518,15 @@
   "app.conn.choice.cstat.3": "En el patín superior y el de la cartela",
   "app.conn.choice.cstat.4": "En los dos patines de la viga y el de la cartela",
   "stiff.note.haunch": "La columna no tiene rigidizador en línea con el patín de la cartela, donde la cartela la empuja. Ponga {where} en una opción con el patín de la cartela, o haga revisar la columna ahí.",
-  "file.older.stiff-haunch": "{n} placas de extremo tienen rigidizadores de columna en el patín de la cartela. La versión 0.10 no puede hacerlos. Cámbielas primero, o guarde el archivo para esta versión."
+  "file.older.stiff-haunch": "{n} placas de extremo tienen rigidizadores de columna en el patín de la cartela. La versión 0.10 no puede hacerlos. Cámbielas primero, o guarde el archivo para esta versión.",
+  "sheet.lean.title": "{end}: {mark} vista de frente, desde fuera",
+  "sheet.lean.sub": "Tamaño real. La viga, detrás, en línea de trazos. La vista del extremo muestra la placa más corta de lo que es.",
+  "sheet.lean.sheet": "Placas de extremo inclinadas de {mark}",
+  "slot.note.slant.up": "{n} x Ø{d}: corren a {a}° del largo de la pieza, hacia arriba a la derecha en esta vista",
+  "slot.note.slant.down": "{n} x Ø{d}: corren a {a}° del largo de la pieza, hacia abajo a la derecha en esta vista",
+  "sheet.holes.one": "1 agujero Ø{d} en cada {mark}.",
+  "sj.place.shim": "laina, {side} el {flange} de la {profile}, entre él y la barra de respaldo",
+  "sj.place.under": "debajo de",
+  "sj.place.inside": "por dentro de",
+  "sj.place.filler": "relleno, en el alma de la {profile}, entre ella y la placa de empalme"
 }

@@ -60,7 +60,7 @@ import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } 
 import { carveLook } from './carve-view.js';   // cuts of any shape
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
-import { holeSize, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
+import { holeSize, slantNotes, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
@@ -337,7 +337,7 @@ function drawPart(part0, info) {
       P([[CX - W / 2 * ss, CY - D / 2 * ss], [CX + W / 2 * ss, CY - D / 2 * ss], [CX + W / 2 * ss, CY + D / 2 * ss], [CX - W / 2 * ss, CY + D / 2 * ss]], { w: 0.5, closed: true });
       for (const u of uniq(faceHoles.map((h) => h.y))) P([[CX + u * ss, CY - D / 2 * ss - 2], [CX + u * ss, CY + D / 2 * ss + 2]], center);
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
-      T('t = ' + fmtLen(D), CX + W / 2 * ss + 3, CY - 1, 2.2);
+      T('t = ' + (part.tells ? sizeText(D) : fmtLen(D)), CX + W / 2 * ss + 3, CY - 1, 2.2);
       if (part.bends) {   // the side of the bent plate, seen along its bend lines
         S.toView('bent');
         const loop = sideLoop(part.bends, p.t, L), xs = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
@@ -382,6 +382,7 @@ function drawPart(part0, info) {
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
   for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = (p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where]) || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
+  for (const line of slantNotes(part, sizeText)) { ly -= 4.2; T(line, 30, ly, 2.3); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
@@ -633,6 +634,7 @@ function shapedDrawing(part, info, g) {
   for (const h of part.holes) { const d = holeSize(h, sizeText); groups.set(d, (groups.get(d) || 0) + 1); }
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
+  for (const line of slantNotes(part, sizeText)) { ny -= 4.2; T(line, nx0, ny, 2.3); }
   ny = holeList(part.holes.map((h) => t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) })), { T, x: nx0, y: ny, right: SHEET.w - 12, low: 68 + 45 });
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
   for (const line of info.weldLines || []) { ny -= 4.2; T(line, nx0, ny, 2.2); }

@@ -29,7 +29,7 @@ import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } 
 import { carveLook } from './carve-view.js';   // cuts of any shape
 import { edgeMarks, coneMarks, coneLines, endBevelRows } from './prep-draw.js';
 import { partPreps, partCones, prepText, coneText, prepMark, coneMark } from './prep.js';
-import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
+import { holeSize, slantNotes, slotDir, slotReach, slotRing, wallOf } from './slot.js';
 import { drawMemberWelds } from './member-welds.js';
 import { weldSpot, partLook, asmText } from './shop.js';
 import { viewId } from './sheet-anchor.js';
@@ -307,6 +307,7 @@ function notes(part, info, w) {
   for (const h of part.holes) { const k = (flat ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, sizeText); groups.set(k, (groups.get(k) || 0) + 1); }
   if (!groups.size) say(t('shopdwg.holes') + ': ' + t('shopdwg.holes.none'));
   for (const [k, n] of groups) { const [where, d] = k.split('|'), at = HOLES_OF[p.kind]?.[where] || HOLES_IN[where]; say(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where); }
+  for (const q of slantNotes(part, sizeText)) say(q);
   for (const q of coneLines(part)) say(q);
   for (const g of partPreps(part)) say(t('shopdwg.prep.row', { mark: prepMark(info.mark, g.n), edge: g.edge + 1, len: fmt1(g.len), text: prepText(g) }));
   for (const h of partCones(part)) say(t('shopdwg.cone.row', { mark: coneMark(info.mark, h.n), text: coneText(h.d, h.cone) }));
@@ -326,7 +327,7 @@ const fold = (text, w, h, bold) => { const out = []; for (const q of text.trim()
 function heading(part, info, w) {
   const c = weightCols(), kg = (v) => weightText(v) + ' ' + weightUnit(), net = c.net ? netWeight(part) : 0, n = info.count || 1, mass = (k) => (!c.net ? kg(part.weight * k) : t(c.gross ? 'wt.both' : 'wt.net', { gross: kg(part.weight * k), net: kg(net * k) }));
   const flat = part.profile.kind === 'PL';
-  const says = [plateText(part.profileName) + ' x ' + lenText(part.length), ...(flat ? ['t = ' + fmt1(part.profile.t)] : []), part.material, ...(info.asmMark ? [t('shopdwg.tb.assembly') + ' ' + asmText(info.asmMark, w - textWidth(t('shopdwg.tb.assembly') + ' ', HEAD), HEAD)] : []), t('shopdwg.tb.weight-each') + ' ' + mass(1), ...(n > 1 ? [t('shopdwg.tb.total') + ' ' + mass(n)] : [])], out = [];
+  const says = [plateText(part.profileName) + ' x ' + lenText(part.length), ...(flat ? ['t = ' + (part.tells ? sizeText : fmt1)(part.profile.t)] : []), part.material, ...(info.asmMark ? [t('shopdwg.tb.assembly') + ' ' + asmText(info.asmMark, w - textWidth(t('shopdwg.tb.assembly') + ' ', HEAD), HEAD)] : []), t('shopdwg.tb.weight-each') + ' ' + mass(1), ...(n > 1 ? [t('shopdwg.tb.total') + ' ' + mass(n)] : [])], out = [];
   for (const q of says.flatMap((s) => fold(s, w, HEAD))) { const l = out[out.length - 1]; if (l !== undefined && textWidth(l + '    ' + q, HEAD) <= w) out[out.length - 1] = l + '    ' + q; else out.push(q); }
   return out;
 }

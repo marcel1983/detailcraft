@@ -16646,5 +16646,15 @@
   "app.conn.choice.cstat.3": "At the top flange and the haunch's flange",
   "app.conn.choice.cstat.4": "At both beam flanges and the haunch's flange",
   "stiff.note.haunch": "The column has no stiffener in line with the haunch's flange, where the haunch pushes on it. Set {where} to a choice with the haunch's flange, or have the column checked there.",
-  "file.older.stiff-haunch": "{n} end plates have column stiffeners at the haunch's flange. Version 0.10 cannot make them. Change them first, or save the file for this version."
+  "file.older.stiff-haunch": "{n} end plates have column stiffeners at the haunch's flange. Version 0.10 cannot make them. Change them first, or save the file for this version.",
+  "sheet.lean.title": "{end}: {mark} seen square to it, from outside",
+  "sheet.lean.sub": "True size. The beam behind it is dashed. The end view shows the plate shorter than it is.",
+  "sheet.lean.sheet": "Leaning end plates of {mark}",
+  "slot.note.slant.up": "{n} x Ø{d}: they run at {a}° to the length of the piece, up to the right in this view",
+  "slot.note.slant.down": "{n} x Ø{d}: they run at {a}° to the length of the piece, down to the right in this view",
+  "sheet.holes.one": "1 hole Ø{d} in each {mark}.",
+  "sj.place.shim": "shim, {side} the {flange} of the {profile}, between it and the backing bar",
+  "sj.place.under": "under",
+  "sj.place.inside": "on the inside of",
+  "sj.place.filler": "filler, on the web of the {profile}, between it and the splice plate"
 }

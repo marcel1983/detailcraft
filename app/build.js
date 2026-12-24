@@ -361,7 +361,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.tells ? { tells: p.tells } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
@@ -462,7 +462,7 @@ export function build(state, opts = {}) {
       }
       continue;
     }
-    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, D.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
+    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(slot && h.sh ? { sh: h.sh } : {}), ...(h.wall ? { wall: dot(h.wall, D.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
   const codes = new Map(state.connections.map((c) => [c.id, connCode(state, c)])), least = (h) => (codes.get(h.conn) === 'aisc' ? 0.5 : 1.2) * h.d;   // under AISC here only a hole the cut goes through: bolt-limits.js measures the rest
   const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();
