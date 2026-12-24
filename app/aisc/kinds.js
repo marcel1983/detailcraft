@@ -55,6 +55,11 @@ export function webForces(C, id, place, { P, lb, at, wide = 0, pair = false, thi
   const end = toEnd(m.part, at), o = { fyw: st.fy, fyf: st.fy, tw: k.tw, tf: k.tf, d: k.d, bf: k.bf, k: kOf(k), lb, end };
   const all = []; if (P > 0 && wide) all.push(['flangeBending', FF.localBending({ ...o, b: wide })]); all.push(['webYielding', FF.webYielding(o)]);
   if (P < 0) { all.push(['webCrippling', FF.webCrippling(o)]); if (pair) all.push(['webBuckling', FF.webBuckling({ ...o, h: k.d - 2 * kOf(k) })]); }
+  concentrated(C, m, place, { P, lb, at, wide, thick: thickOn, end, all });
+}
+/** Limit states of a member under a force across it, [[name, strength]], with what the connection's own stiffeners add to those that are over. */
+export function concentrated(C, m, place, { P, lb, at, wide = 0, thick: thickOn, end, all }) {
+  const k = m.prof;
   // the connection's own stiffeners at this level take what is over (J10, J10.8): what the column alone does not hold, for the states they are the right kind for
   const need = Math.abs(P), have = (s) => available(C.method, s), T = stiffenersAt(C, { sup: m, at, lb }), over = all.filter(([, s]) => s && need > have(s)), good = T ? over.filter(([key]) => fits(key, T, k)) : [];
   const add = good.length ? carry(C, m, T, { P, R: need - Math.min(...good.map(([, s]) => have(s))), t: thickOn, wide, end }).A : 0, doubled = [...C.D.parts.keys()].some((q) => q.startsWith(C.D.conn.id + '.db'));

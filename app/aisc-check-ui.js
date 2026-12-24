@@ -12,8 +12,10 @@ import { t as say } from './i18n.js';
 import { connTitle, namer } from './conn-names.js';
 import { localDay } from './numtext.js';
 import { frameOf, ANALYSIS_DEFAULTS } from './analysis.js';
+import { seismicOf } from './conn-seismic.js';
 import { cleanDesign } from './conn-design.js';
 import { checkCases } from './aisc/check.js';
+import { seismicFields } from './aisc-seismic-ui.js';
 import { solvedCases, worstCases } from './aisc/solved.js';
 import * as R from './aisc/report.js';
 
@@ -31,7 +33,7 @@ function rowsTable(res, set, many, t) {
   const wide = ['ref', 'req', 'avail'], cols = ['ls', 'ratio', ...wide], done = res.rows.filter((r) => r.status !== 'not-checked').sort((a, b) => b.ratio - a.ratio);
   return el('table', { className: 'dc-table fa-table dc-joint-table', 'data-aisc-table': '' }, el('thead', {}, el('tr', {}, ...cols.map((k) => el('th', { scope: 'col', className: wide.includes(k) ? 'dc-joint-wide' : '' }, t('aisc.col.' + k))))),
     el('tbody', {}, ...done.map((r) => el('tr', { className: r.status === 'fail' ? 'is-hard' : '', 'data-aisc-row': r.id, 'data-place': r.place, 'data-ratio': r.ratio.toFixed(4), title: R.inputsText(r, res.method, set) },
-      el('td', {}, R.lsText(r, t) + ', ' + R.placeText(r, t), el('small', { className: 'dc-joint-clause' }, r.phi === null ? R.needText(r, set) + ', ' + R.availText(r, t, set) : t('aisc.of', { a: R.needText(r, set), b: R.availText(r, t, set) })), el('small', { className: 'dc-joint-clause' }, R.refText(r)), ...(r.note || (many && r.caseName) ? [el('small', { className: 'dc-aisc-note' }, [R.noteText(r, t, set), many ? r.caseName : ''].filter(Boolean).join('; '))] : [])),
+      el('td', {}, R.lsText(r, t) + ', ' + R.placeText(r, t), el('small', { className: 'dc-joint-clause' }, r.phi === null ? R.needText(r, set) + ', ' + R.availText(r, t, set) : t('aisc.of', { a: R.needText(r, set), b: R.availText(r, t, set) })), el('small', { className: 'dc-joint-clause' }, R.refText(r)), ...(r.note || (many && (r.caseName || r.seis)) ? [el('small', { className: 'dc-aisc-note' }, [R.noteText(r, t, set), many ? r.caseName || (r.seis ? t('aisc.seis.rows') : '') : ''].filter(Boolean).join('; '))] : [])),
       el('td', { className: 'dc-num-cell' }, R.ratioText(r.ratio)), el('td', { className: 'dc-joint-wide' }, R.refText(r)), el('td', { className: 'dc-num-cell dc-joint-wide' }, R.needText(r, set)), el('td', { className: 'dc-num-cell dc-joint-wide' }, R.availText(r, t, set))))));
 }
 
@@ -50,8 +52,8 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
     ...pick('aisc.f.deform', ['1', '0'].map((k) => [k, t('aisc.f.deform.' + k)]), d.deform === undefined ? undefined : d.deform ? '1' : '0', '1', (v) => ({ deform: v === '1' })), ...pick('aisc.f.bolt', ['ic', 'elastic'].map((k) => [k, t('aisc.f.m.' + k)]), d.boltMethod, 'ic', (boltMethod) => ({ boltMethod })));
   grid.append(...pick('aisc.f.weld', ['elastic', 'ic'].map((k) => [k, t('aisc.f.m.' + k)]), d.weldMethod, 'elastic', (weldMethod) => ({ weldMethod })), ...typed('aisc.f.fexx', 'stress', d.fexx || 482.63, (fexx) => ({ fexx })));
   if (base) grid.append(...typed('aisc.f.fc', 'stress', d.fc, (fc) => ({ fc })), ...typed('aisc.f.a2', 'area', d.a2, (a2) => ({ a2 })));
-  if (conn.type === 'moment') grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
-  box.append(grid);
+  if (conn.type === 'moment' || seismicOf(conn)) grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
+  box.append(grid); { const seis = seismicFields({ conn, d, built: ST.built, state, set, field, numIn, selectIn, save, t }); if (seis) box.append(seis); }
 
   // the load cases
   const braces = conn.braces || [], pull = (c, id) => c?.braces?.[id] ?? (braces.length === 1 ? c?.N : undefined) ?? conn.extra?.braces?.[id]?.P ?? 0;   // a gusset: a force for each brace
@@ -82,14 +84,14 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   if (cases.length) box.append(el('p', { className: 'dc-note' }, t(braces.length ? 'aisc.case.signs-brace' : 'aisc.case.signs')));
 
   // the answer
-  const res = checkCases(state, conn, ST.built, cases, { version: ST.model.version }), s = res.summary, many = cases.length > 1, asked = res.cases.length > 0, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
+  const res = checkCases(state, conn, ST.built, cases, { version: ST.model.version }), s = res.summary, many = cases.length > 1, asked = res.cases.length > 0 || !!res.seis, open = res.rows.filter((r) => r.status === 'not-checked'), g = s.governing;
   publish?.(conn.id, aiscProblems(conn, res, set, conn.id + ', ' + connTitle(state, ST.marks, conn), '', t));
   box.append(el('p', { className: 'dc-note dc-joint-verdict ' + (s.status === 'ok' ? 'is-pass' : s.status === 'fail' ? 'is-hard is-fail' : 'is-open'), 'data-aisc-state': s.status, 'data-aisc-open': s.open },
     [t('aisc.st.' + s.status) + '.', g ? t('aisc.sum.worst', { r: R.ratioText(s.worst), ls: R.lsText(g, t), place: R.placeText(g, t) }) : t('aisc.sum.none'), g && many && g.caseName ? t('aisc.sum.case', { name: g.caseName }) : '', s.open ? t('aisc.all.open', { n: s.open }) + '.' : ''].filter(Boolean).join(' ')));
   if (s.done) box.append(el('div', { className: 'dc-joint-scroll', 'data-joint-scroll': '' }, rowsTable(res, set, many, t)));
   if (open.length) box.append(el('p', { className: 'dc-sub' }, t('aisc.open.title')), el('ul', { className: 'dc-msgs', 'data-aisc-opens': '' }, ...open.map((r) => el('li', { 'data-aisc-why': r.why }, R.lsText(r, t) + ', ' + R.placeText(r, t) + ': ' + R.whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + r.caseName + ')' : '')))));
-  if (asked && !cases.length) box.append(el('p', { className: 'dc-note', 'data-aisc-own': '' }, t('aisc.case.own')));
-  if (res.assume.length && asked) box.append(el('details', { className: 'dc-aisc-assume' }, el('summary', {}, t('aisc.assume.title') + ' (' + res.assume.length + ')'), el('ul', { className: 'dc-msgs' }, ...res.assume.map((a) => el('li', {}, R.assumeText(a, t))))));
+  if (res.cases.length && !cases.length) box.append(el('p', { className: 'dc-note', 'data-aisc-own': '' }, t('aisc.case.own')));
+  if (res.assume.length && asked) box.append(el('details', { className: 'dc-aisc-assume' }, el('summary', {}, t('aisc.assume.title') + ' (' + res.assume.length + ')'), el('ul', { className: 'dc-msgs' }, ...res.assume.map((a) => el('li', {}, R.assumeText(a, t, set))))));
 
   const opts = () => ({ state, conn, built: ST.built, marks: ST.marks, res, t: say, set, date: localDay(), name: ctx.fileName?.() || '' }), name = () => [ctx.fileName?.(), conn.id, t('aisc.file')].filter(Boolean).join('-');
   const pdf = async () => { const q = R.strengthPdf(opts()); if ((await ctx.download(name() + '.pdf', q.bytes, 'application/pdf')) === false) return; print(q.missing ? t('aisc.missing', { n: q.missing }) : t('aisc.done.pdf')); };
