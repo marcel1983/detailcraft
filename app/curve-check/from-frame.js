@@ -4,7 +4,7 @@
  *
  *   rolledIn(state, frame) → [{ id, m, W }]                                      the rolled members that are in the analysis
  *   inputOf(state, frame, sol, id, method) → check.js checkCurved's input         forces of the combinations of that method, read along the true line
- *   checkRolled(state, frame, sol) → { method, members: [{ id, name, profile, grade, len, res, said }] }
+ *   checkRolled(state, frame, sol, nameOf?) → { method, members: [{ id, name, profile, grade, len, res, said }] }
  *   jointsAlong(frame, id) → [mm]                                                where other steel or a support meets it, its ends among them (what "fill with its joints" uses)
  */
 import { diagram } from '../frame/frame-solve.js';
@@ -52,7 +52,7 @@ export function inputOf(state, frame, sol, id, method) {
   };
 }
 
-export function checkRolled(state, frame, sol) {
+export function checkRolled(state, frame, sol, nameOf = (m) => m.name || m.id) {
   const method = state.analysis?.curved?.method === 'ASD' ? 'ASD' : 'LRFD';
-  return { method, members: rolledIn(state, frame).map(({ id, m, W }) => { const q = inputOf(state, frame, sol, id, method); return { id, name: m.name || m.id, profile: m.profile, grade: q.mat?.name || m.material || '', len: W.dev, said: q.said, res: checkCurved(q) }; }) };
+  return { method, members: rolledIn(state, frame).map(({ id, m, W }) => { const q = inputOf(state, frame, sol, id, method); return { id, name: nameOf(m), profile: m.profile, grade: q.mat?.name || m.material || '', len: W.dev, said: q.said, res: checkCurved(q) }; }) };
 }

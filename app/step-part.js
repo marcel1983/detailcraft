@@ -161,7 +161,7 @@ function rolledRuns(S, part, loops) {
   const c = part.curve, L = part.length, Q = lineOf(c), O = lineAt(Q, c.a).p, out = [], full = part.endCuts || {};
   const pt = (x, [u, v]) => { const [U2, V2, X2] = bendPoint(c, u, v, part.endCuts ? onCut(part, x, u, v) : x); return [X2, U2, V2]; };
   const ws = loops.map((l, i) => { const w = walk(l, S.fine); return (areaOf(w) > 0) === (i === 0) ? w : walk(back(l), S.fine); }), R = part.profile.width + part.profile.depth;
-  const xs = lineStations(Q, c.a, c.a + L, { err: 0.25, out: R / 2 }).map((s) => s - c.a);
+  const xs = lineStations(Q, c.a, c.a + L, { err: c.kind === 'helix' ? 0.25 / Math.max(1, S.fine) : 0.25, out: R / 2 }).map((s) => s - c.a);
   const mid = (j) => c.a + (xs[j] + xs[j + 1]) / 2, segs = Q.segs.map((g) => ({ g, faces: new Map() }));
   for (const [li, w] of ws.entries()) for (let j = 0; j + 1 < xs.length; j++) {
     const sg = segs.find((e, i) => mid(j) < e.g.s1 || i === segs.length - 1), g = sg.g, straightRun = g.kind === 'line', weak = g.axis === 'weak';
@@ -290,7 +290,11 @@ export function closed({ S, facets }) {
  */
 export function partBrep(part) {
   const saddle = !!(part.endCuts?.start?.saddle || part.endCuts?.end?.saddle), tries = [[0, 1], ...(saddle ? [[0.02, 1], [0.05, 1], [0.05, 1.7]] : []), [0, 1.37], [0, 1.83], [0, 0.71]];
-  let first = null; if (part.curve?.kind === 'helix') { first = partSolid(part); return { ...closed(first), flat: true, notes: first.notes }; }
+  let first = null;
+  if (part.curve?.kind === 'helix') {   // flat facets in any case: with others when a hole or a cope meets the first ones along an edge
+    let why; for (const fine of [1, 1.37, 1.83, 2.6, 1.13, 0.71]) { const made = partSolid(part, 0, fine); try { return { ...closed(made), flat: true, notes: made.notes }; } catch (e) { if (e.name !== 'BrepError') throw e; why ||= e; } }
+    throw why;
+  }
   for (const [nudge, fine] of tries) {
     const made = partSolid(part, nudge, fine);
     first ||= made;

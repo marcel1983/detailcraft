@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 8fc711ac
+from: d6702ba5
 ---
 
 Las piezas se colocan con clics: un pilar en un punto, una viga o una diagonal entre dos. Los puntos son intersecciones de rejilla, o extremos, puntos medios y otros sitios del acero, o puntos escritos: consulte [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes). Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -100,7 +100,7 @@ Las distancias son al centro de la sección. Si el elemento estaba dibujado por 
 Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, agujeros y conexiones siguen la curva}} marcado:
 
 - Los taladros, cortes y cortes de extremo se miden **a lo largo de la pieza** desde su inicio, como los mide el taller en la barra.
-- Sus extremos se cortan a escuadra con la pieza, o con la línea entre los extremos, según elija en {{ui:Extremos a escuadra con}}. En ese caso la barra es más larga y se recorta después de curvarla.
+- Un extremo sin unión se corta a escuadra con la pieza, o con la línea entre los extremos, según elija en {{ui:Extremos a escuadra con}}. Una unión que necesita el extremo inclinado, como una cartela de cortante en un arco, y un corte a plomo o inclinado que usted ponga, lo cortan así. Donde el corte no va a escuadra con la pieza, la barra es más larga y se recorta después de curvarla: sus planos dan el ángulo y lo que se quita en cada esquina.
 - Las uniones, empalmes, placas base y [placas de correa](topic:purlin-cleats) toman la dirección que la pieza tiene de verdad donde están. Las chapas y los angulares son planos: cuando la pieza se aparta de ellos más de 2 mm dentro de la unión, la lista de problemas lo dice y cuánto. Dele ahí un tramo recto, o que el taller la ajuste.
 - Se puede recortar, extender, dividir y unir a lo largo de su propia línea ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)).
 - La comprobación de colisiones, los archivos IFC, USD y STEP, los camiones, las izadas y los escaneos lo toman donde está de verdad, y el [análisis](topic:rolled-member-check) también.

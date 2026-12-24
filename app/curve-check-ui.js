@@ -3,7 +3,7 @@
  * curve-check-ui.js — "Check of rolled members" in the Analysis tab (app/curve-check/): what the user has to say of each rolled member, the check with the forces of the solved frame,
  * and its report as PDF and CSV. Only there when the model has a rolled member. A calculation aid: it says that an engineer must review it.
  *
- *   rolledBlock(app) → node or null          app = { getResult, getModel, version(), edit(label, fn), print, download, fileName, getDims, select(id), rerender }
+ *   rolledBlock(app) → node or null          app = { getResult, getModel, getMarks?, version(), edit(label, fn), print, download, fileName, getDims, select(id), rerender }
  *   groundOf(analysis, m, end) → '' | 'pinned' | 'fixed' | 'other'         the support its end stands on
  *   rolledProblemList() / onRolledProblems(fn) / clearRolled()        the shared Problems for members over 1, as joint-check-ui.js has them
  */
@@ -37,10 +37,17 @@ function publish(list) { const was = JSON.stringify(problems); problems = list; 
 const hashes = new WeakMap(), hashOf = (model) => { if (!hashes.has(model)) hashes.set(model, frameHash(model)); return hashes.get(model); };
 const n1 = (v) => String(Math.round(v * 10) / 10);
 
+/** What a member is called here: its own name, else its assembly's mark as the drawings have it; with its number too where several in the list have the same mark. */
+export function namesOf(list, marks) {
+  const said = list.map((m) => m.name || marks?.asmMark?.get(marks.asmOf?.get(m.id)) || m.id), by = new Map(list.map((m, i) => [m.id, said.filter((x) => x === said[i]).length > 1 && said[i] !== m.id ? said[i] + ' (' + m.id + ')' : said[i]]));
+  return (m) => by.get(m.id) || m.name || m.id;
+}
+
 export function rolledBlock(app) {
   const model = app.getModel(), state = model.state, list = state.members.filter((m) => m.curve && MEMBER_KINDS.includes(m.type));
   { const here = problems.filter((p) => list.some((m) => m.id === p.about[0].id)); if (here.length < problems.length) queueMicrotask(() => publish(here)); }   // a member that is gone
   if (!list.length) return null;
+  const nameOf = namesOf(list, app.getMarks?.());
   const curved = state.analysis?.curved, set = unitSet(app.getDims?.()), box = el('div', { className: 'dc-block dc-rolled', 'data-rolled-check': '' });
   const save = (next) => app.edit(t('curve.chk.undo'), (tx) => { const a = cleanAnalysis(tx.s.analysis || ANALYSIS_DEFAULTS(t)), c = cleanCurved(next); if (c) a.curved = c; else delete a.curved; tx.s.analysis = a; });
   const ground = (list_, end, v) => app.edit(t('curve.chk.undo'), (tx) => { const a = cleanAnalysis(tx.s.analysis || ANALYSIS_DEFAULTS(t)); for (const m of list_) setGround(a, m, end, v); tx.s.analysis = a; });
@@ -57,7 +64,7 @@ export function rolledBlock(app) {
   // what the user says of each one
   for (const m of list) {
     const W = lineOfMember(m), len = W.dev, said = heldOf(curved, m.id, len), q = said.why ? {} : (curved?.members && Object.hasOwn(curved.members, m.id) ? curved.members[m.id] : {}), k = m.id;
-    const put = (patch) => save(setHeld(curved, m.id, patch === null ? null : patch, len) || {}), name = m.name || m.id;
+    const put = (patch) => save(setHeld(curved, m.id, patch === null ? null : patch, len) || {}), name = nameOf(m);
     const places = el('input', { type: 'text', className: 'form-control fa-input dc-rolled-places', 'data-rolled': 'at', value: (q.at || []).map(n1).join('; '), autocomplete: 'off' });
     places.addEventListener('change', () => {
       const bits = places.value.split(/[;,]/).map((s) => s.trim()).filter(Boolean), v = bits.map((s) => readNum(s)), bad = v.findIndex((x) => !x.ok || !(x.value > 1 && x.value < len - 1));
@@ -82,7 +89,7 @@ export function rolledBlock(app) {
   const out = el('div', { 'data-rolled-out': '' });
   const run = () => {
     if (!now) { app.print(t(solved ? 'aisc.solved.stale' : 'aisc.solved.none')); return; }
-    const t0 = Date.now(), res = checkRolled(state, r.frame, r.sol); last = { version: app.version(), res, ms: Date.now() - t0 }; draw();
+    const t0 = Date.now(), res = checkRolled(state, r.frame, r.sol, nameOf); last = { version: app.version(), res, ms: Date.now() - t0 }; draw();
     publish(res.members.flatMap((x) => R.rolledProblems(x, t)));
   };
   const opts = () => ({ ...last.res, t, set, date: localDay(), name: app.fileName?.() || '', full: !!curved?.full }), file = () => [app.fileName?.(), t('curve.chk.file')].filter(Boolean).join('-');
@@ -93,12 +100,12 @@ export function rolledBlock(app) {
     if (!solved || !now) return void out.append(el('p', { className: 'dc-note', 'data-rolled-state': solved ? 'stale' : 'none' }, t(solved ? 'aisc.solved.stale' : 'aisc.solved.none')));
     if (!last || last.version !== app.version()) return void out.append(el('p', { className: 'dc-note', 'data-rolled-state': 'not-run' }, t('frame.joint.all.none')));
     for (const x of last.res.members) out.append(...answer(x, last.res.method, set, app));
-    const left = list.filter((m) => !last.res.members.some((x) => x.id === m.id)); if (left.length) out.append(el('p', { className: 'dc-note', 'data-rolled-left': left.length }, t('curve.chk.left', { list: left.map((m) => m.name || m.id).join(', ') })));
+    const left = list.filter((m) => !last.res.members.some((x) => x.id === m.id)); if (left.length) out.append(el('p', { className: 'dc-note', 'data-rolled-left': left.length }, t('curve.chk.left', { list: left.map(nameOf).join(', ') })));
     if (last.res.members.length) out.append(assumed(last.res.members), el('div', { className: 'dc-actions' }, btn(t('aisc.pdf'), pdf, { 'data-rolled-pdf': '' }), btn(t('aisc.csv'), csv, { 'data-rolled-csv': '' })));
   }
   box.append(el('div', { className: 'dc-actions' }, btn(t('curve.chk.run'), run, { 'data-rolled-run': '' })), out);
   // what was asked once is asked again after a change of what is said, when it takes no time
-  if (last && last.version !== app.version() && now && last.ms < 400) { const res = checkRolled(state, r.frame, r.sol); last = { ...last, version: app.version(), res }; draw(); queueMicrotask(() => publish(res.members.flatMap((x) => R.rolledProblems(x, t)))); } else draw();
+  if (last && last.version !== app.version() && now && last.ms < 400) { const res = checkRolled(state, r.frame, r.sol, nameOf); last = { ...last, version: app.version(), res }; draw(); queueMicrotask(() => publish(res.members.flatMap((x) => R.rolledProblems(x, t)))); } else draw();
   return box;
 }
 

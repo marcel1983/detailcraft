@@ -14212,7 +14212,7 @@
   "curve.side.strong.plus": "La parte de arriba de la sección",
   "curve.side.strong.minus": "La parte de abajo de la sección",
   "curve.arc.two": "Escriba dos datos cualesquiera; los demás se calculan. Cuentan los dos últimos escritos.",
-  "curve.follow.on": "Toda distancia se mide a lo largo de la curva, los extremos se cortan a escuadra con la pieza ahí, y las conexiones toman la dirección que de verdad tiene.",
+  "curve.follow.on": "Toda distancia se mide a lo largo de la curva, un extremo sin conexión se corta a escuadra con la pieza, y las conexiones toman la dirección que de verdad tiene: algunas, como la cartela de cortante, cortan el extremo inclinado.",
   "curve.follow.off": "Como en versiones anteriores: los agujeros y rebajes se colocan por la cuerda, y los extremos y conexiones van a escuadra con la cuerda.",
   "curve.runs.note": "Uno tras otro desde el inicio, cada uno sigue en la dirección en que termina el anterior.",
   "curve.preset.arc": "Arco con extremos rectos",

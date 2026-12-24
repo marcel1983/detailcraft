@@ -92,7 +92,7 @@ export function mountAnalysis(app) {
     const block = jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, version: () => model().version });
     const i = nodes.findIndex((n) => n?.classList?.contains('fa-weld'));
     if (i >= 0) nodes.splice(i + 1, 0, block); else nodes.push(block);
-    const rolled = rolledBlock({ getResult: () => panelObj.result, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) });
+    const rolled = rolledBlock({ getResult: () => panelObj.result, getMarks: app.getMarks, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) });
     if (rolled) nodes.splice(i >= 0 ? i + 1 : nodes.length, 0, rolled);
     return nodes;
   };

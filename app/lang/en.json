@@ -14310,7 +14310,7 @@
   "curve.side.strong.plus": "The top of the section",
   "curve.side.strong.minus": "The bottom of the section",
   "curve.arc.two": "Type any two; the others are worked out. The two typed last count.",
-  "curve.follow.on": "Every distance is measured along the curve, the ends are cut square to the piece there, and connections fit the direction it really has.",
+  "curve.follow.on": "Every distance is measured along the curve, an end with no connection is cut square to the piece, and connections fit the direction it really has: some, like a shear tab, cut the end at a slope.",
   "curve.follow.off": "As in earlier versions: holes and copes are placed along the chord, and the ends and connections are square to the chord.",
   "curve.runs.note": "One after the other from the start, each going on in the direction the one before ends in.",
   "curve.preset.arc": "Arc with straight ends",
