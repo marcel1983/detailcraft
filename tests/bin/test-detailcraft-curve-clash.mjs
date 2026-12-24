@@ -79,7 +79,8 @@ console.log('what is offered');
 
 console.log('time');
 {
-  const { m } = model((tx) => { for (let i = 0; i < 200; i++) put(tx, i % 2 ? 'W16x26' : 'HSS4.000x0.250', [S1, H1, { rise: 700, axis: 'strong' }][i % 3], [(i % 20) * 3000, Math.floor(i / 20) * 3000, (i % 7) * 40]); }), M = look(m), t0 = Date.now(), n = Cl.clashCheck(M.state, M.built).clashes.length, t1 = Date.now(), R = runNow({ ...M, rules: [{ id: 'c', kind: 'clear', a: 'members', b: 'members', gap: 25 }] }), t2 = Date.now();
+  const now = () => { const u = process.cpuUsage(); return Math.round((u.user + u.system) / 1000); };   // this program's own time: others may keep the machine busy
+  const { m } = model((tx) => { for (let i = 0; i < 200; i++) put(tx, i % 2 ? 'W16x26' : 'HSS4.000x0.250', [S1, H1, { rise: 700, axis: 'strong' }][i % 3], [(i % 20) * 3000, Math.floor(i / 20) * 3000, (i % 7) * 40]); }), M = look(m), t0 = now(), n = Cl.clashCheck(M.state, M.built).clashes.length, t1 = now(), R = runNow({ ...M, rules: [{ id: 'c', kind: 'clear', a: 'members', b: 'members', gap: 25 }] }), t2 = now();
   console.log(`  200 rolled members in a heap: ${n} clashes in ${t1 - t0} ms; clearances of 25 mm by their true distance (${R.items.length}) in ${t2 - t1} ms`); ok(t1 - t0 < 20000 && t2 - t1 < 40000, 'within reason');
 }
 
