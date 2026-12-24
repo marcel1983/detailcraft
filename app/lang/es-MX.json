@@ -3524,6 +3524,8 @@
   "problems.undo.accept": "Aceptar un problema",
   "problems.tab.shared": "También están en el panel Problemas (la señal de advertencia en la barra de la app), donde puede filtrarlos, aceptar uno con un motivo y crear un informe de revisión.",
   "problems.tab.open": "Abrir Problemas",
+  "problems.checking": "Revisando el modelo después del último cambio: las listas de Problemas aún no están completas.",
+  "list.more": "Mostrar {n} más de {left}",
   "problems.tab.accepted": "(aceptado: {reason})",
   "input.cmd.view.problems": "Problemas",
   "ids.menu": "Comprobar con IDS…",

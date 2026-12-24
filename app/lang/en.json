@@ -3693,6 +3693,8 @@
   "problems.undo.accept": "Accept a problem",
   "problems.tab.shared": "These are also in the Problems panel (the warning sign in the app bar), where you can filter them, accept one with a reason and make a check report.",
   "problems.tab.open": "Open Problems",
+  "problems.checking": "Checking the model after the last change: the lists of Problems are not whole yet.",
+  "list.more": "Show {n} more of {left}",
   "problems.tab.accepted": "(accepted: {reason})",
   "input.cmd.view.problems": "Problems",
   "ids.menu": "Check against IDS…",

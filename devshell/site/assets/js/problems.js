@@ -18,7 +18,7 @@
  *     store.report({ title, file, packs, t, now }) → report data (REG.1d: sources, clauses, the not-legal-advice flag; checkSets = what
  *                                          sources with def.summary() checked against, e.g. an IDS with its per-specification counts)
  *     store.on(fn) → off                 fn({ type: 'change' | 'accepted' | 'sources', diff? })
- *   cleanProblem(raw, source) · problemId(...) · fingerprint(p) · aboutKey(ref) · cleanAccepted(list) · messageText(p, t) · needsReason(p)
+ *   cleanProblem(raw, source) · problemId(...) · fingerprint(p) · aboutKey(ref) · cleanAccepted(list) · messageText(p, t) · needsReason(p) · bare(text)
  *   toCsv(report, head, { notes })
  * Accepting (owner 2026-10-26): a warning or a note accepts with or without a reason; an error or a failed regulation needs one (the panel
  * offers a one-click "Override / none given", recorded as that reason). store.accept refuses one that needs a reason and has none.
@@ -45,7 +45,7 @@ export const SOURCE_KINDS = ['check', 'regulation', 'engine', 'import'];
 export const OPS = ['<=', '>=', 'between', '='];
 export const REPORT_FORMAT = 'cadcraft-problems-report';
 export const LIMITS = { id: 240, code: 80, key: 120, text: 1000, vars: 24, varText: 300, about: 50, label: 160, fixes: 6,
-  reason: 500, by: 80, perSource: 5000, accepted: 5000, clause: 60, packId: 60 };
+  reason: 500, by: 80, perSource: 60000, accepted: 5000, clause: 60, packId: 60 };
 
 const CTRL = new RegExp('[\\u0000-\\u001f\\u007f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]', 'g');
 const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(CTRL, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -193,6 +193,9 @@ export function cleanCheckSet(x) {
 /** Does accepting it need a reason? Errors and failed regulations do (owner 2026-10-26); warnings and notes don't. */
 export function needsReason(p) { return !!p && (p.severity === 'error' || p.source?.kind === 'regulation'); }
 
+/** A sentence without its numbers: the same thing said of two places. */
+export const bare = (s) => String(s).replace(/\d+(?:[.,]\d+)*/g, '…');
+
 /** What makes a problem "the same" for an acceptance: its severity and its numbers (not its words, which follow the language). */
 export function fingerprint(p) {
   const s = [p.severity, p.req ? p.req.op + JSON.stringify(p.req.value) + p.req.unit : '', p.found ? JSON.stringify(p.found.value) + p.found.unit : '',
@@ -221,15 +224,12 @@ export function messageText(p, t) {
   return p.msg ? p.msg.key : p.code;
 }
 
-const byOrder = (a, b) => RANK[a.severity] - RANK[b.severity] || (a.source.name < b.source.name ? -1 : a.source.name > b.source.name ? 1 : 0)
-  || (aboutKey(a.about[0]) < aboutKey(b.about[0]) ? -1 : aboutKey(a.about[0]) > aboutKey(b.about[0]) ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-
 export function createStore({ app = '', now = () => Date.now(), timers = null, debounceMs = 250, budgetMs = 30 } = {}) {
   const T = timers || { set: (f, ms) => setTimeout(f, ms), clear: (h) => clearTimeout(h) };
   const sources = new Map();       // id → { def, problems: Map(id → problem), timer, dirty: Set | null | undefined, running, again, lastMs, runs, wait }
   let accepted = new Map();        // id → { id, by, reason, date, fp }
   const listeners = new Set();
-  const emit = (ev) => { for (const fn of [...listeners]) { try { fn(ev); } catch (e) { /* one listener never stops the others */ } } };
+  const emit = (ev) => { order = tally = null; for (const fn of [...listeners]) { try { fn(ev); } catch (e) { /* one listener never stops the others */ } } };
 
   function decorate(p) {
     const a = accepted.get(p.id);
@@ -239,15 +239,18 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
     return out;
   }
   const all = () => { const out = []; for (const s of sources.values()) for (const p of s.problems.values()) out.push(p); return out; };
+  // Thousands of problems are asked for again and again while nothing has changed (the button, the panel, the marks): their order and the counts are kept until something does.
+  let order = null, tally = null;
+  const ordered = () => (order ||= all().map((p) => [p, aboutKey(p.about[0])]).sort(([a, x], [b, y]) => RANK[a.severity] - RANK[b.severity] || (a.source.name < b.source.name ? -1 : a.source.name > b.source.name ? 1 : 0) || (x < y ? -1 : x > y ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(([p]) => p));
 
   function apply(s, list, scope) {
     const t0 = now(), next = new Map(), diff = { added: [], removed: [], changed: [] };
     const inScope = scope ? (p) => p.about.some((r) => scope.has(aboutKey(r))) : () => true;
     if (scope) for (const p of s.problems.values()) if (!inScope(p)) next.set(p.id, p);
-    let n = 0;
+    let n = 0, left = 0;
     for (const raw of Array.isArray(list) ? list : []) {
-      if (n >= LIMITS.perSource) break;
-      const p = cleanProblem(raw, s.def);
+      const p = n < LIMITS.perSource ? cleanProblem(raw, s.def) : null;
+      if (n >= LIMITS.perSource) { left++; continue; }   // more than a panel can hold: counted, and told (leftOut)
       if (!p || next.has(p.id)) continue;
       n++;
       const old = s.problems.get(p.id);
@@ -259,9 +262,10 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
       if (!old) diff.added.push(p.id); else if (old.fp !== fp || old.severity !== p.severity || messageText(old) !== messageText(p)) diff.changed.push(p.id);
     }
     for (const id of s.problems.keys()) if (!next.has(id)) diff.removed.push(id);
-    s.problems = next;
+    s.problems = next; order = tally = null;
+    const told = s.left !== left; s.left = left;
     s.ran = true;
-    if (diff.added.length || diff.removed.length || diff.changed.length) emit({ type: 'change', source: s.def.id, diff });
+    if (diff.added.length || diff.removed.length || diff.changed.length || told) emit({ type: 'change', source: s.def.id, diff });
     return diff;
   }
 
@@ -340,26 +344,26 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
       const words = typeof filter.text === 'string' ? filter.text.toLowerCase().split(/\s+/).filter(Boolean) : [];
       const acc = filter.accepted || 'hide';
       const out = [];
-      for (const s of sources.values()) {
-        if (filter.source && s.def.id !== filter.source) continue;
-        if (filter.kind && s.def.kind !== filter.kind) continue;
-        for (const p0 of s.problems.values()) {
-          if (sev && !sev.has(p0.severity)) continue;
-          if (filter.about && !p0.about.some((r) => aboutKey(r) === filter.about)) continue;
-          const p = decorate(p0);
-          if (acc === 'hide' && p.accepted) continue;
-          if (acc === 'only' && !p.accepted) continue;
-          if (words.length) {
-            const hay = [messageText(p, filter.t), p.code, ...p.about.map((r) => r.label || r.id), p.source.pack?.clause || '', p.source.name].join(' ').toLowerCase();
-            if (!words.every((w) => hay.includes(w))) continue;
-          }
-          out.push(p);
+      const from = filter.source || filter.kind ? new Set([...sources.values()].filter((s) => (!filter.source || s.def.id === filter.source) && (!filter.kind || s.def.kind === filter.kind)).flatMap((s) => [...s.problems.values()])) : null;
+      if (from && !from.size) return out;
+      for (const p0 of ordered()) {
+        if (from && !from.has(p0)) continue;
+        if (sev && !sev.has(p0.severity)) continue;
+        if (filter.about && !p0.about.some((r) => aboutKey(r) === filter.about)) continue;
+        const p = decorate(p0);
+        if (acc === 'hide' && p.accepted) continue;
+        if (acc === 'only' && !p.accepted) continue;
+        if (words.length) {
+          const hay = [messageText(p, filter.t), p.code, ...p.about.map((r) => r.label || r.id), p.source.pack?.clause || '', p.source.name].join(' ').toLowerCase();
+          if (!words.every((w) => hay.includes(w))) continue;
         }
+        out.push(p);
       }
-      return out.sort(byOrder);
+      return out;
     },
     /** { error, warning, note } open (not accepted), accepted, total, worst ('error' | 'warning' | 'note' | '') */
     counts() {
+      if (tally) return { ...tally };
       const c = { error: 0, warning: 0, note: 0, accepted: 0, total: 0, worst: '' };
       for (const p0 of all()) {
         c.total++;
@@ -368,16 +372,19 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
         c[p.severity]++;
       }
       c.worst = c.error ? 'error' : c.warning ? 'warning' : c.note ? 'note' : '';
-      return c;
+      return { ...(tally = c) };
     },
-    /** Groups a list: by 'severity' (error, warning, note), 'source' (the check, or the pack for regulations) or 'object' (the first object). */
+    /** How many problems the sources had beyond what one may hold (LIMITS.perSource): they are in no list, and whoever shows one says so. */
+    leftOut: () => [...sources.values()].reduce((n, s) => n + (s.left || 0), 0),
+    /** Groups a list: by 'kind' (the same code: the same thing wrong in many places; the worst first, then the one with most), 'severity' (error, warning, note), 'source' (the check, or the pack for regulations) or 'object' (the first object). */
     groups(list, by = 'severity') {
-      const key = by === 'source' ? (p) => (p.source.pack ? 'pack:' + p.source.pack.id : 'src:' + p.source.name)
+      const key = by === 'kind' ? (p) => p.source.name + '|' + (p.msg ? p.code : bare(p.text || p.code)) : by === 'source' ? (p) => (p.source.pack ? 'pack:' + p.source.pack.id : 'src:' + p.source.name)
         : by === 'object' ? (p) => (p.about[0] ? aboutKey(p.about[0]) : '') : (p) => p.severity;
       const map = new Map();
       for (const p of list) { const k = key(p); if (!map.has(k)) map.set(k, { key: k, items: [] }); map.get(k).items.push(p); }
       const out = [...map.values()];
       if (by === 'severity') out.sort((a, b) => RANK[a.key] - RANK[b.key]);
+      else if (by === 'kind') out.sort((a, b) => (RANK[a.items[0].severity] - RANK[b.items[0].severity]) || b.items.length - a.items.length || (a.key < b.key ? -1 : 1));
       else out.sort((a, b) => (RANK[a.items[0].severity] - RANK[b.items[0].severity]) || (a.key < b.key ? -1 : 1));
       for (const g of out) {
         const p = g.items[0];
@@ -458,6 +465,7 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
         made: made || new Date(now()).toISOString(), counts: store.counts(), packs: cleanPacks,
         notLegalAdvice: cleanPacks.length > 0 || rows.some((r) => r.sourceKind === 'regulation'),
         checkSets,
+        ...(store.leftOut() ? { leftOut: store.leftOut() } : {}),
         rows,
       };
     },
@@ -494,7 +502,7 @@ export function toCsv(report, head = ['Severity', 'Status', 'Problem', 'About', 
  * The assistants' Problems tools (0.8 P.5, spec § 8): the same six in every app that has Problems. Defined once here, DOM-free
  * (bin/test-problems.mjs drives them); app-problems.js hands them to the app's host.control (window.ccProblems.registerTools(control)).
  *
- *   problemTools({ store, show(id), report(), csv(), t, step?(label, fn) }) → [{ name, group, title, description, inputSchema, run(args, ctx) }]
+ *   problemTools({ store, show(id), report(), csv(), t, step?(label, fn), ready?() → a promise while checks are running, else null }) → [{ name, group, title, description, inputSchema, run(args, ctx) }]
  *     problems_list      read   { severity?, source?, kind?, about? ('kind:id'), text?, accepted? 'hide' | 'show' | 'only' } → { counts, total, problems }
  *                               (≤ 200 rows; words in the page language; rows: id, code, severity, message, about, source, req, found,
  *                               fixes [{ id, text }], accepted?). `hard` = severity error, for assistants that read DetailCraft's older rows.
@@ -504,7 +512,9 @@ export function toCsv(report, head = ['Severity', 'Status', 'Problem', 'About', 
  *     problems_unaccept  edit   { id }
  *     problems_report    read   {} → { report, csv } (the check report's data and its CSV text)
  */
-export function problemTools({ store, show, report, csv, t = null, step = null } = {}) {
+export function problemTools({ store, show, report, csv, t = null, step = null, ready = null } = {}) {
+  // checks that come after an edit (an app's own, late): an answer is given when they have ended
+  const whole = (fn) => (a) => { const w = ready?.(); return w ? Promise.resolve(w).then(() => fn(a)) : fn(a); };
   const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
   const ID = { type: 'string', minLength: 1, maxLength: LIMITS.id };
   const row = (p) => ({
@@ -523,10 +533,10 @@ export function problemTools({ store, show, report, csv, t = null, step = null }
       description: 'The Problems the open document has: what is technically wrong, where, required vs found, and the fixes on offer. Filter by severity (error, warning, note), source id, source kind (check, regulation, engine, import), an object (kind:id) or words; accepted problems are left out unless accepted is show or only.',
       inputSchema: obj({ severity: { type: 'array', items: { type: 'string', enum: SEVERITIES }, maxItems: 3, description: 'Only these severities: error, warning, note.' }, source: { type: 'string', maxLength: 80, description: 'Only problems from this source id.' }, kind: { type: 'string', enum: SOURCE_KINDS, description: 'Only problems from this kind of source.' },
         about: { type: 'string', maxLength: 200, description: 'Only problems about this object, as kind:id.' }, text: { type: 'string', maxLength: 200, description: 'Only problems whose message has these words.' }, accepted: { type: 'string', enum: ['hide', 'show', 'only'], description: 'Accepted problems: hide (default), show with the rest, or only those.' } }),
-      run: (a = {}) => {
+      run: whole((a = {}) => {
         const list = store.list({ ...a, t });
         return { counts: store.counts(), total: list.length, problems: list.slice(0, 200).map(row) };
-      } },
+      }) },
     { name: 'problems_show', group: 'read', title: 'Show a problem',
       description: 'Selects and frames the objects a problem is about in the app, as a click on its row does. Changes nothing in the document.',
       inputSchema: obj({ id: { ...ID, description: 'The problem\'s id from problems_list.' } }, ['id']),
@@ -557,6 +567,6 @@ export function problemTools({ store, show, report, csv, t = null, step = null }
     { name: 'problems_report', group: 'read', title: 'The check report', untrusted: true,
       description: 'The check report: every problem (open, accepted, changed since accepted) with its source, pack and clause, required vs found and who accepted it, plus the same rows as CSV text.',
       inputSchema: obj({}),
-      run: () => ({ report: report(), csv: csv() }) },
+      run: whole(() => ({ report: report(), csv: csv() })) },
   ];
 }

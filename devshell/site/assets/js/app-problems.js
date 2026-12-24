@@ -12,7 +12,10 @@
  *     store,                                   the core store (problems.js createStore): list, counts, accept, report …
  *     source(def) → handle                     store.source: an app check, an add-on, an engine, an importer
  *     adapter({ select(p), focus(p), saveAccepted(list), who(), file(), packs(), t(key, vars) })   what the app does for the panel
- *     markers({ stage, anchor(p) → [x, y, z?] | null, toScreen(pt) → { x, y, behind? } | null, onView(fn) → off })
+ *                                              and, for checks that go on after an edit: checking() → bool, settle() ends them now, whenDone() → promise,
+ *                                              working(words, wait) shows them while wait() lasts
+ *     checking(words)                          shown while they run ('' ends it)
+ *     markers({ stage, anchor(p) → [x, y, z?] | null, toScreen(pt) → { x, y, behind? } | null, onView(fn) → off, version?() changes when an anchor may, frame?() → toScreen for many })
  *                                              ⚠ on the drawing: the shell draws them over `stage`, the app only places them
  *     open({ about? }) · close() · toggle() · show(id) · report() → report data · csv() → text
  *   }
@@ -26,7 +29,7 @@
  * prefs.float {x, y, w, h}); a window can only open from a click, so after a reload a window panel comes back docked right.
  * window.ccProblems.dock(mode) → 'right' | 'left' | 'float' | 'window' (tests).
  */
-import { createStore, messageText, toCsv, valueText, aboutKey, needsReason, problemTools } from './problems.js';
+import { createStore, messageText, toCsv, valueText, aboutKey, needsReason, problemTools, bare } from './problems.js';
 import { reportPdf } from './problems-pdf.js';   // the check report as a PDF (0.8 P.7)
 import { popout } from './app-workspace-popout.js';   // "Move to a new window", as a workspace block does (owner 2026-10-27)
 
@@ -38,7 +41,7 @@ if (cfg && cfg.app && !window.ccProblems) {
   // owner 2026-10-27: the themed, detachable panel is for lab (dev) builds; a released build keeps the panel it shipped with
   const V2 = cfg.panel >= 2;
   const PREF_KEY = 'cc-problems:' + slug;
-  const prefs = (() => { try { return { group: 'severity', markers: true, accepted: false, sev: ['error', 'warning', 'note'], ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch (e) { return { group: 'severity', markers: true, accepted: false, sev: ['error', 'warning', 'note'] }; } })();
+  const prefs = (() => { try { return { group: 'kind', markers: true, accepted: false, sev: ['error', 'warning', 'note'], ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch (e) { return { group: 'kind', markers: true, accepted: false, sev: ['error', 'warning', 'note'] }; } })();
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* private window: kept for this page */ } };
 
   const store = createStore({ app: slug });
@@ -81,13 +84,16 @@ if (cfg && cfg.app && !window.ccProblems) {
   const sevBtns = ['error', 'warning', 'note'].map((s) => h('button', { type: 'button', class: 'ccp-sev ccp-sev-' + s, 'data-problems-sev': s, 'aria-pressed': prefs.sev.includes(s) ? 'true' : 'false' },
     h('i', { class: 'bi ' + ICON[s], 'aria-hidden': 'true' }), h('span', { 'data-n': true }), h('span', { class: 'visually-hidden', text: T('shell.problems.sev.' + s) })));
   const groupSel = h('select', { class: 'select-cc ccp-group', 'aria-label': T('shell.problems.group'), 'data-problems-group': true },
-    ...['severity', 'source', 'object'].map((g) => h('option', { value: g, text: T('shell.problems.group.' + g) })));
+    ...['kind', 'severity', 'source', 'object'].map((g) => h('option', { value: g, text: T('shell.problems.group.' + g) })));
   groupSel.value = prefs.group;
   const accChk = h('input', { type: 'checkbox', id: 'ccp-acc', 'data-problems-accepted': true });
   accChk.checked = !!prefs.accepted;
   const mkChk = h('input', { type: 'checkbox', id: 'ccp-mk', 'data-problems-markers': true });
   mkChk.checked = prefs.markers !== false;
   const mkLabel = h('label', { class: 'ccp-check', for: 'ccp-mk', hidden: true }, mkChk, ' ', T('shell.problems.markers'));
+  // checks that go on after an edit (an app's own: adapter.checking / settle / whenDone, and ccProblems.checking(words))
+  const chk = h('p', { class: 'ccp-checking', role: 'status', hidden: true, 'data-problems-checking': true });
+  const leftP = h('p', { class: 'ccp-err', hidden: true, 'data-problems-leftout': true });
   const list = h('div', { class: 'ccp-list', 'data-problems-list': true, role: 'list', 'aria-label': T('shell.problems.title') });
   const aboutBar = h('p', { class: 'ccp-about', hidden: true });
   // the "…" menu of a panel's grip (assets/js/app-panels.js openMenu: .shell-panel-menu), here: where the panel sits
@@ -111,7 +117,7 @@ if (cfg && cfg.app && !window.ccProblems) {
       h('button', { type: 'button', class: 'ccp-link', 'data-problems-report': true, onclick: () => downloadReport() }, h('i', { class: 'bi bi-file-earmark-text', 'aria-hidden': 'true' }), ' ', T('shell.problems.report')),
       h('button', { type: 'button', class: 'ccp-link', 'data-problems-pdf': true, onclick: () => downloadPdf() }, h('i', { class: 'bi bi-filetype-pdf', 'aria-hidden': 'true' }), ' ', T('shell.problems.pdf')),
       h('button', { type: 'button', class: 'ccp-link', 'data-problems-csv': true, onclick: () => downloadCsv() }, h('i', { class: 'bi bi-filetype-csv', 'aria-hidden': 'true' }), ' ', T('shell.problems.csv'))),
-    aboutBar, list, live);
+    chk, leftP, aboutBar, list, live);
   document.body.append(panel);
 
   // ---- render ----
@@ -135,6 +141,7 @@ if (cfg && cfg.app && !window.ccProblems) {
     for (const b of sevBtns) b.querySelector('[data-n]').textContent = String(c[b.dataset.problemsSev]);
     panel.querySelector('[data-problems-sum]').textContent = T('shell.problems.sum', { errors: c.error, warnings: c.warning, notes: c.note }) + (c.accepted ? '; ' + T('shell.problems.accepted.n', { n: c.accepted }) : '');
     mkLabel.hidden = !mk;
+    const lo = store.leftOut(); leftP.hidden = !lo; leftP.textContent = lo ? T('shell.problems.leftout', { n: lo }) : '';
     drawMarkers();
     if (panel.hidden) return;
     renderList();
@@ -143,7 +150,48 @@ if (cfg && cfg.app && !window.ccProblems) {
     const ids = new Set(designIds());
     return store.list({ severity: prefs.sev, text: words, accepted: prefs.accepted ? 'show' : 'hide', about: aboutFilter || undefined, t: tMsg }).filter((p) => !ids.has(p.id.split(':')[0]));
   }
+  // Thousands of lines: folded by what is wrong, and a group makes its lines a page at a time, when they are looked at.
+  const PAGE = 100, FOLD_AT = 60;
+  const opened = new Map(), asked = new Map();   // by grouping and group: open or shut as the person left it, how many lines it had
+  let drawn = new Map();
+  /** What is wrong, without the numbers of one place: 'Connection …: … bolts are … mm apart'. */
+  function kindName(g) {
+    const p = g.items[0];
+    if (g.items.length === 1) return words$(p);
+    if (!p.msg) return g.items.every((q) => q.text === p.text) ? p.text : bare(p.text);
+    const all = { ...p.msg.vars }; for (const k of Object.keys(all)) if (g.items.some((q) => q.msg?.vars[k] !== all[k])) all[k] = '…';   // what they all have in common stays
+    const s = tMsg(p.msg.key, all);
+    return s && s !== p.msg.key ? s : words$(p);
+  }
+  function makeRows(one, n) {
+    const to = Math.min(one.g.items.length, one.made + n), key = prefs.group + one.g.key;
+    one.more?.remove(); one.more = null;
+    const f = document.createDocumentFragment();
+    for (let i = one.made; i < to; i++) f.append(row(one.g.items[i]));
+    one.made = to; asked.set(key, to);
+    if (to < one.g.items.length) f.append(one.more = h('button', { type: 'button', class: 'ccp-link ccp-more', 'data-problems-more': true, onclick: () => { const at = one.made; makeRows(one, PAGE); one.box.children[at]?.querySelector('.ccp-main')?.focus({ preventScroll: true }); } },
+      T('shell.problems.more', { n: Math.min(PAGE, one.g.items.length - to), left: one.g.items.length - to })));
+    one.box.append(f);
+  }
+  function fold(one, on) {
+    one.open = on; opened.set(prefs.group + one.g.key, on); one.btn.setAttribute('aria-expanded', String(on));
+    one.box.replaceChildren(); one.made = 0; one.more = null; asked.delete(prefs.group + one.g.key);
+    if (on) makeRows(one, PAGE);
+  }
+  // the next page is made when the end of the last one comes near
+  list.addEventListener('scroll', () => { const y = list.getBoundingClientRect().bottom + 300; for (const one of drawn.values()) if (one.more && one.more.getBoundingClientRect().top < y && one.more.getBoundingClientRect().bottom > 0) makeRows(one, PAGE); }, { passive: true });
+  /** Makes the line of a problem, whatever is folded or not yet made. */
+  function reveal(id) {
+    for (const one of drawn.values()) {
+      const i = one.g.items.findIndex((p) => p.id === id);
+      if (i < 0) continue;
+      if (!one.open) fold(one, true);
+      if (i >= one.made) makeRows(one, i + 1 - one.made);
+      return;
+    }
+  }
   function renderList() {
+    const keepGrp = document.activeElement && list.contains(document.activeElement) ? document.activeElement.closest('[data-problems-grp]')?.dataset.problemsGrp : null;
     const keep = document.activeElement && list.contains(document.activeElement) ? document.activeElement.closest('[data-problem]')?.dataset.problem : null;
     aboutBar.hidden = !aboutFilter;
     if (aboutFilter) aboutBar.replaceChildren(T('shell.problems.about.only'), ' ', h('button', { type: 'button', class: 'ccp-link', onclick: () => { aboutFilter = ''; paint(); } }, T('shell.problems.about.all')));
@@ -151,14 +199,24 @@ if (cfg && cfg.app && !window.ccProblems) {
     const DA = designIds().length ? adapter.designAction?.() : null;
     if (!L.length && !DZ.length && !(DA && DA.always)) { list.replaceChildren(h('p', { class: 'ccp-none', text: T(store.counts().total ? 'shell.problems.none.filtered' : 'shell.problems.none') })); return; }
     const groups = store.groups(L, prefs.group);
-    list.replaceChildren(...groups.map((g) => h('div', { class: 'ccp-grp', role: 'presentation' },
-      h('h3', { class: 'ccp-grp-h' }, prefs.group === 'severity' ? T('shell.problems.sev.' + g.key) : g.label || T('shell.problems.group.none'), ' ', h('span', { class: 'ccp-grp-n', text: '(' + g.items.length + ')' })),
-      ...g.items.map(row))),
+    drawn = new Map();
+    list.replaceChildren(...groups.map((g) => {
+      const one = { g, open: opened.get(prefs.group + g.key) ?? (L.length <= FOLD_AT || g.items.length <= 3), box: h('div', { role: 'presentation' }), made: 0 };
+      drawn.set(g.key, one);
+      const name = prefs.group === 'severity' ? T('shell.problems.sev.' + g.key) : prefs.group === 'kind' ? kindName(g) : g.label || T('shell.problems.group.none');
+      const b = h('button', { type: 'button', class: 'ccp-grp-b', 'aria-expanded': String(one.open), 'data-problems-grp': g.key, onclick: () => fold(one, !one.open) },
+        h('i', { class: 'bi bi-chevron-right ccp-grp-c', 'aria-hidden': 'true' }),
+        prefs.group === 'severity' ? null : h('i', { class: 'bi ' + ICON[g.items[0].severity] + ' ccp-grp-i ccp-ico-' + g.items[0].severity, 'aria-hidden': 'true' }),
+        h('span', { class: 'ccp-grp-t', text: name }), ' ', h('span', { class: 'ccp-grp-n', text: '(' + g.items.length + ')' }));
+      one.btn = b;
+      if (one.open) makeRows(one, Math.max(PAGE, asked.get(prefs.group + g.key) || 0));
+      return h('div', { class: 'ccp-grp', role: 'presentation' }, h('h3', { class: 'ccp-grp-h' }, b), one.box);
+    }),
     ...(DZ.length || (DA && DA.always) ? [h('div', { class: 'ccp-grp ccp-grp-design', role: 'presentation', 'data-problems-design': true },
       h('h3', { class: 'ccp-grp-h' }, T('shell.problems.design'), ' ', h('span', { class: 'ccp-grp-n', text: '(' + DZ.length + ')' })),
       DA ? h('p', { class: 'ccp-hint' }, h('button', { type: 'button', class: 'ccp-link', 'data-problems-design-action': true, onclick: () => { DA.run(); paint(); } }, DA.label)) : null,
       ...DZ.map(row))] : []));
-    const back = keep && list.querySelector('[data-problem="' + CSS.escape(keep) + '"] .ccp-main');
+    const back = keepGrp ? list.querySelector('[data-problems-grp="' + CSS.escape(keepGrp) + '"]') : keep && list.querySelector('[data-problem="' + CSS.escape(keep) + '"] .ccp-main');
     if (back) back.focus();
   }
   function row(p) {
@@ -212,7 +270,7 @@ if (cfg && cfg.app && !window.ccProblems) {
     return f;
   }
   const who = () => { try { return String(adapter.who?.() || JSON.parse(document.getElementById('cc-account')?.textContent || '{}').name || ''); } catch (e) { return ''; } };
-  const persist = () => { try { adapter.saveAccepted?.(store.accepted({ prune: true })); } catch (e) { say(String(e?.message || e)); } later(); };
+  const persist = () => { try { adapter.saveAccepted?.(store.accepted({ prune: !adapter.checking?.() })); } catch (e) { say(String(e?.message || e)); } later(); };
   const say = (m) => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); };
   async function runFix(p, f) {
     let done = false;
@@ -330,8 +388,8 @@ if (cfg && cfg.app && !window.ccProblems) {
     panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
     place();
     paint();
-    if (o.focus !== false) (list.querySelector('.ccp-main') || search).focus();
-    if (o.id) { list.querySelector('[data-problem="' + CSS.escape(o.id) + '"]')?.scrollIntoView({ block: 'nearest' }); show(o.id); }
+    if (o.focus !== false) (list.querySelector('.ccp-main, .ccp-grp-b') || search).focus();
+    if (o.id) { reveal(o.id); list.querySelector('[data-problem="' + CSS.escape(o.id) + '"]')?.scrollIntoView({ block: 'nearest' }); show(o.id); }
   }
   function close() {
     if (panel.hidden) return;
@@ -345,23 +403,25 @@ if (cfg && cfg.app && !window.ccProblems) {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'M' || e.key === 'm' || e.code === 'KeyM') && store.sources().length && !rebound()) {
       e.preventDefault(); e.stopPropagation();
-      if (panel.hidden) open(); else (list.querySelector('.ccp-main') || search).focus();
+      if (panel.hidden) open(); else (list.querySelector('.ccp-main, .ccp-grp-b') || search).focus();
     }
   }, true);
   panel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (acceptingId) { acceptingId = ''; renderList(); } else close(); return; }
-    if (!e.target.classList?.contains('ccp-main')) return;
-    const rows = [...list.querySelectorAll('.ccp-main')], i = rows.indexOf(e.target);
+    const STOPS = '.ccp-main, .ccp-grp-b, .ccp-more';
+    if (!e.target.matches?.(STOPS)) return;
+    const rows = [...list.querySelectorAll(STOPS)], i = rows.indexOf(e.target);
     const go = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : null;
     if (go === null) return;
     e.preventDefault();
     rows[Math.max(0, Math.min(rows.length - 1, go))]?.focus();
   });
-  search.addEventListener('input', () => { words = search.value; renderList(); });
+  let typed = 0;
+  search.addEventListener('input', () => { words = search.value; clearTimeout(typed); if (store.counts().total > 1000) typed = setTimeout(renderList, 180); else renderList(); });
   for (const b of sevBtns) b.addEventListener('click', () => {
     const s = b.dataset.problemsSev, on = prefs.sev.includes(s);
     prefs.sev = on ? prefs.sev.filter((x) => x !== s) : [...prefs.sev, s];
-    b.setAttribute('aria-pressed', on ? 'false' : 'true'); savePrefs(); renderList();
+    b.setAttribute('aria-pressed', on ? 'false' : 'true'); savePrefs(); pins = null; renderList(); drawMarkers();
   });
   groupSel.addEventListener('change', () => { prefs.group = groupSel.value; savePrefs(); renderList(); });
   accChk.addEventListener('change', () => { prefs.accepted = accChk.checked; savePrefs(); renderList(); });
@@ -369,10 +429,12 @@ if (cfg && cfg.app && !window.ccProblems) {
 
   // ---- ⚠ on the drawing ----
   let layer = null, offView = null, mraf = 0;
+  let pins = null, pinsOf = null;   // [{ pt, items }]: where the problems are, worst first, worked out when they or the model change; a turn of the view only moves them
+  const pool = [];
   function setMarkers(m) {
     offView?.(); offView = null; layer?.remove(); layer = null; mk = null;
     if (!m || !m.stage || typeof m.toScreen !== 'function' || typeof m.anchor !== 'function') { later(); return; }
-    mk = m;
+    mk = m; pins = null; pool.length = 0;
     layer = h('div', { class: 'ccp-marks', 'data-problems-marks': true });
     if (getComputedStyle(m.stage).position === 'static') m.stage.style.position = 'relative';
     m.stage.append(layer);
@@ -384,39 +446,71 @@ if (cfg && cfg.app && !window.ccProblems) {
     mraf = requestAnimationFrame(() => {
       mraf = 0;
       if (!layer) return;
-      if (prefs.markers === false) { layer.replaceChildren(); return; }
-      const R = layer.getBoundingClientRect(), MAX = 300, cells = new Map();
-      for (const p of store.list({ severity: prefs.sev, accepted: 'hide' })) {   // worst first, so the first in a cell is its worst
-        let pt = null;
-        try { pt = p.where?.at && p.where.space !== 'sheet' ? p.where.at : mk.anchor(p); } catch (e) { pt = null; }
-        if (!pt) continue;
-        const s = mk.toScreen(pt);
-        if (!s || s.behind || !Number.isFinite(s.x) || s.x < -8 || s.y < -8 || s.x > R.width + 8 || s.y > R.height + 8) continue;
-        const key = Math.round(s.x / 22) + ',' + Math.round(s.y / 22);   // close together = one marker with a count
-        const c = cells.get(key);
-        if (c) c.items.push(p); else if (cells.size < MAX) cells.set(key, { x: s.x, y: s.y, items: [p] });
+      if (prefs.markers === false) { for (const b of pool) b.hidden = true; return; }
+      const R = layer.getBoundingClientRect(), MAX = 300, of = mk.version?.();
+      if (!pins || of === undefined || of !== pinsOf) { pins = findPins(); pinsOf = of; }
+      const to = mk.frame?.() || mk.toScreen, seen = [];
+      for (const q of pins) {
+        const s = to(q.pt);
+        if (s && !s.behind && Number.isFinite(s.x) && s.x >= -8 && s.y >= -8 && s.x <= R.width + 8 && s.y <= R.height + 8) seen.push([s.x, s.y, q]);
       }
-      layer.replaceChildren(...[...cells.values()].map((c) => {
-        const p = c.items[0], n = c.items.length;
-        const b = h('button', { type: 'button', class: 'ccp-mark ccp-mark-' + p.severity, 'data-problem-mark': p.id, style: `left:${c.x}px;top:${c.y}px`,
-          title: words$(p) + (n > 1 ? ' (+' + (n - 1) + ')' : ''), 'aria-label': n > 1 ? T('shell.problems.mark.n', { n, first: words$(p) }) : words$(p) },
-        h('i', { class: 'bi ' + ICON[p.severity], 'aria-hidden': 'true' }), n > 1 ? h('span', { class: 'ccp-mark-n', text: String(n) }) : null);
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const same = c.items.every((q) => aboutKey(q.about[0]) === aboutKey(p.about[0]));
-          if (n === 1) open({ id: p.id, about: '', focus: false });
-          else open({ about: same && p.about[0] ? aboutKey(p.about[0]) : '', focus: true });
-          if (n === 1) list.querySelector('[data-problem="' + CSS.escape(p.id) + '"] .ccp-main')?.focus();
-        });
-        return b;
-      }));
+      let cells;
+      for (let size = 22; ; size *= 1.5) {   // close together = one marker with a count; too many markers = wider together, so none is left out
+        cells = new Map();
+        for (const [x, y, q] of seen) {
+          const key = Math.round(x / size) * 65536 + Math.round(y / size), c = cells.get(key);
+          if (c) { c.pins.push(q); c.n += q.items.length; } else cells.set(key, { x, y, n: q.items.length, pins: [q] });
+        }
+        if (cells.size <= MAX) break;
+      }
+      let k = 0;
+      for (const c of cells.values()) paintMark(pool[k] || newMark(), c, k++);
+      for (let i = k; i < pool.length; i++) if (!pool[i].hidden) pool[i].hidden = true;
+      if (layer.childElementCount !== pool.length) layer.replaceChildren(...pool);
     });
+  }
+  function findPins() {
+    const at = new Map();
+    for (const p of store.list({ severity: prefs.sev, accepted: 'hide' })) {   // worst first, so the first of a place is its worst
+      let pt = null;
+      try { pt = p.where?.at && p.where.space !== 'sheet' ? p.where.at : mk.anchor(p); } catch (e) { pt = null; }
+      if (!pt) continue;
+      const key = pt.join(), q = at.get(key);
+      if (q) q.items.push(p); else at.set(key, { pt, items: [p] });
+    }
+    return [...at.values()];
+  }
+  function newMark() {
+    const b = h('button', { type: 'button' }, h('i', { 'aria-hidden': 'true' }), h('span', { class: 'ccp-mark-n', hidden: true }));
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const items = b.cc.pins.flatMap((q) => q.items), p = items[0], n = items.length;
+      const same = items.every((q) => aboutKey(q.about[0]) === aboutKey(p.about[0]));
+      if (n === 1) open({ id: p.id, about: '', focus: false });
+      else open({ about: same && p.about[0] ? aboutKey(p.about[0]) : '', focus: true });
+      if (n === 1) list.querySelector('[data-problem="' + CSS.escape(p.id) + '"] .ccp-main')?.focus();
+    });
+    pool.push(b);
+    return b;
+  }
+  function paintMark(b, c) {
+    const p = c.pins[0].items[0];
+    b.cc = c;
+    b.style.translate = c.x + 'px ' + c.y + 'px';
+    if (b.hidden) b.hidden = false;
+    if (b.ccp === p && b.ccn === c.n) return;
+    b.ccp = p; b.ccn = c.n;
+    const w = words$(p);
+    b.className = 'ccp-mark ccp-mark-' + p.severity; b.dataset.problemMark = p.id;
+    b.title = w + (c.n > 1 ? ' (+' + (c.n - 1) + ')' : ''); b.setAttribute('aria-label', c.n > 1 ? T('shell.problems.mark.n', { n: c.n, first: w }) : w);
+    b.firstChild.className = 'bi ' + ICON[p.severity]; b.lastChild.hidden = c.n < 2; b.lastChild.textContent = c.n > 1 ? String(c.n) : '';
   }
 
   // ---- the check report (REG.1d) and CSV ----
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const stem = () => String(adapter.file?.() || cfg.appName || slug).replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || slug;
   function report() {
+    adapter.settle?.();   // whoever asks for it at once gets the whole list
     let packs = [];
     try { packs = adapter.packs?.() || []; } catch (e) { packs = []; }
     return store.report({ title: stem(), file: adapter.file?.() || '', packs, t: tMsg });
@@ -454,7 +548,14 @@ if (cfg && cfg.app && !window.ccProblems) {
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
-  const downloadReport = () => save(reportHtml(report()), stem() + ' - ' + T('shell.problems.report.file') + '.html', 'text/html');
+  /** A report is only made of a whole list: while checks are running it waits for them, with the working card. */
+  const whenWhole = (fn) => async () => {
+    try {
+      if (adapter.checking?.() && adapter.whenDone) await (adapter.working ? adapter.working(T('shell.problems.checking.wait'), adapter.whenDone) : adapter.whenDone());
+      fn();
+    } catch (e) { say(String(e?.message || e)); }
+  };
+  const downloadReport = whenWhole(() => save(reportHtml(report()), stem() + ' - ' + T('shell.problems.report.file') + '.html', 'text/html'));
   /** The check report as a PDF (0.8 P.7; problems-pdf.js). Add-ons and the regulation part (REG.1d) add sections through ccProblems.reportSection(fn). */
   const pdfSections = new Set();
   function pdfBytes() {
@@ -475,10 +576,10 @@ if (cfg && cfg.app && !window.ccProblems) {
     for (const fn of pdfSections) { try { const s = fn(r); if (s && s.heading) sections.push(s); } catch (e) { /* a section that fails leaves itself out */ } }
     return reportPdf(r, L, { sections });
   }
-  const downloadPdf = () => save(pdfBytes(), stem() + ' - ' + T('shell.problems.report.file') + '.pdf', 'application/pdf');
-  const downloadCsv = () => save('﻿' + csv(), stem() + ' - ' + T('shell.problems.report.file') + '.csv', 'text/csv');
+  const downloadPdf = whenWhole(() => save(pdfBytes(), stem() + ' - ' + T('shell.problems.report.file') + '.pdf', 'application/pdf'));
+  const downloadCsv = whenWhole(() => save('﻿' + csv(), stem() + ' - ' + T('shell.problems.report.file') + '.csv', 'text/csv'));
 
-  store.on((e) => { if (e.type === 'change' && !panel.hidden) { const c = store.counts(); say(T('shell.problems.sum', { errors: c.error, warnings: c.warning, notes: c.note })); } later(); });
+  store.on((e) => { pins = null; if (e.type === 'change' && !panel.hidden) { const c = store.counts(); say(T('shell.problems.sum', { errors: c.error, warnings: c.warning, notes: c.note })); } later(); });
 
   window.ccProblems = {
     store,
@@ -486,6 +587,8 @@ if (cfg && cfg.app && !window.ccProblems) {
     adapter(a) { adapter = a && typeof a === 'object' ? a : {}; later(); },
     markers: (m) => setMarkers(m),
     redraw: () => drawMarkers(),
+    /** An app's checks go on after an edit: the words while they do ('' when they have ended). The panel shows them. */
+    checking(words) { chk.textContent = words || ''; chk.hidden = !words; btn.toggleAttribute('data-checking', !!words); },
     open, close, toggle: () => (panel.hidden ? open() : close()), show,
     dock: (mode) => (mode === undefined ? dock : setDock(mode)),
     report: () => report(), csv: () => csv(), reportHtml: () => reportHtml(report()), reportPdf: () => pdfBytes(),
@@ -493,7 +596,7 @@ if (cfg && cfg.app && !window.ccProblems) {
     reportSection(fn) { pdfSections.add(fn); return () => pdfSections.delete(fn); },
     /** The assistants' tools (spec § 8) for an app's host.control: every dev/agents.js with Problems calls `ccProblems.registerTools(C)` (0.8 P.5).
      *  opts.skip = tool names the app keeps its own version of (DetailCraft's older problems_list keeps its rows), opts.step = the app's undo hook. */
-    tools: (opts = {}) => problemTools({ store, show, report: () => report(), csv: () => csv(), t: tMsg, step: opts.step }),
+    tools: (opts = {}) => problemTools({ store, show, report: () => report(), csv: () => csv(), t: tMsg, step: opts.step, ready: () => (adapter.checking?.() ? adapter.whenDone?.() : null) }),
     registerTools(control, opts = {}) {
       const skip = new Set(opts.skip || []);
       const offs = [];

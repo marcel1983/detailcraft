@@ -90,7 +90,9 @@ import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMa
 import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
-import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { constructSteps } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { lateProblems } from './late-problems.js';
+import { busy } from './app-busy.js';
 import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
@@ -250,7 +252,6 @@ async function start(root) {
   ST.breakSet = null;
   ST.breakProblems = [];
   ST.consSet = null;
-  ST.consTimer = 0;
   ST.consCache = new Map();
   ST.supply = null;
   ST.refUi = null; ST.rmUi = null; ST.pcUi = null; ST.clashFollow = null;
@@ -724,6 +725,7 @@ async function start(root) {
     ST.built.rc = ST.rcb;
     ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
   }
+  ST.late = lateProblems({ ST, renderReport: () => renderReport(), rcProblems, dcInterfaces, constructSteps, onState: (on) => { for (const n of root.querySelectorAll('[data-late-note]')) n.hidden = !on; window.ccProblems?.checking?.(on ? tr('problems.checking') : ''); } });
   function refresh() {
     for (const n of [...hiddenPhases]) if (!ST.model.state.phases.some((p) => p.n === n)) hiddenPhases.delete(n);
     if (!ST.model.state.phases.some((p) => p.n === ST.curPhase)) ST.curPhase = ST.model.state.phases[0]?.n || 1;
@@ -740,10 +742,8 @@ async function start(root) {
     if (ui.props.contains(ui.props.ownerDocument.activeElement)) setTimeout(renderProps, 0); else renderProps();   // ownerDocument: the panel may be in the panels window
     syncSpots();
     ST.analysis?.modelChanged();
-    if (ST.extraSet) { ST.prodSet?.([...ST.prodUi.problems(), ...ST.nestUi.problems()]); ST.extraSet(ST.erection.problems()); ST.autoSet?.(ST.autopilot.problems()); ST.congSet?.(ST.congestion.problems()); ST.fndSet?.(ST.foundation.problems()); ST.cbSet?.(ST.corbel.problems()); ST.frmSet?.(ST.framing.problems()); ST.rcSet?.(rcProblems(ST.rcb)); ST.ifaceSet?.(dcInterfaces(ST.model.state).problems); if (ST.consSet) { clearTimeout(ST.consTimer); ST.consTimer = setTimeout(() => ST.consSet?.(constructability(ST.model.state, ST.built, { cache: ST.consCache })), 400); } }   // 0.8 EG.72/73: their Problems follow the model, not the open tab
-    ST.problemsSync?.();
+    ST.late.start();   // the open tab and the Problems lists follow, once the edit is seen (late-problems.js)
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
-    renderReport();
     renderBar();
     ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || !!ST.model.state.pointClouds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
   }
@@ -785,6 +785,7 @@ async function start(root) {
     ST.docFile = null;
     if (ST.view) ST.view.fitted = false;
     syncViewSelects();
+    ST.late.fresh();
     refresh();
     if (ST.view) setView(ST.viewMode);
   }
@@ -2097,11 +2098,17 @@ async function start(root) {
         file: () => ST.model.state.name,
         select: (p) => { const r = refs(p); if (!r.length) return; if (ST.tool !== 'select') setTool('select'); setSelection(r); if (r.length === 1) print(describeRef(r[0])); },
         focus: (p) => { const at = refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r) || rcAnchor(ST.model.state, r))).find(Boolean); if (at) ST.view?.focusPoint(at, 2500); },
+        checking: () => ST.late.busy(), settle: () => ST.late.settle(), whenDone: () => ST.late.whenDone(), working: (title, wait) => busy({ title, delayMs: 200, stop: false }, wait),   // the lists are whole when nothing is left to check (late-checks.js)
         saveAccepted: (list) => { edit(tr('problems.undo.accept'), (tx) => tx.setAcceptedProblems(list)); },
       });
       if (ST.view) P.markers({
         stage: ui.stage,
-        anchor: (p) => refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        anchor: (p) => refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        version: () => ST.model.version,   // where they are is worked out again only when the model changed
+        frame: () => {   // toScreen for thousands at once: the rectangles are read one time
+          const to = ST.view.screenFn(), c = ST.view.canvas?.getBoundingClientRect?.(), st = ui.stage.getBoundingClientRect(), dx = c ? c.left - st.left - ui.stage.clientLeft : 0, dy = c ? c.top - st.top - ui.stage.clientTop : 0;
+          return (pt) => { const s = to(pt); s.x += dx; s.y += dy; return s; };
+        },
         // 0.11 UI.17: view.toScreen is canvas-relative and the markers layer sits on the stage; in a layout that puts a region left of or above the
         // canvas (Toolbox, Vector, Pro) the ⚠ marks landed over the toolbox. Add the canvas's offset inside the stage (0 in the classic page).
         toScreen: (pt) => {
@@ -2115,28 +2122,20 @@ async function start(root) {
       const extraSrc = P.source({ id: 'detailcraft.erection', kind: 'engine', label: tr('problems.src.erection') });
       const prodSrc = P.source({ id: 'detailcraft.production', kind: 'engine', label: tr('prod.tab') });
       ST.prodSet = (list) => prodSrc.set(list);
-      ST.prodSet([...ST.prodUi.problems(), ...ST.nestUi.problems()]);
       ST.extraSet = (list) => extraSrc.set(list);
-      ST.extraSet(ST.erection.problems());
       const autoSrc = P.source({ id: 'detailcraft.autopilot', kind: 'engine', label: tr('problems.src.autopilot') });
       ST.autoSet = (list) => autoSrc.set(list);
-      ST.autoSet(ST.autopilot.problems());
       const congSrc = P.source({ id: 'detailcraft.congestion', kind: 'engine', label: tr('problems.src.congestion') });
       ST.congSet = (list) => congSrc.set(list);
-      ST.congSet(ST.congestion.problems());
       const rcSrc = P.source({ id: 'detailcraft.rebar', kind: 'check', label: tr('problems.src.rebar') });   // 0.9 RC.1: laps, anchorage, cover, spacing, steel
       ST.rcSet = (list) => rcSrc.set(list);
-      ST.rcSet(rcProblems(ST.rcb));
       // 0.10 BK.20: the shared LOD 350 interface rules, read on DetailCraft's walls with openings (framed panels, concrete walls): advisory
       const ifaceSrc = P.source({ id: 'detailcraft.interfaces', kind: 'check', label: tr('problems.src.interfaces') });
       ST.ifaceSet = (list) => ifaceSrc.set(list);
-      ST.ifaceSet(dcInterfaces(ST.model.state).problems);
       const fndSrc = P.source({ id: 'detailcraft.foundation', kind: 'engine', label: tr('problems.src.foundation') });
       ST.fndSet = (list) => fndSrc.set(list);
-      ST.fndSet(ST.foundation.problems());
       const cbSrc = P.source({ id: 'detailcraft.corbel', kind: 'engine', label: tr('problems.src.corbel') });   // MW.1055
       ST.cbSet = (list) => cbSrc.set(list);
-      ST.cbSet(ST.corbel.problems());
       const brkSrc = P.source({ id: 'detailcraft.breakit', kind: 'engine', label: tr('problems.src.breakit') });
       ST.breakSet = (list) => brkSrc.set(list);
       ST.breakSet(ST.breakProblems);
@@ -2145,14 +2144,11 @@ async function start(root) {
       ST.supplySet(ST.supply ? ST.supply.problems() : []);
       const frmSrc = P.source({ id: 'detailcraft.framing', kind: 'engine', label: tr('problems.src.framing') });
       ST.frmSet = (list) => frmSrc.set(list);
-      ST.frmSet(ST.framing.problems());
       const consSrc = P.source({ id: 'detailcraft.constructability', kind: 'engine', label: tr('problems.src.constructability') });
       ST.consSet = (list) => consSrc.set(list);
-      ST.consSet(constructability(ST.model.state, ST.built, { cache: ST.consCache }));
       ST.frameProblemsSet = (list) => frameSrc.set(list);
       if (ST.frameProblems) ST.frameProblemsSet(ST.frameProblems);
-      ST.problemsSync();
-      renderReport();
+      ST.late.start();
     };
     if (window.ccProblems) go(); else document.addEventListener('cc-problems-ready', go, { once: true });
   }
