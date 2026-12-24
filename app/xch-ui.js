@@ -27,7 +27,7 @@ export const xchRow = (label, input, note) => { input.id ||= 'dc-xch-' + (++seri
 export const some = (list, n = 12) => { const c = new Map(); for (const m of list) c.set(m, (c.get(m) || 0) + 1); const l = [...c].map(([m, k]) => m + (k > 1 ? ' ×' + k : '')); return l.slice(0, n).join(', ') + (l.length > n ? ', …' : ''); };
 
 export function mountXchOut(ctx) {
-  const { ST, print } = ctx, LEFT = ['rolled', 'bent', 'cuts', 'access', 'bevel', 'camber', 'sheets'], EXT = { step: '.stp', sdnf: '.sdn', cis2: '.stp' };
+  const { ST, print } = ctx, LEFT = ['rolled', 'bent', 'cuts', 'access', 'bevel', 'camber', 'sheets', 'studs'], EXT = { step: '.stp', sdnf: '.sdn', cis2: '.stp' };
   let last = 'step', busy = false;
 
   function open(format = last) {

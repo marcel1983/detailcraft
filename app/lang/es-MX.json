@@ -10896,6 +10896,7 @@
   "xch.left.bevel": {"one": "{n} pieza va sin su preparación de bordes ({list}).", "other": "{n} piezas van sin su preparación de bordes ({list})."},
   "xch.left.camber": {"one": "{n} pieza va recta, sin su contraflecha ({list}).", "other": "{n} piezas van rectas, sin su contraflecha ({list})."},
   "xch.left.sheets": {"one": "{n} placa de conexión queda fuera, como pidió ({list}).", "other": "{n} placas de conexión quedan fuera, como pidió ({list})."},
+  "xch.left.studs": {"one": "{n} placa embebida va sin sus pernos de cabeza ({list}).", "other": "{n} placas embebidas van sin sus pernos de cabeza ({list})."},
   "xch.left.camber.step": "Las piezas con contraflecha van rectas.",
   "xch.left.holes": {"one": "{n} agujero en un perfil queda fuera: este formato solo tiene agujeros en placas.", "other": "{n} agujeros en perfiles quedan fuera: este formato solo tiene agujeros en placas."},
   "xch.handed": "Canales, ángulos y otros perfiles con lado izquierdo y derecho: ningún texto publicado dice desde qué extremo los mira el otro programa. Revise en él que apunten hacia el lado correcto.",

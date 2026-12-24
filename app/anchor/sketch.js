@@ -15,7 +15,9 @@ export const rodRows = (a) => (a.rods || []).map((r, i) => ({ n: i + 1, x: r.x, 
 export function anchorSketch(a, { len, force, t }) {
   const rods = a.rods || [], e = a.host.edges, P = a.plate, th = -(a.turn || 0) * Math.PI / 180, spin = ([x, y]) => [x * Math.cos(th) - y * Math.sin(th), x * Math.sin(th) + y * Math.cos(th)];
   const ring = !P ? [] : (P.round ? Array.from({ length: 32 }, (_, i) => [Math.cos(i * Math.PI / 16) * P.N / 2, Math.sin(i * Math.PI / 16) * P.N / 2]) : [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => [x * P.N / 2, y * P.B / 2])).map(spin).map(([x, y]) => [x + (P.x || 0), y + (P.y || 0)]);
-  const all = [...rods.map((r) => [r.x, r.y]), ...ring, ...(a.boxes || []).flatMap((b) => [[b.x0, b.y0], [b.x1, b.y1]])], reach = Math.max(1, ...all.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])))), more = reach * 0.35;
+  const run = (a.runs || []).find((r) => r.edge === a.edge) || a.lug?.run && { edge: a.lug.edge, run: a.lug.run, c1: null, at: null };
+  const reachOf = (r) => { const v = (r.edge[1] === 'p' ? 1 : -1) * e[r.edge]; return r.run.filter(Number.isFinite).map((q) => (r.edge[0] === 'x' ? [v, q] : [q, v])); };   // what breaks out in shear, whole
+  const near = [...rods.map((r) => [r.x, r.y]), ...ring, ...(a.boxes || []).flatMap((b) => [[b.x0, b.y0], [b.x1, b.y1]])], far = Math.max(1, ...near.flat().map(Math.abs)), all = run && (!a.boxes?.length || e[run.edge] < 2.5 * far) && Number.isFinite(e[run.edge]) ? [...near, ...reachOf(run)] : near, reach = Math.max(1, ...all.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])))), more = reach * 0.35;
   const lim = (k, s) => { const m = Math.max(...all.map((p) => s * p[k === 'x' ? 0 : 1])); return Math.min(m + more, Math.max(m, e[k + (s > 0 ? 'p' : 'm')])); }, B = { x1: lim('x', 1), x0: -lim('x', -1), y1: lim('y', 1), y0: -lim('y', -1) }, has = (k, v) => Number.isFinite(e[k]) && Math.abs(Math.abs(v) - e[k]) < 1e-6;
   const L = [], T = [], put = (p, q, k) => L.push([...p, ...q, k]), loop = (pts, k) => pts.forEach((p, i) => put(p, pts[(i + 1) % pts.length], k)), size = Math.max(B.x1 - B.x0, B.y1 - B.y0), h = size / 60;
   // the concrete: a line with short strokes where it ends, nothing where it goes on
@@ -27,15 +29,14 @@ export function anchorSketch(a, { len, force, t }) {
   if (a.lug) { const w = a.lug.w / 2, s = a.lug.t / 2, q = Math.abs(a.lug.dir[0]) > 0.5 ? [[s, w], [-s, w], [-s, -w], [s, -w]] : [[w, s], [-w, s], [-w, -s], [w, -s]]; loop(q.map(spin), 'rod'); }
   // tension: only the outside of the squares together
   for (const [p, q] of outline(a.boxes || [])) put(p, q, 'cone');
-  const run = (a.runs || []).find((r) => r.edge === a.edge) || a.lug?.run && { edge: a.lug.edge, run: a.lug.run, c1: null, at: null };
   if (run) {
     const k = run.edge, s = k[1] === 'p' ? 1 : -1, end = s * e[k], c = run.at ?? e[k], [lo, hi] = run.run, X = (u, v) => (k[0] === 'x' ? [u, v] : [v, u]), on = (v) => Math.max(k[0] === 'x' ? B.y0 : B.x0, Math.min(k[0] === 'x' ? B.y1 : B.x1, v)), mid = rods.filter((r) => Math.abs(s * e[k] - s * c - r[k[0]]) < 1).map((r) => r[k[0] === 'x' ? 'y' : 'x']), m0 = mid.length ? Math.min(...mid) : (lo + hi) / 2, m1 = mid.length ? Math.max(...mid) : (lo + hi) / 2;
-    put(X(end, on(lo)), X(end - s * c, m0), 'shear'); put(X(end, on(hi)), X(end - s * c, m1), 'shear');
+    for (const [far1, from] of [[lo, m0], [hi, m1]]) { const p = X(end - s * c, from), q = X(end, Number.isFinite(far1) ? far1 : on(far1)), cut = [0, 1].map((i) => { const d = q[i] - p[i], lim = d > 0 ? (i ? B.y1 : B.x1) : i ? B.y0 : B.x0; return Math.abs(d) > 1e-9 ? (lim - p[i]) / d : 1; }), f = Math.max(0, Math.min(1, ...cut)); put([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])], p, 'shear'); }   // cut off where the sketch ends
   }
   const midX = rods.length ? (Math.min(...rods.map((r) => r.x)) + Math.max(...rods.map((r) => r.x))) / 2 : 0;
   rods.forEach((r, i) => { const R = Math.max(a.a.d / 2, size / 130); loop(RING.map(([x, y]) => [r.x + x * R, r.y + y * R]), 'rod'); const left = r.x < midX - 1; T.push([r.x + R * (left ? -1.3 : 1.3), r.y + R * 1.3, String(i + 1) + (r.N > 1 ? ' T ' + force(r.N) : ''), left]); });
   const xs = rods.map((r) => r.x), ys = rods.map((r) => r.y);
-  if (rods.length) for (const [k, v, at] of [['xp', e.xp - Math.max(...xs), [B.x1 - size * 0.16, B.y0 + h * 2]], ['xm', e.xm + Math.min(...xs), [B.x0 + h, B.y0 + h * 2]], ['yp', e.yp - Math.max(...ys), [(B.x0 + B.x1) / 2, B.y1 - h * 3]], ['ym', e.ym + Math.min(...ys), [(B.x0 + B.x1) / 2, B.y0 + h * 2]]]) T.push([...at, (a.wall ? t('anc.wall.' + k) + ' ' : k[0] + (k[1] === 'p' ? '+ ' : '- ')) + (Number.isFinite(v) ? len(v) : t('anc.far'))]);
+  if (rods.length) for (const [k, v, at] of [['xp', e.xp - Math.max(...xs), [B.x1 - h, B.y0 + h * 6]], ['xm', e.xm + Math.min(...xs), [B.x0 + h, B.y0 + h * 6]], ['yp', e.yp - Math.max(...ys), [(B.x0 + B.x1) / 2, B.y1 - h * 3]], ['ym', e.ym + Math.min(...ys), [(B.x0 + B.x1) / 2, B.y0 + h * 2]]]) T.push([...at, (a.wall ? t('anc.wall.' + k) + ' ' : k[0] + (k[1] === 'p' ? '+ ' : '- ')) + (Number.isFinite(v) ? len(v) : t('anc.far')), k === 'xp']);
   const all2 = L.flatMap(([p, q, r, s]) => [[p, q], [r, s]]), x0 = Math.min(B.x0, ...all2.map((p) => p[0])), y0 = Math.min(B.y0, ...all2.map((p) => p[1])), x1 = Math.max(B.x1, ...all2.map((p) => p[0])), y1 = Math.max(B.y1, ...all2.map((p) => p[1]));
   return { w: x1 - x0, h: y1 - y0, lines: L.map(([p, q, r, s, k]) => [p - x0, q - y0, r - x0, s - y0, k]), texts: T.map(([x, y, s, left]) => [x - x0, y - y0, s, !!left]) };
 }

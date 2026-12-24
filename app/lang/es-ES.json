@@ -10903,6 +10903,7 @@
   "xch.left.bevel": {"one": "{n} pieza va sin su preparación de bordes ({list}).", "other": "{n} piezas van sin su preparación de bordes ({list})."},
   "xch.left.camber": {"one": "{n} pieza va recta, sin su contraflecha ({list}).", "other": "{n} piezas van rectas, sin su contraflecha ({list})."},
   "xch.left.sheets": {"one": "{n} chapa de unión queda fuera, como pidió ({list}).", "other": "{n} chapas de unión quedan fuera, como pidió ({list})."},
+  "xch.left.studs": {"one": "{n} placa embebida va sin sus pernos conectadores ({list}).", "other": "{n} placas embebidas van sin sus pernos conectadores ({list})."},
   "xch.left.camber.step": "Las piezas con contraflecha van rectas.",
   "xch.left.holes": {"one": "{n} taladro en un perfil queda fuera: este formato solo tiene taladros en chapas.", "other": "{n} taladros en perfiles quedan fuera: este formato solo tiene taladros en chapas."},
   "xch.handed": "Perfiles en U, angulares y otros con lado izquierdo y derecho: ningún texto publicado dice desde qué extremo los mira el otro programa. Compruebe en él que apunten hacia el lado correcto.",
