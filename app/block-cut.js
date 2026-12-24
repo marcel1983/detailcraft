@@ -206,8 +206,8 @@ defineCut('block', {
     return { ...head, pts: mid ? pts.map(([a, ...q]) => [r3(a - mid), ...q]) : pts, x: r3(x + mid), length: r3(hi - lo) };
   },
   prisms, shape,
-  turned(c, { L, rev, fu, fv }) {
-    const a = axes(c.look, c.turn), n = named(flip(a.r, fu, fv), flip(a.q, fu, fv)), { turn: _t, ...rest } = c, mirror = !c.end && rev;
+  turned(c, { L, rev, fu, fv, swap: legs }) {   // swap: an equal angle's legs trade places
+    const a = axes(c.look, c.turn), way = (d) => flip(legs ? [d[1], d[0]] : d, fu, fv), n = named(way(a.r), way(a.q)), { turn: _t, ...rest } = c, mirror = !c.end && rev;
     const pts = c.pts.map(([x, y, ...q]) => [mirror ? r3(-x) : x, r3(n.qs * y), ...q]);
     return { ...rest, look: n.plane, ...(n.turn ? { turn: n.turn } : {}), side: c.side && n.rs < 0 ? (c.side === '+' ? '-' : '+') : c.side, pts, ...(c.end ? { end: swap(c.end, rev) } : { x: rev ? r3(L - c.x) : c.x }) };
   },
@@ -232,7 +232,7 @@ defineCut('plane', {
     return { kind: 'plane', end: c.end, web: r3(web), flange: r3(flange), reach: r3(reach), length: r3(reach) };
   },
   prisms, shape,
-  turned: (c, { rev, fu, fv }) => ({ ...c, end: swap(c.end, rev), web: (fv ? -c.web : c.web) + 0, flange: (fu ? -c.flange : c.flange) + 0 }),
+  turned(c, { rev, fu, fv, swap: legs }) { const [web, flange] = legs ? [c.flange, c.web] : [c.web, c.flange]; return { ...c, end: swap(c.end, rev), web: (fv ? -web : web) + 0, flange: (fu ? -flange : flange) + 0 }; },
   form: (c, near) => [c.end, near(c.web, 0.1), near(c.flange, 0.1), near(c.reach)],
   note: (c) => t('block.note.plane', { end: t('shopdwg.end.' + c.end), web: num(c.web), flange: num(c.flange), reach: lenText(c.reach) }),
 });

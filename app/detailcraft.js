@@ -1401,7 +1401,7 @@ async function start(root) {
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
+    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });

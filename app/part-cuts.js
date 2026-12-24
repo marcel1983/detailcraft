@@ -18,7 +18,7 @@
  *   prisms(c, part) → [{ x0, x1, r, q, r0, r1, at(x) → [q0, q1], stops? }]   what is taken away: from x0 to x1 along the part, the points
  *             of the section with r0 ≤ p·r ≤ r1 and q0 ≤ p·q ≤ q1; `stops`: places between, where at(x) is not straight
  *   shape(c, part) → { r, q, sides, x0, x1, y, width, round, open }   how it is drawn and dimensioned: seen along r, on the walls `sides` (1: +r, −1: −r)
- *   turned(c, { L, rev, fu, fv })   the same cut on the part turned over
+ *   turned(c, { L, rev, fu, fv, swap? })   the same cut on the part turned over (swap: u and v traded, an equal angle's mirror image)
  *   form(c, near)   what tells it from another in a part mark
  *   local(c, part)  the part's own cut from what a connection gives, for a kind that localCut's plates do not fit; note(c, part) its words on a
  *             drawing; refusal the text that says why there is no NC file; shape's `pts`: an outline of its own, [x, y] with y rising, `full`

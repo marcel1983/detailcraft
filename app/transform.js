@@ -6,6 +6,7 @@
  *   moveXf(dx, dy, dz)          translation
  *   rotateXf([cx, cy], deg)     about the vertical line through (cx, cy), counter-clockwise seen from above
  *   mirrorXf([x1, y1], [x2, y2]) in the vertical plane through two plan points (a grid line, two nodes)
+ *   mirrorPlaneXf(p, n)         in any plane, by a point and its normal; an upright one is mirrorXf's. For steel only, as the next
  *   rotateAxisXf(p1, p2, deg)   about the line from p1 to p2 (any direction), by the right-hand rule: seen looking back from p2 to p1,
  *                               counter-clockwise. For steel only: a footing or a stair cannot lean, so transformRefs leaves them and says so.
  * Rotation about z and mirroring in a vertical plane keep levels level and footings upright.
@@ -84,6 +85,13 @@ export function mirrorXf(p1, p2) {
   return { kind: 'mirror', A, t, det: -1, phi: Math.atan2(uy, ux) / R };
 }
 
+export function mirrorPlaneXf(p, n) {
+  const o = p.map(Number), l = Math.hypot(...n.map(Number)); if (o.length !== 3 || !o.every(Number.isFinite) || !(l > 1e-9) || !Number.isFinite(l)) throw new Error('bad-mirror');
+  const N = n.map((v) => Number(v) / l); if (Math.abs(N[2]) < 1e-9) return mirrorXf([o[0], o[1]], [o[0] - N[1], o[1] + N[0]]);
+  const A = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? 1 : 0) - 2 * N[i] * N[j])), k = 2 * dot(o, N);
+  return { kind: 'mirror3', A, t: N.map((v) => v * k), det: -1, n: N };
+}
+
 export const applyPt = (xf, p) => [0, 1, 2].map((i) => xf.A[i][0] * p[0] + xf.A[i][1] * p[1] + xf.A[i][2] * p[2] + xf.t[i]);
 export const applyDir = (xf, d) => [0, 1, 2].map((i) => xf.A[i][0] * d[0] + xf.A[i][1] * d[1] + xf.A[i][2] * d[2]);
 const neg = (a) => [-a[0], -a[1], -a[2]];
@@ -106,6 +114,7 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = m.curv
   let start = applyPt(xf, m.start), end = applyPt(xf, m.end);
   const U = applyDir(xf, f.u), V = applyDir(xf, f.v);
   let wantV = V, position = m.position, holes = m.holes.map((h) => ({ ...h })), cuts = m.cuts.map((c) => ({ ...c }));
+  const over = (how) => { cuts = cuts.map((c) => (isPartCut(c) ? turnPartCut(c, how) : c)); };
   let note = null, turned = false, S = [[-1, 0], [0, 1]];   // S: a direction (u, v) of the section on the image's section
   if (xf.det < 0) {
     if (kind === 'C' || kind === 'LC') {
@@ -116,19 +125,22 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = m.curv
         if (h.face === 'web') { h.y = -h.y; slopeOver(h); }
         else { if (h.face === 'top') h.face = 'bottom'; else if (h.face === 'bottom') h.face = 'top'; coneOver(h); }
       }
-      for (const c of cuts) { if (c.side) c.side = c.side === 'top' ? 'bottom' : 'top'; if (c.web) c.web = -c.web; }
+      for (const c of cuts) { if (isPartCut(c)) continue; if (c.side) c.side = c.side === 'top' ? 'bottom' : 'top'; if (c.web) c.web = -c.web; }
+      over({ fv: true });
     } else if ((kind === 'L' && unequal) || kind === 'Z') {
       // unequal angle or Z: its legs (a Z's web and flanges) must stay on U and V, and U, V and the mirrored axis are left-handed, so the piece runs the other way
       // (the same piece of steel turned end for end, which is how a shop makes the opposite hand): holes and copes follow it
       [start, end] = [end, start]; S = [[1, 0], [0, 1]];
       for (const h of holes) { h.x = clean(cutLength - h.x); slopeOver(h); }   // holes are measured from the steel's cut start, which a connection may set back from the line's
-      for (const c of cuts) c.end = c.end === 'start' ? 'end' : 'start';
+      for (const c of cuts) if (!isPartCut(c)) c.end = c.end === 'start' ? 'end' : 'start';
+      over({ L: cutLength, rev: true });
       turned = true;
     } else if (kind === 'L') {
       // equal angle: symmetric about its diagonal — u' = V, v' = U; the line keeps the section where it was
       wantV = U; S = [[0, 1], [1, 0]];
       for (const h of holes) h.face = h.face === 'web' ? 'bottom' : h.face === 'bottom' ? 'web' : h.face;   // the legs trade places
       for (const c of cuts) if (c.kind === 'skew') [c.web, c.flange] = [c.flange, c.web];
+      over({ swap: true });
       if (m.position !== 'middle') note = 'angle-offset';
     } else {
       // I-shapes, tees, tubes, round tubes, plates, flats: symmetric about v — v' = V, u' = −U: flange and plate holes change side
@@ -136,7 +148,7 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = m.curv
         if (h.face === 'web') { if (h.wall) h.wall = -h.wall; coneOver(h); }   // the near wall is now the far one
         else { h.y = -h.y; slopeOver(h); }
       }
-      cuts = cuts.map((c) => (isPartCut(c) ? turnPartCut(c, { fu: true }) : c));
+      over({ fu: true });
       for (const c of cuts) { if (c.kind === 'skew' && c.flange) c.flange = -c.flange; if (c.kind === 'saddle') { c.turn = (180 - c.turn) % 180; c.offset = -c.offset || 0; } }   // a saddle cut's other tube is mirrored with it
     }
   }
@@ -259,7 +271,7 @@ export function transformRefs(tx, state, refs, xf) {
   const notes = [], turned = new Set();
   let n = 0, nf = 0;
   // about a line that is not plumb, only steel turns: a footing or a stair would lean, so they stay and the note says how many
-  if (xf.kind === 'rotate3' && Math.abs(Math.abs(xf.axis[2]) - 1) > 1e-9) {
+  if (xf.kind === 'mirror3' || (xf.kind === 'rotate3' && Math.abs(Math.abs(xf.axis[2]) - 1) > 1e-9)) {
     if (footingIds.size + stairIds.size) notes.push({ key: 'xf.note.upright', n: footingIds.size + stairIds.size });
     footingIds.clear(); stairIds.clear();
   }
@@ -269,7 +281,7 @@ export function transformRefs(tx, state, refs, xf) {
   const { whole, loose, gens } = plantMoves(state, refs, xf), printed = new Map(gens.map((g) => [g.id, printsOf(state, g)]));
   const bolts = boltsWith(state, memberIds).map((b) => b.id);   // the bolts put in one by one that go through this steel only
   let made = null;   // the steel before the edit
-  if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && m.holes.length && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
+  if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && (m.holes.length || m.cuts.some(isPartCut)) && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   // a mirror image turns a part's own axes over: a weld put in by hand is found again where its line's image is
   const imaged = [];
   if (xf.det < 0 && state.welds?.length) {

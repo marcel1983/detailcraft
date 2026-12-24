@@ -5,7 +5,7 @@
  *
  * mountEdit(ctx) is called once by start() → { editBlock(refs) (the forms), focusForm('trim' | 'split' | 'holes') (from the Edit menu), join(),
  *   splitAt(ids, p) (a grid point was clicked with the split tool), openFilter(), picked(ref) → true when a click was the answer to "Click the member",
- *   cancelPick() → true when one was awaited }
+ *   cancelPick() → true when one was awaited, awaitMember(ids, fn) → fn(id) of the member clicked next }
  * A target "I click" waits in ST.pickMember, so a plain click in the view goes to picked() first; another tool or selection ends it (detailcraft.js).
  * What a form holds stays for the next member (forms below), as the panel is made again at every edit.
  */
@@ -230,5 +230,5 @@ export function mountEdit(ctx) {
     body.querySelector('select')?.focus();
   }
 
-  return { editBlock, focusForm, join, splitAt, openFilter, picked, cancelPick };
+  return { editBlock, focusForm, join, splitAt, openFilter, picked, cancelPick, awaitMember };
 }

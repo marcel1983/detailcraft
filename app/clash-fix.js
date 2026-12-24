@@ -32,6 +32,7 @@ import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 import { pointInRing } from './geom2d.js';
 import { slotDir } from './slot.js';
+import { formed, turnAt } from './bend.js';
 import { dirAt, rolledPoint } from './curve.js';
 
 const END = 600;   // mm: what happens this near a member's end is about its end (at most a quarter of its length)
@@ -46,6 +47,10 @@ function holeLines(p, chord = false) {
   if (p.curve?.kind) return p.holes.map((h) => { const D = dirAt(p, h.x), web = h.face === 'web', v = web || h.face === 'plate' ? 0 : (h.face === 'top' ? 1 : -1) * d / 2, [c, s] = h.slot ? slotDir(h) : [0, 0]; return { d: h.d, side: Math.sign(v), ...(h.slot ? { half: h.slot.run / 2, along: add(mul(D.x, c), mul(web ? D.v : D.u, s)) } : {}), c: toWorld(p.frame, h.x, web ? 0 : h.y, web ? h.y : v, p.voff), n: web ? D.u : D.v }; });
   if (p.curve && !chord) return p.holes.map((h) => { const D = dirAt(p, h.x), web = h.face === 'web', v = web || h.face === 'plate' ? 0 : (h.face === 'top' ? 1 : -1) * d / 2, o = rolledPoint(p, h.x, 0, 0), [c, s] = h.slot ? slotDir(h) : [0, 0]; return { d: h.d, side: Math.sign(v), o, up: D.v, ...(h.slot ? { half: h.slot.run / 2, along: add(mul(D.x, c), mul(web ? D.v : D.u, s)) } : {}), c: add(o, add(mul(D.u, web ? 0 : h.y), mul(D.v, web ? h.y : v))), n: web ? D.u : D.v }; });
   const f = p.frame;
+  if (p.bends) return p.holes.map((h) => {   // a bent plate: where the bends put the hole, square to the plate there
+    const [v, x] = formed(p.bends, 0, h.x), a = turnAt(p.bends, h.x), ex = add(mul(f.x, Math.cos(a)), mul(f.v, Math.sin(a))), [c, s] = h.slot ? slotDir(h) : [0, 0];
+    return { d: h.d, side: 0, ...(h.slot ? { half: h.slot.run / 2, along: add(mul(ex, c), mul(f.u, s)) } : {}), c: toWorld(f, x, h.y, v, p.voff), n: add(mul(f.v, Math.cos(a)), mul(f.x, -Math.sin(a))) };
+  });
   return p.holes.map((h) => ({ d: h.d, side: p.curve ? 0 : h.face === 'top' ? 1 : h.face === 'bottom' ? -1 : 0, ...(h.slot ? (([c, s]) => ({ half: h.slot.run / 2, along: add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)) }))(slotDir(h)) : {}), ...(h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v }) }));
 }
 /** The diameter of the hole of the part p that the bolt b is in (the largest there), or 0. In a slot it may stand anywhere along the slot's middle line.
