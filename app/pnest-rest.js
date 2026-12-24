@@ -8,7 +8,8 @@
  *   restOf(sheet, items: [{ o: loop as it lies }], { clear, min: [long, short], steps }) → [{ out: loop, area }] the largest first
  *       clear: how far the cut stays from the pieces; steps: how many heights the cut may have (1: straight)
  */
-import { loopArea, loopBox, tessellate } from './plate.js';
+import { loopArea, loopBox } from './plate.js';
+import { chords } from './pnest-geo.js';
 
 const r1 = (v) => Math.round(v * 10) / 10 + 0;
 /** The farthest right a loop reaches between two heights, and the least left: [x0, x1] or null. */
@@ -18,7 +19,7 @@ function reach(poly, y0, y1) {
   return b >= a ? [a, b] : null;
 }
 export function restOf(sheet, items, { clear = 5, min = [300, 300], steps = 2 } = {}) {
-  const out = sheet.out || [[0, 0], [sheet.L, 0], [sheet.L, sheet.W], [0, sheet.W]], E = loopBox(out), edge = tessellate(out, 5), solid = [...items.map((q) => tessellate(q.o, 5)), ...(sheet.open || []).map((l) => tessellate(l, 5))], tall = [];
+  const out = sheet.out || [[0, 0], [sheet.L, 0], [sheet.L, sheet.W], [0, sheet.W]], E = loopBox(out), fine = (l) => chords(l, 0.02), edge = fine(out), solid = [...items.map((q) => fine(q.o)), ...(sheet.open || []).map((l) => fine(l))], tall = [];
   const ys = [E.y0, E.y1]; for (const p of solid) { const b = p.reduce((s, q) => [Math.min(s[0], q[1]), Math.max(s[1], q[1])], [Infinity, -Infinity]); ys.push(b[0] - clear, b[1] + clear); tall.push(b); } if (sheet.out) for (const p of edge) ys.push(p[1]);
   let Y = [...new Set(ys.filter((y) => y >= E.y0 && y <= E.y1).map(r1))].sort((a, b) => a - b); if (Y.length > 90) { const s = (E.y1 - E.y0) / 80; Y = [E.y0, ...Array.from({ length: 79 }, (_, i) => r1(E.y0 + s * (i + 1))), E.y1]; }
   const n = Y.length - 1, X = [], R = [];

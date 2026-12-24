@@ -6,9 +6,8 @@
 import { t } from './i18n.js';
 import { KIT, SHEET } from './drawings.js';
 import { weightText, weightUnit } from './dim-style.js';
-import { tessellate } from './plate.js';
 import { lines, grid } from './load-sheet.js';
-import { placed, holeLoop, turnLoop } from './pnest-geo.js';
+import { placed, holeLoop, turnLoop, chords } from './pnest-geo.js';
 import { cutPlan, markOf, markSpot, bendLines } from './pnest-order.js';
 import { useOf, sheetKg, clashesOn, wrongIn } from './pnest-job.js';
 import { allTables, piecesTable, sheetName, sizeOf, sourceOf, steelOf, splicedIn, formedSay, pc } from './pnest-list.js';
@@ -31,7 +30,7 @@ export function nestSheets(ctx, nest, info) {
     // ---- each sheet ----
     nest.sheets.forEach((s, no) => {
       const n = KIT.SCALES.find((q) => s.L / q + 14 <= W && s.W / q + 26 <= (A.y1 - A.y0) * 0.85) || 1000, name = sheetName(nest, no), title = t('pnest.sheet.one', { name, steel: steelOf(s) }); let P1 = page('nest', title, '1:' + n); const X = A.x0 + 10, Y = A.y1 - 12 - s.W / n, on = ([x, y1]) => [X + x / n, Y + y1 / n], plan = cutPlan(nest, s), told = new Map(plan.pieces.map((i, k) => [i, k + 1]));
-      const line = (l, o) => P1.P(tessellate(l).map(on), { closed: true, ...o }); line(s.out || [[0, 0], [s.L, 0], [s.L, s.W], [0, s.W]], { w: 0.5 }); for (const l of s.open || []) line(l, { w: 0.5 });
+      const line = (l, o) => P1.P(chords(l, 0.02).map(on), { closed: true, ...o }); line(s.out || [[0, 0], [s.L, 0], [s.L, s.W], [0, s.W]], { w: 0.5 }); for (const l of s.open || []) line(l, { w: 0.5 });
       s.items.forEach((q, i) => {
         const shape = nest.shapes[q.k], g = placed(shape, q); line(g.o, { w: 0.3 }); for (const l of g.i) line(l, { w: 0.25 }); for (const h of g.h) if (h[3]) line(holeLoop(h), THIN); else P1.C(on(h), h[2] / 2 / n, { w: 0.13 });
         for (const l of bendLines(shape)) P1.P(turnLoop(l, q.a || 0, q.x, q.y).map(on), { w: 0.18, dash: [4, 1, 1, 1] });

@@ -6,6 +6,7 @@
  * polygons that cover it: an arc that bulges out is replaced by its tangents, one that goes in by its chords, so they are never smaller than the piece.
  *
  *   turnLoop(loop, a) → the loop turned by a degrees          boxOf(shape, a) → its exact box when turned { x0, y0, x1, y1 }
+ *   chords(loop, fine) → the loop as short straight edges, its arcs no farther off than `fine`
  *   placed(shape, q) → { o, i, h } where q = { x, y, a } puts it on the sheet
  *   convexCover(shape, a, { openings }) → [flat [x0, y0, x1, y1, …]] convex, counter-clockwise; `openings`: leave the holes in it open when they are at least that wide
  *   ringPieces(outer, openings) → what lies around an outline within its box, as convex pieces (a remnant's missing corners)
@@ -29,6 +30,11 @@ export function placed(shape, q) {
   return { o: turnLoop(shape.o, q.a || 0, q.x, q.y), i: (shape.i || []).map((l) => turnLoop(l, q.a || 0, q.x, q.y)), h: (shape.h || []).map(([x, y, d, run, dir]) => [x * c - y * s + q.x, x * s + y * c + q.y, d, ...(run ? [run, (dir || 0) + (q.a || 0)] : [])]) };
 }
 
+/** A loop as short straight edges, no point of an arc farther than `fine` from them. */
+export function chords(loop, fine) {
+  const out = []; loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length], g = arcOf(a, b, a[2] || 0); out.push([a[0], a[1]]); if (!g) return; const n = Math.max(2, Math.ceil(Math.abs(g.sweep) / (2 * Math.acos(Math.max(0, 1 - fine / g.r))))); for (let k = 1; k < n; k++) { const t = g.a0 + g.sweep * k / n; out.push([g.c[0] + g.r * Math.cos(t), g.c[1] + g.r * Math.sin(t)]); } }); return out;
+}
+export const edges = (loop) => chords(loop, 0.01);
 /** A loop with the steel on its left → a polygon that never cuts into the steel. An arc that goes in gets few chords: each one is one convex piece more. */
 export function around(loop, tol = 0.3) {
   const out = [];

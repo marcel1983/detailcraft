@@ -9,14 +9,11 @@
  *   edges(loop) → the loop as short straight edges        apart(P, Q, far) → the least distance between two such, far at most
  */
 import { arcOf, inPolygon, loopBox } from './plate.js';
-import { placed } from './pnest-geo.js';
+import { placed, edges } from './pnest-geo.js';
+export { edges };
 import { gapOf, edgeOf } from './pnest-run.js';
 
-const FINE = 0.01, SLIP = 0.05;   // how far a chord may be from its arc; how much of a distance is only rounding
-/** A loop as short straight edges, no point of an arc farther than FINE from them. */
-export function edges(loop) {
-  const out = []; loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length], g = arcOf(a, b, a[2] || 0); out.push([a[0], a[1]]); if (!g) return; const n = Math.max(2, Math.ceil(Math.abs(g.sweep) / (2 * Math.acos(Math.max(0, 1 - FINE / g.r))))); for (let k = 1; k < n; k++) { const t = g.a0 + g.sweep * k / n; out.push([g.c[0] + g.r * Math.cos(t), g.c[1] + g.r * Math.sin(t)]); } }); return out;
-}
+const SLIP = 0.05;   // how much of a distance is only rounding
 function pointSeg(p, a, b) { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); }
 const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
 /** How far two edges are from each other; 0 when they cross. */
